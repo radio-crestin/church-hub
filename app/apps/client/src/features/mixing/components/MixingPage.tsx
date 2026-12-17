@@ -1,79 +1,195 @@
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
-import { Page, PageHeader } from '~/ui/page'
-import { ChangesButton } from './changes/ChangesButton'
-import { ChangesDrawer } from './changes/ChangesDrawer'
-import { MixingStateBar } from './MixingStateBar'
-import { MixingTabs } from './MixingTabs'
-import { MixerTab } from './mixer/MixerTab'
-import { MixesTab } from './mixes/MixesTab'
-import { ServiceTab } from './service/ServiceTab'
-import { SetupTab } from './setup/SetupTab'
-import type { LayerRef, MixingTab } from '../types'
+import { Page } from '~/ui/page'
+import { AgentPane } from './agent/AgentPane'
+import { BrowserPane } from './browser/BrowserPane'
+import { ChangesView } from './changes/ChangesView'
+import { DetailPane } from './detail/DetailPane'
+import { MixerView } from './mixer/MixerView'
+import { RecordingsView } from './places/RecordingsView'
+import { RoomsView } from './places/RoomsView'
+import { StreamView } from './places/StreamView'
+import { ServiceView } from './service/ServiceView'
+import { SetupView } from './setup/SetupView'
+import { ControlBar } from './workspace/ControlBar'
+import { InfoLine } from './workspace/InfoLine'
+import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
+import { WorkspacePane } from './workspace/WorkspacePane'
+import { InfoLineProvider } from '../hooks/useInfoLine'
+import { useMixingConsole } from '../hooks/useMixingConsole'
+import { useMixingSubscription } from '../hooks/useMixingSubscription'
+import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
+import { usePaneLayout } from '../hooks/usePaneLayout'
+import { usePersistedStore } from '../hooks/usePersistedStore'
+import { useUndoRedo } from '../hooks/useUndoRedo'
+import type { LayerRef, MixingView, SetupSection } from '../types'
+import { allStrips } from '../utils/allStrips'
+import { infoLineSetting } from '../utils/mixingSettings'
+import { mixTargetKey } from '../utils/mixValueKey'
+import { stripTarget } from '../utils/stripTarget'
+import { targetLabel } from '../utils/targetLabel'
 
 interface MixingPageProps {
-  tab: MixingTab
-  /** The Mixes tab's layer. */
+  view: MixingView
+  /** The mix opened from the browser, shown in the Service view. */
   layer: LayerRef | undefined
-  onNavigate: (tab: MixingTab, layer?: LayerRef) => void
+  /** Setup's open section. */
+  section: SetupSection | undefined
+  onNavigate: (
+    view: MixingView,
+    options?: { layer?: LayerRef; section?: SetupSection },
+  ) => void
 }
 
-/** Mixing: the sound console, with the service's strips first and the mixer's setup last. */
+/**
+ * Mixing: one workspace (docs/design/mixing.md). The control bar on top, the
+ * view, and the browser, Detail and agent panes around it, each remembered
+ * per view; the info line at the bottom.
+ */
 export function MixingPage(props: MixingPageProps) {
   return (
     <PagePermissionGuard permission="mixing.view">
-      <MixingPageContent {...props} />
+      <InfoLineProvider>
+        <MixSelectionProvider>
+          <MixingWorkspace {...props} />
+        </MixSelectionProvider>
+      </InfoLineProvider>
     </PagePermissionGuard>
   )
 }
 
-function MixingPageContent({ tab, layer, onNavigate }: MixingPageProps) {
-  const onTabChange = (next: MixingTab) => onNavigate(next)
+function MixingWorkspace({
+  view,
+  layer,
+  section,
+  onNavigate,
+}: MixingPageProps) {
   const { t } = useTranslation('mixing')
-  const openSetup = () => onTabChange('setup')
-  const [showChanges, setShowChanges] = usePersistedBoolean(
-    'mixing-changes-open',
-    false,
+  const isWide = useMediaQuery('(min-width: 1024px)')
+  const { layout, toggle } = usePaneLayout(view, isWide)
+  const [infoLine] = usePersistedStore(infoLineSetting)
+  const history = useUndoRedo(true)
+  const { mix, isConnected, canControl } = useMixingConsole()
+  const { selected, selectedKey, select } = useMixSelection()
+  useMixingSubscription()
+  const openSetup = (next: SetupSection = 'devices') =>
+    onNavigate('setup', { section: next })
+  const onView = useCallback(
+    (next: MixingView) => onNavigate(next),
+    [onNavigate],
   )
+
+  const moveSelection = useCallback(
+    (step: number) => {
+      if (!mix) return
+      const strips = allStrips(mix)
+      const index = strips.findIndex(
+        (strip) => mixTargetKey(stripTarget(strip)) === selectedKey,
+      )
+      const next =
+        strips[Math.min(strips.length - 1, Math.max(0, index + step))]
+      if (next) select(stripTarget(next))
+    },
+    [mix, selectedKey, select],
+  )
+
+  useWorkspaceShortcuts({
+    view,
+    onView,
+    onTogglePane: toggle,
+    onUndo: canControl ? history.runUndo : undefined,
+    onRedo: canControl ? history.runRedo : undefined,
+    onMoveSelection: moveSelection,
+  })
+
+  const openLayer = (next: LayerRef | undefined) =>
+    onNavigate('service', { layer: next })
 
   return (
     <Page testId="mixing-page">
-      <PageHeader
-        title={t('title')}
-        actions={
-          <ChangesButton
-            isOpen={showChanges}
-            onToggle={() => setShowChanges(!showChanges)}
-          />
-        }
+      <h1 className="sr-only">{t('title')}</h1>
+      <ControlBar
+        view={view}
+        onView={onView}
+        layout={layout}
+        onTogglePane={toggle}
+        onOpenSetup={openSetup}
+        history={history}
       />
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <MixingTabs value={tab} onChange={onTabChange} />
-        <div className="min-w-0 flex-1 basis-64">
-          <MixingStateBar onOpenLayer={(next) => onNavigate('mixes', next)} />
-        </div>
-      </div>
-      <div className="flex min-h-0 flex-1 gap-3">
-        <div
-          id="mixing-tabpanel"
-          role="tabpanel"
-          aria-labelledby={`mixing-tab-${tab}`}
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
-        >
-          {tab === 'service' && <ServiceTab onOpenSetup={openSetup} />}
-          {tab === 'mixer' && <MixerTab onOpenSetup={openSetup} />}
-          {tab === 'mixes' && (
-            <MixesTab
-              layer={layer}
-              onLayerChange={(next) => onNavigate('mixes', next)}
-            />
+      {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
+      <div
+        className={`flex min-h-0 flex-1 gap-3 ${
+          layout.detail
+            ? 'lg:min-h-[calc(31.75rem+min(22rem,40vh))] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+min(22rem,40vh))]'
+            : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
+        }`}
+      >
+        {layout.browser && (
+          <WorkspacePane
+            pane="browser"
+            title={t('panes.browser')}
+            onClose={() => toggle('browser', false)}
+          >
+            <BrowserPane open={layer ?? null} onOpen={openLayer} />
+          </WorkspacePane>
+        )}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+          <div
+            id="mixing-view-panel"
+            role="tabpanel"
+            aria-labelledby={`mixing-view-${view}`}
+            data-testid={`mixing-view-panel-${view}`}
+            className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
+          >
+            {view === 'service' && (
+              <ServiceView
+                layer={layer}
+                onOpenLayer={openLayer}
+                onOpenSetup={openSetup}
+              />
+            )}
+            {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
+            {view === 'changes' && <ChangesView />}
+            {view === 'recordings' && <RecordingsView />}
+            {view === 'rooms' && <RoomsView />}
+            {view === 'stream' && <StreamView />}
+            {view === 'setup' && (
+              <SetupView section={section ?? 'devices'} onSection={openSetup} />
+            )}
+          </div>
+          {layout.detail && (
+            <WorkspacePane
+              pane="detail"
+              title={
+                selected
+                  ? t('panes.detailOf', {
+                      name: targetLabel(selected, mix, t),
+                    })
+                  : t('panes.detail')
+              }
+              onClose={() => toggle('detail', false)}
+            >
+              <DetailPane
+                target={selected}
+                disabled={!isConnected || !canControl}
+              />
+            </WorkspacePane>
           )}
-          {tab === 'setup' && <SetupTab />}
         </div>
-        {showChanges && <ChangesDrawer onClose={() => setShowChanges(false)} />}
+        {layout.agent && (
+          <WorkspacePane
+            pane="agent"
+            title={t('panes.agent')}
+            onClose={() => toggle('agent', false)}
+          >
+            <AgentPane />
+          </WorkspacePane>
+        )}
       </div>
+      {infoLine && <InfoLine />}
     </Page>
   )
 }

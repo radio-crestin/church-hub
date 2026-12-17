@@ -9,7 +9,7 @@ import type { EffectiveMixValue } from './types'
 import { mixValueKey } from '../changes/mixValueKey'
 import { getMixingStatus } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
-import { mixValueAddress } from '../console/mixValueAddress'
+import { mixParamAddress } from '../console/mixValueAddress'
 import { mixingLogger } from '../logger'
 import type { ConsoleKind } from '../types'
 
@@ -18,7 +18,7 @@ let nextReason: string | null = null
 
 function fitsConsole(kind: ConsoleKind, { value }: EffectiveMixValue) {
   try {
-    mixValueAddress(kind, value)
+    mixParamAddress(kind, value.target, value.param)
     return true
   } catch (error) {
     if (!(error instanceof MixingInputError)) throw error

@@ -6,8 +6,10 @@ import {
 
 import { type StripDef, stripAddresses, stripDefs } from './consoleLayout'
 import { createDriver } from './createDriver'
+import { mixParamOfAddress } from './mixParamOfAddress'
 import type { ConsoleValues } from './readStripValues'
 import { toMixStrip } from './toMixStrip'
+import { mixTargetKey } from '../changes/mixValueKey'
 import { emitMixingEvent } from '../mixingEvents'
 import type { ConsoleAddress, MixStrip } from '../types'
 
@@ -25,6 +27,8 @@ export interface ConsoleSession {
   /** Which strip an address belongs to (name, colour, mute, fader). */
   stripOf: Map<string, StripDef>
   dirty: Set<StripDef>
+  /** Targets (mixTargetKey) with other parameters changed since the last event. */
+  dirtyTargets: Set<string>
   flushTimer: ReturnType<typeof setTimeout> | null
   heartbeat: ReturnType<typeof setInterval> | null
   missedBeats: number
@@ -35,7 +39,7 @@ export function createSession(address: ConsoleAddress): ConsoleSession {
   const strips = stripDefs(address.kind)
   const stripOf = new Map<string, StripDef>()
   for (const strip of strips) {
-    for (const at of Object.values(stripAddresses(strip.id))) {
+    for (const at of Object.values(stripAddresses(strip))) {
       stripOf.set(at, strip)
     }
   }
@@ -47,6 +51,7 @@ export function createSession(address: ConsoleAddress): ConsoleSession {
     strips,
     stripOf,
     dirty: new Set(),
+    dirtyTargets: new Set(),
     flushTimer: null,
     heartbeat: null,
     missedBeats: 0,
@@ -61,25 +66,35 @@ export function sessionStrips(
   return defs.map((def) => toMixStrip(def, session.values))
 }
 
-/** Stores a value the console reported or took; a strip's change goes out with the next flush. */
+/**
+ * Stores a value the console reported or took; the change goes out with the
+ * next flush: a strip's desk values as strips, any other parameter as its target.
+ */
 export function recordValue(
   session: ConsoleSession,
   { address, value }: Pick<ParameterValue, 'address' | 'value'>,
 ): void {
-  const strip = session.stripOf.get(address)
-  if (!strip || session.values.get(address) === value) return
+  if (session.values.get(address) === value) return
   session.values.set(address, value)
-  session.dirty.add(strip)
+  const strip = session.stripOf.get(address)
+  if (strip) session.dirty.add(strip)
+  else session.dirtyTargets.add(mixTargetKey(mixParamOfAddress(address).target))
   session.flushTimer ??= setTimeout(() => flushStrips(session), STRIP_FLUSH_MS)
 }
 
 export function flushStrips(session: ConsoleSession): void {
   if (session.flushTimer) clearTimeout(session.flushTimer)
   session.flushTimer = null
-  if (session.dirty.size === 0) return
-  const strips = sessionStrips(session, [...session.dirty])
-  session.dirty.clear()
-  emitMixingEvent({ type: 'strips', strips })
+  if (session.dirty.size > 0) {
+    const strips = sessionStrips(session, [...session.dirty])
+    session.dirty.clear()
+    emitMixingEvent({ type: 'strips', strips })
+  }
+  if (session.dirtyTargets.size > 0) {
+    const targets = [...session.dirtyTargets]
+    session.dirtyTargets.clear()
+    emitMixingEvent({ type: 'params', targets })
+  }
 }
 
 export async function closeSession(session: ConsoleSession): Promise<void> {

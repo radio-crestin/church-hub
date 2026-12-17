@@ -8,12 +8,13 @@ Open this before building or restyling any UI. The reference screens are on the 
 This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, built for an operator running a live service, often in a dim room.
 
 - **Restyle only.** The layout and features stay as they are: songs on the left, the preview in the middle, Bookmarks / History / Programs on the right, and the Bible search flow. A new screen follows the same structure.
-- **Colour has a job, or it isn't there.** There are only five hues:
+- **Colour has a job, or it isn't there.** There are only six hues:
   - blue for the primary action and focus
   - red for what is on the projector now
   - gold for the musical key (gamă)
   - yellow for a bookmark
   - green for a healthy connection
+  - on the Mixing page only, meter colours like a console's: green for the signal, amber in its top 6 dB, red for a meter that clipped and for gain reduction (the projector's red never shows there)
 
   Everything else is grey.
 - **No decoration:**
@@ -50,6 +51,9 @@ Both themes use the same names. The light values are darker so that every text r
 | `key` | `#f0c040` | `#7d5c00` | Musical key text ("Do major") |
 | `bookmark` | `#f5c041` | `#a67c00` | Filled bookmark icon |
 | `ok` | `#30d158` | `#1f9d55` | Connected or active status dot |
+| `meter` | `#3ccf6e` | `#1a8a45` | A meter's signal, the analyser and the spectrogram's ramp (Mixing); 3.9:1 on `bg-field` in light, 7.7:1 in dark |
+| `meter-hot` | `#f2b233` | `#a86d00` | A meter's top 6 dB, up to full scale (Mixing); 3.8:1 on `bg-field` in light, 8.4:1 in dark |
+| `clip` | `#ff3b3b` | `#e01e25` | A meter that reached full scale, held until clicked, and the gate's and compressor's gain reduction (Mixing only, where nothing shows the projector's `live` red); 4.2:1 on `bg-field` in light, 4.5:1 in dark |
 | `keycap-bg` | `rgba(255,255,255,0.06)` | `rgba(0,0,0,0.05)` | Shortcut keycaps |
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |

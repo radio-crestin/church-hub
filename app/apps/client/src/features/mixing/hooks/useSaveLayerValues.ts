@@ -4,14 +4,14 @@ import { useMixingMutation } from './useMixingMutation'
 import { MIX_LAYERS_QUERY_KEY } from '../constants'
 import { deleteMixLayer } from '../service/deleteMixLayer'
 import { saveMixLayer } from '../service/saveMixLayer'
-import type { LayerRef, MixLayer, MixValue } from '../types'
+import type { LayerRef, LayerValue, MixLayer } from '../types'
 import { layerToParam } from '../utils/layerParam'
 import { sameLayer } from '../utils/sameLayer'
 
 function withValues(
   layers: MixLayer[],
   layer: LayerRef,
-  values: MixValue[],
+  values: LayerValue[],
 ): MixLayer[] {
   const others = layers.filter((current) => !sameLayer(current, layer))
   if (values.length === 0) return others
@@ -35,7 +35,7 @@ function withValues(
 export function useSaveLayerValues(layer: LayerRef) {
   const queryClient = useQueryClient()
   return useMixingMutation(
-    async (values: MixValue[]) => {
+    async (values: LayerValue[]) => {
       const layers = queryClient.getQueryData<MixLayer[]>(MIX_LAYERS_QUERY_KEY)
       const exists = layers?.some((current) => sameLayer(current, layer))
       queryClient.setQueryData<MixLayer[]>(MIX_LAYERS_QUERY_KEY, (current) =>

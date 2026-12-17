@@ -26,6 +26,7 @@ import {
   logsPaths,
   mixingChangesPaths,
   mixingFollowPaths,
+  mixingMetersPaths,
   mixingPaths,
   musicPaths,
   notificationsPaths,
@@ -108,7 +109,7 @@ export const openApiSpec = {
     {
       name: 'Mixing',
       description:
-        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `changes`, `locks` or `mixes`) says when to read it again; the data itself comes only from these routes.',
+        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `params`, `changes`, `locks`, `mixes` or `consoles`) says when to read it again; the data itself comes only from these routes. `params` (a console knob turned, with the block keys in `targets`) goes only to sockets that sent `{ type: "mixing_subscribe", payload: { on: true } }`: a Mixing page on screen. Meters: a socket sends `{ type: "mixing_meters", payload: { sets: ["levels", "rta"], rtaSource: "ch/13" | null, ticket } }` (the ticket from `POST /api/mixing/meters/ticket`, once per socket; `sets: []` stops) and receives `mixing_meters` (`{ levels: { [strip]: dB | [L, R] }, gr: { [strip]: { gate?, comp? } } }`) and `mixing_rta` (`{ bins: dB[], source }`) up to 20 times a second, only while it watches: the console streams them only while someone does.',
     },
     { name: 'Database', description: 'Database management and backup' },
     {
@@ -229,6 +230,7 @@ export const openApiSpec = {
     ...mixingPaths,
     ...mixingChangesPaths,
     ...mixingFollowPaths,
+    ...mixingMetersPaths,
     ...usersPaths,
     ...songsPaths,
     ...songGroupsPaths,

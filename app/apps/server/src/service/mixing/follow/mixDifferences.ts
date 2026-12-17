@@ -2,17 +2,17 @@ import { followBaseline } from './followBaseline'
 import type { EffectiveMixValue } from './types'
 import { mixValueKey } from '../changes/mixValueKey'
 import { readMixValues } from '../console/readMixValues'
-import type { MixValue } from '../types'
+import type { MixParamValue, MixValue } from '../types'
 
 /** A fader read back can be a step off what was written. */
 const LEVEL_TOLERANCE_DB = 0.25
 
-const sameValue = (a: boolean | number, b: boolean | number) =>
+const sameValue = (a: MixParamValue, b: MixParamValue) =>
   typeof a === 'number' && typeof b === 'number'
     ? Math.abs(a - b) < LEVEL_TOLERANCE_DB
     : a === b
 
-const withValue = (value: MixValue, current: boolean | number) =>
+const withValue = (value: MixValue, current: MixParamValue) =>
   ({ ...value, value: current }) as MixValue
 
 /** The values no layer sets any more, as they were before an override set them (and forgets them). */
@@ -32,7 +32,7 @@ function takeRestorations(
 /** Remembers what the console has for a value only an override sets, the first time it does. */
 function rememberBefore(
   { value, scope }: EffectiveMixValue,
-  current: boolean | number,
+  current: MixParamValue,
   defaultKeys: Set<string>,
 ): void {
   const key = mixValueKey(value.target, value.param)
@@ -56,9 +56,9 @@ export async function mixDifferences(
   const wanted = [...entries.map((entry) => entry.value), ...restore]
   const current = await readMixValues(wanted)
   entries.forEach((entry, i) =>
-    rememberBefore(entry, current[i] as boolean | number, defaultKeys),
+    rememberBefore(entry, current[i] as MixParamValue, defaultKeys),
   )
   return wanted.filter(
-    (value, i) => !sameValue(current[i] as boolean | number, value.value),
+    (value, i) => !sameValue(current[i] as MixParamValue, value.value),
   )
 }

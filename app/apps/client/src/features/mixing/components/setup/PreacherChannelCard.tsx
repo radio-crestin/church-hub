@@ -28,6 +28,8 @@ export function PreacherChannelCard({ canSetup }: { canSetup: boolean }) {
       color: '',
       on: true,
       level: 0,
+      pan: null,
+      dcas: [],
     }))
 
   return (

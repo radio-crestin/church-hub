@@ -3,15 +3,35 @@ import type { RoutePermission } from '../middleware/route-permissions'
 const MX = '/api/mixing'
 
 /**
- * Who may use each Mixing route: reading the console, its changes and locks
- * needs `mixing.view`; changing its sound, undoing and resuming
- * `mixing.control`; choosing which console to connect (finding, connecting,
- * disconnecting) and the preacher's channel `mixing.setup`.
+ * Who may use each Mixing route: reading the console, its parameters, saved
+ * consoles, changes and locks needs `mixing.view`; changing its sound,
+ * undoing and resuming `mixing.control`; choosing which console to connect
+ * (finding, saving, connecting, disconnecting) and the preacher's channel
+ * `mixing.setup`.
  */
 export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/status`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/state`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/params`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/parameters`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/apply`, permission: 'mixing.control' },
+  { method: 'GET', path: `${MX}/consoles`, permission: 'mixing.view' },
+  { method: 'POST', path: `${MX}/consoles`, permission: 'mixing.setup' },
+  {
+    method: 'PUT',
+    path: /^\/api\/mixing\/consoles\/[\w-]+$/,
+    permission: 'mixing.setup',
+  },
+  {
+    method: 'DELETE',
+    path: /^\/api\/mixing\/consoles\/[\w-]+$/,
+    permission: 'mixing.setup',
+  },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/consoles\/[\w-]+\/connect$/,
+    permission: 'mixing.setup',
+  },
   { method: 'POST', path: `${MX}/discover`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/connect`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/disconnect`, permission: 'mixing.setup' },
@@ -29,6 +49,28 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/locks`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/locks/resume`, permission: 'mixing.control' },
   { method: 'GET', path: `${MX}/safety`, permission: 'mixing.view' },
+  // Meters and the analyser are read-only: watching them needs only `mixing.view`.
+  { method: 'POST', path: `${MX}/meters/ticket`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/meters`, permission: 'mixing.view' },
+  {
+    method: 'GET',
+    path: `${MX}/meters/streaming`,
+    permission: 'mixing.view',
+  },
+  { method: 'GET', path: `${MX}/levels`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/rta`, permission: 'mixing.view' },
+  { method: 'POST', path: `${MX}/rta/recording`, permission: 'mixing.view' },
+  { method: 'DELETE', path: `${MX}/rta/recording`, permission: 'mixing.view' },
+  {
+    method: 'GET',
+    path: `${MX}/rta/recording/summary`,
+    permission: 'mixing.view',
+  },
+  {
+    method: 'GET',
+    path: `${MX}/rta/recording/spectrogram`,
+    permission: 'mixing.view',
+  },
   { method: 'PUT', path: `${MX}/safety`, permission: 'mixing.setup' },
   // Test servers only (CHURCH_HUB_TEST_MIXING_HOOKS): 404 elsewhere.
   {

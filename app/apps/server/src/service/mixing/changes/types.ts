@@ -1,4 +1,4 @@
-import type { MixTarget, MixValue } from '../types'
+import type { MixParam, MixParamValue, MixTarget, MixValue } from '../types'
 
 /**
  * Who writes through applyTracked: a person in Church Hub (`operator`), the
@@ -38,6 +38,12 @@ export interface TrackedApply {
    * Locks and the rate limit still do.
    */
   userRule?: boolean
+  /**
+   * One drag of a control (a fader, a knob): each of its writes rewrites the
+   * same logged change, so the drag is one change and one undo. `end` when it
+   * was released; one left idle 1.5 s ends by itself.
+   */
+  gesture?: { id: string; end: boolean }
 }
 
 /** One logged change. `before` is null when the console's value wasn't known; `after` is null unless it was applied. */
@@ -47,8 +53,8 @@ export interface MixChange {
   source: ChangeSource
   reason: string | null
   change: MixValue
-  before: boolean | number | null
-  after: boolean | number | null
+  before: MixParamValue | null
+  after: MixParamValue | null
   status: 'applied' | 'skipped'
   skipReason: SkipReason | null
   /** The change this one undid. */
@@ -74,7 +80,7 @@ export interface MixLock {
   /** `channel:3:level`, `send:1:5:on`, `main:on` (mixValueKey). */
   key: string
   target: MixTarget
-  param: MixValue['param']
+  param: MixParam
   /** Unix time in ms. */
   since: number
 }

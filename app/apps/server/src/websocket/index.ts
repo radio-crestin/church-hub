@@ -2,6 +2,19 @@ import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
+import { isMeterStrip } from '../service/mixing/meters/meterStrip'
+import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
+import {
+  clearMeterWatch,
+  isWatchingMeters,
+  setMeterWatch,
+} from '../service/mixing/meters/meterWatches'
+import type {
+  LevelsFrame,
+  MeterSet,
+  RtaFrame,
+} from '../service/mixing/meters/types'
 import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
@@ -118,6 +131,10 @@ export type BackendStatusMessage = {
 interface ClientConnection {
   ws: ServerWebSocket<WebSocketData>
   lastActivity: number
+  /** A Mixing page on screen asked for every console parameter move (`mixing_subscribe`). */
+  mixing?: boolean
+  /** Showed a meter ticket (issued behind `mixing.view`): it may watch meters. */
+  meters?: boolean
 }
 const clients = new Map<string, ClientConnection>()
 
@@ -393,6 +410,18 @@ export function handleWebSocketMessage(
     }
 
     // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
+    // A Mixing page came on screen (or left it): only it gets every console move.
+    if (data.type === 'mixing_subscribe') {
+      if (client) client.mixing = data.payload?.on === true
+      return
+    }
+
+    // The meters on screen now (CH-259: only while visible); none stops them.
+    if (data.type === 'mixing_meters') {
+      if (client) watchMeters(clientId, client, data.payload)
+      return
+    }
+
     if (data.type === 'shortcut_recording_start') {
       shortcutRecordingInProgress = true
       wsLogger.debug(`Shortcut recording started by ${clientId}`)
@@ -466,6 +495,8 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)
+    clearMeterWatch(clientId)
+    void syncConsoleMeters()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
   }
 }
@@ -1467,23 +1498,94 @@ export function broadcastTranslationAudioOutput(
 setOnSongPresentedCallback(broadcastSongUpdated)
 
 /**
- * The mixer changed: its connection (`status`), a strip (`strips`), or the
- * default mix, an override, the following switch or the active layers
- * (`mixes`). The console's data stays behind /api/mixing (mixing.view): a
- * page that may see mixing reads it again from there.
+ * The mixer changed: its connection (`status`), a strip (`strips`), other
+ * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
+ * the saved consoles (`consoles`), or the default mix, an override, the
+ * following switch or the active layers (`mixes`). The console's data stays
+ * behind /api/mixing (mixing.view): a page that may see mixing reads it again
+ * from there, only what it shows.
  */
 export type MixingChangedMessage = {
   type: 'mixing_changed'
-  payload: { what: MixingEvent['type']; updatedAt: number }
+  payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
-/** Tells every page the mixer changed (service/mixing); see MixingChangedMessage. */
+/**
+ * Tells the pages the mixer changed (service/mixing); see
+ * MixingChangedMessage. A console knob turn (`params`) goes only to the
+ * Mixing pages on screen, never to projector screens (CH-259).
+ */
 export function broadcastMixingChanged(event: MixingEvent) {
+  const onlyMixing = event.type === 'params'
   const message = JSON.stringify({
     type: 'mixing_changed',
-    payload: { what: event.type, updatedAt: Date.now() },
+    payload: {
+      what: event.type,
+      ...(event.type === 'params' && { targets: event.targets }),
+      updatedAt: Date.now(),
+    },
   } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
+    if (onlyMixing && !conn.mixing) continue
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+const METER_SETS: MeterSet[] = ['levels', 'rta']
+
+/**
+ * A page's meters on screen: `{ sets, rtaSource?, ticket? }`. The first
+ * watch shows a ticket from `POST /api/mixing/meters/ticket` (the socket has
+ * no user of its own); `sets: []` stops watching.
+ */
+function watchMeters(
+  clientId: string,
+  client: ClientConnection,
+  payload: unknown,
+): void {
+  const { sets, rtaSource, ticket } = (payload ?? {}) as {
+    sets?: unknown
+    rtaSource?: unknown
+    ticket?: unknown
+  }
+  if (!client.meters && redeemMeterTicket(ticket)) client.meters = true
+  const wanted = Array.isArray(sets)
+    ? METER_SETS.filter((set) => sets.includes(set))
+    : []
+  if (!client.meters && wanted.length > 0) {
+    wsLogger.debug(`Meters refused to ${clientId}: no ticket`)
+    return
+  }
+  const source = isMeterStrip(rtaSource) ? rtaSource : null
+  setMeterWatch(clientId, wanted, source)
+  void syncConsoleMeters()
+}
+
+export type MixingMetersMessage =
+  | { type: 'mixing_meters'; payload: LevelsFrame }
+  | { type: 'mixing_rta'; payload: RtaFrame }
+
+/** A meter frame to the sockets watching that set, and no other (CH-259). */
+export function broadcastMixingMeters(
+  event:
+    | { set: 'levels'; frame: LevelsFrame }
+    | { set: 'rta'; frame: RtaFrame },
+) {
+  const message = JSON.stringify(
+    (event.set === 'levels'
+      ? { type: 'mixing_meters', payload: event.frame }
+      : {
+          type: 'mixing_rta',
+          payload: event.frame,
+        }) satisfies MixingMetersMessage,
+  )
+  for (const [clientId, conn] of clients) {
+    if (!conn.meters || !isWatchingMeters(clientId, event.set)) continue
     try {
       conn.ws.send(message)
     } catch (error) {

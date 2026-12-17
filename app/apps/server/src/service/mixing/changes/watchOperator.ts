@@ -5,30 +5,30 @@ import { lockParameter } from './locks/lockParameter'
 import { resumeLocks } from './locks/resumeLocks'
 import { upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
-import { fromConsoleValue } from '../console/fromConsoleValue'
-import type { MixParam } from '../console/mixParamOfAddress'
-import { onOutsideChange } from '../console/outsideChanges'
+import { type OutsideChange, onOutsideChange } from '../console/outsideChanges'
+import { fromConsoleValue } from '../console/paramValue'
 import { emitMixingEvent, onMixingEvent } from '../mixingEvents'
-import type { MixValue } from '../types'
 
 /** Each knob's log row, and the parameter it moves. */
 const logged = new WeakMap<KnobChange, { id?: number; groupId: string }>()
-const params = new Map<string, MixParam>()
+const params = new Map<
+  string,
+  Pick<OutsideChange, 'target' | 'param' | 'meta'>
+>()
 
 /** Logs a console move as it stands, under the same row while the knob keeps moving. */
 function saveKnob(knob: KnobChange): void {
   const param = params.get(knob.address)
   if (!param) return
   const row = logged.get(knob) ?? { groupId: randomUUID() }
-  const after = fromConsoleValue(param.param, knob.to)
+  const after = fromConsoleValue(param.meta, knob.to)
   const saved = upsertChange({
     id: row.id,
     groupId: row.groupId,
     source: 'console',
     reason: null,
-    change: { ...param, value: after } as MixValue,
-    before:
-      knob.from === null ? null : fromConsoleValue(param.param, knob.from),
+    change: { target: param.target, param: param.param, value: after },
+    before: knob.from === null ? null : fromConsoleValue(param.meta, knob.from),
     after,
     status: 'applied',
     skipReason: null,
@@ -50,7 +50,7 @@ export function endOperatorMove(key: string): void {
 let watching = false
 
 /**
- * The operator always wins: a mix parameter moved on the console or in
+ * The operator always wins: a parameter moved on the console or in
  * another app is locked from automation (Manual until resumed) and logged as
  * the operator's (`console`), one change per knob turn. Forgetting the
  * console (disconnect) ends the moves and resumes every lock.
@@ -60,7 +60,7 @@ export function watchOperator(): void {
   watching = true
   onOutsideChange((change) => {
     const key = mixValueKey(change.target, change.param)
-    params.set(key, { target: change.target, param: change.param })
+    params.set(key, change)
     lockParameter(change.target, change.param)
     knobs.reported(key, change.before, change.value)
   })

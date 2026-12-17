@@ -10,15 +10,24 @@ import type { ConsoleKind } from '../types'
 
 export type ConsoleValues = Map<string, string | number>
 
-/** Reads every strip's name, colour, mute and fader in one scene read of their config and mix nodes. */
-export async function readStripValues(
+/** Reads every strip's desk values (name, colour, mute, fader, pan, DCAs) in one scene read of their nodes. */
+export function readStripValues(
   driver: X32Driver,
   kind: ConsoleKind,
 ): Promise<ConsoleValues> {
-  const schema = getSceneSchema(kind === 'xair' ? 'xair' : 'x32')
   const addresses = stripDefs(kind).flatMap((strip) =>
-    Object.values(stripAddresses(strip.id)),
+    Object.values(stripAddresses(strip)),
   )
+  return readConsoleValues(driver, kind, addresses)
+}
+
+/** Reads these parameters in one scene read of the nodes that hold them; the ones the console has no node for are left out. */
+export async function readConsoleValues(
+  driver: X32Driver,
+  kind: ConsoleKind,
+  addresses: string[],
+): Promise<ConsoleValues> {
+  const schema = getSceneSchema(kind === 'xair' ? 'xair' : 'x32')
   const located = addresses.flatMap((address) => {
     const at = schema.locate(address)
     const meta = schema.meta(address)

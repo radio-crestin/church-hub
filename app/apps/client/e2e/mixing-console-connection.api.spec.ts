@@ -138,6 +138,60 @@ test.describe('Mixing: an X Air console over OSC', () => {
     }
   })
 
+  test("a solo pressed on the console is the desk's own state: never logged, locked or undone", async ({
+    request,
+  }) => {
+    const newest = async () =>
+      (await (await request.get('/api/mixing/changes?limit=50')).json()).data
+        .changes as {
+        id: number
+        change: { target: { kind: string; number?: number }; param: string }
+      }[]
+    const lockKeys = async () =>
+      (
+        (await (await request.get('/api/mixing/locks')).json()).data as {
+          key: string
+        }[]
+      ).map((lock) => lock.key)
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    const before = (await newest())[0]?.id ?? 0
+    // A strip Church Hub hasn't just written (its echo would be ours), moved somewhere it isn't: 0.5 is -10 dB.
+    const fader =
+      Math.abs((await channel(request, 3)).level + 10) < 1 ? 0.3 : 0.5
+    const desk = new OscClient('127.0.0.1', emulator.port)
+    await desk.bind()
+    try {
+      desk.send('/-stat/solosw/03', 1)
+      desk.send('/-stat/solo', 1)
+      // A fader moved after it: once its change is in, the solo's reports were read too.
+      desk.sendFloat('/ch/03/mix/fader', fader)
+      await expect
+        .poll(lockKeys, { timeout: 10_000 })
+        .toContain('channel:3:level')
+    } finally {
+      desk.close()
+    }
+    // The desk's knob turn is logged once it stops: the solo before it would be too.
+    const since = async () => (await newest()).filter((c) => c.id > before)
+    await expect
+      .poll(
+        async () =>
+          (await since()).some(
+            (c) => c.change.target.number === 3 && c.change.param === 'level',
+          ),
+        { timeout: 10_000 },
+      )
+      .toBe(true)
+    expect(
+      (await since()).filter(
+        (c) =>
+          c.change.target.kind === 'console' || c.change.param.includes('stat'),
+      ),
+    ).toEqual([])
+    expect((await lockKeys()).filter((key) => key.includes('stat'))).toEqual([])
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+  })
+
   test('reconnects when the console comes back', async ({ request }) => {
     test.setTimeout(60_000)
     const port = emulator.port

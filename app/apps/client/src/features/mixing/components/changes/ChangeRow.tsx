@@ -4,17 +4,26 @@ import { Button } from '~/ui/button'
 import type { MixChange, MixState } from '../../types'
 import { isUndoable } from '../../utils/isUndoable'
 import { mixValueText } from '../../utils/mixValueText'
+import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface ChangeRowProps {
   change: MixChange
   mix: MixState | undefined
   canUndo: boolean
+  /** It sets the selected strip: shown with the selection's grey fill. */
+  selected?: boolean
   onUndo: () => void
 }
 
 /** One change: what it set, before → after, and Undo, or why it wasn't made. */
-export function ChangeRow({ change, mix, canUndo, onUndo }: ChangeRowProps) {
+export function ChangeRow({
+  change,
+  mix,
+  canUndo,
+  selected,
+  onUndo,
+}: ChangeRowProps) {
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
@@ -22,12 +31,13 @@ export function ChangeRow({ change, mix, canUndo, onUndo }: ChangeRowProps) {
   return (
     <li
       data-testid={`mixing-change-${change.id}`}
-      className="flex min-h-10 items-center gap-2 py-1"
+      data-selected={selected || undefined}
+      className={`-mx-1 flex min-h-10 items-center gap-2 rounded-md px-1 py-1 ${selected ? 'bg-selected' : ''}`}
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-fg">
           {targetLabel(target, mix, t)}
-          <span className="text-fg-hint"> · {t(`changes.param.${param}`)}</span>
+          <span className="text-fg-hint"> · {paramLabel(param, t)}</span>
         </p>
         <p className="text-xs tabular-nums text-fg-label">
           {mixValueText(param, change.before, t)} →{' '}

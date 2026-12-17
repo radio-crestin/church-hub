@@ -10,7 +10,7 @@ interface GuideSettingsLinkProps {
     | '/settings/livestream/obs'
     | '/mixing'
   /** Mixing's tab, for `/mixing`. */
-  search?: { tab: 'setup' }
+  search?: { view: 'setup' }
   label: string
   onNavigate: () => void
 }

@@ -1,13 +1,13 @@
 import { consoleValue } from './consoleValue'
-import type { MixState, MixValue } from '../types'
+import type { LayerValue, MixState } from '../types'
 
 /** The same settings with what the mixer has now, where it is known (sends keep theirs). */
 export function withConsoleValues(
-  values: MixValue[],
+  values: LayerValue[],
   mix: MixState | undefined,
-): MixValue[] {
+): LayerValue[] {
   return values.map((value) => {
     const now = consoleValue(value, mix)
-    return now === null ? value : ({ ...value, value: now } as MixValue)
+    return now === null ? value : ({ ...value, value: now } as LayerValue)
   })
 }

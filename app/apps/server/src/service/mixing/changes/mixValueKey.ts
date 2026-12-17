@@ -1,9 +1,11 @@
-import type { MixTarget, MixValue } from '../types'
+import type { MixParam, MixTarget } from '../types'
 
-function targetKey(target: MixTarget): string {
+/** A target's key, the same on every console: `channel:3`, `send:1:5`, `fx:2`, `main`, `console`. */
+export function mixTargetKey(target: MixTarget): string {
   switch (target.kind) {
     case 'main':
-      return 'main'
+    case 'console':
+      return target.kind
     case 'send':
       return `send:${target.channel}:${target.bus}`
     default:
@@ -11,10 +13,7 @@ function targetKey(target: MixTarget): string {
   }
 }
 
-/** One parameter's key, the same on every console: `channel:3:level`, `bus:2:on`, `send:1:5:level`, `main:on`. */
-export function mixValueKey(
-  target: MixTarget,
-  param: MixValue['param'],
-): string {
-  return `${targetKey(target)}:${param}`
+/** One parameter's key, the same on every console: `channel:3:level`, `bus:2:on`, `send:1:5:level`, `channel:1:eq/2/g`, `console:/config/mute/1`. */
+export function mixValueKey(target: MixTarget, param: MixParam): string {
+  return `${mixTargetKey(target)}:${param}`
 }

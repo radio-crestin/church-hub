@@ -22,48 +22,53 @@ function chLabels(prefix: string, count: number, padFn: (n: number) => string): 
   }));
 }
 
+/** Labels for `count` strips of one kind (`ch/01`…) in one category. */
+function strips(prefix: string, count: number, category: string): Array<{ label: string; category: string }> {
+  return chLabels(prefix, count, pad2).map((c) => ({ ...c, category }));
+}
+
+/**
+ * The X32's meter banks Mixing reads, laid out as the console sends them
+ * (P. Maillot, "Unofficial X32/M32 OSC Remote Protocol", /meters; the value
+ * counts match his X32 emulator, X32.c). Each bank is a blob of float32
+ * levels, 0.0 to 1.0 linear; gain reduction is the gain the dynamics leave
+ * (1.0: none). Trailing values a bank defines no label for are not read.
+ * - /meters/0 (70): 32 channels, 8 aux ins, 8 FX returns (pre-fader), then
+ *   16 buses and 6 matrices (read from /meters/2 instead).
+ * - /meters/1 (96): 32 channel inputs, their 32 gate and 32 compressor
+ *   gain reductions.
+ * - /meters/2 (49): 16 buses, 6 matrices, main L and R, mono; then the
+ *   compressor gain reduction of the 16 buses, 6 matrices, main and mono.
+ */
 export function getX32MeterBanks(): MeterBankDef[] {
   return [
     {
       address: '/meters/0',
       name: 'input_levels',
-      channels: [
-        ...chLabels('ch', 32, pad2).map((c) => ({ ...c, category: 'input' })),
-        ...chLabels('auxin', 8, pad2).map((c) => ({ ...c, category: 'input' })),
-        ...chLabels('fxrtn', 8, pad2).map((c) => ({ ...c, category: 'input' })),
-        ...Array.from({ length: 2 }, (_, i) => ({
-          label: `main/st/${i === 0 ? 'L' : 'R'}`,
-          category: 'main',
-        })),
-        { label: 'main/m', category: 'main' },
-      ],
+      channels: [...strips('ch', 32, 'input'), ...strips('auxin', 8, 'input'), ...strips('fxrtn', 8, 'input')],
     },
     {
       address: '/meters/1',
-      name: 'gate_levels',
+      name: 'channel_dynamics',
       channels: [
-        ...chLabels('gate/ch', 32, pad2).map((c) => ({ ...c, category: 'gate' })),
+        ...strips('ch', 32, 'input'),
+        ...strips('gate/ch', 32, 'gate'),
+        ...strips('comp/ch', 32, 'compressor'),
       ],
     },
     {
       address: '/meters/2',
       name: 'output_levels',
       channels: [
-        ...chLabels('ch', 32, pad2).map((c) => ({ ...c, category: 'output' })),
-        ...chLabels('bus', 16, pad2).map((c) => ({ ...c, category: 'bus' })),
-        ...chLabels('mtx', 6, pad2).map((c) => ({ ...c, category: 'matrix' })),
-        ...Array.from({ length: 2 }, (_, i) => ({
-          label: `main/st/${i === 0 ? 'L' : 'R'}`,
-          category: 'main_out',
-        })),
-        { label: 'main/m', category: 'main_out' },
-      ],
-    },
-    {
-      address: '/meters/4',
-      name: 'dynamics_levels',
-      channels: [
-        ...chLabels('comp/ch', 32, pad2).map((c) => ({ ...c, category: 'compressor' })),
+        ...strips('bus', 16, 'bus'),
+        ...strips('mtx', 6, 'matrix'),
+        { label: 'main/st/L', category: 'main' },
+        { label: 'main/st/R', category: 'main' },
+        { label: 'main/m', category: 'main' },
+        ...strips('comp/bus', 16, 'compressor'),
+        ...strips('comp/mtx', 6, 'compressor'),
+        { label: 'comp/main/st', category: 'compressor' },
+        { label: 'comp/main/m', category: 'compressor' },
       ],
     },
   ];

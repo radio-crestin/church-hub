@@ -4,7 +4,7 @@ import { getDatabase } from '../../../../db'
 import { mixingLocks } from '../../../../db/schema'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
-import type { MixTarget, MixValue } from '../../types'
+import type { MixParam, MixTarget } from '../../types'
 import { mixValueKey } from '../mixValueKey'
 
 /**
@@ -12,10 +12,7 @@ import { mixValueKey } from '../mixValueKey'
  * alone until it is resumed ("Manual until resumed"). Pings `locks` only when
  * it wasn't locked already.
  */
-export function lockParameter(
-  target: MixTarget,
-  param: MixValue['param'],
-): void {
+export function lockParameter(target: MixTarget, param: MixParam): void {
   const key = mixValueKey(target, param)
   const db = getDatabase()
   const locked = db

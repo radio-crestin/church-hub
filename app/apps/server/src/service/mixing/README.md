@@ -1,59 +1,130 @@
-# Mixing: the console core (wave 1)
+# Mixing: the console core
 
 The server side of Mixing: one sound console per Church Hub PC, over OSC, through `@church-hub/mixer-osc` (osc-mcp's MIT console core, vendored in `app/packages/mixer-osc`). This note is the contract for what builds on it: the default mix, its overrides per scene and per song, the old OBS-scene mute rules moving here, and Changes/Undo.
 
 ## Consoles
 
-`ConsoleKind` is `x32` (X32/M32, OSC port 10023), `xair` (XR12/16/18, MR18, port 10024) or `practice`: an offline X32 with a small band patched in, kept next to the database (`mixing/mock/practice.scn`), for demos, the UI and e2e.
+`ConsoleKind` is `x32` (X32/M32, OSC port 10023), `xair` (XR12/16/18, MR18, port 10024) or `practice`: an offline X32 with a small band patched in, kept next to the database (`mixing/mock/practice.scn`), for demos, the UI and e2e. It stores every parameter, so the whole model works on it.
 
-| | channels | buses | main strip id |
-| --- | --- | --- | --- |
-| x32, practice | 32 (`ch/01`…) | 16 (`bus/01`…) | `main/st` |
-| xair | 16 (`ch/01`…) | 6 (`bus/1`…) | `lr` |
+| | channels | aux in / returns | buses | FX sends | matrices | DCAs | main | effects | sends per channel |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| x32, practice | 32 (`ch/01`) | 8 aux in (`auxin/01`), 8 FX returns (`fxrtn/01`) | 16 (`bus/01`) | none | 6 (`mtx/01`) | 8 (`dca/1`) | `main/st` | 8 (`fx/1`) | 16 |
+| xair | 16 (`ch/01`) | aux (`rtn/aux`), 4 FX returns (`rtn/1`) | 6 (`bus/1`) | 4 (`fxsend/1`) | none | 4 (`dca/1`) | `lr` | 4 (`fx/1`) | 10 (7-10 feed the FX sends) |
+
+Several consoles can be saved (Setup › Consoles, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
 
 ## State model (`types.ts`)
 
 - `MixingStatus`: `state` (`disconnected` · `connecting` · `connected` · `reconnecting`), `console` (kind, host, port, and once it answered: model, name, firmware), `error` (`no_answer` · `connect_failed`).
-- `MixState`: `channels`, `buses`, `main`, each a `MixStrip`: `id` (the console's path), `kind`, `number`, `name`, `color`, `on` (false is muted), `level` (fader dB, -90 is -∞).
-- Sends are not in `MixState` (32 × 16 on an X32); `applyMix` reads a send's current value when it writes one.
+- `MixState`: the desk: `channels`, `returns` (aux in and FX returns), `buses`, `fxSends`, `matrices`, `dcas`, `main`, each a `MixStrip`: `id` (the console's path), `kind`, `number`, `name`, `color`, `on` (false is muted), `level` (fader dB, -90 is -∞), `pan` (-100…100, null where the strip has none), `dcas` (the DCA numbers it is in).
+- Everything else (EQ, dynamics, gate, insert, sends, preamp, effects) is read per block: `readTargetParams(target)` lists a block's parameters with their type, unit and value now.
 
 ## API
 
 In-process (`service/mixing/index.ts`):
 
 - `connectConsole(address)`, `disconnectConsole()`, `getMixingStatus()`.
-- `readMixState(): MixState`: from the live cache (the console's strips are read on connect and on every reconnect, and followed through /xremote). Throws `MixingNotConnectedError` unless connected.
-- `applyMix(changes: MixValue[]): Promise<{ applied, failed }>`: writes in order, each read back. Every change is checked against the console first (`MixingInputError`: nothing written). Each `applied` entry is `{ change, before, after }`: `before` is what an undo writes back. A change the console doesn't take stops the rest (`failed`).
-- `onMixingEvent(listener)`: `{ type: 'status', status }` on every status change, `{ type: 'strips', strips }` with the strips that changed (batched every 100 ms), whoever changed them: the desk, X32-Edit, X Air Edit, or `applyMix`.
+- `readMixState(): MixState`: from the live cache (the strips are read on connect and on every reconnect, and followed through /xremote). Throws `MixingNotConnectedError` unless connected.
+- `readTargetParams(target): MixParamInfo[]`: every parameter of a strip, a send, an effect or a preamp, with its metadata and value (a channel also lists its preamp's).
+- `applyMix(changes: MixValue[]): Promise<{ applied, failed }>`: writes in order, each read back. Every change is checked against the console's metadata first (`MixingInputError`, nothing written: unknown parameter, out of range, read-only). Each `applied` entry is `{ change, before, after }`: `before` is what an undo writes back. People and agents write through `applyTracked` (Changes below), never `applyMix`.
+- `onMixingEvent(listener)`: `status`, `strips` (the strips that changed, batched every 100 ms), `params` (the blocks whose other parameters changed), `changes`, `locks`, `mixes`, `consoles`; whoever changed them: the desk, X32-Edit, X Air Edit, or Church Hub.
 - `discoverConsoles({ host?, port? })`: `/xinfo` on the LAN's broadcast addresses, or one address.
 
-`MixValue` is typed and console-agnostic, so a stored mix works on any console:
+`MixValue` is typed and console-agnostic, so a stored mix works on any console of the same family:
 
 ```ts
 type MixTarget =
-  | { kind: 'channel'; number: number }
-  | { kind: 'bus'; number: number }
+  | { kind: 'channel' | 'auxin' | 'fxreturn' | 'bus' | 'fxsend' | 'matrix' | 'dca'; number: number }
   | { kind: 'main' }
   | { kind: 'send'; channel: number; bus: number } // a channel's send into a bus
-type MixValue =
-  | { target: MixTarget; param: 'on'; value: boolean }
-  | { target: MixTarget; param: 'level'; value: number } // dB, -90…+10
+  | { kind: 'fx'; number: number } // an effect slot
+  | { kind: 'headamp'; number: number } // a preamp
+  | { kind: 'console' } // any other parameter: `param` is its OSC address
+type MixValue = {
+  target: MixTarget
+  // `on` (true is unmuted), `level` (dB), `name`, `color`, or the path below the
+  // target as the console names it: `mix/pan`, `preamp/hpf`, `gate/thr`,
+  // `dyn/ratio`, `eq/2/g`, `insert/on`, `grp/dca`, `par/01`
+  param: string
+  value: boolean | number | string // an OFF/ON switch is a boolean
+}
 ```
 
-X Air sends have no on switch: write `level` -90 instead. There is no raw OSC from clients.
+A value written by its console address (`{ kind: 'console' }, param: '/ch/01/mix/fader'`) is stored and logged in its typed form, so undo and locks match however it was written. X Air sends have no on switch: write `level` -90 instead.
 
-HTTP (`routes/mixing.ts`, OpenAPI in `openapi/paths/mixing.ts`):
+**A drag is one change.** `POST /api/mixing/apply` takes `gesture: { id, end }`: every move of one drag rewrites the same row of the change log (the first `before`, the last `after`), and the drag ends with `end: true` or after 1.5 s without a move. This is AI Mixing's `osc_set_live`.
+
+HTTP (`routes/mixing.ts`, `routes/mixing-consoles.ts`, `routes/mixing-meters.ts`, OpenAPI in `openapi/paths/mixing*.ts`):
 
 | Route | Permission |
 | --- | --- |
 | `GET /api/mixing/status` | `mixing.view` |
 | `GET /api/mixing/state` (409 when not connected) | `mixing.view` |
-| `POST /api/mixing/apply` `{ changes: MixValue[] }` (400 bad change, 409 not connected, 502 `failed`) | `mixing.control` |
+| `GET /api/mixing/params?target=channel:3` | `mixing.view` |
+| `GET /api/mixing/parameters?section=eq` | `mixing.view` |
+| `POST /api/mixing/apply` `{ changes: MixValue[], gesture? }` (400 bad change, 409 not connected, 502 `failed`) | `mixing.control` |
 | `POST /api/mixing/discover` `{ host?, port? }` | `mixing.setup` |
-| `POST /api/mixing/connect` `{ kind, host?, port? }`: saves it (app setting `mixing_console`, never synced), connects again at start | `mixing.setup` |
-| `POST /api/mixing/disconnect`: forgets it | `mixing.setup` |
+| `POST /api/mixing/connect` `{ kind, host?, port?, name? }`: saves it and connects (again at start) | `mixing.setup` |
+| `POST /api/mixing/disconnect` | `mixing.setup` |
+| `GET /api/mixing/consoles` | `mixing.view` |
+| `POST /api/mixing/consoles`, `PUT` / `DELETE /api/mixing/consoles/:id`, `POST /api/mixing/consoles/:id/connect` | `mixing.setup` |
+| `POST /api/mixing/meters/ticket`: a one-time ticket for watching meters on /ws | `mixing.view` |
+| `GET /api/mixing/meters/streaming`: whether the console streams levels and the analyser now | `mixing.view` |
+| `GET /api/mixing/meters?category=`, `GET /api/mixing/levels`, `GET /api/mixing/rta` | `mixing.view` |
+| `POST` / `DELETE /api/mixing/rta/recording`, `GET /api/mixing/rta/recording/summary`, `GET /api/mixing/rta/recording/spectrogram` (PNG) | `mixing.view` |
 
-WebSocket: `mixing_changed` with `{ what: 'status' | 'strips', updatedAt }` and nothing else; a page reads the status or the state again through the routes above, which check `mixing.view` on every request (so a permission taken away applies at once). Console data never goes out on the socket. In-process listeners (`onMixingEvent`) get the full events. `/api/mixing` is PC-only in the web app.
+WebSocket: `mixing_changed` with `{ what, targets?, updatedAt }` and nothing else (`targets`: the block keys of a `params` event). `params` goes only to the sockets that sent `mixing_subscribe` `{ on: true }` (a Mixing page on screen; `{ on: false }` when it leaves or hides), never to projector screens (CH-259); a page reads again only what changed, through the routes above, which check `mixing.view` on every request (so a permission taken away applies at once). No other console data goes out on the socket. `/api/mixing` is PC-only in the web app.
+
+## Meters, the analyser and spectrograms (`meters/`)
+
+Meters are the one stream the socket carries, and only on demand (CH-259):
+
+- **Who watches.** A page sends `mixing_meters` `{ sets: ['levels', 'rta'], rtaSource, ticket }` while its meters are on screen (the page visible, its window focused, the component mounted) and `{ sets: [] }` when they are not; closing the socket stops it too. The socket carries no user, so the first message shows a one-time ticket from `POST /api/mixing/meters/ticket` (`mixing.view`). An agent's read leases them for 10 s (`meterLease.ts`), a recording for its length. `meterWatches.ts` keeps them all; a recording, else the newest analyser watcher with a source, decides what it measures (a strip of this console, never a DCA). Syncs run one at a time, each on the watchers of its moment.
+- **The console streams only while someone watches.** `syncConsoleMeters()` starts and stops the driver's meter subscription and its analyser (`startMeters`/`startRta`), following the connection (`followConnection.ts`).
+- **How the consoles send them.** Both stream a bank for 10 s per `/meters` request, so the driver asks again every 7 s and simply stops asking when nobody watches: an X32 `/meters ,si <bank> 1` (every 50 ms), an X Air `/meters ,siii <bank> 0 0 0`. X32 banks (`x32-meters.ts`, after P. Maillot's protocol notes and X32 emulator): `/meters/0` channels, aux ins and FX returns; `/meters/1` the channels' inputs, then their gate and compressor gain reduction; `/meters/2` buses, matrices and the main, then their compressors; `/meters/15` the analyser, 100 bands as int16 dB × 256. The practice mixer fills the same banks, so `foldMeterBank` reads both alike.
+- **Frames.** `consoleMeters.ts` folds the driver's banks (`foldMeterBank.ts`) and sends at most 20 frames a second to the sockets that watch: `mixing_meters` `{ levels: { [strip]: dB | [L, R] }, gr: { [strip]: { gate?, comp? } } }` (the loudest since the last frame; channels before the fader, buses and the main after it) and `mixing_rta` `{ bins, source }` (100 bands, 20 Hz to 18.66 kHz).
+- **Pages draw them** in the browser (`features/mixing/meters` in the client): strip meters with peak hold and a clip light in `clip` that holds until clicked, gain reduction beside the gate's and the compressor's curves, the analyser under the EQ curve and as its own panel (spectrum or spectrogram, a luminance-only ramp).
+- **Agents get images.** `latestSpectrogram` renders the latest recording as a greyscale PNG on the server (`spectrogram/`: pure TypeScript, no native canvas, at most 4 megapixels), served by `GET /api/mixing/rta/recording/spectrogram`; the MCP server (area 4) returns it as image content.
+- **Recordings** keep each moment in tenths of a dB (an hour is about 13 MB) and pin the analyser to their strip until they end; a page choosing another strip meanwhile doesn't move it. With no strip, a recording keeps what the console measures.
+- **The practice mixer** makes believable meters and analyser frames from its scene: a channel's name picks its sound (kick, bass, voice…), its EQ and high-pass shape it, a raised trim clips.
+
+## Service functions for agents (`tools/`)
+
+Each AI Mixing tool and console command is one function here, which the MCP server (area 4) maps one-to-one; writes go through `applyTracked`, so they are logged, guarded and undoable like the operator's.
+
+| AI Mixing | Function |
+| --- | --- |
+| `osc_list_devices`, `device_list`, `/osc-status` | `listConsoles` |
+| `get_active_device` | `getActiveConsole` |
+| `osc_connect_device`, `/osc-connect` | `connectMixer` |
+| `osc_disconnect_device`, `/osc-disconnect` | `disconnectMixer` |
+| `osc_remove_device`, `device_remove` | `removeConsole` |
+| `device_add` | `addConsole` |
+| `device_add_software_mixer` | `addPracticeConsole` |
+| `device_update` | `updateConsole` |
+| `device_duplicate` | `duplicateConsole` |
+| `osc_get_state`, `osc_get_scene` | `getMixerState` |
+| `osc_get_parameter`, `/osc-get` | `getParameters` |
+| `osc_set_parameter`, `osc_set_live`, `/osc-set` | `setParameters` (a `gesture` for live) |
+| `osc_list_parameters`, `/osc-params` | `listParameters` |
+| `osc_watch_scene` | `waitForMixerChange` |
+| `osc_undo_change` | `undoChange` (`changes/undo`) |
+| `/mixing-eq` | `setEq` |
+| `/mixing-compressor` | `setDynamics` |
+| `/mixing-gate` | `setGate` |
+| `/mixing-fx` | `setFx` |
+| `/mixing-sends` | `setSends` |
+| `/mixing-busses` | `setBuses` |
+| `/mixing-channels` | `setChannels` |
+| `/mixing-input` | `setInput` |
+| `/mixing-main` | `setMain` |
+| `osc_get_meters`, `/osc-meters` | `getMeters` |
+| `osc_get_levels` | `getLevels` |
+| `osc_get_rta` | `getRta` |
+| `osc_start_rta_recording` | `startRtaRecording` |
+| `osc_stop_rta_recording` | `stopRtaRecording` |
+| `osc_generate_spectrogram` | `describeRecording` (text) |
+| `osc_generate_spectrogram_png` | `latestSpectrogram` (PNG; MCP image content in area 4) |
 
 ## Connection
 
