@@ -78,6 +78,11 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
             </li>
           ))}
         </ul>
+        {highlight.status === 'applied' && highlight.skipped > 0 && (
+          <p className="text-sm text-fg-hint" data-testid="mixing-map-skipped">
+            {t('agents.map.skipped', { count: highlight.skipped })}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {pending && canControl && (

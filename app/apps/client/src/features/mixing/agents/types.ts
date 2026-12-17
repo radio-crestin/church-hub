@@ -32,6 +32,7 @@ export interface MapHighlight {
   step: number | null
   status: 'showing' | 'pending' | 'applied' | 'dismissed'
   groupId: string | null
+  skipped: number
   at: number
 }
 
