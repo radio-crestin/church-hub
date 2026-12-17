@@ -87,6 +87,7 @@ export function startLiveSync(
   } = {},
 ): void {
   if (timer) return
+  { let last = performance.now(); setInterval(() => { const now = performance.now(); if (now - last > 1000) console.log('[T279] LAG', Math.round(now - last)); last = now }, 100) } // DEBUG-T279
   if (options.onPcLive) onPcLive = options.onPcLive
   if (options.openMesh) openMesh = options.openMesh
   onPresentationStateBroadcast((state) => {

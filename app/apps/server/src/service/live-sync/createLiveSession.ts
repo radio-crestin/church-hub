@@ -75,6 +75,7 @@ export function createLiveSession(
   function awaitEcho({ id, prevSeq }: { id: string; prevSeq: number }) {
     clearTimeout(fromMesh?.timer)
     const timer = setTimeout(() => {
+      console.log('[T279]', 'echo timeout', id, 'confirmed', confirmed?.seq, confirmed?.id, 'shown', shownLive().id) // DEBUG-T279
       fromMesh = null
       logger.debug('A live state from the mesh never reached the backend')
       showConfirmed()
@@ -102,6 +103,7 @@ export function createLiveSession(
     sent: { id: string; state: LiveState },
     outcome: PublishOutcome,
   ) {
+    console.log('[T279]', 'outcome', sent.id, outcome.kind, (outcome as {seq?: number}).seq, 'shown', shownLive().seq) // DEBUG-T279
     if (outcome.kind === 'accepted') {
       if (outcome.seq <= shownLive().seq) return
       setShownLive({ seq: outcome.seq })
@@ -139,6 +141,7 @@ export function createLiveSession(
    * it is never shown over it; a newer one is shown at once.
    */
   function onChange(change: KnownState) {
+    console.log('[T279]', 'change', change.seq, change.id, 'shown', shownLive().seq, shownLive().id, 'fromMesh', fromMesh?.id, fromMesh?.before) // DEBUG-T279
     if (change.seq <= shownLive().seq) return
     setShownLive({ seq: change.seq })
     confirmed = change
@@ -161,6 +164,7 @@ export function createLiveSession(
    * church's writes told before it listened are read now.
    */
   function onHello(snapshot: LiveSnapshot) {
+    console.log('[T279]', 'hello', snapshot.seq, snapshot.id, snapshot.updatedAt, 'shown', shownLive().seq, shownLive().id, 'pending', publisher.hasPending(), 'confirmed', confirmed?.seq) // DEBUG-T279
     catchUpMissed()
     lease = snapshot.lease
     if (snapshot.seq < shownLive().seq) return followRestartedBackend(snapshot)
@@ -240,6 +244,7 @@ export function createLiveSession(
   /** A peer's state over the mesh: shown now; the backend's echo only confirms it. */
   function onMeshMessage(message: MeshMessage, from: MeshPeer) {
     if (message.type !== 'live') return
+    console.log('[T279]', 'mesh live', message.id, message.prevSeq, 'from', from.peerId, from.isServer, 'shown', shownLive().seq, shownLive().id, 'lease', !!lease) // DEBUG-T279
     if (!shouldShowMeshLive(message, from, { isPc: options.isPc, lease }))
       return
     publisher.dropPending()
@@ -258,6 +263,7 @@ export function createLiveSession(
         if (!options.isPc && next) options.onPcLive(next)
       },
       onOther: (event) => {
+        console.log('[T279]', 'stream other', event.event, JSON.stringify(event.data).slice(0, 120)) // DEBUG-T279
         if (event.event === 'changes')
           catchUp(event.data as ChangeNotice, 'backend')
       },

@@ -59,6 +59,7 @@ async function runCycleWithBackoff(): Promise<void> {
   const result = await runSyncCycle().finally(() => {
     cycleInFlight = false
   })
+  console.log('[T279]', 'scheduled cycle', JSON.stringify(result)) // DEBUG-T279
   if (result.success) {
     failuresInARow = 0
     return

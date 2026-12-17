@@ -81,6 +81,7 @@ export async function followLiveStream(
         signal,
       )
     } catch (error) {
+      console.log('[T279]', 'live stream error', String(error)) // DEBUG-T279
       if (signal.aborted) return
       if (error instanceof LiveStreamRefused && error.status === 503) {
         logger.debug('The backend has no live state: asking again later')
@@ -96,6 +97,7 @@ export async function followLiveStream(
       else logger.warning(`Live stream failed: ${error}`)
     }
     failures = heard ? 1 : failures + 1
+    console.log('[T279]', 'live stream ended; heard', heard, 'failures', failures) // DEBUG-T279
     await wait(retryDelay(failures, RECONNECT), signal)
   }
 }

@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs' // DEBUG-T279
 import {
   type BrowserContext,
   devices,
@@ -15,7 +16,12 @@ import { connectedTo, meshProbe } from './helpers/mesh-probe'
 import { mintDevice } from './helpers/mint-device'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 import type { LiveMesh } from '../../server/src/service/live-mesh/createLiveMesh'
 import type { LiveState } from '../../server/src/service/live-sync/types'
 
@@ -201,18 +207,23 @@ test.describe
           })
         }
         pages[key] = await context.newPage()
+        // DEBUG-T279
+        const logFile = `${process.env.T279_LOG}/w${test.info().parallelIndex}.log`
+        pages[key].on("console", (m) => appendFileSync(logFile, `${new Date().toISOString()} ${key} ${m.text()}\n`))
         await pages[key].goto(links[key])
       }
       for (const page of Object.values(pages)) {
         await waitForApp(page)
         expect(await onThePc(page)).toBe(false)
       }
-      // The church's song arrives behind each open app (its first sync).
+      // The church's library arrives behind each open app (its first sync),
+      // in slices: the song shows before the read ends. What follows times
+      // the sync, and a cycle (an edit's upload, a notice's read) waits
+      // behind a read still under way, so every device finishes it first.
+      for (const page of Object.values(pages)) await waitForLibrary(page)
       const { a, b, c } = pages
       for (const page of [a, b, c]) {
-        await expect
-          .poll(() => findSong(page, songTitle), { timeout: 120_000 })
-          .toBeTruthy()
+        expect(await findSong(page, songTitle)).toBeTruthy()
       }
       const songId = await findSong(a, songTitle)
 
@@ -378,6 +389,7 @@ test.describe
       })
     })
 
+    test.afterEach(async ({}, info) => { appendFileSync(`${process.env.T279_LOG}/w${test.info().parallelIndex}.log`, `${new Date().toISOString()} TEST ${info.title} ${info.status}\n`) })
     test('a song edited on A shows on B (the mesh’s notice) and on C (the backend’s)', async () => {
       const { a, b, c } = pages
       const ids = {

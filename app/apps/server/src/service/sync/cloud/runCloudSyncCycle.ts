@@ -89,13 +89,16 @@ async function syncRound(
 ): Promise<RoundResult> {
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
+  let t0 = performance.now() // DEBUG-T279
   const remote = await fetchRemoteChanges(identity, { notice })
+  console.log('[T279] phase fetch', Math.round(performance.now() - t0)); t0 = performance.now() // DEBUG-T279
   const joining = remote?.fromSnapshot === true && identity.seq === 0
   // A server joining a church that already has a library matches its own
   // rows to the church's first, so nothing is duplicated.
   if (joining && remote) {
     adoptRemoteIdentities(remote.library)
   }
+  console.log('[T279] phase adopt', Math.round(performance.now() - t0)); t0 = performance.now() // DEBUG-T279
   const sentUpTo = getLatestPendingSeq()
   const dirtyKeys = getPendingKeys()
   const hasTombstonesToPush = getRawDatabase()
@@ -110,6 +113,7 @@ async function syncRound(
     return { outcome: 'unchanged', applied: 0, pushed: false, reported: 0 }
   }
 
+  console.log('[T279] phase pending', Math.round(performance.now() - t0)); t0 = performance.now() // DEBUG-T279
   const state = getSyncState()
   // A snapshot (a first join) is the whole church: everything is merged.
   const keys = remote?.fromSnapshot
@@ -121,6 +125,7 @@ async function syncRound(
     dirtyKeys,
     keys,
   )
+  console.log('[T279] phase serialize', Math.round(performance.now() - t0)); t0 = performance.now() // DEBUG-T279
   const { merged, applyOps } = mergeLibraries(
     local,
     remote?.library ?? null,
@@ -132,6 +137,7 @@ async function syncRound(
   // server's own rows still is. What was read, its versions and where the
   // reads got to commit with the rows they describe: a server stopped
   // midway reads them again.
+  console.log('[T279] phase merge', Math.round(performance.now() - t0), applyOps.length); t0 = performance.now() // DEBUG-T279
   const firstRead = identity.seq === 0
   const apply = () =>
     applyRemoteChanges(
@@ -150,6 +156,7 @@ async function syncRound(
     firstRead && applyOps.length > 0
       ? await applyFirstRead(apply)
       : await apply()
+  console.log('[T279] phase apply', Math.round(performance.now() - t0)); t0 = performance.now() // DEBUG-T279
   if (remote) {
     identity.seq = remote.seq
     identity.headEtag = remote.headEtag
@@ -163,6 +170,7 @@ async function syncRound(
     getSyncVersions(keys),
     getChangeAuthors(),
   )
+  console.log('[T279] phase buildPush', Math.round(performance.now() - t0)); t0 = performance.now() // DEBUG-T279
   if (changes.length > 0) {
     const pushed = await pushChanges(identity, changes)
     if (pushed.outcome !== 'pushed') {

@@ -36,6 +36,7 @@ export async function catchUpChanges(
 ): Promise<void> {
   if (heard.has(notice)) return
   const identity = await getCloudIdentity()
+  console.log('[T279]', 'catchUp', from, notice.seq, 'have', identity?.seq, 'catchingUp', catchingUp, 'backingOff', backingOff(Date.now())) // DEBUG-T279
   if (!identity || identity.seq >= notice.seq) return
   heard.remember(notice)
   noteChanges(notice, from)
@@ -51,6 +52,7 @@ export async function catchUpChanges(
  */
 export async function catchUpOnConnect(): Promise<void> {
   const identity = await getCloudIdentity()
+  console.log('[T279]', 'catchUpOnConnect', 'have', identity?.seq, 'catchingUp', catchingUp, 'backingOff', backingOff(Date.now())) // DEBUG-T279
   if (!identity || identity.seq === 0) return
   unheardWrites = true
   await readChanges()
@@ -65,6 +67,7 @@ async function readChanges(): Promise<void> {
     for (let round = 0; due() && round < MAX_ROUNDS; round++) {
       unheardWrites = false
       const result = await runCloudSyncCycle({ waitsItsTurn: true })
+      console.log('[T279]', 'catchUp cycle', JSON.stringify(result)) // DEBUG-T279
       if (!result.success && !result.skipped) {
         failuresInARow++
         retryAt = Date.now() + retryDelay(failuresInARow, FAILED_BACKOFF)

@@ -35,10 +35,10 @@ export function followChangeNotices(
   if (!mesh) return () => {}
   const stops = [
     onChangesCommitted((notice) =>
-      mesh.broadcast({ type: 'changes', ...notice }),
+      console.log('[T279]', 'mesh send changes', notice.seq) || mesh.broadcast({ type: 'changes', ...notice }), // DEBUG-T279
     ),
     mesh.onMessage((message) => {
-      if (message.type === 'changes') catchUp(message, 'peer')
+      if (message.type === 'changes') console.log('[T279]', 'mesh got changes', message.seq) || catchUp(message, 'peer') // DEBUG-T279
     }),
   ]
   return () => {
