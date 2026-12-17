@@ -105,9 +105,16 @@ test.describe('Mixing: changes, undo and the operator', () => {
     await request.put('/api/mixing/safety', {
       data: { preacherChannel: null },
     })
+    // The console's own moves are logged only while someone watches (CH-259).
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-changes', seconds: 600 },
+    })
   })
 
   test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-changes', seconds: 0 },
+    })
     await request.put('/api/mixing/safety', {
       data: { preacherChannel: null },
     })

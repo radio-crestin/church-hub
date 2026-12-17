@@ -133,3 +133,7 @@ export type MixingEvent =
   | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Setup › Consoles). */
   | { type: 'consoles' }
+  /** A snapshot or console backup was taken, renamed, imported or deleted. */
+  | { type: 'scenes' }
+  /** A locator was added, renamed, moved or removed (the Timeline). */
+  | { type: 'locators' }

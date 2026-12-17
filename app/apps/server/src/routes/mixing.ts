@@ -1,6 +1,7 @@
 import { answerMixingChanges } from './mixing-changes'
 import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
+import { answerMixingTimeline } from './mixing-timeline'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -11,6 +12,7 @@ import {
   getMixingStatus,
   MixingInputError,
   MixingNotConnectedError,
+  MixingNotFoundError,
   parseMixValues,
   parseTargetKey,
   readMixState,
@@ -108,6 +110,7 @@ async function answer(
     default:
       return (
         (await answerMixingConsoles(req, url, () => readJson(req))) ??
+        (await answerMixingTimeline(req, url, userId)) ??
         answerMixingChanges(req, url, userId)
       )
   }
@@ -115,6 +118,7 @@ async function answer(
 
 function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
+  if (error instanceof MixingNotFoundError) return 404
   if (error instanceof MixingNotConnectedError) return 409
   return 500
 }

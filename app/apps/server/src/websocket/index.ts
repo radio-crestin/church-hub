@@ -2,6 +2,10 @@ import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import {
+  countTimelinesWith,
+  timelinesChanged,
+} from '../service/mixing/changes/watch/watchers'
 import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
@@ -120,8 +124,13 @@ interface ClientConnection {
   lastActivity: number
   /** A Mixing page on screen asked for every console parameter move (`mixing_subscribe`). */
   mixing?: boolean
+  /** It has the Timeline open (`mixing_watch`): the console's own moves are logged while one does. */
+  timeline?: boolean
 }
 const clients = new Map<string, ClientConnection>()
+countTimelinesWith(
+  () => [...clients.values()].filter((client) => client.timeline).length,
+)
 
 /**
  * Sends a message only to the sockets opened from this machine, for what a
@@ -184,6 +193,7 @@ function cleanupStaleConnections() {
       cleanedCount++
     }
   }
+  if (cleanedCount > 0) timelinesChanged()
 
   if (cleanedCount > 0) {
     wsLogger.info(
@@ -401,6 +411,13 @@ export function handleWebSocketMessage(
       return
     }
 
+    // The Timeline came on screen (or left it): the console's own moves are logged while one is.
+    if (data.type === 'mixing_watch') {
+      if (client) client.timeline = data.payload?.on === true
+      timelinesChanged()
+      return
+    }
+
     if (data.type === 'shortcut_recording_start') {
       shortcutRecordingInProgress = true
       wsLogger.debug(`Shortcut recording started by ${clientId}`)
@@ -474,6 +491,7 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)
+    timelinesChanged()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
   }
 }

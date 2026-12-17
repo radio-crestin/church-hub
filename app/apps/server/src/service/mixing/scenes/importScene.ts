@@ -1,0 +1,33 @@
+import { parseSceneFile } from './sceneFile'
+import type { MixScene, SceneKind } from './types'
+import { insertScene } from './upsertScene'
+
+export interface ImportSceneInput {
+  text: string
+  /** What to keep it as; the file's own kind, else a snapshot. */
+  kind?: SceneKind
+  /** The file's own name (or its file name) when omitted. */
+  name?: string
+  /** The name when neither `name` nor the file has one: its file name. */
+  fallbackName?: string
+  /** The saved console it belongs to (a backup in Setup › Consoles). */
+  consoleId?: string | null
+}
+
+/**
+ * Keeps a scene file as a snapshot or backup, without writing it to the
+ * console (restore does that, as one change you can undo). Throws
+ * MixingInputError for a file that isn't a whole console scene.
+ * AI Mixing: osc_import_snapshot, osc_backup_import.
+ */
+export function importScene(input: ImportSceneInput): MixScene {
+  const file = parseSceneFile(input.text)
+  return insertScene({
+    kind: input.kind ?? file.kind ?? 'snapshot',
+    origin: 'import',
+    consoleId: input.consoleId ?? null,
+    family: file.family,
+    name: input.name ?? (file.name || input.fallbackName || ''),
+    lines: file.lines,
+  })
+}

@@ -11,6 +11,7 @@ import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
 import { addMixingChanges } from './add-mixing-changes'
+import { addMixingScenes } from './add-mixing-scenes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -551,6 +552,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'move_scene_mutes_into_mixing',
     'Moving the OBS scene mixer rules into Mixing',
     () => moveSceneMutesIntoMixing(rawDb),
+  )
+
+  // Mixing's snapshots, console backups and the Timeline's locators.
+  runStep('add_mixing_scenes', 'Running add mixing scenes migration', () =>
+    addMixingScenes(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

@@ -7,3 +7,6 @@ export class MixingNotConnectedError extends Error {
     super('The mixer is not connected')
   }
 }
+
+/** No snapshot, backup, locator or file by that id: 404. */
+export class MixingNotFoundError extends Error {}

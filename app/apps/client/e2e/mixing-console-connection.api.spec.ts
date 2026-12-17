@@ -35,11 +35,18 @@ async function channel(request: APIRequestContext, number: number) {
 }
 
 test.describe('Mixing: an X Air console over OSC', () => {
-  test.beforeAll(async () => {
+  test.beforeAll(async ({ request }) => {
     emulator = await startEmulator()
+    // The desk's moves are logged only while someone watches (CH-259).
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-xair', seconds: 600 },
+    })
   })
 
   test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-xair', seconds: 0 },
+    })
     await request.post('/api/mixing/disconnect')
     await emulator.close()
   })

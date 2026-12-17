@@ -6,7 +6,8 @@ export {
 export * as safetyLimits from './changes/guard/safetyLimits'
 export { listLocks } from './changes/locks/listLocks'
 export { resumeLocks } from './changes/locks/resumeLocks'
-export { listChanges } from './changes/log/listChanges'
+export type { ChangeFilter } from './changes/log/changeFilter'
+export { type ChangeQuery, listChanges } from './changes/log/listChanges'
 export { mixTargetKey, mixValueKey } from './changes/mixValueKey'
 export type * from './changes/types'
 export type * from './changes/undo/types'
@@ -23,6 +24,7 @@ export { discoverConsoles } from './console/discoverConsoles'
 export {
   MixingInputError,
   MixingNotConnectedError,
+  MixingNotFoundError,
 } from './console/mixingErrors'
 export { readMixValues } from './console/readMixValues'
 export {
@@ -30,6 +32,7 @@ export {
   readTargetParams,
 } from './console/readTargetParams'
 export type { SavedConsole } from './consoles/types'
+export type * from './locators/types'
 export { onMixingEvent } from './mixingEvents'
 export {
   parseMixTarget,
@@ -38,5 +41,6 @@ export {
 } from './parseMixValues'
 export { parseTargetKey } from './parseTargetKey'
 export { forgetConsole, saveConsole } from './savedConsole'
+export type * from './scenes/types'
 export { startMixing } from './startMixing'
 export type * from './types'

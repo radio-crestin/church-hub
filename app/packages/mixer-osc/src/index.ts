@@ -19,6 +19,18 @@ export { XairDriver } from './drivers/xair/xair-driver.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
 export { decodeOscMessage, encodeOscMessage, OscClient } from './osc/osc-client.js'
 export type { OscArg, OscMessage } from './osc/osc-types.js'
-export { diffScenes, type FieldChange } from './scene/scene-diff.js'
+export {
+  type DiffCategory,
+  type DiffEntry,
+  type DiffGroup,
+  describeSceneDiff,
+  diffScenes,
+  type FieldChange,
+  groupDiff,
+  type SceneSelection,
+  selectScene,
+  stripNames,
+  toDiffEntry,
+} from './scene/scene-diff.js'
 export { getSceneSchema, type SceneSchema } from './scene/scene-schema.js'
 export { parseScene, sceneToLines, scnTokenToHuman } from './scene/scn-format.js'
