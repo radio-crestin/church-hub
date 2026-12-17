@@ -21,6 +21,8 @@ export function pruneOldLogs(dir: string, now = new Date()): void {
   } catch {
     return
   }
+  // The browser build's node:fs stand-in returns nothing: no folder to prune.
+  if (!Array.isArray(names)) return
   for (const name of names) {
     const date = DAILY_LOG.exec(name)?.[1]
     if (!date || date >= oldestDate) continue
