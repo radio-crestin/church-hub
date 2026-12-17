@@ -757,7 +757,8 @@
       "reject": "Reject",
       "cancel": "Cancel",
       "reason": "Reason",
-      "reasonPlaceholder": "Reason (optional)"
+      "reasonPlaceholder": "Reason (optional)",
+      "approveAll": "Approve all"
     },
     "panel": {
       "waiting": "Proposed changes",
@@ -768,7 +769,10 @@
     "waitingCount_other": "{{count}} proposed changes waiting",
     "messages": {
       "sent": "Proposal sent for approval",
-      "stale": "The presentation changed since this was proposed. Reject it instead."
+      "stale": "The presentation changed since this was proposed. Reject it instead.",
+      "approvedAll_one": "Change approved",
+      "approvedAll_other": "{{count}} changes approved",
+      "approvedSomeStale": "Approved: {{count}}. The rest no longer fit the presentation: answer them one by one."
     },
     "outcome": {
       "approved": "Your change to “{{program}}” was approved",

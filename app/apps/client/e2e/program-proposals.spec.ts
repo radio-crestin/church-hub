@@ -14,7 +14,8 @@ import {
  * each only as a proposal, and the program stays as it is; a worship team
  * lead sees them waiting (a count in the list too), approves one and the
  * program has it; an admin rejects the other with a reason, and the
- * proposer, on their open page, sees both answers.
+ * proposer, on their open page, sees both answers. With several waiting, the
+ * lead approves them all at once.
  */
 
 const uniq = `${Date.now()}`
@@ -24,6 +25,7 @@ const APPROVER = [...WORSHIP_TEAM_LEAD_ACCOUNT.permissions]
 
 const users: number[] = []
 const songs: number[] = []
+const programs: number[] = []
 let programId = 0
 
 async function newUser(request: APIRequestContext, permissions: string[]) {
@@ -63,15 +65,27 @@ async function signedInPage(browser: Browser, userId: number) {
   return { context, page: await context.newPage() }
 }
 
-async function songIds(request: APIRequestContext) {
-  const response = await request.get(`/api/schedules/${programId}`)
+async function newProgram(request: APIRequestContext, songIds: number[]) {
+  const program = await request.post('/api/schedules', {
+    data: { title: `E2E Program proposals ${programs.length} ${uniq}` },
+  })
+  const id = (await program.json()).data.id as number
+  programs.push(id)
+  for (const songId of songIds) {
+    await request.post(`/api/schedules/${id}/items`, { data: { songId } })
+  }
+  return id
+}
+
+async function songIds(request: APIRequestContext, id = programId) {
+  const response = await request.get(`/api/schedules/${id}`)
   return (
     (await response.json()).data.items as { songId: number | null }[]
   ).map((item) => item.songId)
 }
 
 test.afterAll(async ({ request }) => {
-  if (programId) await request.delete(`/api/schedules/${programId}`)
+  for (const id of programs) await request.delete(`/api/schedules/${id}`)
   for (const id of songs)
     await request.delete(`/api/songs/${id}`).catch(() => {})
   for (const id of users)
@@ -88,15 +102,7 @@ test('the worship team proposes, a lead approves one, an admin rejects the other
   const second = await newSong(request, `E2E Proposals second ${uniq}`)
   const proposedTitle = `E2E Proposals new ${uniq}`
   const proposed = await newSong(request, proposedTitle)
-  const program = await request.post('/api/schedules', {
-    data: { title: `E2E Program proposals ${uniq}` },
-  })
-  programId = (await program.json()).data.id
-  for (const songId of [first, second]) {
-    await request.post(`/api/schedules/${programId}/items`, {
-      data: { songId },
-    })
-  }
+  programId = await newProgram(request, [first, second])
   const teamId = await newUser(request, PROPOSER)
   const leadId = await newUser(request, APPROVER)
 
@@ -144,7 +150,7 @@ test('the worship team proposes, a lead approves one, an admin rejects the other
     await expect(
       lead.page
         .getByRole('button')
-        .filter({ hasText: `E2E Program proposals ${uniq}` })
+        .filter({ hasText: `E2E Program proposals 0 ${uniq}` })
         .getByTestId('program-proposals-count'),
     ).toHaveText('2')
     await lead.page.goto(`/schedules/${programId}`)
@@ -187,6 +193,52 @@ test('the worship team proposes, a lead approves one, an admin rejects the other
     )
     await expect(rejected).toContainText('We need it this week')
     await expect(team.page.getByTestId('schedule-item')).toHaveCount(3)
+  })
+
+  await team.context.close()
+  await lead.context.close()
+})
+
+test('with several changes waiting, the lead approves them all at once', async ({
+  browser,
+  request,
+}) => {
+  const first = await newSong(request, `E2E Approve all first ${uniq}`)
+  const second = await newSong(request, `E2E Approve all second ${uniq}`)
+  const added = await newSong(request, `E2E Approve all added ${uniq}`)
+  const id = await newProgram(request, [first, second])
+  const [, secondItem] = (
+    await (await request.get(`/api/schedules/${id}`)).json()
+  ).data.items as { id: number }[]
+  const team = await signedInPage(browser, await newUser(request, PROPOSER))
+  const lead = await signedInPage(browser, await newUser(request, APPROVER))
+  const propose = async (change: Record<string, unknown>) => {
+    const sent = await team.context.request.post(
+      `/api/schedules/${id}/proposals`,
+      { data: { change } },
+    )
+    expect(sent.status(), await sent.text()).toBe(201)
+  }
+
+  await test.step('with one change waiting, there is no Approve all', async () => {
+    await propose({ kind: 'add', item: { kind: 'song', songId: added } })
+    await lead.page.goto(`/schedules/${id}`)
+    const panel = lead.page.getByTestId('program-proposals-panel')
+    await expect(panel.getByTestId('program-proposal')).toHaveCount(1)
+    await expect(
+      panel.getByTestId('program-proposals-approve-all'),
+    ).toHaveCount(0)
+  })
+
+  await test.step('a second one brings it; it applies both and the panel empties', async () => {
+    await propose({ kind: 'remove', itemId: secondItem.id })
+    const panel = lead.page.getByTestId('program-proposals-panel')
+    await expect(panel.getByTestId('program-proposal')).toHaveCount(2)
+    await panel.getByRole('button', { name: 'Approve all' }).click()
+    await expect(lead.page.getByText('2 changes approved')).toBeVisible()
+    await expect(panel).toBeHidden()
+    expect(await songIds(request, id)).toEqual([first, added])
+    await expect(lead.page.getByTestId('schedule-item')).toHaveCount(2)
   })
 
   await team.context.close()

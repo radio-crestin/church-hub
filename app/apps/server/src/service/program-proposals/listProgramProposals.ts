@@ -26,8 +26,9 @@ export interface ProgramProposalFilter {
 
 /**
  * The program proposals of the last 30 days whose program is still there,
- * newest first, by program, proposer, state or ids; never the withdrawn
- * ones unless asked by id.
+ * newest first (sent in the same millisecond: the later first), by
+ * program, proposer, state or ids; never the withdrawn ones unless asked
+ * by id.
  */
 export function listProgramProposals(
   filter: ProgramProposalFilter = {},
@@ -59,7 +60,7 @@ export function listProgramProposals(
       `SELECT p.*, s.title AS schedule_title
          FROM program_proposals p JOIN schedules s ON s.id = p.schedule_id
         WHERE ${where.join(' AND ')}
-        ORDER BY p.created_at DESC`,
+        ORDER BY p.created_at DESC, p.rowid DESC`,
     )
     .all(...params)
     .map(toProposal)
