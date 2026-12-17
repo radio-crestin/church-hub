@@ -59,7 +59,6 @@ interface SlideTypeSettingsProps {
     config: ContentTypeConfig,
   ) => void
   onSelectElement: (element: SelectedElement) => void
-  portalContainer?: HTMLElement | null
 }
 
 /**
@@ -72,7 +71,6 @@ export function SlideTypeSettings({
   config,
   onUpdateContentConfig,
   onSelectElement,
-  portalContainer,
 }: SlideTypeSettingsProps) {
   const { t } = useTranslation('presentation')
   const update = (changes: Record<string, unknown>) =>
@@ -148,7 +146,6 @@ export function SlideTypeSettings({
             // Never null here: only `allowInherit` offers clearing it.
             if (background) update({ background })
           }}
-          portalContainer={portalContainer}
           hint={<BackgroundSongTypesHint contentType={contentType} />}
         />
       </SettingsSection>

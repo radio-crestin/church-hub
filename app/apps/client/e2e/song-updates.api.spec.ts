@@ -10,6 +10,7 @@ import {
   openSongXml,
   publishSongFolder,
   setAutoUpdate,
+  stopSongUpdates,
 } from './helpers/song-folder-source'
 
 /**
@@ -17,7 +18,8 @@ import {
  * when syncing without approval (the default), adds the songs that are new
  * to the library and updates those nobody edited by hand. A song the library
  * has under another title is left for review. With syncing without approval
- * off, the songs wait until the user syncs them.
+ * off, the songs wait until the user syncs them; removing the source removes
+ * them from the "waiting for your approval" notification too.
  */
 
 // Letters only: titles lose their digits on the way in.
@@ -41,7 +43,8 @@ async function songsTitled(request: APIRequestContext, title: string) {
 }
 
 test.describe('Song updates', () => {
-  test.describe.configure({ mode: 'serial' })
+  // Four checks of a source, 5 to 15 s each on the suite's library.
+  test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
   const s3 = new FakeS3()
   let sourceId = ''
@@ -81,6 +84,9 @@ test.describe('Song updates', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    // A check cut off by a failure would otherwise go on after the cleanup and
+    // import the source's songs into a category nobody removes.
+    await stopSongUpdates(request)
     await deleteCategoriesNamed(request, [categoryName, `${categoryName} B`])
     await setAutoUpdate(request, true)
     if (sourceId) await request.delete(`/api/song-sources/${sourceId}`)
@@ -94,141 +100,158 @@ test.describe('Song updates', () => {
     await s3.stop()
   })
 
-  test('adds the new songs on its own and leaves a known one for review', async ({
+  test('a source adds new songs, waits for approval when asked, never replaces a hand edit', async ({
     request,
   }) => {
-    const state = (
-      await (await request.get('/api/song-sources/updates')).json()
-    ).data
-    expect(state.autoUpdate).toBe(true)
+    await test.step('adds the new songs on its own and leaves a known one for review', async () => {
+      const state = (
+        await (await request.get('/api/song-sources/updates')).json()
+      ).data
+      expect(state.autoUpdate).toBe(true)
 
-    const result = await checkSource(request, sourceId)
-    expect(result).toMatchObject({ imported: 2, newCount: 0, similarCount: 1 })
-    for (const { title } of fresh) {
-      expect(await songsTitled(request, title)).toHaveLength(1)
-    }
-    expect(await songsTitled(request, known.title)).toHaveLength(0)
-
-    // Song discovery gets the one left at once, with its verdict.
-    const lacking = (
-      await (await request.get(`/api/song-sources/${sourceId}/lacking`)).json()
-    ).data as { parsed: { title: string }; verdict: string }[]
-    expect(lacking.map((s) => [s.parsed.title, s.verdict])).toEqual([
-      [known.title, 'similar'],
-    ])
-  })
-
-  test('with syncing without approval off, new songs wait until synced', async ({
-    request,
-  }) => {
-    await setAutoUpdate(request, false)
-    publishSongFolder(s3, folder, categoryName, [...fresh, known, third], 'two')
-    const result = await checkSource(request, sourceId)
-    expect(result).toMatchObject({ imported: 0, newCount: 1, similarCount: 1 })
-    expect(await songsTitled(request, third.title)).toHaveLength(0)
-
-    const sync = await request.post('/api/song-sources/updates/sync')
-    expect(sync.ok()).toBeTruthy()
-    const synced = (await sync.json()).data.sources.find(
-      (s: { sourceId: string }) => s.sourceId === sourceId,
-    )
-    expect(synced).toMatchObject({ newCount: 0, imported: 1 })
-    expect(await songsTitled(request, third.title)).toHaveLength(1)
-    // The one the library has under another title still waits for review.
-    expect(await songsTitled(request, known.title)).toHaveLength(0)
-  })
-
-  test('brings the songs nobody edited up to date, never one edited by hand', async ({
-    request,
-  }) => {
-    await setAutoUpdate(request, true)
-    const [kept, edited] = fresh
-    const [editedSong] = await songsTitled(request, edited.title)
-    // An edit in the app marks the song as edited by hand.
-    const edit = await request.post('/api/songs', {
-      data: {
-        id: editedSong.id,
-        title: edited.title,
-        slides: [{ content: '<p>versurile noastre</p>', sortOrder: 0 }],
-      },
-    })
-    expect(edit.ok()).toBeTruthy()
-
-    const newer = (s: FolderSong, lyrics: string) => song(s.id, s.title, lyrics)
-    publishSongFolder(
-      s3,
-      folder,
-      categoryName,
-      [
-        newer(kept, `${tag} zori noi de lumina peste vale`),
-        newer(edited, `${tag} alte versuri de la sursa`),
-        known,
-        third,
-      ],
-      'three',
-    )
-    const result = (await checkSource(request, sourceId)) as {
-      updated?: number
-    }
-    expect(result.updated).toBe(1)
-
-    const lyricsOf = async (title: string) => {
-      const [hit] = await songsTitled(request, title)
-      const res = await request.get(`/api/songs/${hit.id}`)
-      return ((await res.json()).data.slides as { content: string }[])
-        .map((slide) => slide.content)
-        .join('')
-    }
-    expect(await lyricsOf(kept.title)).toContain('zori noi de lumina')
-    expect(await lyricsOf(edited.title)).toContain('versurile noastre')
-  })
-
-  test('a check asked for while another runs follows right after it', async ({
-    request,
-  }) => {
-    const other = song(
-      'e',
-      `Cantare din alta sursa ${tag}`,
-      'munti inalti si vai adanci sub cerul senin al diminetii',
-    )
-    const url = publishSongFolder(
-      s3,
-      `${folder}-other`,
-      `${categoryName} B`,
-      [other],
-      'one',
-    )
-    const otherId = await addLinkSource(request, url)
-    // The first source answers slowly, so its check is still running.
-    s3.delays.set(`${folder}/manifest.json`, 3000)
-    try {
-      const first = await request.post('/api/song-sources/updates/run', {
-        data: { sourceIds: [sourceId], force: true },
+      const result = await checkSource(request, sourceId)
+      expect(result).toMatchObject({
+        imported: 2,
+        newCount: 0,
+        similarCount: 1,
       })
-      expect(first.status()).toBe(202)
-      const second = await request.post('/api/song-sources/updates/run', {
-        data: { sourceIds: [otherId] },
-      })
-      expect((await second.json()).data.running).toBe(true)
-
-      await expect(async () => {
-        const state = (
-          await (await request.get('/api/song-sources/updates')).json()
-        ).data
-        expect(state.running).toBe(false)
-        expect(
-          state.sources.find(
-            (s: { sourceId: string }) => s.sourceId === otherId,
-          ),
-        ).toMatchObject({ imported: 1 })
-      }).toPass({ timeout: 60_000 })
-      expect(await songsTitled(request, other.title)).toHaveLength(1)
-    } finally {
-      s3.delays.clear()
-      await request.delete(`/api/song-sources/${otherId}`)
-      for (const hit of await songsTitled(request, other.title)) {
-        await request.delete(`/api/songs/${hit.id}`)
+      for (const { title } of fresh) {
+        expect(await songsTitled(request, title)).toHaveLength(1)
       }
-    }
+      expect(await songsTitled(request, known.title)).toHaveLength(0)
+
+      // Song discovery gets the one left at once, with its verdict.
+      const lacking = (
+        await (
+          await request.get(`/api/song-sources/${sourceId}/lacking`)
+        ).json()
+      ).data as { parsed: { title: string }; verdict: string }[]
+      expect(lacking.map((s) => [s.parsed.title, s.verdict])).toEqual([
+        [known.title, 'similar'],
+      ])
+    })
+
+    await test.step('a song the check added is a possible version at once, with no restart', async () => {
+      // The check ran in a worker: the server's own index must hear of it.
+      const [added] = await songsTitled(request, fresh[0].title)
+      // Its lyrics with one word more, under a title sharing none of its words.
+      const res = await request.post('/api/songs', {
+        data: {
+          title: 'Rasarit in vale',
+          slides: [
+            {
+              content: `<p>${tag} zori de lumina peste vale mereu</p>`,
+              sortOrder: 0,
+            },
+          ],
+        },
+      })
+      const versionId = (await res.json()).data.id as number
+      libraryIds.push(versionId)
+      const similar = (
+        await (await request.get(`/api/songs/${versionId}/similar`)).json()
+      ).data as { songId: number }[]
+      expect(similar.map((s) => s.songId)).toContain(added?.id)
+    })
+
+    await test.step('with syncing without approval off, new songs wait until synced', async () => {
+      await setAutoUpdate(request, false)
+      publishSongFolder(
+        s3,
+        folder,
+        categoryName,
+        [...fresh, known, third],
+        'two',
+      )
+      const result = await checkSource(request, sourceId)
+      expect(result).toMatchObject({
+        imported: 0,
+        newCount: 1,
+        similarCount: 1,
+      })
+      expect(await songsTitled(request, third.title)).toHaveLength(0)
+
+      const sync = await request.post('/api/song-sources/updates/sync')
+      expect(sync.ok()).toBeTruthy()
+      const synced = (await sync.json()).data.sources.find(
+        (s: { sourceId: string }) => s.sourceId === sourceId,
+      )
+      expect(synced).toMatchObject({ newCount: 0, imported: 1 })
+      expect(await songsTitled(request, third.title)).toHaveLength(1)
+      // The one the library has under another title still waits for review.
+      expect(await songsTitled(request, known.title)).toHaveLength(0)
+    })
+
+    await test.step('brings the songs nobody edited up to date, never one edited by hand', async () => {
+      await setAutoUpdate(request, true)
+      const [kept, edited] = fresh
+      const [editedSong] = await songsTitled(request, edited.title)
+      // An edit in the app marks the song as edited by hand.
+      const edit = await request.post('/api/songs', {
+        data: {
+          id: editedSong.id,
+          title: edited.title,
+          slides: [{ content: '<p>versurile noastre</p>', sortOrder: 0 }],
+        },
+      })
+      expect(edit.ok()).toBeTruthy()
+
+      const newer = (s: FolderSong, lyrics: string) =>
+        song(s.id, s.title, lyrics)
+      publishSongFolder(
+        s3,
+        folder,
+        categoryName,
+        [
+          newer(kept, `${tag} zori noi de lumina peste vale`),
+          newer(edited, `${tag} alte versuri de la sursa`),
+          known,
+          third,
+        ],
+        'three',
+      )
+      const result = (await checkSource(request, sourceId)) as {
+        updated?: number
+      }
+      expect(result.updated).toBe(1)
+
+      const lyricsOf = async (title: string) => {
+        const [hit] = await songsTitled(request, title)
+        const res = await request.get(`/api/songs/${hit.id}`)
+        return ((await res.json()).data.slides as { content: string }[])
+          .map((slide) => slide.content)
+          .join('')
+      }
+      expect(await lyricsOf(kept.title)).toContain('zori noi de lumina')
+      expect(await lyricsOf(edited.title)).toContain('versurile noastre')
+    })
+
+    await test.step('deleting the source drops its songs waiting for approval', async () => {
+      const pending = async () =>
+        (
+          (await (await request.get('/api/notifications')).json()).data as {
+            kind: string
+          }[]
+        ).filter((n) => n.kind === 'songs-pending')
+      await setAutoUpdate(request, false)
+      await clearNotifications(request)
+      const waiting = song(
+        'f',
+        `Cantare de aprobat ${tag}`,
+        `${tag} pasii nostri spre lumina`,
+      )
+      publishSongFolder(
+        s3,
+        folder,
+        categoryName,
+        [known, third, waiting],
+        'four',
+      )
+      await checkSource(request, sourceId)
+      await expect.poll(async () => (await pending()).length).toBe(1)
+      await request.delete(`/api/song-sources/${sourceId}`)
+      sourceId = ''
+      expect(await pending()).toHaveLength(0)
+    })
   })
 })

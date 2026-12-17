@@ -81,68 +81,66 @@ test.describe('WhatsApp in the sidebar', () => {
     await writeSidebar(request, original)
   })
 
-  test('opens inside the app, and again after another page', async ({
+  test('opens inside the app, and again after another page; set to always open in a window, it opens one', async ({
     page,
     request,
   }) => {
-    await writeSidebar(request, withWhatsApp(original, IN_APP))
-    await fakeDesktopShell(page)
-    await page.goto('/songs')
+    await test.step('opens inside the app, and again after another page', async () => {
+      await writeSidebar(request, withWhatsApp(original, IN_APP))
+      await fakeDesktopShell(page)
+      await page.goto('/songs')
 
-    const whatsApp = page.getByRole('link', { name: /WhatsApp/ })
-    await whatsApp.click()
-    await expect(page).toHaveURL(`/custom-page/${SEEDED_WHATSAPP_ID}`)
-    const label = `custom-page-${SEEDED_WHATSAPP_ID}`
-    await expect
-      .poll(async () =>
-        (await shellCalls(page)).filter(
-          (call) => call.command === 'create_child_webview',
-        ),
+      const whatsApp = page.getByRole('link', { name: /WhatsApp/ })
+      await whatsApp.click()
+      await expect(page).toHaveURL(`/custom-page/${SEEDED_WHATSAPP_ID}`)
+      const label = `custom-page-${SEEDED_WHATSAPP_ID}`
+      await expect
+        .poll(async () =>
+          (await shellCalls(page)).filter(
+            (call) => call.command === 'create_child_webview',
+          ),
+        )
+        .toEqual([
+          expect.objectContaining({
+            args: expect.objectContaining({ label, url: WHATSAPP_URL }),
+          }),
+        ])
+
+      await page
+        .getByRole('link', { name: /Songs|Cântări/ })
+        .first()
+        .click()
+      await expect(page).toHaveURL(/\/songs/)
+      await whatsApp.click()
+      await expect
+        .poll(async () =>
+          (await shellCalls(page)).some(
+            (call) =>
+              call.command === 'show_child_webview' &&
+              call.args.label === label,
+          ),
+        )
+        .toBe(true)
+
+      const calls = await shellCalls(page)
+      expect(calls.map((call) => call.command)).not.toContain(
+        'create_native_page_window',
       )
-      .toEqual([
-        expect.objectContaining({
-          args: expect.objectContaining({ label, url: WHATSAPP_URL }),
-        }),
-      ])
+      expect(calls.filter((call) => REFUSED.includes(call.command))).toEqual([])
+      await expect(
+        page.getByText(/cannot be embedded|nu poate fi încorporată/),
+      ).toHaveCount(0)
+    })
+    await test.step('set to always open in a window, it opens one', async () => {
+      await writeSidebar(request, withWhatsApp(original, SEEDED_WINDOW))
+      await page.goto('/songs')
 
-    await page
-      .getByRole('link', { name: /Songs|Cântări/ })
-      .first()
-      .click()
-    await expect(page).toHaveURL(/\/songs/)
-    await whatsApp.click()
-    await expect
-      .poll(async () =>
-        (await shellCalls(page)).some(
-          (call) =>
-            call.command === 'show_child_webview' && call.args.label === label,
-        ),
-      )
-      .toBe(true)
-
-    const calls = await shellCalls(page)
-    expect(calls.map((call) => call.command)).not.toContain(
-      'create_native_page_window',
-    )
-    expect(calls.filter((call) => REFUSED.includes(call.command))).toEqual([])
-    await expect(
-      page.getByText(/cannot be embedded|nu poate fi încorporată/),
-    ).toHaveCount(0)
-  })
-
-  test('set to always open in a window, it opens one', async ({
-    page,
-    request,
-  }) => {
-    await writeSidebar(request, withWhatsApp(original, SEEDED_WINDOW))
-    await fakeDesktopShell(page)
-    await page.goto('/songs')
-
-    await page.getByRole('link', { name: /WhatsApp/ }).click()
-    await expect
-      .poll(async () => (await shellCalls(page)).map((call) => call.command))
-      .toContain('create_native_page_window')
-    await expect(page).toHaveURL(/\/songs/)
+      await page.getByRole('link', { name: /WhatsApp/ }).click()
+      await expect
+        .poll(async () => (await shellCalls(page)).map((call) => call.command))
+        .toContain('create_native_page_window')
+      await expect(page).toHaveURL(/\/songs/)
+    })
   })
 })
 

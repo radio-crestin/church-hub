@@ -1,3 +1,4 @@
+import { backOffGithub, isGithubBackingOff } from './githubBackoff'
 import { parseReleaseBody } from './parseReleaseBody'
 import type { VersionNotes } from '../types'
 
@@ -19,10 +20,15 @@ interface GithubRelease {
  * the caller can fall back to the bundled baseline.
  */
 export async function fetchGithubReleaseNotes(): Promise<VersionNotes[]> {
+  // Rate-limited earlier: the bundled notes until GitHub's limit resets.
+  if (isGithubBackingOff()) throw new Error('GitHub rate limit not reset yet')
   const response = await fetch(GITHUB_RELEASES_URL, {
     headers: { Accept: 'application/vnd.github.v3+json' },
   })
 
+  if (response.status === 403 || response.status === 429) {
+    backOffGithub(response)
+  }
   if (!response.ok) {
     throw new Error(`Failed to fetch releases: ${response.statusText}`)
   }

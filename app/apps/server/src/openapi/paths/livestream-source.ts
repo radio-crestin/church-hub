@@ -171,7 +171,7 @@ export const livestreamSourcePaths = {
       tags,
       security,
       summary: 'The Stream source settings',
-      description: 'Needs `settings.view`.',
+      description: 'Needs `livestream.use` or `settings.view`.',
       responses: { '200': json(config, 'The settings'), ...errors },
     },
     put: {
@@ -222,7 +222,7 @@ export const livestreamSourcePaths = {
       security,
       summary: 'The cameras and microphones FFmpeg can capture',
       description:
-        'As the OS lists them (AVFoundation, DirectShow, V4L2 and PulseAudio). Needs `settings.view`.',
+        'As the OS lists them (AVFoundation, DirectShow, V4L2 and PulseAudio). Needs `livestream.use` or `settings.view`.',
       responses: {
         '200': json(
           {
@@ -244,7 +244,7 @@ export const livestreamSourcePaths = {
       security,
       summary: 'The video encoder the camera source uses',
       description:
-        'The first hardware encoder that encodes a test clip on this computer, else libx264 (tried once per server run). Needs `settings.view`.',
+        'The first hardware encoder that encodes a test clip on this computer, else libx264 (tried once per server run). Needs `livestream.use` or `settings.view`.',
       responses: {
         '200': json(
           {
@@ -262,7 +262,7 @@ export const livestreamSourcePaths = {
       tags,
       security,
       summary: 'The relay or camera stream now',
-      description: 'Needs `settings.view`.',
+      description: 'Needs `livestream.use` or `settings.view`.',
       responses: { '200': json(status, 'Its status'), ...errors },
     },
   },
@@ -271,7 +271,7 @@ export const livestreamSourcePaths = {
       tags,
       security,
       summary: 'Where OBS streams to',
-      description: 'Needs `settings.view`.',
+      description: 'Needs `livestream.use` or `settings.view`.',
       responses: {
         '200': json(obsSetup, 'OBS’s setup'),
         ...obsFailed,
@@ -316,7 +316,7 @@ export const livestreamSourcePaths = {
       security,
       summary: 'Start the livestream',
       description:
-        'From the Stream source picked: OBS → YouTube, OBS → Church Hub or the camera. Answers once it is live; the `stream_start_progress` WebSocket message tells each step. Refused first when OBS (if connected) sends somewhere the source does not. Needs `control_room.control`.',
+        'From the Stream source picked: OBS → YouTube, OBS → Church Hub or the camera. Answers once it is live; the `stream_start_progress` WebSocket message tells each step. Refused first when OBS (if connected) sends somewhere the source does not. Needs `livestream.use` or `control_room.control`.',
       responses: {
         '200': json(
           {
@@ -343,7 +343,7 @@ export const livestreamSourcePaths = {
       security,
       summary: 'Stop the livestream',
       description:
-        'Cancels a start under way at its next step, and ends what it began. A relay or camera stream stops whatever the session says. Needs `control_room.control`.',
+        'Cancels a start under way at its next step, and ends what it began. A relay or camera stream stops whatever the session says. Needs `livestream.use` or `control_room.control`.',
       responses: {
         '200': json(
           { type: 'object', properties: { success: { type: 'boolean' } } },

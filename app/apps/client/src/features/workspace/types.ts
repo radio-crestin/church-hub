@@ -23,6 +23,12 @@ export interface WorkspacePanel {
   /** Height this panel opens at before the operator resizes it, e.g. `"40%"`. */
   defaultSize?: string
   /**
+   * Pixels this panel needs while open, in a column of several: laying the
+   * column out never gives it less, and the column scrolls rather than squeeze
+   * it below. Default 140, a header and a couple of list rows.
+   */
+  openMinHeight?: number
+  /**
    * `true` when the panel's own collapse chevron is closed. The row then
    * shrinks to its header height and gives the space to its neighbours.
    *
@@ -38,6 +44,8 @@ export interface WorkspacePanel {
    * above the tabs (the preview), instead of being a tab of its own.
    */
   pinned?: boolean
+  /** On a phone laid out as tabs, shown after the tab's title (a count). */
+  tabBadge?: ReactNode
 }
 
 /** One vertical stack of panels. Columns sit side by side, left to right. */

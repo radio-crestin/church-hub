@@ -1,7 +1,12 @@
 import { isOnline } from './isOnline'
 import { getAutoUpdateSongs } from './sourceUpdatesStore'
+import { isCompiledSidecar } from '../../../utils/isCompiledSidecar'
 import { createLogger } from '../../../utils/logger'
-import { clearSearchCache } from '../../songs'
+import {
+  builtLibraryVersionIndex,
+  clearSearchCache,
+  refreshLibrarySong,
+} from '../../songs'
 
 const logger = createLogger('song-updates')
 
@@ -42,8 +47,7 @@ function mergeRuns(a: RunOptions, b: RunOptions): RunOptions {
  * from source, it is the file next to this one.
  */
 function workerSpecifier(): string | URL {
-  const compiled = Bun.main.includes('$bunfs') || Bun.main.includes('~BUN')
-  return compiled
+  return isCompiledSidecar()
     ? './service/song-sources/updates/songUpdatesWorker.ts'
     : new URL('./songUpdatesWorker.ts', import.meta.url)
 }
@@ -78,8 +82,24 @@ export function runSongUpdatesInWorker(
       if (next) void runSongUpdatesInWorker(next)
     }
     worker.onmessage = (event: MessageEvent) => {
-      if (event.data?.type === 'failed') {
-        logger.error(`Song updates failed: ${event.data.error}`)
+      const message = event.data
+      if (message?.type === 'library-index-wanted') {
+        // A copy of the server's (or none yet: the worker builds its own).
+        worker.postMessage({
+          type: 'library-index',
+          index: builtLibraryVersionIndex(),
+        })
+        return
+      }
+      if (message?.type === 'library-changed') {
+        // The songs the worker added or updated, now in the server's index.
+        for (const songId of message.songIds as number[]) {
+          refreshLibrarySong(songId)
+        }
+        return
+      }
+      if (message?.type === 'failed') {
+        logger.error(`Song updates failed: ${message.error}`)
       }
       stop()
     }
@@ -90,6 +110,7 @@ export function runSongUpdatesInWorker(
   })
   current = { done, stop }
   worker.postMessage({
+    type: 'run',
     force: options.force ?? false,
     autoUpdate: getAutoUpdateSongs(),
     sourceIds: options.sourceIds,

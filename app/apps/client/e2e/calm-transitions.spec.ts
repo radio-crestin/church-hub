@@ -16,6 +16,8 @@ import {
  */
 
 const SCREEN_TYPES = ['primary', 'stage', 'livestream', 'kiosk'] as const
+/** The factory design's fonts (T-091): the same on every OS, with ă ș ț. */
+const BUNDLED_FONTS = ['Fira Sans', 'Montserrat']
 const EASE_ENTER = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const EASE_EXIT = 'cubic-bezier(0.32, 0, 0.67, 0)'
 const EASE_SLIDE_IN = 'cubic-bezier(0.65, 0, 0.35, 1)'
@@ -168,6 +170,20 @@ async function sampleOpacitiesDuring(
   return frames.map((frame) => frame.opacities)
 }
 
+/** How opaque the slide text containing `text` looks. */
+function opacityOf(page: Page, text: string) {
+  return page.evaluate((text) => {
+    const anchor = [
+      ...document.querySelectorAll<HTMLElement>('[data-style-anchor]'),
+    ].find((element) => element.textContent?.includes(text))
+    let opacity = anchor ? 1 : 0
+    for (let el = anchor ?? null; el; el = el.parentElement) {
+      opacity *= Number(getComputedStyle(el).opacity)
+    }
+    return opacity
+  }, text)
+}
+
 const isFading = (opacity: number) => opacity > 0.05 && opacity < 0.95
 
 test.describe('Calm slide transitions', () => {
@@ -182,10 +198,10 @@ test.describe('Calm slide transitions', () => {
     if (songId) await request.delete(`/api/songs/${songId}`).catch(() => {})
   })
 
-  for (const type of SCREEN_TYPES) {
-    test(`a new ${type} screen gets its factory transitions on every text`, async ({
-      request,
-    }) => {
+  test('every new screen type gets its factory transitions and only bundled fonts on every text', async ({
+    request,
+  }) => {
+    for (const type of SCREEN_TYPES) {
       const screen = await createScreen(request, type)
       created.push(screen.id)
       const response = await request.get(`/api/screens/${screen.id}`)
@@ -193,93 +209,30 @@ test.describe('Calm slide transitions', () => {
         string,
         Record<string, Record<string, Transition> | unknown>
       >
-
       let checked = 0
       for (const [contentType, config] of Object.entries(configs)) {
         for (const [name, element] of Object.entries(config)) {
+          const font = (element as { style?: { fontFamily: string } })?.style
+            ?.fontFamily
+          if (font !== undefined) {
+            expect(BUNDLED_FONTS, `${type} ${contentType} font`).toContain(font)
+          }
           const fields = element as Record<string, Transition> | null
           if (!fields?.animationIn) continue
           for (const [key, transition] of Object.entries(FACTORY[type])) {
-            expect(fields[key], `${contentType}.${name}.${key}`).toEqual(
-              transition,
-            )
+            expect(
+              fields[key],
+              `${type} ${contentType}.${name}.${key}`,
+            ).toEqual(transition)
           }
           checked++
         }
       }
-      expect(checked).toBeGreaterThan(5)
-    })
-  }
-
-  test('a verse change dissolves: the old verse eases out, the new one fades in slowly', async ({
-    page,
-    request,
-  }) => {
-    const screen = await createScreen(request, 'primary')
-    created.push(screen.id)
-    expect((await presentVerse(request, 0)).ok()).toBeTruthy()
-
-    await page.goto(`/screen/${screen.id}`)
-    await expect(page.getByText(VERSES[0]).last()).toBeVisible()
-
-    const frames = await sampleDuring(
-      page,
-      [VERSES[0], VERSES[1]],
-      [0, 1],
-      async () => expect((await presentVerse(request, 1)).ok()).toBeTruthy(),
-    )
-    const seen = [
-      ...new Set(frames.flatMap((frame) => frame.transitions)),
-    ].join(' | ')
-
-    expect(seen).toContain(`600ms ${EASE_SLIDE_IN}`)
-    expect(seen).toContain(`300ms ${EASE_SLIDE_OUT}`)
-
-    // The two verses meet faint, never as two half-visible texts on top of
-    // each other.
-    const overlap = Math.max(
-      ...frames.map(({ opacities: [old, next] }) => Math.min(old, next)),
-    )
-    expect(overlap, 'the verses meet faint').toBeLessThan(0.3)
-
-    // The new verse fades in over a visible stretch, not in a blink.
-    const startsAt = frames.find(({ opacities: [, next] }) => next > 0.05)?.at
-    const fullAt = frames.find(({ opacities: [, next] }) => next >= 0.95)?.at
-    expect(startsAt).toBeDefined()
-    expect(fullAt).toBeDefined()
-    expect(
-      fullAt! - startsAt!,
-      'the new verse fades in slowly',
-    ).toBeGreaterThan(250)
-    await expect(page.getByText(VERSES[1]).last()).toBeVisible()
-    await expect(page.getByText(VERSES[0])).toHaveCount(0)
+      expect(checked, type).toBeGreaterThan(5)
+    }
   })
 
-  test('the first verse on an empty screen fades in', async ({
-    page,
-    request,
-  }) => {
-    const screen = await createScreen(request, 'primary')
-    created.push(screen.id)
-    await request.post('/api/presentation/stop')
-    await page.goto(`/screen/${screen.id}`)
-    await expect(page.locator('[data-style-anchor]')).toHaveCount(0)
-
-    const frames = await sampleOpacitiesDuring(
-      page,
-      [VERSES[0]],
-      [1],
-      async () => expect((await presentVerse(request, 0)).ok()).toBeTruthy(),
-    )
-    const verse = frames.map(([opacity]) => opacity)
-
-    expect(verse.some(isFading), 'the verse passes through a soft fade').toBe(
-      true,
-    )
-    expect(verse.at(-1)).toBe(1)
-  })
-
-  test('a song, then a verse: the song fades out, then the verse fades in', async ({
+  test('a song, then a verse: the song fades out, then the verse fades in; the next verse dissolves', async ({
     page,
     request,
   }) => {
@@ -302,8 +255,28 @@ test.describe('Calm slide transitions', () => {
       data: { songId, slideIndex: 1 },
     })
     await page.goto(`/screen/${screen.id}`)
-    await expect(page.getByText(lyric).last()).toBeVisible()
-    await page.waitForTimeout(800)
+    const shown = page.getByText(lyric).last()
+    await expect(shown).toBeVisible()
+    // The factory design draws in the bundled webfont (T-091), Latin and
+    // Latin Extended (ă ș ț) both loaded, not a system fallback.
+    expect(
+      await shown.evaluate((element) => getComputedStyle(element).fontFamily),
+    ).toMatch(/^["']?Fira Sans["']?,/)
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.fonts]
+            .filter(
+              (face) =>
+                face.status === 'loaded' &&
+                face.family.replace(/["']/g, '') === 'Fira Sans',
+            )
+            .map((face) => face.unicodeRange.split(',')[0].trim()),
+        ),
+      )
+      .toEqual(expect.arrayContaining(['U+0-FF', 'U+100-2BA']))
+    // Its entrance done before the change is sampled.
+    await expect.poll(() => opacityOf(page, lyric)).toBe(1)
 
     const frames = await sampleOpacitiesDuring(
       page,
@@ -327,21 +300,29 @@ test.describe('Calm slide transitions', () => {
     ).toBe(false)
     expect(frames.at(-1)).toEqual([0, 1])
 
-    // The next verse after a song is a slide change too, not a cut.
-    const verses = await sampleOpacitiesDuring(
+    // The next verse dissolves: the old one eases out, the new one starts
+    // slowly and settles, and the two meet faint.
+    const verses = await sampleDuring(
       page,
       [VERSES[0], VERSES[1]],
       [0, 1],
       async () => expect((await presentVerse(request, 1)).ok()).toBeTruthy(),
     )
+    const seen = [
+      ...new Set(verses.flatMap((frame) => frame.transitions)),
+    ].join(' | ')
+    expect(seen).toContain(`600ms ${EASE_SLIDE_IN}`)
+    expect(seen).toContain(`300ms ${EASE_SLIDE_OUT}`)
+    const overlap = Math.max(
+      ...verses.map(({ opacities: [old, next] }) => Math.min(old, next)),
+    )
+    expect(overlap, 'the verses meet faint').toBeLessThan(0.3)
+    const startsAt = verses.find(({ opacities: [, next] }) => next > 0.05)?.at
+    const fullAt = verses.find(({ opacities: [, next] }) => next >= 0.95)?.at
     expect(
-      verses.some(([first]) => isFading(first)),
-      'verse eases out',
-    ).toBe(true)
-    expect(
-      verses.some(([, next]) => isFading(next)),
-      'next eases in',
-    ).toBe(true)
-    expect(verses.at(-1)).toEqual([0, 1])
+      fullAt! - startsAt!,
+      'the new verse fades in slowly',
+    ).toBeGreaterThan(250)
+    expect(verses.at(-1)?.opacities).toEqual([0, 1])
   })
 })

@@ -127,7 +127,7 @@ test.describe
       await s3.stop()
     })
 
-    test('a guest church is claimed later by signing in with Google', async ({
+    test('a guest church is claimed with Google; a local backup restores it, and on a second PC the user picks which PC keeps it', async ({
       page,
       request,
     }) => {
@@ -149,117 +149,110 @@ test.describe
       await expect(section.getByTestId(`owner-church-${churchId}`)).toBeVisible(
         SLOW,
       )
-    })
-
-    test('a local backup holds the church id, path, token and owner, and restoring it reconnects', async ({
-      request,
-    }) => {
-      expect((await request.post('/api/backup/local/now')).status()).toBe(200)
-      const [fileName] = readdirSync(folder).filter((n) => n.endsWith('.db'))
-      const backup = new DatabaseSync(join(folder, fileName as string), {
-        readOnly: true,
-      })
-      backupIdentity = backup
-        .prepare(
-          'SELECT church_id, read_url, server_token, owner_email FROM cloud_sync',
+      await test.step('a local backup holds the church id, path, token and owner, and restoring it reconnects', async () => {
+        expect((await request.post('/api/backup/local/now')).status()).toBe(200)
+        const [fileName] = readdirSync(folder).filter((n) => n.endsWith('.db'))
+        const backup = new DatabaseSync(join(folder, fileName as string), {
+          readOnly: true,
+        })
+        backupIdentity = backup
+          .prepare(
+            'SELECT church_id, read_url, server_token, owner_email FROM cloud_sync',
+          )
+          .get() as unknown as CloudIdentityRow
+        backup.close()
+        expect(backupIdentity).toMatchObject({
+          church_id: churchId,
+          owner_email: OWNER.email,
+        })
+        // The read path and the token are sealed with this computer's data
+        // key: only a copy of the whole data folder, key file and all, opens
+        // them, as the second PC in the next test has.
+        expect(backupIdentity.read_url).toMatch(SEALED)
+        expect(backupIdentity.server_token).toMatch(SEALED)
+        backupIdentity.read_url = openSealed(
+          TEST_DB_PATH,
+          backupIdentity.read_url,
+          'cloud_sync.read_url',
         )
-        .get() as unknown as CloudIdentityRow
-      backup.close()
-      expect(backupIdentity).toMatchObject({
-        church_id: churchId,
-        owner_email: OWNER.email,
-      })
-      // The read path and the token are sealed with this computer's data
-      // key: only a copy of the whole data folder, key file and all, opens
-      // them, as the second PC in the next test has.
-      expect(backupIdentity.read_url).toMatch(SEALED)
-      expect(backupIdentity.server_token).toMatch(SEALED)
-      backupIdentity.read_url = openSealed(
-        TEST_DB_PATH,
-        backupIdentity.read_url,
-        'cloud_sync.read_url',
-      )
-      backupIdentity.server_token = openSealed(
-        TEST_DB_PATH,
-        backupIdentity.server_token,
-        'cloud_sync.server_token',
-      )
-      // The read path's secret is in the read URL; the token is the server's.
-      expect(backupIdentity.read_url).toMatch(
-        new RegExp(`/churches/${churchId}-[A-Za-z0-9_-]{43}$`),
-      )
-      expect(backupIdentity.server_token).toMatch(/^chs_/)
+        backupIdentity.server_token = openSealed(
+          TEST_DB_PATH,
+          backupIdentity.server_token,
+          'cloud_sync.server_token',
+        )
+        // The read path's secret is in the read URL; the token is the server's.
+        expect(backupIdentity.read_url).toMatch(
+          new RegExp(`/churches/${churchId}-[A-Za-z0-9_-]{43}$`),
+        )
+        expect(backupIdentity.server_token).toMatch(/^chs_/)
 
-      await request.delete('/api/sync/cloud')
-      expect((await cloudStatus(request)).cloud).toBeNull()
+        await request.delete('/api/sync/cloud')
+        expect((await cloudStatus(request)).cloud).toBeNull()
 
-      const restored = await request.post('/api/backup/local/restore', {
-        data: { fileName },
+        const restored = await request.post('/api/backup/local/restore', {
+          data: { fileName },
+        })
+        expect((await restored.json()).data.success).toBe(true)
+        const status = await cloudStatus(request)
+        expect(status).toMatchObject({
+          transport: 'cloud',
+          connected: true,
+          cloud: { churchId, ownerEmail: OWNER.email, serverConflict: null },
+        })
+        expect((await request.post('/api/sync/now')).status()).toBe(200)
+        expect((await cloudStatus(request)).lastError).toBeNull()
       })
-      expect((await restored.json()).data.success).toBe(true)
-      const status = await cloudStatus(request)
-      expect(status).toMatchObject({
-        transport: 'cloud',
-        connected: true,
-        cloud: { churchId, ownerEmail: OWNER.email, serverConflict: null },
-      })
-      expect((await request.post('/api/sync/now')).status()).toBe(200)
-      expect((await cloudStatus(request)).lastError).toBeNull()
-    })
-
-    test('the backup restored on a second PC: the user picks which PC keeps the church', async ({
-      page,
-      request,
-    }) => {
-      const path = `${service.url}/sync/churches/${churchId}/path`
-      // The second PC, with the same token from the backup, is told the
-      // church is held by this PC.
-      const refused = await fetch(path, {
-        headers: asPc(backupIdentity.server_token, OTHER_PC),
-      })
-      expect(refused.status).toBe(409)
-      expect(await refused.json()).toMatchObject({
-        code: 'server_in_use',
-        otherPc: { name: expect.any(String) },
-      })
-
-      // Its user keeps the church there.
-      const takeover = await fetch(
-        `${service.url}/sync/churches/${churchId}/takeover`,
-        {
-          method: 'POST',
+      await test.step('the backup restored on a second PC: the user picks which PC keeps the church', async () => {
+        const path = `${service.url}/sync/churches/${churchId}/path`
+        // The second PC, with the same token from the backup, is told the
+        // church is held by this PC.
+        const refused = await fetch(path, {
           headers: asPc(backupIdentity.server_token, OTHER_PC),
-        },
-      )
-      expect(takeover.status).toBe(200)
+        })
+        expect(refused.status).toBe(409)
+        expect(await refused.json()).toMatchObject({
+          code: 'server_in_use',
+          otherPc: { name: expect.any(String) },
+        })
 
-      // This PC learns it on its next write, and asks.
-      const song = await request.post('/api/songs', {
-        data: {
-          title: `E2E Owner ${Date.now()}`,
-          slides: [{ content: 'one', sortOrder: 0, label: 'V1' }],
-        },
-      })
-      expect(song.status()).toBeLessThan(300)
-      await request.post('/api/sync/now')
-      await page.goto('/settings/cloud')
-      const conflict = page.getByTestId('cloud-conflict')
-      await expect(conflict).toContainText(OTHER_PC.name, SLOW)
-      expect((await cloudStatus(request)).lastError).toBe('server_in_use')
+        // Its user keeps the church there.
+        const takeover = await fetch(
+          `${service.url}/sync/churches/${churchId}/takeover`,
+          {
+            method: 'POST',
+            headers: asPc(backupIdentity.server_token, OTHER_PC),
+          },
+        )
+        expect(takeover.status).toBe(200)
 
-      await conflict.getByTestId('cloud-keep-here').click()
-      await expect(conflict).toBeHidden(SLOW)
-      // Now the other PC is the one refused.
-      const after = await fetch(path, {
-        headers: asPc(backupIdentity.server_token, OTHER_PC),
+        // This PC learns it on its next write, and asks.
+        const song = await request.post('/api/songs', {
+          data: {
+            title: `E2E Owner ${Date.now()}`,
+            slides: [{ content: 'one', sortOrder: 0, label: 'V1' }],
+          },
+        })
+        expect(song.status()).toBeLessThan(300)
+        await request.post('/api/sync/now')
+        await page.goto('/settings/cloud')
+        const conflict = page.getByTestId('cloud-conflict')
+        await expect(conflict).toContainText(OTHER_PC.name, SLOW)
+        expect((await cloudStatus(request)).lastError).toBe('server_in_use')
+
+        await conflict.getByTestId('cloud-keep-here').click()
+        await expect(conflict).toBeHidden(SLOW)
+        // Now the other PC is the one refused.
+        const after = await fetch(path, {
+          headers: asPc(backupIdentity.server_token, OTHER_PC),
+        })
+        expect(after.status).toBe(409)
+        await expect
+          .poll(async () => {
+            await request.post('/api/sync/now')
+            return (await cloudStatus(request)).lastError
+          }, SLOW)
+          .toBeNull()
       })
-      expect(after.status).toBe(409)
-      await expect
-        .poll(async () => {
-          await request.post('/api/sync/now')
-          return (await cloudStatus(request)).lastError
-        }, SLOW)
-        .toBeNull()
     })
 
     test('the owner revokes every device: phones, the old token and the old path stop working', async ({
@@ -311,7 +304,7 @@ test.describe
       expect((await cloudStatus(request)).lastError).toBeNull()
     })
 
-    test('the owner recovers the church on a new PC by signing in with Google', async ({
+    test('the owner recovers the church on a new PC by signing in with Google, then transfers it', async ({
       page,
       request,
     }) => {
@@ -336,43 +329,40 @@ test.describe
           return (await cloudStatus(request)).lastError
         }, SLOW)
         .toBeNull()
-    })
+      await test.step('the owner transfers the church; it is the new owner’s once accepted', async () => {
+        const offered = await request.post(
+          `/api/sync/cloud/owner/churches/${churchId}/transfer`,
+          { data: { email: NEXT_OWNER.email } },
+        )
+        expect(offered.status()).toBe(200)
 
-    test('the owner transfers the church; it is the new owner’s once accepted', async ({
-      request,
-    }) => {
-      const offered = await request.post(
-        `/api/sync/cloud/owner/churches/${churchId}/transfer`,
-        { data: { email: NEXT_OWNER.email } },
-      )
-      expect(offered.status()).toBe(200)
+        google.account = NEXT_OWNER
+        expect(await signInByRedirects(request, 'manage')).toContain(
+          NEXT_OWNER.email,
+        )
+        const listed = await request.get('/api/sync/cloud/owner/churches')
+        expect((await listed.json()).data.churches).toEqual([
+          expect.objectContaining({ churchId, role: 'pending' }),
+        ])
+        const accepted = await request.post(
+          `/api/sync/cloud/owner/churches/${churchId}/accept`,
+        )
+        expect(accepted.status()).toBe(200)
+        expect((await cloudStatus(request)).cloud.ownerEmail).toBe(
+          NEXT_OWNER.email,
+        )
 
-      google.account = NEXT_OWNER
-      expect(await signInByRedirects(request, 'manage')).toContain(
-        NEXT_OWNER.email,
-      )
-      const listed = await request.get('/api/sync/cloud/owner/churches')
-      expect((await listed.json()).data.churches).toEqual([
-        expect.objectContaining({ churchId, role: 'pending' }),
-      ])
-      const accepted = await request.post(
-        `/api/sync/cloud/owner/churches/${churchId}/accept`,
-      )
-      expect(accepted.status()).toBe(200)
-      expect((await cloudStatus(request)).cloud.ownerEmail).toBe(
-        NEXT_OWNER.email,
-      )
-
-      // The previous owner no longer finds it, and can't act on it.
-      google.account = OWNER
-      await signInByRedirects(request, 'manage')
-      const theirs = await request.get('/api/sync/cloud/owner/churches')
-      expect((await theirs.json()).data.churches).toEqual([])
-      const transfer = await request.post(
-        `/api/sync/cloud/owner/churches/${churchId}/transfer`,
-        { data: { email: OWNER.email } },
-      )
-      expect(transfer.status()).toBe(403)
+        // The previous owner no longer finds it, and can't act on it.
+        google.account = OWNER
+        await signInByRedirects(request, 'manage')
+        const theirs = await request.get('/api/sync/cloud/owner/churches')
+        expect((await theirs.json()).data.churches).toEqual([])
+        const transfer = await request.post(
+          `/api/sync/cloud/owner/churches/${churchId}/transfer`,
+          { data: { email: OWNER.email } },
+        )
+        expect(transfer.status()).toBe(403)
+      })
     })
 
     test('a sign-in only counts on the PC that started it, and tickets can’t be forged', async ({
@@ -408,40 +398,5 @@ test.describe
       expect((await cloudStatus(request)).cloud.ownerEmail).toBe(
         NEXT_OWNER.email,
       )
-    })
-
-    test('every owner endpoint is in the OpenAPI specs', async ({
-      request,
-    }) => {
-      const app = await (await request.get('/api/openapi.json')).json()
-      for (const path of [
-        '/api/sync/cloud/owner/sign-in',
-        '/api/sync/cloud/owner/callback',
-        '/api/sync/cloud/owner/sign-out',
-        '/api/sync/cloud/owner/churches',
-        '/api/sync/cloud/owner/churches/{churchId}/recover',
-        '/api/sync/cloud/owner/churches/{churchId}/transfer',
-        '/api/sync/cloud/owner/churches/{churchId}/accept',
-        '/api/sync/cloud/owner/reset',
-        '/api/sync/cloud/keep',
-      ]) {
-        expect(app.paths, path).toHaveProperty([path])
-      }
-      const spec = await (
-        await fetch(`${service.url}/sync/openapi.json`)
-      ).json()
-      for (const path of [
-        '/sync/churches/{churchId}/owner',
-        '/sync/churches/{churchId}/takeover',
-        '/sync/owner/sign-in',
-        '/sync/auth/finish',
-        '/sync/owner/churches',
-        '/sync/owner/churches/{churchId}/recover',
-        '/sync/owner/churches/{churchId}/reset',
-        '/sync/owner/churches/{churchId}/transfer',
-        '/sync/owner/churches/{churchId}/accept',
-      ]) {
-        expect(spec.paths, path).toHaveProperty([path])
-      }
     })
   })

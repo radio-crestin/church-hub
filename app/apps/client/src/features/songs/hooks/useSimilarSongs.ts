@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { getSimilarSongs } from '../service'
 import type { SongVersionSuggestion } from '../types'
@@ -11,11 +11,16 @@ import type { SongVersionSuggestion } from '../types'
  * Cached for a short while so opening a song / coming back doesn't re-run
  * the FTS for nothing.
  */
-export function useSimilarSongs(songId: number | null, limit = 5) {
-  return useQuery<SongVersionSuggestion[]>({
+export const similarSongsQuery = (songId: number, limit = 5) =>
+  queryOptions<SongVersionSuggestion[]>({
     queryKey: ['song-similar', songId, limit],
-    queryFn: () => getSimilarSongs(songId!, limit),
-    enabled: songId !== null,
+    queryFn: () => getSimilarSongs(songId, limit),
     staleTime: 5 * 60 * 1000,
+  })
+
+export function useSimilarSongs(songId: number | null, limit = 5) {
+  return useQuery({
+    ...similarSongsQuery(songId!, limit),
+    enabled: songId !== null,
   })
 }

@@ -80,7 +80,7 @@ export function SongDetailsSection({
   idPrefix = '',
   portalContainer,
 }: SongDetailsSectionProps) {
-  const { t } = useTranslation(['songs'])
+  const { t, i18n } = useTranslation(['songs'])
   const [showDetails, setShowDetails] = useState(false)
 
   const handleMetadataFieldChange = (
@@ -152,11 +152,7 @@ export function SongDetailsSection({
           {isLoading ? (
             <div className="w-full h-10 bg-field rounded-lg animate-pulse" />
           ) : (
-            <CategoryPicker
-              value={categoryId}
-              onChange={onCategoryChange}
-              portalContainer={portalContainer}
-            />
+            <CategoryPicker value={categoryId} onChange={onCategoryChange} />
           )}
         </div>
 
@@ -185,7 +181,6 @@ export function SongDetailsSection({
             <SongBackgroundField
               value={background}
               onChange={onBackgroundChange}
-              portalContainer={portalContainer}
             />
           ))}
 
@@ -432,7 +427,9 @@ export function SongDetailsSection({
                       type="text"
                       value={
                         lastManualEdit
-                          ? new Date(lastManualEdit).toLocaleString()
+                          ? new Date(lastManualEdit).toLocaleString(
+                              i18n.language,
+                            )
                           : t('metadata.neverEdited')
                       }
                       readOnly

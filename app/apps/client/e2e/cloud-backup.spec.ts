@@ -130,7 +130,7 @@ test.describe
       await s3.stop()
     })
 
-    test('the church’s data is encrypted; shared resources travel as plain blobs, once', async ({
+    test('the church’s data goes up encrypted, shared resources as plain blobs, once; a restore checks every hash and puts it all back', async ({
       page,
       request,
     }) => {
@@ -207,51 +207,48 @@ test.describe
         .filter((line) => line.startsWith('PUT') && line.includes('/blobs/'))
       expect(blobPuts).toEqual([])
       expect(stored('blobs/')).toHaveLength(blobs.length)
+      await test.step('restore checks every hash and puts the data and resources back', async () => {
+        const before = counts()
+        await setMarker(request, 'changed after the backup')
+        await page.goto('/settings/cloud')
+        const panel = page.getByTestId('cloud-backup-panel')
+        await panel.getByTestId('cloud-backup-restore').first().click()
+        const confirm = page.getByTestId('cloud-backup-confirm')
+        await confirmButton(confirm).click()
+        await expect
+          .poll(() => readMarker(request), SLOW)
+          .toBe('before the backup')
+
+        // Bible texts and library songs came back from the blobs, and the
+        // search indexes were rebuilt.
+        await expect
+          .poll(() => counts(), SLOW)
+          .toEqual({
+            ...before,
+            indexedSongs: before.songs,
+          })
+        // Restoring kept this PC signed in.
+        await page.goto('/settings/cloud')
+        await expect(page.getByTestId('cloud-account-email')).toContainText(
+          ACCOUNT.email,
+          SLOW,
+        )
+        // The backup held no saved keys or sign-ins: the restore lists what to
+        // set up again. Dismissed, as the shared server's other specs expect.
+        const reset = await request.delete('/api/secret-store/reset-features')
+        expect(reset.ok()).toBe(true)
+
+        // Deleting one backup keeps the blobs the other still needs.
+        const blobCount = stored('blobs/').length
+        await panel.getByTestId('cloud-backup-delete').first().click()
+        await confirmButton(confirm).click()
+        await expect(panel.getByTestId('cloud-backup-row')).toHaveCount(1)
+        expect(stored('blobs/')).toHaveLength(blobCount)
+      })
     })
 
-    test('restore checks every hash and puts the data and resources back', async ({
+    test('a changed resource blob makes the restore refuse, leaving the data alone; deleting all my backups turns cloud backups off', async ({
       page,
-      request,
-    }) => {
-      const before = counts()
-      await setMarker(request, 'changed after the backup')
-      await page.goto('/settings/cloud')
-      const panel = page.getByTestId('cloud-backup-panel')
-      await panel.getByTestId('cloud-backup-restore').first().click()
-      const confirm = page.getByTestId('cloud-backup-confirm')
-      await confirmButton(confirm).click()
-      await expect
-        .poll(() => readMarker(request), SLOW)
-        .toBe('before the backup')
-
-      // Bible texts and library songs came back from the blobs, and the
-      // search indexes were rebuilt.
-      await expect
-        .poll(() => counts(), SLOW)
-        .toEqual({
-          ...before,
-          indexedSongs: before.songs,
-        })
-      // Restoring kept this PC signed in.
-      await page.goto('/settings/cloud')
-      await expect(page.getByTestId('cloud-account-email')).toContainText(
-        ACCOUNT.email,
-        SLOW,
-      )
-      // The backup held no saved keys or sign-ins: the restore lists what to
-      // set up again. Dismissed, as the shared server's other specs expect.
-      const reset = await request.delete('/api/secret-store/reset-features')
-      expect(reset.ok()).toBe(true)
-
-      // Deleting one backup keeps the blobs the other still needs.
-      const blobCount = stored('blobs/').length
-      await panel.getByTestId('cloud-backup-delete').first().click()
-      await confirmButton(confirm).click()
-      await expect(panel.getByTestId('cloud-backup-row')).toHaveCount(1)
-      expect(stored('blobs/')).toHaveLength(blobCount)
-    })
-
-    test('a changed resource blob makes the restore refuse, leaving the data alone', async ({
       request,
     }) => {
       const [key, body] = stored('blobs/')[0]
@@ -282,28 +279,26 @@ test.describe
       expect((await refused.json()).error).toBe('backup_unreadable')
       expect(await readMarker(request)).toBe('kept when the restore is refused')
       s3.objects.set(key, body)
-    })
+      await test.step('deleting all my cloud backups removes them all and turns cloud backups off', async () => {
+        await page.goto('/settings/cloud')
+        const panel = page.getByTestId('cloud-backup-panel')
+        await panel.getByTestId('cloud-backup-delete-account').click()
+        await confirmButton(
+          page.getByTestId('cloud-backup-delete-modal'),
+        ).click()
+        // Nothing else was signed in: the card is signed out again (a guest
+        // church is offered only then).
+        await expect(page.getByTestId('cloud-account')).toHaveCount(0)
+        await expect(page.getByTestId('cloud-continue-guest')).toBeVisible()
 
-    test('deleting all my cloud backups removes them all and turns cloud backups off', async ({
-      page,
-      request,
-    }) => {
-      await page.goto('/settings/cloud')
-      const panel = page.getByTestId('cloud-backup-panel')
-      await panel.getByTestId('cloud-backup-delete-account').click()
-      await confirmButton(page.getByTestId('cloud-backup-delete-modal')).click()
-      // Nothing else was signed in: the card is signed out again (a guest
-      // church is offered only then).
-      await expect(page.getByTestId('cloud-account')).toHaveCount(0)
-      await expect(page.getByTestId('cloud-continue-guest')).toBeVisible()
-
-      // Keys only: a failure never prints the stored backups themselves.
-      const keys = (prefix: string) => stored(prefix).map(([key]) => key)
-      expect(keys('backups/')).toEqual([])
-      expect(keys('blobs/')).toEqual([])
-      expect(s3.multipart.size).toBe(0)
-      const listed = await request.get('/api/backup/cloud/backups')
-      expect(listed.status()).toBe(401)
-      expect((await listed.json()).error).toBe('cloud_sign_in_required')
+        // Keys only: a failure never prints the stored backups themselves.
+        const keys = (prefix: string) => stored(prefix).map(([key]) => key)
+        expect(keys('backups/')).toEqual([])
+        expect(keys('blobs/')).toEqual([])
+        expect(s3.multipart.size).toBe(0)
+        const listed = await request.get('/api/backup/cloud/backups')
+        expect(listed.status()).toBe(401)
+        expect((await listed.json()).error).toBe('cloud_sign_in_required')
+      })
     })
   })

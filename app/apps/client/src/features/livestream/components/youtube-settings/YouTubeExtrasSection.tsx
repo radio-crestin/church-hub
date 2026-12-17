@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button/Button'
-import { Combobox } from '~/ui/combobox/Combobox'
+import { Select } from '~/ui/select'
 import type { SetSetting, YouTubeSettingsDraft } from './useYouTubeSettingsForm'
 import { useYoutubePlaylists } from '../../hooks'
 import { SettingField } from '../settings-page/SettingField'
@@ -61,7 +61,7 @@ export function YouTubeExtrasSection({
         description={t('youtubeSettings.extras.playlistHint')}
       >
         {() => (
-          <Combobox
+          <Select
             testId="youtube-playlist"
             options={playlists.map((playlist) => ({
               value: playlist.id,
@@ -72,7 +72,7 @@ export function YouTubeExtrasSection({
               set('playlistId', value ? String(value) : undefined)
             }
             placeholder={t('youtube.setup.selectPlaylist')}
-            allowClear
+            onClear={() => set('playlistId', undefined)}
           />
         )}
       </SettingField>

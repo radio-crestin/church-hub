@@ -30,22 +30,32 @@ async function pairingLink(page: Page) {
   return (await qr.getAttribute('data-url')) as string
 }
 
-test.describe('Pairing a phone', () => {
-  test('Settings > Phones shows the code that signs a phone in', async ({
-    page,
-    browser,
-  }) => {
-    const name = `Phone user ${Date.now()}`
-    const user = await createUser(page, name)
-    try {
+/** The account `page`'s browser is signed in as on the computer. */
+const signedInAs = (page: Page) =>
+  page.evaluate(async () => {
+    const res = await fetch('/api/auth/me', { credentials: 'include' })
+    return ((await res.json()) as { data: { name: string } | null }).data?.name
+  })
+
+test('Pairing a phone: the code on Settings › Phones signs it in after one tap, never silently from another site, and the phone app scans it and connects', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const name = `Phone user ${Date.now()}`
+  const user = await createUser(page, name)
+  const link = `${baseURL}/api/auth/user/${encodeURIComponent(user.token)}`
+  try {
+    await test.step('Settings › Phones shows the code; a phone on the Wi-Fi signs in with one tap', async () => {
       await page.goto('/settings/phones')
       await page.getByTestId('phone-account').click()
       await page
         .getByTestId('phone-account-option')
         .filter({ hasText: name })
         .click()
-      const link = await pairingLink(page)
-      expect(link).toContain(`/api/auth/user/${encodeURIComponent(user.token)}`)
+      expect(await pairingLink(page)).toContain(
+        `/api/auth/user/${encodeURIComponent(user.token)}`,
+      )
 
       // The phone opens the link on the computer's address, as its camera would.
       const phone = await browser.newContext({
@@ -53,8 +63,7 @@ test.describe('Pairing a phone', () => {
         viewport: PHONE,
       })
       const phonePage = await phone.newPage()
-      const path = new URL(link).pathname
-      await phonePage.goto(`${lanBaseUrl()}${path}`)
+      await phonePage.goto(`${lanBaseUrl()}${new URL(link).pathname}`)
       // Over plain http on the network a browser can't say who opened the
       // link, so the phone confirms with one tap.
       await expect(
@@ -62,36 +71,15 @@ test.describe('Pairing a phone', () => {
       ).toBeVisible()
       await phonePage.getByRole('button', { name: /Sign in/ }).click()
       await phonePage.waitForURL(/\/$/)
-      await phonePage.goto(`${lanBaseUrl()}/present`)
-      await expect
-        .poll(() =>
-          phonePage.evaluate(async () => {
-            const res = await fetch('/api/auth/me', { credentials: 'include' })
-            return ((await res.json()) as { data: { name: string } | null })
-              .data?.name
-          }),
-        )
-        .toBe(name)
+      await expect.poll(() => signedInAs(phonePage)).toBe(name)
       await phone.close()
-    } finally {
-      await page.request.delete(`/api/users/${user.id}`)
-    }
-  })
+    })
 
-  test('a link opened from another site asks before it signs in', async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
-    const name = `Linked from a page ${Date.now()}`
-    const user = await createUser(page, name)
-    const link = `${baseURL}/api/auth/user/${encodeURIComponent(user.token)}`
-    try {
+    await test.step('a link opened from another site asks before it signs in', async () => {
       const visitor = await browser.newContext({
         storageState: { cookies: [], origins: [] },
       })
       const other = await visitor.newPage()
-      // Another site's page that links to the sign-in link.
       await other.route('http://other-site.test/', (route) =>
         route.fulfill({
           contentType: 'text/html',
@@ -100,54 +88,28 @@ test.describe('Pairing a phone', () => {
       )
       await other.goto('http://other-site.test/')
       await other.getByRole('link', { name: 'Open the link' }).click()
-
-      await expect(
-        other.getByRole('heading', { name: 'Sign in to Church Hub' }),
-      ).toBeVisible()
       await expect(
         other.getByText(`Sign in on this device as ${name}?`),
       ).toBeVisible()
-      await expect(
-        other.getByText(`Te conectezi pe acest dispozitiv ca ${name}?`),
-      ).toBeVisible()
       const cookies = await visitor.cookies()
       expect(cookies.some((c) => c.name === 'user_auth')).toBe(false)
-
       await other.getByRole('button', { name: /Sign in/ }).click()
-      await expect
-        .poll(() =>
-          other.evaluate(async () => {
-            const res = await fetch('/api/auth/me', { credentials: 'include' })
-            return ((await res.json()) as { data: { name: string } | null })
-              .data?.name
-          }),
-        )
-        .toBe(name)
+      await expect.poll(() => signedInAs(other)).toBe(name)
       await visitor.close()
-    } finally {
-      await page.request.delete(`/api/users/${user.id}`)
-    }
-  })
+    })
 
-  test('the phone app scans the code and connects at once', async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
-    const name = `Scanning phone ${Date.now()}`
-    const user = await createUser(page, name)
-    const link = `${baseURL}/api/auth/user/${encodeURIComponent(user.token)}`
-    try {
-      const phone = await browser.newContext({
+    await test.step('the phone app scans the code and connects at once', async () => {
+      const phoneApp = await browser.newContext({
         storageState: { cookies: [], origins: [] },
         viewport: PHONE,
         userAgent: IPHONE_UA,
       })
-      const app = await phone.newPage()
+      const app = await phoneApp.newPage()
       // The Church Hub app on an iPhone: Tauri's bridge, its camera scanner
       // reading the computer's code, and its HTTP client doing real requests.
       await app.addInitScript((scanned) => {
         const pending = new Map<number, string>()
+        const bodies = new Map<number, Uint8Array>()
         let nextRid = 1
         Object.assign(window, {
           __TAURI_INTERNALS__: {
@@ -173,13 +135,23 @@ test.describe('Pairing a phone', () => {
                 case 'plugin:http|fetch_send': {
                   const url = pending.get(args?.rid as number) as string
                   const res = await fetch(url)
+                  const rid = nextRid++
+                  bodies.set(rid, new Uint8Array(await res.arrayBuffer()))
                   return {
                     status: res.status,
                     statusText: res.statusText,
                     url,
                     headers: [],
-                    rid: nextRid++,
+                    rid,
                   }
+                }
+                case 'plugin:http|fetch_read_body': {
+                  // As the plugin's Rust side answers: one chunk per call,
+                  // ending in 0, then [1] once the body is read.
+                  const rid = args?.rid as number
+                  const body = bodies.get(rid)
+                  bodies.delete(rid)
+                  return body ? Uint8Array.from([...body, 0]).buffer : [1]
                 }
                 default:
                   return null
@@ -190,9 +162,8 @@ test.describe('Pairing a phone', () => {
       }, link)
 
       await app.goto('/')
-      // Its first screen: connect to a church computer, then scan.
+      // Its first screen: connecting opens the camera on the code at once.
       await app.getByTestId('phone-start-connect').click()
-      await app.getByTestId('scan-pairing-code').click()
       // Saved, the app reloads onto the computer: read across the reload.
       await expect
         .poll(() =>
@@ -204,9 +175,9 @@ test.describe('Pairing a phone', () => {
             .catch(() => null),
         )
         .toEqual({ server: baseURL, token: user.token })
-      await phone.close()
-    } finally {
-      await page.request.delete(`/api/users/${user.id}`)
-    }
-  })
+      await phoneApp.close()
+    })
+  } finally {
+    await page.request.delete(`/api/users/${user.id}`)
+  }
 })

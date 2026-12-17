@@ -1,5 +1,5 @@
 import { Loader2, Music, RefreshCw } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -57,11 +57,17 @@ export function SongKeyPage() {
     data,
     isLoading,
     refetch,
-    isRefetching,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
   } = usePresentedSongs()
+  // Spins for a refresh asked for, not for the list's background polls.
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const refresh = async () => {
+    setIsRefreshing(true)
+    await refetch()
+    setIsRefreshing(false)
+  }
   const dialogRef = useRef<KeyLineEditDialogHandle>(null)
   const loadMoreRef = useRef<HTMLDivElement>(null)
 
@@ -140,14 +146,14 @@ export function SongKeyPage() {
           <Button
             variant="secondary"
             size="icon"
-            onClick={() => refetch()}
-            disabled={isRefetching}
+            onClick={refresh}
+            disabled={isRefreshing}
             title={t('actions.refresh')}
             aria-label={t('actions.refresh')}
           >
             <RefreshCw
               size={20}
-              className={isRefetching ? 'animate-spin' : ''}
+              className={isRefreshing ? 'animate-spin' : ''}
             />
           </Button>
         }

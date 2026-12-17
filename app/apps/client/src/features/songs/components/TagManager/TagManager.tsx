@@ -69,7 +69,7 @@ export function TagManager() {
 
   if (error) {
     return (
-      <div className="text-center py-8 text-red-500">
+      <div className="text-center py-8 text-danger">
         {t('sections.tags.toast.error')}
       </div>
     )
@@ -89,7 +89,7 @@ export function TagManager() {
         <button
           type="button"
           onClick={() => setModal({ type: 'create' })}
-          className="flex items-center gap-2 px-3 py-2 bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm whitespace-nowrap shrink-0"
+          className="flex items-center gap-2 px-3 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg transition-colors text-sm whitespace-nowrap shrink-0"
         >
           <Plus size={16} />
           {t('sections.tags.addTag')}

@@ -1,6 +1,6 @@
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { useCountryOptions } from '../hooks/useCountryOptions'
 import type { ChurchProfileInput } from '../service/churchProfile'
 
@@ -67,7 +67,7 @@ export function ChurchProfileFields({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-country`}>{labels.country}</Label>
-          <NativeSelect
+          <Select
             id={`${idPrefix}-country`}
             value={value.country}
             options={countries}

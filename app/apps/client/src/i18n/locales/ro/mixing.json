@@ -3,7 +3,6 @@
   "tabs": {
     "service": "Slujbă",
     "mixer": "Mixer",
-    "mixes": "Mixaje",
     "setup": "Configurare"
   },
   "state": {
@@ -21,7 +20,9 @@
     "main": "Principal",
     "held": "Manual",
     "resume": "Reia",
-    "resumeLabel": "Reia automatizarea pentru {{name}}"
+    "resumeLabel": "Reia automatizarea pentru {{name}}",
+    "console": "Consolă",
+    "consoleHint": "DCA, efecte, rutare"
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -35,13 +36,12 @@
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
     "disconnectedTitle": "Niciun mixer conectat",
-    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul de exersare.",
+    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul demo.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
     "openSetup": "Deschide Configurare"
   },
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
-    "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
     "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
     "noPreacher": "Alege canalul predicatorului din Configurare, ca automatizarea să nu-l coboare niciodată.",
     "choosePreacher": "Alege"
@@ -51,7 +51,10 @@
   },
   "mixer": {
     "channels": "Canale",
-    "buses": "Bus-uri"
+    "buses": "Bus-uri",
+    "main": "Principal",
+    "console": "Consolă",
+    "viewLabel": "Canale afișate"
   },
   "setup": {
     "connect": "Conectează",
@@ -81,13 +84,14 @@
       "x32": "X32 sau M32",
       "xair": "X Air (XR12, XR16, XR18, MR18)",
       "host": "Adresă IP",
-      "port": "Port"
+      "port": "Port",
+      "needsHost": "Scrie adresa IP ca să te conectezi."
     },
-    "practice": {
-      "title": "Mixer de exersare",
-      "description": "Un X32 de probă, cu o mică formație, ca să înveți mixajul fără să atingi sunetul real.",
-      "use": "Folosește mixerul de exersare",
-      "inUse": "În folosință"
+    "demo": {
+      "title": "Mixer demo (X32)",
+      "offer": "Nu ai un mixer la îndemână? Încearcă un X32 simulat, cu canalele unei biserici.",
+      "try": "Încearcă mixerul demo",
+      "note": "Simulat: nimic din ce schimbi aici nu ajunge la sunetul real."
     },
     "preacher": {
       "title": "Canalul predicatorului",
@@ -148,75 +152,191 @@
     "showMore_other": "Arată încă {{count}}"
   },
   "follow": {
-    "following": "Urmează slujba",
-    "paused": "În pauză",
-    "disconnected": "Mixer deconectat",
     "pause": "Pauză",
-    "resume": "Reia",
-    "review": "Vezi ce setează acest mixaj"
+    "resume": "Reia"
   },
   "mixes": {
-    "default": "Mixaj implicit",
-    "capture": "Salvează mixerul actual ca implicit",
-    "overrides": "Excepții",
-    "noOverrides": "Nicio excepție încă.",
-    "now": "Acum",
-    "notSet": "Nesetat",
-    "sceneLabel": "Scenă: {{name}}",
-    "songLabel": "Cântare: {{title}}",
-    "scopeHint": {
-      "default": "Așa revine mixerul când nicio scenă sau cântare nu-l schimbă.",
-      "scene": "Se aplică cât timp această scenă e activă. La ieșirea din ea, revine mixajul implicit.",
-      "song": "Se aplică cât timp această cântare e pe ecran. Are prioritate față de scenă și de mixajul implicit."
+    "default": "Mixaj implicit"
+  },
+  "inspector": {
+    "open": "Toate setările pentru {{name}}",
+    "close": "Închide",
+    "loading": "Se citește mixerul…",
+    "failed": "Setările nu au putut fi citite din mixer.",
+    "band": "Banda {{number}}",
+    "matrix": "Matricea {{number}}",
+    "fx": "Efectul {{number}}",
+    "direct": "Se schimbă acum pe consolă, în toate scenele",
+    "needsSetup": "Doar cine configurează mixerul poate schimba asta",
+    "confirm": {
+      "title": "Schimbi {{name}} la {{value}}?",
+      "message": "Modificarea se face acum pe consolă, pentru toate scenele și cântările. Nu se salvează într-un mixaj.",
+      "action": "Schimbă"
     },
-    "affectsRoom": "Schimbă și ce se aude în sală, nu doar în transmisiune.",
-    "remove": "Șterge excepția",
-    "levelLabel": "Nivel {{name}}",
-    "removeSetting": "Șterge {{name}}",
-    "add": {
-      "title": "Adaugă o excepție pentru",
-      "song": "O cântare",
-      "scene": "O scenă",
-      "sceneName": "Numele scenei OBS",
-      "confirm": "Adaugă",
-      "noScenes": "Încă nu există scene. Le creezi din pagina Transmisiune live."
+    "sections": {
+      "level": "Nivel, mut și panoramare",
+      "input": "Intrare",
+      "eq": "Egalizator",
+      "gate": "Gate",
+      "compressor": "Compresor",
+      "sends": "Trimiteri",
+      "delay": "Întârziere",
+      "insert": "Insert",
+      "groups": "DCA și grupuri de mut",
+      "automix": "Automix",
+      "name": "Nume și culoare",
+      "other": "Altele"
     },
-    "order": "Cântările au prioritate față de scene, iar scenele față de mixajul implicit.",
-    "summary": {
-      "mutes_one": "{{count}} mut",
-      "mutes_few": "{{count}} muturi",
-      "mutes_other": "{{count}} de muturi",
-      "faders_one": "{{count}} fader",
-      "faders_few": "{{count}} fadere",
-      "faders_other": "{{count}} de fadere",
-      "sends_one": "{{count}} trimitere",
-      "sends_few": "{{count}} trimiteri",
-      "sends_other": "{{count}} de trimiteri",
-      "none": "Nimic încă"
-    },
-    "panel": {
-      "title": "Ce schimbă",
-      "defaultTitle": "Ce setează mixajul implicit",
-      "empty": {
-        "default": "Mixajul implicit nu setează nimic încă. Salvează mixerul actual ca implicit sau adaugă setări.",
-        "scene": "Nimic schimbat: scena folosește mixajul implicit.",
-        "song": "Nimic schimbat: cântarea folosește mixajul implicit."
+    "console": {
+      "dca": "DCA-uri",
+      "muteGroups": "Grupuri de mut",
+      "fx": "Efectul {{number}}",
+      "fxReturns": "Retururi de efecte",
+      "fxSends": "Trimiteri la efecte",
+      "auxIn": "Intrări auxiliare",
+      "matrices": "Matrice",
+      "mono": "Mono",
+      "preamps": "Preamplificatoare",
+      "outputs": "Ieșiri",
+      "routing": "Rutare",
+      "links": "Legături",
+      "monitor": "Monitorizare",
+      "automix": "Automix",
+      "item": {
+        "dca": "DCA {{number}}",
+        "muteGroups": "Grupul {{number}}",
+        "preamps": "Preamplificatorul {{number}}",
+        "matrices": "Matricea {{number}}",
+        "fxReturns": "Returul {{number}}",
+        "auxIn": "Aux {{number}}",
+        "outputs": "Ieșirea {{number}}",
+        "fxSends": "Trimiterea {{number}}"
       }
+    }
+  },
+  "scenes": {
+    "onAir": "În emisie",
+    "selectorLabel": "Mixajul editat",
+    "groups": {
+      "default": "Mixaj implicit",
+      "scenes": "Scene",
+      "songs": "Cântări"
     },
-    "sendTo": "Trimitere spre {{bus}}",
-    "defaultSays": "Implicit: {{value}}",
-    "notInDefault": "nesetat",
-    "addMutes": "Adaugă muturile din mixer",
-    "addDifferences": "Adaugă tot ce diferă de mixajul implicit",
-    "noDifferences": "Nimic din mixer nu diferă de mixajul implicit.",
-    "addOne": "Adaugă o setare, așa cum e acum în mixer",
-    "addParamLabel": "Adaugă {{what}} pentru {{name}}",
-    "showAll": "Arată toate canalele",
-    "showNamed": "Arată doar canalele cu nume",
-    "needsMixer": "Conectează mixerul ca să adaugi setări din el.",
-    "orphaned": {
-      "scene": "Scenă ștearsă",
-      "song": "Cântare ștearsă"
+    "chooseSong": "Alege o cântare…",
+    "settingsCount_one": "{{count}} setare",
+    "settingsCount_few": "{{count}} setări",
+    "settingsCount_other": "{{count}} de setări",
+    "savedCount_one": "{{count}} setare",
+    "savedCount_few": "{{count}} setări",
+    "savedCount_other": "{{count}} de setări",
+    "changesCount_one": "{{count}} modificare",
+    "changesCount_few": "{{count}} modificări",
+    "changesCount_other": "{{count}} de modificări",
+    "changedCount_one": "{{count}} modificare",
+    "changedCount_few": "{{count}} modificări",
+    "changedCount_other": "{{count}} de modificări",
+    "deletedScene": "{{name}} (ștearsă)",
+    "deletedSong": "Cântarea {{id}} (ștearsă)",
+    "context": {
+      "onAir": "Modificările se aplică acum pe consolă.",
+      "sceneLater": "Se salvează pentru când {{name}} e în emisie.",
+      "songLater": "Se salvează pentru când {{name}} e pe ecran.",
+      "default": "Modificările se aplică oriunde nu le schimbă o scenă sau o cântare.",
+      "paused": "Salvat. Urmărirea slujbei e în pauză."
+    },
+    "changedIn": "Schimbat în {{name}}",
+    "fromMixer": "Valoarea actuală a mixerului: niciun mixaj nu o setează",
+    "revert": "Resetează",
+    "revertSetting": "Resetează {{name}}",
+    "revertStrip": "Resetează canalul",
+    "remove": "Șterge",
+    "defaultIs": "Implicit: {{value}}",
+    "changesTitle": "Modificări în {{name}}",
+    "savedTitle": "Mixaj implicit",
+    "changesEmpty": "Nicio modificare: se folosește mixajul implicit.",
+    "savedEmpty": "Mixajul implicit nu setează nimic încă. Modifică ceva cu Mixaj implicit ales sau salvează mixerul așa cum e.",
+    "changesRevertAll": "Resetează tot",
+    "savedRevertAll": "Golește mixajul implicit",
+    "changesRevertAllTitle": "Resetezi toate modificările din {{name}}?",
+    "savedRevertAllTitle": "Golești mixajul implicit?",
+    "changesRevertAllMessage_one": "{{count}} modificare revine la mixajul implicit.",
+    "changesRevertAllMessage_few": "{{count}} modificări revin la mixajul implicit.",
+    "changesRevertAllMessage_other": "{{count}} de modificări revin la mixajul implicit.",
+    "savedRevertAllMessage_one": "{{count}} setare nu mai e păstrată. Mixerul rămâne cum e.",
+    "savedRevertAllMessage_few": "{{count}} setări nu mai sunt păstrate. Mixerul rămâne cum e.",
+    "savedRevertAllMessage_other": "{{count}} de setări nu mai sunt păstrate. Mixerul rămâne cum e.",
+    "capture": "Salvează mixerul ca implicit"
+  },
+  "settings": {
+    "on": "Pornit",
+    "off": "Oprit",
+    "param": {
+      "send_level": "Nivel trimitere",
+      "mix_pan": "Panoramare",
+      "mix_n_pan": "Panoramare trimitere",
+      "mix_st": "Stereo principal",
+      "mix_mono": "Bus mono",
+      "mix_mlevel": "Nivel mono",
+      "mix_n_on": "Trimitere",
+      "mix_n_level": "Nivel trimitere",
+      "mix_n_type": "Punct de trimitere",
+      "mix_n_panFollow": "Urmează panoramarea",
+      "eq_on": "Egalizator",
+      "eq_mode": "Mod",
+      "eq_n_g": "Câștig",
+      "eq_n_f": "Frecvență",
+      "eq_n_q": "Q",
+      "eq_n_type": "Tip",
+      "gate_on": "Gate",
+      "gate_thr": "Prag",
+      "gate_range": "Interval",
+      "gate_attack": "Atac",
+      "gate_hold": "Menținere",
+      "gate_release": "Eliberare",
+      "gate_mode": "Mod",
+      "gate_keysrc": "Sursă de control",
+      "gate_filter_on": "Filtru de control",
+      "gate_filter_f": "Frecvența filtrului de control",
+      "gate_filter_type": "Tipul filtrului de control",
+      "dyn_on": "Compresor",
+      "dyn_thr": "Prag",
+      "dyn_ratio": "Raport",
+      "dyn_knee": "Knee",
+      "dyn_attack": "Atac",
+      "dyn_hold": "Menținere",
+      "dyn_release": "Eliberare",
+      "dyn_mgain": "Câștig de compensare",
+      "dyn_mix": "Mix",
+      "dyn_mode": "Mod",
+      "dyn_det": "Detecție",
+      "dyn_env": "Anvelopă",
+      "dyn_auto": "Timp automat",
+      "dyn_pos": "Poziție",
+      "dyn_keysrc": "Sursă de control",
+      "dyn_filter_on": "Filtru de control",
+      "dyn_filter_f": "Frecvența filtrului de control",
+      "dyn_filter_type": "Tipul filtrului de control",
+      "preamp_trim": "Trim",
+      "preamp_hpon": "Tăiere frecvențe joase",
+      "preamp_hpf": "Frecvența de tăiere",
+      "preamp_hpslope": "Panta de tăiere",
+      "preamp_invert": "Polaritate",
+      "delay_on": "Întârziere",
+      "delay_time": "Timp de întârziere",
+      "insert_on": "Insert",
+      "insert_pos": "Poziția insertului",
+      "insert_sel": "Efectul din insert",
+      "config_name": "Nume",
+      "config_color": "Culoare",
+      "config_icon": "Pictogramă",
+      "config_source": "Sursă",
+      "grp_dca": "Grupuri DCA",
+      "grp_mute": "Grupuri de mut",
+      "dca_n_fader": "Fader",
+      "dca_n_on": "Pornit",
+      "config_mute_n": "Grup de mut",
+      "headamp_n_gain": "Câștig",
+      "headamp_n_phantom": "Alimentare phantom 48 V"
     }
   }
 }

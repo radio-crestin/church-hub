@@ -13,7 +13,6 @@ export function GetSongsSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsGroups.receive.title')}
-      description={t('settingsGroups.receive.description')}
       testId="songs-settings-get-songs"
     >
       <ReceiveSongsSettings />

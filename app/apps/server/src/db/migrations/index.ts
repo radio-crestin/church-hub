@@ -4,8 +4,12 @@ import { addBackupConfig } from './add-backup-config'
 import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
+import { addChatMessages } from './add-chat-messages'
+import { addChatProposalCards } from './add-chat-proposal-cards'
+import { addChatRooms } from './add-chat-rooms'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
+import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -13,6 +17,7 @@ import { addMixLayers } from './add-mix-layers'
 import { addMixingChanges } from './add-mixing-changes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addProposals } from './add-proposals'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
@@ -43,6 +48,8 @@ import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
 import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
+import { grantChatToPresenters } from './grant-chat-to-presenters'
+import { grantDefaultAccountPermissions } from './grant-default-account-permissions'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
@@ -69,6 +76,7 @@ import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
+import { upgradeStoredPermissions } from './upgrade-permissions'
 import type { Database } from 'bun:sqlite'
 import { type BootStep, setBootStep } from '../../utils/bootState'
 import { reportError } from '../../utils/reportError'
@@ -568,6 +576,25 @@ export function runMigrations(rawDb: Database): MigrationResult {
     seedDefaultAccounts(rawDb),
   )
 
+  // What the default accounts gained since (#462), once, on installs that
+  // already have them; then the chat for whoever runs the projection.
+  runStep(
+    'grant_default_account_permissions',
+    'Granting the default accounts their new permissions',
+    () => grantDefaultAccountPermissions(rawDb),
+  )
+  runStep('grant_chat_to_presenters', 'Granting the chat to presenters', () =>
+    grantChatToPresenters(rawDb),
+  )
+
+  // Permissions as this version names them: the mixing ones merged, and
+  // Music, Livestream and Live translation out of settings.view.
+  runStep('upgrade_permissions', 'Upgrading permission names', () =>
+    runOnce(rawDb, 'upgrade_permissions_v1', () =>
+      upgradeStoredPermissions(rawDb),
+    ),
+  )
+
   // Strip <i>, <b> and similar formatting tags from every song. After
   // add_sync on purpose: the cleaned songs are queued for the library sync,
   // so the cloud copy and the other devices get the clean text too.
@@ -626,6 +653,29 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Webhooks: live events POSTed to the URLs the user sets up.
   runStep('add_webhooks', 'Running add webhooks migration', () =>
     addWebhooks(rawDb),
+  )
+
+  // The chat between the worship team and the control room, kept 30 days.
+  runStep('add_chat_messages', 'Running add chat messages migration', () =>
+    addChatMessages(rawDb),
+  )
+  // Its rooms (the messages so far go to "General") and their guest links.
+  runStep('add_chat_rooms', 'Running add chat rooms migration', () =>
+    addChatRooms(rawDb),
+  )
+
+  // What the worship team proposes to the control room, kept a service day.
+  runStep('add_proposals', 'Running add proposals migration', () =>
+    addProposals(rawDb),
+  )
+  // Each proposal is also a card in the first chat room.
+  runStep('add_chat_proposal_cards', 'Adding proposal cards to the chat', () =>
+    addChatProposalCards(rawDb),
+  )
+
+  // The names gallery files were uploaded with.
+  runStep('add_gallery_media_names', 'Adding gallery file names', () =>
+    addGalleryMediaNames(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

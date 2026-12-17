@@ -10,7 +10,8 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
+import { KeyboardShortcutBadge } from '~/ui/kbd'
+import { Select } from '~/ui/select'
 import {
   BUILTIN_ITEMS,
   DEFAULT_ICON_COLORS,
@@ -120,7 +121,7 @@ export function SidebarItemCard({
       {/* Drag Handle */}
       <button
         type="button"
-        className="p-1 text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
+        className="p-1 touch:p-3.5 touch-none text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
@@ -163,14 +164,7 @@ export function SidebarItemCard({
               : t('settings:sections.sidebar.custom')}
           </span>
           {item.settings?.shortcuts?.map((shortcut) => (
-            <kbd
-              key={shortcut}
-              className={`
-                inline-flex h-[18px] min-w-5 items-center justify-center rounded-[5px] bg-keycap px-[5px] text-[11px] font-medium text-fg-label shadow-[inset_0_0_0_1px_var(--color-keycap-ring)]
-              `}
-            >
-              {formatShortcutForDisplay(shortcut)}
-            </kbd>
+            <KeyboardShortcutBadge key={shortcut} shortcut={shortcut} />
           ))}
         </div>
         {isCustom && (
@@ -183,22 +177,18 @@ export function SidebarItemCard({
       {/* Which sidebar section the page sits in: inline from small tablets
         up, on its own line on a phone so the page name keeps its room. */}
       {onChangeGroup && (
-        <select
-          data-testid={`sidebar-item-group-${item.id}`}
+        <Select<SidebarGroupId>
+          size="sm"
+          className="order-last basis-full sm:order-none sm:basis-40"
+          testId={`sidebar-item-group-${item.id}`}
           aria-label={t('sidebar:groups.label')}
-          title={t('sidebar:groups.label')}
           value={groupOf(item)}
-          onChange={(event) =>
-            onChangeGroup(event.target.value as SidebarGroupId)
-          }
-          className="order-last basis-full sm:order-none sm:basis-auto h-8 sm:max-w-40 cursor-pointer rounded-lg border-0 bg-field px-2 text-sm text-fg-body outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus"
-        >
-          {SIDEBAR_GROUPS.map((group) => (
-            <option key={group} value={group}>
-              {t(`sidebar:groups.${group}`)}
-            </option>
-          ))}
-        </select>
+          onChange={onChangeGroup}
+          options={SIDEBAR_GROUPS.map((group) => ({
+            value: group,
+            label: t(`sidebar:groups.${group}`),
+          }))}
+        />
       )}
       {/* Actions */}
       <div className="flex shrink-0 items-center gap-1">
@@ -207,7 +197,7 @@ export function SidebarItemCard({
           <button
             type="button"
             onClick={onDelete}
-            className="flex h-8 w-8 items-center justify-center text-fg-label hover:text-red-600 dark:hover:text-red-400 hover:bg-hover rounded-lg transition-colors"
+            className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-danger hover:bg-hover rounded-lg transition-colors"
             title={t('common:buttons.delete', { defaultValue: 'Delete' })}
           >
             <Trash2 size={16} strokeWidth={1.5} />
@@ -219,7 +209,7 @@ export function SidebarItemCard({
           type="button"
           onClick={onToggleVisibility}
           className={`
-            flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-hover hover:text-fg
+            flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg transition-colors hover:bg-hover hover:text-fg
             ${item.isVisible ? 'text-fg-label' : 'text-fg-hint'}
           `}
           title={
@@ -239,7 +229,7 @@ export function SidebarItemCard({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="flex h-8 w-8 items-center justify-center text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors"
+          className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors"
           title={t('common:buttons.settings')}
         >
           <Settings size={16} strokeWidth={1.5} />

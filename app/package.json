@@ -21,7 +21,7 @@
     "tauri:build:debug": "tauri build --debug",
     "tauri:build:release": "bun scripts/build-with-tag.ts",
     "build:apps": "bun run --filter client build && bun run --filter server compile && bun run --filter server bundle:song-libraries",
-    "tsc:check": "tsc --noEmit --skipLibCheck",
+    "tsc:check": "tsc --noEmit -p apps/client && tsc --noEmit -p apps/server && tsc --noEmit -p apps/landing",
     "postinstall": "node scripts/install-git-hooks.js && node scripts/ensure-audify-prebuild.js && node scripts/run-bun.js apps/server/scripts/fetch-ffmpeg.ts",
     "fixtures": "bun run apps/server/src/db/fixtures/dump-fixtures.ts",
     "ios:init": "tauri ios init && bun scripts/mobile/copyPhoneIcons.ts",
@@ -93,5 +93,8 @@
   },
   "trustedDependencies": [
     "audify"
-  ]
+  ],
+  "patchedDependencies": {
+    "werift@0.22.9": "patches/werift@0.22.9.patch"
+  }
 }

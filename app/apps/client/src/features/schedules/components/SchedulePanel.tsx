@@ -35,7 +35,6 @@ import { KeyLineEditDialog } from '~/features/song-key'
 import { useSongDropZone } from '~/features/songs/hooks/useSongDropZone'
 import { useFollowPresentedScroll } from '~/hooks/useFollowPresentedScroll'
 import { usePermissions } from '~/provider/permissions-provider'
-import type { ComboboxOption } from '~/ui/combobox'
 import {
   type OverflowAction,
   OverflowActions,
@@ -43,6 +42,7 @@ import {
 } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { ClearSearchButton } from '~/ui/search'
+import type { SelectOption } from '~/ui/select'
 import { useToast } from '~/ui/toast'
 import { Tooltip } from '~/ui/tooltip/Tooltip'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
@@ -241,17 +241,12 @@ export function SchedulePanel({
 
   const panelPresentedInfo = isScheduleLive ? presentedInfo : null
 
-  const scheduleOptions = useMemo<ComboboxOption[]>(
+  const scheduleOptions = useMemo<SelectOption<number>[]>(
     () =>
       schedules.map((s) => ({
         value: s.id,
         label: s.title,
-        details: [
-          {
-            label: t('panel.songCount', { count: s.songCount ?? 0 }),
-            variant: 'info' as const,
-          },
-        ],
+        description: t('panel.songCount', { count: s.songCount ?? 0 }),
       })),
     [schedules, t],
   )

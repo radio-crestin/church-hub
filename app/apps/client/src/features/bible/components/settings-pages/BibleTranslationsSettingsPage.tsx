@@ -12,7 +12,6 @@ export function BibleTranslationsSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsPages.translations.title')}
-      description={t('settingsPages.translations.description')}
       testId="bible-settings-translations"
     >
       <SettingsSection>

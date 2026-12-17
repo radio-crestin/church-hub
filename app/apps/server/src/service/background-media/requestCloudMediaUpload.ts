@@ -1,5 +1,6 @@
 import { BackgroundMediaError } from './BackgroundMediaError'
 import { BACKGROUND_MEDIA_TYPES } from './constants'
+import { sanitizeMediaName } from './sanitizeMediaName'
 import { toBackgroundMedia } from './toBackgroundMedia'
 import type { BackgroundMedia } from './types'
 import { CloudMediaRefused } from '../cloud-media/CloudMediaRefused'
@@ -12,6 +13,8 @@ export interface CloudMediaUploadRequest {
   hash: string
   size: number
   type: string
+  /** The file's name on the device it came from. */
+  name?: string
 }
 
 export type CloudMediaUploadAnswer =
@@ -19,7 +22,7 @@ export type CloudMediaUploadAnswer =
   | { upload: Extract<CloudMediaPut, { upload: unknown }>['upload'] }
 
 function parse(body: unknown): CloudMediaUploadRequest {
-  const { hash, size, type } = (body ?? {}) as Record<string, unknown>
+  const { hash, size, type, name } = (body ?? {}) as Record<string, unknown>
   if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) {
     throw new BackgroundMediaError(400, 'Invalid hash')
   }
@@ -32,7 +35,13 @@ function parse(body: unknown): CloudMediaUploadRequest {
       `Unsupported media type: ${String(type)}`,
     )
   }
-  return { hash, size: size as number, type: type as string }
+  const originalName = sanitizeMediaName(name)
+  return {
+    hash,
+    size: size as number,
+    type: type as string,
+    ...(originalName && { name: originalName }),
+  }
 }
 
 /**
@@ -59,10 +68,11 @@ export async function requestCloudMediaUpload(
     const answer = await putCloudMedia(identity, file)
     if ('upload' in answer) return answer
     await readCloudMediaIndex(identity.readUrl, { fresh: true })
-    const { id, size, createdAt } = answer.media
+    const { id, size, createdAt, name } = answer.media
     return {
       media: {
         ...toBackgroundMedia(id, size, (createdAt ?? 0) * 1000),
+        ...(name && { name }),
         cloud: 'stored',
       },
     }

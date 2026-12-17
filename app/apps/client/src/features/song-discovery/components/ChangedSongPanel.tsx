@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { LyricsDiffView } from './LyricsDiffView'
 import type { ChangedItem } from '../hooks/useChangedSelection'
 import { slidesToLines } from '../utils/lyricsDiff'
@@ -30,7 +31,7 @@ export function ChangedSongPanel({
   const ref = useRef<HTMLDivElement>(null)
   // On a phone the panel sits under the list: bring it into view.
   useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'nearest' })
+    if (ref.current) smoothScrollIntoView(ref.current, 'nearest')
   }, [item.key])
   const libraryLines = useMemo(
     () => slidesToLines(item.library.slides.map((content) => ({ content }))),

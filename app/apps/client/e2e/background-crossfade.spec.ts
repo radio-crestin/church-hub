@@ -9,10 +9,9 @@ import { checksTimingBudgets } from './helpers/timing-budgets'
  * background fade in together. Old and new never show at once.
  */
 
-/** The projection, and the operator's live preview of it (Bible page). */
+/** The projection: the previews render through the same hook. */
 const SURFACES = [
   { name: 'the projection', root: '[data-testid="screen-renderer-root"]' },
-  { name: "the operator's preview", root: '[data-testid="live-preview"]' },
 ]
 const SONG_COLOR = 'rgb(32, 64, 96)'
 const VERSE = 'Fiindcă atât de mult a iubit Dumnezeu lumea.'
@@ -79,7 +78,25 @@ test.describe('Background changes go with the text', () => {
       await expect(
         page.locator(`${ROOT} [data-testid="screen-background-layer"]`),
       ).toHaveCount(1)
-      await page.waitForTimeout(600)
+      await expect
+        .poll(() =>
+          page.evaluate(
+            ({ root, lyric }) => {
+              const anchor = [
+                ...(document
+                  .querySelector(root)
+                  ?.querySelectorAll<HTMLElement>('[data-style-anchor]') ?? []),
+              ].find((element) => element.textContent?.includes(lyric))
+              let opacity = anchor ? 1 : 0
+              for (let el = anchor ?? null; el; el = el.parentElement) {
+                opacity *= Number(getComputedStyle(el).opacity)
+              }
+              return opacity
+            },
+            { root: ROOT, lyric },
+          ),
+        )
+        .toBe(1)
 
       const frames = await page.evaluate(
         ({ root, lyric, verse, songColor }) =>

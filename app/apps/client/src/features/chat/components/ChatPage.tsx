@@ -1,0 +1,26 @@
+import { useTranslation } from 'react-i18next'
+
+import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
+import { PageHeader } from '~/ui/page'
+import { ChatRooms } from './ChatRooms'
+
+/** Messages: the worship team and the control room write to each other, in rooms. */
+export function ChatPage() {
+  const { t } = useTranslation('chat')
+  return (
+    <PagePermissionGuard permission="chat.use">
+      {/* It fits the screen on a phone too: only the messages scroll, the
+          box to write one stays at the bottom. */}
+      <div
+        data-testid="chat-page"
+        data-fits-page
+        className="flex h-full min-h-0 flex-col gap-4"
+      >
+        <PageHeader title={t('title')} />
+        <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-line bg-panel p-3">
+          <ChatRooms />
+        </div>
+      </div>
+    </PagePermissionGuard>
+  )
+}

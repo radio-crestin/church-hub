@@ -30,6 +30,7 @@ const ALL_PERMISSIONS = [
   'bible.present_now',
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   'programs.view',
   'programs.create',
   'programs.edit',
@@ -53,10 +54,16 @@ const ALL_PERMISSIONS = [
   // Application logs — view the local log files / clear them.
   'logs.view',
   'logs.clear',
-  // Mixing — read the sound console, change its sound, choose which one.
-  'mixing.view',
-  'mixing.control',
+  // Messages — the chat between the worship team and the control room.
+  'chat.use',
+  'chat.manage',
+  // Mixing — open the sound console and change its sound; choose which one.
+  'mixing.use',
   'mixing.setup',
+  // Pages with one permission each: opening the page and using its controls.
+  'music.use',
+  'livestream.use',
+  'live_translation.use',
 ]
 
 const ROLE_TEMPLATES: Record<string, string[]> = {
@@ -78,6 +85,9 @@ const ROLE_TEMPLATES: Record<string, string[]> = {
     'programs.view',
     'programs.import_to_queue',
     'displays.view',
+    'chat.use',
+    'music.use',
+    'livestream.use',
   ],
   viewer: [
     'control_room.view',

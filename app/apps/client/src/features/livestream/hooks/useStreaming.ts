@@ -1,20 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useMemo } from 'react'
 
-import { hasChurchPc } from '~/features/app-runtime'
+import { useHasPermission } from '~/provider/permissions-provider'
 import { createLogger } from '~/utils/logger'
-import { useLivestreamWebSocket } from './useLivestreamWebSocket'
+import { useLivestreamSocketState } from './useLivestreamSocketState'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
+import { updateLivestreamSocketState } from '../socket/livestreamSocketState'
 import type { BroadcastInfo } from '../types'
+import { canReadStreamSetup } from '../utils/canReadStreamSetup'
 
 const logger = createLogger('app:livestream')
 
-export function useStreaming() {
-  const queryClient = useQueryClient()
-  const { streamStartProgress, clearStreamStartProgress, livestreamStatus } =
-    useLivestreamWebSocket()
-
-  const activeBroadcastQuery = useQuery({
+export const activeBroadcastQuery = () =>
+  queryOptions({
     queryKey: ['livestream', 'broadcast', 'active'],
     queryFn: async () => {
       logger.debug('Fetching active broadcast')
@@ -25,9 +28,17 @@ export function useStreaming() {
       return broadcast
     },
     staleTime: 10 * 1000,
+  })
+
+export function useStreaming() {
+  const canViewSettings = useHasPermission('settings.view')
+  const queryClient = useQueryClient()
+  const { streamStartProgress, livestreamStatus } = useLivestreamSocketState()
+
+  const broadcastQuery = useQuery({
+    ...activeBroadcastQuery(),
     refetchInterval: 30 * 1000,
-    // The broadcast is the church PC's (its OBS and YouTube account)
-    enabled: hasChurchPc(),
+    enabled: canReadStreamSetup(canViewSettings),
   })
 
   const startMutation = useMutation({
@@ -58,7 +69,7 @@ export function useStreaming() {
   const isLive =
     livestreamStatus !== null
       ? livestreamStatus.isLive
-      : activeBroadcastQuery.data?.status === 'live'
+      : broadcastQuery.data?.status === 'live'
 
   // The broadcast info to display. Prefer the websocket livestreamStatus
   // (sent directly by the server with the correct broadcast data) over the
@@ -80,12 +91,12 @@ export function useStreaming() {
         ).toISOString(),
       }
     }
-    return activeBroadcastQuery.data
-  }, [livestreamStatus, activeBroadcastQuery.data])
+    return broadcastQuery.data
+  }, [livestreamStatus, broadcastQuery.data])
 
   return {
     activeBroadcast,
-    isLoadingBroadcast: activeBroadcastQuery.isLoading,
+    isLoadingBroadcast: broadcastQuery.isLoading,
     isLive,
     start: startMutation.mutate,
     startAsync: startMutation.mutateAsync,
@@ -97,4 +108,8 @@ export function useStreaming() {
     streamStartProgress,
     clearStreamStartProgress,
   }
+}
+
+function clearStreamStartProgress() {
+  updateLivestreamSocketState({ streamStartProgress: null })
 }

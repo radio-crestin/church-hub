@@ -122,8 +122,9 @@ const config = defineConfig(({ command, mode }) => {
 
   // Merge with process.env so VITE_ vars are available
   Object.assign(process.env, env)
-  // index.html reads it (%VITE_PHONE_APP%): defined in every build.
-  process.env.VITE_PHONE_APP = isPhoneAppBuild ? '1' : ''
+  // index.html reads it (%VITE_THEME_FOLLOWS_DEVICE%): defined in every build.
+  process.env.VITE_THEME_FOLLOWS_DEVICE =
+    isPhoneAppBuild || isPublicAppBuild ? '1' : ''
 
   return {
     plugins: [

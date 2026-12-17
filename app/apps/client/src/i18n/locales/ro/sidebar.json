@@ -14,14 +14,16 @@
     "liveTranslation": "Traducere live",
     "kiosk": "Kiosk",
     "settings": "Setări",
-    "admin": "Administrare"
+    "admin": "Administrare",
+    "chat": "Mesaje"
   },
   "actions": {
     "collapse": "Restrânge",
     "expand": "Extinde bara laterală",
     "collapseSidebar": "Restrânge bara laterală",
     "openMenu": "Deschide meniul",
-    "closeMenu": "Închide meniul"
+    "closeMenu": "Închide meniul",
+    "resize": "Lățimea barei laterale"
   },
   "unread": {
     "count_one": "{{count}} mesaj necitit",
@@ -46,7 +48,8 @@
   },
   "tabs": {
     "present": "Proiecție",
-    "more": "Mai multe"
+    "more": "Mai multe",
+    "moreUnread": "Mai multe, mesaje necitite"
   },
   "groups": {
     "live": "Live",

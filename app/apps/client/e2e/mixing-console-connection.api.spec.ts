@@ -44,122 +44,130 @@ test.describe('Mixing: an X Air console over OSC', () => {
     await emulator.close()
   })
 
-  test('finds the console at an address', async ({ request }) => {
-    const res = await request.post('/api/mixing/discover', {
-      data: { host: '127.0.0.1', port: emulator.port },
-    })
-    expect(res.status()).toBe(200)
-    expect((await res.json()).data).toEqual([
-      expect.objectContaining({
-        kind: 'xair',
-        host: '127.0.0.1',
-        port: emulator.port,
-        model: 'XR18',
-      }),
-    ])
-  })
-
-  test('connects and reads its channels', async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
-    })
-    expect((await res.json()).data).toMatchObject({
-      state: 'connected',
-      console: { kind: 'xair', model: 'XR18', firmware: '1.26' },
-    })
-    const state = (await (await request.get('/api/mixing/state')).json()).data
-    expect(state.channels).toHaveLength(16)
-    expect(state.buses).toHaveLength(6)
-    expect(state.buses[0].id).toBe('bus/1')
-    expect(state.main.id).toBe('lr')
-    expect(state.channels[0]).toMatchObject({ name: 'Pastor', on: false })
-    expect(state.channels[1]).toMatchObject({ name: 'Choir', on: true })
-  })
-
-  test('writes a change the console takes', async ({ request }) => {
-    const res = await request.post('/api/mixing/apply', {
-      data: {
-        changes: [
-          { target: { kind: 'channel', number: 2 }, param: 'on', value: false },
-          {
-            target: { kind: 'channel', number: 2 },
-            param: 'level',
-            value: -10,
-          },
-          {
-            target: { kind: 'send', channel: 2, bus: 3 },
-            param: 'level',
-            value: -5,
-          },
-        ],
-      },
-    })
-    expect(res.status()).toBe(200)
-    const { applied } = (await res.json()).data
-    expect(applied[0]).toMatchObject({ before: true, after: false })
-    expect(emulator.mixer.scene.get('/ch/02/mix')?.[0]).toBe('OFF')
-    expect(Number(emulator.mixer.scene.get('/ch/02/mix')?.[1])).toBeCloseTo(
-      -10,
-      0,
-    )
-    expect(Number(emulator.mixer.scene.get('/ch/02/mix/03')?.[0])).toBeCloseTo(
-      -5,
-      0,
-    )
-    expect(await channel(request, 2)).toMatchObject({ on: false })
-
-    const noSwitch = await request.post('/api/mixing/apply', {
-      data: {
-        changes: [
-          {
-            target: { kind: 'send', channel: 2, bus: 3 },
-            param: 'on',
-            value: false,
-          },
-        ],
-      },
-    })
-    expect(noSwitch.status()).toBe(400)
-  })
-
-  test('follows a change made on the console by another app', async ({
+  test('finds an X Air console, connects, writes and follows it, and reconnects when it comes back', async ({
     request,
   }) => {
-    const otherApp = new OscClient('127.0.0.1', emulator.port)
-    await otherApp.bind()
-    try {
-      otherApp.send('/ch/01/mix/on', 1)
-      otherApp.sendFloat('/ch/01/mix/fader', 0.75) // 0 dB
-      await expect
-        .poll(() => channel(request, 1), { timeout: 10_000 })
-        .toMatchObject({ on: true, level: 0 })
-    } finally {
-      otherApp.close()
-    }
-  })
-
-  test('reconnects when the console comes back', async ({ request }) => {
-    test.setTimeout(60_000)
-    const port = emulator.port
-    await emulator.close()
-    await expect
-      .poll(async () => (await status(request)).state, { timeout: 20_000 })
-      .toBe('reconnecting')
-    expect((await status(request)).error).toBe('no_answer')
-    const refused = await request.post('/api/mixing/apply', {
-      data: {
-        changes: [
-          { target: { kind: 'channel', number: 1 }, param: 'on', value: false },
-        ],
-      },
+    await test.step('finds the console at an address', async () => {
+      const res = await request.post('/api/mixing/discover', {
+        data: { host: '127.0.0.1', port: emulator.port },
+      })
+      expect(res.status()).toBe(200)
+      expect((await res.json()).data).toEqual([
+        expect.objectContaining({
+          kind: 'xair',
+          host: '127.0.0.1',
+          port: emulator.port,
+          model: 'XR18',
+        }),
+      ])
     })
-    expect(refused.status()).toBe(409)
+    await test.step('connects and reads its channels', async () => {
+      const res = await request.post('/api/mixing/connect', {
+        data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
+      })
+      expect((await res.json()).data).toMatchObject({
+        state: 'connected',
+        console: { kind: 'xair', model: 'XR18', firmware: '1.26' },
+      })
+      const state = (await (await request.get('/api/mixing/state')).json()).data
+      expect(state.channels).toHaveLength(16)
+      expect(state.buses).toHaveLength(6)
+      expect(state.buses[0].id).toBe('bus/1')
+      expect(state.main.id).toBe('lr')
+      expect(state.channels[0]).toMatchObject({ name: 'Pastor', on: false })
+      expect(state.channels[1]).toMatchObject({ name: 'Choir', on: true })
+    })
+    await test.step('writes a change the console takes', async () => {
+      const res = await request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            {
+              target: { kind: 'channel', number: 2 },
+              param: 'on',
+              value: false,
+            },
+            {
+              target: { kind: 'channel', number: 2 },
+              param: 'level',
+              value: -10,
+            },
+            {
+              target: { kind: 'send', channel: 2, bus: 3 },
+              param: 'level',
+              value: -5,
+            },
+          ],
+        },
+      })
+      expect(res.status()).toBe(200)
+      const { applied } = (await res.json()).data
+      expect(applied[0]).toMatchObject({ before: true, after: false })
+      expect(emulator.mixer.scene.get('/ch/02/mix')?.[0]).toBe('OFF')
+      expect(Number(emulator.mixer.scene.get('/ch/02/mix')?.[1])).toBeCloseTo(
+        -10,
+        0,
+      )
+      expect(
+        Number(emulator.mixer.scene.get('/ch/02/mix/03')?.[0]),
+      ).toBeCloseTo(-5, 0)
+      expect(await channel(request, 2)).toMatchObject({ on: false })
 
-    emulator = await startEmulator(port)
-    await expect
-      .poll(async () => (await status(request)).state, { timeout: 20_000 })
-      .toBe('connected')
-    // Read again on reconnect: the new console's own strips.
-    expect(await channel(request, 2)).toMatchObject({ name: 'Choir', on: true })
+      const noSwitch = await request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            {
+              target: { kind: 'send', channel: 2, bus: 3 },
+              param: 'on',
+              value: false,
+            },
+          ],
+        },
+      })
+      expect(noSwitch.status()).toBe(400)
+    })
+    await test.step('follows a change made on the console by another app', async () => {
+      const otherApp = new OscClient('127.0.0.1', emulator.port)
+      await otherApp.bind()
+      try {
+        otherApp.send('/ch/01/mix/on', 1)
+        otherApp.sendFloat('/ch/01/mix/fader', 0.75) // 0 dB
+        await expect
+          .poll(() => channel(request, 1), { timeout: 10_000 })
+          .toMatchObject({ on: true, level: 0 })
+      } finally {
+        otherApp.close()
+      }
+    })
+    await test.step('reconnects when the console comes back', async () => {
+      test.setTimeout(60_000)
+      const port = emulator.port
+      await emulator.close()
+      await expect
+        .poll(async () => (await status(request)).state, { timeout: 20_000 })
+        .toBe('reconnecting')
+      expect((await status(request)).error).toBe('no_answer')
+      const refused = await request.post('/api/mixing/apply', {
+        data: {
+          changes: [
+            {
+              target: { kind: 'channel', number: 1 },
+              param: 'on',
+              value: false,
+            },
+          ],
+        },
+      })
+      expect(refused.status()).toBe(409)
+
+      emulator = await startEmulator(port)
+      await expect
+        .poll(async () => (await status(request)).state, { timeout: 20_000 })
+        .toBe('connected')
+      // Read again on reconnect: the new console's own strips.
+      expect(await channel(request, 2)).toMatchObject({
+        name: 'Choir',
+        on: true,
+      })
+    })
   })
 })

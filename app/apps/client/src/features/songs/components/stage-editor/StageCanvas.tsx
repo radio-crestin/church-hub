@@ -42,6 +42,10 @@ interface StageCanvasProps {
   onEditingChange?: (editing: boolean) => void
   /** Opens with the caret already in the slide's text (the slide editor dialog). */
   startEditing?: boolean
+  /** Bumped to put the caret in the slide shown (a slide just added). */
+  editRequest?: number
+  /** A click on a stage with no slide to edit (a new song): adds one. */
+  onAddSlide?: () => void
   /** Room kept free under the stage, in pixels: the nav row and the frame. */
   fitReservePx?: number
 }
@@ -81,6 +85,8 @@ export function StageCanvas({
   textVersion,
   onEditingChange,
   startEditing = false,
+  editRequest = 0,
+  onAddSlide,
   fitReservePx = NAV_FIT_RESERVE_PX,
 }: StageCanvasProps) {
   const { t } = useTranslation('songs')
@@ -103,6 +109,12 @@ export function StageCanvas({
       setEditing(false)
     }
   }, [slideKey])
+
+  // A slide just added opens for typing. Declared after the switch above, so
+  // in the render that shows the new slide this runs last and wins.
+  useLayoutEffect(() => {
+    if (editRequest > 0) setEditing(true)
+  }, [editRequest])
 
   // The in-place editor is only mounted while actually editing — that's what
   // guarantees no stray caret.
@@ -138,7 +150,13 @@ export function StageCanvas({
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
-      if (!canEdit) return
+      if (!canEdit) {
+        if (onAddSlide) {
+          e.preventDefault()
+          onAddSlide()
+        }
+        return
+      }
       // Not editing yet → this click starts editing the current slide.
       if (!editing) {
         e.preventDefault()
@@ -155,7 +173,7 @@ export function StageCanvas({
         el.focus()
       }
     },
-    [canEdit, editing],
+    [canEdit, editing, onAddSlide],
   )
 
   // Clicking outside the stage (a button, empty space) blurs the editor and
@@ -223,7 +241,7 @@ export function StageCanvas({
             onBlur={handleBlur}
             data-editing={framed ? 'true' : 'false'}
             className={`rounded-2xl border-2 p-2 transition-colors ${
-              canEdit ? 'cursor-text' : ''
+              canEdit || onAddSlide ? 'cursor-text' : ''
             } ${framed ? 'border-focus bg-primary/10' : 'border-transparent'} flex w-fit items-center justify-center`}
           >
             <div

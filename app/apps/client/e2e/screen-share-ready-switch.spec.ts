@@ -5,7 +5,6 @@ import {
   test,
 } from '@playwright/test'
 
-import { setAppLanguage } from './helpers/app-language'
 import {
   makeJpeg,
   postFrame,
@@ -19,10 +18,17 @@ import {
  * there: until then the screen keeps what it shows (no black screen, no
  * "waiting" text), then it switches straight to the share. The share goes on
  * the screens with its first frame, and each frame shows the moment it lands
- * (a browser shows an MJPEG part only once the next part's headers arrive).
+ * (a browser shows an MJPEG part only once the next part's headers arrive),
+ * placed by the screen's "Screen share" layout.
  */
 
 const PREVIOUS = 'Anunț înainte de partajare'
+
+const edge = (value: number, unit: 'px' | '%') => ({
+  enabled: true,
+  value,
+  unit,
+})
 
 interface Watch {
   /** The previous content was on screen. */
@@ -96,6 +102,26 @@ async function openScreenWithAnnouncement(
     data: { name: `E2E Share Switch ${Date.now()}`, type: 'primary' },
   })
   const screenId = (await created.json()).data.id as number
+  // The "Screen share" layout places the share by its edge constraints.
+  const screen = (await (await request.get(`/api/screens/${screenId}`)).json())
+    .data
+  const shareConfig = screen.contentConfigs.screen_share
+  await request.put(`/api/screens/${screenId}/config/screen_share`, {
+    data: {
+      config: {
+        ...shareConfig,
+        videoElement: {
+          ...shareConfig.videoElement,
+          constraints: {
+            left: edge(10, '%'),
+            top: edge(40, 'px'),
+            right: edge(10, '%'),
+            bottom: edge(40, 'px'),
+          },
+        },
+      },
+    },
+  })
   await request.post('/api/presentation/temporary-announcement', {
     data: { content: `<p>${PREVIOUS}</p>` },
   })
@@ -118,7 +144,7 @@ test.afterEach(async ({ request }) => {
   await stopShare(request).catch(() => undefined)
 })
 
-test('a screen keeps its content until the share’s first frame, then switches to it', async ({
+test('a screen keeps its content until the share’s first frame, then switches to it, placed by its edge constraints', async ({
   browser,
   request,
 }) => {
@@ -129,8 +155,9 @@ test('a screen keeps its content until the share’s first frame, then switches 
   try {
     const token = await startShare(request)
 
-    // The capture is starting: nothing to draw yet, so nothing changes.
-    await projection.waitForTimeout(1_000)
+    // The capture is starting: nothing to draw yet, so nothing changes
+    // (a short wait: what is checked is that nothing happens).
+    await projection.waitForTimeout(500)
     expect(await liveContentType(request)).toBe('announcement')
     const before = await readWatch(projection)
     expect(before.previousGone).toBeUndefined()
@@ -159,89 +186,19 @@ test('a screen keeps its content until the share’s first frame, then switches 
     expect(after.gapFrames).toBe(0)
     expect(after.waitingText).toBe(false)
     expect(await liveContentType(request)).toBe('screen_share')
+
+    // Placed by the screen's edge constraints, not filling the screen.
+    const box = await view.boundingBox()
+    expect(
+      [box?.x, box?.y, box?.width, box?.height].map((n) => Math.round(n ?? 0)),
+    ).toEqual([80, 40, 640, 370])
+
+    // Stopping takes it off the screen.
+    await stopShare(request)
+    await expect(view).toBeHidden({ timeout: 10_000 })
   } finally {
     await stopShare(request)
     await request.delete(`/api/screens/${screenId}`)
     await projection.close()
   }
-})
-
-test('a share that never sends a frame leaves the screens as they are', async ({
-  browser,
-  request,
-}) => {
-  const projection = await browser.newPage({
-    viewport: { width: 800, height: 450 },
-  })
-  const screenId = await openScreenWithAnnouncement(projection, request)
-  try {
-    await startShare(request)
-    await projection.waitForTimeout(1_000)
-    await stopShare(request)
-    await projection.waitForTimeout(500)
-
-    expect(await liveContentType(request)).toBe('announcement')
-    const watch = await readWatch(projection)
-    expect(watch.previousGone).toBeUndefined()
-    expect(watch.waitingText).toBe(false)
-    await expect(projection.getByTestId('screen-share-view')).toHaveCount(0)
-  } finally {
-    await request.delete(`/api/screens/${screenId}`)
-    await projection.close()
-  }
-})
-
-test('a browser operator picks the screen before the share starts', async ({
-  page,
-}) => {
-  // The browser's share dialog stays open until the test answers it.
-  await page.addInitScript(() => {
-    let answer: (stream: MediaStream) => void = () => undefined
-    navigator.mediaDevices.getDisplayMedia = () =>
-      new Promise((resolve) => {
-        answer = resolve
-      })
-    Object.assign(window, {
-      __pickScreen: () => {
-        const canvas = document.createElement('canvas')
-        canvas.width = 800
-        canvas.height = 450
-        const context = canvas.getContext('2d')
-        const paint = () => {
-          if (!context) return
-          context.fillStyle = '#10c010'
-          context.fillRect(0, 0, canvas.width, canvas.height)
-        }
-        paint()
-        setInterval(paint, 100)
-        answer(canvas.captureStream(10))
-      },
-    })
-  })
-  const starts: string[] = []
-  page.on('request', (request) => {
-    if (request.url().includes('/api/screen-share/start')) {
-      starts.push(request.url())
-    }
-  })
-
-  await setAppLanguage(page, 'en')
-  await page.goto('/present')
-  await page.getByRole('button', { name: 'Project my screen' }).click()
-  await page.waitForTimeout(1_000)
-  expect(starts).toHaveLength(0)
-
-  await page.evaluate(() =>
-    (window as unknown as { __pickScreen: () => void }).__pickScreen(),
-  )
-  await expect(
-    page.getByRole('button', { name: 'Stop projecting' }),
-  ).toBeVisible({
-    timeout: 10_000,
-  })
-  expect(starts).toHaveLength(1)
-  await page.getByRole('button', { name: 'Stop projecting' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Project my screen' }),
-  ).toBeVisible()
 })

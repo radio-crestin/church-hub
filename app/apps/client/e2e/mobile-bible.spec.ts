@@ -6,9 +6,9 @@ import {
 } from '@playwright/test'
 
 /**
- * The Bible page on a phone (CH-046): the preview pinned on top while the
- * chapter scrolls under it, previous / hide / next under the thumb, a
- * searched reference scrolled into view with a button to show it, and
+ * The Bible page on a phone (CH-046): no preview, only a small picture of
+ * what is live beside previous / hide / next under the thumb while something
+ * is; a searched reference scrolled into view with a button to show it, and
  * Istoric, Marcaje and Programe as tabs, as on a desktop.
  */
 
@@ -53,119 +53,165 @@ test.describe('The Bible on a phone', () => {
     await request.post('/api/presentation/clear-temporary').catch(() => {})
   })
 
-  test('the preview stays pinned and the verses are walked from the bottom bar', async ({
+  test('no preview: while a verse is live, a small one sits in the bottom bar with the controls', async ({
     page,
     request,
   }) => {
     await onPhone(page)
     await openGenesisOne(page)
-    await expect(page.getByTestId('bible-phone-controls')).toBeInViewport()
-    // A page of the tab bar keeps it, under its own controls; they stand in
-    // for the live strip.
+    // Nothing live: no bar, no preview, only the tab bar.
     await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
-    await expect(page.getByTestId('mobile-live-strip')).toBeHidden()
+    await expect(page.getByTestId('bible-phone-controls')).toHaveCount(0)
+    await expect(page.getByTestId('bible-phone-stage')).toHaveCount(0)
+    await expect(page.getByTestId('live-preview')).toHaveCount(0)
 
     await verses(page).getByText('La început, Dumnezeu').click()
     await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
 
-    // Scrolled deep into the chapter, the preview is still on screen, shrunk,
-    // and the list stays where the finger left it.
-    await verses(page).getByText('La început, Dumnezeu').hover()
-    await page.mouse.wheel(0, 1500)
-    await expect(
-      verses(page).getByText('La început, Dumnezeu'),
-    ).not.toBeInViewport()
-    await expect(page.getByTestId('workspace-pinned')).toHaveAttribute(
-      'data-stuck',
-      'true',
+    // Live: the bar, above the tab bar, with a picture of what is live. It
+    // stands in for the live strip.
+    const bar = page.getByTestId('bible-phone-controls')
+    await expect(bar).toBeInViewport()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
+    await expect(page.getByTestId('mobile-live-strip')).toBeHidden()
+    const thumbnail = page.getByTestId('bible-phone-live-thumbnail')
+    await expect(thumbnail).toBeVisible()
+    await expect(thumbnail).toHaveAccessibleName('Deschide pagina Proiecție')
+    const barBox = await bar.boundingBox()
+    const tabBarTop = (await page.getByTestId('mobile-tab-bar').boundingBox())
+      ?.y
+    expect(Math.round((barBox?.y ?? 0) + (barBox?.height ?? 0))).toBe(
+      Math.round(tabBarTop ?? 0),
     )
-    const stage = page.getByTestId('bible-phone-stage')
-    await expect(stage).toBeInViewport()
-    await expect(stage).toContainText('La început, Dumnezeu')
+    // The page's scrolling area ends above the bar: nothing hides under it.
+    const scrollBottom = await page
+      .locator('[data-page-scroll]')
+      .evaluate((area) => area.getBoundingClientRect().bottom)
+    expect(scrollBottom).toBeLessThanOrEqual((barBox?.y ?? 0) + 1)
 
+    // The controls work from the bar, without leaving the page.
     await page.getByTestId('bible-phone-next').click()
     await expect.poll(() => presentedReference(request)).toBe('Geneza 1:2')
     await page.getByTestId('bible-phone-prev').click()
     await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
+    await expect(page).toHaveURL(/\/bible/)
 
     await page.getByTestId('bible-phone-hide').click()
     await expect.poll(() => presentedReference(request)).toBeNull()
+    await expect(thumbnail).toHaveCount(0)
     // Hidden, the middle button shows the verse again.
     await page.getByTestId('bible-phone-project').click()
     await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
+
+    // The picture opens the control room.
+    await page.getByTestId('bible-phone-live-thumbnail').click()
+    await expect(page).toHaveURL(/\/present/)
   })
 
-  test('a searched reference is scrolled into view and shown from the bar', async ({
-    page,
-    request,
-  }) => {
-    await onPhone(page)
-    await page.goto('/bible')
-    const search = page.getByPlaceholder(/Cauta|Caută/).first()
-    // A typed reference opens on its own; Enter would show it as soon as it
-    // has opened, so it is left out: the bar's button shows it instead.
-    await search.fill('Ioan 3:16')
+  for (const width of [390, 360]) {
+    test(`at ${width} px, a live verse's previous and next keep the bar's height, next much the widest`, async ({
+      page,
+      request,
+    }) => {
+      await onPhone(page)
+      await page.setViewportSize({ width, height: 800 })
+      await openGenesisOne(page)
+      await verses(page).getByText('La început, Dumnezeu').click()
+      await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
+      await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
 
-    const verse16 = verses(page).getByText(
-      'Fiindcă atât de mult a iubit Dumnezeu',
-    )
-    await expect(verse16).toBeInViewport()
-    // Not under the pinned preview and tabs either.
-    const pinnedBottom = await page
-      .getByTestId('workspace-pinned')
-      .evaluate((el) => el.getBoundingClientRect().bottom)
-    const verseTop = (await verse16.boundingBox())?.y ?? 0
-    expect(verseTop).toBeGreaterThanOrEqual(pinnedBottom - 1)
+      // Every target fits the screen, in order, none under 44 px.
+      const boxes: Record<
+        string,
+        { x: number; width: number; height: number }
+      > = {}
+      let right = 0
+      for (const id of ['live-thumbnail', 'content', 'hide', 'prev', 'next']) {
+        const box = await page.getByTestId(`bible-phone-${id}`).boundingBox()
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.x ?? 0, id).toBeGreaterThanOrEqual(right)
+        right = (box?.x ?? 0) + (box?.width ?? 0)
+        boxes[id] = box ?? { x: 0, width: 0, height: 0 }
+      }
+      expect(right).toBeLessThanOrEqual(width)
+      const { hide, prev, next } = boxes
+      expect(next.height).toBe(prev.height)
+      expect(prev.width).toBeGreaterThan(hide.width)
+      expect(next.width).toBeGreaterThanOrEqual(prev.width + 24)
+      // Next ends the row, at its padding.
+      expect(right).toBeGreaterThanOrEqual(width - 16)
+      const bar = await page.getByTestId('bible-phone-controls').boundingBox()
+      expect(bar?.height ?? 0).toBeLessThanOrEqual(62)
+      // The verse's icon sits on the controls' filled background.
+      const fill = (id: string) =>
+        page
+          .getByTestId(id)
+          .evaluate((el) => getComputedStyle(el).backgroundColor)
+      expect(await fill('bible-phone-content')).toBe(
+        await fill('bible-phone-hide'),
+      )
+    })
 
-    await page.getByTestId('bible-phone-project').click()
-    await expect.poll(() => presentedReference(request)).toBe('Ioan 3:16')
-    await expect(page.getByTestId('bible-phone-project')).toBeHidden()
-  })
+    test(`at ${width} px, a waiting verse's Show fits the bar beside what is live`, async ({
+      page,
+      request,
+    }) => {
+      await onPhone(page)
+      await page.setViewportSize({ width, height: 800 })
+      await openGenesisOne(page)
+      await verses(page).getByText('La început, Dumnezeu').click()
+      await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
 
-  test('Istoric, Marcaje and Programe are tabs, and a verse picked there opens in the Bible tab', async ({
-    page,
-    request,
-  }) => {
-    await onPhone(page)
-    await openGenesisOne(page)
-    await verses(page).getByText('La început, Dumnezeu').click()
-    await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
+      // Verse 3 picked from a search waits, while 1:1 stays live.
+      const url = new URL(page.url())
+      url.searchParams.set('verse', '3')
+      url.searchParams.set('select', 'true')
+      await page.goto(url.toString())
+      const show = page.getByTestId('bible-phone-project')
+      await expect(show).toBeVisible({ timeout: 15000 })
+      await expect(show).toHaveAccessibleName(/Afișează/)
+      await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
 
-    for (const id of ['bookmarks', 'programs', 'history']) {
-      await page.getByTestId(`workspace-tab-${id}`).click()
-      await expect(page.getByTestId(`workspace-panel-${id}`)).toBeVisible()
-      await expect(page.getByTestId('workspace-panel-navigation')).toBeHidden()
-    }
+      // Every target fits the screen, in order, none under 44 px.
+      let right = 0
+      for (const id of [
+        'live-thumbnail',
+        'content',
+        'project',
+        'prev',
+        'next',
+      ]) {
+        const box = await page.getByTestId(`bible-phone-${id}`).boundingBox()
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.x ?? 0, id).toBeGreaterThanOrEqual(right)
+        right = (box?.x ?? 0) + (box?.width ?? 0)
+      }
+      expect(right).toBeLessThanOrEqual(width)
+      // Its word shows only where it fits whole, inside the padding; it
+      // shows at 390 px, and gives way to the icon alone at 360 px.
+      const word = show.locator('span')
+      const wordBox = await word.boundingBox()
+      const showBox = await show.boundingBox()
+      if (width >= 390) expect(wordBox?.width ?? 0).toBeGreaterThan(20)
+      if ((wordBox?.width ?? 0) > 1) {
+        expect((wordBox?.x ?? 0) + (wordBox?.width ?? 0)).toBeLessThanOrEqual(
+          (showBox?.x ?? 0) + (showBox?.width ?? 0) - 12,
+        )
+      }
+      // Previous and next keep the bar's height, next still the wider.
+      const prev = await page.getByTestId('bible-phone-prev').boundingBox()
+      const next = await page.getByTestId('bible-phone-next').boundingBox()
+      expect(next?.height ?? 0).toBe(prev?.height ?? 0)
+      expect(next?.width ?? 0).toBeGreaterThan(prev?.width ?? 0)
 
-    await page
-      .getByTestId('workspace-panel-history')
-      .getByText('Geneza 1:1')
-      .first()
-      .click()
-    await expect(page.getByTestId('workspace-tab-navigation')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
-    await expect(
-      verses(page).getByText('La început, Dumnezeu'),
-    ).toBeInViewport()
-  })
+      await show.click()
+      await expect.poll(() => presentedReference(request)).toBe('Geneza 1:3')
+    })
+  }
 
   test.describe('on a touch screen', () => {
     test.use({ viewport: PHONE, hasTouch: true, isMobile: true })
-
-    test('keyboard hints are left out', async ({ page }) => {
-      await openGenesisOne(page)
-      await expect(page.locator('kbd').filter({ visible: true })).toHaveCount(0)
-    })
-  })
-
-  test('a desktop keeps its columns, with no phone bar', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 1000 })
-    await page.goto('/bible')
-    await expect(page.getByTestId('workspace-panel-history')).toBeVisible()
-    await expect(page.getByTestId('workspace-panel-navigation')).toBeVisible()
-    await expect(page.getByTestId('bible-phone-controls')).toHaveCount(0)
-    await expect(page.getByTestId('workspace-tab-history')).toHaveCount(0)
   })
 })

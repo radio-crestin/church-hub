@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
 import { Checkbox } from '~/ui/checkbox'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { ScreenChoice } from './ScreenChoice'
 
 /** How long a new link works, in hours; 'never': until deleted. */
@@ -54,7 +54,7 @@ export function ScreenLinkForm({
             {t('sections.screens.share.expiry')}
           </label>
           <div className="w-40 shrink-0">
-            <NativeSelect
+            <Select
               id={expiryId}
               value={expiry}
               testId="share-screen-expiry"

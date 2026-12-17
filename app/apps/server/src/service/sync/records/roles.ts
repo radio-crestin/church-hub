@@ -2,6 +2,7 @@ import { adoptByName } from './adoptByName'
 import { idByUuid } from './idByUuid'
 import { readPermissions, writePermissions } from './permissions'
 import { getRawDatabase } from '../../../db'
+import { upgradePermissions } from '../../users/upgradePermissions'
 import type { LibraryRole } from '../types'
 
 export function serializeRoles(): LibraryRole[] {
@@ -46,7 +47,12 @@ export function upsertRole(role: LibraryRole): number | null {
     .run(role.uuid, role.name, role.isSystem, role.createdAt, role.updatedAt)
   const roleId = idByUuid('roles', role.uuid)
   if (roleId !== null) {
-    writePermissions('role_permissions', 'role_id', roleId, role.permissions)
+    writePermissions(
+      'role_permissions',
+      'role_id',
+      roleId,
+      upgradePermissions(role.permissions, role.updatedAt),
+    )
   }
   return roleId
 }
