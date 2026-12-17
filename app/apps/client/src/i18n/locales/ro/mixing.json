@@ -680,7 +680,7 @@
     "setupRowHint": "Configurare: Restaurează o lasă cum este",
     "restoreSetup": "Restaurează și configurarea…",
     "restoreSetupTitle": "Restaurezi și configurarea?",
-    "restoreSetupMessage": "Se scriu și {{kinds}}, așa cum le are {{name}}. Asta poate schimba ce merge unde sau poate porni ori opri alimentarea microfoanelor. O singură modificare, se poate anula.",
+    "restoreSetupMessage": "Din {{name}} se scriu și: {{kinds}}. Asta poate schimba ce merge unde sau poate porni ori opri alimentarea microfoanelor. O singură modificare, se poate anula.",
     "restoreSetupConfirm": "Restaurează cu configurarea"
   },
   "settings": {

@@ -669,7 +669,7 @@
     "setupRowHint": "Setup: Restore leaves it as it is",
     "restoreSetup": "Restore setup too…",
     "restoreSetupTitle": "Restore the setup too?",
-    "restoreSetupMessage": "This also writes {{kinds}} as {{name}} holds them. It can change what goes where, or switch microphone power on or off. One change you can undo.",
+    "restoreSetupMessage": "This also writes the {{kinds}} saved in {{name}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
     "restoreSetupConfirm": "Restore with setup"
   },
   "settings": {
