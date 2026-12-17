@@ -28,8 +28,8 @@ const FINE_DRAG = 10
 
 /**
  * One value-control behaviour for faders, knobs and numbers (docs/design/mixing.md
- * "Value controls"): drag from where it is touched (never a jump), Shift for
- * fine steps, double-click to reset, arrow keys (Shift fine, Page Up/Down
+ * "Value controls"): drag from where it is touched (never a jump) in clear
+ * steps (the scale's `snap`), Shift for fine unsnapped moves, double-click to reset, arrow keys (Shift fine, Page Up/Down
  * coarse, Home/End to the ends), the wheel only while focused. Each drag, key
  * hold or wheel burst ends once: one change, not hundreds.
  */
@@ -120,7 +120,8 @@ export function useValueGesture({
       const moved =
         (anchor.y - event.clientY) / travel / (event.shiftKey ? FINE_DRAG : 1)
       setPointer({ x: event.clientX, y: event.clientY })
-      setDragged(move(scale.fromPosition(anchor.position + moved)))
+      const value = scale.fromPosition(anchor.position + moved)
+      setDragged(move(event.shiftKey ? value : scale.snap(value)))
     },
     onPointerUp: endDrag,
     onPointerCancel: endDrag,
@@ -140,8 +141,8 @@ export function useValueGesture({
       if (direction) {
         next = stepValue(scale, latest.current, direction, event.shiftKey)
       } else if (coarse) {
-        next = scale.fromPosition(
-          scale.toPosition(latest.current) + coarse / 10,
+        next = scale.snap(
+          scale.fromPosition(scale.toPosition(latest.current) + coarse / 10),
         )
       } else if (event.key === 'Home') next = scale.min
       else if (event.key === 'End') next = scale.max
