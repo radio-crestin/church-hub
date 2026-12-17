@@ -1,6 +1,7 @@
 import type { X32Driver } from '@church-hub/mixer-osc'
 
 import { foldMeterBank, type HeldLevel } from './foldMeterBank'
+import { frameThrottle } from './frameThrottle'
 import { meterDemand } from './meterWatches'
 import type {
   GainReduction,
@@ -50,48 +51,44 @@ function emit(event: Parameters<FrameListener>[0]): void {
 const toLevel = ({ left, right }: HeldLevel): StripLevel =>
   right === undefined ? left : [left, right]
 
-/** Holds the loudest level and deepest reduction of each strip between frames, and sends them every FRAME_MS while banks arrive. */
+/** Holds the loudest level and deepest reduction of each strip between frames, and sends them as banks arrive, at most every FRAME_MS. */
 function followLevels(driver: X32Driver): () => void {
   const levels = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()
-  let timer: ReturnType<typeof setTimeout> | null = null
-  const flush = () => {
-    timer = null
+  const frames = frameThrottle(() => {
     const frame: LevelsFrame = { levels: {}, gr: {} }
     for (const [strip, held] of levels) frame.levels[strip] = toLevel(held)
     for (const [strip, held] of reduction) frame.gr[strip] = held
     levels.clear()
     reduction.clear()
     emit({ set: 'levels', frame })
-  }
+  }, FRAME_MS)
   const stop = driver.meterState.onUpdate((_address, bank) => {
     foldMeterBank(bank, levels, reduction)
-    timer ??= setTimeout(flush, FRAME_MS)
+    frames.poke()
   })
   return () => {
     stop()
-    if (timer) clearTimeout(timer)
+    frames.stop()
   }
 }
 
-/** Sends the analyser's newest frame every FRAME_MS while frames arrive. */
+/** Sends the analyser's newest frame as it arrives, at most every FRAME_MS. */
 function followRta(driver: X32Driver, source: string | null): () => void {
   let latest: number[] | null = null
-  let timer: ReturnType<typeof setTimeout> | null = null
-  const flush = () => {
-    timer = null
+  const frames = frameThrottle(() => {
     if (!latest) return
     const bins = latest.map((db) => Math.round(Math.max(-90, db) * 10) / 10)
     latest = null
     emit({ set: 'rta', frame: { bins, source } })
-  }
+  }, FRAME_MS)
   const stop = driver.rtaState.onUpdate(({ bins }) => {
     latest = bins
-    timer ??= setTimeout(flush, FRAME_MS)
+    frames.poke()
   })
   return () => {
     stop()
-    if (timer) clearTimeout(timer)
+    frames.stop()
   }
 }
 
