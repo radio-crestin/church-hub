@@ -1,11 +1,21 @@
 import { applyLiveState } from './applyLiveState'
 import { createLivePublisher, type PublishOutcome } from './createLivePublisher'
-import { catchUp, followChangeNotices } from './followChangeNotices'
+import {
+  catchUp,
+  catchUpMissed,
+  followChangeNotices,
+} from './followChangeNotices'
 import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
 import { isLiveState } from './isLiveState'
 import { liveHeaders } from './liveRequest'
-import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
+import {
+  isFollowingRemoteLive,
+  isOwnLive,
+  markOwnLive,
+  setShownLive,
+  shownLive,
+} from './liveShown'
 import type { LiveTarget } from './liveUrl'
 import { sendLiveState } from './sendLiveState'
 import { LIVE_STATE_MAX_AGE_MS, shouldAdoptLive } from './shouldAdoptLive'
@@ -153,9 +163,11 @@ export function createLiveSession(
    * restarted and lost its newest states: its own is the church's again.
    * Else a browser catches up on the newest, unless stale. A lease the PC
    * already held is no reason to move: this browser runs its own server
-   * because it just couldn't reach the PC.
+   * because it just couldn't reach the PC. Whatever stream it starts, the
+   * church's writes told before it listened are read now.
    */
   function onHello(snapshot: LiveSnapshot) {
+    catchUpMissed()
     lease = snapshot.lease
     if (snapshot.seq < shownLive().seq) return followRestartedBackend(snapshot)
     if (options.isPc) return
@@ -171,10 +183,13 @@ export function createLiveSession(
    * newest (its time, `updatedAt`): one on its way to the backend, or one
    * presented before the page started again, which this device kept.
    * Screens with nothing on them never do, however new their stamp: a new
-   * device's, or a stale slide cleared as the page started.
+   * device's, or a stale slide cleared as the page started. Nor screens
+   * showing another device's state: one from the mesh is newer here only
+   * because it was shown later, and the backend may never have taken it.
    */
   function presentedSince(updatedAt: number): boolean {
     if (publisher.hasPending()) return true
+    if (isFollowingRemoteLive()) return false
     const own = getPresentationState()
     return showsAnything(own) && own.updatedAt > updatedAt
   }
