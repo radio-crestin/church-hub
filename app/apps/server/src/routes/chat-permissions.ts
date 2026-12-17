@@ -16,6 +16,7 @@ export const CHAT_PERMISSIONS: RoutePermission[] = [
   { method: 'POST', path: '/api/chat/keys', permission: 'chat.use' },
   { method: 'GET', path: '/api/chat/cloud', permission: 'chat.use' },
   { method: 'GET', path: PAIRING_KEYS, permission: 'chat.use' },
+  { method: 'GET', path: '/api/chat/members', permission: 'chat.use' },
   { method: 'GET', path: '/api/chat/rooms', permission: 'chat.use' },
   { method: 'POST', path: '/api/chat/rooms', permission: 'chat.manage' },
   { method: 'PATCH', path: ROOM, permission: 'chat.manage' },

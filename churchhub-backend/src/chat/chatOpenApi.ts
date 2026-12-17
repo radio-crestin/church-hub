@@ -1,4 +1,8 @@
-import { CHAT_CHURCH_APPENDS_PER_MINUTE } from './constants'
+import {
+  CHAT_CHURCH_APPENDS_PER_MINUTE,
+  CHAT_USER_APPENDS_PER_DAY,
+  CHAT_USER_APPENDS_PER_MINUTE,
+} from './constants'
 
 /**
  * The OpenAPI paths and schemas of the encrypted chat log (/chat/*,
@@ -94,7 +98,10 @@ export const chatOpenApiPaths = {
         '200': json('A resend: already stored', stored),
         '400': error('A malformed body (invalid_request)'),
         '413': error('The ciphertext is over 4 KiB, or the body over 8 KiB (too_large)'),
-        ...refusals('chat.use', `${RATE_LIMIT}, and ${CHAT_CHURCH_APPENDS_PER_MINUTE} messages a minute per church`),
+        ...refusals(
+          'chat.use',
+          `${RATE_LIMIT}; per member, all their devices together, ${CHAT_USER_APPENDS_PER_MINUTE} messages a minute (CHAT_USER_RATE_LIMIT_PER_MINUTE; the PC: its own) and ${CHAT_USER_APPENDS_PER_DAY} a day (CHAT_USER_RATE_LIMIT_PER_DAY; not the PC); and ${CHAT_CHURCH_APPENDS_PER_MINUTE} messages a minute per church`
+        ),
       },
     },
     get: {

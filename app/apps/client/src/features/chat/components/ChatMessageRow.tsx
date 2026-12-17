@@ -25,7 +25,9 @@ export function ChatMessageRow({
   renderCard,
 }: ChatMessageRowProps) {
   const { t, i18n } = useTranslation('chat')
-  const sender = isMine ? t('you') : message.senderName || t('controlRoom')
+  // Nameless: the PC's own app, or (with the PC off) a member it hasn't listed.
+  const nameless = message.senderId === null ? t('controlRoom') : t('member')
+  const sender = isMine ? t('you') : message.senderName || nameless
   const time = new Intl.DateTimeFormat(i18n.language, {
     hour: 'numeric',
     minute: '2-digit',

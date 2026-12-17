@@ -313,6 +313,31 @@ export const chatPaths = {
       },
     },
   },
+  '/api/chat/members': {
+    get: {
+      tags,
+      summary: 'List who may chat',
+      description:
+        'Every user who may chat, by the cloud user id their devices write to the cloud chat log as. A device keeps the list, so with the church computer off it shows each message under its sender’s name here, never one the sender typed. Needs `chat.use`.',
+      security,
+      responses: {
+        '200': data('Who may chat', {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              uuid: {
+                type: 'string',
+                example: '0b6c9a1e-2f4d-4e7a-9c1b-5d3e8f7a6b2c',
+              },
+              name: { type: 'string', example: 'Ana Pop' },
+            },
+          },
+        }),
+        ...refused('chat.use'),
+      },
+    },
+  },
   '/api/chat/rooms': {
     get: {
       tags,

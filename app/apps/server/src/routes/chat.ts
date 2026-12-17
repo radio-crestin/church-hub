@@ -21,6 +21,7 @@ import {
   deleteChatRoomMessages,
   findChatRoom,
   listChatLinks,
+  listChatMembers,
   listChatMessages,
   listChatProposalIds,
   listChatRooms,
@@ -48,6 +49,7 @@ const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
  * The church's chat rooms (`chat.use` to read and write, `chat.manage` for
  * the rest; guests have routes/chat-guest.ts):
  *
+ * - GET    /api/chat/members                     who may chat, by their cloud user id
  * - GET    /api/chat/rooms?read=<room>:<id>,…    every room: its newest message, what is unread
  * - POST   /api/chat/rooms { name }              a new room
  * - PATCH  /api/chat/rooms/:id { name }          renames it
@@ -88,6 +90,9 @@ export async function handleChatRoutes(
     if (keys) return keys
   }
   if (url.pathname === '/api/chat/cloud') return handleChatCloudRoutes(respond)
+  if (url.pathname === '/api/chat/members' && req.method === 'GET') {
+    return respond(200, { data: listChatMembers() })
+  }
   if (url.pathname === '/api/chat/rooms') {
     if (req.method === 'GET') {
       const marks = readMarks(url)

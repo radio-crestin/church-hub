@@ -408,12 +408,18 @@ in order, but can't read them. Routes in `src/routes/chat.ts`, the rest in
   once; with several replicas, within 15 s on the others. A waiting list call
   checks its caller again before it answers.
 - **Limits**, on the shared rate limiter (Redis when `REDIS_URL` is set):
-  `CHAT_RATE_LIMIT_PER_MINUTE` (default 300) calls per device, and
+  `CHAT_RATE_LIMIT_PER_MINUTE` (default 300) calls per device;
+  `CHAT_USER_RATE_LIMIT_PER_MINUTE` (30) and `CHAT_USER_RATE_LIMIT_PER_DAY`
+  (100) messages per member, all their devices together (the PC: 30 a minute
+  for its own, no daily limit, as it sends for everyone at the church); and
   `CHAT_CHURCH_APPENDS_PER_MINUTE` (120, `src/chat/constants.ts`) messages per
-  church, all its devices together (429 `rate_limited`); a JSON body of at most
-  8 KiB. Each church's log keeps at most `CHAT_CHURCH_MAX_BYTES` (100 MB):
-  each new page lists the church's pages and deletes the oldest past it, as
-  the retention does, never the newest (`capChatLog`). Errors are `{ error, code }`; every answer is `Cache-Control:
+  church, all its devices together, counted only once the member's limits
+  passed (429 `rate_limited`, logged); a JSON body of at most 8 KiB. Each
+  church's log keeps at most `CHAT_CHURCH_MAX_BYTES` (100 MB): each new page
+  lists the church's pages and deletes the oldest past it, as the retention
+  does, never the newest (`capChatLog`). A member's daily limit keeps what
+  they alone send in 90 days under half of it, so only the church as a whole
+  makes it drop history. Errors are `{ error, code }`; every answer is `Cache-Control:
   no-store`.
 - **Clients** follow `docs/backend-endpoint.md` ("When the backend is down"):
   a deadline on every call (a long poll's is its `wait` plus the read deadline),
@@ -687,6 +693,8 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | Chat log: calls per device (default 300) |
 | `CHAT_CHURCH_RATE_LIMIT_PER_MINUTE` | Chat log: messages per church (default 120, `CHAT_CHURCH_APPENDS_PER_MINUTE`) |
+| `CHAT_USER_RATE_LIMIT_PER_MINUTE` | Chat log: messages per member, all their devices together; the PC's own (default 30, `CHAT_USER_APPENDS_PER_MINUTE`) |
+| `CHAT_USER_RATE_LIMIT_PER_DAY` | Chat log: messages per member a day, not the PC's (default 100, `CHAT_USER_APPENDS_PER_DAY`) |
 | `SIGNAL_RATE_LIMIT_PER_MINUTE` | Per-IP limit of the signaling relay's unauthenticated writes: listeners' offers and released apps' rooms (default 300, as `SIGNAL_RATE_LIMITER` on Cloudflare). A hosted room's host is never counted |
 | `PORT`, `HOST` | Listen address (default `8787`, `0.0.0.0`) |
 

@@ -36,6 +36,13 @@ const state = {
   clears: new Map<number, number>(),
   /** The ids of the entries opened so far: one listed again is a replay. */
   opened: new Set<string>(),
+  /** Whether the log held an entry under this device's current key yet. */
+  sawCurrent: false,
+  /**
+   * A newer generation the PC wrote with after this device's current one,
+   * which this device lacks: its messages wait until it has it.
+   */
+  staleKey: null as string | null,
   cursor: 0,
   version: 0,
 }
@@ -71,13 +78,19 @@ const sleep = (ms: number) =>
     }
   })
 
-/** Sends what waits in the outbox, oldest first; false when the log can't take it now. */
+/**
+ * Sends what waits in the outbox, oldest first; false when the log can't
+ * take it now. Nothing goes while the PC writes with a newer generation
+ * than this device holds (noteStaleKey).
+ */
 async function flushOutbox(
   target: CloudChatTarget,
   ring: DeviceChatKeyRing,
 ): Promise<boolean> {
   const current = ring.keys.find((key) => key.id === ring.current)
   if (!current) return false
+  // Sealed with a key the church moved on from, the removed would read it.
+  if (state.staleKey) return true
   for (const item of readChatOutbox(target.churchId)) {
     const sealed = await sealCloudChatEntry(
       {
@@ -108,6 +121,23 @@ async function flushOutbox(
   return true
 }
 
+/**
+ * Notes when the PC (the log names no user) writes with a generation this
+ * device lacks after one under its current key: the key changed (someone
+ * was removed) while this device was away from the PC.
+ */
+function noteStaleKey(logged: LoggedChatMessage, ring: DeviceChatKeyRing) {
+  if (logged.keyId === ring.current) state.sawCurrent = true
+  const known = ring.keys.some((key) => key.id === logged.keyId)
+  if (known || logged.userId !== null || !state.sawCurrent) return
+  if (state.staleKey === logged.keyId) return
+  state.staleKey = logged.keyId
+  logger.warn(
+    `The PC writes with chat key ${logged.keyId}, which this device lacks: its messages wait until it reaches the PC`,
+  )
+  changed()
+}
+
 /** Reads the log after the cursor; the HTTP status of the last read. */
 async function read(
   target: CloudChatTarget,
@@ -124,6 +154,7 @@ async function read(
     )
     if (status !== 200) return { status, code: body.code }
     for (const logged of body.messages) {
+      noteStaleKey(logged, ring)
       if (state.opened.has(logged.messageId)) {
         logger.warn(`Chat message seq ${logged.seq} replays an earlier one`)
         continue
@@ -154,6 +185,10 @@ async function run(target: CloudChatTarget): Promise<void> {
     const ring = await readDeviceChatKeys(target.churchId)
     if (!ring) return setStatus('none')
     state.ring = ring
+    if (state.staleKey && ring.keys.some((key) => key.id === state.staleKey)) {
+      state.staleKey = null
+      changed()
+    }
     try {
       const flushed = await flushOutbox(target, ring)
       const { status, code } = await read(
@@ -216,6 +251,7 @@ export function subscribeCloudChat(listener: () => void): () => void {
 /** What the store holds now. */
 export const readCloudChat = () => ({
   status: state.status,
+  staleKey: state.staleKey,
   target: state.target,
   entries: state.entries,
   clears: state.clears,

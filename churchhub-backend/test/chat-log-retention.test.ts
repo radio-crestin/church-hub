@@ -1,6 +1,10 @@
 import { describe, expect, setSystemTime, test, afterEach } from 'bun:test'
+import { chatPageKey } from '../src/chat/chatPageKey'
 import { CHAT_PAGE_MAX_MESSAGES, CHAT_RETENTION_MS } from '../src/chat/constants'
+import { readChatPage } from '../src/chat/readChatPage'
 import { runChatRetention } from '../src/chat/runChatRetention'
+import { trimChatLog } from '../src/chat/trimChatLog'
+import { createSyncStore } from '../src/sync/state/createSyncStore'
 import { append, chatChurch, list } from './support/chatHarness'
 import { live, STATE_BUCKET } from './support/liveHarness'
 import { useChatHarness } from './support/chatHarness'
@@ -57,6 +61,24 @@ describe('the retention job', () => {
     expect(pagesOf(churchId)).toEqual(['000000000001.bin'])
     expect(await seqsOf(churchId, member)).toEqual([])
     expect(await (await append(churchId, member)).json()).toMatchObject({ seq: 4 })
+  })
+
+  test('deletes an empty page before the newest, so later runs go on past it', async () => {
+    const { churchId, member } = await chatChurch()
+    await sendAt(churchId, member, start, CHAT_PAGE_MAX_MESSAGES)
+    const first = chatPageKey(churchId, 1)
+    // A page started after a run listed the log: that run emptied page 1
+    // as if it were the newest, so it is an empty page before the newest.
+    await sendAt(churchId, member, start, 2)
+    const now = start + CHAT_RETENTION_MS + DAY
+    setSystemTime(new Date(now))
+    const store = createSyncStore(live.env)
+    await trimChatLog(store, [first], now)
+    expect((await readChatPage(store, first))?.page.messages).toEqual([])
+
+    await runChatRetention(live.env, now)
+    expect(pagesOf(churchId)).toEqual(['000000000101.bin'])
+    expect((await readChatPage(store, chatPageKey(churchId, 101)))?.page.messages).toEqual([])
   })
 
   test('leaves younger messages and other churches alone', async () => {

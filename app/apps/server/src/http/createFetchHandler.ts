@@ -2552,6 +2552,7 @@ export function createFetchHandler(): (
           clearCustomPermissions?: boolean
         }
 
+        const chatMembers = chatMemberIds()
         const result = setUserRole(
           id,
           body.roleId,
@@ -2567,6 +2568,9 @@ export function createFetchHandler(): (
             }),
           )
         }
+        // A role without `chat.use`: a new chat key generation, which the
+        // user's devices never get
+        rotateChatKeyIfMemberLeft(chatMembers)
 
         const updatedUser = getUserById(id)
         return handleCors(

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import { ChatCloudLinkHint } from '~/features/chat-cloud'
+import { ChatCloudLinkHint, CloudChatKeyHint } from '~/features/chat-cloud'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { PageHeader } from '~/ui/page'
 import { ChatRooms } from './ChatRooms'
@@ -16,6 +16,7 @@ export function ChatPage() {
       >
         <PageHeader title={t('title')} />
         <ChatCloudLinkHint />
+        <CloudChatKeyHint />
         <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-line bg-panel p-3">
           <ChatRooms />
         </div>
