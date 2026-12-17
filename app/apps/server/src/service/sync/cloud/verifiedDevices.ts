@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 
 /** A joined phone's device and its user here, as the service last said. */
-interface VerifiedDevice {
+export interface VerifiedDevice {
   deviceId: string
   userId: number
   verifiedAt: number
@@ -35,15 +35,15 @@ export function forgetVerifiedDevice(
 }
 
 /**
- * The device behind a token the service confirmed within the last `ms`:
- * a phone signing in again moments later, or while the service doesn't
- * answer (the offline grace); null otherwise.
+ * The device behind a token the service confirmed within the last `ms`,
+ * for a phone signing in while the service doesn't answer (the offline
+ * grace); null otherwise.
  */
 export function verifiedDeviceWithin(
   deviceToken: string,
   ms: number,
-): { deviceId: string; userId: number } | null {
+): VerifiedDevice | null {
   const device = verified.get(keyOf(deviceToken))
   if (!device || Date.now() - device.verifiedAt > ms) return null
-  return { deviceId: device.deviceId, userId: device.userId }
+  return { ...device }
 }
