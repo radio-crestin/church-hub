@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
+import { listCloudChatMessages, usesCloudChat } from '~/features/chat-cloud'
 import { queryClient } from '~/provider/QueryClientProvider'
 import { useCanUseChat } from './useCanUseChat'
 import { chatMessagesQueryKey } from '../constants'
@@ -19,6 +20,7 @@ export const chatMessagesQuery = (roomId: number) => {
   return queryOptions<ChatMessage[]>({
     queryKey,
     queryFn: async () => {
+      if (usesCloudChat()) return listCloudChatMessages(roomId)
       const known = queryClient.getQueryData<ChatMessage[]>(queryKey) ?? []
       const page = await fetchChatMessages(roomId, known.at(-1)?.id ?? 0)
       return mergeMessages(known, page)

@@ -125,6 +125,11 @@ export interface ChurchState {
   pcRoom?: PcRoom | null
   /** The screen links that stand, so a link's device finds where to reach its screen. */
   screenLinks?: ScreenLinkRecord[]
+  /**
+   * The church's encrypted chat log on the backend (routes/chat.ts) is on,
+   * as a Church Hub super admin set it in the admin panel. Absent: off.
+   */
+  chatLog?: boolean
   createdAt: number
   updatedAt: number
 }

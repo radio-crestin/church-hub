@@ -786,7 +786,8 @@
       "reject": "Respinge",
       "cancel": "Anulează",
       "reason": "Motiv",
-      "reasonPlaceholder": "Motivul (opțional)"
+      "reasonPlaceholder": "Motivul (opțional)",
+      "approveAll": "Aprobă tot"
     },
     "panel": {
       "waiting": "Modificări propuse",
@@ -798,7 +799,11 @@
     "waitingCount_other": "{{count}} de modificări propuse așteaptă",
     "messages": {
       "sent": "Propunerea a fost trimisă spre aprobare",
-      "stale": "Prezentarea s-a schimbat între timp. Respinge propunerea."
+      "stale": "Prezentarea s-a schimbat între timp. Respinge propunerea.",
+      "approvedAll_one": "Modificarea a fost aprobată",
+      "approvedAll_few": "{{count}} modificări au fost aprobate",
+      "approvedAll_other": "{{count}} de modificări au fost aprobate",
+      "approvedSomeStale": "Aprobate: {{count}}. Celelalte nu se mai potrivesc cu prezentarea: răspunde la fiecare pe rând."
     },
     "outcome": {
       "approved": "Modificarea propusă la „{{program}}” a fost aprobată",

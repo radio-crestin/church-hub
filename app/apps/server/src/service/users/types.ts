@@ -1,4 +1,4 @@
-import type { BuiltInPermission } from '@church-hub/permissions'
+import type { BuiltInPermission, DefaultAccount } from '@church-hub/permissions'
 
 export { ALL_PERMISSIONS } from '@church-hub/permissions'
 
@@ -68,6 +68,8 @@ export interface UserWithPermissions {
   email: string | null
   roleId: number | null
   roleName: string | null
+  /** The default account it is (@church-hub/permissions), or null. */
+  defaultAccount: DefaultAccount['key'] | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number

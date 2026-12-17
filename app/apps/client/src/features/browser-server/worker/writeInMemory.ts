@@ -1,4 +1,5 @@
 import { moveToMemory, type Storage, saveMovedDatabase } from './database'
+import { yieldToRequests } from '../../../../../server/src/utils/requestPriority'
 
 /**
  * Runs `write` (a church's whole library read for the first time, or a
@@ -23,6 +24,8 @@ export async function writeInMemory<T>(
   try {
     return await write()
   } finally {
+    // Its save takes a second on a phone: what waits goes first.
+    await yieldToRequests()
     saveMovedDatabase(storage)
   }
 }

@@ -40,6 +40,7 @@ import {
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
 import { startChatCleanup } from './service/chat'
+import { startChatCloudBridge } from './service/chat-cloud'
 import { syncCloudMedia } from './service/cloud-media/syncCloudMedia'
 import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
@@ -377,6 +378,10 @@ async function main() {
 
   // Drop chat messages older than 30 days, now and daily.
   startChatCleanup()
+
+  // Keep the chat and the church's encrypted cloud log the same (CH-246):
+  // members chat on with this computer off.
+  startChatCloudBridge()
 
   // Drop proposals past their service day, now and hourly.
   startProposalCleanup()

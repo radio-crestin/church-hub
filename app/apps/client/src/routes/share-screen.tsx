@@ -11,9 +11,14 @@ export const Route = createFileRoute('/share-screen')({
         ? search.kind
         : undefined
     const screenId = Number(search.screen)
+    const account =
+      search.account === 'public' || search.account === 'worship_team'
+        ? search.account
+        : undefined
     return {
       ...(kind && { kind }),
       ...(Number.isInteger(screenId) && screenId > 0 && { screenId }),
+      ...(account && { account }),
     }
   },
 })

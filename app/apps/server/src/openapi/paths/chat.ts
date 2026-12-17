@@ -191,7 +191,153 @@ const tooFast = (limit: string) => ({
   },
 })
 
+const chatKey = {
+  type: 'object',
+  required: ['id', 'key'],
+  properties: {
+    id: {
+      type: 'string',
+      pattern: '^[A-Za-z0-9_-]{8,64}$',
+      description: 'The generation’s id, random',
+    },
+    key: {
+      type: 'string',
+      description: 'The AES-GCM 256 key, 32 bytes in base64url',
+    },
+  },
+}
+const chatKeyBundle = {
+  type: 'object',
+  properties: {
+    churchId: {
+      type: 'string',
+      nullable: true,
+      description:
+        'The church on the sync service, in every message’s additional data; null before it connects',
+    },
+    current: {
+      type: 'string',
+      description: 'The generation new messages are encrypted with',
+    },
+    keys: {
+      type: 'array',
+      items: chatKey,
+      description: 'Every generation, oldest first (the current one last)',
+    },
+  },
+}
+const noChatKey = {
+  '404': { description: 'This server keeps no chat key (a browser’s own)' },
+}
+
 export const chatPaths = {
+  '/api/chat/keys': {
+    get: {
+      tags,
+      summary: 'The church’s chat keys',
+      description:
+        'The keys paired devices encrypt and read chat messages with, made by the church PC the first time they are needed and kept in its secret store (never in a backup). Removing a device or a user makes a new generation, sent `chat_keys_changed` over the WebSocket (no key in it): the removed one is refused here. Old generations stay, so the history stays readable. The caller is checked again as the keys are read, so a device removed while it asks never gets the generation its removal made (403). Needs `chat.use`, which no screen link or public link has.',
+      security,
+      responses: {
+        '200': data('The keys', chatKeyBundle),
+        ...noChatKey,
+        ...refused('chat.use'),
+      },
+    },
+    post: {
+      tags,
+      summary: 'Give chat keys back',
+      description:
+        'A paired device gives back the generations it holds and the PC lacks (the PC was reinstalled). They are kept as history only: the PC’s current key stays current. Known ids and malformed keys are skipped, and at most 100 given-back keys are kept in all (the PC’s own generations have no cap). Answers with every key, like GET. Needs `chat.use`.',
+      security,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['keys'],
+              properties: { keys: { type: 'array', items: chatKey } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': data('Every key, the given-back ones added', chatKeyBundle),
+        '400': { description: '`keys` is not a list' },
+        ...noChatKey,
+        ...refused('chat.use'),
+      },
+    },
+  },
+  '/api/chat/cloud': {
+    get: {
+      tags,
+      summary: 'Whether the church chats through its cloud log',
+      description:
+        'What the PC last learnt from Church Hub Cloud: `on` (a super admin turned the church’s cloud chat on: every message is end-to-end encrypted into the church’s log, so members chat on with the PC off), `off`, or `unlinked` (no cloud link). Needs `chat.use`.',
+      security,
+      responses: {
+        '200': data('The status', {
+          type: 'object',
+          properties: {
+            status: { type: 'string', enum: ['on', 'off', 'unlinked'] },
+          },
+        }),
+        ...refused('chat.use'),
+      },
+    },
+  },
+  '/api/chat/keys/pairing/{userId}': {
+    get: {
+      tags,
+      summary: 'The chat key of a pairing QR code',
+      description:
+        'The `ck` fragment value of the pairing QR code that signs a device in as the user: the church’s current chat key alone (the device gets the older ones when it connects). Null when that user may not hold the keys (inactive, or neither `chat.use` nor super admin) or the server keeps none, so a code for them carries no key. Needs `chat.use`.',
+      security,
+      parameters: [
+        {
+          name: 'userId',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'The user the code signs in',
+        },
+      ],
+      responses: {
+        '200': data('The code’s `ck` value, or null', {
+          type: 'object',
+          properties: { ck: { type: 'string', nullable: true } },
+        }),
+        ...refused('chat.use'),
+      },
+    },
+  },
+  '/api/chat/members': {
+    get: {
+      tags,
+      summary: 'List who may chat',
+      description:
+        'Every user who may chat, by the cloud user id their devices write to the cloud chat log as. A device keeps the list, so with the church computer off it shows each message under its sender’s name here, never one the sender typed. Needs `chat.use`.',
+      security,
+      responses: {
+        '200': data('Who may chat', {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              uuid: {
+                type: 'string',
+                example: '0b6c9a1e-2f4d-4e7a-9c1b-5d3e8f7a6b2c',
+              },
+              name: { type: 'string', example: 'Ana Pop' },
+            },
+          },
+        }),
+        ...refused('chat.use'),
+      },
+    },
+  },
   '/api/chat/rooms': {
     get: {
       tags,

@@ -12,7 +12,6 @@ import type {
   UpdateUserInput,
   UserWithPermissions,
 } from './types'
-import { ALL_PERMISSIONS } from './types'
 import { getDatabase } from '../../db'
 import { rolePermissions, roles, userPermissions, users } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
@@ -186,12 +185,14 @@ export function normalizeEmail(value: unknown): string | null {
  * Converts database user record to API format
  */
 function toUserWithPermissions(
-  user: Omit<typeof users.$inferSelect, 'uuid'> & { roleName: string | null },
+  user: typeof users.$inferSelect & { roleName: string | null },
   permissions: Permission[],
 ): UserWithPermissions {
   return {
     id: user.id,
     name: user.name,
+    defaultAccount:
+      DEFAULT_ACCOUNTS.find(({ uuid }) => uuid === user.uuid)?.key ?? null,
     token: openSecret(user.token, secretPlaces.userToken(user.tokenHash)) ?? '',
     isActive: user.isActive,
     isSuperAdmin: user.isSuperAdmin,
@@ -285,6 +286,7 @@ export function getAllUsers(): UserWithPermissions[] {
     const userRecords = db
       .select({
         id: users.id,
+        uuid: users.uuid,
         name: users.name,
         token: users.token,
         tokenHash: users.tokenHash,
@@ -324,6 +326,7 @@ export function getUserById(id: number): UserWithPermissions | null {
     const user = db
       .select({
         id: users.id,
+        uuid: users.uuid,
         name: users.name,
         token: users.token,
         tokenHash: users.tokenHash,
@@ -369,6 +372,7 @@ export async function getUserByToken(
     const user = db
       .select({
         id: users.id,
+        uuid: users.uuid,
         name: users.name,
         token: users.token,
         tokenHash: users.tokenHash,
@@ -790,11 +794,4 @@ export function hasAllPermissions(
   requiredPermissions: Permission[],
 ): boolean {
   return requiredPermissions.every((p) => permissions.includes(p))
-}
-
-/**
- * Checks if a user is an admin (has all permissions)
- */
-export function isAdmin(permissions: Permission[]): boolean {
-  return ALL_PERMISSIONS.every((p) => permissions.includes(p))
 }

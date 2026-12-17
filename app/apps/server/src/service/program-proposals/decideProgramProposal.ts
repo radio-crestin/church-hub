@@ -1,16 +1,13 @@
-import { applyKeyChange } from './applyKeyChange'
-import { applyProgramChange } from './applyProgramChange'
+import {
+  approveWaitingProgramProposal,
+  type ProgramProposalDecider,
+} from './approveWaitingProgramProposal'
 import { parseText } from './createProgramProposal'
+import { markProgramProposalDecided } from './markProgramProposalDecided'
 import { programProposalsChanged } from './programProposalsChanged'
 import { type ProgramProposal, REJECT_REASON_MAX } from './types'
-import { upsertProgramProposal } from './upsertProgramProposal'
 import { waitingProgramProposal } from './waitingProgramProposal'
 import { broadcastScheduleChanged } from '../../websocket'
-
-export interface ProgramProposalDecider {
-  userId: number | undefined
-  name: string
-}
 
 /**
  * Approves a waiting proposal: its change is applied to the program (a key
@@ -22,14 +19,13 @@ export function approveProgramProposal(
   id: string,
   decider: ProgramProposalDecider,
 ): ProgramProposal {
-  const proposal = waitingProgramProposal(id)
-  if (proposal.change.kind === 'key') {
-    applyKeyChange(proposal.change, decider.userId)
-  } else {
-    applyProgramChange(proposal.scheduleId, proposal.change)
-  }
-  broadcastScheduleChanged(proposal.scheduleId)
-  return decide(proposal, 'approved', decider.name, null)
+  const decided = approveWaitingProgramProposal(
+    waitingProgramProposal(id),
+    decider,
+  )
+  broadcastScheduleChanged(decided.scheduleId)
+  programProposalsChanged()
+  return decided
 }
 
 /**
@@ -43,23 +39,12 @@ export function rejectProgramProposal(
   reason: unknown,
 ): ProgramProposal {
   const text = parseText(reason, REJECT_REASON_MAX, 'reason')
-  return decide(waitingProgramProposal(id), 'rejected', decider.name, text)
-}
-
-function decide(
-  proposal: ProgramProposal,
-  state: 'approved' | 'rejected',
-  decidedBy: string,
-  reason: string | null,
-): ProgramProposal {
-  const decided: ProgramProposal = {
-    ...proposal,
-    state,
-    reason,
-    decidedAt: Date.now(),
-    decidedBy,
-  }
-  upsertProgramProposal(decided)
+  const decided = markProgramProposalDecided(
+    waitingProgramProposal(id),
+    'rejected',
+    decider.name,
+    text,
+  )
   programProposalsChanged()
   return decided
 }

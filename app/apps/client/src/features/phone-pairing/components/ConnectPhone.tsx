@@ -7,13 +7,22 @@ import {
   remotePairingFragment,
   useRemoteAccess,
 } from '~/features/remote-access'
-import { AddUserButton, PairingQRCode, useUsers } from '~/features/users'
+import {
+  AddUserButton,
+  AdministratorInviteConfirm,
+  controlsEverything,
+  PairingQRCode,
+  type UserWithPermissions,
+  useUsers,
+} from '~/features/users'
 import { usePermissions } from '~/provider/permissions-provider'
 import { Select } from '~/ui/select'
 
 /**
  * Settings > Phones on the computer: pick the account a phone signs in with,
  * and show the QR code it scans (camera, or "Scan the QR code" in the app).
+ * Picking another administrator's account asks first: whoever scans its
+ * code controls everything.
  */
 export function ConnectPhone() {
   const { t } = useTranslation('settings')
@@ -22,12 +31,23 @@ export function ConnectPhone() {
   const { remoteAccess } = useRemoteAccess()
   const accounts = users.filter((user) => user.isActive)
   const [chosenId, setChosenId] = useState<number | null>(null)
+  const [askingFor, setAskingFor] = useState<UserWithPermissions>()
   const account =
     accounts.find((user) => user.id === chosenId) ??
     accounts.find((user) => user.id === userId) ??
     accounts[0]
 
   if (isLoading) return null
+
+  const choose = (id: number) => {
+    const picked = accounts.find((user) => user.id === id)
+    const another = picked && picked.id !== account?.id && picked.id !== userId
+    if (another && controlsEverything(picked)) {
+      setAskingFor(picked)
+    } else {
+      setChosenId(id)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -52,7 +72,7 @@ export function ConnectPhone() {
                     label: user.name,
                   }))}
                   value={account.id}
-                  onChange={(value) => setChosenId(Number(value))}
+                  onChange={(value) => choose(Number(value))}
                 />
               </div>
               <AddUserButton
@@ -66,11 +86,22 @@ export function ConnectPhone() {
             <PairingQRCode
               key={account.id}
               token={account.token}
+              userId={account.id}
               fragment={
                 remoteAccess?.enabled ? remotePairingFragment(remoteAccess) : ''
               }
             />
           </div>
+          {askingFor && (
+            <AdministratorInviteConfirm
+              name={askingFor.name}
+              onConfirm={() => {
+                setChosenId(askingFor.id)
+                setAskingFor(undefined)
+              }}
+              onCancel={() => setAskingFor(undefined)}
+            />
+          )}
         </>
       ) : (
         <p className="text-sm text-fg-label">

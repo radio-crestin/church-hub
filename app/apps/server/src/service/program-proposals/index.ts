@@ -1,3 +1,7 @@
+export {
+  type ApproveAllResult,
+  approveAllProgramProposals,
+} from './approveAllProgramProposals'
 export { canSeeProgramProposal } from './canSeeProgramProposal'
 export { createProgramProposal } from './createProgramProposal'
 export {

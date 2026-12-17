@@ -12,6 +12,7 @@ import adminListenerApp from '../admin/adminListenerApp'
 import app from '../index'
 import cdn from '../routes/cdn'
 import { runBackupMaintenance } from '../backup/runBackupMaintenance'
+import { runChatRetention } from '../chat/runChatRetention'
 import { runAdminDeviceSweep } from '../sync/members/runAdminDeviceSweep'
 import { buildNodeBindings } from './buildNodeBindings'
 import { connectRedis } from './connectRedis'
@@ -84,6 +85,8 @@ const maintenance = [
   setInterval(() => void runBackupMaintenance(bindingsFor(), { reconcile: true }), 24 * HOUR_MS),
   // Super admins' devices past their expiry or allowlist lose the read path too.
   setInterval(() => void runAdminDeviceSweep(bindingsFor()), HOUR_MS / 4),
+  // Chat messages are kept 90 days.
+  setInterval(() => void runChatRetention(bindingsFor()), HOUR_MS),
 ]
 for (const timer of maintenance) timer.unref()
 

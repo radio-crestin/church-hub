@@ -2,6 +2,7 @@ import { proposalViewer } from './proposalViewer'
 import type { RequestContext } from '../middleware/types'
 import {
   APPROVE,
+  approveAllProgramProposals,
   approveProgramProposal,
   canSeeProgramProposal,
   createProgramProposal,
@@ -20,6 +21,7 @@ type HandleCors = (req: Request, res: Response) => Response
 type Respond = (status: number, payload: unknown) => Response
 
 const SCHEDULE_PROPOSALS = /^\/api\/schedules\/(\d+)\/proposals$/
+const APPROVE_ALL = /^\/api\/schedules\/(\d+)\/proposals\/approve$/
 const PROPOSAL_PATH = /^\/api\/program-proposals\/([\w-]{1,64})$/
 const DECIDE_PATH =
   /^\/api\/program-proposals\/([\w-]{1,64})\/(approve|reject)$/
@@ -38,6 +40,7 @@ const STATES: readonly ProgramProposalState[] = [
  * - GET    /api/program-proposals?state=      all programs' (pending counts)
  * - GET    /api/schedules/:id/proposals       one program's
  * - POST   /api/schedules/:id/proposals       propose `{ change, note? }`
+ * - POST   /api/schedules/:id/proposals/approve  approve all its waiting ones
  * - DELETE /api/program-proposals/:id         withdraw one's own, while it waits
  * - POST   /api/program-proposals/:id/approve
  * - POST   /api/program-proposals/:id/reject  `{ reason? }`
@@ -55,7 +58,8 @@ export async function handleProgramProposalRoutes(
   const ours =
     pathname === '/api/program-proposals' ||
     pathname.startsWith('/api/program-proposals/') ||
-    SCHEDULE_PROPOSALS.test(pathname)
+    SCHEDULE_PROPOSALS.test(pathname) ||
+    APPROVE_ALL.test(pathname)
   if (!ours) return null
 
   const respond: Respond = (status, payload) =>
@@ -133,6 +137,14 @@ async function route(
       proposedBy: { userId: proposer, name: userName(proposer) },
     })
     return respond(201, { data: proposal })
+  }
+
+  const approveAllId = Number(pathname.match(APPROVE_ALL)?.[1])
+  if (approveAllId && req.method === 'POST') {
+    if (!approver) return forbidden(APPROVE)
+    return respond(200, {
+      data: approveAllProgramProposals(approveAllId, decider()),
+    })
   }
 
   const withdrawId = pathname.match(PROPOSAL_PATH)?.[1]

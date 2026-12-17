@@ -127,6 +127,7 @@
       "chat": "Messages are kept on the church computer.",
       "mixing": "The mixer is connected to the church computer. You control it from here."
     },
+    "cloudChat": "The church computer is off. Messages still reach everyone, encrypted end to end.",
     "demo": {
       "music": "In the demo, nothing plays out loud. On the church computer, music plays through its speakers.",
       "livestream": "In the demo, OBS and YouTube are simulated. Switch scenes or start a stream: nothing is broadcast."

@@ -88,7 +88,11 @@ import {
 } from '~/features/schedules'
 import { useLibraryLoading } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
-import { useEditLayoutAction, Workspace } from '~/features/workspace'
+import {
+  SIDE_PANEL_MAX_WIDTH,
+  useEditLayoutAction,
+  Workspace,
+} from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
@@ -1726,6 +1730,7 @@ function BiblePage() {
     },
     {
       id: 'history',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('history.title'),
       collapsed: isLargeScreen && !historyOpen,
       render: () => (
@@ -1741,6 +1746,7 @@ function BiblePage() {
     },
     {
       id: 'bookmarks',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
       collapsed: isLargeScreen && !bookmarksOpen,
       render: () => (
@@ -1759,6 +1765,7 @@ function BiblePage() {
     proposalsPanel,
     {
       id: 'topics',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('topics.title'),
       collapsed: isLargeScreen && !topicsOpen,
       // Its header, a topic's bar and its slideshow bar, then a whole passage.
@@ -1794,6 +1801,7 @@ function BiblePage() {
     },
     {
       id: 'programs',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
       collapsed: isLargeScreen && !programsOpen,
       render: () => (
