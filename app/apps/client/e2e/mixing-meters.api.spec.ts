@@ -28,7 +28,10 @@ function listen(baseURL: string) {
   })
   const watch = (payload: Record<string, unknown>) =>
     socket.send(JSON.stringify({ type: 'mixing_meters', payload }))
-  return { socket, frames, opened, watch }
+  /** The newest analyser frame: a levels frame, ticking on the same timer, may come after it. */
+  const lastRta = () =>
+    frames.filter((frame) => frame.type === 'mixing_rta').at(-1)?.payload
+  return { socket, frames, opened, watch, lastRta }
 }
 
 type LevelsPayload = {
@@ -200,7 +203,7 @@ test.describe('Mixing meters', () => {
         ticket: await ticket(request),
       })
       await expect.poll(() => page.frames.length).toBeGreaterThan(40)
-      const rta = page.frames.at(-1)!.payload as {
+      const rta = page.lastRta() as {
         bins: number[]
         source: string
       }
@@ -318,7 +321,7 @@ test.describe('Mixing meters', () => {
       // Two strips picked one after the other: one stream, of the second.
       page.watch({ sets: ['rta'], rtaSource: 'ch/01' })
       page.watch({ sets: ['rta'], rtaSource: 'ch/02' })
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/02')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/02')
       await new Promise((resolve) => setTimeout(resolve, 300))
       const from = page.frames.length
       await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -332,7 +335,7 @@ test.describe('Mixing meters', () => {
       // A strip the console doesn't have points nothing.
       page.watch({ sets: ['rta'], rtaSource: 'ch/99' })
       await new Promise((resolve) => setTimeout(resolve, 400))
-      expect(page.frames.at(-1)!.payload.source).not.toBe('ch/99')
+      expect(page.lastRta()!.source).not.toBe('ch/99')
     } finally {
       page.socket.close()
     }
@@ -351,7 +354,7 @@ test.describe('Mixing meters', () => {
         rtaSource: 'ch/13',
         ticket: await ticket(request),
       })
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/13')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/13')
       const from = page.frames.length
       await new Promise((resolve) => setTimeout(resolve, 2000))
       const count = (type: string) =>
@@ -387,7 +390,7 @@ test.describe('Mixing meters', () => {
         rtaSource: 'ch/02',
         ticket: await ticket(request),
       })
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/02')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/02')
 
       const started = await request.post('/api/mixing/rta/recording', {
         data: { intervalMs: 50, source: 'ch/13' },
@@ -397,7 +400,7 @@ test.describe('Mixing meters', () => {
       page.watch({ sets: ['rta'], rtaSource: 'ch/03' })
       // Long enough (the analyser's frames: 20 a second) that the biggest cells pass 4 megapixels.
       await new Promise((resolve) => setTimeout(resolve, 7500))
-      expect(page.frames.at(-1)!.payload.source).toBe('ch/13')
+      expect(page.lastRta()!.source).toBe('ch/13')
       const stopped = (
         await (await request.delete('/api/mixing/rta/recording')).json()
       ).data
@@ -408,7 +411,7 @@ test.describe('Mixing meters', () => {
       ).data.text as string
       expect(summary).toContain('Analyser (ch/13)')
       // Once it ends, the page's choice points it.
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/03')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/03')
     } finally {
       page.socket.close()
     }
