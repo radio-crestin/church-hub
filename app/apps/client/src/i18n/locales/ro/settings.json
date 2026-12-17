@@ -359,7 +359,8 @@
         "queue_manager": "Responsabil cu lista de redare",
         "song_key_only": "Doar gamele cântărilor",
         "public": "Public",
-        "worship_team": "Echipa de laudă"
+        "worship_team": "Echipa de laudă",
+        "worship_team_lead": "Lider echipa de laudă"
       },
       "groups": {
         "songs": "Cântări",
@@ -403,6 +404,8 @@
         "programs.edit": "Editare prezentări",
         "programs.delete": "Ștergere prezentări",
         "programs.import_to_queue": "Adăugare de prezentări în lista de redare",
+        "programs.propose": "Propunere de modificări la prezentări",
+        "programs.approve": "Aprobarea modificărilor propuse",
         "queue.view": "Vizualizare listă de redare",
         "queue.add": "Adăugare în lista de redare",
         "queue.remove": "Scoatere din lista de redare",

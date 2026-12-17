@@ -1,4 +1,10 @@
 import {
+  type DefaultAccount,
+  PUBLIC_ACCOUNT,
+  WORSHIP_TEAM_ACCOUNT,
+  WORSHIP_TEAM_LEAD_ACCOUNT,
+} from '@church-hub/permissions'
+import {
   type APIRequestContext,
   expect,
   type Page,
@@ -6,15 +12,10 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import {
-  type DefaultAccount,
-  PUBLIC_ACCOUNT,
-  WORSHIP_TEAM_ACCOUNT,
-} from '../../server/src/service/users/defaultAccounts'
 import { ROLE_TEMPLATES } from '../src/features/users/types'
 
 /**
- * Settings › Users: the Public and Worship team templates are exactly the
+ * Settings › Users: the Public, Worship team and Worship team lead templates are exactly the
  * permissions of the default accounts the server makes. An account with
  * them shows its template, on its card and in its form, and choosing the
  * template gives an account all of them (Mixing too).
@@ -23,6 +24,7 @@ import { ROLE_TEMPLATES } from '../src/features/users/types'
 const TEMPLATES: { account: DefaultAccount; label: string }[] = [
   { account: PUBLIC_ACCOUNT, label: 'Public' },
   { account: WORSHIP_TEAM_ACCOUNT, label: 'Worship team' },
+  { account: WORSHIP_TEAM_LEAD_ACCOUNT, label: 'Worship team lead' },
 ]
 const createdUsers: number[] = []
 
@@ -64,7 +66,7 @@ async function openForm(page: Page, name: string) {
   return page.getByTestId('user-form-dialog')
 }
 
-test('the client’s Public and Worship team templates are the server’s default accounts’ permissions', () => {
+test('the client’s Public, Worship team and Worship team lead templates are the server’s default accounts’ permissions', () => {
   for (const { account } of TEMPLATES) {
     expect(sorted(ROLE_TEMPLATES[account.key]), account.key).toEqual(
       sorted(account.permissions),

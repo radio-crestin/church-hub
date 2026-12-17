@@ -88,6 +88,7 @@ export function runSongUpdatesInWorker(
       runQueued()
     }
     worker.onmessage = (event: MessageEvent) => {
+      if (releasing) return
       const message = event.data
       if (message?.type === 'library-index-wanted') {
         // A copy of the server's (or none yet: the worker builds its own).
@@ -104,7 +105,6 @@ export function runSongUpdatesInWorker(
         }
         return
       }
-      if (releasing) return
       if (message?.type === 'failed') {
         logger.error(`Song updates failed: ${message.error}`)
       }

@@ -5,6 +5,7 @@ export { listProposalCards } from './listProposalCards'
 export { findProposal, findProposals, listProposals } from './listProposals'
 export { ProposalError } from './ProposalError'
 export { ANSWER, PROPOSE, VIEW } from './proposalPermissions'
+export { resolveProposalTarget } from './resolveProposalTarget'
 export { startProposalCleanup } from './startProposalCleanup'
 export {
   PROPOSAL_NOTE_MAX,

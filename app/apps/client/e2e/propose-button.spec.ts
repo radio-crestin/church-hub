@@ -1,3 +1,4 @@
+import { PUBLIC_ACCOUNT, WORSHIP_TEAM_ACCOUNT } from '@church-hub/permissions'
 import {
   type APIRequestContext,
   type Browser,
@@ -7,10 +8,6 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import {
-  PUBLIC_ACCOUNT,
-  WORSHIP_TEAM_ACCOUNT,
-} from '../../server/src/service/users/defaultAccounts'
 
 /**
  * The Worship team's big Propose button, top right of Songs and Bible: it

@@ -1,3 +1,4 @@
+import { PUBLIC_ACCOUNT } from '@church-hub/permissions'
 import {
   type APIRequestContext,
   type Browser,
@@ -5,8 +6,6 @@ import {
   type Page,
   test,
 } from '@playwright/test'
-
-import { PUBLIC_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * Public (songs and the Bible, nothing of the screens) reads the songs and

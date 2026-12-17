@@ -10,7 +10,7 @@ import type { ChatMessage, ChatMessagePage } from '../types'
  */
 export function mergeMessages(
   known: ChatMessage[],
-  { data, oldestId, proposals }: ChatMessagePage,
+  { data, oldestId, proposals, programProposals }: ChatMessagePage,
 ): ChatMessage[] {
   const byId = new Map(known.map((message) => [message.id, message]))
   for (const message of data) byId.set(message.id, message)
@@ -18,5 +18,5 @@ export function mergeMessages(
     .filter((message) => oldestId !== null && message.id >= oldestId)
     .sort((a, b) => a.id - b.id)
     .slice(-CHAT_LIST_LIMIT)
-  return proposals ? withProposals(merged, proposals) : merged
+  return proposals ? withProposals(merged, proposals, programProposals) : merged
 }

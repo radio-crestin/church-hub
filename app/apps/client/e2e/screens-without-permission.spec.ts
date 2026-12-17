@@ -1,6 +1,5 @@
+import { PUBLIC_ACCOUNT } from '@church-hub/permissions'
 import { expect, test } from '@playwright/test'
-
-import { PUBLIC_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * A user who may not see the screens (the Public account every PC has:

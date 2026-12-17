@@ -64,7 +64,7 @@ export function UserPermissions({
   }
 
   const handleGroupToggle = (group: PermissionGroup, checked: boolean) => {
-    const groupPerms = PERMISSION_GROUPS[group]
+    const groupPerms: readonly Permission[] = PERMISSION_GROUPS[group]
     if (checked) {
       // Add all permissions from this group
       const newPerms = new Set([...permissions, ...groupPerms])
@@ -93,7 +93,7 @@ export function UserPermissions({
   }
 
   const isGroupPartiallySelected = (group: PermissionGroup) => {
-    const groupPerms = PERMISSION_GROUPS[group]
+    const groupPerms: readonly Permission[] = PERMISSION_GROUPS[group]
     const selectedCount = groupPerms.filter((p) =>
       permissions.includes(p),
     ).length

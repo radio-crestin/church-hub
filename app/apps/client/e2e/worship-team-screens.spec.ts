@@ -1,3 +1,4 @@
+import { PUBLIC_ACCOUNT, WORSHIP_TEAM_ACCOUNT } from '@church-hub/permissions'
 import {
   type APIRequestContext,
   type Browser,
@@ -7,11 +8,6 @@ import {
   type Page,
   test,
 } from '@playwright/test'
-
-import {
-  PUBLIC_ACCOUNT,
-  WORSHIP_TEAM_ACCOUNT,
-} from '../../server/src/service/users/defaultAccounts'
 
 /**
  * The worship team follows the service on their own phones and tablets:

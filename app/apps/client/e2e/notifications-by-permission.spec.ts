@@ -1,3 +1,4 @@
+import { PUBLIC_ACCOUNT } from '@church-hub/permissions'
 import { type Browser, expect, test } from '@playwright/test'
 
 import { FakeS3 } from './helpers/fake-s3'
@@ -11,7 +12,6 @@ import {
   setAutoUpdate,
   stopSongUpdates,
 } from './helpers/song-folder-source'
-import { PUBLIC_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * An account gets only the notifications it may act on. Public (songs and

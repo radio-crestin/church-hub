@@ -704,6 +704,53 @@ export function broadcastBackendStatus(status: BackendStatus) {
 }
 
 /**
+ * The changes proposed to programs changed (proposed, approved, rejected,
+ * withdrawn): pages read them again (GET /api/program-proposals). No data:
+ * each page reads only what it may see.
+ */
+export type ProgramProposalsChangedMessage = {
+  type: 'program_proposals_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the program proposals changed. */
+export function broadcastProgramProposalsChanged() {
+  sendToAll(
+    JSON.stringify({
+      type: 'program_proposals_changed',
+      payload: { updatedAt: Date.now() },
+    } satisfies ProgramProposalsChangedMessage),
+  )
+}
+
+/** A program's items changed (an approved proposal): pages showing it read it again. */
+export type ScheduleChangedMessage = {
+  type: 'schedule_changed'
+  payload: { scheduleId: number }
+}
+
+/** Tells every page a program changed; see ScheduleChangedMessage. */
+export function broadcastScheduleChanged(scheduleId: number) {
+  sendToAll(
+    JSON.stringify({
+      type: 'schedule_changed',
+      payload: { scheduleId },
+    } satisfies ScheduleChangedMessage),
+  )
+}
+
+function sendToAll(message: string) {
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * A presentation picked its random items again (verses, a video): pages
  * showing it read it again.
  */
