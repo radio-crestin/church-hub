@@ -296,7 +296,25 @@ async function createProgram(request: APIRequestContext) {
 async function openLastPages(page: Page) {
   await page.goto(BIBLE_CHAPTER_URL)
   await expect(page.locator('[data-verse]').first()).toBeVisible()
+  const t0 = Date.now()
+  page.on('console', (m) => console.log('CONSOLE', Date.now() - t0, m.type(), m.text().slice(0, 300)))
+  page.on('request', (r) => console.log('REQ', Date.now() - t0, r.method(), r.url()))
+  page.on('requestfinished', (r) => console.log('FIN', Date.now() - t0, r.url()))
   await page.goto(`/songs/${song.id}`)
+  console.log('GOTO-DONE', Date.now() - t0)
+  for (let i = 0; i < 48; i++) {
+    const st = await page.evaluate(() => {
+      const app = document.getElementById('app')
+      return {
+        ls: !!document.getElementById('loading-screen'),
+        first: app?.firstElementChild?.outerHTML.slice(0, 120) ?? null,
+        pending: [...document.querySelectorAll('[data-app-pending]')].map((e) => e.outerHTML.slice(0, 200)),
+      }
+    })
+    console.log('STATE', Date.now() - t0, JSON.stringify(st))
+    if (!st.ls) break
+    await page.waitForTimeout(250)
+  }
   await expect(page.locator('main h1').first()).toBeVisible()
   await page.goto(`/schedules/${program.id}`)
   await expect(page.locator('main h1').first()).toBeVisible()
