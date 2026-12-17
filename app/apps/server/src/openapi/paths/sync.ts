@@ -394,7 +394,12 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       success: { type: 'boolean' },
                       skipped: {
                         type: 'string',
-                        enum: ['disabled', 'not_connected', 'no_changes'],
+                        enum: [
+                          'disabled',
+                          'not_connected',
+                          'no_changes',
+                          'stopped',
+                        ],
                       },
                       applied: {
                         type: 'integer',

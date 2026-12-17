@@ -13,6 +13,7 @@ import { rebuildScheduleSearchIndex } from '../schedules/search'
 import { sealDatabaseSecrets } from '../secret-store/stored-secrets'
 import { withSongUpdatesPaused } from '../song-sources/updates/songUpdatesRunner'
 import { rebuildSearchIndex as rebuildSongsSearchIndex } from '../songs/search'
+import { withCloudSyncStopped } from '../sync/cloud/runCloudSyncCycle'
 
 const logger = createLogger('database')
 
@@ -118,10 +119,13 @@ async function validateSqliteDatabase(filePath: string): Promise<boolean> {
  * Imports a database from the specified path, replacing the current database
  * Creates a backup of the current database before replacing
  * Properly handles WAL mode by serializing the source database
- * The song updates' worker, the other connection to it, is stopped meanwhile.
+ * The song updates' worker, the other connection to it, is stopped meanwhile,
+ * and so is cloud sync: a cycle under way belongs to the database it read.
  */
 export function importDatabase(sourcePath: string): Promise<ImportResult> {
-  return withSongUpdatesPaused(() => replaceDatabase(sourcePath))
+  return withSongUpdatesPaused(() =>
+    withCloudSyncStopped(() => replaceDatabase(sourcePath)),
+  )
 }
 
 async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
