@@ -11,7 +11,7 @@ import { setAppLanguage } from './helpers/app-language'
  * The Mixing workspace (docs/design/mixing.md) against the practice mixer:
  * the control bar and its views, panes remembered per view, one selection
  * every pane follows, the shared value control (a drag is one change), undo
- * and redo, Setup › Consoles, and the phone layout.
+ * and redo, Setup's sections and Mixing settings, and the phone layout.
  */
 
 const LEAD_VOX = { kind: 'channel', number: 13 } as const
@@ -58,6 +58,19 @@ async function changesSince(
 async function newestChangeId(request: APIRequestContext): Promise<number> {
   const res = await request.get('/api/mixing/changes?limit=1')
   return ((await res.json()).data.changes[0]?.id as number | undefined) ?? 0
+}
+
+/** Strip size is a Mixing setting: chosen in Setup › Settings, then the Mixer view opens again. */
+async function chooseStripSize(
+  page: Page,
+  size: 'Compact' | 'Standard' | 'Tall',
+) {
+  await page.goto('/mixing?view=setup&section=settings')
+  await page
+    .getByTestId('mixing-strip-size')
+    .getByRole('button', { name: size })
+    .click()
+  await page.goto('/mixing?view=mixer')
 }
 
 /** Leaves focus on the page itself, as after a click on empty space. */
@@ -125,27 +138,85 @@ test.describe('Mixing workspace', () => {
       .click()
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
-    await page.getByTestId('mixing-view-timeline').click()
+    await page.getByTestId('mixing-view-changes').click()
+    await expect(page).toHaveURL(/view=changes/)
     await expect(page.getByTestId('mixing-changes')).toBeVisible()
     await page.keyboard.press('4')
-    await expect(page.getByTestId('mixing-room-empty')).toContainText(
-      'Room tools come next',
+    await expect(page.getByTestId('mixing-place-recordings')).toContainText(
+      'What will be here',
     )
     await page.keyboard.press('5')
-    await expect(page.getByTestId('mixing-stream-empty')).toBeVisible()
+    await expect(page.getByTestId('mixing-place-rooms')).toBeVisible()
     await page.keyboard.press('6')
+    await expect(page.getByTestId('mixing-place-broadcast')).toBeVisible()
+    await expect(page.getByTestId('mixing-place-hostFx')).toBeVisible()
+    await page.keyboard.press('7')
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
-
-    // The info line can be hidden, and stays hidden.
-    await expect(page.getByTestId('mixing-info-line')).toBeVisible()
-    await page.getByTestId('mixing-pane-toggle-info').click()
-    await expect(page.getByTestId('mixing-info-line')).toHaveCount(0)
-    await page.reload()
-    await expect(page.getByTestId('mixing-control-bar')).toBeVisible()
-    await expect(page.getByTestId('mixing-info-line')).toHaveCount(0)
   })
 
-  test('one selection: the strip, the Detail pane, the info line and the Timeline follow it', async ({
+  test("Setup's sections hold the devices, safety, playbooks, terminals and this device's Mixing settings", async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=setup')
+    const devices = page.getByTestId('mixing-setup-section-devices')
+    await expect(devices).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+    await expect(page.getByTestId('mixing-place-phones')).toBeVisible()
+
+    // The safety badge opens the Safety section, with the preacher's channel.
+    await page.getByTestId('mixing-safety').click()
+    await expect(page).toHaveURL(/section=safety/)
+    await expect(page.getByTestId('mixing-setup-safety')).toBeVisible()
+    await page.getByTestId('mixing-setup-section-playbooks').click()
+    await expect(page.getByTestId('mixing-place-playbooks')).toBeVisible()
+    await page.getByTestId('mixing-setup-section-terminals').click()
+    await expect(page.getByTestId('mixing-place-terminals')).toBeVisible()
+    // No section is centred: it starts beside the sections' list.
+    const nav = await devices.boundingBox()
+    const panel = await page.getByTestId('mixing-setup-terminals').boundingBox()
+    if (!nav || !panel) throw new Error('Setup has no size')
+    expect(panel.x - (nav.x + nav.width)).toBeLessThan(40)
+
+    // Settings: the info line, kept after a reload.
+    await page.getByTestId('mixing-setup-section-settings').click()
+    await expect(page).toHaveURL(/section=settings/)
+    await expect(page.getByTestId('mixing-info-line')).toBeVisible()
+    await page.getByTestId('mixing-setting-info-line').click()
+    await expect(page.getByTestId('mixing-info-line')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByTestId('mixing-setting-info-line')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    )
+    await expect(page.getByTestId('mixing-info-line')).toHaveCount(0)
+    await page.getByTestId('mixing-setting-info-line').click()
+    await expect(page.getByTestId('mixing-info-line')).toBeVisible()
+
+    // Settings: the panes each view opens with on a wide screen.
+    const mixerAgent = page.getByTestId('mixing-setting-pane-mixer-agent')
+    await expect(mixerAgent).toHaveAttribute('aria-checked', 'false')
+    await expect(
+      page.getByTestId('mixing-setting-pane-mixer-detail'),
+    ).toHaveAttribute('aria-checked', 'true')
+    await mixerAgent.click()
+    await page.getByTestId('mixing-view-mixer').click()
+    await expect(page.getByTestId('mixing-pane-agent')).toBeVisible()
+    // Closed from the bar, the setting follows.
+    await page.getByTestId('mixing-pane-toggle-agent').click()
+    await page.goto('/mixing?view=setup&section=settings')
+    await expect(mixerAgent).toHaveAttribute('aria-checked', 'false')
+
+    // Settings: strip size; the strips get narrower with it.
+    await chooseStripSize(page, 'Compact')
+    await expect(page.getByTestId('mixing-desk')).toHaveAttribute(
+      'data-strip-size',
+      'compact',
+    )
+    await expect(page.getByTestId('mixing-strip-ch/13')).toHaveClass(/w-16/)
+    await expect(page.getByTestId('mixing-strip-ch/13-pan')).toHaveCount(0)
+  })
+
+  test('one selection: the strip, the Detail pane, the info line and the Changes follow it', async ({
     page,
     request,
   }) => {
@@ -183,12 +254,12 @@ test.describe('Mixing workspace', () => {
     await page.keyboard.press('ArrowLeft')
     await expect(leadVox).toHaveAttribute('data-selected', 'true')
 
-    // The Timeline highlights the selected strip's changes.
+    // Changes highlights the selected strip's changes.
     const before = await leadVoxLevel(request)
     const lastId = await newestChangeId(request)
     await setLevel(request, before === -12 ? -14 : -12)
     try {
-      await page.getByTestId('mixing-view-timeline').click()
+      await page.getByTestId('mixing-view-changes').click()
       const [change] = await changesSince(request, lastId)
       if (!change) throw new Error('the change was not logged')
       await expect(
@@ -299,6 +370,8 @@ test.describe('Mixing workspace', () => {
         .toBe(shown.toFixed(1))
       const dragged = await leadVoxLevel(request)
       expect(dragged).toBeGreaterThan(-10)
+      // A drag moves in clear steps: half a dB around the mix, never 0.1 dB jitter.
+      expect(Number.isInteger(dragged * 2)).toBe(true)
 
       // Twenty moves, one row in the log: from where it started to where it stopped.
       await expect
@@ -364,6 +437,9 @@ test.describe('Mixing workspace', () => {
       // Five 1 dB steps, each from the last: the fader ends at -5 and keeps it until the strip shows it.
       await expect(fader).toHaveAttribute('aria-valuenow', '-5')
       const shown = -5
+      await expect
+        .poll(async () => (await leadVoxLevel(request)).toFixed(1))
+        .toBe(shown.toFixed(1))
       await expect
         .poll(async () =>
           (await changesSince(request, lastId)).map((change) => ({
@@ -515,11 +591,7 @@ test.describe('Mixing workspace', () => {
     page,
     request,
   }) => {
-    await page.goto('/mixing?view=mixer')
-    await page
-      .getByTestId('mixing-strip-size')
-      .getByRole('button', { name: 'Standard' })
-      .click()
+    await chooseStripSize(page, 'Standard')
     const pan = page.getByTestId('mixing-strip-ch/13-pan')
     await pan
       .getByRole('button', { name: 'Type a value for Lead Vox pan' })
@@ -540,12 +612,31 @@ test.describe('Mixing workspace', () => {
       .toBe(-30)
     await pan.getByRole('slider').dblclick()
     await expect(pan).toContainText('C')
-    await page
-      .getByTestId('mixing-strip-size')
-      .getByRole('button', { name: 'Tall' })
-      .click()
+
+    // Dragged, the pan moves by tens; with Shift, by ones.
+    const knob = pan.getByRole('slider')
+    const box = await knob.boundingBox()
+    if (!box) throw new Error('the pan has no size')
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y - 23, { steps: 6 })
+    const coarse = Number(await knob.getAttribute('aria-valuenow'))
+    expect(coarse).toBeGreaterThan(0)
+    expect(coarse % 10).toBe(0)
+    await page.keyboard.down('Shift')
+    await page.mouse.move(x, y - 60, { steps: 6 })
+    const fine = Number(await knob.getAttribute('aria-valuenow'))
+    await page.keyboard.up('Shift')
+    await page.mouse.up()
+    expect(fine).toBeGreaterThan(coarse)
+    expect(fine % 10).not.toBe(0)
+    await knob.dblclick()
+    await expect(pan).toContainText('C')
+    await chooseStripSize(page, 'Tall')
     await expect(page.getByTestId('mixing-strip-ch/13')).toHaveClass(
-      /w-\[100px\]/,
+      /w-\[88px\]/,
     )
 
     // Tall strips show the EQ curve and switch each device on or off.
@@ -601,14 +692,10 @@ test.describe('Mixing workspace', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
-    await page.goto('/mixing?view=mixer')
-    await page.getByTestId('mixing-strip-ch/13-select').click()
-    await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
-    for (const size of ['Standard', 'Tall']) {
-      await page
-        .getByTestId('mixing-strip-size')
-        .getByRole('button', { name: size })
-        .click()
+    for (const size of ['Standard', 'Tall'] as const) {
+      await chooseStripSize(page, size)
+      await page.getByTestId('mixing-strip-ch/13-select').click()
+      await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
       const strip = page.getByTestId('mixing-strip-ch/13')
       const fader = await page
         .getByTestId('mixing-strip-ch/13-fader')
@@ -626,24 +713,62 @@ test.describe('Mixing workspace', () => {
     }
   })
 
-  test('on a phone the views are a list and a pane opens as a sheet', async ({
+  test('on a phone the views are one tap away, strips are compact and a pane opens as a sheet', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/mixing')
     // No pane opens by itself on a phone.
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
-    await page.getByTestId('mixing-view-select').selectOption('mixer')
+    const mixer = page.getByTestId('mixing-view-mixer')
+    expect((await mixer.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    await mixer.click()
     await expect(page).toHaveURL(/view=mixer/)
     await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
+    // Whatever size was chosen on a computer, a phone shows compact strips.
+    await expect(page.getByTestId('mixing-desk')).toHaveAttribute(
+      'data-strip-size',
+      'compact',
+    )
 
-    // The bar wraps instead of drawing its buttons over the console's name.
+    // The views get a row of their own under the bar's buttons, and scroll sideways to Setup.
     const badge = await page.getByTestId('mixing-console-badge').boundingBox()
     const undoBox = await page.getByTestId('mixing-undo').boundingBox()
-    const select = await page.getByTestId('mixing-view-select').boundingBox()
-    if (!badge || !undoBox || !select) throw new Error('the bar has no size')
-    expect(undoBox.y).toBeGreaterThanOrEqual(select.y + select.height)
-    expect(badge.x + badge.width).toBeLessThanOrEqual(select.x)
+    const tabs = await page.getByRole('tablist').boundingBox()
+    if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
+    expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
+    expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
+    await page.getByTestId('mixing-view-setup').click()
+    await expect(page).toHaveURL(/view=setup/)
+    await expect(page.getByTestId('mixing-view-setup')).toBeInViewport()
+    expect(
+      (await page.getByTestId('mixing-setup-section-settings').boundingBox())
+        ?.height,
+    ).toBeGreaterThanOrEqual(44)
+
+    // Mixing settings are as easy to tap: the strip sizes and each pane's switch.
+    await page.getByTestId('mixing-setup-section-settings').click()
+    const compact = page
+      .getByTestId('mixing-strip-size')
+      .getByRole('button', { name: 'Compact' })
+    expect((await compact.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    const paneSwitch = page.getByTestId('mixing-setting-pane-mixer-agent')
+    const was = await paneSwitch.getAttribute('aria-checked')
+    // Away from the app's tab bar at the bottom of the screen.
+    await paneSwitch.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const knob = await paneSwitch.boundingBox()
+    if (!knob) throw new Error('the pane switch has no size')
+    expect(knob.height).toBeLessThan(44)
+    // A tap just above the small switch, inside its 44px hit area, still flips it.
+    const center = knob.x + knob.width / 2
+    await page.mouse.click(center, knob.y - (44 - knob.height) / 2 + 3)
+    await expect(paneSwitch).not.toHaveAttribute('aria-checked', was ?? '')
+    await page.mouse.click(
+      center,
+      knob.y + knob.height + (44 - knob.height) / 2 - 3,
+    )
+    await expect(paneSwitch).toHaveAttribute('aria-checked', was ?? '')
+    await mixer.click()
 
     const toggle = page.getByTestId('mixing-pane-toggle-browser')
     const size = await toggle.boundingBox()

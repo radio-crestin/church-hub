@@ -21,7 +21,7 @@ export function SetupCard({
   return (
     <section
       data-testid={testId}
-      className="rounded-xl border border-line bg-panel p-4"
+      className="rounded-xl border border-line bg-panel p-4 sm:p-5"
     >
       <SectionHeader
         title={title}

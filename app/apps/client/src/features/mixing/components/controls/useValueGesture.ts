@@ -8,6 +8,7 @@ import {
 } from 'react'
 
 import { useWheelWhileFocused } from './useWheelWhileFocused'
+import { isSameValue } from '../../utils/isSameValue'
 import { stepValue, type ValueScale } from '../../utils/valueScale'
 
 export interface ValueGestureOptions {
@@ -30,8 +31,8 @@ const FINE_DRAG = 10
 
 /**
  * One value-control behaviour for faders, knobs and numbers (docs/design/mixing.md
- * "Value controls"): drag from where it is touched (never a jump), Shift for
- * fine steps, double-click to reset, arrow keys (Shift fine, Page Up/Down
+ * "Value controls"): drag from where it is touched (never a jump) in clear
+ * steps (the scale's `snap`), Shift for fine unsnapped moves, double-click to reset, arrow keys (Shift fine, Page Up/Down
  * coarse, Home/End to the ends), the wheel only while focused. Each drag, key
  * hold or wheel burst ends once: one change, not hundreds.
  */
@@ -89,15 +90,17 @@ export function useValueGesture({
     setHeld(null)
   }, [])
 
+  // The console reads a value back on its own steps: close enough is the value sent.
   const release = useCallback(() => {
-    if (strip.current === latest.current) return letGo()
+    if (isSameValue(scale, strip.current, latest.current)) return letGo()
     if (settle.current) clearTimeout(settle.current)
     settle.current = setTimeout(letGo, SETTLE_MS)
-  }, [letGo])
+  }, [letGo, scale])
 
   useEffect(() => {
-    if (settle.current && value === held) letGo()
-  }, [value, held, letGo])
+    if (settle.current && held !== null && isSameValue(scale, value, held))
+      letGo()
+  }, [value, held, letGo, scale])
 
   useEffect(
     () => () => {
@@ -159,7 +162,8 @@ export function useValueGesture({
       const moved =
         (anchor.y - event.clientY) / travel / (event.shiftKey ? FINE_DRAG : 1)
       setPointer({ x: event.clientX, y: event.clientY })
-      hold(move(scale.fromPosition(anchor.position + moved)))
+      const value = scale.fromPosition(anchor.position + moved)
+      hold(move(event.shiftKey ? value : scale.snap(value)))
     },
     onPointerUp: endDrag,
     onPointerCancel: endDrag,
@@ -179,8 +183,8 @@ export function useValueGesture({
       if (direction) {
         next = stepValue(scale, latest.current, direction, event.shiftKey)
       } else if (coarse) {
-        next = scale.fromPosition(
-          scale.toPosition(latest.current) + coarse / 10,
+        next = scale.snap(
+          scale.fromPosition(scale.toPosition(latest.current) + coarse / 10),
         )
       } else if (event.key === 'Home') next = scale.min
       else if (event.key === 'End') next = scale.max

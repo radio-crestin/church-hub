@@ -142,6 +142,14 @@
       "forgetTitle": "Uiți {{name}}?",
       "forgetMessage": "Dispare din listă. Îl poți adăuga din nou căutându-l sau scriindu-i adresa.",
       "forgetActive": "E mixerul folosit acum: se deconectează și dispare din listă."
+    },
+    "sections": {
+      "label": "Secțiunile configurării",
+      "devices": "Dispozitive",
+      "safety": "Siguranță",
+      "playbooks": "Rețete",
+      "terminals": "Terminale",
+      "settings": "Setări"
     }
   },
   "changes": {
@@ -187,7 +195,8 @@
     "showMore_one": "Arată încă {{count}}",
     "showMore_few": "Arată încă {{count}}",
     "showMore_other": "Arată încă {{count}}",
-    "off": "Oprit"
+    "off": "Oprit",
+    "viewHint": "Fiecare modificare a mixerului, oricine ar fi făcut-o, cu Anulează. Modificările canalului selectat sunt evidențiate."
   },
   "follow": {
     "following": "Urmează slujba",
@@ -267,20 +276,11 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Slujbă",
     "mixer": "Mixer",
-    "timeline": "Cronologie",
-    "room": "Sală",
+    "changes": "Modificări",
+    "recordings": "Înregistrări",
+    "rooms": "Săli",
     "stream": "Transmisiune",
-    "setup": "Configurare",
-    "later": {
-      "room": {
-        "title": "Uneltele pentru sală vin în curând",
-        "hint": "Aici vor fi măsurarea sălii, eliminarea microfoniei, verificarea liniilor și semnalele de test."
-      },
-      "stream": {
-        "title": "Mixajul transmisiunii vine în curând",
-        "hint": "Aici vor fi mixajul transmisiunii, volumul lui și efectele de pe transmisiune."
-      }
-    }
+    "setup": "Configurare"
   },
   "bar": {
     "noConsole": "Niciun mixer",
@@ -296,7 +296,6 @@
     "nothingToUndo": "Nimic de anulat",
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
-    "infoLine": "Linia de ajutor",
     "backTo": "{{what}}, înapoi la {{value}}"
   },
   "panes": {
@@ -316,9 +315,6 @@
     "fader": "{{name}}: cât de tare se aude în mixaj",
     "faderHint": "Trage, săgețile pentru 1 dB, Shift pentru pași fini, dublu clic pentru 0 dB.",
     "typeLabel": "Scrie o valoare pentru {{name}}"
-  },
-  "timeline": {
-    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Modificările canalului selectat sunt evidențiate."
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
@@ -585,5 +581,89 @@
     "past": "−{{seconds}} s",
     "now": "acum",
     "spectrogramInfo": "Ultimele {{seconds}} secunde ale analizorului, cele mai noi în dreapta, gravele jos și acutele sus; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
+  },
+  "settings": {
+    "strips": {
+      "title": "Canale",
+      "description": "Cât arată fiecare canal în vederea Mixer. Pe telefon canalele sunt mereu compacte."
+    },
+    "infoLine": {
+      "title": "Linia de ajutor",
+      "label": "Arată linia de ajutor",
+      "description": "Un rând sub spațiul de lucru care explică ce e sub cursor."
+    },
+    "panes": {
+      "title": "Panouri",
+      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat. Pe telefon sau într-o fereastră îngustă, un panou se deschide doar când îl ceri.",
+      "view": "Vedere"
+    }
+  },
+  "places": {
+    "holds": "Ce va fi aici",
+    "recordings": {
+      "title": "Înregistrări",
+      "description": "Fiecare slujbă înregistrată pe piste, ca s-o reasculți și să exersezi mixajul.",
+      "items": [
+        "Fiecare canal înregistrat prin USB, legat de slujba lui",
+        "Probă de sunet virtuală: redă o înregistrare prin mixer",
+        "Notițe despre ce să schimbi data viitoare",
+        "Deschide o înregistrare în editorul tău audio"
+      ]
+    },
+    "rooms": {
+      "title": "Săli",
+      "description": "Unelte care potrivesc sunetul cu sala în care se aude.",
+      "items": [
+        "Măsurarea sălii cu un microfon",
+        "Eliminarea microfoniei înainte de slujbă",
+        "Verificarea liniilor și semnale de test pentru fiecare intrare",
+        "EQ și întârziere sugerate pentru boxe"
+      ]
+    },
+    "broadcast": {
+      "title": "Mixajul transmisiunii",
+      "description": "Ce aud transmisiunea și înregistrarea, separat de sală.",
+      "items": [
+        "Nivelurile proprii ale transmisiunii pentru fiecare canal",
+        "Volum constant pentru cei de acasă",
+        "Un indicator pentru ce iese pe transmisiune"
+      ]
+    },
+    "hostFx": {
+      "title": "Efecte pe acest calculator",
+      "description": "Efecte care rulează pe acest calculator, pentru transmisiune și înregistrări.",
+      "items": [
+        "Un lanț de efecte pentru transmisiune",
+        "Pluginuri VST3 și CLAP",
+        "Curățarea vocii pe microfonul predicatorului"
+      ]
+    },
+    "playbooks": {
+      "title": "Rețete",
+      "description": "Pașii pe care asistentul îi urmează la un moment din slujbă, fiecare cu Anulează.",
+      "items": [
+        "Rețete gata făcute pentru momentele obișnuite",
+        "Rețetele tale, pas cu pas",
+        "Fiecare rulare, cu modificările ei și Anulează"
+      ]
+    },
+    "terminals": {
+      "title": "Terminale",
+      "description": "Asistenții care lucrează la mixaj și ce a schimbat fiecare.",
+      "items": [
+        "Un terminal pentru fiecare sesiune de asistent",
+        "Modificările lui, cu Anulează",
+        "Cheile prin care un asistent ajunge la mixer"
+      ]
+    },
+    "phones": {
+      "title": "Telefoane și tablete",
+      "description": "Telefoane și tablete care mixează, ascultă sau redau semnale de test.",
+      "items": [
+        "Mixează de pe telefon în timp ce te plimbi prin sală",
+        "Ascultă orice mix în căști",
+        "Redă semnale de test de unde stai"
+      ]
+    }
   }
 }

@@ -4,7 +4,7 @@ import { Button } from '~/ui/button'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingSafety } from '../../hooks/useMixingSafety'
 import { useMixWriter } from '../../hooks/useMixWriter'
-import type { LayerRef } from '../../types'
+import type { LayerRef, SetupSection } from '../../types'
 import { serviceStrips } from '../../utils/serviceStrips'
 import { ConsoleGate } from '../ConsoleGate'
 import { MixingNotice } from '../MixingNotice'
@@ -17,7 +17,7 @@ interface ServiceViewProps {
   /** The mix opened from the browser, if one is. */
   layer: LayerRef | undefined
   onOpenLayer: (layer: LayerRef | undefined) => void
-  onOpenSetup: () => void
+  onOpenSetup: (section?: SetupSection) => void
 }
 
 /** Sunday's screen: whether the mix follows the service, the mix being edited, and the strips that matter. */
@@ -38,7 +38,7 @@ export function ServiceView({
       {layer && (
         <MixEditor layer={layer} onClose={() => onOpenLayer(undefined)} />
       )}
-      <ConsoleGate onOpenSetup={onOpenSetup}>
+      <ConsoleGate onOpenSetup={() => onOpenSetup()}>
         {(mix, frozen) => (
           <>
             {needsPreacher && (
@@ -46,7 +46,11 @@ export function ServiceView({
                 testId="mixing-no-preacher"
                 action={
                   canSetup && (
-                    <Button variant="secondary" size="sm" onClick={onOpenSetup}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onOpenSetup('safety')}
+                    >
                       {t('notice.choosePreacher')}
                     </Button>
                   )

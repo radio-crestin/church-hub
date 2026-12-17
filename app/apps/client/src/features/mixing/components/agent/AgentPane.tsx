@@ -5,7 +5,7 @@ import { ChangeLog } from '../changes/ChangeLog'
 
 const byAgent = (change: MixChange) => change.source === 'ai'
 
-/** The agent's session: what it changed, each with Undo, from the same change log the Timeline shows. */
+/** The agent's session: what it changed, each with Undo, from the same change log the Changes view shows. */
 export function AgentPane() {
   const { t } = useTranslation('mixing')
   return (

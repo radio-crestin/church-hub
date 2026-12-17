@@ -12,7 +12,8 @@ interface PanKnobProps {
   testId?: string
 }
 
-const PAN_SCALE = linearScale(-100, 100, 2)
+/** Ten steps each side: a drag or an arrow key moves the pan by 10, Shift by 1. */
+const PAN_SCALE = linearScale(-100, 100, 10)
 
 /** A strip's pan: "L40", "C", "R25"; double-click centres it. */
 export function PanKnob({
@@ -43,6 +44,7 @@ export function PanKnob({
       disabled={disabled}
       onChange={onChange}
       testId={testId}
+      compact
     />
   )
 }

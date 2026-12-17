@@ -134,10 +134,14 @@ export interface DiscoveredConsole {
 export type MixingView =
   | 'service'
   | 'mixer'
-  | 'timeline'
-  | 'room'
+  | 'changes'
+  | 'recordings'
+  | 'rooms'
   | 'stream'
   | 'setup'
+
+/** Setup's sections, one per entry of SETUP_SECTIONS. */
+export type { SetupSection } from './components/setup/setupSections'
 
 /** The panes around a view: shown and hidden, remembered per view. */
 export type MixingPane = 'browser' | 'detail' | 'agent'
