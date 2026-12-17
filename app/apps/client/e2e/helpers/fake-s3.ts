@@ -64,6 +64,8 @@ export class FakeS3 {
   readonly statuses = new Map<string, number>()
   /** Refuse PUT and DELETE unsigned (anonymous writes): no Authorization header, no presigned query. */
   signedWritesOnly = false
+  /** Like AWS S3 (R2 answers 412): an If-Match PUT on a key with no object answers 404 NoSuchKey. */
+  missingIfMatchIs404 = false
   /** Every object a PUT stored, in order, with the body it stored then. */
   readonly writes: { path: string; body: Buffer }[] = []
   /** Multipart uploads in progress, by upload id: their key and parts. */
@@ -223,6 +225,10 @@ export class FakeS3 {
         const existing = this.objects.get(path)
         const ifMatch = req.headers['if-match']
         const ifNoneMatch = req.headers['if-none-match']
+        if (ifMatch && !existing && this.missingIfMatchIs404) {
+          res.writeHead(404).end('<Error><Code>NoSuchKey</Code></Error>')
+          return
+        }
         if (
           (ifMatch && (!existing || etagOf(existing) !== ifMatch)) ||
           (ifNoneMatch === '*' && existing)
