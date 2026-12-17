@@ -130,7 +130,6 @@ const STUB_PREFIX = '\0server-stub:'
 const THEME_BACKGROUNDS = '\0theme-backgrounds'
 const DEFAULT_BACKGROUNDS = '\0default-backgrounds'
 const FIXTURE_PREFIX = '\0fixture-url:'
-const PC_ONLY_TEXT = '\0pc-only-text'
 
 function isStubbed(id: string): boolean {
   return (
@@ -211,9 +210,6 @@ export function serverInBrowser({
       if (options.attributes?.type === 'file') {
         return `${FIXTURE_PREFIX}${resolved.id}.js`
       }
-      // Embedded text (`with { type: 'text' }`): the mixing know-how and
-      // playbooks, read only by PC-only routes (worker/pcOnlyRoutes.ts).
-      if (options.attributes?.type === 'text') return PC_ONLY_TEXT
       return SERVER_FILE_SWAPS[serverPath(resolved.id) ?? ''] ?? null
     },
     load(id) {
@@ -223,7 +219,6 @@ export function serverInBrowser({
       if (id === THEME_BACKGROUNDS) return themeBackgroundsModule(mode, emit)
       if (id === DEFAULT_BACKGROUNDS)
         return defaultBackgroundsModule(mode, emit)
-      if (id === PC_ONLY_TEXT) return "export default ''"
       if (id.startsWith(STUB_PREFIX)) {
         return {
           code: stubModule(id.slice(STUB_PREFIX.length)),

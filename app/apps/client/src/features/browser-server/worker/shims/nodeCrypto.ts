@@ -1,7 +1,6 @@
 /**
  * `node:crypto` in the browser build: the synchronous calls the server makes
- * (randomBytes, createHash('sha256'), scryptSync, randomUUID,
- * timingSafeEqual); ciphers
+ * (randomBytes, createHash('sha256'), scryptSync, randomUUID); ciphers
  * stay the PC's. WebCrypto's
  * digest and derive are async, so the sync ones come from @noble/hashes.
  */
@@ -69,16 +68,6 @@ export function randomUUID(): string {
   return crypto.randomUUID()
 }
 
-/** Compares every byte, whatever differs first, like Node's. */
-export function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.length !== b.length) {
-    throw new RangeError('Input buffers must have the same byte length')
-  }
-  let diff = 0
-  for (let i = 0; i < a.length; i++) diff |= (a[i] as number) ^ (b[i] as number)
-  return diff === 0
-}
-
 /**
  * Ciphers seal secrets at rest and Cloud backups, both the PC's own (the
  * browser keeps secrets as they are: sealSecret.ts); HMACs sign webhooks,
@@ -96,7 +85,6 @@ export default {
   createHash,
   scryptSync,
   randomUUID,
-  timingSafeEqual,
   createCipheriv,
   createDecipheriv,
   createHmac,
