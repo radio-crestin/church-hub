@@ -8,6 +8,8 @@ interface SelectTriggerProps {
   activeId?: string
   label?: ReactNode
   icon?: ReactNode
+  /** The chosen option's hint, quiet before the chevron. */
+  hint?: string
   placeholder: string
   disabled?: boolean
   ariaLabel?: string
@@ -41,6 +43,7 @@ export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
       activeId,
       label,
       icon,
+      hint,
       placeholder,
       disabled,
       ariaLabel,
@@ -86,6 +89,11 @@ export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
           >
             {label ?? placeholder}
           </span>
+          {hint && (
+            <span className="shrink-0 text-xs text-fg-hint tabular-nums">
+              {hint}
+            </span>
+          )}
           {clearable && <span className="w-5 shrink-0" aria-hidden="true" />}
           <ChevronDown
             strokeWidth={1.5}

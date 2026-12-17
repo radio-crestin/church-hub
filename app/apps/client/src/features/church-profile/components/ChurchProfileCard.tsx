@@ -14,7 +14,7 @@ import {
   SlugTakenError,
   saveChurchProfile,
 } from '../service/churchProfile'
-import { DEFAULT_COUNTRY } from '../service/countryCodes'
+import { DEFAULT_COUNTRY } from '../service/defaultCountry'
 
 interface ChurchProfileCardProps {
   profile: ChurchProfile | null

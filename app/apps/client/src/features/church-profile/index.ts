@@ -9,4 +9,4 @@ export {
   SlugTakenError,
   saveChurchProfile,
 } from './service/churchProfile'
-export { DEFAULT_COUNTRY } from './service/countryCodes'
+export { DEFAULT_COUNTRY } from './service/defaultCountry'
