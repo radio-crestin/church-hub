@@ -361,15 +361,9 @@ test.describe('Mixing workspace', () => {
       // A key held down: the browser repeats keydown, then one keyup.
       for (let i = 0; i < 5; i++) await page.keyboard.down('ArrowUp')
       await page.keyboard.up('ArrowUp')
-      // Under load the label may still be catching up: wait until it and the console agree.
-      let shown = Number.NaN
-      await expect
-        .poll(async () => {
-          shown = Number.parseFloat((await level.textContent()) ?? '')
-          return (await leadVoxLevel(request)).toFixed(1) === shown.toFixed(1)
-        })
-        .toBe(true)
-      expect(shown).toBeGreaterThan(-9)
+      // Five 1 dB steps, each from the last: the fader ends at -5 and keeps it until the strip shows it.
+      await expect(fader).toHaveAttribute('aria-valuenow', '-5')
+      const shown = -5
       await expect
         .poll(async () =>
           (await changesSince(request, lastId)).map((change) => ({
@@ -379,6 +373,8 @@ test.describe('Mixing workspace', () => {
           })),
         )
         .toEqual([{ param: 'level', before: -10, after: shown }])
+      await expect(level).toHaveText(`${shown.toFixed(1)} dB`)
+      await expect.poll(() => leadVoxLevel(request)).toBe(shown)
       await expect(page.getByTestId('mixing-redo')).toBeDisabled()
       await page.getByTestId('mixing-undo').click()
       await expect.poll(() => leadVoxLevel(request)).toBe(-10)
