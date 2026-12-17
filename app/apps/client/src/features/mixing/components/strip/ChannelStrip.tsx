@@ -33,9 +33,9 @@ interface ChannelStripProps {
 }
 
 const WIDTH: Record<StripSize, string> = {
-  compact: 'w-[84px]',
-  standard: 'w-[92px]',
-  tall: 'w-[100px]',
+  compact: 'w-16',
+  standard: 'w-[72px]',
+  tall: 'w-[88px]',
 }
 
 /** One console strip: select it by its name; its level, pan, fader and mute. */
@@ -62,7 +62,7 @@ export const ChannelStrip = memo(function ChannelStrip({
       data-muted={!strip.on}
       data-selected={selected}
       data-mapped={mapped}
-      className={`flex shrink-0 flex-col gap-2 rounded-lg border p-2 ${WIDTH[size]} ${
+      className={`flex shrink-0 flex-col gap-1.5 rounded-lg border p-1.5 ${WIDTH[size]} ${
         selected ? 'border-line-strong bg-selected' : 'border-line bg-panel'
       } ${mapped ? 'outline-dashed outline-2 outline-offset-2 outline-line-strong' : ''}`}
     >
@@ -73,11 +73,11 @@ export const ChannelStrip = memo(function ChannelStrip({
         aria-label={t('strip.select', { name })}
         onClick={() => onSelect(target)}
         data-testid={`mixing-strip-${strip.id}-select`}
-        className="-m-1 min-w-0 rounded-md p-1 text-left hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+        className="-m-0.5 min-w-0 rounded-md p-0.5 text-left hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
       >
         <span className="flex items-center gap-1">
           <span
-            className="min-w-0 flex-1 truncate text-sm font-medium text-fg"
+            className="min-w-0 flex-1 truncate text-xs font-semibold text-fg"
             title={name}
           >
             {name}
@@ -91,7 +91,7 @@ export const ChannelStrip = memo(function ChannelStrip({
             />
           )}
         </span>
-        <span className="block truncate text-xs text-fg-hint">
+        <span className="block truncate text-[11px] text-fg-hint">
           {place === name ? ' ' : place}
         </span>
       </button>
@@ -116,7 +116,7 @@ export const ChannelStrip = memo(function ChannelStrip({
       )}
       {size !== 'compact' && (
         <p
-          className="truncate text-xs text-fg-hint"
+          className="truncate text-center text-[11px] text-fg-hint"
           data-testid={`mixing-strip-${strip.id}-dcas`}
         >
           {strip.dcas.length > 0
@@ -128,7 +128,7 @@ export const ChannelStrip = memo(function ChannelStrip({
       )}
       <p
         data-testid={`mixing-strip-${strip.id}-level`}
-        className="text-xs tabular-nums text-fg-label"
+        className="whitespace-nowrap rounded-md bg-field py-0.5 text-center text-xs tabular-nums tracking-tight text-fg"
       >
         {formatDb(strip.level)} dB
       </p>

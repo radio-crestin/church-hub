@@ -142,6 +142,14 @@
       "forgetTitle": "Forget {{name}}?",
       "forgetMessage": "It leaves the list. You can add it again by finding it or typing its address.",
       "forgetActive": "This is the mixer in use: it is disconnected and leaves the list."
+    },
+    "sections": {
+      "label": "Setup sections",
+      "devices": "Devices",
+      "safety": "Safety",
+      "playbooks": "Playbooks",
+      "terminals": "Terminals",
+      "settings": "Settings"
     }
   },
   "changes": {
@@ -184,7 +192,8 @@
     },
     "showMore_one": "Show {{count}} more",
     "showMore_other": "Show {{count}} more",
-    "off": "Off"
+    "off": "Off",
+    "viewHint": "Every change to the mixer, whoever made it, with Undo. The selected strip’s changes are highlighted."
   },
   "follow": {
     "following": "Following the service",
@@ -274,7 +283,10 @@
         "title": "The stream mix comes next",
         "hint": "The broadcast mix, its loudness and the effects on the stream will be here."
       }
-    }
+    },
+    "changes": "Changes",
+    "recordings": "Recordings",
+    "rooms": "Rooms"
   },
   "bar": {
     "noConsole": "No mixer",
@@ -632,6 +644,90 @@
       "delete": "Delete this page",
       "loading": "Page",
       "gone": "This page was deleted."
+    }
+  },
+  "settings": {
+    "strips": {
+      "title": "Strips",
+      "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
+    },
+    "infoLine": {
+      "title": "Info line",
+      "label": "Show the info line",
+      "description": "A line under the workspace that explains whatever is under the pointer."
+    },
+    "panes": {
+      "title": "Panes",
+      "description": "Which panes open beside each view on a wide screen. On a phone or a narrow window, a pane opens only when you ask for it.",
+      "view": "View"
+    }
+  },
+  "places": {
+    "holds": "What will be here",
+    "recordings": {
+      "title": "Recordings",
+      "description": "Each service recorded track by track, to listen back and practise the mix.",
+      "items": [
+        "Every channel recorded over USB, linked to its service",
+        "A virtual soundcheck: play a recording back through the mixer",
+        "Notes on what to change next time",
+        "Open a recording in your audio editor"
+      ]
+    },
+    "rooms": {
+      "title": "Rooms",
+      "description": "Tools to fit the sound to the hall it plays in.",
+      "items": [
+        "Measure the room from a microphone",
+        "Ring out feedback before the service",
+        "A line check and test tones for every input",
+        "Suggested EQ and delay for the speakers"
+      ]
+    },
+    "broadcast": {
+      "title": "Broadcast mix",
+      "description": "What the stream and the recording hear, set apart from the hall.",
+      "items": [
+        "The broadcast’s own levels for every channel",
+        "Loudness kept steady for listeners at home",
+        "A meter for what goes out on the stream"
+      ]
+    },
+    "hostFx": {
+      "title": "Effects on this computer",
+      "description": "Effects that run on this computer, for the stream and the recordings.",
+      "items": [
+        "A chain of effects for the stream",
+        "VST3 and CLAP plugins",
+        "Voice clean-up on the preacher’s microphone"
+      ]
+    },
+    "playbooks": {
+      "title": "Playbooks",
+      "description": "Steps the assistant follows for a moment in the service, each one with Undo.",
+      "items": [
+        "Ready-made playbooks for the usual moments",
+        "Playbooks of your own, step by step",
+        "Every run listed with its changes and Undo"
+      ]
+    },
+    "terminals": {
+      "title": "Terminals",
+      "description": "The assistants working on the mix, and what each one changed.",
+      "items": [
+        "One terminal per assistant session",
+        "Its changes, with Undo",
+        "The keys that let an assistant reach the mixer"
+      ]
+    },
+    "phones": {
+      "title": "Phones and tablets",
+      "description": "Phones and tablets that mix, listen or play test tones.",
+      "items": [
+        "Mix from a phone while walking the hall",
+        "Listen to any mix in your headphones",
+        "Play test tones from where you stand"
+      ]
     }
   }
 }

@@ -28,7 +28,7 @@ export function MuteButton({
       disabled={disabled}
       onClick={onToggle}
       data-testid={testId}
-      className={`flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors pointer-coarse:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`flex h-8 w-full items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors pointer-coarse:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
         muted
           ? 'bg-fg text-app'
           : 'bg-field text-fg-label enabled:hover:bg-hover enabled:hover:text-fg'

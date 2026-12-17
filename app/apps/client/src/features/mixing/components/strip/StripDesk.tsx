@@ -28,7 +28,7 @@ export function StripDesk({
   const { selectedKey, select } = useMixSelection()
   useMeterWatch(LEVELS)
   return (
-    <div className="flex min-h-72 flex-1 gap-2">
+    <div className="flex min-h-72 flex-1 gap-2 max-md:min-h-[55dvh]">
       <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1 scrollbar-thin">
         {children}
       </div>

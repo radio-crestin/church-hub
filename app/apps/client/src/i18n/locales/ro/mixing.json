@@ -142,6 +142,14 @@
       "forgetTitle": "Uiți {{name}}?",
       "forgetMessage": "Dispare din listă. Îl poți adăuga din nou căutându-l sau scriindu-i adresa.",
       "forgetActive": "E mixerul folosit acum: se deconectează și dispare din listă."
+    },
+    "sections": {
+      "label": "Secțiunile configurării",
+      "devices": "Dispozitive",
+      "safety": "Siguranță",
+      "playbooks": "Rețete",
+      "terminals": "Terminale",
+      "settings": "Setări"
     }
   },
   "changes": {
@@ -187,7 +195,8 @@
     "showMore_one": "Arată încă {{count}}",
     "showMore_few": "Arată încă {{count}}",
     "showMore_other": "Arată încă {{count}}",
-    "off": "Oprit"
+    "off": "Oprit",
+    "viewHint": "Fiecare modificare a mixerului, oricine ar fi făcut-o, cu Anulează. Modificările canalului selectat sunt evidențiate."
   },
   "follow": {
     "following": "Urmează slujba",
@@ -280,7 +289,10 @@
         "title": "Mixajul transmisiunii vine în curând",
         "hint": "Aici vor fi mixajul transmisiunii, volumul lui și efectele de pe transmisiune."
       }
-    }
+    },
+    "changes": "Modificări",
+    "recordings": "Înregistrări",
+    "rooms": "Săli"
   },
   "bar": {
     "noConsole": "Niciun mixer",
@@ -638,6 +650,90 @@
       "delete": "Șterge pagina",
       "loading": "Pagină",
       "gone": "Pagina a fost ștearsă."
+    }
+  },
+  "settings": {
+    "strips": {
+      "title": "Canale",
+      "description": "Cât arată fiecare canal în vederea Mixer. Pe telefon canalele sunt mereu compacte."
+    },
+    "infoLine": {
+      "title": "Linia de ajutor",
+      "label": "Arată linia de ajutor",
+      "description": "Un rând sub spațiul de lucru care explică ce e sub cursor."
+    },
+    "panes": {
+      "title": "Panouri",
+      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat. Pe telefon sau într-o fereastră îngustă, un panou se deschide doar când îl ceri.",
+      "view": "Vedere"
+    }
+  },
+  "places": {
+    "holds": "Ce va fi aici",
+    "recordings": {
+      "title": "Înregistrări",
+      "description": "Fiecare slujbă înregistrată pe piste, ca s-o reasculți și să exersezi mixajul.",
+      "items": [
+        "Fiecare canal înregistrat prin USB, legat de slujba lui",
+        "Probă de sunet virtuală: redă o înregistrare prin mixer",
+        "Notițe despre ce să schimbi data viitoare",
+        "Deschide o înregistrare în editorul tău audio"
+      ]
+    },
+    "rooms": {
+      "title": "Săli",
+      "description": "Unelte care potrivesc sunetul cu sala în care se aude.",
+      "items": [
+        "Măsurarea sălii cu un microfon",
+        "Eliminarea microfoniei înainte de slujbă",
+        "Verificarea liniilor și semnale de test pentru fiecare intrare",
+        "EQ și întârziere sugerate pentru boxe"
+      ]
+    },
+    "broadcast": {
+      "title": "Mixajul transmisiunii",
+      "description": "Ce aud transmisiunea și înregistrarea, separat de sală.",
+      "items": [
+        "Nivelurile proprii ale transmisiunii pentru fiecare canal",
+        "Volum constant pentru cei de acasă",
+        "Un indicator pentru ce iese pe transmisiune"
+      ]
+    },
+    "hostFx": {
+      "title": "Efecte pe acest calculator",
+      "description": "Efecte care rulează pe acest calculator, pentru transmisiune și înregistrări.",
+      "items": [
+        "Un lanț de efecte pentru transmisiune",
+        "Pluginuri VST3 și CLAP",
+        "Curățarea vocii pe microfonul predicatorului"
+      ]
+    },
+    "playbooks": {
+      "title": "Rețete",
+      "description": "Pașii pe care asistentul îi urmează la un moment din slujbă, fiecare cu Anulează.",
+      "items": [
+        "Rețete gata făcute pentru momentele obișnuite",
+        "Rețetele tale, pas cu pas",
+        "Fiecare rulare, cu modificările ei și Anulează"
+      ]
+    },
+    "terminals": {
+      "title": "Terminale",
+      "description": "Asistenții care lucrează la mixaj și ce a schimbat fiecare.",
+      "items": [
+        "Un terminal pentru fiecare sesiune de asistent",
+        "Modificările lui, cu Anulează",
+        "Cheile prin care un asistent ajunge la mixer"
+      ]
+    },
+    "phones": {
+      "title": "Telefoane și tablete",
+      "description": "Telefoane și tablete care mixează, ascultă sau redau semnale de test.",
+      "items": [
+        "Mixează de pe telefon în timp ce te plimbi prin sală",
+        "Ascultă orice mix în căști",
+        "Redă semnale de test de unde stai"
+      ]
     }
   }
 }

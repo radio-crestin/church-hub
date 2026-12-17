@@ -23,6 +23,8 @@ export interface ValueControlProps {
   disabled?: boolean
   onChange: (value: number, end: boolean) => void
   testId?: string
+  /** In a narrow strip: as wide as the strip, the name for screen readers only. */
+  compact?: boolean
 }
 
 /** Drag up a knob's full turn in this many pixels. */
@@ -45,8 +47,17 @@ function arcPath(position: number): string {
  * arrows, the wheel while focused; click its value (or press Enter) to type one.
  */
 export const Knob = memo(function Knob(props: ValueControlProps) {
-  const { scale, format, unit, label, ariaLabel, info, disabled, testId } =
-    props
+  const {
+    scale,
+    format,
+    unit,
+    label,
+    ariaLabel,
+    info,
+    disabled,
+    testId,
+    compact,
+  } = props
   const { t } = useTranslation('mixing')
   const [typing, setTyping] = useState(false)
   const gesture = useValueGesture({ ...props, travelPx: KNOB_TRAVEL_PX })
@@ -57,7 +68,10 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
   )
 
   return (
-    <div className="flex w-16 flex-col items-center gap-1" data-testid={testId}>
+    <div
+      className={`flex flex-col items-center ${compact ? 'w-full gap-0.5' : 'w-16 gap-1'}`}
+      data-testid={testId}
+    >
       <div
         ref={gesture.ref}
         role="slider"
@@ -82,7 +96,11 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
           disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
         }`}
       >
-        <svg viewBox="0 0 40 40" className="h-10 w-10" aria-hidden="true">
+        <svg
+          viewBox="0 0 40 40"
+          className={compact ? 'h-9 w-9' : 'h-10 w-10'}
+          aria-hidden="true"
+        >
           <path
             d={arcPath(1)}
             fill="none"
@@ -116,7 +134,9 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
           />
         </svg>
       </div>
-      <p className="w-full truncate text-center text-xs text-fg-label">
+      <p
+        className={`w-full truncate text-center text-xs text-fg-label ${compact ? 'sr-only' : ''}`}
+      >
         {label}
       </p>
       {typing ? (
@@ -133,7 +153,7 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
           disabled={disabled}
           onClick={() => setTyping(true)}
           aria-label={t('controls.typeLabel', { name: ariaLabel ?? label })}
-          className="h-7 w-full truncate rounded-md text-xs tabular-nums text-fg hover:bg-hover max-md:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed"
+          className="h-6 w-full truncate rounded-md text-xs tabular-nums text-fg hover:bg-hover max-md:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed"
         >
           {text}
         </button>
