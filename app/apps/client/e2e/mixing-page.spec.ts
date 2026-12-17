@@ -120,32 +120,32 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('sidebar-link-mixing')).toHaveCount(0)
   })
 
-  test('Setup connects the practice mixer, and the Service tab shows its strips', async ({
+  test('Setup connects the practice mixer, and the Service and Mixer views show its strips', async ({
     page,
     request,
   }) => {
     await request.post('/api/mixing/disconnect')
     await page.goto('/mixing')
-    const bar = page.getByTestId('mixing-state-bar')
-    await expect(bar).toHaveAttribute('data-state', 'disconnected')
+    const badge = page.getByTestId('mixing-console-badge')
+    await expect(badge).toHaveAttribute('data-state', 'disconnected')
     await expect(page.getByText('No mixer connected')).toBeVisible()
 
     await page.getByTestId('mixing-open-setup').click()
-    await expect(page).toHaveURL(/tab=setup/)
-    await expect(page.getByTestId('mixing-tab-setup')).toHaveAttribute(
+    await expect(page).toHaveURL(/view=setup/)
+    await expect(page.getByTestId('mixing-view-setup')).toHaveAttribute(
       'aria-selected',
       'true',
     )
     await page.getByTestId('mixing-use-practice').click()
-    await expect(bar).toHaveAttribute('data-state', 'connected')
-    await expect(bar).toContainText('Practice mixer')
+    await expect(badge).toHaveAttribute('data-state', 'connected')
+    await expect(badge).toContainText('practice')
     await expect(page.getByTestId('mixing-use-practice')).toBeDisabled()
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'Practice mixer',
     )
 
-    await page.getByTestId('mixing-tab-service').click()
-    await expect(page).not.toHaveURL(/tab=/)
+    await page.getByTestId('mixing-view-service').click()
+    await expect(page).not.toHaveURL(/view=/)
     // The named channels and the main mix; not the unnamed ones.
     await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toContainText(
@@ -154,14 +154,22 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-strip-main/st')).toBeVisible()
     await expect(page.getByTestId('mixing-strip-ch/17')).toHaveCount(0)
 
-    await page.getByTestId('mixing-tab-mixer').click()
+    // The Mixer view is the whole desk, in groups that fold.
+    await page.getByTestId('mixing-view-mixer').click()
     await expect(page.getByTestId('mixing-strip-ch/32')).toBeAttached()
-    await page.getByTestId('mixing-layer').getByText('Buses').click()
     await expect(page.getByTestId('mixing-strip-bus/01')).toContainText(
       'Mon Vox',
     )
+    await expect(page.getByTestId('mixing-strip-dca/1')).toBeAttached()
+    await page.getByRole('button', { name: 'Fold Inputs' }).click()
     await expect(page.getByTestId('mixing-strip-ch/01')).toHaveCount(0)
+    await expect(page.getByTestId('mixing-group-channels')).toHaveAttribute(
+      'data-folded',
+      'true',
+    )
     await expect(page.getByTestId('mixing-strip-main/st')).toBeVisible()
+    await page.getByRole('button', { name: 'Unfold Inputs' }).click()
+    await expect(page.getByTestId('mixing-strip-ch/01')).toBeAttached()
   })
 
   test('a fader and a mute reach the mixer, from the keyboard and the mouse', async ({
@@ -266,7 +274,7 @@ test.describe('Mixing page', () => {
     }
   })
 
-  test('the Changes drawer lists a change, undoes it, and resumes what is held', async ({
+  test('the Timeline lists a change, undoes it, and resumes what is held', async ({
     page,
     request,
   }) => {
@@ -275,9 +283,7 @@ test.describe('Mixing page', () => {
     const before = await leadVox(request)
     try {
       await page.goto('/mixing')
-      await page.getByTestId('mixing-changes-toggle').click()
       const drawer = page.getByTestId('mixing-changes')
-      await expect(drawer).toBeVisible()
 
       const newestChange = async () => {
         const res = await request.get('/api/mixing/changes?limit=1')
@@ -298,19 +304,18 @@ test.describe('Mixing page', () => {
           param: 'on',
           value: !before.on,
         })
+      // The operator's own move is held by hand: automation leaves it alone.
+      await expect(
+        page.getByTestId(`mixing-strip-${LEAD_VOX}-resume`),
+      ).toBeVisible()
+      await page.keyboard.press('3')
+      await expect(page).toHaveURL(/view=timeline/)
       const row = drawer.getByTestId(`mixing-change-${changeId}`)
       await expect(row).toContainText(before.on ? 'On → Muted' : 'Muted → On')
       await expect(row.locator('..').locator('..')).toContainText('Super Admin')
 
-      // The operator's own move is held by hand: automation leaves it alone.
-      const lock = drawer.getByTestId('mixing-lock-channel:13:on')
+      const lock = page.getByTestId('mixing-lock-channel:13:on')
       await expect(lock).toContainText('Lead Vox · Mute')
-      await expect(page.getByTestId('mixing-changes-toggle')).toContainText(
-        '1 held',
-      )
-      await expect(
-        page.getByTestId(`mixing-strip-${LEAD_VOX}-resume`),
-      ).toBeVisible()
 
       // Automation leaves a held control alone, and the drawer says so.
       const skipped = await request.post('/api/mixing/test/apply-tracked', {
@@ -349,18 +354,10 @@ test.describe('Mixing page', () => {
 
       await lock.getByRole('button', { name: 'Resume' }).click()
       await expect(lock).toHaveCount(0)
+      await page.keyboard.press('1')
       await expect(
         page.getByTestId(`mixing-strip-${LEAD_VOX}-resume`),
       ).toHaveCount(0)
-      await expect(page.getByTestId('mixing-changes-toggle')).not.toContainText(
-        'held',
-      )
-
-      // The drawer stays open on this computer until closed.
-      await page.reload()
-      await expect(drawer).toBeVisible()
-      await drawer.getByRole('button', { name: 'Close changes' }).click()
-      await expect(drawer).toHaveCount(0)
     } finally {
       await request.post('/api/mixing/apply', {
         data: {
@@ -392,7 +389,7 @@ test.describe('Mixing page', () => {
     expect(song.status()).toBe(201)
     const songId = (await song.json()).data.id as number
     try {
-      await page.goto('/mixing?tab=mixes')
+      await page.goto('/mixing?layer=default')
       const panel = page.getByTestId('mixing-overrides')
       await expect(panel).toContainText('The default mix sets nothing yet')
       await page.getByTestId('mixing-capture-default').click()
@@ -523,7 +520,7 @@ test.describe('Mixing page', () => {
       )?.values
     }
     try {
-      await page.goto('/mixing?tab=mixes')
+      await page.goto('/mixing?layer=default')
       await page.getByRole('button', { name: 'A scene' }).click()
       await page.locator('#mixing-override-scene').selectOption(sceneName)
       await page.getByRole('button', { name: 'Add', exact: true }).click()
@@ -593,7 +590,7 @@ test.describe('Mixing page', () => {
     request,
   }) => {
     await request.post('/api/mixing/disconnect')
-    await page.goto('/mixing?tab=setup')
+    await page.goto('/mixing?view=setup')
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'No mixer chosen yet',
     )
@@ -605,22 +602,24 @@ test.describe('Mixing page', () => {
       .getByTestId('mixing-connect-address')
       .getByRole('button', { name: 'Connect' })
       .click()
-    const bar = page.getByTestId('mixing-state-bar')
-    await expect(bar).toHaveAttribute('data-state', 'reconnecting', {
+    const badge = page.getByTestId('mixing-console-badge')
+    await expect(badge).toHaveAttribute('data-state', 'reconnecting', {
       timeout: 20_000,
     })
-    await expect(bar).toContainText('Mixer not answering')
+    await expect(page.getByTestId('mixing-current-console')).toContainText(
+      'Mixer not answering',
+    )
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'Nothing answered at this address',
     )
-    await page.getByTestId('mixing-tab-service').click()
+    await page.getByTestId('mixing-view-service').click()
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
-    await page.getByTestId('mixing-tab-setup').click()
+    await page.getByTestId('mixing-view-setup').click()
     await page.getByTestId('mixing-disconnect').click()
-    await expect(bar).toHaveAttribute('data-state', 'disconnected')
+    await expect(badge).toHaveAttribute('data-state', 'disconnected')
 
-    // The preacher's channel: chosen in Setup, the Service tab stops asking.
+    // The preacher's channel: chosen in Setup, the Service view stops asking.
     await usePracticeMixer(request)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
     await page.goto('/mixing')
@@ -640,8 +639,16 @@ test.describe('Mixing page', () => {
             .preacherChannel,
       )
       .toBe(13)
-    await page.getByTestId('mixing-tab-service').click()
-    await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toBeVisible()
+    await expect(page.getByTestId('mixing-safety')).toHaveAttribute(
+      'data-protected',
+      'true',
+    )
+    await page.getByTestId('mixing-view-service').click()
+    await expect(
+      page
+        .getByTestId(`mixing-strip-${LEAD_VOX}`)
+        .getByRole('img', { name: 'Preacher’s channel, protected' }),
+    ).toBeVisible()
     await expect(page.getByTestId('mixing-no-preacher')).toHaveCount(0)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
 
@@ -656,7 +663,7 @@ test.describe('Mixing page', () => {
     await expect(
       watcher.getByTestId(`mixing-strip-${LEAD_VOX}-fader`),
     ).toHaveAttribute('aria-disabled', 'true')
-    await watcher.goto('/mixing?tab=setup')
+    await watcher.goto('/mixing?view=setup')
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixing-disconnect')).toHaveCount(0)
     await expect(watcher.getByTestId('mixing-search-network')).toBeDisabled()

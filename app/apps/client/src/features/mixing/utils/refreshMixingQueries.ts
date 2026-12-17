@@ -1,0 +1,60 @@
+import type { QueryClient } from '@tanstack/react-query'
+
+import {
+  FOLLOW_STATUS_QUERY_KEY,
+  MIX_CHANGES_QUERY_KEY,
+  MIX_LAYERS_QUERY_KEY,
+  MIX_LOCKS_QUERY_KEY,
+  MIX_PARAMS_QUERY_KEY,
+  MIX_STATE_QUERY_KEY,
+  MIXING_QUERY_KEY,
+  SAVED_CONSOLES_QUERY_KEY,
+} from '../constants'
+
+/** The `mixing_changed` ping's payload: what changed, and for `params` which blocks. */
+export interface MixingChanged {
+  what: string
+  targets?: string[]
+}
+
+/**
+ * Re-reads only what a `mixing_changed` ping says changed: a moved fader
+ * re-reads the strips, a changed EQ only that block's parameters. Anything
+ * else (the connection) re-reads the whole Mixing page.
+ */
+export function refreshMixingQueries(
+  queryClient: QueryClient,
+  { what, targets }: MixingChanged,
+) {
+  const refresh = (queryKey: readonly unknown[]) =>
+    void queryClient.invalidateQueries({ queryKey })
+  switch (what) {
+    case 'strips':
+      refresh(MIX_STATE_QUERY_KEY)
+      refresh(MIX_PARAMS_QUERY_KEY)
+      return
+    case 'params':
+      if (!targets) return refresh(MIX_PARAMS_QUERY_KEY)
+      for (const target of targets) {
+        refresh([...MIX_PARAMS_QUERY_KEY, target])
+        // A channel's Detail pane lists its sends and its preamp too.
+        const [kind, channel] = target.split(':')
+        if (kind === 'send')
+          refresh([...MIX_PARAMS_QUERY_KEY, `channel:${channel}`])
+        if (kind === 'headamp') refresh(MIX_PARAMS_QUERY_KEY)
+      }
+      return
+    case 'changes':
+      return refresh(MIX_CHANGES_QUERY_KEY)
+    case 'locks':
+      return refresh(MIX_LOCKS_QUERY_KEY)
+    case 'mixes':
+      refresh(MIX_LAYERS_QUERY_KEY)
+      refresh(FOLLOW_STATUS_QUERY_KEY)
+      return
+    case 'consoles':
+      return refresh(SAVED_CONSOLES_QUERY_KEY)
+    default:
+      refresh(MIXING_QUERY_KEY)
+  }
+}

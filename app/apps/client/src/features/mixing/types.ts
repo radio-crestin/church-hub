@@ -27,7 +27,16 @@ export interface MixingStatus {
   error: 'no_answer' | 'connect_failed' | null
 }
 
-export type StripKind = 'channel' | 'bus' | 'main'
+/** A console's strips, the same on every console (server: service/mixing/types.ts). */
+export type StripKind =
+  | 'channel'
+  | 'auxin'
+  | 'fxreturn'
+  | 'bus'
+  | 'fxsend'
+  | 'matrix'
+  | 'dca'
+  | 'main'
 
 /** A strip as the console has it: `on` false is muted, `level` is the fader in dB (-90 is -∞). */
 export interface MixStrip {
@@ -38,23 +47,78 @@ export interface MixStrip {
   color: string
   on: boolean
   level: number
+  /** -100 (left) to 100 (right); null on a DCA. */
+  pan: number | null
+  /** The DCA groups it belongs to, 1-based. */
+  dcas: number[]
 }
 
 export interface MixState {
   channels: MixStrip[]
+  /** Aux ins and FX returns. */
+  returns: MixStrip[]
   buses: MixStrip[]
+  fxSends: MixStrip[]
+  matrices: MixStrip[]
+  dcas: MixStrip[]
   main: MixStrip
 }
 
-export type MixTarget =
-  | { kind: 'channel'; number: number }
-  | { kind: 'bus'; number: number }
+export type StripTarget =
+  | { kind: Exclude<StripKind, 'main'>; number: number }
   | { kind: 'main' }
-  | { kind: 'send'; channel: number; bus: number }
 
-export type MixValue =
+/** What a value sets: a strip, a channel's send, an effect, a preamp, or any other console parameter (`console`, its address in `param`). */
+export type MixTarget =
+  | StripTarget
+  | { kind: 'send'; channel: number; bus: number }
+  | { kind: 'fx'; number: number }
+  | { kind: 'headamp'; number: number }
+  | { kind: 'console' }
+
+export type MixParamValue = boolean | number | string
+
+/** One value: `on`, `level`, `name`, `color`, or a path as the console names it (`eq/2/g`, `gate/thr`). */
+export interface MixValue {
+  target: MixTarget
+  param: string
+  value: MixParamValue
+}
+
+/** A mix layer's value: a strip's or a send's mute (`on`) or level in dB (`level`). */
+export type LayerValue =
   | { target: MixTarget; param: 'on'; value: boolean }
   | { target: MixTarget; param: 'level'; value: number }
+
+/** A parameter's type and range, as the console has it (server: @church-hub/mixer-osc ParameterType). */
+export type ParameterType =
+  | { kind: 'string' }
+  | { kind: 'enum'; values: string[] }
+  | { kind: 'int'; min: number; max: number }
+  | { kind: 'linf'; min: number; max: number; step: number }
+  | { kind: 'logf'; min: number; max: number; steps: number }
+  | { kind: 'level'; minDb: number; maxDb: number }
+  | { kind: 'bitmap'; bits: number }
+
+/** A parameter of a target with what the console has now (GET /api/mixing/params). */
+export interface MixParamInfo {
+  target: MixTarget
+  param: string
+  address: string
+  description: string
+  type: ParameterType
+  unit: string | null
+  readonly: boolean
+  value: MixParamValue | null
+}
+
+/** A console this computer knows (Setup › Consoles). */
+export interface SavedConsole extends ConsoleAddress {
+  id: string
+  name: string
+  /** The one chosen now. */
+  active: boolean
+}
 
 /** A console that answered discovery. */
 export interface DiscoveredConsole {
@@ -66,7 +130,17 @@ export interface DiscoveredConsole {
   firmware?: string
 }
 
-export type MixingTab = 'service' | 'mixer' | 'mixes' | 'setup'
+/** The workspace's views (docs/design/mixing.md). */
+export type MixingView =
+  | 'service'
+  | 'mixer'
+  | 'timeline'
+  | 'room'
+  | 'stream'
+  | 'setup'
+
+/** The panes around a view: shown and hidden, remembered per view. */
+export type MixingPane = 'browser' | 'detail' | 'agent'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
@@ -86,8 +160,8 @@ export interface MixChange {
   reason: string | null
   change: MixValue
   /** Null when the console's value wasn't known: it can't be undone. */
-  before: boolean | number | null
-  after: boolean | number | null
+  before: MixParamValue | null
+  after: MixParamValue | null
   status: 'applied' | 'skipped'
   skipReason: SkipReason | null
   undoOf: number | null
@@ -107,14 +181,14 @@ export interface ChangePage {
 export interface MixLock {
   key: string
   target: MixTarget
-  param: MixValue['param']
+  param: string
   since: number
 }
 
 export interface UndoRefusal {
   changeId: number
   reason: 'changed_since' | 'already_undone' | 'not_undoable'
-  current?: boolean | number
+  current?: MixParamValue
 }
 
 export interface UndoResult {
@@ -130,7 +204,7 @@ export interface MixLayer {
   scope: MixLayerScope
   /** '' for the default; the OBS scene's name, or the song's id. */
   key: string
-  values: MixValue[]
+  values: LayerValue[]
   /** It changes what the room hears too: a channel's or the main mix's mute or fader. */
   affectsRoom: boolean
   /** Its scene or song was deleted: it applies to nothing until one comes back or it is removed. */

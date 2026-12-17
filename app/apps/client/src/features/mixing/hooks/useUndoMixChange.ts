@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
-import { MIXING_QUERY_KEY } from '../constants'
+import { MIX_CHANGES_QUERY_KEY } from '../constants'
 import { MixingRequestError } from '../service/MixingRequestError'
 import { undoMixChange } from '../service/undoMixChange'
 import type { UndoResult } from '../types'
@@ -60,8 +60,9 @@ export function useUndoMixChange() {
           : undefined,
       )
     },
+    // The console's values come back over /ws; only the log decides what Undo takes next.
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: MIXING_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: MIX_CHANGES_QUERY_KEY }),
   })
   return undo
 }

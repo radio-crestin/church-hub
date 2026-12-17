@@ -26,3 +26,8 @@ export const FOLLOW_STATUS_QUERY_KEY = ['mixing', 'following'] as const
 export const DEFAULT_LAYER: LayerRef = { scope: 'default', key: '' }
 
 export const MIXING_SAFETY_QUERY_KEY = ['mixing', 'safety'] as const
+
+/** A console block's parameters: `['mixing', 'params', <target key>]`. */
+export const MIX_PARAMS_QUERY_KEY = ['mixing', 'params'] as const
+
+export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const

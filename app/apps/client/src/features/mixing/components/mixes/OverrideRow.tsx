@@ -4,17 +4,18 @@ import { useTranslation } from 'react-i18next'
 import { HeaderIconButton } from '~/ui/button'
 import { DbInput } from './DbInput'
 import { OnOffChoice } from './OnOffChoice'
-import type { MixState, MixValue } from '../../types'
+import type { LayerValue, MixState } from '../../types'
 import { mixValueText } from '../../utils/mixValueText'
+import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface OverrideRowProps {
-  value: MixValue
+  value: LayerValue
   /** What the default mix says for it; undefined on the default mix itself. */
   defaultValue: boolean | number | null | undefined
   mix: MixState | undefined
   canEdit: boolean
-  onChange: (value: MixValue) => void
+  onChange: (value: LayerValue) => void
   onRemove: () => void
 }
 
@@ -34,7 +35,7 @@ export function OverrideRow({
       ? t('mixes.sendTo', {
           bus: targetLabel({ kind: 'bus', number: target.bus }, mix, t),
         })
-      : t(`changes.param.${value.param}`)
+      : paramLabel(value.param, t)
   const name = `${targetLabel(target, mix, t)} · ${what}`
 
   return (

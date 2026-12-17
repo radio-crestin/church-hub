@@ -1,9 +1,9 @@
 import type { TFunction } from 'i18next'
 
-import type { MixValue } from '../types'
+import type { LayerValue } from '../types'
 
 /** What a layer sets, counted: "3 mutes, 1 fader, 2 sends". */
-export function layerSummary(values: MixValue[], t: TFunction): string {
+export function layerSummary(values: LayerValue[], t: TFunction): string {
   const sends = values.filter((value) => value.target.kind === 'send').length
   const strips = values.filter((value) => value.target.kind !== 'send')
   const mutes = strips.filter((value) => value.param === 'on').length

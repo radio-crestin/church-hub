@@ -9,37 +9,42 @@ import { useMixingMutation } from '../../hooks/useMixingMutation'
 import { captureDefaultMix } from '../../service/captureDefaultMix'
 import type {
   LayerRef,
+  LayerValue,
   MixLayer,
   MixState,
   MixStrip,
-  MixValue,
 } from '../../types'
 import { consoleMutes } from '../../utils/consoleMutes'
 import { consoleValue } from '../../utils/consoleValue'
 import { differencesFromDefault } from '../../utils/differencesFromDefault'
 import { mergeMixValues } from '../../utils/mergeMixValues'
 import { mixValueKey } from '../../utils/mixValueKey'
+import { paramLabel } from '../../utils/paramLabel'
 import { stripNumberLabel } from '../../utils/stripNumberLabel'
 import { stripTarget } from '../../utils/stripTarget'
 import { MixingNotice } from '../MixingNotice'
 
 interface AddToLayerProps {
   layer: LayerRef
-  values: MixValue[]
+  values: LayerValue[]
   defaultMix: MixLayer | undefined
   affectsRoom: boolean
   mix: MixState | undefined
   canEdit: boolean
-  onChange: (values: MixValue[]) => void
+  onChange: (values: LayerValue[]) => void
 }
 
 /** A strip's mute or fader as the mixer has it now. */
-function fromConsole(strip: MixStrip, param: MixValue['param'], mix: MixState) {
-  const draft = { target: stripTarget(strip), param, value: true } as MixValue
+function fromConsole(
+  strip: MixStrip,
+  param: LayerValue['param'],
+  mix: MixState,
+) {
+  const draft = { target: stripTarget(strip), param, value: true } as LayerValue
   return {
     ...draft,
     value: consoleValue(draft, mix) ?? draft.value,
-  } as MixValue
+  } as LayerValue
 }
 
 /**
@@ -60,7 +65,7 @@ export function AddToLayer({
   const capture = useMixingMutation(captureDefaultMix)
   const isDefault = layer.scope === 'default'
   const taken = new Set(values.map(mixValueKey))
-  const add = (more: MixValue[]) => onChange(mergeMixValues(values, more))
+  const add = (more: LayerValue[]) => onChange(mergeMixValues(values, more))
   const differences = differencesFromDefault(defaultMix, mix)
 
   const strips = mix ? [...mix.channels, ...mix.buses, mix.main] : []
@@ -155,14 +160,14 @@ export function AddToLayer({
                           disabled={isTaken}
                           aria-label={t('mixes.addParamLabel', {
                             name,
-                            what: t(`changes.param.${param}`),
+                            what: paramLabel(param, t),
                           })}
                           onClick={() => add([value])}
                         >
                           {isTaken && (
                             <Check strokeWidth={1.75} className="h-3.5 w-3.5" />
                           )}
-                          {t(`changes.param.${param}`)}
+                          {paramLabel(param, t)}
                         </Button>
                       )
                     })}

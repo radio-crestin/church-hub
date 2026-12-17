@@ -1,26 +1,41 @@
-import type { MixTarget, MixValue } from '../types'
+import type { LayerValue, MixTarget, StripTarget } from '../types'
 
 export interface StripGroup {
   /** `channel:3`, `bus:2`, `main`: a channel's sends sit under the channel. */
   id: string
-  target: Exclude<MixTarget, { kind: 'send' }>
-  values: MixValue[]
+  target: StripTarget
+  values: LayerValue[]
 }
 
-function ownerOf(target: MixTarget): StripGroup['target'] {
-  return target.kind === 'send'
-    ? { kind: 'channel', number: target.channel }
-    : target
+function ownerOf(target: MixTarget): StripTarget {
+  if (target.kind === 'send') return { kind: 'channel', number: target.channel }
+  if (
+    target.kind === 'fx' ||
+    target.kind === 'headamp' ||
+    target.kind === 'console'
+  ) {
+    return { kind: 'main' }
+  }
+  return target
 }
 
-function groupId(target: StripGroup['target']): string {
+function groupId(target: StripTarget): string {
   return target.kind === 'main' ? 'main' : `${target.kind}:${target.number}`
 }
 
-const RANK = { channel: 0, bus: 1, main: 2 }
+const RANK: Record<StripTarget['kind'], number> = {
+  channel: 0,
+  auxin: 1,
+  fxreturn: 2,
+  bus: 3,
+  fxsend: 4,
+  matrix: 5,
+  dca: 6,
+  main: 7,
+}
 
 /** A layer's settings under their strip, channels first, then buses, then the main mix. */
-export function groupByStrip(values: MixValue[]): StripGroup[] {
+export function groupByStrip(values: LayerValue[]): StripGroup[] {
   const groups = new Map<string, StripGroup>()
   for (const value of values) {
     const target = ownerOf(value.target)

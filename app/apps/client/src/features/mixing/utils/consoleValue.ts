@@ -1,11 +1,20 @@
-import type { MixState, MixValue } from '../types'
+import type { LayerValue, MixState } from '../types'
 
 /** What the console has now for a strip's mute or fader; null for a send (not in the strips) or an unknown strip. */
 export function consoleValue(
-  { target, param }: MixValue,
+  { target, param }: LayerValue,
   mix: MixState | undefined,
 ): boolean | number | null {
-  if (!mix || target.kind === 'send') return null
+  if (
+    !mix ||
+    !(
+      target.kind === 'main' ||
+      target.kind === 'channel' ||
+      target.kind === 'bus'
+    )
+  ) {
+    return null
+  }
   const strip =
     target.kind === 'main'
       ? mix.main

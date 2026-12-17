@@ -1,11 +1,5 @@
 {
   "title": "Mixaj",
-  "tabs": {
-    "service": "Slujbă",
-    "mixer": "Mixer",
-    "mixes": "Mixaje",
-    "setup": "Configurare"
-  },
   "state": {
     "disconnected": "Mixer deconectat",
     "connecting": "Se conectează…",
@@ -21,7 +15,31 @@
     "main": "Principal",
     "held": "Manual",
     "resume": "Reia",
-    "resumeLabel": "Reia automatizarea pentru {{name}}"
+    "resumeLabel": "Reia automatizarea pentru {{name}}",
+    "select": "Selectează {{name}}",
+    "preacher": "Canalul predicatorului, protejat",
+    "auxin": "Aux {{number}}",
+    "fxreturn": "Retur FX {{number}}",
+    "fxsend": "Trimitere FX {{number}}",
+    "matrix": "Matrice {{number}}",
+    "dca": "DCA {{number}}",
+    "fx": "Efectul {{number}}",
+    "headamp": "Intrarea {{number}}",
+    "console": "Mixer",
+    "pan": "Pan",
+    "panLabel": "Pan {{name}}",
+    "panInfo": "Pan {{name}}: unde se aude între stânga și dreapta",
+    "panCentre": "C",
+    "panLeft": "S{{amount}}",
+    "panRight": "D{{amount}}",
+    "eqCurve": "Curba EQ {{name}}",
+    "chainLabel": "{{device}} {{name}}",
+    "chain": {
+      "gate": "Gate",
+      "eq": "EQ",
+      "dyn": "Comp",
+      "insert": "Insert"
+    }
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -50,8 +68,22 @@
     "strips": "Canale"
   },
   "mixer": {
-    "channels": "Canale",
-    "buses": "Bus-uri"
+    "fold": "Restrânge {{group}}",
+    "unfold": "Extinde {{group}}",
+    "size": {
+      "compact": "Compact",
+      "standard": "Normal",
+      "tall": "Înalt"
+    },
+    "groups": {
+      "channels": "Intrări",
+      "auxins": "Aux in",
+      "fxreturns": "Retururi FX",
+      "buses": "Busuri",
+      "fxsends": "Trimiteri FX",
+      "matrices": "Matrice",
+      "dcas": "DCA-uri"
+    }
   },
   "setup": {
     "connect": "Conectează",
@@ -93,11 +125,27 @@
       "title": "Canalul predicatorului",
       "description": "Automatizarea nu oprește și nu coboară niciodată acest canal sau mixul principal, ca predicatorul să se audă mereu.",
       "none": "Neales"
+    },
+    "consoles": {
+      "title": "Mixere",
+      "description": "Mixerele pe care le știe acest calculator. E conectat câte unul.",
+      "none": "Niciunul salvat încă. Când te conectezi la unul, apare aici.",
+      "practiceAddress": "Pe acest calculator",
+      "kind": {
+        "x32": "X32",
+        "xair": "X Air"
+      },
+      "nameLabel": "Numele mixerului",
+      "rename": "Redenumește {{name}}",
+      "forget": "Uită",
+      "forgetLabel": "Uită {{name}}",
+      "forgetTitle": "Uiți {{name}}?",
+      "forgetMessage": "Dispare din listă. Îl poți adăuga din nou căutându-l sau scriindu-i adresa.",
+      "forgetActive": "E mixerul folosit acum: se deconectează și dispare din listă."
     }
   },
   "changes": {
     "title": "Modificări",
-    "close": "Închide modificările",
     "loading": "Se citesc modificările…",
     "empty": "Nicio modificare încă. Aici apare fiecare modificare a mixerului, cu Anulează.",
     "older": "Arată mai vechi",
@@ -111,17 +159,10 @@
     "partlyUndone_one": "Anulat, în afară de {{count}} modificare făcută din nou între timp.",
     "partlyUndone_few": "Anulat, în afară de {{count}} modificări făcute din nou între timp.",
     "partlyUndone_other": "Anulat, în afară de {{count}} de modificări făcute din nou între timp.",
-    "heldCount_one": "{{count}} ținut",
-    "heldCount_few": "{{count}} ținute",
-    "heldCount_other": "{{count}} ținute",
     "send": "{{channel}} → {{bus}}",
     "on": "Pornit",
     "muted": "Mut",
     "unknown": "?",
-    "param": {
-      "level": "Fader",
-      "on": "Mut"
-    },
     "source": {
       "operator": "Cineva din Church Hub",
       "automation": "Automat",
@@ -145,7 +186,8 @@
     },
     "showMore_one": "Arată încă {{count}}",
     "showMore_few": "Arată încă {{count}}",
-    "showMore_other": "Arată încă {{count}}"
+    "showMore_other": "Arată încă {{count}}",
+    "off": "Oprit"
   },
   "follow": {
     "following": "Urmează slujba",
@@ -217,6 +259,309 @@
     "orphaned": {
       "scene": "Scenă ștearsă",
       "song": "Cântare ștearsă"
+    },
+    "close": "Închide mixajul"
+  },
+  "views": {
+    "label": "Vederile de mixaj",
+    "shortcut": "{{view}} ({{key}})",
+    "service": "Slujbă",
+    "mixer": "Mixer",
+    "timeline": "Cronologie",
+    "room": "Sală",
+    "stream": "Transmisiune",
+    "setup": "Configurare",
+    "later": {
+      "room": {
+        "title": "Uneltele pentru sală vin în curând",
+        "hint": "Aici vor fi măsurarea sălii, eliminarea microfoniei, verificarea liniilor și semnalele de test."
+      },
+      "stream": {
+        "title": "Mixajul transmisiunii vine în curând",
+        "hint": "Aici vor fi mixajul transmisiunii, volumul lui și efectele de pe transmisiune."
+      }
+    }
+  },
+  "bar": {
+    "noConsole": "Niciun mixer",
+    "consoleLabel": "{{name}}, {{state}}. Deschide configurarea",
+    "practice": "exercițiu",
+    "protected": "Predicatorul e protejat",
+    "notProtected": "Predicatorul nu e protejat",
+    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Configurare.",
+    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Configurare.",
+    "agentMixing": "Asistentul mixează",
+    "undo": "Anulează {{what}} ({{key}})",
+    "redo": "Refă {{what}} ({{key}})",
+    "nothingToUndo": "Nimic de anulat",
+    "nothingToRedo": "Nimic de refăcut",
+    "pane": "{{pane}} ({{key}})",
+    "infoLine": "Linia de ajutor",
+    "backTo": "{{what}}, înapoi la {{value}}"
+  },
+  "panes": {
+    "browser": "Bibliotecă",
+    "detail": "Detalii",
+    "detailOf": "Detalii · {{name}}",
+    "agent": "Asistent",
+    "close": "Închide {{pane}}"
+  },
+  "info": {
+    "selected": "{{name}} e selectat. ← → mută selecția; 1–6 schimbă vederea.",
+    "idle": "Ține cursorul pe un buton ca să vezi ce face. Selectează un canal după nume."
+  },
+  "controls": {
+    "info": "{{info}}. {{value}}. {{hint}}",
+    "hint": "Trage sau scrie o valoare. Shift pentru pași fini, dublu clic pentru resetare.",
+    "fader": "{{name}}: cât de tare se aude în mixaj",
+    "faderHint": "Trage, săgețile pentru 1 dB, Shift pentru pași fini, dublu clic pentru 0 dB.",
+    "typeLabel": "Scrie o valoare pentru {{name}}"
+  },
+  "timeline": {
+    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Modificările canalului selectat sunt evidențiate."
+  },
+  "agent": {
+    "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
+    "empty": "Niciun asistent n-a modificat încă mixerul."
+  },
+  "browser": {
+    "search": "Caută",
+    "mixes": "Mixaje"
+  },
+  "param": {
+    "level": "Fader",
+    "on": "Mut",
+    "name": "Nume",
+    "color": "Culoare",
+    "mix": {
+      "pan": "Pan"
+    },
+    "grp": {
+      "dca": "DCA-uri",
+      "mute": "Grupuri de mute"
+    },
+    "eqBand": "Banda {{band}} {{what}}",
+    "band": {
+      "type": "Tip",
+      "f": "Frecvență",
+      "g": "Câștig",
+      "q": "Lățime (Q)"
+    },
+    "fxPar": "Parametrul {{number}}",
+    "gain": "Câștig",
+    "phantom": "Alimentare phantom",
+    "type": "Tip",
+    "eq": {
+      "on": "EQ",
+      "mode": "Mod EQ"
+    },
+    "gate": {
+      "on": "Poartă",
+      "mode": "Modul porții",
+      "thr": "Prag",
+      "range": "Plajă",
+      "attack": "Atac",
+      "hold": "Menținere",
+      "release": "Revenire",
+      "keysrc": "Sursă de comandă",
+      "filter": {
+        "on": "Filtru de comandă",
+        "type": "Tipul filtrului de comandă",
+        "f": "Frecvența filtrului de comandă"
+      }
+    },
+    "dyn": {
+      "on": "Compresor",
+      "mode": "Mod",
+      "det": "Detecție",
+      "env": "Anvelopă",
+      "thr": "Prag",
+      "ratio": "Raport",
+      "knee": "Genunchi",
+      "mgain": "Compensare",
+      "attack": "Atac",
+      "hold": "Menținere",
+      "release": "Revenire",
+      "pos": "Poziție",
+      "mix": "Amestec",
+      "auto": "Automat",
+      "keysrc": "Sursă de comandă",
+      "filter": {
+        "on": "Filtru de comandă",
+        "type": "Tipul filtrului de comandă",
+        "f": "Frecvența filtrului de comandă"
+      }
+    },
+    "preamp": {
+      "trim": "Trim",
+      "invert": "Inversare fază",
+      "hpon": "Tăiere joase",
+      "hpslope": "Panta tăierii",
+      "hpf": "Tăiere joase",
+      "rtntrim": "Trim retur USB",
+      "rtnsw": "Retur USB"
+    },
+    "insert": {
+      "on": "Insert",
+      "pos": "Poziție",
+      "sel": "Slot de efect"
+    },
+    "delay": {
+      "on": "Întârziere",
+      "time": "Timp de întârziere"
+    }
+  },
+  "detail": {
+    "noSelection": "Alege un canal ca să-i vezi procesarea aici.",
+    "loading": "Citesc mixerul…",
+    "unavailable": "Mixerul nu răspunde, așa că procesarea nu poate fi afișată.",
+    "noProcessing": "{{name}} nu are procesare proprie: mișcă faderele care îi sunt atribuite.",
+    "device": {
+      "input": "Intrare",
+      "gate": "Poartă",
+      "eq": "EQ",
+      "dyn": "Compresor",
+      "insert": "Insert",
+      "sends": "Trimiteri"
+    },
+    "more": "Mai multe pentru {{name}}",
+    "showAll": "Arată toți parametrii",
+    "showFewer": "Arată doar comenzile principale",
+    "fold": "Restrânge {{name}}",
+    "unfold": "Extinde {{name}}",
+    "activator": "{{name}} pornit",
+    "switchInfo": "{{info}} {{state}}. Apasă ca să comuți.",
+    "on": "Pornit",
+    "off": "Oprit",
+    "chooseHint": "Alege din listă.",
+    "slope": "{{value}} dB/oct",
+    "geqBand": "{{frequency}} Hz",
+    "choice": {
+      "EXP2": "Expander 1:2",
+      "EXP3": "Expander 1:3",
+      "EXP4": "Expander 1:4",
+      "GATE": "Poartă",
+      "DUCK": "Ducker",
+      "COMP": "Compresor",
+      "EXP": "Expander",
+      "PEAK": "Vârf",
+      "RMS": "RMS",
+      "LIN": "Liniar",
+      "LOG": "Logaritmic",
+      "LCut": "Tăiere joase",
+      "LShv": "Raft joase",
+      "PEQ": "Clopot",
+      "VEQ": "Clopot vintage",
+      "HShv": "Raft înalte",
+      "HCut": "Tăiere înalte",
+      "PRE": "Pre",
+      "POST": "Post",
+      "OFF": "Oprit",
+      "SELF": "Propriul canal"
+    },
+    "eqMode": {
+      "PEQ": "Parametric",
+      "GEQ": "Grafic",
+      "TEQ": "Grafic exact"
+    },
+    "eq": {
+      "curve": "Curba EQ",
+      "bands": "Benzile EQ",
+      "band": "Banda {{number}}",
+      "graphic": "Acest mix folosește EQ-ul grafic. Deschide „Arată toți parametrii” ca să-i reglezi benzile."
+    },
+    "gate": {
+      "curve": "Curba porții: cât sunt coborâte sunetele încete"
+    },
+    "dyn": {
+      "curve": "Curba compresorului: cât sunt coborâte sunetele puternice"
+    },
+    "input": {
+      "phantomShort": "48V",
+      "invertShort": "Ø",
+      "lowCutShort": "Tăiere joase"
+    },
+    "insert": {
+      "none": "Niciun efect în acest slot.",
+      "effect": "Efectul {{number}}"
+    },
+    "sends": {
+      "paramLabel": "{{send}} · {{param}}",
+      "part": {
+        "level": "Nivel",
+        "on": "Pornit",
+        "pan": "Panoramare",
+        "type": "Punct de preluare",
+        "tap": "Punct de preluare",
+        "panFollow": "Urmează panoramarea",
+        "grpon": "Urmează grupurile"
+      }
+    },
+    "info": {
+      "type": "Efect: ce efect rulează în acest slot.",
+      "input": {
+        "gain": "Câștig: cât de tare preia preamplificatorul microfonul. Reglează-l înainte de fader.",
+        "phantom": "Alimentare phantom (48V): alimentează microfoanele cu condensator.",
+        "trim": "Trim: ajustează nivelul unei surse digitale sau de redare.",
+        "invert": "Inversare fază: întoarce semnalul, pentru două microfoane pe aceeași sursă.",
+        "hpon": "Tăiere joase: elimină huruitul sub frecvența aleasă.",
+        "hpslope": "Panta tăierii: cât de abrupt e eliminat huruitul.",
+        "hpf": "Tăiere joase: elimină huruitul sub această frecvență.",
+        "rtntrim": "Trim retur USB: nivelul înregistrării redate.",
+        "rtnsw": "Retur USB: redă înregistrarea în locul intrării."
+      },
+      "delay": {
+        "on": "Întârziere: ține canalul în urmă ca să se alinieze cu celelalte.",
+        "time": "Timp de întârziere: cât e ținut canalul în urmă."
+      },
+      "gate": {
+        "mode": "Modul porții: poarta se închide complet, expanderul coboară ușor sunetele încete, duckerul coboară canalul cât timp cântă altul.",
+        "thr": "Poartă: închide canalul sub acest nivel.",
+        "range": "Plajă: cât coboară poarta canalul când se închide.",
+        "attack": "Atac: cât de repede se deschide poarta.",
+        "hold": "Menținere: cât rămâne poarta deschisă după ce sunetul se oprește.",
+        "release": "Revenire: cât de încet se închide poarta.",
+        "keysrc": "Sursa de comandă: canalul care deschide poarta."
+      },
+      "dyn": {
+        "mode": "Mod: compresorul coboară sunetele puternice, expanderul coboară sunetele încete.",
+        "ratio": "Raport: cât e coborât sunetul de peste prag.",
+        "thr": "Compresor: coboară sunetul peste acest nivel.",
+        "knee": "Genunchi: cât de lin începe să lucreze lângă prag.",
+        "mgain": "Câștig de compensare: readuce nivelul după compresie.",
+        "attack": "Atac: cât de repede reacționează la un sunet puternic.",
+        "hold": "Menținere: cât mai lucrează după ce sunetul scade.",
+        "release": "Revenire: cât de încet eliberează.",
+        "mix": "Amestec: combină sunetul comprimat cu cel original.",
+        "det": "Detecție: vârful reacționează la fiecare lovitură, RMS la volumul mediu.",
+        "env": "Anvelopă: cum trece de la atac la revenire.",
+        "auto": "Automat: reglează atacul și revenirea după muzică.",
+        "pos": "Poziție: înainte sau după EQ.",
+        "keysrc": "Sursa de comandă: canalul care acționează compresorul."
+      },
+      "eq": {
+        "type": "Tipul benzii: clopot, raft sau tăiere.",
+        "f": "Frecvență: unde lucrează această bandă.",
+        "g": "Câștig: ridică sau coboară această bandă.",
+        "q": "Lățime (Q): mai mare înseamnă mai îngust.",
+        "mode": "Modul EQ: benzi parametrice sau EQ grafic."
+      },
+      "insert": {
+        "sel": "Insert: efectul prin care trece acest canal.",
+        "pos": "Poziție: înainte sau după procesare."
+      },
+      "send": {
+        "level": "Trimitere: cât din acest canal ajunge în acel mix.",
+        "on": "Trimitere pornită sau oprită.",
+        "pan": "Panoramarea trimiterii: unde stă într-un mix stereo.",
+        "type": "Punct de preluare: de unde din canal e luată trimiterea.",
+        "tap": "Punct de preluare: de unde din canal e luată trimiterea.",
+        "panFollow": "Urmează panoramarea: trimiterea urmează panoramarea canalului.",
+        "grpon": "Urmează grupurile: trimiterea urmează grupurile de mute ale canalului."
+      },
+      "fx": {
+        "par": "Parametru de efect: rolul lui depinde de efect."
+      }
     }
   }
 }

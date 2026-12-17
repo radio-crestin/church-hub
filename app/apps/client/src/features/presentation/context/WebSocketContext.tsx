@@ -14,6 +14,7 @@ import { getApiUrl, getWsUrl, isMobile } from '~/config'
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
+import { refreshMixingQueries } from '~/features/mixing/utils/refreshMixingQueries'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import {
@@ -233,7 +234,10 @@ type MessageData =
   | LibraryLoadingMessage
   | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
-  | { type: 'mixing_changed'; payload: { what: string; updatedAt: number } }
+  | {
+      type: 'mixing_changed'
+      payload: { what: string; targets?: string[]; updatedAt: number }
+    }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
@@ -519,10 +523,10 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (data.type === 'mixing_changed') {
-          // The mixer changed (its connection, a strip, a mix or a change
-          // logged): the console's data stays behind /api/mixing, so the
-          // Mixing page reads what it shows again from there.
-          queryClient.invalidateQueries({ queryKey: ['mixing'] })
+          // The mixer changed (its connection, a strip, a block's
+          // parameters, a mix or a change logged): the Mixing page reads
+          // again only what changed, from /api/mixing.
+          refreshMixingQueries(queryClient, data.payload)
         }
 
         if (data.type === 'schedule_automation') {

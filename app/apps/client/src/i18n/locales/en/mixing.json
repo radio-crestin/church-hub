@@ -1,11 +1,5 @@
 {
   "title": "Mixing",
-  "tabs": {
-    "service": "Service",
-    "mixer": "Mixer",
-    "mixes": "Mixes",
-    "setup": "Setup"
-  },
   "state": {
     "disconnected": "Mixer disconnected",
     "connecting": "Connecting…",
@@ -21,7 +15,31 @@
     "main": "Main",
     "held": "Manual",
     "resume": "Resume",
-    "resumeLabel": "Resume automation for {{name}}"
+    "resumeLabel": "Resume automation for {{name}}",
+    "select": "Select {{name}}",
+    "preacher": "Preacher’s channel, protected",
+    "auxin": "Aux {{number}}",
+    "fxreturn": "FX ret {{number}}",
+    "fxsend": "FX send {{number}}",
+    "matrix": "Matrix {{number}}",
+    "dca": "DCA {{number}}",
+    "fx": "Effect {{number}}",
+    "headamp": "Input {{number}}",
+    "console": "Mixer",
+    "pan": "Pan",
+    "panLabel": "{{name}} pan",
+    "panInfo": "{{name}} pan: where it sits between left and right",
+    "panCentre": "C",
+    "panLeft": "L{{amount}}",
+    "panRight": "R{{amount}}",
+    "eqCurve": "{{name}} EQ curve",
+    "chainLabel": "{{name}} {{device}}",
+    "chain": {
+      "gate": "Gate",
+      "eq": "EQ",
+      "dyn": "Comp",
+      "insert": "Insert"
+    }
   },
   "errors": {
     "noPermission": "You don’t have permission to change the mixer.",
@@ -50,8 +68,22 @@
     "strips": "Strips"
   },
   "mixer": {
-    "channels": "Channels",
-    "buses": "Buses"
+    "fold": "Fold {{group}}",
+    "unfold": "Unfold {{group}}",
+    "size": {
+      "compact": "Compact",
+      "standard": "Standard",
+      "tall": "Tall"
+    },
+    "groups": {
+      "channels": "Inputs",
+      "auxins": "Aux in",
+      "fxreturns": "FX returns",
+      "buses": "Buses",
+      "fxsends": "FX sends",
+      "matrices": "Matrices",
+      "dcas": "DCAs"
+    }
   },
   "setup": {
     "connect": "Connect",
@@ -93,11 +125,27 @@
       "title": "Preacher’s channel",
       "description": "Automation never mutes or turns down this channel, or the main mix, so the preacher is always heard.",
       "none": "Not chosen"
+    },
+    "consoles": {
+      "title": "Consoles",
+      "description": "The mixers this computer knows. One is connected at a time.",
+      "none": "None saved yet. Connecting to one saves it here.",
+      "practiceAddress": "On this computer",
+      "kind": {
+        "x32": "X32",
+        "xair": "X Air"
+      },
+      "nameLabel": "Console name",
+      "rename": "Rename {{name}}",
+      "forget": "Forget",
+      "forgetLabel": "Forget {{name}}",
+      "forgetTitle": "Forget {{name}}?",
+      "forgetMessage": "It leaves the list. You can add it again by finding it or typing its address.",
+      "forgetActive": "This is the mixer in use: it is disconnected and leaves the list."
     }
   },
   "changes": {
     "title": "Changes",
-    "close": "Close changes",
     "loading": "Reading the changes…",
     "empty": "No changes yet. Every change to the mixer shows here, with Undo.",
     "older": "Show older",
@@ -110,16 +158,10 @@
     "notUndoable": "This change can’t be undone.",
     "partlyUndone_one": "Undone, except {{count}} change that was made again since.",
     "partlyUndone_other": "Undone, except {{count}} changes that were made again since.",
-    "heldCount_one": "{{count}} held",
-    "heldCount_other": "{{count}} held",
     "send": "{{channel}} → {{bus}}",
     "on": "On",
     "muted": "Muted",
     "unknown": "?",
-    "param": {
-      "level": "Fader",
-      "on": "Mute"
-    },
     "source": {
       "operator": "Someone in Church Hub",
       "automation": "Automation",
@@ -141,7 +183,8 @@
       "title_other": "{{count}} controls held by hand"
     },
     "showMore_one": "Show {{count}} more",
-    "showMore_other": "Show {{count}} more"
+    "showMore_other": "Show {{count}} more",
+    "off": "Off"
   },
   "follow": {
     "following": "Following the service",
@@ -210,6 +253,309 @@
     "orphaned": {
       "scene": "Scene deleted",
       "song": "Song deleted"
+    },
+    "close": "Close the mix"
+  },
+  "views": {
+    "label": "Mixing views",
+    "shortcut": "{{view}} ({{key}})",
+    "service": "Service",
+    "mixer": "Mixer",
+    "timeline": "Timeline",
+    "room": "Room",
+    "stream": "Stream",
+    "setup": "Setup",
+    "later": {
+      "room": {
+        "title": "Room tools come next",
+        "hint": "Measuring the room, ringing out feedback, the line check and test tones will be here."
+      },
+      "stream": {
+        "title": "The stream mix comes next",
+        "hint": "The broadcast mix, its loudness and the effects on the stream will be here."
+      }
+    }
+  },
+  "bar": {
+    "noConsole": "No mixer",
+    "consoleLabel": "{{name}}, {{state}}. Open Setup",
+    "practice": "practice",
+    "protected": "Preacher protected",
+    "notProtected": "Preacher not protected",
+    "protectedInfo": "Automation and agents never mute or lower the preacher’s channel or the main mix. Change it in Setup.",
+    "notProtectedInfo": "No preacher’s channel is chosen, so nothing keeps it from being muted. Choose it in Setup.",
+    "agentMixing": "AI is mixing",
+    "undo": "Undo {{what}} ({{key}})",
+    "redo": "Redo {{what}} ({{key}})",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
+    "pane": "{{pane}} ({{key}})",
+    "infoLine": "Info line",
+    "backTo": "{{what}}, back to {{value}}"
+  },
+  "panes": {
+    "browser": "Browser",
+    "detail": "Detail",
+    "detailOf": "Detail · {{name}}",
+    "agent": "Agent",
+    "close": "Close {{pane}}"
+  },
+  "info": {
+    "selected": "{{name}} is selected. ← → move the selection; 1–6 switch views.",
+    "idle": "Point at a control to see what it does. Select a strip by its name."
+  },
+  "controls": {
+    "info": "{{info}}. {{value}}. {{hint}}",
+    "hint": "Drag, or type a value. Shift for fine steps, double-click to reset.",
+    "fader": "{{name}}: how loud it is in the mix",
+    "faderHint": "Drag, arrows for 1 dB, Shift for fine steps, double-click for 0 dB.",
+    "typeLabel": "Type a value for {{name}}"
+  },
+  "timeline": {
+    "hint": "Every change to the mixer, whoever made it. The selected strip’s changes are highlighted."
+  },
+  "agent": {
+    "hint": "What an assistant changed on the mixer, each with Undo.",
+    "empty": "No assistant has changed the mixer yet."
+  },
+  "browser": {
+    "search": "Search",
+    "mixes": "Mixes"
+  },
+  "param": {
+    "level": "Fader",
+    "on": "Mute",
+    "name": "Name",
+    "color": "Colour",
+    "mix": {
+      "pan": "Pan"
+    },
+    "grp": {
+      "dca": "DCAs",
+      "mute": "Mute groups"
+    },
+    "eqBand": "Band {{band}} {{what}}",
+    "band": {
+      "type": "Type",
+      "f": "Frequency",
+      "g": "Gain",
+      "q": "Width (Q)"
+    },
+    "fxPar": "Parameter {{number}}",
+    "gain": "Gain",
+    "phantom": "Phantom power",
+    "type": "Type",
+    "eq": {
+      "on": "EQ",
+      "mode": "EQ mode"
+    },
+    "gate": {
+      "on": "Gate",
+      "mode": "Gate mode",
+      "thr": "Threshold",
+      "range": "Range",
+      "attack": "Attack",
+      "hold": "Hold",
+      "release": "Release",
+      "keysrc": "Key source",
+      "filter": {
+        "on": "Key filter",
+        "type": "Key filter type",
+        "f": "Key filter frequency"
+      }
+    },
+    "dyn": {
+      "on": "Compressor",
+      "mode": "Mode",
+      "det": "Detection",
+      "env": "Envelope",
+      "thr": "Threshold",
+      "ratio": "Ratio",
+      "knee": "Knee",
+      "mgain": "Make-up",
+      "attack": "Attack",
+      "hold": "Hold",
+      "release": "Release",
+      "pos": "Position",
+      "mix": "Mix",
+      "auto": "Auto",
+      "keysrc": "Key source",
+      "filter": {
+        "on": "Key filter",
+        "type": "Key filter type",
+        "f": "Key filter frequency"
+      }
+    },
+    "preamp": {
+      "trim": "Trim",
+      "invert": "Phase invert",
+      "hpon": "Low cut",
+      "hpslope": "Low cut slope",
+      "hpf": "Low cut",
+      "rtntrim": "USB return trim",
+      "rtnsw": "USB return"
+    },
+    "insert": {
+      "on": "Insert",
+      "pos": "Position",
+      "sel": "Effect slot"
+    },
+    "delay": {
+      "on": "Delay",
+      "time": "Delay time"
+    }
+  },
+  "detail": {
+    "noSelection": "Select a strip to see its processing here.",
+    "loading": "Reading the mixer…",
+    "unavailable": "The mixer isn’t answering, so its processing can’t be shown.",
+    "noProcessing": "{{name}} has no processing of its own: it moves the faders assigned to it.",
+    "device": {
+      "input": "Input",
+      "gate": "Gate",
+      "eq": "EQ",
+      "dyn": "Compressor",
+      "insert": "Insert",
+      "sends": "Sends"
+    },
+    "more": "More for {{name}}",
+    "showAll": "Show every parameter",
+    "showFewer": "Show the main controls",
+    "fold": "Fold {{name}}",
+    "unfold": "Unfold {{name}}",
+    "activator": "{{name}} on",
+    "switchInfo": "{{info}} {{state}}. Click to switch.",
+    "on": "On",
+    "off": "Off",
+    "chooseHint": "Pick from the list.",
+    "slope": "{{value}} dB/oct",
+    "geqBand": "{{frequency}} Hz",
+    "choice": {
+      "EXP2": "Expander 1:2",
+      "EXP3": "Expander 1:3",
+      "EXP4": "Expander 1:4",
+      "GATE": "Gate",
+      "DUCK": "Ducker",
+      "COMP": "Compressor",
+      "EXP": "Expander",
+      "PEAK": "Peak",
+      "RMS": "RMS",
+      "LIN": "Linear",
+      "LOG": "Logarithmic",
+      "LCut": "Low cut",
+      "LShv": "Low shelf",
+      "PEQ": "Bell",
+      "VEQ": "Vintage bell",
+      "HShv": "High shelf",
+      "HCut": "High cut",
+      "PRE": "Pre",
+      "POST": "Post",
+      "OFF": "Off",
+      "SELF": "Itself"
+    },
+    "eqMode": {
+      "PEQ": "Parametric",
+      "GEQ": "Graphic",
+      "TEQ": "True graphic"
+    },
+    "eq": {
+      "curve": "EQ curve",
+      "bands": "EQ bands",
+      "band": "Band {{number}}",
+      "graphic": "This mix uses the graphic EQ. Open “Show every parameter” to set its bands."
+    },
+    "gate": {
+      "curve": "Gate curve: how far quiet sounds are turned down"
+    },
+    "dyn": {
+      "curve": "Compressor curve: how loud sounds are turned down"
+    },
+    "input": {
+      "phantomShort": "48V",
+      "invertShort": "Ø",
+      "lowCutShort": "Low cut"
+    },
+    "insert": {
+      "none": "No effect in this slot.",
+      "effect": "Effect {{number}}"
+    },
+    "sends": {
+      "paramLabel": "{{send}} · {{param}}",
+      "part": {
+        "level": "Level",
+        "on": "On",
+        "pan": "Pan",
+        "type": "Tap point",
+        "tap": "Tap point",
+        "panFollow": "Pan follows",
+        "grpon": "Follows groups"
+      }
+    },
+    "info": {
+      "type": "Effect: which effect runs in this slot.",
+      "input": {
+        "gain": "Gain: how strongly the preamp picks up the microphone. Set it before the fader.",
+        "phantom": "Phantom power (48V): powers condenser microphones.",
+        "trim": "Trim: adjusts the level of a digital or playback source.",
+        "invert": "Phase invert: flips the signal, for two microphones on one source.",
+        "hpon": "Low cut: removes rumble below the chosen frequency.",
+        "hpslope": "Low cut slope: how steeply the rumble is removed.",
+        "hpf": "Low cut: removes rumble below this frequency.",
+        "rtntrim": "USB return trim: the level of the recording played back.",
+        "rtnsw": "USB return: play the recording instead of the input."
+      },
+      "delay": {
+        "on": "Delay: holds the channel back to line it up with the others.",
+        "time": "Delay time: how long the channel is held back."
+      },
+      "gate": {
+        "mode": "Gate mode: a gate closes fully, an expander turns quiet sounds down gently, a ducker turns this channel down while another plays.",
+        "thr": "Gate: closes the channel below this level.",
+        "range": "Range: how far the gate turns the channel down when it closes.",
+        "attack": "Attack: how fast the gate opens.",
+        "hold": "Hold: how long the gate stays open after the sound stops.",
+        "release": "Release: how slowly the gate closes.",
+        "keysrc": "Key source: the channel that opens the gate."
+      },
+      "dyn": {
+        "mode": "Mode: a compressor turns loud sounds down, an expander turns quiet sounds down.",
+        "ratio": "Ratio: how much sound above the threshold is turned down.",
+        "thr": "Compressor: turns the sound down above this level.",
+        "knee": "Knee: how gently it starts to work near the threshold.",
+        "mgain": "Make-up gain: brings the level back up after compressing.",
+        "attack": "Attack: how fast it reacts to a loud sound.",
+        "hold": "Hold: how long it keeps working after the sound drops.",
+        "release": "Release: how slowly it lets go.",
+        "mix": "Mix: blends the compressed sound with the original.",
+        "det": "Detection: peak reacts to every hit, RMS to the average loudness.",
+        "env": "Envelope: how it moves between attack and release.",
+        "auto": "Auto: sets attack and release from the music.",
+        "pos": "Position: before or after the EQ.",
+        "keysrc": "Key source: the channel that drives the compressor."
+      },
+      "eq": {
+        "type": "Band type: a bell, a shelf or a cut.",
+        "f": "Frequency: where this band works.",
+        "g": "Gain: turns this band up or down.",
+        "q": "Width (Q): higher is narrower.",
+        "mode": "EQ mode: parametric bands or a graphic EQ."
+      },
+      "insert": {
+        "sel": "Insert: the effect this channel goes through.",
+        "pos": "Position: before or after the processing."
+      },
+      "send": {
+        "level": "Send: how much of this channel goes to that mix.",
+        "on": "Send on or off.",
+        "pan": "Send pan: where it sits in a stereo mix.",
+        "type": "Tap point: where in the channel the send is taken from.",
+        "tap": "Tap point: where in the channel the send is taken from.",
+        "panFollow": "Pan follows: the send follows the channel’s pan.",
+        "grpon": "Follows groups: the send follows the channel’s mute groups."
+      },
+      "fx": {
+        "par": "Effect parameter: its meaning depends on the effect."
+      }
     }
   }
 }

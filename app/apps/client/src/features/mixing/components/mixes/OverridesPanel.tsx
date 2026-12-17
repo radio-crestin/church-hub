@@ -3,19 +3,19 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { LayerName } from './LayerName'
 import { OverrideRow } from './OverrideRow'
-import type { LayerRef, MixLayer, MixState, MixValue } from '../../types'
+import type { LayerRef, LayerValue, MixLayer, MixState } from '../../types'
 import { groupByStrip } from '../../utils/groupByStrip'
 import { mixValueKey } from '../../utils/mixValueKey'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface OverridesPanelProps {
   layer: LayerRef
-  values: MixValue[]
+  values: LayerValue[]
   /** The default mix, to compare an override with; undefined while the default itself is shown. */
   defaultMix: MixLayer | undefined
   mix: MixState | undefined
   canEdit: boolean
-  onChange: (values: MixValue[]) => void
+  onChange: (values: LayerValue[]) => void
 }
 
 /**
@@ -38,13 +38,13 @@ export function OverridesPanel({
       value.value,
     ]),
   )
-  const replace = (next: MixValue) =>
+  const replace = (next: LayerValue) =>
     onChange(
       values.map((value) =>
         mixValueKey(value) === mixValueKey(next) ? next : value,
       ),
     )
-  const remove = (gone: MixValue) =>
+  const remove = (gone: LayerValue) =>
     onChange(values.filter((value) => mixValueKey(value) !== mixValueKey(gone)))
 
   return (

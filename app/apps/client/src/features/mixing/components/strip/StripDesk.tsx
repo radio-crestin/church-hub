@@ -1,33 +1,42 @@
-import { ChannelStrip } from './ChannelStrip'
-import { StripRow } from './StripRow'
+import type { ReactNode } from 'react'
+
+import { ChannelStrip, type StripSize } from './ChannelStrip'
+import { useMixSelection } from '../../hooks/useMixSelection'
 import type { MixStrip, MixValue } from '../../types'
+import { mixTargetKey } from '../../utils/mixValueKey'
 
 interface StripDeskProps {
-  strips: MixStrip[]
+  /** The strip groups, scrolling sideways when they don't fit. */
+  children: ReactNode
   main: MixStrip
-  label: string
+  size: StripSize
   disabled?: boolean
-  onWrite: (value: MixValue) => void
+  onWrite: (value: MixValue, end?: boolean) => void
 }
 
-/** Strips that scroll sideways, with the main mix pinned at the end, as on a console. */
+/** Strip groups that scroll sideways, with the main mix pinned at the end, as on a console. */
 export function StripDesk({
-  strips,
+  children,
   main,
-  label,
+  size,
   disabled,
   onWrite,
 }: StripDeskProps) {
+  const { selectedKey, select } = useMixSelection()
   return (
-    <div className="flex min-h-0 flex-1 gap-2">
-      <StripRow
-        label={label}
-        strips={strips}
-        disabled={disabled}
-        onWrite={onWrite}
-      />
+    <div className="flex min-h-72 flex-1 gap-2">
+      <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1 scrollbar-thin">
+        {children}
+      </div>
       <div className="flex shrink-0 border-l border-line pb-1 pl-2">
-        <ChannelStrip strip={main} disabled={disabled} onWrite={onWrite} />
+        <ChannelStrip
+          strip={main}
+          size={size}
+          selected={selectedKey === mixTargetKey({ kind: 'main' })}
+          disabled={disabled}
+          onSelect={select}
+          onWrite={onWrite}
+        />
       </div>
     </div>
   )

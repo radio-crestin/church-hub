@@ -5,6 +5,7 @@ import { Button } from '~/ui/button'
 import { ChangeRow } from './ChangeRow'
 import { useUndoMixChange } from '../../hooks/useUndoMixChange'
 import type { MixState } from '../../types'
+import { changeStripKey } from '../../utils/changeStripKey'
 import { formatClock } from '../../utils/formatClock'
 import type { ChangeGroup } from '../../utils/groupChanges'
 import { isUndoable } from '../../utils/isUndoable'
@@ -17,10 +18,17 @@ interface ChangeGroupItemProps {
   group: ChangeGroup
   mix: MixState | undefined
   canUndo: boolean
+  /** The selected strip's key (`channel:3`): its changes are highlighted. */
+  selectedKey?: string | null
 }
 
 /** Changes made together: who and when, what for, each change, and Undo all when there are several. */
-export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
+export function ChangeGroupItem({
+  group,
+  mix,
+  canUndo,
+  selectedKey,
+}: ChangeGroupItemProps) {
   const { t, i18n } = useTranslation('mixing')
   const undo = useUndoMixChange()
   const [isExpanded, setIsExpanded] = useState(false)
@@ -66,6 +74,9 @@ export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
             change={change}
             mix={mix}
             canUndo={canUndo && !undo.isPending}
+            selected={
+              selectedKey != null && changeStripKey(change) === selectedKey
+            }
             onUndo={() => undo.mutate({ target: { changeId: change.id } })}
           />
         ))}
@@ -74,7 +85,7 @@ export function ChangeGroupItem({ group, mix, canUndo }: ChangeGroupItemProps) {
         <button
           type="button"
           onClick={() => setIsExpanded(true)}
-          className="h-8 rounded-md px-1 text-xs text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          className="h-8 rounded-md px-1 text-xs text-fg-label hover:text-fg max-md:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
         >
           {t('changes.showMore', { count: hidden })}
         </button>
