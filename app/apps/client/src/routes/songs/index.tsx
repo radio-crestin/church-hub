@@ -1,4 +1,9 @@
-import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
+import {
+  createFileRoute,
+  useNavigate,
+  useRouter,
+  useSearch,
+} from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -94,6 +99,7 @@ function SongsPage() {
   const { t: tCommon } = useTranslation('common')
   const { t: tSchedules } = useTranslation('schedules')
   const navigate = useNavigate()
+  const router = useRouter()
   const {
     q: searchQuery = '',
     fromSong,
@@ -192,11 +198,14 @@ function SongsPage() {
   // finds that id in the *currently rendered* list (see initialSelectedSongId
   // in SongList.tsx); a song that isn't loaded or no longer exists is ignored.
   // What is on the screen never moves the list: the header's "open what's on
-  // screen" button goes there.
+  // screen" button goes there. Already on its way elsewhere (a file dropped
+  // while the page opened heads for Song discovery), it stays out of the way:
+  // its replace would cancel that navigation.
   useEffect(() => {
     if (hasNavigatedOnOpen.current) return
     hasNavigatedOnOpen.current = true
     if (fromSong) return
+    if (router.latestLocation.pathname.replace(/\/$/, '') !== '/songs') return
 
     const lastVisited = getSongsLastVisited()
     if (lastVisited?.songId) {
@@ -209,7 +218,7 @@ function SongsPage() {
         replace: true,
       })
     }
-  }, [navigate, searchQuery, fromSong])
+  }, [navigate, router, searchQuery, fromSong])
 
   const handleSongClick = (songId: number) => {
     navigate({

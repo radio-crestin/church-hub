@@ -1,6 +1,6 @@
 import { identifyCloudDevice } from './identifyCloudDevice'
 import { OFFLINE_GRACE_MS } from './offlineGrace'
-import { forgetVerifiedDevice } from './verifiedDevices'
+import { forgetVerifiedDevice, type VerifiedDevice } from './verifiedDevices'
 import { log } from '../../../utils/fileLogger'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
 
@@ -29,14 +29,16 @@ const sessions = new Map<string, DeviceSession>()
 /**
  * Opens a session for a joined phone signed in with its device token
  * (T-174): its own token, never the user's, so revoking the device ends
- * it. Sessions live in memory: after a restart the phone signs in again.
+ * it. It counts as checked when the service last confirmed the device
+ * (earlier than now when it opened through an outage). Sessions live in
+ * memory: after a restart the phone signs in again.
  */
 export function openDeviceSession(
-  owner: { deviceId: string; userId: number },
+  { deviceId, userId, verifiedAt }: VerifiedDevice,
   deviceToken: string,
 ): string {
   const token = `${PREFIX}${crypto.randomUUID()}${crypto.randomUUID()}`
-  sessions.set(token, { ...owner, deviceToken, checkedAt: Date.now() })
+  sessions.set(token, { deviceId, userId, deviceToken, checkedAt: verifiedAt })
   return token
 }
 
@@ -46,6 +48,7 @@ async function recheck(key: string, session: DeviceSession) {
     const owner = await identifyCloudDevice(session.deviceToken)
     if (!owner || owner.deviceId !== session.deviceId) {
       sessions.delete(key)
+      forgetVerifiedDevice({ deviceToken: session.deviceToken })
       logger.info('Device session ended: the device was revoked', {
         deviceId: session.deviceId,
       })

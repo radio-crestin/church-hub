@@ -1,5 +1,5 @@
 import { MessagesSquare } from 'lucide-react'
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ChatDaySeparator } from './ChatDaySeparator'
@@ -11,8 +11,6 @@ import { groupByDay } from '../utils/groupByDay'
 interface ChatMessageListProps {
   messages: ChatMessage[]
   isMine: (message: ChatMessage) => boolean
-  /** Scroll the newest message into view (a page that scrolls with the window). */
-  followNewest?: boolean
   renderCard?: RenderChatCard
 }
 
@@ -23,16 +21,9 @@ interface ChatMessageListProps {
 export function ChatMessageList({
   messages,
   isMine,
-  followNewest = false,
   renderCard,
 }: ChatMessageListProps) {
   const { t } = useTranslation('chat')
-  const endRef = useRef<HTMLLIElement>(null)
-  const lastId = messages.at(-1)?.id
-  useEffect(() => {
-    if (followNewest && lastId !== undefined)
-      endRef.current?.scrollIntoView({ block: 'end' })
-  }, [followNewest, lastId])
   if (messages.length === 0) {
     return (
       <div
@@ -50,7 +41,10 @@ export function ChatMessageList({
     )
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto">
+    <div
+      data-testid="chat-messages"
+      className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto"
+    >
       <ol aria-label={t('title')} className="flex flex-col gap-1 px-1 py-2">
         {groupByDay(messages).map(({ day, messages: ofDay }) => (
           <Fragment key={day}>
@@ -66,8 +60,6 @@ export function ChatMessageList({
             ))}
           </Fragment>
         ))}
-        {/* On a phone the composer stays over the page's bottom: clear it. */}
-        <li ref={endRef} aria-hidden className="max-lg:scroll-mb-40" />
       </ol>
     </div>
   )
