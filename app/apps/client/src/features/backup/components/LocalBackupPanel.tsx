@@ -16,6 +16,7 @@ import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
 import { isTauri } from '~/utils/isTauri'
 import { pickPath } from '~/utils/pickPath'
+import { BACKUP_CHECK_FAILED } from '../backupCheckFailed'
 import { useLocalBackup } from '../hooks/useLocalBackup'
 import type { LocalBackupFile } from '../service'
 
@@ -114,6 +115,8 @@ export function LocalBackupPanel({
     const result = await local.backupNow()
     if (result.success) {
       showToast(t('sections.backup.local.toast.success'), 'success')
+    } else if (result.error === BACKUP_CHECK_FAILED) {
+      showToast(t('sections.backup.toast.checkFailed'), 'error')
     } else {
       showToast(t('sections.backup.local.toast.failed'), 'error')
     }

@@ -1005,7 +1005,8 @@
         "linkShown": "Copy the sign-in link and open it in a private window.",
         "deleteSuccess": "Backup deleted",
         "deleteFailed": "Couldn’t delete the backup ({{error}}).",
-        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again."
+        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again.",
+        "checkFailed": "The backup failed its check, so it wasn’t kept. Try again. If it fails again, the database on this computer may be damaged."
       },
       "copyLink": "Copy link",
       "copyLinkHint": "Copy the sign-in link to open it in a private window, for example to use another Google account.",
