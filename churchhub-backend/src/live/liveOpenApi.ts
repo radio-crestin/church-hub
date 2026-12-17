@@ -52,7 +52,7 @@ export const liveSchemas = {
       expiresAt: {
         type: 'integer',
         description:
-          'Epoch ms, by this service’s clock: 30 s after the PC last took or renewed it. Renewals move it unannounced, so a follower never reads it as the end of the lease.',
+          'Epoch ms, by this service’s clock: 60 s after the PC last took or renewed it. Renewals move it unannounced, so a follower never reads it as the end of the lease.',
       },
     },
     required: ['deviceId', 'expiresAt'],
@@ -149,7 +149,7 @@ export const liveOpenApiPaths = {
     post: {
       summary: 'Take or renew the PC’s lease',
       description:
-        'The church server only. The lease lasts 30 s from now; the PC renews it every 10 s. Taking it is announced on the stream (`lease`), renewing it is not; one not renewed lapses, announced as `lease: null`. In memory only.',
+        'The church server only. The lease lasts 60 s from now; the PC renews it every 20 s. Taking it is announced on the stream (`lease`), renewing it is not; one not renewed lapses, announced as `lease: null`. In memory only.',
       security: [{ deviceToken: [] }],
       parameters: [churchId],
       responses: { '200': snapshot, '403': serverOnly, '429': rateLimited, ...common },
