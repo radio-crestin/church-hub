@@ -99,7 +99,7 @@ export function Spectrogram({
   /** Rows to move the picture down, and rows at its top to paint, at the next draw. */
   const shift = useRef(0)
   const paint = useRef(0)
-  /** The time slot (in ROW_MS) of the newest row, and when its frame came. */
+  /** The time slot (in ROW_MS) of the newest row, and when its frame came (for the pause). */
   const lastSlot = useRef(0)
   const lastAt = useRef(0)
   const lastSource = useRef<string | null>(null)
@@ -183,7 +183,11 @@ export function Spectrogram({
 
     // In device pixels, each row at a whole pixel and nearest-neighbour: no blur, no shimmer.
     const row = height / ROWS
-    const glide = Math.min(GLIDE_ROWS, (now - lastAt.current) / ROW_MS)
+    // From the newest row's slot, not its frame's arrival: a frame early or late doesn't nudge the rows.
+    const glide = Math.min(
+      GLIDE_ROWS,
+      Math.max(0, now / ROW_MS - lastSlot.current),
+    )
     const top = Math.round(glide * row)
     ctx.save()
     ctx.setTransform(1, 0, 0, 1, 0, 0)

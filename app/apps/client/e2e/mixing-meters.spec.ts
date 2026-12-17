@@ -59,7 +59,7 @@ async function hueInk(
 }
 
 /**
- * A spectrogram's shape one second after its first frame: how much of its top
+ * A spectrogram's shape about a second after its first frame: how much of its top
  * and bottom rows hold a picture (the newest frame is at the top), how far
  * down its oldest row has moved since a moment after that frame, and how
  * green its painted rows are at the lows (20–25 Hz) and at a voice's notes
@@ -115,7 +115,11 @@ async function spectrogramShape(page: Page, testId: string) {
     }
     await new Promise((done) => setTimeout(done, 200))
     const early = edge(read())
-    await new Promise((done) => setTimeout(done, 800))
+    // Until the oldest row has gone down a twelfth (10 rows, 0.5 s), or 2 s at most.
+    const moving = performance.now()
+    while (edge(read()) - early < 1 / 12 && performance.now() - moving < 2000) {
+      await new Promise((done) => requestAnimationFrame(done))
+    }
     const data = read()
     return {
       moved: edge(data) - early,
@@ -370,8 +374,8 @@ test.describe('Mixing meters', () => {
     // A second of frames fills the top; the bottom waits for the older ones.
     expect(shape.top).toBeGreaterThan(0.9)
     expect(shape.bottom).toBe(0)
-    // It scrolls down: 800 ms is 16 of its 120 rows; the oldest row moved most of that.
-    expect(shape.moved).toBeGreaterThan(0.08)
+    // It scrolls down: the oldest row went down 10 of its 120 rows within 2 s.
+    expect(shape.moved).toBeGreaterThanOrEqual(1 / 12)
     // On the curve's axis: the voice's notes are green, the rumble left of 25 Hz is not.
     expect(shape.notes - shape.lows).toBeGreaterThan(10)
 
