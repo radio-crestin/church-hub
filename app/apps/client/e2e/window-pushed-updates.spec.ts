@@ -142,6 +142,34 @@ test.describe('Windows get pushed updates', () => {
     expect(afterReconnect.seen, 'requests once it is back').toEqual([])
   })
 
+  test('hiding the slide clears its highlights on a projector that polls nothing', async ({
+    page,
+    request,
+  }) => {
+    const title = (await (await request.get(`/api/songs/${songId}`)).json())
+      .data.title as string
+    await goLive(request, songId)
+    await page.goto(`/screen/${screenId}`)
+    const underlined = page.locator('u:visible')
+    const start = title.length + 1
+    await request.put('/api/presentation/highlights', {
+      data: {
+        ranges: [
+          { id: 'u', start, end: start + 'strofa'.length, underline: true },
+        ],
+      },
+    })
+    await expect(underlined).toHaveText('strofa', { timeout: 10_000 })
+
+    // Hide clears the highlights on the server with no message of its own.
+    expect((await request.post('/api/presentation/clear')).ok()).toBe(true)
+    expect((await request.post('/api/presentation/show')).ok()).toBe(true)
+    await expect(
+      page.getByText(`${title} strofa 0`).filter({ visible: true }),
+    ).toBeVisible({ timeout: 10_000 })
+    await expect(underlined).toHaveCount(0)
+  })
+
   test('going live never reloads the alphabetical library, and an edit lands in it in place', async ({
     page,
     request,
