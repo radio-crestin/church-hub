@@ -20,6 +20,7 @@ import {
   pageApi,
   waitForApp,
   waitForLibrary,
+  waitForSong,
 } from './helpers/web-app'
 import type { LiveMesh } from '../../server/src/service/live-mesh/createLiveMesh'
 import type { LiveState } from '../../server/src/service/live-sync/types'
@@ -212,13 +213,10 @@ test.describe
         await waitForApp(page)
         expect(await onThePc(page)).toBe(false)
       }
-      // The church's song arrives behind each open app (its first sync).
+      // The church's song arrives behind each open app (its first sync), at
+      // the machine's pace: a busy one takes minutes over the library.
       const { a, b, c } = pages
-      for (const page of [a, b, c]) {
-        await expect
-          .poll(() => findSong(page, songTitle), { timeout: 120_000 })
-          .toBeTruthy()
-      }
+      for (const page of [a, b, c]) await waitForSong(page, songTitle)
       const songId = await findSong(a, songTitle)
 
       // B gets it over the mesh, C (no WebRTC) through the backend.

@@ -89,6 +89,7 @@ async function libraryProgress(page: AppPage) {
     ?.data as { verseCount: number }[] | null
   return {
     done: !!loading && !loading.church && !loading.songs && !loading.bible,
+    churchRead: !!loading && !loading.church,
     seen: JSON.stringify([
       loading,
       songs?.total,
@@ -112,6 +113,35 @@ export const LIBRARY_TEST_TIMEOUT_MS = 900_000
  * arriving, and fails once nothing did for LIBRARY_STALLED_MS.
  */
 export async function waitForLibrary(page: AppPage) {
+  await whileLibraryFills(page, async (progress) => progress.done)
+}
+
+/**
+ * Waits until the page's own server finds the church's song `title` and
+ * returns its id: it arrives with the church's first sync, at the
+ * machine's pace (waitForLibrary). Fails once that sync ended without it,
+ * or nothing more arrived for LIBRARY_STALLED_MS.
+ */
+export async function waitForSong(page: Page, title: string) {
+  let id: number | undefined
+  await whileLibraryFills(page, async (progress) => {
+    id = await findSong(page, title)
+    // The sync had ended before this search: the song never came.
+    if (progress.churchRead) {
+      expect(id, `${title} is not in the church's library`).toBeDefined()
+    }
+    return id !== undefined
+  })
+  return id as number
+}
+
+/** Polls `ready` while the page's library fills in; fails once it stalls. */
+async function whileLibraryFills(
+  page: AppPage,
+  ready: (
+    progress: Awaited<ReturnType<typeof libraryProgress>>,
+  ) => Promise<boolean>,
+) {
   await expect(page.locator('#loading-screen')).toBeHidden({
     timeout: LIBRARY_STALLED_MS,
   })
@@ -119,7 +149,7 @@ export async function waitForLibrary(page: AppPage) {
   let movedAt = Date.now()
   for (;;) {
     const progress = await libraryProgress(page)
-    if (progress.done) return
+    if (await ready(progress)) return
     if (progress.seen !== seen) {
       seen = progress.seen
       movedAt = Date.now()
