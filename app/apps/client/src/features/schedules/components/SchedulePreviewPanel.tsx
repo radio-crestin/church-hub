@@ -6,7 +6,6 @@ import {
   LivePreview,
   useClearTemporaryContent,
   usePresentationState,
-  useWebSocket,
 } from '~/features/presentation'
 import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
 import { PreviewStage } from '~/features/presentation/components/PreviewStage'
@@ -30,9 +29,6 @@ export function SchedulePreviewPanel({
   onNextSlide,
 }: SchedulePreviewPanelProps) {
   const { t } = useTranslation(['schedules', 'bible'])
-
-  // Connect to WebSocket for real-time updates
-  useWebSocket()
 
   const { data: state } = usePresentationState()
   const clearTemporary = useClearTemporaryContent()
