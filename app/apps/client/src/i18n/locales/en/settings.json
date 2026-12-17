@@ -480,6 +480,11 @@
           "message": "“{{name}}” will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Give it only to someone you fully trust.",
           "confirm": "Give administrator access"
         },
+        "administratorInvite": {
+          "title": "Invite with administrator access?",
+          "message": "“{{name}}” is an administrator. Whoever signs in with this link or QR code will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Send it only to someone you fully trust.",
+          "confirm": "Show the link"
+        },
         "devicesSignedOut_one": "This device will be signed out. Add it again to reconnect.",
         "devicesSignedOut_other": "All {{count}} devices will be signed out. Add them again to reconnect."
       },

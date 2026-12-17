@@ -7,6 +7,7 @@ import { useUserDeviceCounts } from '~/features/cloud-devices'
 import { ChurchPageCard } from '~/features/public-access'
 import { usePermissions } from '~/provider/permissions-provider'
 import { SectionHeader } from '~/ui/page'
+import { AdministratorInviteConfirm } from './AdministratorInviteConfirm'
 import { NewUserDialog } from './NewUserDialog'
 import { UserCard } from './UserCard'
 import type { UserFormData } from './UserForm'
@@ -24,12 +25,14 @@ import {
   useUsers,
 } from '../hooks'
 import type { UserWithPermissions } from '../types'
+import { controlsEverything } from '../utils/controlsEverything'
 
 type ModalState =
   | { type: 'none' }
   | { type: 'create' }
   | { type: 'edit'; user: UserWithPermissions }
   | { type: 'qr'; user: UserWithPermissions }
+  | { type: 'administratorInvite'; user: UserWithPermissions }
   | { type: 'delete'; user: UserWithPermissions }
   | { type: 'deactivate'; user: UserWithPermissions }
   | { type: 'regenerate'; user: UserWithPermissions }
@@ -106,7 +109,7 @@ export function UserList() {
 
     try {
       const result = await regenerateToken.mutateAsync(modal.user.id)
-      setModal({ type: 'qr', user: result.user })
+      handleShowQR(result.user)
       showToast(t('sections.users.toast.tokenRegenerated'), 'success')
     } catch {
       showToast(t('sections.users.toast.error'), 'error')
@@ -143,9 +146,13 @@ export function UserList() {
     )
   }
 
+  // An administrator's sign-in link controls everything: asked first.
   const handleShowQR = (user: UserWithPermissions) => {
-    // Token is now stored in the database, so we can show QR directly
-    setModal({ type: 'qr', user })
+    setModal(
+      controlsEverything(user)
+        ? { type: 'administratorInvite', user }
+        : { type: 'qr', user },
+    )
   }
 
   if (isLoading) {
@@ -260,6 +267,14 @@ export function UserList() {
         onClose={() => setModal({ type: 'none' })}
         isLoading={updateUser.isPending}
       />
+
+      {modal.type === 'administratorInvite' && (
+        <AdministratorInviteConfirm
+          name={modal.user.name}
+          onConfirm={() => setModal({ type: 'qr', user: modal.user })}
+          onCancel={() => setModal({ type: 'none' })}
+        />
+      )}
 
       {/* QR Code Modal */}
       {modal.type === 'qr' && (

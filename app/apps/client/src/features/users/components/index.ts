@@ -1,4 +1,5 @@
 export * from './AddUserButton'
+export * from './AdministratorInviteConfirm'
 export * from './LinkQRCode'
 export * from './NewUserDialog'
 export * from './PairingQRCode'
