@@ -1,6 +1,7 @@
 import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 
 import type { MeshRtc, RtcEvents, RtcLink } from './types'
+import { withoutLanCandidates } from '../lan-access'
 import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
 import type { IceServer } from '../signaling/iceServers'
 import { toWeriftConfig } from '../signaling/toWeriftConfig'
@@ -87,7 +88,10 @@ export const weriftMeshRtc: MeshRtc = {
       ...link(pc, () => channel),
       sdp: pc.localDescription?.sdp ?? '',
       async accept(answerSdp) {
-        await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp })
+        await pc.setRemoteDescription({
+          type: 'answer',
+          sdp: withoutLanCandidates(answerSdp),
+        })
       },
     }
   },
@@ -100,7 +104,10 @@ export const weriftMeshRtc: MeshRtc = {
       channel = opened
       wire(pc, opened, events)
     })
-    await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
+    await pc.setRemoteDescription({
+      type: 'offer',
+      sdp: withoutLanCandidates(offerSdp),
+    })
     await pc.setLocalDescription(await pc.createAnswer())
     await gathered(pc)
     return { ...link(pc, () => channel), sdp: pc.localDescription?.sdp ?? '' }
