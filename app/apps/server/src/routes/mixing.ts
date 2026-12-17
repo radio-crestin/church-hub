@@ -1,5 +1,6 @@
 import { answerMixingChanges } from './mixing-changes'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
+import { isConfirmed, refuseSettings } from './mixing-setting-access'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -9,6 +10,7 @@ import {
   type ConsoleAddress,
   type ConsoleKind,
   connectConsole,
+  DEMO_CONSOLE,
   disconnectConsole,
   discoverConsoles,
   forgetConsole,
@@ -16,6 +18,7 @@ import {
   MixingInputError,
   MixingNotConnectedError,
   parseMixValues,
+  readConsoleSettings,
   readMixState,
   saveConsole,
 } from '../service/mixing'
@@ -37,7 +40,7 @@ function parseConsoleAddress(body: unknown): ConsoleAddress {
   if (!KINDS.includes(kind)) {
     throw new MixingInputError('`kind` must be x32, xair or practice')
   }
-  if (kind === 'practice') return { kind, host: 'practice', port: 0 }
+  if (kind === 'practice') return DEMO_CONSOLE
   const host = typeof raw.host === 'string' ? raw.host.trim() : ''
   if (!host) throw new MixingInputError('`host` is the mixer’s IP address')
   const port = raw.port === undefined ? DEFAULT_PORTS[kind] : Number(raw.port)
@@ -59,6 +62,7 @@ async function answer(
   req: Request,
   url: URL,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
   switch (route) {
@@ -66,10 +70,22 @@ async function answer(
       return Response.json({ data: getMixingStatus() })
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
+    case 'GET /api/mixing/settings': {
+      const prefix = url.searchParams.get('prefix') ?? ''
+      return Response.json({ data: await readConsoleSettings(prefix) })
+    }
     case 'POST /api/mixing/apply': {
       // A person's change: logged, and locked from automation until resumed.
+      const body = await readJson(req)
+      const changes = parseMixValues(body)
+      const refused = refuseSettings(
+        changes,
+        checkPermission,
+        isConfirmed(body),
+      )
+      if (refused) return refused
       const result = await applyTracked({
-        changes: parseMixValues(await readJson(req)),
+        changes,
         source: 'operator',
         reason: null,
         userId,
@@ -97,7 +113,7 @@ async function answer(
       forgetConsole()
       return Response.json({ data: await disconnectConsole() })
     default:
-      return answerMixingChanges(req, url, userId)
+      return answerMixingChanges(req, url, userId, checkPermission)
   }
 }
 
@@ -124,7 +140,7 @@ export async function handleMixingRoutes(
   )
   if (refused) return refused
   try {
-    const response = await answer(req, url, userId)
+    const response = await answer(req, url, userId, checkPermission)
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

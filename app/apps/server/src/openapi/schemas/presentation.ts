@@ -213,7 +213,7 @@ export const presentationSchemas = {
       topic: {
         type: 'object',
         description:
-          "The Bible topic passage the verse was presented from. The server draws it with the passage's own template, else the topic's, and redraws it when either changes; the verses stepped to from it keep it.",
+          "The Bible topic passage the verse was presented from. The server draws it with the passage's own template, else the topic's, and redraws it when either changes. Next / previous step through the topic's passages (each passage's verses, then the next passage's first verse, back to the previous passage's last), carrying the passage they land in; past the topic's last verse the screen clears.",
         required: ['topicId', 'passage'],
         properties: {
           topicId: { type: 'integer' },
@@ -382,7 +382,7 @@ export const presentationSchemas = {
       topic: {
         type: 'object',
         description:
-          "The Bible topic passage the verse is presented from. The server draws it with the passage's own template, else the topic's, and redraws it when either changes; the verses stepped to from it keep it.",
+          "The Bible topic passage the verse is presented from. The server draws it with the passage's own template, else the topic's, and redraws it when either changes. Next / previous step through the topic's passages (each passage's verses, then the next passage's first verse, back to the previous passage's last), carrying the passage they land in; past the topic's last verse the screen clears.",
         required: ['topicId', 'passage'],
         properties: {
           topicId: { type: 'integer' },

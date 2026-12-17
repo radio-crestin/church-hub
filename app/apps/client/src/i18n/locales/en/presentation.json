@@ -153,6 +153,7 @@
       "duration": "Duration",
       "delay": "Delay",
       "easing": "Animation speed",
+      "leavesWithLyrics": "Leaves with the lyrics, at the same moment.",
       "types": {
         "none": "None",
         "fade": "Fade",
@@ -502,7 +503,6 @@
     },
     "page": {
       "title": "Themes",
-      "description": "Themes set slide colors, fonts, backgrounds, positions, and transitions. Choose one for each screen and presentation.",
       "new": "Create theme",
       "newName": "New theme",
       "empty": "No themes yet."
@@ -617,6 +617,11 @@
     "label": "Open what’s on screen: {{item}}"
   },
   "livePreview": {
-    "noScreenAccess": "Your account can’t see the screens, so there’s no preview."
+    "noScreenAccess": "Your account can’t see the screens, so there’s no preview.",
+    "openControlRoom": "Open the control room"
+  },
+  "openScreen": {
+    "label": "Open a screen here",
+    "close": "Close screen"
   }
 }

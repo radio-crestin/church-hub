@@ -10,6 +10,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePresentTemporarySong } from '~/features/presentation'
+import { useProposeMenuItem } from '~/features/proposals/hooks/useProposeMenuItem'
 import { usePermissions } from '~/provider/permissions-provider'
 import type { ContextMenuContent, ContextMenuItem } from '~/ui/menu'
 
@@ -45,6 +46,7 @@ export function useSongMenuContent({
   const { hasPermission } = usePermissions()
   const navigate = useNavigate()
   const { mutate: presentSong } = usePresentTemporarySong()
+  const proposeItem = useProposeMenuItem()
 
   return useCallback(
     (song: SongMenuTarget): ContextMenuContent => {
@@ -72,6 +74,11 @@ export function useSongMenuContent({
           testId: 'song-menu-present',
         })
       }
+      const propose = proposeItem({
+        target: { kind: 'song', songId: song.id, slideIndex: null },
+        label: song.title,
+      })
+      if (propose) items.push(propose)
       if (onOpenInWindow) {
         items.push({
           id: 'open-window',
@@ -119,6 +126,7 @@ export function useSongMenuContent({
       hasPermission,
       navigate,
       presentSong,
+      proposeItem,
       onOpen,
       onOpenInWindow,
       isBookmarked,

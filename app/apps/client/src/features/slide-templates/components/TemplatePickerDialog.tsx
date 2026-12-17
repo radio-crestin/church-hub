@@ -60,7 +60,7 @@ export function TemplatePickerDialog({
               type="button"
               onClick={onClose}
               aria-label={t('templates.picker.close')}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
+              className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
             >
               <X size={16} strokeWidth={1.5} />
             </button>

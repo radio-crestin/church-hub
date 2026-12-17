@@ -1,0 +1,41 @@
+import { useTranslation } from 'react-i18next'
+
+import { isWebApp } from '~/config'
+import { ChatCloudLinkHint, CloudChatKeyHint } from '~/features/chat-cloud'
+import { ShareButton } from '~/features/shared-links'
+import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
+import { PageHeader } from '~/ui/page'
+import { ChatRooms } from './ChatRooms'
+
+/**
+ * Messages: the worship team and the control room write to each other, in
+ * rooms. "Share" (RO "Invită") gives someone access as the worship team.
+ */
+export function ChatPage() {
+  const { t } = useTranslation('chat')
+  return (
+    <PagePermissionGuard permission="chat.use">
+      <div
+        data-testid="chat-page"
+        className="flex h-full min-h-0 flex-col gap-4"
+      >
+        <PageHeader
+          title={t('title')}
+          actions={
+            !isWebApp && (
+              <ShareButton
+                start={{ kind: 'access', account: 'worship_team' }}
+                testId="chat-invite"
+              />
+            )
+          }
+        />
+        <ChatCloudLinkHint />
+        <CloudChatKeyHint />
+        <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-line bg-panel p-3">
+          <ChatRooms />
+        </div>
+      </div>
+    </PagePermissionGuard>
+  )
+}

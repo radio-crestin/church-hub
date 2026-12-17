@@ -2,7 +2,6 @@ import {
   type APIRequestContext,
   expect,
   type Page,
-  type TestInfo,
   test,
 } from '@playwright/test'
 
@@ -46,22 +45,16 @@ const notFoundToast = (page: Page) => page.getByText(NOT_FOUND_TOAST).first()
 const songSlide = (page: Page, lyric: string) =>
   page.getByTestId('song-slide-0').filter({ hasText: lyric })
 
-/** A screenshot per step, kept with the run's output (for the demo video). */
-async function snap(page: Page, testInfo: TestInfo, name: string) {
-  await page.waitForTimeout(700) // let a toast finish sliding in
-  await page.screenshot({ path: testInfo.outputPath(`${name}.png`) })
-}
+test.afterEach(async ({ request }) => {
+  for (const id of createdSongIds) await request.delete(`/api/songs/${id}`)
+  createdSongIds = []
+})
 
-test.describe('Opening a song (T-096)', () => {
-  test.afterEach(async ({ request }) => {
-    for (const id of createdSongIds) await request.delete(`/api/songs/${id}`)
-    createdSongIds = []
-  })
-
-  test('opens while the computer reports no internet', async ({
-    page,
-    request,
-  }, testInfo) => {
+test('a song opens unless the server really lacks it: offline, after a failed load, or deleted', async ({
+  page,
+  request,
+}) => {
+  await test.step('opens while the computer reports no internet', async () => {
     const song = await createSong(request, 'offline')
     await page.goto(`/songs?q=${encodeURIComponent(song.title)}`)
     const row = page.locator('h3', { hasText: song.title }).first()
@@ -69,21 +62,16 @@ test.describe('Opening a song (T-096)', () => {
 
     // What the webview does when Wi-Fi drops: the local server still answers.
     await page.evaluate(() => window.dispatchEvent(new Event('offline')))
-    await snap(page, testInfo, '1-list-offline')
     await row.click()
 
     const lyric = songSlide(page, song.lyric)
     await expect(lyric.or(notFoundToast(page))).toBeVisible({ timeout: 10000 })
-    await snap(page, testInfo, '2-after-click')
     await expect(lyric).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/songs/${song.id}`))
     await expect(notFoundToast(page)).toHaveCount(0)
   })
 
-  test('a failed load offers a retry instead of "not found"', async ({
-    page,
-    request,
-  }, testInfo) => {
+  await test.step('a failed load offers a retry instead of "not found"', async () => {
     const song = await createSong(request, 'retry')
     const songApi = `**/api/songs/${song.id}`
     await page.route(songApi, (route) => route.abort('failed'))
@@ -93,7 +81,6 @@ test.describe('Opening a song (T-096)', () => {
     await expect(loadError.or(notFoundToast(page))).toBeVisible({
       timeout: 20000,
     })
-    await snap(page, testInfo, '3-load-failed')
     await expect(loadError).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/songs/${song.id}`))
     await expect(notFoundToast(page)).toHaveCount(0)
@@ -101,19 +88,14 @@ test.describe('Opening a song (T-096)', () => {
     await page.unroute(songApi)
     await page.getByTestId('song-load-retry').click()
     await expect(songSlide(page, song.lyric)).toBeVisible({ timeout: 10000 })
-    await snap(page, testInfo, '4-retried')
   })
 
-  test('a deleted song says so and leads back to the list', async ({
-    page,
-    request,
-  }, testInfo) => {
+  await test.step('a deleted song says so and leads back to the list', async () => {
     const song = await createSong(request, 'deleted')
     expect((await request.delete(`/api/songs/${song.id}`)).ok()).toBe(true)
 
     await page.goto(`/songs/${song.id}`)
     await expect(notFoundToast(page)).toBeVisible({ timeout: 10000 })
     await expect(page).toHaveURL(/\/songs\/?(\?|$)/)
-    await snap(page, testInfo, '5-deleted')
   })
 })

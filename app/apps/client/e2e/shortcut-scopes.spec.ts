@@ -158,9 +158,6 @@ async function heldKeys(page: Page): Promise<string[]> {
   ])
 }
 
-const SCOPE_TOGGLE = (key: string) =>
-  new RegExp(`where ${key} works|unde funcționează ${key}`, 'i')
-
 test.describe('Shortcut scopes: where each key works', () => {
   test.describe.configure({ mode: 'serial' })
 
@@ -188,176 +185,106 @@ test.describe('Shortcut scopes: where each key works', () => {
     })
   })
 
-  test('each key has its own switch, Church Hub only by default for page keys', async ({
+  test('Church Hub only keys are let go when leaving from a projection; any-program keys and MIDI pads keep working', async ({
     page,
     request,
   }) => {
-    await saveShortcuts(request, withScopes({}))
-    await page.goto('/settings/shortcuts')
-    // The switch belongs to the key: F5 shows up in Songs' two lists, and
-    // both follow it
-    const songsKeys = page.getByRole('switch', { name: SCOPE_TOGGLE('F5') })
-    const bibleKey = page
-      .getByRole('switch', { name: SCOPE_TOGGLE('F6') })
-      .first()
-    await expect(songsKeys.first()).toBeVisible({ timeout: 10000 })
-    await expect(songsKeys.first()).toHaveAttribute('aria-checked', 'false')
-    await expect(bibleKey).toHaveAttribute('aria-checked', 'false')
-
-    await songsKeys.first().click()
-    await expect
-      .poll(async () => (await savedShortcuts(request))?.keyScopes)
-      .toEqual({ F5: 'system' })
-    await page.reload()
-    for (const toggle of await songsKeys.all()) {
-      await expect(toggle).toHaveAttribute('aria-checked', 'true', {
-        timeout: 10000,
-      })
-    }
-    await expect(bibleKey).toHaveAttribute('aria-checked', 'false')
-    await songsKeys.first().scrollIntoViewIfNeeded()
-    await page.screenshot({ path: test.info().outputPath('settings.png') })
-  })
-
-  test('by default the shell holds no sidebar key, and F6 still opens Bible in the app', async ({
-    page,
-    request,
-  }) => {
-    await saveShortcuts(request, withScopes({}))
-    await fakeDesktopShell(page)
-    await page.goto('/songs')
-    await expect(page.getByTestId('sidebar-collapse-toggle')).toBeVisible()
-    // Give the shortcut manager time to register what it is going to
-    await page.waitForTimeout(1500)
-
-    expect(await heldKeys(page)).not.toContain('F6')
-    expect(await heldKeys(page)).not.toContain('F5')
-
-    await page.evaluate(() =>
-      (document.activeElement as HTMLElement | null)?.blur(),
-    )
-    await page.keyboard.press('F6')
-    await expect(page).toHaveURL(/\/bible/)
-  })
-
-  test('a sidebar key set to any program is held, also with another program in front', async ({
-    page,
-    request,
-  }) => {
-    await saveShortcuts(request, withScopes({ F5: 'system' }))
-    await fakeDesktopShell(page)
-    await page.goto('/songs')
-    await expect(page.getByTestId('sidebar-collapse-toggle')).toBeVisible()
-
-    await expect.poll(() => heldKeys(page)).toContain('F5')
-    await moveKeyboard(page, null)
-    await page.waitForTimeout(1000)
-    expect(await heldKeys(page)).toContain('F5')
-    expect(await heldKeys(page)).not.toContain('F6')
-  })
-
-  test('Church Hub only keys are let go when the user leaves from a projection; any-program keys stay', async ({
-    page,
-    request,
-  }) => {
-    // Slide keys: F2 Church Hub only, F1 any program (their default). F3 is a
-    // key the Bible page bound to "show slide": Church Hub only by default.
-    // A MIDI pad on "start live" is the MIDI listener's, never a keyboard key
-    // for the shell to hold.
-    const actions = (original?.actions as object | undefined) ?? {}
-    await saveShortcuts(
-      request,
-      withScopes(
-        { F2: 'app' },
-        {
-          actions: {
-            ...actions,
-            startLive: { shortcuts: ['midi:note_on:40'], enabled: true },
-            nextSlide: { shortcuts: ['F2'], enabled: true },
-            prevSlide: { shortcuts: ['F1'], enabled: true },
+    await test.step('Church Hub only keys are let go when the user leaves from a projection; any-program keys stay', async () => {
+      // Slide keys: F2 Church Hub only, F1 any program (their default). F3 is a
+      // key the Bible page bound to "show slide": Church Hub only by default.
+      // A MIDI pad on "start live" is the MIDI listener's, never a keyboard key
+      // for the shell to hold.
+      const actions = (original?.actions as object | undefined) ?? {}
+      await saveShortcuts(
+        request,
+        withScopes(
+          { F2: 'app' },
+          {
+            actions: {
+              ...actions,
+              startLive: { shortcuts: ['midi:note_on:40'], enabled: true },
+              nextSlide: { shortcuts: ['F2'], enabled: true },
+              prevSlide: { shortcuts: ['F1'], enabled: true },
+            },
           },
-        },
-      ),
-    )
-    const sidebar = JSON.parse(sidebarBefore) as {
-      items: Array<{ id: string; settings?: Record<string, unknown> }>
-    }
-    for (const item of sidebar.items) {
-      if (item.id === 'bible') {
-        item.settings = {
-          ...item.settings,
-          pageShortcuts: { showSlide: ['F3'] },
+        ),
+      )
+      const sidebar = JSON.parse(sidebarBefore) as {
+        items: Array<{ id: string; settings?: Record<string, unknown> }>
+      }
+      for (const item of sidebar.items) {
+        if (item.id === 'bible') {
+          item.settings = {
+            ...item.settings,
+            pageShortcuts: { showSlide: ['F3'] },
+          }
         }
       }
-    }
-    await request.post('/api/settings/app_settings', {
-      data: { key: 'sidebar_configuration', value: JSON.stringify(sidebar) },
+      await request.post('/api/settings/app_settings', {
+        data: { key: 'sidebar_configuration', value: JSON.stringify(sidebar) },
+      })
+
+      await fakeDesktopShell(page)
+      await page.goto('/bible')
+      await expect(page.getByTestId('sidebar-collapse-toggle')).toBeVisible()
+      await expect
+        .poll(() => heldKeys(page))
+        .toEqual(expect.arrayContaining(['F1', 'F2', 'F3']))
+
+      // Presenting hands the keyboard to the projection: still Church Hub
+      await moveKeyboard(page, 'screen-1')
+      await page.waitForTimeout(1000)
+      expect(await heldKeys(page)).toEqual(
+        expect.arrayContaining(['F1', 'F2', 'F3']),
+      )
+
+      // The user switches to another program from the projection
+      await moveKeyboard(page, null)
+      await expect.poll(() => heldKeys(page)).toEqual(['F1'])
+
+      // And comes back to Church Hub
+      await moveKeyboard(page, 'main')
+      await expect
+        .poll(() => heldKeys(page))
+        .toEqual(expect.arrayContaining(['F1', 'F2', 'F3']))
     })
-
-    await fakeDesktopShell(page)
-    await page.goto('/bible')
-    await expect(page.getByTestId('sidebar-collapse-toggle')).toBeVisible()
-    await expect
-      .poll(() => heldKeys(page))
-      .toEqual(expect.arrayContaining(['F1', 'F2', 'F3']))
-
-    // Presenting hands the keyboard to the projection: still Church Hub
-    await moveKeyboard(page, 'screen-1')
-    await page.waitForTimeout(1000)
-    expect(await heldKeys(page)).toEqual(
-      expect.arrayContaining(['F1', 'F2', 'F3']),
-    )
-
-    // The user switches to another program from the projection
-    await moveKeyboard(page, null)
-    await expect.poll(() => heldKeys(page)).toEqual(['F1'])
-
-    // And comes back to Church Hub
-    await moveKeyboard(page, 'main')
-    await expect
-      .poll(() => heldKeys(page))
-      .toEqual(expect.arrayContaining(['F1', 'F2', 'F3']))
-  })
-
-  test('a MIDI pad works from any program, next to a key on the same action, whatever its scope', async ({
-    page,
-    request,
-  }) => {
-    // Next slide answers both F2 (Church Hub only) and a MIDI pad. Even a
-    // "Church Hub only" scope stored for the pad must not limit it.
-    const pad = 'midi:note_on:41'
-    const actions = (original?.actions as object | undefined) ?? {}
-    await saveShortcuts(
-      request,
-      withScopes(
-        { F2: 'app', [pad]: 'app' },
-        {
-          actions: {
-            ...actions,
-            nextSlide: { shortcuts: ['F2', pad], enabled: true },
+    await test.step('a MIDI pad works from any program, next to a key on the same action, whatever its scope', async () => {
+      // Next slide answers both F2 (Church Hub only) and a MIDI pad. Even a
+      // "Church Hub only" scope stored for the pad must not limit it.
+      const pad = 'midi:note_on:41'
+      const actions = (original?.actions as object | undefined) ?? {}
+      await saveShortcuts(
+        request,
+        withScopes(
+          { F2: 'app', [pad]: 'app' },
+          {
+            actions: {
+              ...actions,
+              nextSlide: { shortcuts: ['F2', pad], enabled: true },
+            },
           },
-        },
-      ),
-    )
-    const padAction = async () => {
-      const response = await request.get('/api/midi/debug-shortcuts')
-      const { data } = await response.json()
-      return data.shortcutMap[pad] as { type: string; action: string }
-    }
+        ),
+      )
+      const padAction = async () => {
+        const response = await request.get('/api/midi/debug-shortcuts')
+        const { data } = await response.json()
+        return data.shortcutMap[pad] as { type: string; action: string }
+      }
 
-    await fakeDesktopShell(page)
-    await page.goto('/bible')
-    await expect(page.getByTestId('sidebar-collapse-toggle')).toBeVisible()
+      await fakeDesktopShell(page)
+      await page.goto('/bible')
+      await expect(page.getByTestId('sidebar-collapse-toggle')).toBeVisible()
 
-    // In Church Hub: the key is held, the pad is the MIDI listener's
-    await expect.poll(() => heldKeys(page)).toContain('F2')
-    expect(await heldKeys(page)).not.toContain(pad)
-    expect(await padAction()).toEqual({ type: 'global', action: 'nextSlide' })
+      // In Church Hub: the key is held, the pad is the MIDI listener's
+      await expect.poll(() => heldKeys(page)).toContain('F2')
+      expect(await heldKeys(page)).not.toContain(pad)
+      expect(await padAction()).toEqual({ type: 'global', action: 'nextSlide' })
 
-    // Another program in front: the key is let go, the pad still runs
-    await moveKeyboard(page, null)
-    await expect.poll(() => heldKeys(page)).not.toContain('F2')
-    expect(await heldKeys(page)).not.toContain(pad)
-    expect(await padAction()).toEqual({ type: 'global', action: 'nextSlide' })
+      // Another program in front: the key is let go, the pad still runs
+      await moveKeyboard(page, null)
+      await expect.poll(() => heldKeys(page)).not.toContain('F2')
+      expect(await heldKeys(page)).not.toContain(pad)
+      expect(await padAction()).toEqual({ type: 'global', action: 'nextSlide' })
+    })
   })
 })

@@ -8,8 +8,7 @@ import {
 /**
  * Marcaje styles are anchored to the verse text, not to what a screen draws
  * around it: a screen that puts the reference in front of the verse marks the
- * same words as one that does not, and a word underlined in such a preview is
- * saved at the verse's own offsets.
+ * same words as one that does not.
  *
  * Serial: these tests drive the one global presentation state.
  */
@@ -64,16 +63,6 @@ test.describe('Marcaje styles on every screen', () => {
     return (await (await request.get('/api/screens')).json()).data
   }
 
-  /** Same choice LivePreview makes: the flagged preview screen, else the first primary. */
-  function previewScreenOf(all: Screen[]): Screen {
-    return (
-      all.find((screen) => screen.isPreviewScreen) ??
-      all
-        .filter((screen) => screen.type === 'primary')
-        .sort((a, b) => a.sortOrder - b.sortOrder)[0]
-    )
-  }
-
   /** Serves the screen with the reference put in front of the verse. */
   async function prependReferenceOn(page: Page, screenId: number) {
     await page.route(`**/api/screens/${screenId}`, async (route) => {
@@ -122,66 +111,5 @@ test.describe('Marcaje styles on every screen', () => {
     await expect(page.locator('u:visible')).toHaveText('lumea', {
       timeout: 15000,
     })
-  })
-
-  test('a word underlined in a preview that shows the reference is saved at the verse offsets', async ({
-    page,
-    request,
-  }) => {
-    const verse = await john316(request)
-    await present(request, verse)
-    const preview = previewScreenOf(await screens(request))
-    await prependReferenceOn(page, preview.id)
-
-    await page.goto('/')
-    await page.evaluate(() =>
-      localStorage.setItem('bible:bookmarks-open', 'true'),
-    )
-    await page.goto('/bible')
-
-    const livePreview = page
-      .locator('[data-testid="live-preview"]:visible')
-      .first()
-    const anchor = livePreview.locator('[data-style-anchor]:visible').first()
-    await expect(anchor).toContainText('Fiindcă', { timeout: 15000 })
-    // The preview shows the reference in front of the verse.
-    await expect(anchor).toHaveAttribute('data-style-anchor', /^[1-9]\d*$/)
-
-    // Select "lumea" the way a mouse drag would.
-    await anchor.evaluate((element) => {
-      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
-      let node = walker.nextNode()
-      while (node && !node.textContent?.includes('lumea')) {
-        node = walker.nextNode()
-      }
-      if (!node) throw new Error('word not drawn')
-      const at = node.textContent!.indexOf('lumea')
-      const range = document.createRange()
-      range.setStart(node, at)
-      range.setEnd(node, at + 5)
-      const selection = window.getSelection()!
-      selection.removeAllRanges()
-      selection.addRange(range)
-    })
-    await page.waitForTimeout(200)
-
-    await anchor.click({ button: 'right' })
-    await page.getByRole('button', { name: /^(Underline|Subliniază)$/ }).click()
-
-    const start = verse.text.indexOf('lumea')
-    await expect
-      .poll(async () => {
-        const saved = await (
-          await request.get('/api/presentation/highlights')
-        ).json()
-        return saved.data.map((range: { start: number; end: number }) => [
-          range.start,
-          range.end,
-        ])
-      })
-      .toEqual([[start, start + 5]])
-
-    // And the preview, which prepends the reference, draws it on "lumea".
-    await expect(livePreview.locator('u:visible')).toHaveText('lumea')
   })
 })

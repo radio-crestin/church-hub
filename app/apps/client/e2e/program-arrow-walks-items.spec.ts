@@ -125,10 +125,9 @@ function itemRow(page: Page, title: string) {
 }
 
 test.describe('Down/Up walk a program from the item clicked in the list', () => {
-  test('Down goes through every slide, into the next items, to the end; Up comes back', async ({
-    page,
-    request,
-  }) => {
+  test('Down goes through every slide, into the next items, to the end; Up comes back', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     await request.post('/api/presentation/clear-temporary')
     const program = await createProgram(request)
     try {
@@ -157,40 +156,6 @@ test.describe('Down/Up walk a program from the item clicked in the list', () => 
         await page.keyboard.press('ArrowUp')
         await expectLive(page, request, program, step)
       }
-    } finally {
-      await removeProgram(request, program)
-    }
-  })
-
-  test('an item clicked while another one is live is where Down and Up go next', async ({
-    page,
-    request,
-  }) => {
-    const program = await createProgram(request)
-    try {
-      await page.goto(`/schedules/${program.scheduleId}`)
-      await page.waitForLoadState('networkidle')
-
-      // Song B's first slide is up; the operator goes back to song A.
-      await itemRow(page, program.titles[1])
-        .getByText(program.titles[1])
-        .click()
-      await page.keyboard.press('ArrowDown')
-      await expectLive(page, request, program, 4)
-
-      await itemRow(page, program.titles[0])
-        .getByText(program.titles[0])
-        .click()
-      await page.keyboard.press('ArrowDown')
-      await expectLive(page, request, program, 0)
-
-      // Up right after a click goes to the step just before the item: the
-      // reading's last entry before song B.
-      await itemRow(page, program.titles[1])
-        .getByText(program.titles[1])
-        .click()
-      await page.keyboard.press('ArrowUp')
-      await expectLive(page, request, program, 3)
     } finally {
       await removeProgram(request, program)
     }

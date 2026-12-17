@@ -2,13 +2,13 @@ import { useTranslation } from 'react-i18next'
 
 import { ConnectByAddressCard } from './ConnectByAddressCard'
 import { CurrentConsoleCard } from './CurrentConsoleCard'
+import { DemoMixerOption } from './DemoMixerOption'
 import { FindConsolesCard } from './FindConsolesCard'
-import { PracticeMixerCard } from './PracticeMixerCard'
 import { PreacherChannelCard } from './PreacherChannelCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixingNotice } from '../MixingNotice'
 
-/** Which mixer this computer uses: find one, type its address, or use the practice mixer. */
+/** Which mixer this computer uses: find one, type its address, or try the demo mixer. */
 export function SetupTab() {
   const { t } = useTranslation('mixing')
   const { status, canSetup } = useMixingConsole()
@@ -21,15 +21,12 @@ export function SetupTab() {
         </MixingNotice>
       )}
       <CurrentConsoleCard status={status} canSetup={canSetup} />
-      <div className="grid items-start gap-3 xl:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         <FindConsolesCard current={status?.console} canSetup={canSetup} />
         <ConnectByAddressCard canSetup={canSetup} />
       </div>
+      {canSetup && status?.console?.kind !== 'practice' && <DemoMixerOption />}
       <PreacherChannelCard canSetup={canSetup} />
-      <PracticeMixerCard
-        isInUse={status?.console?.kind === 'practice'}
-        canSetup={canSetup}
-      />
     </div>
   )
 }

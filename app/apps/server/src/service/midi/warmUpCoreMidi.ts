@@ -3,6 +3,7 @@ import { promisify } from 'node:util'
 
 import { COREMIDI_WARM_UP_FLAG } from './coreMidiWarmUpFlag'
 import { midiLogger } from '../../utils/fileLogger'
+import { isCompiledSidecar } from '../../utils/isCompiledSidecar'
 
 const execFileAsync = promisify(execFile)
 
@@ -64,8 +65,7 @@ async function runWarmUpHelper(): Promise<void> {
  * Bun runtime needs the entry script path in front of the flag.
  */
 function warmUpHelperArgs(): string[] {
-  const isCompiled = Bun.main.includes('$bunfs') || Bun.main.includes('~BUN')
-  return isCompiled
+  return isCompiledSidecar()
     ? [COREMIDI_WARM_UP_FLAG]
     : [Bun.main, COREMIDI_WARM_UP_FLAG]
 }

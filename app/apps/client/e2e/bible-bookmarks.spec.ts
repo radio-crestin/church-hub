@@ -64,326 +64,301 @@ test.describe('Bible bookmarks', () => {
     await request.delete('/api/bible-bookmarks').catch(() => {})
   })
 
-  test('the header toggle bookmarks the verse in focus and clears it again', async ({
+  test('the header toggle bookmarks a verse; import adds pasted references, reports bad lines and closes when all land', async ({
     page,
   }) => {
-    await openBibleWithBookmarks(page)
-    await selectVerse(page, 'Ioan', '3')
+    await test.step('the header toggle bookmarks the verse in focus and clears it again', async () => {
+      await openBibleWithBookmarks(page)
+      await selectVerse(page, 'Ioan', '3')
 
-    // The toggle sits in the page header, next to the actions menu.
-    const toggle = page.getByTestId('bible-bookmark-toggle')
+      // The toggle sits in the page header, next to the actions menu.
+      const toggle = page.getByTestId('bible-bookmark-toggle')
 
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    await toggle.click()
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await toggle.click()
 
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(1)
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(1)
 
-    // Turning it off again empties the list, so a second press cannot leave a
-    // stray duplicate behind.
-    await toggle.click()
+      // Turning it off again empties the list, so a second press cannot leave a
+      // stray duplicate behind.
+      await toggle.click()
 
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(0)
-  })
-
-  test('a verse just bookmarked is scrolled into view at the bottom of a long list', async ({
-    page,
-  }) => {
-    // Enough rows that the list overflows its panel.
-    await page.request.post('/api/bible-bookmarks/import', {
-      data: { text: 'Psalmi 23:1-6\nIoan 1:1-14', translationId: 1 },
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(0)
     })
-    await openBibleWithBookmarks(page)
-    const rows = page.getByTestId('bible-bookmark-item')
-    await expect(rows).toHaveCount(20)
-    await selectVerse(page, 'Ioan', '3')
+    await test.step('import turns pasted references into bookmarks and reports bad lines', async () => {
+      await clearBookmarks(page)
+      await openBibleWithBookmarks(page)
 
-    const list = page.getByTestId('bible-bookmarks-list')
-    const isScrolledToBottom = () =>
-      list.evaluate(
-        (el) => el.scrollHeight - el.scrollTop - el.clientHeight < 2,
-      )
-    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
-      true,
-    )
-    expect(await isScrolledToBottom()).toBe(false)
+      await openImport(page)
+      await page
+        .getByTestId('bible-bookmarks-import-textarea')
+        .fill(
+          [
+            '--- Chemare ---',
+            'Psalmi 23:1-2',
+            'Cartea Inventata 1:1',
+            'Ioan 3',
+          ].join('\n'),
+        )
+      await page.getByTestId('bible-bookmarks-import-confirm').click()
 
-    await page.getByTestId('bible-bookmark-toggle').click()
+      // The range expands to one bookmark per verse, and the heading becomes a
+      // note row.
+      await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(2)
+      await expect(page.getByTestId('bible-bookmark-note')).toHaveCount(1)
 
-    await expect(rows).toHaveCount(21)
-    await expect.poll(isScrolledToBottom).toBe(true)
-    await expect(rows.last()).toBeInViewport()
-  })
-
-  test('import turns pasted references into bookmarks and reports bad lines', async ({
-    page,
-  }) => {
-    await openBibleWithBookmarks(page)
-
-    await openImport(page)
-    await page
-      .getByTestId('bible-bookmarks-import-textarea')
-      .fill(
-        [
-          '--- Chemare ---',
-          'Psalmi 23:1-2',
-          'Cartea Inventata 1:1',
-          'Ioan 3',
-        ].join('\n'),
-      )
-    await page.getByTestId('bible-bookmarks-import-confirm').click()
-
-    // The range expands to one bookmark per verse, and the heading becomes a
-    // note row.
-    await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(2)
-    await expect(page.getByTestId('bible-bookmark-note')).toHaveCount(1)
-
-    // Unusable lines are reported with their line number rather than dropped,
-    // and the modal stays open so they can be corrected.
-    const errors = page.getByTestId('bible-bookmarks-import-errors')
-    await expect(errors).toBeVisible()
-    await expect(errors).toContainText('3')
-    await expect(errors).toContainText('Cartea Inventata 1:1')
-    await expect(errors).toContainText('4')
-    await expect(errors).toContainText('Ioan 3')
-  })
-
-  test('import closes itself when every line lands', async ({ page }) => {
-    await openBibleWithBookmarks(page)
-
-    await openImport(page)
-    await page
-      .getByTestId('bible-bookmarks-import-textarea')
-      .fill('Ioan 3:16\nPsalmi 23:1')
-    await page.getByTestId('bible-bookmarks-import-confirm').click()
-
-    await expect(page.getByTestId('bible-bookmarks-import-modal')).toBeHidden()
-    await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(2)
-  })
-
-  test('exported text imports back to the same list', async ({ request }) => {
-    await request.post('/api/bible-bookmarks/import', {
-      data: {
-        text: ['--- Chemare ---', 'Ioan 3:16-17', 'Psalmi 23:1'].join('\n'),
-      },
+      // Unusable lines are reported with their line number rather than dropped,
+      // and the modal stays open so they can be corrected.
+      const errors = page.getByTestId('bible-bookmarks-import-errors')
+      await expect(errors).toBeVisible()
+      await expect(errors).toContainText('3')
+      await expect(errors).toContainText('Cartea Inventata 1:1')
+      await expect(errors).toContainText('4')
+      await expect(errors).toContainText('Ioan 3')
     })
+    await test.step('import closes itself when every line lands', async () => {
+      await clearBookmarks(page)
+      await openBibleWithBookmarks(page)
 
-    const exported = await (
-      await request.get('/api/bible-bookmarks/export')
-    ).json()
-    expect(exported.data).toBeTruthy()
+      await openImport(page)
+      await page
+        .getByTestId('bible-bookmarks-import-textarea')
+        .fill('Ioan 3:16\nPsalmi 23:1')
+      await page.getByTestId('bible-bookmarks-import-confirm').click()
 
-    const before = await (await request.get('/api/bible-bookmarks')).json()
+      await expect(
+        page.getByTestId('bible-bookmarks-import-modal'),
+      ).toBeHidden()
+      await expect(page.getByTestId('bible-bookmark-item')).toHaveCount(2)
+    })
+  })
 
-    await request.delete('/api/bible-bookmarks')
-    const reimport = await (
-      await request.post('/api/bible-bookmarks/import', {
-        data: { text: exported.data },
+  test('bookmarks export and import back, refuse chapter-only references, and keep the highlighting drawn on a verse', async ({
+    request,
+  }) => {
+    await test.step('bookmarks export as text and Markdown and import back; a chapter-only reference is refused, a translation can be named', async () => {
+      await test.step('exported text imports back to the same list', async () => {
+        await request.post('/api/bible-bookmarks/import', {
+          data: {
+            text: ['--- Chemare ---', 'Ioan 3:16-17', 'Psalmi 23:1'].join('\n'),
+          },
+        })
+
+        const exported = await (
+          await request.get('/api/bible-bookmarks/export')
+        ).json()
+        expect(exported.data).toBeTruthy()
+
+        const before = await (await request.get('/api/bible-bookmarks')).json()
+
+        await request.delete('/api/bible-bookmarks')
+        const reimport = await (
+          await request.post('/api/bible-bookmarks/import', {
+            data: { text: exported.data },
+          })
+        ).json()
+
+        // Nothing is lost or mangled on the way out and back in.
+        expect(reimport.data.errors).toEqual([])
+        expect(reimport.data.imported).toBe(before.data.length)
+
+        const after = await (await request.get('/api/bible-bookmarks')).json()
+        expect(
+          after.data.map((b: { reference: string }) => b.reference),
+        ).toEqual(before.data.map((b: { reference: string }) => b.reference))
+
+        const reexported = await (
+          await request.get('/api/bible-bookmarks/export')
+        ).json()
+        expect(reexported.data).toBe(exported.data)
       })
-    ).json()
+      await test.step('a chapter-only reference is refused rather than expanded', async () => {
+        await request.delete('/api/bible-bookmarks')
+        const result = await (
+          await request.post('/api/bible-bookmarks/import', {
+            data: { text: 'Ioan 3' },
+          })
+        ).json()
 
-    // Nothing is lost or mangled on the way out and back in.
-    expect(reimport.data.errors).toEqual([])
-    expect(reimport.data.imported).toBe(before.data.length)
-
-    const after = await (await request.get('/api/bible-bookmarks')).json()
-    expect(after.data.map((b: { reference: string }) => b.reference)).toEqual(
-      before.data.map((b: { reference: string }) => b.reference),
-    )
-
-    const reexported = await (
-      await request.get('/api/bible-bookmarks/export')
-    ).json()
-    expect(reexported.data).toBe(exported.data)
-  })
-
-  test('a bookmark keeps the highlighting drawn on the verse', async ({
-    request,
-  }) => {
-    const search = await (
-      await request.get('/api/bible/search?q=Ioan%203:16')
-    ).json()
-    const verse = search.data.results[0]
-    expect(verse).toBeTruthy()
-
-    await request.post('/api/bible-bookmarks', {
-      data: {
-        verseId: verse.id,
-        styleRanges: [
-          { id: 'h1', start: 0, end: 8, highlight: '#FFFF00' },
-          { id: 'h2', start: 8, end: 12, underline: true },
-          // Offsets past the end of this verse belong to some other slide and
-          // must not be stored.
-          { id: 'stale', start: 5000, end: 5100, bold: true },
-        ],
-      },
-    })
-
-    const list = await (await request.get('/api/bible-bookmarks')).json()
-    const saved = list.data[0]
-
-    // Stored as standard Markdown; the space the highlight ran over is moved
-    // outside the marker so every Markdown reader sees it
-    expect(saved.markdown.startsWith('<mark>Fiindcă</mark> <u>atât</u>')).toBe(
-      true,
-    )
-    expect(saved.styleRanges).toHaveLength(2)
-    expect(saved.styleRanges[0]).toMatchObject({
-      start: 0,
-      end: 7,
-      highlight: '#FFFF00',
-    })
-    expect(saved.styleRanges[1]).toMatchObject({
-      start: 8,
-      end: 12,
-      underline: true,
-    })
-    // The offsets still point at the words they were drawn over.
-    expect(saved.text.slice(0, 7)).toBe('Fiindcă')
-    expect(saved.text.slice(8, 12)).toBe('atât')
-  })
-
-  test('a bookmark saved without highlighting reports none', async ({
-    request,
-  }) => {
-    await request.post('/api/bible-bookmarks/import', {
-      data: { text: 'Ioan 3:16' },
-    })
-
-    const list = await (await request.get('/api/bible-bookmarks')).json()
-    expect(list.data[0].styleRanges).toEqual([])
-  })
-
-  test('saved highlighting can be put back on the live slide', async ({
-    request,
-  }) => {
-    const ranges = [{ id: 'r1', start: 0, end: 4, highlight: '#FFFF00' }]
-
-    await request.put('/api/presentation/highlights', { data: { ranges } })
-    const applied = await (
-      await request.get('/api/presentation/highlights')
-    ).json()
-    expect(applied.data).toHaveLength(1)
-    expect(applied.data[0]).toMatchObject({ id: 'r1', highlight: '#FFFF00' })
-
-    // An empty set clears them, so a verse with no saved marking does not
-    // inherit the previous slide's.
-    await request.put('/api/presentation/highlights', { data: { ranges: [] } })
-    const cleared = await (
-      await request.get('/api/presentation/highlights')
-    ).json()
-    expect(cleared.data).toEqual([])
-  })
-
-  test('a chapter-only reference is refused rather than expanded', async ({
-    request,
-  }) => {
-    const result = await (
-      await request.post('/api/bible-bookmarks/import', {
-        data: { text: 'Ioan 3' },
+        expect(result.data.imported).toBe(0)
+        expect(result.data.errors).toHaveLength(1)
+        expect(result.data.errors[0].reason).toBe('verse_required')
       })
-    ).json()
+      await test.step('a reference can name its own translation', async () => {
+        await request.delete('/api/bible-bookmarks')
+        const translations = await (
+          await request.get('/api/bible/translations')
+        ).json()
+        const english = translations.data.find(
+          (t: { language: string }) => t.language === 'en',
+        )
+        test.skip(!english, 'needs a second translation installed')
 
-    expect(result.data.imported).toBe(0)
-    expect(result.data.errors).toHaveLength(1)
-    expect(result.data.errors[0].reason).toBe('verse_required')
-  })
+        const result = await (
+          await request.post('/api/bible-bookmarks/import', {
+            data: { text: `John 3:16 - ${english.abbreviation}` },
+          })
+        ).json()
 
-  test('a reference can name its own translation', async ({ request }) => {
-    const translations = await (
-      await request.get('/api/bible/translations')
-    ).json()
-    const english = translations.data.find(
-      (t: { language: string }) => t.language === 'en',
-    )
-    test.skip(!english, 'needs a second translation installed')
+        expect(result.data.imported).toBe(1)
 
-    const result = await (
-      await request.post('/api/bible-bookmarks/import', {
-        data: { text: `John 3:16 - ${english.abbreviation}` },
+        const list = await (await request.get('/api/bible-bookmarks')).json()
+        expect(list.data[0].translationAbbreviation).toBe(english.abbreviation)
       })
-    ).json()
+      await test.step('the Markdown export keeps every style and imports back to it', async () => {
+        await request.delete('/api/bible-bookmarks')
+        const search = await (
+          await request.get('/api/bible/search?q=Ioan%203:16')
+        ).json()
+        const verse = search.data.results[0]
+        const at = (words: string) => {
+          const start = verse.text.indexOf(words)
+          return { start, end: start + words.length }
+        }
 
-    expect(result.data.imported).toBe(1)
+        await request.post('/api/bible-bookmark-notes', {
+          data: { content: 'Chemare' },
+        })
+        await request.post('/api/bible-bookmarks', {
+          data: {
+            verseId: verse.id,
+            styleRanges: [
+              { id: 'h', ...at('Dumnezeu'), highlight: '#FFFF00' },
+              { id: 'u', ...at('lumea'), underline: true },
+              { id: 'b', ...at('singurul'), bold: true },
+            ],
+          },
+        })
 
-    const list = await (await request.get('/api/bible-bookmarks')).json()
-    expect(list.data[0].translationAbbreviation).toBe(english.abbreviation)
-  })
+        const exported = (
+          await (await request.get('/api/bible-bookmarks/export')).json()
+        ).data as string
 
-  test('the Markdown export keeps every style and imports back to it', async ({
-    request,
-  }) => {
-    const search = await (
-      await request.get('/api/bible/search?q=Ioan%203:16')
-    ).json()
-    const verse = search.data.results[0]
-    const at = (words: string) => {
-      const start = verse.text.indexOf(words)
-      return { start, end: start + words.length }
-    }
+        expect(exported).toContain('> Chemare')
+        expect(exported).toMatch(/^## Ioan 3:16 - \S+$/m)
+        expect(exported).toContain('<mark>Dumnezeu</mark> <u>lumea</u>')
+        expect(exported).toContain('**singurul**')
 
-    await request.post('/api/bible-bookmark-notes', {
-      data: { content: 'Chemare' },
+        const before = (
+          await (await request.get('/api/bible-bookmarks')).json()
+        ).data[0].styleRanges
+
+        await request.delete('/api/bible-bookmarks')
+        const reimport = await (
+          await request.post('/api/bible-bookmarks/import', {
+            data: { text: exported },
+          })
+        ).json()
+        expect(reimport.data.errors).toEqual([])
+
+        const after = (await (await request.get('/api/bible-bookmarks')).json())
+          .data[0].styleRanges
+        const strip = (ranges: Array<Record<string, unknown>>) =>
+          ranges.map(({ id: _id, ...range }) => range)
+        expect(strip(after)).toEqual(strip(before))
+
+        const reexported = (
+          await (await request.get('/api/bible-bookmarks/export')).json()
+        ).data
+        expect(reexported).toBe(exported)
+      })
+      await test.step('styled text that is not the verse imports the verse unstyled', async () => {
+        await request.delete('/api/bible-bookmarks')
+        const result = await (
+          await request.post('/api/bible-bookmarks/import', {
+            data: { text: '## Ioan 3:16\n\nUn alt **text**' },
+          })
+        ).json()
+
+        expect(result.data.imported).toBe(1)
+        expect(result.data.errors).toEqual([
+          { line: 3, content: 'Un alt **text**', reason: 'text_mismatch' },
+        ])
+
+        const list = await (await request.get('/api/bible-bookmarks')).json()
+        expect(list.data[0].styleRanges).toEqual([])
+      })
     })
-    await request.post('/api/bible-bookmarks', {
-      data: {
-        verseId: verse.id,
-        styleRanges: [
-          { id: 'h', ...at('Dumnezeu'), highlight: '#FFFF00' },
-          { id: 'u', ...at('lumea'), underline: true },
-          { id: 'b', ...at('singurul'), bold: true },
-        ],
-      },
+    await test.step('a bookmark keeps the highlighting drawn on its verse, or reports none, and puts it back on the live slide', async () => {
+      await request.delete('/api/bible-bookmarks')
+      await test.step('a bookmark keeps the highlighting drawn on the verse', async () => {
+        const search = await (
+          await request.get('/api/bible/search?q=Ioan%203:16')
+        ).json()
+        const verse = search.data.results[0]
+        expect(verse).toBeTruthy()
+
+        await request.post('/api/bible-bookmarks', {
+          data: {
+            verseId: verse.id,
+            styleRanges: [
+              { id: 'h1', start: 0, end: 8, highlight: '#FFFF00' },
+              { id: 'h2', start: 8, end: 12, underline: true },
+              // Offsets past the end of this verse belong to some other slide and
+              // must not be stored.
+              { id: 'stale', start: 5000, end: 5100, bold: true },
+            ],
+          },
+        })
+
+        const list = await (await request.get('/api/bible-bookmarks')).json()
+        const saved = list.data[0]
+
+        // Stored as standard Markdown; the space the highlight ran over is moved
+        // outside the marker so every Markdown reader sees it
+        expect(
+          saved.markdown.startsWith('<mark>Fiindcă</mark> <u>atât</u>'),
+        ).toBe(true)
+        expect(saved.styleRanges).toHaveLength(2)
+        expect(saved.styleRanges[0]).toMatchObject({
+          start: 0,
+          end: 7,
+          highlight: '#FFFF00',
+        })
+        expect(saved.styleRanges[1]).toMatchObject({
+          start: 8,
+          end: 12,
+          underline: true,
+        })
+        // The offsets still point at the words they were drawn over.
+        expect(saved.text.slice(0, 7)).toBe('Fiindcă')
+        expect(saved.text.slice(8, 12)).toBe('atât')
+      })
+      await test.step('a bookmark saved without highlighting reports none', async () => {
+        await request.delete('/api/bible-bookmarks')
+        await request.post('/api/bible-bookmarks/import', {
+          data: { text: 'Ioan 3:16' },
+        })
+
+        const list = await (await request.get('/api/bible-bookmarks')).json()
+        expect(list.data[0].styleRanges).toEqual([])
+      })
+      await test.step('saved highlighting can be put back on the live slide', async () => {
+        await request.delete('/api/bible-bookmarks')
+        const ranges = [{ id: 'r1', start: 0, end: 4, highlight: '#FFFF00' }]
+
+        await request.put('/api/presentation/highlights', { data: { ranges } })
+        const applied = await (
+          await request.get('/api/presentation/highlights')
+        ).json()
+        expect(applied.data).toHaveLength(1)
+        expect(applied.data[0]).toMatchObject({
+          id: 'r1',
+          highlight: '#FFFF00',
+        })
+
+        // An empty set clears them, so a verse with no saved marking does not
+        // inherit the previous slide's.
+        await request.put('/api/presentation/highlights', {
+          data: { ranges: [] },
+        })
+        const cleared = await (
+          await request.get('/api/presentation/highlights')
+        ).json()
+        expect(cleared.data).toEqual([])
+      })
     })
-
-    const exported = (
-      await (await request.get('/api/bible-bookmarks/export')).json()
-    ).data as string
-
-    expect(exported).toContain('> Chemare')
-    expect(exported).toMatch(/^## Ioan 3:16 - \S+$/m)
-    expect(exported).toContain('<mark>Dumnezeu</mark> <u>lumea</u>')
-    expect(exported).toContain('**singurul**')
-
-    const before = (await (await request.get('/api/bible-bookmarks')).json())
-      .data[0].styleRanges
-
-    await request.delete('/api/bible-bookmarks')
-    const reimport = await (
-      await request.post('/api/bible-bookmarks/import', {
-        data: { text: exported },
-      })
-    ).json()
-    expect(reimport.data.errors).toEqual([])
-
-    const after = (await (await request.get('/api/bible-bookmarks')).json())
-      .data[0].styleRanges
-    const strip = (ranges: Array<Record<string, unknown>>) =>
-      ranges.map(({ id: _id, ...range }) => range)
-    expect(strip(after)).toEqual(strip(before))
-
-    const reexported = (
-      await (await request.get('/api/bible-bookmarks/export')).json()
-    ).data
-    expect(reexported).toBe(exported)
-  })
-
-  test('styled text that is not the verse imports the verse unstyled', async ({
-    request,
-  }) => {
-    const result = await (
-      await request.post('/api/bible-bookmarks/import', {
-        data: { text: '## Ioan 3:16\n\nUn alt **text**' },
-      })
-    ).json()
-
-    expect(result.data.imported).toBe(1)
-    expect(result.data.errors).toEqual([
-      { line: 3, content: 'Un alt **text**', reason: 'text_mismatch' },
-    ])
-
-    const list = await (await request.get('/api/bible-bookmarks')).json()
-    expect(list.data[0].styleRanges).toEqual([])
   })
 })

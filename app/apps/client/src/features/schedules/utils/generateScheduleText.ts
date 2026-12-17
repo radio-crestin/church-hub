@@ -53,7 +53,7 @@ export function generateScheduleText(
         if (item.verseteTineriEntries && item.verseteTineriEntries.length > 0) {
           // Format all entries on one line, comma-separated
           const entriesText = item.verseteTineriEntries
-            .map((entry) => `${entry.personName} - ${entry.reference}`)
+            .map(readingLine)
             .join(', ')
           lines.push(`${entriesText} [VT]`)
         } else {
@@ -131,7 +131,7 @@ function generateReferenceSection(items: ScheduleItem[]): string[] {
       item.slideType === 'versete_tineri'
     ) {
       for (const entry of item.verseteTineriEntries) {
-        lines.push(`${entry.personName} - ${entry.reference}`)
+        lines.push(readingLine(entry))
         if (entry.text) {
           lines.push(`  ${entry.text}`)
         }
@@ -202,4 +202,11 @@ function extractVerseteTineriData(
   }
 
   return null
+}
+
+/** A reading in text: "Ana - Ioan 3:16", or the reference alone when nobody is named. */
+function readingLine(entry: { personName: string; reference: string }): string {
+  return entry.personName.trim()
+    ? `${entry.personName} - ${entry.reference}`
+    : entry.reference
 }

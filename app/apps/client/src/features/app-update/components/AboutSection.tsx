@@ -34,7 +34,7 @@ export function AboutSection() {
               <button
                 onClick={() => void checkNow()}
                 disabled={isLoading}
-                className="flex h-8 items-center gap-2 px-3 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors disabled:opacity-50"
+                className="flex h-8 touch:h-11 items-center gap-2 px-3 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors disabled:opacity-50"
                 title={t('sections.about.checkForUpdates')}
               >
                 <RefreshCw
@@ -49,11 +49,11 @@ export function AboutSection() {
 
           {/* Dev instance note / Latest Version / Update Available */}
           {isDevInstance ? (
-            <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
-              <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+            <div className="p-4 bg-warning-tint border border-warning/40 rounded-xl">
+              <p className="text-sm font-medium text-warning">
                 {t('sections.about.devInstance')}
               </p>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+              <p className="text-xs text-fg-body mt-1">
                 {t('sections.about.devInstanceDescription')}
               </p>
             </div>
@@ -77,7 +77,7 @@ export function AboutSection() {
                 <Link
                   to="/settings/updates"
                   data-testid="about-open-updates"
-                  className="flex h-9 items-center gap-2 px-3.5 bg-primary hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
+                  className="flex h-9 touch:h-11 items-center gap-2 px-3.5 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
                 >
                   <Download size={16} strokeWidth={1.5} />
                   {t('sections.about.openUpdates')}

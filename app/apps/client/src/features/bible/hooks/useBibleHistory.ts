@@ -1,15 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { addToHistory, clearHistory, getHistory } from '../service'
 import type { AddToHistoryInput, BibleHistoryItem } from '../types'
 
 export const BIBLE_HISTORY_QUERY_KEY = ['bible-history']
 
-export function useBibleHistory() {
-  return useQuery<BibleHistoryItem[]>({
+export const bibleHistoryQuery = () =>
+  queryOptions<BibleHistoryItem[]>({
     queryKey: BIBLE_HISTORY_QUERY_KEY,
     queryFn: getHistory,
   })
+
+export function useBibleHistory() {
+  return useQuery(bibleHistoryQuery())
 }
 
 export function useAddToHistory() {

@@ -10,6 +10,10 @@ import {
   OpenOnScreenButton,
   usePresentationState,
 } from '~/features/presentation'
+import {
+  PROPOSALS_PANEL_ID,
+  useProposalsWorkspacePanel,
+} from '~/features/proposals'
 import type { ScheduleItem } from '~/features/schedules'
 import {
   AddSongToScheduleModal,
@@ -22,6 +26,7 @@ import {
 import { DiscoverButton } from '~/features/song-discovery'
 import { SongBookmarksPanel, SongList } from '~/features/songs/components'
 import { useSearchHistoryById, useSongBookmarks } from '~/features/songs/hooks'
+import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
@@ -29,19 +34,20 @@ import { useEditLayoutAction, Workspace } from '~/features/workspace'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
-import { PermissionGate } from '~/ui/PermissionGate'
+import { PermissionGate, useHasPermission } from '~/ui/PermissionGate'
 import { Page, PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 
 /**
- * The songs page opens as the list beside the Marcaje / Programe stack. From
+ * The songs page opens as the list beside the Marcaje / Propuneri / Programe
+ * stack. From
  * there the operator can drag either panel anywhere — under the list, into its
  * own column, or above the other.
  */
 const SONGS_WORKSPACE_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-1', panelIds: ['list'] },
-    { id: 'col-2', panelIds: ['bookmarks', 'schedules'] },
+    { id: 'col-2', panelIds: ['bookmarks', PROPOSALS_PANEL_ID, 'schedules'] },
   ],
 }
 
@@ -56,6 +62,7 @@ interface SongsSearchParams {
 
 export const Route = createFileRoute('/songs/')({
   component: SongsPage,
+  loader: () => warmSongsPage(),
   validateSearch: (search: Record<string, unknown>): SongsSearchParams => ({
     q: typeof search.q === 'string' ? search.q : undefined,
     fromSong: search.fromSong === true || search.fromSong === 'true',
@@ -82,6 +89,7 @@ export const Route = createFileRoute('/songs/')({
 })
 
 function SongsPage() {
+  const canAddToProgram = useHasPermission('programs.edit')
   const { t } = useTranslation('songs')
   const { t: tCommon } = useTranslation('common')
   const { t: tSchedules } = useTranslation('schedules')
@@ -337,9 +345,11 @@ function SongsPage() {
   )
 
   const songOnScreen = getSongOnScreen(presentationState)
+  const proposalsPanel = useProposalsWorkspacePanel('songs-list', isLargeScreen)
 
-  // Marcaje and Programe sit beside the list on a computer; on a phone each is
-  // a tab next to it, always open (the tab is the toggle).
+  // Marcaje, Propuneri and Programe sit beside the list on a computer; on a
+  // phone each is a tab next to it, in that order, always open (the tab is
+  // the toggle).
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'list',
@@ -357,7 +367,9 @@ function SongsPage() {
           urlPath={urlPath ?? undefined}
           onAISearchSaved={handleAISearchSaved}
           showRowActions
-          onAddSongToSchedule={handleAddSongToSchedule}
+          onAddSongToSchedule={
+            canAddToProgram ? handleAddSongToSchedule : undefined
+          }
           songMenuItems={songMenuItems}
         />
       ),
@@ -379,6 +391,7 @@ function SongsPage() {
         />
       ),
     },
+    proposalsPanel,
     {
       id: 'schedules',
       title: tSchedules('panel.title'),

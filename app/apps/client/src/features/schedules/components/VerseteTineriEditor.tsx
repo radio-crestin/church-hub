@@ -22,6 +22,7 @@ import {
   type LocalVerseteTineriEntry,
   VerseteTineriEntryRow,
 } from './VerseteTineriEntryRow'
+import { newReadingEntry } from '../utils/newReadingEntry'
 
 interface VerseteTineriEditorProps {
   entries: LocalVerseteTineriEntry[]
@@ -59,14 +60,7 @@ export function VerseteTineriEditor({
   }
 
   const handleAddEntry = () => {
-    const newEntry: LocalVerseteTineriEntry = {
-      id: `temp-${Date.now()}`,
-      personName: '',
-      referenceInput: '',
-      parsedResult: null,
-      sortOrder: entries.length,
-    }
-    onEntriesChange([...entries, newEntry])
+    onEntriesChange([...entries, newReadingEntry(entries.length)])
   }
 
   const handlePersonNameChange = useCallback(
@@ -132,6 +126,10 @@ export function VerseteTineriEditor({
                   key={entry.id}
                   entry={entry}
                   index={index}
+                  // A reading just added (not yet saved) is the one to type in.
+                  autoFocus={
+                    typeof entry.id === 'string' && index === entries.length - 1
+                  }
                   onPersonNameChange={(name) =>
                     handlePersonNameChange(entry.id, name)
                   }

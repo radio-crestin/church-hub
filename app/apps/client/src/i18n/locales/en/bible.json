@@ -1,7 +1,7 @@
 {
   "title": "Bible",
   "search": {
-    "placeholder": "Search verses: “Gen 1:1” or “In the beginning”",
+    "placeholder": "Search “Gen 1:1” or words",
     "hint": "Enter a reference like “Gen 1:1” or words from a verse.",
     "noResults": "No matching verses",
     "searching": "Searching…",
@@ -13,7 +13,7 @@
     "fullTextSearchTooltip": "Search in verse text"
   },
   "navigation": {
-    "back": "Back",
+    "search": "Search",
     "oldTestament": "Old Testament",
     "newTestament": "New Testament",
     "noBooks": "No books available",
@@ -227,22 +227,18 @@
   },
   "settingsPages": {
     "overview": {
-      "description": "Bible translations, verses on screen, and search.",
       "translations": "Manage installed translations, download more, or import from a file.",
       "presenting": "Show verses as you choose them and set the reading speed.",
       "search": "Find verses with AI."
     },
     "translations": {
-      "title": "Translations",
-      "description": "Choose which translations to show, or add more."
+      "title": "Translations"
     },
     "presenting": {
-      "title": "Verse display",
-      "description": "Show verses as soon as you choose them, and set the reading speed for automatic playback."
+      "title": "Verse display"
     },
     "search": {
-      "title": "Search",
-      "description": "Use AI to find verses by meaning."
+      "title": "Search"
     },
     "status": {
       "translations_zero": "No translations",

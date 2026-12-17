@@ -7,8 +7,9 @@ import {
 
 /**
  * Esc on a song hides the projection but keeps the operator on the slide that
- * was live, so showing again resumes there instead of from the first slide. And
- * the song list opens the song the operator clicks, never the live one instead.
+ * was live, so showing again resumes there instead of from the first slide.
+ * In preview mode a click stages a slide, the Afișează button projects it.
+ * And the song list opens the song the operator clicks, never the live one.
  */
 
 const createdSongIds: number[] = []
@@ -53,18 +54,18 @@ const present = (request: APIRequestContext, songId: number, slideIndex = 0) =>
 const listRow = (page: Page, title: string) =>
   page.locator('h3', { hasText: title }).first()
 
-test.describe('Esc on a song keeps its slide', () => {
-  test.afterEach(async ({ request }) => {
-    await request.post('/api/presentation/clear-temporary')
-    for (const id of createdSongIds.splice(0)) {
-      await request.delete(`/api/songs/${id}`)
-    }
-  })
+test.afterEach(async ({ request }) => {
+  await request.post('/api/presentation/clear-temporary')
+  for (const id of createdSongIds.splice(0)) {
+    await request.delete(`/api/songs/${id}`)
+  }
+})
 
-  test('classic layout: showing again resumes on the slide that was live', async ({
-    page,
-    request,
-  }) => {
+test('a song presented from its page: Esc keeps its slide, preview stages, the list opens the clicked one', async ({
+  page,
+  request,
+}) => {
+  await test.step('classic layout: showing again resumes on the slide that was live', async () => {
     const song = await createSong(request, 'Classic', 4)
     await page.goto(`/songs/${song.id}`)
     await expect(page.getByTestId('song-slide-0')).toBeVisible({
@@ -92,14 +93,12 @@ test.describe('Esc on a song keeps its slide', () => {
       .toEqual({ isHidden: false, slideIndex: 2 })
   })
 
-  test('PowerPoint layout: Esc on the last slide keeps the stage on it', async ({
-    page,
-    request,
-  }) => {
+  await test.step('PowerPoint layout: Esc on the last slide keeps the stage on it', async () => {
     const song = await createSong(request, 'Stage', 3)
-    await page.addInitScript(() => {
-      window.localStorage.setItem('song-editor-layout', 'powerpoint')
-    })
+    // The layout is a per-device choice, put back for the steps after.
+    await page.evaluate(() =>
+      window.localStorage.setItem('song-editor-layout', 'powerpoint'),
+    )
     await page.goto(`/songs/${song.id}`)
     const thumbs = page.getByTestId('stage-thumbnail')
     await expect(thumbs).toHaveCount(3, { timeout: 15000 })
@@ -118,21 +117,50 @@ test.describe('Esc on a song keeps its slide', () => {
     await expect(page.getByTestId('stage-thumbnail-live')).toHaveCount(0)
     await expect(thumbs.nth(2)).toHaveAttribute('aria-current', 'true')
     await expect(thumbs.nth(0)).toHaveAttribute('aria-current', 'false')
-  })
-})
-
-test.describe('The song list opens the clicked song', () => {
-  test.afterEach(async ({ request }) => {
+    await page.evaluate(() =>
+      window.localStorage.removeItem('song-editor-layout'),
+    )
     await request.post('/api/presentation/clear-temporary')
-    for (const id of createdSongIds.splice(0)) {
-      await request.delete(`/api/songs/${id}`)
-    }
   })
 
-  test('a song going live after the list opened does not pull it away', async ({
-    page,
-    request,
-  }) => {
+  await test.step('preview mode stages a slide, projects it, and keeps it staged when hidden', async () => {
+    const song = await createSong(request, 'Preview', 2)
+    await page.goto(`/songs/${song.id}`)
+    const live = page.getByTestId('song-mode-live')
+    const preview = page.getByTestId('song-mode-preview')
+    const slide0 = page.getByTestId('song-slide-0')
+    const slide1 = page.getByTestId('song-slide-1')
+    await expect(slide0).toBeVisible({ timeout: 15000 })
+    if ((await preview.getAttribute('aria-checked')) === 'true') {
+      await live.click()
+    }
+    await expect(live).toHaveAttribute('aria-checked', 'true')
+
+    // Enabling Preview stages a slide without projecting it.
+    await preview.click()
+    await expect(preview).toHaveAttribute('aria-checked', 'true')
+    await expect(slide0).toHaveClass(/bg-selected/)
+    const projectBtn = page.getByTestId('song-project-staged')
+    await projectBtn.click()
+    await expect(slide0).toHaveClass(/ring-live/)
+
+    // While this song is live, a click on another verse projects it.
+    await slide1.click()
+    await expect(slide1).toHaveClass(/ring-live/)
+    await expect(slide0).not.toHaveClass(/ring-live/)
+
+    // Hidden, the last live slide stays staged, ready to project again.
+    await page
+      .getByTestId('song-control-panel')
+      .getByRole('button', { name: /^(ascunde|hide)/i })
+      .click()
+    await expect(slide1).toHaveClass(/bg-selected/)
+    await expect(projectBtn).toBeVisible()
+    await live.click()
+    await expect(live).toHaveAttribute('aria-checked', 'true')
+  })
+
+  await test.step('a song going live after the list opened does not pull it away', async () => {
     const live = await createSong(request, 'Live', 2)
     const clicked = await createSong(request, 'Clicked', 2)
 

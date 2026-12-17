@@ -100,9 +100,6 @@ test.describe
 
     let stopRelay = () => {}
     let api: APIRequestContext
-    let shareId = ''
-    let watchUrl = ''
-    let mediaUrl = ''
 
     test.beforeAll(async () => {
       test.setTimeout(300_000)
@@ -133,7 +130,9 @@ test.describe
       }
     })
 
-    test('the PC shows a song with a gallery background on a shared screen', async () => {
+    test('a gallery background reaches a shared screen through the relay, never naming the church’s path, and is refused once revoked', async ({
+      browser,
+    }) => {
       expect(
         (
           await api.post('/api/sync/cloud', {
@@ -175,16 +174,14 @@ test.describe
         },
       })
       expect(shared.status()).toBe(201)
-      const data = (await shared.json()).data as { id: string; url: string }
-      shareId = data.id
-      watchUrl = data.url
+      const { id: shareId, url: watchUrl } = (await shared.json()).data as {
+        id: string
+        url: string
+      }
       // A short link's channel (v2): its files go through the relay as v1's did.
       expect(watchUrl).toMatch(/\/watch#c=v2[\w-]{22}&r=/)
-    })
 
-    test('no snapshot or answer the viewer gets names the church’s path', async ({
-      browser,
-    }) => {
+      // No snapshot or answer the viewer gets names the church's path.
       const channel = new URLSearchParams(watchUrl.split('#')[1]).get('c') ?? ''
       const secret = churchPath()
       const snapshot = await relayedSnapshot(channel)
@@ -203,7 +200,7 @@ test.describe
       )
       await viewer.goto(watchUrl)
       const file = await relayed
-      mediaUrl = file.url()
+      const mediaUrl = file.url()
       expect(mediaUrl).toBe(
         `${SIGNALING_RELAY_URL}/shared-screens/${channel}/media/${HASH}`,
       )
@@ -217,9 +214,8 @@ test.describe
       )
       expect(await viewer.content()).not.toContain(secret)
       await viewer.context().close()
-    })
 
-    test('once the link is revoked, the same file is refused', async () => {
+      // Once the link is revoked, the same file is refused.
       expect((await api.delete(`/api/shared-screens/${shareId}`)).ok()).toBe(
         true,
       )

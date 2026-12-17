@@ -19,6 +19,7 @@ import { claimChurch } from '../sync/owner/claimChurch'
 import { verifyOwnerTicket } from '../sync/owner/ownerTicket'
 import { syncOpenApi } from '../sync/openapi'
 import { parseChanges } from '../sync/parseChanges'
+import { readBearerToken } from '../sync/readBearerToken'
 import { readInstallation } from '../sync/readInstallation'
 import { readJsonBody } from '../sync/readJsonBody'
 import { refuseAdminDevice } from '../sync/refuseAdminDevice'
@@ -150,6 +151,7 @@ sync.get('/sync/churches/:churchId/device', async (c) => {
  */
 sync.get('/sync/churches/by-slug/:slug/device', async (c) => {
   await limitPublicReads(c)
+  readBearerToken(c.req.header('Authorization'))
   const store = createSyncStore(c.env)
   const churchId = await churchOfAddress(store, c.req.param('slug'))
   if (!churchId) throw new SyncError(401, 'unauthorized', 'Invalid token')
@@ -219,7 +221,7 @@ sync.delete('/sync/churches/:churchId/devices/:deviceId', async (c) => {
   const store = createSyncStore(c.env)
   const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
-  const state = await revokeDevice(store, who.churchId, c.req.param('deviceId'))
+  const { state } = await revokeDevice(store, who.churchId, c.req.param('deviceId'))
   return c.json({ revoked: true, ...readLocation(store, state) })
 })
 

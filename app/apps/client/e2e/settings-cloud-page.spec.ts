@@ -207,218 +207,211 @@ test.describe
       }
     })
 
-    test('a user on the web: account, church, page, role and other churches; no devices to revoke', async ({
-      browser,
-    }) => {
-      const { context, page } = await openOnWeb(browser, MEMBER, HOME.name)
-      const cloud = await openWebCloudPage(page)
-      await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
-        MEMBER.email,
-      )
-      await expect(cloud.getByTestId('cloud-details-church')).toHaveText(
-        HOME.name,
-      )
-      await expect(cloud.getByTestId('cloud-details-page')).toHaveAttribute(
-        'href',
-        `${publicApp.url}/${home.slug}`,
-      )
-      await expect(cloud.getByTestId('cloud-details-place')).toHaveText(
-        /^Arad, Rom(a|â)nia$/,
-      )
-      await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
-        new RegExp(`^(User|Utilizator): ${SINGER}$`),
-      )
-      await expect(cloud.getByTestId('cloud-details-manage')).toHaveAttribute(
-        'href',
-        `${publicApp.url}/present?signin`,
-      )
-      // A user who may not manage users or change settings: the sync is
-      // shown, but no Sync now and no devices.
-      await expect(cloud.getByTestId('cloud-details-last-sync')).toBeVisible()
-      await expect(cloud.getByTestId('cloud-details-sync-now')).toHaveCount(0)
-      await expect(cloud.getByTestId('cloud-details-devices')).toHaveCount(0)
-
-      const others = cloud.getByTestId('cloud-other-church')
-      await expect(others).toHaveCount(1)
-      await expect(others).toContainText(OTHER.name)
-      await expect(others).not.toContainText(YOU_OWN_IT)
-      await expect(
-        others.getByTestId('cloud-other-church-open'),
-      ).toHaveAttribute('href', `${publicApp.url}/${other.slug}`)
-
-      // Signing out keeps the church open here; the account is gone.
-      await cloud.getByTestId('cloud-details-sign-out').click()
-      await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
-        /^(Not signed in|Neconectat)$/,
-      )
-      await expect(cloud.getByTestId('cloud-details-sign-in')).toBeVisible()
-      await expect(cloud.getByTestId('cloud-other-church')).toHaveCount(0)
-      await context.close()
-    })
-
-    test('a Church Hub admin on the web: their access, and until when', async ({
-      browser,
-    }) => {
-      const { context, page } = await openOnWeb(browser, ADMIN, HOME.name)
-      const cloud = await openWebCloudPage(page)
-      await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
-        /^(Church Hub admin access until|Acces de administrator Church Hub până la) .+/,
-      )
-      const self = cloud
-        .getByTestId('cloud-device')
-        .filter({ hasText: `Church Hub admin — ${ADMIN.email}` })
-      await expect(self).toContainText(THIS_DEVICE)
-      await expect(self).toContainText(
-        /(Church Hub admin until|administrator Church Hub până la)/,
-      )
-      await expect(self.getByTestId('cloud-device-revoke')).toHaveCount(0)
-      await context.close()
-    })
-
-    test('the owner on the web: their role, the sync, every device and Revoke for the others', async ({
-      browser,
-    }) => {
-      const { context, page } = await openOnWeb(browser, OWNER, HOME.name)
-      const cloud = await openWebCloudPage(page)
-      await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
-        OWNER.email,
-      )
-      await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
-        /^(Owner of the church|Proprietarul bisericii)$/,
-      )
-      await expect(cloud.getByTestId('cloud-details-last-sync')).not.toHaveText(
-        /^(Never|Niciodată)$/,
-      )
-      await expect(cloud.getByTestId('cloud-details-sync-now')).toBeVisible()
-
-      const rows = cloud.getByTestId('cloud-device')
-      // The church computer first, kept.
-      await expect(rows.first()).toContainText(CHURCH_COMPUTER)
-      await expect(rows.first().getByTestId('cloud-device-revoke')).toHaveCount(
-        0,
-      )
-      const self = rows.filter({ hasText: `Web (${OWNER.email})` })
-      await expect(self).toContainText(THIS_DEVICE)
-      await expect(self.getByTestId('cloud-device-revoke')).toHaveCount(0)
-      // The member's browser checked in when it joined: last seen.
-      const member = rows.filter({ hasText: `Web (${MEMBER.email})` })
-      await expect(member).toContainText(
-        new RegExp(`${SINGER} · (last seen|ultima activitate)`),
-      )
-      await member.getByTestId('cloud-device-revoke').click()
-      await page
-        .getByTestId('cloud-device-revoke-confirm')
-        .getByRole('button', { name: /^(Remove access|Retrage accesul)$/ })
-        .click()
-      await expect(member).toHaveCount(0, SLOW)
-
-      const others = cloud.getByTestId('cloud-other-church')
-      await expect(others).toHaveCount(1)
-      await expect(others).toContainText(
-        new RegExp(`${OTHER.city}, Rom(a|â)nia · ${YOU_OWN_IT.source}`),
-      )
-      await context.close()
-    })
-
-    test('on the church computer: the same details, its devices, and the owner’s other churches on the web, for the owner alone', async ({
+    test('Cloud details for a user, an admin and the owner on the web and on the church computer; only the owner revokes others', async ({
       browser,
       page,
       request,
     }) => {
-      await signInOnPc(request)
-      const recovered = await request.post(
-        `/api/sync/cloud/owner/churches/${home.churchId}/recover`,
-      )
-      expect(recovered.ok(), await recovered.text()).toBe(true)
-      await expect
-        .poll(async () => {
-          await request.post('/api/sync/now')
-          const status = (await (await request.get('/api/sync/status')).json())
-            .data
-          return status.lastSyncAt !== null && status.cloud?.profile !== null
-        }, SLOW)
-        .toBe(true)
-
-      await page.goto('/settings/cloud')
-      const details = page.getByTestId('cloud-details')
-      await expect(details.getByTestId('cloud-details-account')).toHaveText(
-        OWNER.email,
-      )
-      await expect(details.getByTestId('cloud-details-church')).toHaveText(
-        HOME.name,
-      )
-      await expect(details.getByTestId('cloud-details-page')).toHaveAttribute(
-        'href',
-        `${PUBLIC_APP_URL}/${home.slug}`,
-      )
-      await expect(details.getByTestId('cloud-details-role')).toHaveText(
-        /^(Owner of the church|Proprietarul bisericii)$/,
-      )
-      await expect(details.getByTestId('cloud-details-manage')).toHaveAttribute(
-        'href',
-        `${PUBLIC_APP_URL}/present?signin`,
-      )
-      await details.getByTestId('cloud-details-sync-now').click()
-      await expect(details.getByTestId('cloud-details-pending')).toBeVisible()
-
-      const rows = page
-        .getByTestId('cloud-details-devices')
-        .getByTestId('cloud-device')
-      await expect(rows.first()).toContainText(CHURCH_COMPUTER)
-      await expect(rows.first().getByTestId('cloud-device-revoke')).toHaveCount(
-        0,
-      )
-      await expect(
-        rows
-          .filter({ hasText: `Web (${OWNER.email})` })
-          .getByTestId('cloud-device-revoke'),
-      ).toBeVisible()
-
-      // This user signed in here with the owner's Google account: theirs.
-      const others = page.getByTestId('cloud-other-church')
-      await expect(others).toHaveCount(1)
-      await expect(others).toContainText(OTHER.name)
-      await expect(
-        others.getByTestId('cloud-other-church-open'),
-      ).toHaveAttribute('href', `${PUBLIC_APP_URL}/${other.slug}`)
-
-      // Another user who manages users here never sees them, not even with
-      // the owner's email set as their own: only Google's word counts.
-      const created = await request.post('/api/users', {
-        data: {
-          name: `E2E Cloud Manager ${RUN}`,
-          email: OWNER.email,
-          permissions: [
-            'users.view',
-            'users.edit',
-            'settings.view',
-            'settings.edit',
-          ],
-        },
-      })
-      expect(created.ok(), await created.text()).toBe(true)
-      const managerId = (await created.json()).data.user.id as number
-      const manager = await browser.newContext({
-        baseURL: test.info().project.use.baseURL,
-        storageState: { cookies: [], origins: [] },
-      })
-      try {
-        await manager.request.post('/api/auth/login', {
-          data: { userId: managerId },
-        })
-        const listed = '/api/sync/cloud/owner/account-churches'
-        expect((await manager.request.get(listed)).status()).toBe(403)
-        const managerPage = await manager.newPage()
-        await managerPage.goto('/settings/cloud')
-        await expect(managerPage.getByTestId('cloud-details')).toBeVisible()
-        await expect(
-          managerPage.getByTestId('cloud-details-church'),
-        ).toHaveText(HOME.name)
-        await expect(managerPage.getByTestId('cloud-other-church')).toHaveCount(
-          0,
+      await test.step('a user on the web: account, church, page, role and other churches; no devices to revoke', async () => {
+        const { context, page } = await openOnWeb(browser, MEMBER, HOME.name)
+        const cloud = await openWebCloudPage(page)
+        await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
+          MEMBER.email,
         )
-      } finally {
-        await manager.close()
-      }
+        await expect(cloud.getByTestId('cloud-details-church')).toHaveText(
+          HOME.name,
+        )
+        await expect(cloud.getByTestId('cloud-details-page')).toHaveAttribute(
+          'href',
+          `${publicApp.url}/${home.slug}`,
+        )
+        await expect(cloud.getByTestId('cloud-details-place')).toHaveText(
+          /^Arad, Rom(a|â)nia$/,
+        )
+        await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
+          new RegExp(`^(User|Utilizator): ${SINGER}$`),
+        )
+        await expect(cloud.getByTestId('cloud-details-manage')).toHaveAttribute(
+          'href',
+          `${publicApp.url}/present?signin`,
+        )
+        // A user who may not manage users or change settings: the sync is
+        // shown, but no Sync now and no devices.
+        await expect(cloud.getByTestId('cloud-details-last-sync')).toBeVisible()
+        await expect(cloud.getByTestId('cloud-details-sync-now')).toHaveCount(0)
+        await expect(cloud.getByTestId('cloud-details-devices')).toHaveCount(0)
+
+        const others = cloud.getByTestId('cloud-other-church')
+        await expect(others).toHaveCount(1)
+        await expect(others).toContainText(OTHER.name)
+        await expect(others).not.toContainText(YOU_OWN_IT)
+        await expect(
+          others.getByTestId('cloud-other-church-open'),
+        ).toHaveAttribute('href', `${publicApp.url}/${other.slug}`)
+
+        // Signing out keeps the church open here; the account is gone.
+        await cloud.getByTestId('cloud-details-sign-out').click()
+        await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
+          /^(Not signed in|Neconectat)$/,
+        )
+        await expect(cloud.getByTestId('cloud-details-sign-in')).toBeVisible()
+        await expect(cloud.getByTestId('cloud-other-church')).toHaveCount(0)
+        await context.close()
+      })
+      await test.step('a Church Hub admin on the web: their access, and until when', async () => {
+        const { context, page } = await openOnWeb(browser, ADMIN, HOME.name)
+        const cloud = await openWebCloudPage(page)
+        await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
+          /^(Church Hub admin access until|Acces de administrator Church Hub până la) .+/,
+        )
+        const self = cloud
+          .getByTestId('cloud-device')
+          .filter({ hasText: `Church Hub admin — ${ADMIN.email}` })
+        await expect(self).toContainText(THIS_DEVICE)
+        await expect(self).toContainText(
+          /(Church Hub admin until|administrator Church Hub până la)/,
+        )
+        await expect(self.getByTestId('cloud-device-revoke')).toHaveCount(0)
+        await context.close()
+      })
+      await test.step('the owner on the web: their role, the sync, every device and Revoke for the others', async () => {
+        const { context, page } = await openOnWeb(browser, OWNER, HOME.name)
+        const cloud = await openWebCloudPage(page)
+        await expect(cloud.getByTestId('cloud-details-account')).toHaveText(
+          OWNER.email,
+        )
+        await expect(cloud.getByTestId('cloud-details-role')).toHaveText(
+          /^(Owner of the church|Proprietarul bisericii)$/,
+        )
+        await expect(
+          cloud.getByTestId('cloud-details-last-sync'),
+        ).not.toHaveText(/^(Never|Niciodată)$/)
+        await expect(cloud.getByTestId('cloud-details-sync-now')).toBeVisible()
+
+        const rows = cloud.getByTestId('cloud-device')
+        // The church computer first, kept.
+        await expect(rows.first()).toContainText(CHURCH_COMPUTER)
+        await expect(
+          rows.first().getByTestId('cloud-device-revoke'),
+        ).toHaveCount(0)
+        const self = rows.filter({ hasText: `Web (${OWNER.email})` })
+        await expect(self).toContainText(THIS_DEVICE)
+        await expect(self.getByTestId('cloud-device-revoke')).toHaveCount(0)
+        // The member's browser checked in when it joined: last seen.
+        const member = rows.filter({ hasText: `Web (${MEMBER.email})` })
+        await expect(member).toContainText(
+          new RegExp(`${SINGER} · (last seen|ultima activitate)`),
+        )
+        await member.getByTestId('cloud-device-revoke').click()
+        await page
+          .getByTestId('cloud-device-revoke-confirm')
+          .getByRole('button', { name: /^(Remove access|Retrage accesul)$/ })
+          .click()
+        await expect(member).toHaveCount(0, SLOW)
+
+        const others = cloud.getByTestId('cloud-other-church')
+        await expect(others).toHaveCount(1)
+        await expect(others).toContainText(
+          new RegExp(`${OTHER.city}, Rom(a|â)nia · ${YOU_OWN_IT.source}`),
+        )
+        await context.close()
+      })
+      await test.step('on the church computer: the same details, its devices, and the owner’s other churches on the web, for the owner alone', async () => {
+        await signInOnPc(request)
+        const recovered = await request.post(
+          `/api/sync/cloud/owner/churches/${home.churchId}/recover`,
+        )
+        expect(recovered.ok(), await recovered.text()).toBe(true)
+        await expect
+          .poll(async () => {
+            await request.post('/api/sync/now')
+            const status = (
+              await (await request.get('/api/sync/status')).json()
+            ).data
+            return status.lastSyncAt !== null && status.cloud?.profile !== null
+          }, SLOW)
+          .toBe(true)
+
+        await page.goto('/settings/cloud')
+        const details = page.getByTestId('cloud-details')
+        await expect(details.getByTestId('cloud-details-account')).toHaveText(
+          OWNER.email,
+        )
+        await expect(details.getByTestId('cloud-details-church')).toHaveText(
+          HOME.name,
+        )
+        await expect(details.getByTestId('cloud-details-page')).toHaveAttribute(
+          'href',
+          `${PUBLIC_APP_URL}/${home.slug}`,
+        )
+        await expect(details.getByTestId('cloud-details-role')).toHaveText(
+          /^(Owner of the church|Proprietarul bisericii)$/,
+        )
+        await expect(
+          details.getByTestId('cloud-details-manage'),
+        ).toHaveAttribute('href', `${PUBLIC_APP_URL}/present?signin`)
+        await details.getByTestId('cloud-details-sync-now').click()
+        await expect(details.getByTestId('cloud-details-pending')).toBeVisible()
+
+        const rows = page
+          .getByTestId('cloud-details-devices')
+          .getByTestId('cloud-device')
+        await expect(rows.first()).toContainText(CHURCH_COMPUTER)
+        await expect(
+          rows.first().getByTestId('cloud-device-revoke'),
+        ).toHaveCount(0)
+        await expect(
+          rows
+            .filter({ hasText: `Web (${OWNER.email})` })
+            .getByTestId('cloud-device-revoke'),
+        ).toBeVisible()
+
+        // This user signed in here with the owner's Google account: theirs.
+        const others = page.getByTestId('cloud-other-church')
+        await expect(others).toHaveCount(1)
+        await expect(others).toContainText(OTHER.name)
+        await expect(
+          others.getByTestId('cloud-other-church-open'),
+        ).toHaveAttribute('href', `${PUBLIC_APP_URL}/${other.slug}`)
+
+        // Another user who manages users here never sees them, not even with
+        // the owner's email set as their own: only Google's word counts.
+        const created = await request.post('/api/users', {
+          data: {
+            name: `E2E Cloud Manager ${RUN}`,
+            email: OWNER.email,
+            permissions: [
+              'users.view',
+              'users.edit',
+              'settings.view',
+              'settings.edit',
+            ],
+          },
+        })
+        expect(created.ok(), await created.text()).toBe(true)
+        const managerId = (await created.json()).data.user.id as number
+        const manager = await browser.newContext({
+          baseURL: test.info().project.use.baseURL,
+          storageState: { cookies: [], origins: [] },
+        })
+        try {
+          await manager.request.post('/api/auth/login', {
+            data: { userId: managerId },
+          })
+          const listed = '/api/sync/cloud/owner/account-churches'
+          expect((await manager.request.get(listed)).status()).toBe(403)
+          const managerPage = await manager.newPage()
+          await managerPage.goto('/settings/cloud')
+          await expect(managerPage.getByTestId('cloud-details')).toBeVisible()
+          await expect(
+            managerPage.getByTestId('cloud-details-church'),
+          ).toHaveText(HOME.name)
+          await expect(
+            managerPage.getByTestId('cloud-other-church'),
+          ).toHaveCount(0)
+        } finally {
+          await manager.close()
+        }
+      })
     })
   })

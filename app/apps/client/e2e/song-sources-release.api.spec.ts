@@ -56,7 +56,6 @@ function publish(archive: Buffer, published: string) {
   s3.objects.set(`${FILE}.sha256`, Buffer.from(`${published}\n`))
 }
 
-test.describe.configure({ mode: 'serial' })
 test.setTimeout(300_000)
 
 test.beforeAll(async () => {
@@ -78,48 +77,52 @@ test.afterAll(async () => {
   await s3?.stop()
 })
 
-test('the app reads Resurse Creștine from the release', async () => {
-  const archive = await songFile(`good-${ts}`, ['first line', 'second line'])
-  publish(archive, `good-${ts}`)
+test('Resurse Creștine is read from the release, never a damaged file or one off its checksum', async () => {
+  await test.step('the app reads Resurse Creștine from the release', async () => {
+    const archive = await songFile(`good-${ts}`, ['first line', 'second line'])
+    publish(archive, `good-${ts}`)
 
-  const checksum = await api.get(`/api/song-sources/${SOURCE}/checksum`)
-  expect((await checksum.json()).data.checksum).toBe(`good-${ts}`)
+    const checksum = await api.get(`/api/song-sources/${SOURCE}/checksum`)
+    expect((await checksum.json()).data.checksum).toBe(`good-${ts}`)
 
-  const download = await api.get(`/api/song-sources/${SOURCE}/archive`)
-  expect(download.ok()).toBe(true)
-  expect(Buffer.from(await download.body())).toEqual(archive)
+    const download = await api.get(`/api/song-sources/${SOURCE}/archive`)
+    expect(download.ok()).toBe(true)
+    expect(Buffer.from(await download.body())).toEqual(archive)
 
-  const check = await checkSource(api, SOURCE)
-  expect(check.newCount + check.imported).toBe(2)
+    const check = await checkSource(api, SOURCE)
+    expect(check.newCount + check.imported).toBe(2)
 
-  // The bucket's endpoint is gone with the bucket: a 404, not the client page.
-  const managed = await api.get(`/api/song-sources/${SOURCE}/managed`)
-  expect(managed.status()).toBe(404)
-  expect(managed.headers()['content-type']).toContain('application/json')
-})
+    // The bucket's endpoint is gone with the bucket: a 404, not the client page.
+    const managed = await api.get(`/api/song-sources/${SOURCE}/managed`)
+    expect(managed.status()).toBe(404)
+    expect(managed.headers()['content-type']).toContain('application/json')
+  })
 
-test('a song file whose checksum is not the published one is refused', async () => {
-  // The upload caught half-way: the new .sha256, the old file.
-  publish(await songFile(`old-${ts}`, ['old line']), `new-${ts}`)
+  await test.step('a song file whose checksum is not the published one is refused', async () => {
+    // The upload caught half-way: the new .sha256, the old file.
+    publish(await songFile(`old-${ts}`, ['old line']), `new-${ts}`)
 
-  const download = await api.get(`/api/song-sources/${SOURCE}/archive`)
-  expect(download.status()).toBe(502)
-  expect((await download.json()).error).toContain('does not match its checksum')
+    const download = await api.get(`/api/song-sources/${SOURCE}/archive`)
+    expect(download.status()).toBe(502)
+    expect((await download.json()).error).toContain(
+      'does not match its checksum',
+    )
 
-  const check = (await checkSource(api, SOURCE)) as { error?: string }
-  expect(check.error).toContain('does not match its checksum')
-})
+    const check = (await checkSource(api, SOURCE)) as { error?: string }
+    expect(check.error).toContain('does not match its checksum')
+  })
 
-test('a damaged song file is refused', async () => {
-  const line = `a line to damage ${ts}`
-  const archive = await songFile(`damaged-${ts}`, [line])
-  // JSZip stores entries uncompressed by default: flip a byte of the lyrics.
-  const at = archive.indexOf(line)
-  expect(at).toBeGreaterThan(0)
-  archive[at] = (archive[at] as number) ^ 0x01
-  publish(archive, `damaged-${ts}`)
+  await test.step('a damaged song file is refused', async () => {
+    const line = `a line to damage ${ts}`
+    const archive = await songFile(`damaged-${ts}`, [line])
+    // JSZip stores entries uncompressed by default: flip a byte of the lyrics.
+    const at = archive.indexOf(line)
+    expect(at).toBeGreaterThan(0)
+    archive[at] = (archive[at] as number) ^ 0x01
+    publish(archive, `damaged-${ts}`)
 
-  const download = await api.get(`/api/song-sources/${SOURCE}/archive`)
-  expect(download.status()).toBe(502)
-  expect((await download.json()).error).toContain('CRC32')
+    const download = await api.get(`/api/song-sources/${SOURCE}/archive`)
+    expect(download.status()).toBe(502)
+    expect((await download.json()).error).toContain('CRC32')
+  })
 })

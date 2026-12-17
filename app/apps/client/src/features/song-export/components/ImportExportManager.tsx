@@ -1,5 +1,4 @@
 import { sanitizeSongTitle } from '@church-hub/song-formats'
-import { open } from '@tauri-apps/plugin-dialog'
 import { Download, FileUp } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +9,6 @@ import {
   type ImportProgress,
   ImportProgressModal,
   type ProcessedImport,
-  processImportFiles,
   processImportFilesWeb,
   useBatchImportSongs,
 } from '~/features/song-import'
@@ -50,49 +48,9 @@ export function ImportExportManager() {
   // File input ref for web fallback
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Check if we're running in Tauri
-  const isTauri =
-    typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-
-  const handleImport = async () => {
-    if (isTauri) {
-      // Use Tauri dialog for desktop app
-      try {
-        const selected = await open({
-          multiple: true,
-        })
-
-        if (selected && selected.length > 0) {
-          setModalState({ type: 'importProgress' })
-          setImportProgress(null)
-
-          const result = await processImportFiles(selected, (progress) => {
-            setImportProgress(progress)
-          })
-
-          setImportProgress(null)
-
-          if (result.songs.length > 0) {
-            setSongsToImport(result.songs)
-            setModalState({ type: 'importConfirm' })
-          } else {
-            setModalState({ type: 'noSongs' })
-          }
-        }
-      } catch (error) {
-        setModalState({ type: 'none' })
-        setImportProgress(null)
-        showToast(
-          t('sections.importExport.toast.importFailed', {
-            error: String(error),
-          }),
-          'error',
-        )
-      }
-    } else {
-      // Use native file input for web browser
-      fileInputRef.current?.click()
-    }
+  /** The webview's own file picker, in the browser and the apps alike. */
+  const handleImport = () => {
+    fileInputRef.current?.click()
   }
 
   const handleFileInputChange = async (

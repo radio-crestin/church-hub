@@ -13,9 +13,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { DeviceAppearanceChoices } from '~/features/device-appearance'
 import { NewUserDialog } from '~/features/users/components/NewUserDialog'
 import { UserEmail } from '~/features/users/components/UserEmail'
-import { getLocalUsers, login, performLogout } from '~/features/users/service'
+import {
+  getLocalUsers,
+  login,
+  PairingRequiredError,
+  performLogout,
+} from '~/features/users/service'
 import type { LocalUser } from '~/features/users/types'
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
 import { usePermissions } from '~/provider/permissions-provider'
@@ -68,6 +74,10 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // A passwordless account chosen on a phone: the church computer shows a
+  // code to type here (the server's pairing), so no phone takes it alone.
+  const [pairingId, setPairingId] = useState<string | null>(null)
+  const codeMode = pairingId !== null
 
   // Load the account list each time the dropdown opens; clear it on close so a
   // freshly created/removed account is reflected next time.
@@ -79,6 +89,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
       setShowPassword(false)
       setError(false)
       setSubmitting(false)
+      setPairingId(null)
       return
     }
     let cancelled = false
@@ -124,7 +135,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   // Escape steps back from the password prompt, else closes the menu; the
   // projection stays as it is.
   useCloseOnEscape(open, () => {
-    if (selected) setSelected(null)
+    if (selected) backToList()
     else setOpen(false)
   })
 
@@ -148,11 +159,15 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
   // Switch account via fetch + context refresh — `login()` already set the
   // session cookie via its fetch response, so a plain `refresh()` renders the
   // app as the new user. No page navigation/reload (unreliable on desktop).
-  async function switchTo(user: LocalUser, pw?: string) {
+  async function switchTo(
+    user: LocalUser,
+    pw?: string,
+    pairing?: { pairingId: string; code: string },
+  ) {
     setSubmitting(true)
     setError(false)
     try {
-      await login(user.id, pw)
+      await login(user.id, pw, pairing)
       captureActivity('account-switch', {
         source: 'sidebar-account-menu',
         toUserId: user.id,
@@ -160,16 +175,29 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
       queryClient.clear()
       await refresh()
       setOpen(false)
-    } catch {
-      setError(true)
+    } catch (err) {
       setSubmitting(false)
+      if (err instanceof PairingRequiredError) {
+        setSelected(user)
+        setPairingId(err.pairingId)
+        setPassword('')
+        return
+      }
+      setError(true)
     }
+  }
+
+  function backToList() {
+    setSelected(null)
+    setPairingId(null)
+    setError(false)
   }
 
   function handleSelect(user: LocalUser) {
     setError(false)
     setPassword('')
     setShowPassword(false)
+    setPairingId(null)
     if (user.hasPassword) {
       setSelected(user)
     } else {
@@ -179,7 +207,10 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
 
   function handleSubmitPassword(e: React.FormEvent) {
     e.preventDefault()
-    if (selected) void switchTo(selected, password)
+    if (!selected) return
+    if (pairingId)
+      void switchTo(selected, undefined, { pairingId, code: password })
+    else void switchTo(selected, password)
   }
 
   const panel = open && coords && (
@@ -237,13 +268,20 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                 {selected.email ? <UserEmail email={selected.email} /> : null}
               </div>
             </div>
+            {codeMode && (
+              <p className="mb-2 text-xs text-fg-hint">{t('login.codeHint')}</p>
+            )}
             <div className="relative">
               <Lock
                 strokeWidth={1.5}
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-hint"
               />
               <input
-                type={showPassword ? 'text' : 'password'}
+                type={codeMode || showPassword ? 'text' : 'password'}
+                inputMode={codeMode ? 'numeric' : undefined}
+                autoComplete={codeMode ? 'one-time-code' : undefined}
+                maxLength={codeMode ? 6 : undefined}
+                data-testid="account-menu-secret"
                 autoFocus
                 value={password}
                 onChange={(e) => {
@@ -251,46 +289,52 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                   setError(false)
                 }}
                 disabled={submitting}
-                placeholder={t('login.passwordPlaceholder')}
-                aria-label={t('login.passwordLabel')}
+                placeholder={
+                  codeMode ? '000000' : t('login.passwordPlaceholder')
+                }
+                aria-label={
+                  codeMode ? t('login.codeLabel') : t('login.passwordLabel')
+                }
                 className={`h-9 w-full rounded-[10px] bg-field pl-9 pr-9 text-sm text-fg outline-none transition-colors placeholder:text-fg-hint disabled:opacity-60 ${
                   error
-                    ? 'ring-1 ring-inset ring-red-500'
+                    ? 'ring-1 ring-inset ring-live'
                     : 'focus:ring-1 focus:ring-inset focus:ring-focus'
                 }`}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((s) => !s)}
-                tabIndex={-1}
-                aria-label={
-                  showPassword ? t('password.hide') : t('password.show')
-                }
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-label transition-colors hover:bg-hover hover:text-fg"
-              >
-                {showPassword ? (
-                  <EyeOff strokeWidth={1.5} className="h-4 w-4" />
-                ) : (
-                  <Eye strokeWidth={1.5} className="h-4 w-4" />
-                )}
-              </button>
+              {!codeMode && (
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  tabIndex={-1}
+                  aria-label={
+                    showPassword ? t('password.hide') : t('password.show')
+                  }
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-label transition-colors hover:bg-hover hover:text-fg"
+                >
+                  {showPassword ? (
+                    <EyeOff strokeWidth={1.5} className="h-4 w-4" />
+                  ) : (
+                    <Eye strokeWidth={1.5} className="h-4 w-4" />
+                  )}
+                </button>
+              )}
             </div>
             {error ? (
               <p
                 role="alert"
-                className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+                className="mt-2 flex items-center gap-1.5 text-xs font-medium text-live"
               >
                 <AlertCircle
                   strokeWidth={1.75}
                   className="h-3.5 w-3.5 shrink-0"
                 />
-                {t('login.wrongPassword')}
+                {codeMode ? t('login.wrongCode') : t('login.wrongPassword')}
               </p>
             ) : null}
             <div className="mt-3 flex gap-2">
               <button
                 type="button"
-                onClick={() => setSelected(null)}
+                onClick={backToList}
                 disabled={submitting}
                 className="h-8 flex-1 rounded-lg bg-field px-3 text-sm font-medium text-fg transition-colors hover:bg-hover disabled:opacity-60"
               >
@@ -320,6 +364,14 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                 <p className="px-1.5 pb-1 pt-0.5 text-xs font-medium text-fg-hint">
                   {t('switchUser')}
                 </p>
+                {error && (
+                  <p
+                    role="alert"
+                    className="px-1.5 pb-1 text-xs font-medium text-live"
+                  >
+                    {t('login.failed')}
+                  </p>
+                )}
                 <ul className="max-h-64 space-y-0.5 overflow-y-auto scrollbar-thin">
                   {accounts.map((user) => (
                     <li key={user.id}>
@@ -370,6 +422,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
                 {t('settings:sections.users.addUser')}
               </button>
             )}
+            <DeviceAppearanceChoices />
             {(isApp || (accounts && accounts.length > 0)) && (
               <div className="-mx-1 my-1 h-px bg-line" />
             )}

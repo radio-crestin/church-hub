@@ -1,4 +1,9 @@
 import type { Theme, ThemePreference } from './types'
+import {
+  churchOwnsAppearance,
+  readDevicePreference,
+  saveDevicePreference,
+} from '../device-preferences'
 import { getSetting, upsertSetting } from '../settings/settings'
 
 const THEME_SETTING_KEY = 'theme'
@@ -20,32 +25,28 @@ export function detectSystemTheme(): Theme {
 }
 
 /**
- * Gets the saved theme preference from the database
- * Returns null if no preference is saved
+ * The saved theme preference: the church's, for whom it belongs to
+ * (churchOwnsAppearance), else this device's own. Null when none is saved.
  */
 export async function getThemePreference(): Promise<ThemePreference | null> {
-  const setting = await getSetting('app_settings', THEME_SETTING_KEY)
-
-  if (!setting) {
-    return null
-  }
-
-  const value = setting.value as ThemePreference
-
-  // Validate the value
-  if (value === 'system' || value === 'light' || value === 'dark') {
-    return value
-  }
-
-  return null
+  const value = (await churchOwnsAppearance('theme'))
+    ? (await getSetting('app_settings', THEME_SETTING_KEY))?.value
+    : readDevicePreference('theme')
+  return isThemePreference(value) ? value : null
 }
 
-/**
- * Saves the theme preference to the database
- */
+function isThemePreference(value: unknown): value is ThemePreference {
+  return value === 'system' || value === 'light' || value === 'dark'
+}
+
+/** Saves the theme preference where getThemePreference reads it. */
 export async function saveThemePreference(
   preference: ThemePreference,
 ): Promise<boolean> {
+  if (!(await churchOwnsAppearance('theme'))) {
+    saveDevicePreference('theme', preference)
+    return true
+  }
   return await upsertSetting('app_settings', {
     key: THEME_SETTING_KEY,
     value: preference,

@@ -1,2 +1,2 @@
 export { useExportSongs } from './useExportSongs'
-export { type SaveFormat, useSaveSongToFile } from './useSaveSongToFile'
+export { type SaveSongOutcome, useSaveSongToFile } from './useSaveSongToFile'

@@ -2,8 +2,10 @@ import { eq, sql } from 'drizzle-orm'
 
 import { clearSlideHighlights, parseSlideHighlights } from './highlights'
 import { presentedSongSlides } from './presentedSongSlides'
+import { secondaryVerseFields } from './secondaryVerseFields'
 import { getShareQr } from './shareQr'
 import { stepScheduleItemIndex } from './step-schedule-item-index'
+import { stepTopicVerse } from './stepTopicVerse'
 import type {
   PresentationBackground,
   PresentationState,
@@ -654,9 +656,34 @@ export function navigateTemporary(
 }
 
 /**
- * Navigates within temporary Bible content
+ * Navigates within temporary Bible content: a verse presented from a topic
+ * through the topic's passages (hidden past the last, as a song is), any
+ * other through its chapter.
  */
 function navigateTemporaryBible(
+  data: TemporaryBibleContent,
+  direction: 'next' | 'prev',
+): PresentationState {
+  const step = data.topic ? stepTopicVerse(data, data.topic, direction) : null
+  if (step === 'end') {
+    logger.info('Reached end of Bible topic, hiding temporary presentation')
+    return updatePresentationState({ temporaryContent: null, isHidden: true })
+  }
+  if (step === 'start') return getPresentationState()
+  if (step) {
+    return updatePresentationState({
+      temporaryContent: { type: 'bible', data: step },
+    })
+  }
+  // No topic's verse (or no longer one of its topic's): it leaves the topic.
+  return navigateChapterVerse({ ...data, topic: undefined }, direction)
+}
+
+/**
+ * Navigates to the next or previous verse of the chapter, on into the
+ * neighbouring chapter or book at its ends
+ */
+function navigateChapterVerse(
   data: TemporaryBibleContent,
   direction: 'next' | 'prev',
 ): PresentationState {
@@ -696,6 +723,11 @@ function navigateTemporaryBible(
         reference,
         text: newVerse.text,
         currentVerseIndex: newIndex,
+        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
+          bookCode: data.bookCode,
+          chapter: data.chapter,
+          verse: newVerse.verse,
+        }),
       },
     }
 
@@ -865,9 +897,11 @@ function navigateToChapterFirstVerse(
         bookName,
         chapter,
         currentVerseIndex: 0,
-        secondaryText: undefined,
-        secondaryBookName: undefined,
-        secondaryTranslationAbbreviation: undefined,
+        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
+          bookCode,
+          chapter,
+          verse: verse.verse,
+        }),
       },
     },
   })
@@ -913,9 +947,11 @@ function navigateToChapterLastVerse(
         bookName,
         chapter,
         currentVerseIndex: verses.length - 1,
-        secondaryText: undefined,
-        secondaryBookName: undefined,
-        secondaryTranslationAbbreviation: undefined,
+        ...secondaryVerseFields(data.secondaryTranslationAbbreviation, {
+          bookCode,
+          chapter,
+          verse: lastVerse.verse,
+        }),
       },
     },
   })

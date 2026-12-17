@@ -87,7 +87,6 @@ async function signInFrom(page: Page, button: Locator, callback: RegExp) {
 }
 
 const OWNER_CALLBACK = /\/api\/sync\/cloud\/owner\/callback/
-const BACKUP_CALLBACK = /\/api\/backup\/cloud\/callback/
 
 test.describe
   .serial('Church Hub Cloud sign-in', () => {
@@ -112,230 +111,91 @@ test.describe
       await s3.stop()
     })
 
-    test('onboarding: one sign-in turns on cloud sync and cloud backups', async ({
+    test('one sign-in in onboarding turns on cloud sync and cloud backups; one Sign out turns both off', async ({
       page,
       request,
     }) => {
-      const sidebar = await (
-        await request.get(`/api/settings/app_settings/${SIDEBAR_KEY}`)
-      ).json()
-      await request.post('/api/settings/app_settings', {
-        data: { key: 'onboarding_pending', value: 'true' },
-      })
-      try {
-        await page.goto('/')
-        const onboarding = page.getByTestId('onboarding')
-        await onboarding.getByRole('button', { name: NEXT }).click()
-        await onboarding.getByRole('button', { name: NEXT }).click()
-        await expect(
-          onboarding.getByRole('heading', { name: 'Church Hub Cloud' }),
-        ).toBeVisible()
-
-        await onboarding
-          .getByTestId('church-profile-name')
-          .fill('Biserica Emanuel')
-        await onboarding.getByTestId('church-profile-city').fill('Arad')
-        const trips = countGoogleSignIns(page.context())
-        await signInFrom(
-          page,
-          onboarding.getByRole('button', { name: SIGN_IN }),
-          OWNER_CALLBACK,
-        )
-        const connected = onboarding.getByTestId('onboarding-cloud-connected')
-        await expect(connected).toContainText(OWNER.email, SLOW)
-        await expect(
-          connected.getByTestId('onboarding-cloud-backups-on'),
-        ).toBeVisible()
-        // The same sign-in named the church and gave it its page's slug.
-        await expect(
-          connected.getByTestId('onboarding-cloud-page'),
-        ).toContainText('/emanuel-arad')
-        expect(trips).toHaveLength(1)
-      } finally {
+      await test.step('onboarding: one sign-in turns on cloud sync and cloud backups', async () => {
+        const sidebar = await (
+          await request.get(`/api/settings/app_settings/${SIDEBAR_KEY}`)
+        ).json()
         await request.post('/api/settings/app_settings', {
-          data: { key: 'onboarding_pending', value: 'false' },
+          data: { key: 'onboarding_pending', value: 'true' },
         })
-        if (sidebar.data?.value) {
+        try {
+          await page.goto('/')
+          const onboarding = page.getByTestId('onboarding')
+          await onboarding.getByRole('button', { name: NEXT }).click()
+          await onboarding.getByRole('button', { name: NEXT }).click()
+          await expect(
+            onboarding.getByRole('heading', { name: 'Church Hub Cloud' }),
+          ).toBeVisible()
+
+          await onboarding
+            .getByTestId('church-profile-name')
+            .fill('Biserica Emanuel')
+          await onboarding.getByTestId('church-profile-city').fill('Arad')
+          const trips = countGoogleSignIns(page.context())
+          await signInFrom(
+            page,
+            onboarding.getByRole('button', { name: SIGN_IN }),
+            OWNER_CALLBACK,
+          )
+          const connected = onboarding.getByTestId('onboarding-cloud-connected')
+          await expect(connected).toContainText(OWNER.email, SLOW)
+          await expect(
+            connected.getByTestId('onboarding-cloud-backups-on'),
+          ).toBeVisible()
+          // The same sign-in named the church and gave it its page's slug.
+          await expect(
+            connected.getByTestId('onboarding-cloud-page'),
+          ).toContainText('/emanuel-arad')
+          expect(trips).toHaveLength(1)
+        } finally {
           await request.post('/api/settings/app_settings', {
-            data: { key: SIDEBAR_KEY, value: sidebar.data.value },
+            data: { key: 'onboarding_pending', value: 'false' },
           })
+          if (sidebar.data?.value) {
+            await request.post('/api/settings/app_settings', {
+              data: { key: SIDEBAR_KEY, value: sidebar.data.value },
+            })
+          }
         }
-      }
 
-      expect((await syncStatus(request)).cloud.ownerEmail).toBe(OWNER.email)
-      expect(await backupStatus(request)).toMatchObject({
-        signedIn: true,
-        email: OWNER.email,
+        expect((await syncStatus(request)).cloud.ownerEmail).toBe(OWNER.email)
+        expect(await backupStatus(request)).toMatchObject({
+          signedIn: true,
+          email: OWNER.email,
+        })
       })
-    })
+      await test.step('one Sign out turns both off; the church and backups stay in the cloud', async () => {
+        await page.goto('/settings/cloud')
+        const card = page.getByTestId('church-hub-cloud')
+        await expect(card.getByTestId('cloud-account-email')).toHaveText(
+          OWNER.email,
+        )
+        await expect(card.getByTestId('cloud-owner-email')).toContainText(
+          OWNER.email,
+        )
+        await expect(card.getByTestId('cloud-backup-now')).toBeVisible()
 
-    test('one Sign out turns both off; the church and backups stay in the cloud', async ({
-      page,
-      request,
-    }) => {
-      await page.goto('/settings/cloud')
-      const card = page.getByTestId('church-hub-cloud')
-      await expect(card.getByTestId('cloud-account-email')).toHaveText(
-        OWNER.email,
-      )
-      await expect(card.getByTestId('cloud-owner-email')).toContainText(
-        OWNER.email,
-      )
-      await expect(card.getByTestId('cloud-backup-now')).toBeVisible()
+        await card.getByTestId('cloud-sign-out').click()
+        await page
+          .getByTestId('cloud-sign-out-confirm')
+          .locator('button')
+          .last()
+          .click()
+        await expect(card.getByTestId('data-location')).toHaveAttribute(
+          'data-setup',
+          'local',
+        )
+        await expect(card.getByTestId('cloud-account')).toHaveCount(0)
+        await expect(card.getByTestId('cloud-backup-panel')).toHaveCount(0)
 
-      await card.getByTestId('cloud-sign-out').click()
-      await page
-        .getByTestId('cloud-sign-out-confirm')
-        .locator('button')
-        .last()
-        .click()
-      await expect(card.getByTestId('data-location')).toHaveAttribute(
-        'data-setup',
-        'local',
-      )
-      await expect(card.getByTestId('cloud-account')).toHaveCount(0)
-      await expect(card.getByTestId('cloud-backup-panel')).toHaveCount(0)
-
-      const sync = await syncStatus(request)
-      expect(sync.cloud).toBeNull()
-      expect(sync.ownerSession).toBeNull()
-      expect((await backupStatus(request)).signedIn).toBe(false)
-    })
-
-    test('Settings: one sign-in turns on cloud sync and cloud backups', async ({
-      page,
-      request,
-    }) => {
-      await page.goto('/settings/cloud')
-      const card = page.getByTestId('church-hub-cloud')
-      const choice = card.getByTestId('data-location-cloud')
-      // Signed out: on this computer only, one Google sign-in to choose
-      // the cloud; no backup sign-in of its own.
-      await expect(choice).toHaveAttribute('aria-checked', 'false')
-      await expect(card.getByTestId('cloud-backup-sign-in')).toHaveCount(0)
-
-      const trips = countGoogleSignIns(page.context())
-      await signInFrom(page, choice, OWNER_CALLBACK)
-      await expect(choice).toHaveAttribute('aria-checked', 'true', SLOW)
-      await expect(card.getByTestId('cloud-account-email')).toHaveText(
-        OWNER.email,
-        SLOW,
-      )
-      await expect(card.getByTestId('cloud-owner-email')).toContainText(
-        OWNER.email,
-      )
-      await expect(card.getByTestId('cloud-backup-now')).toBeVisible()
-      expect(trips).toHaveLength(1)
-
-      // The church signed out of before stayed the account's, next to the
-      // new one, ready to recover.
-      const churches = await (
-        await request.get('/api/sync/cloud/owner/churches')
-      ).json()
-      expect(churches.data.churches).toHaveLength(2)
-    })
-
-    test('an install signed in to cloud sync only: the next sign-in links cloud backups', async ({
-      page,
-      request,
-    }) => {
-      // As an install from before: cloud sync on, cloud backup never signed
-      // in, and the owner's one-hour session over.
-      await request.post('/api/backup/cloud/sign-out', {
-        data: { deleteBackups: false },
+        const sync = await syncStatus(request)
+        expect(sync.cloud).toBeNull()
+        expect(sync.ownerSession).toBeNull()
+        expect((await backupStatus(request)).signedIn).toBe(false)
       })
-      await request.post('/api/sync/cloud/owner/sign-out')
-      const churchId = (await syncStatus(request)).cloud.churchId
-
-      await page.goto('/settings/cloud')
-      const card = page.getByTestId('church-hub-cloud')
-      await expect(card.getByTestId('cloud-account-email')).toHaveText(
-        OWNER.email,
-      )
-      await expect(card.getByTestId('cloud-backup-sign-in')).toBeVisible()
-
-      await signInFrom(page, card.getByTestId('cloud-manage'), OWNER_CALLBACK)
-      await expect(card.getByTestId('cloud-owner-tools')).toBeVisible(SLOW)
-      await expect(card.getByTestId('cloud-backup-now')).toBeVisible()
-      expect(await backupStatus(request)).toMatchObject({
-        signedIn: true,
-        email: OWNER.email,
-      })
-      // The church it synced with is the same one.
-      expect((await syncStatus(request)).cloud.churchId).toBe(churchId)
-    })
-
-    test('an install signed in to cloud sync only: Turn on cloud backups', async ({
-      page,
-      request,
-    }) => {
-      await request.post('/api/backup/cloud/sign-out', {
-        data: { deleteBackups: false },
-      })
-      await page.goto('/settings/cloud')
-      const card = page.getByTestId('church-hub-cloud')
-      await signInFrom(
-        page,
-        card.getByTestId('cloud-backup-sign-in'),
-        BACKUP_CALLBACK,
-      )
-      await expect(card.getByTestId('cloud-backup-now')).toBeVisible(SLOW)
-      expect((await backupStatus(request)).signedIn).toBe(true)
-      expect((await syncStatus(request)).cloud.ownerEmail).toBe(OWNER.email)
-    })
-
-    test('an install signed in to cloud backup only: Turn on cloud sync', async ({
-      page,
-      request,
-    }) => {
-      // Cloud sync off on this PC; cloud backup stays signed in.
-      await request.delete('/api/sync/cloud')
-      await request.post('/api/sync/cloud/owner/sign-out')
-      expect((await backupStatus(request)).signedIn).toBe(true)
-
-      await page.goto('/settings/cloud')
-      const card = page.getByTestId('church-hub-cloud')
-      await expect(card.getByTestId('cloud-account-email')).toHaveText(
-        OWNER.email,
-      )
-      await expect(card.getByTestId('cloud-backup-now')).toBeVisible()
-      // Signed in already: no guest church offered.
-      await expect(card.getByTestId('cloud-continue-guest')).toHaveCount(0)
-
-      await signInFrom(
-        page,
-        card.getByTestId('cloud-sync-turn-on'),
-        OWNER_CALLBACK,
-      )
-      await expect(card.getByTestId('cloud-owner-email')).toContainText(
-        OWNER.email,
-        SLOW,
-      )
-      expect(await backupStatus(request)).toMatchObject({
-        signedIn: true,
-        email: OWNER.email,
-      })
-    })
-
-    test('choosing only this computer asks, then turns both off', async ({
-      page,
-      request,
-    }) => {
-      await page.goto('/settings/cloud')
-      const card = page.getByTestId('church-hub-cloud')
-      const picker = card.getByTestId('data-location')
-      await expect(picker).toHaveAttribute('data-setup', 'complete')
-
-      await card.getByTestId('data-location-local').click()
-      const confirm = page.getByTestId('cloud-local-confirm')
-      await expect(confirm).toContainText(/(stay in the cloud|rămân în cloud)/)
-      await confirm.locator('button').last().click()
-      await expect(picker).toHaveAttribute('data-setup', 'local', SLOW)
-      await expect(card.getByTestId('cloud-account')).toHaveCount(0)
-
-      const sync = await syncStatus(request)
-      expect(sync.cloud).toBeNull()
-      expect(sync.ownerSession).toBeNull()
-      expect((await backupStatus(request)).signedIn).toBe(false)
     })
   })

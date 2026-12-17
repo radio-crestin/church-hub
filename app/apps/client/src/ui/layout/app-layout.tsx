@@ -1,8 +1,12 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
+import { ChatNotifier } from '~/features/chat'
+import { MusicBar } from '~/features/music'
+import { useWarmPagesWhenIdle } from '~/features/navigation'
 import { PhoneDemoBar } from '~/features/phone-start'
 import {
+  LiveProgramContext,
   MobileLiveStrip,
   useAutoClearHighlights,
   useKeyboardShortcuts,
@@ -13,10 +17,11 @@ import { useLiveProgramNavigation } from '~/features/schedules'
 import { useSidebarConfig } from '~/features/sidebar-config'
 import { WebviewRouteManager } from '~/features/sidebar-config/components/WebviewRouteManager'
 import { useDebugMode } from '~/hooks/useDebugMode'
-import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { followKeyboard } from './follow-keyboard'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
+import { PhoneMenuContext } from './phone-menu-button'
 import { Sidebar } from '../sidebar/sidebar'
 
 interface AppLayoutProps {
@@ -32,7 +37,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     useState<HTMLElement | null>(null)
   // Tailwind's `md`: the tab bar and live strip are a phone's alone, so a
   // larger window leaves them out of the page instead of only hiding them.
-  const isPhone = !useMediaQuery('(min-width: 768px)')
+  const isPhone = useIsPhone()
   // Its pages (the sidebar, a phone's tabs) still unknown: the loading page
   // stays over it (hideLoadingScreen), so no tab or row slides into place.
   const { isLoading: pagesLoading } = useSidebarConfig()
@@ -49,6 +54,18 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // Auto-clear highlights when slide changes (works globally)
   useAutoClearHighlights()
+
+  // Every sidebar page opens whole in its first frame.
+  useWarmPagesWhenIdle()
+
+  // A page's menu button (PhoneMenuButton) opens the phone's menu drawer.
+  const phoneMenu = useMemo(
+    () => ({
+      isOpen: isMobileMenuOpen,
+      open: () => setIsMobileMenuOpen(true),
+    }),
+    [isMobileMenuOpen],
+  )
 
   // The window ends above a phone's on-screen keyboard (.app-shell).
   useEffect(followKeyboard, [])
@@ -78,6 +95,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       data-app-pending={pagesLoading || undefined}
     >
       <WebviewRouteManager />
+      <ChatNotifier />
       <Sidebar
         isMobileMenuOpen={isMobileMenuOpen}
         onMobileMenuChange={setIsMobileMenuOpen}
@@ -96,16 +114,26 @@ export function AppLayout({ children }: AppLayoutProps) {
           {/* The top padding is deliberately tighter than the sides: in the
               desktop window the OS title bar already sits above this, so a
               full p-6 up top reads as dead space before the page title.
-              data-page-area: a custom page's webview is placed over it. */}
+              data-page-area: a custom page's webview is placed over it.
+              A page marked data-fits-page fits the screen on a phone too,
+              scrolling inside itself rather than the whole area. */}
           <div
             data-page-area
-            className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0"
+            className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0"
           >
-            <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
-              {children}
-            </PhoneBottomBarSlotContext.Provider>
+            <PhoneMenuContext.Provider value={phoneMenu}>
+              <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
+                <LiveProgramContext.Provider value={liveProgram}>
+                  {children}
+                </LiveProgramContext.Provider>
+              </PhoneBottomBarSlotContext.Provider>
+            </PhoneMenuContext.Provider>
           </div>
         </div>
+        {/* A phone's music playing, on top of the bottom stack: the music
+            bar, then a page's own controls, the live strip and the tab bar.
+            A wider screen shows it in the sidebar only. */}
+        <MusicBar />
         {/* Phones: the tab bar and what is live, or the page's own controls
             when it has a PhoneBottomBar (they stand in for the live strip,
             and for the tab bar too unless the bar keeps it). A page keeps its

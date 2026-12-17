@@ -5,7 +5,7 @@ import { rawRequest } from './helpers/raw-request'
 /**
  * Mixing events reach only users who may see mixing: the socket only says
  * that the mixer changed, and the console's channels come from
- * /api/mixing/state, which needs mixing.view.
+ * /api/mixing/state, which needs mixing.use.
  */
 
 const createdUsers: number[] = []
@@ -40,7 +40,7 @@ test.describe('Mixing events', () => {
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)
   })
 
-  test('the socket says the mixer changed; its channels need mixing.view', async ({
+  test('the socket says the mixer changed; its channels need mixing.use', async ({
     request,
     baseURL,
   }) => {
@@ -75,21 +75,21 @@ test.describe('Mixing events', () => {
       expect(new Set(mixing().map((message) => message.type))).toEqual(
         new Set(['mixing_changed']),
       )
-      expect(messages.join('\n')).not.toContain('Kick')
+      expect(messages.join('\n')).not.toContain('Pastor')
 
       const without = await tokenFor(request, ['control_room.view'])
       const refused = await rawRequest(base, '/api/mixing/state', {
         headers: { 'X-User-Auth': without },
       })
       expect(refused.status).toBe(403)
-      expect(refused.body).not.toContain('Kick')
+      expect(refused.body).not.toContain('Pastor')
 
-      const viewer = await tokenFor(request, ['mixing.view'])
+      const viewer = await tokenFor(request, ['mixing.use'])
       const allowed = await rawRequest(base, '/api/mixing/state', {
         headers: { 'X-User-Auth': viewer },
       })
       expect(allowed.status).toBe(200)
-      expect(JSON.parse(allowed.body).data.channels[0].name).toBe('Kick')
+      expect(JSON.parse(allowed.body).data.channels[0].name).toBe('Pastor')
     } finally {
       socket.close()
     }

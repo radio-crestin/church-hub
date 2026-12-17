@@ -75,15 +75,6 @@ export async function findSchedule(
   )?.id
 }
 
-/** Queues searches on the page's server without waiting for them. */
-export async function keepServerBusy(page: Page) {
-  await page.evaluate((api) => {
-    for (let i = 0; i < 40; i++) {
-      fetch(`${api}/api/songs/search?q=isus+${i}`).catch(() => {})
-    }
-  }, WEB_APP_API)
-}
-
 /** Nothing more of the library arrived for this long: its filling in is stuck. */
 const LIBRARY_STALLED_MS = 180_000
 const LIBRARY_POLL_MS = 2000

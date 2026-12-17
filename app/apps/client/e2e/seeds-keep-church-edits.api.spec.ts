@@ -1,5 +1,7 @@
+import type { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { withDatabase } from './helpers/plain-secrets'
@@ -8,6 +10,7 @@ import { SyncService } from './helpers/sync-service'
 import {
   DEFAULT_ACCOUNTS,
   PUBLIC_ACCOUNT,
+  WORSHIP_TEAM_ACCOUNT,
 } from '../../server/src/service/users/defaultAccounts'
 
 /**
@@ -234,17 +237,17 @@ test('what the church removed stays removed after the PC restarts, on the PC and
 test('a permission new in an update reaches its role once', async () => {
   // The database as a version whose "viewer" template lacked the permission
   // left it: the role without it, and never offered it.
-  const sent = await restartPc((db) => {
-    db.exec('UPDATE sync_state SET applying = 1 WHERE id = 1')
-    db.prepare(
-      `DELETE FROM role_permissions WHERE permission = ?
-         AND role_id = (SELECT id FROM roles WHERE name = 'viewer')`,
-    ).run(NEW_PERMISSION)
-    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
-      `role_permission:viewer:${NEW_PERMISSION}`,
-    )
-    db.exec('UPDATE sync_state SET applying = 0 WHERE id = 1')
-  })
+  const sent = await restartPc((db) =>
+    asOlderVersion(db, () => {
+      db.prepare(
+        `DELETE FROM role_permissions WHERE permission = ?
+           AND role_id = (SELECT id FROM roles WHERE name = 'viewer')`,
+      ).run(NEW_PERMISSION)
+      db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+        `role_permission:viewer:${NEW_PERMISSION}`,
+      )
+    }),
+  )
 
   expect(await rolePermissions('viewer')).toContain(NEW_PERMISSION)
   expect(sent.map((change) => [change.type, change.data?.name])).toEqual([
@@ -319,4 +322,110 @@ test('the default accounts reach the church once, each under its one uuid, and a
     name: string
   }[]
   expect(after.map((entry) => entry.name)).not.toContain(publicName)
+})
+
+/** A permission an update gave Worship team (grant-default-account-permissions). */
+const CHAT = 'chat.use'
+const CHAT_ITEM = `user_permission:${WORSHIP_TEAM_ACCOUNT.key}:${CHAT}`
+
+/** Worship team as this PC holds it: its permissions and its date. */
+function worshipTeamHere(): { permissions: string[]; updatedAt: number } {
+  return withDatabase(pc.databasePath, (db) => {
+    const { id, updated_at } = db
+      .prepare('SELECT id, updated_at FROM users WHERE uuid = ?')
+      .get(WORSHIP_TEAM_ACCOUNT.uuid) as { id: number; updated_at: number }
+    const permissions = (
+      db
+        .prepare('SELECT permission FROM user_permissions WHERE user_id = ?')
+        .all(id) as { permission: string }[]
+    ).map((row) => row.permission)
+    return { permissions, updatedAt: updated_at }
+  })
+}
+
+/** The PC's database as a version before the chat left it (no edit of its own). */
+function beforeTheChat(db: DatabaseSync) {
+  asOlderVersion(db, () => {
+    db.prepare(
+      `DELETE FROM user_permissions WHERE permission = ?
+         AND user_id = (SELECT id FROM users WHERE uuid = ?)`,
+    ).run(CHAT, WORSHIP_TEAM_ACCOUNT.uuid)
+    db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(CHAT_ITEM)
+  })
+}
+
+/** The church's admin, on a phone, takes the chat from Worship team. */
+async function churchTakesTheChat() {
+  const account = await publishedUser(WORSHIP_TEAM_ACCOUNT.uuid)
+  const response = await fetch(
+    `${service.url}/sync/churches/${churchId}/changes`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${phoneToken}`,
+      },
+      body: JSON.stringify({
+        changes: [
+          {
+            type: 'user',
+            uuid: account.uuid,
+            op: 'upsert',
+            baseVersion: account.version,
+            data: {
+              ...account.data,
+              permissions: (account.data?.permissions as string[]).filter(
+                (permission) => permission !== CHAT,
+              ),
+              updatedAt: now() + 5,
+            },
+          },
+        ],
+      }),
+    },
+  )
+  expect(response.status, JSON.stringify(await response.json())).toBe(200)
+}
+
+test('an update gives Worship team a new permission on this PC only: its date unchanged, nothing sent', async () => {
+  const before = worshipTeamHere()
+  const sent = await restartPc(beforeTheChat)
+
+  const after = worshipTeamHere()
+  expect(after.permissions).toContain(CHAT)
+  expect(after.updatedAt).toBe(before.updatedAt)
+  expect(sent.filter((change) => change.type === 'user')).toEqual([])
+  const queued = withDatabase(pc.databasePath, (db) =>
+    db
+      .prepare(
+        "SELECT entity_uuid FROM sync_pending WHERE entity_type = 'user'",
+      )
+      .all(),
+  )
+  expect(queued).toEqual([])
+})
+
+test('a PC that updates after the church took the permission away elsewhere does not bring it back', async () => {
+  // Taken away while this PC is off, then the PC starts updated: its own
+  // grant is older than the church's edit, which wins on the pull.
+  await syncUntilIdle()
+  await api.dispose()
+  await pc.stop()
+  await churchTakesTheChat()
+  withDatabase(pc.databasePath, beforeTheChat)
+  await pc.start(pcEnv())
+  api = await pc.adminRequest()
+  await syncUntilIdle()
+  expect(worshipTeamHere().permissions).not.toContain(CHAT)
+  expect(
+    (await publishedUser(WORSHIP_TEAM_ACCOUNT.uuid)).data?.permissions,
+  ).not.toContain(CHAT)
+
+  // The PC already had the church's edit when it updated: no grant at all.
+  const sent = await restartPc(beforeTheChat)
+  expect(worshipTeamHere().permissions).not.toContain(CHAT)
+  expect(sent.filter((change) => change.type === 'user')).toEqual([])
+  expect(
+    (await publishedUser(WORSHIP_TEAM_ACCOUNT.uuid)).data?.permissions,
+  ).not.toContain(CHAT)
 })

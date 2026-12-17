@@ -1,5 +1,7 @@
 import type { ServerWebSocket } from 'bun'
 
+import { guardCommand } from './guardCommand'
+import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import type { MixingEvent } from '../service/mixing/types'
@@ -24,11 +26,9 @@ import {
 } from '../service/sync/libraryLoading'
 import { wsLogger } from '../utils/fileLogger'
 
-export interface WebSocketData {
+export interface WebSocketData extends SocketCredentials {
   clientId: string
   displayId?: number
-  /** Opened from this machine (loopback peer): the desktop app's own windows. */
-  local?: boolean
   /** A screen-share stream socket (routes/screen-share.ts), not a client. */
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
@@ -392,69 +392,77 @@ export function handleWebSocketMessage(
       return
     }
 
-    // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
-    if (data.type === 'shortcut_recording_start') {
-      shortcutRecordingInProgress = true
-      wsLogger.debug(`Shortcut recording started by ${clientId}`)
-      return
-    }
+    if (typeof data.type !== 'string') return
+    guardCommand(ws, data.type, () => runCommand(ws, data))
+  } catch (error) {
+    wsLogger.error(`Failed to parse message: ${error}`)
+  }
+}
 
-    if (data.type === 'shortcut_recording_stop') {
-      shortcutRecordingInProgress = false
-      wsLogger.debug(`Shortcut recording stopped by ${clientId}`)
-      return
-    }
+/** A command its socket's account may send (guardCommand checked it). */
+function runCommand(
+  ws: ServerWebSocket<WebSocketData>,
+  data: { type: string; payload?: Record<string, unknown> },
+) {
+  const clientId = ws.data.clientId
+  // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
+  if (data.type === 'shortcut_recording_start') {
+    shortcutRecordingInProgress = true
+    wsLogger.debug(`Shortcut recording started by ${clientId}`)
+    return
+  }
 
-    // A template being edited: its screens elsewhere draw the unsaved design
-    // (null: back to the saved one)
-    if (data.type === 'slide_template_preview') {
-      const previewMessage = JSON.stringify({
-        type: 'slide_template_preview',
-        payload: {
-          templateId: data.payload.templateId,
-          design: data.payload.design,
-          updatedAt: Date.now(),
-        },
-      } satisfies SlideTemplatePreviewMessage)
+  if (data.type === 'shortcut_recording_stop') {
+    shortcutRecordingInProgress = false
+    wsLogger.debug(`Shortcut recording stopped by ${clientId}`)
+    return
+  }
 
-      wsLogger.debug(
-        `Broadcasting slide template preview for template ${data.payload.templateId}`,
-      )
+  // A template being edited: its screens elsewhere draw the unsaved design
+  // (null: back to the saved one)
+  if (data.type === 'slide_template_preview') {
+    const { templateId, design } =
+      data.payload as SlideTemplatePreviewMessage['payload']
+    const previewMessage = JSON.stringify({
+      type: 'slide_template_preview',
+      payload: { templateId, design, updatedAt: Date.now() },
+    } satisfies SlideTemplatePreviewMessage)
 
-      // Broadcast to all clients except the sender
-      for (const [id, conn] of clients) {
-        if (id !== ws.data.clientId) {
-          try {
-            conn.ws.send(previewMessage)
-          } catch (error) {
-            wsLogger.error(`Failed to send preview to ${id}: ${error}`)
-            clients.delete(id)
-          }
+    wsLogger.debug(
+      `Broadcasting slide template preview for template ${templateId}`,
+    )
+
+    // Broadcast to all clients except the sender
+    for (const [id, conn] of clients) {
+      if (id !== ws.data.clientId) {
+        try {
+          conn.ws.send(previewMessage)
+        } catch (error) {
+          wsLogger.error(`Failed to send preview to ${id}: ${error}`)
+          clients.delete(id)
         }
       }
     }
+  }
 
-    // Handle MIDI-related messages from clients
-    if (data.type?.startsWith('midi_') && midiMessageHandler) {
-      midiMessageHandler(data.type, data.payload || {})
-    }
+  // Handle MIDI-related messages from clients
+  if (data.type?.startsWith('midi_') && midiMessageHandler) {
+    midiMessageHandler(data.type, data.payload || {})
+  }
 
-    // Handle Music Player messages from clients
-    if (data.type?.startsWith('music_')) {
-      if (musicCommandHandler) {
-        Promise.resolve(
-          musicCommandHandler(data.type, data.payload || {}),
-        ).catch((err) => {
+  // Handle Music Player messages from clients
+  if (data.type?.startsWith('music_')) {
+    if (musicCommandHandler) {
+      Promise.resolve(musicCommandHandler(data.type, data.payload || {})).catch(
+        (err) => {
           wsLogger.error(`Music command '${data.type}' failed: ${err}`)
-        })
-      } else {
-        wsLogger.warn(
-          `Music command '${data.type}' received but handler not yet registered (server still initializing)`,
-        )
-      }
+        },
+      )
+    } else {
+      wsLogger.warn(
+        `Music command '${data.type}' received but handler not yet registered (server still initializing)`,
+      )
     }
-  } catch (error) {
-    wsLogger.error(`Failed to parse message: ${error}`)
   }
 }
 
@@ -615,6 +623,32 @@ export function broadcastSyncApplied(appliedCount: number) {
 
   wsLogger.debug(`Broadcasting sync_applied to ${clients.size} clients`)
 
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * The proposals to the control room changed (one sent, answered or taken
+ * back). Nothing else: a page that may see them reads them again from
+ * GET /api/proposals, which checks who asks.
+ */
+export type ProposalsChangedMessage = {
+  type: 'proposals_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the proposals changed; see ProposalsChangedMessage. */
+export function broadcastProposalsChanged() {
+  const message = JSON.stringify({
+    type: 'proposals_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ProposalsChangedMessage)
   for (const [clientId, conn] of clients) {
     try {
       conn.ws.send(message)
@@ -1467,9 +1501,61 @@ export function broadcastTranslationAudioOutput(
 setOnSongPresentedCallback(broadcastSongUpdated)
 
 /**
+ * The chat changed (service/chat): a message, a room made, renamed, cleared
+ * or deleted. The rooms and messages stay behind /api/chat (chat.use): a
+ * page that may read them asks there again. Guests ask on their own.
+ */
+export type ChatChangedMessage = {
+  type: 'chat_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the chat changed; see ChatChangedMessage. */
+export function broadcastChatChanged() {
+  const message = JSON.stringify({
+    type: 'chat_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ChatChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * The church's chat key has a new generation (service/chat-keys): a device or
+ * a user was removed. No key is in it: a paired page asks /api/chat/keys
+ * (chat.use) again, and a removed device is refused there.
+ */
+export type ChatKeysChangedMessage = {
+  type: 'chat_keys_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the chat key changed; see ChatKeysChangedMessage. */
+export function broadcastChatKeysChanged() {
+  const message = JSON.stringify({
+    type: 'chat_keys_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ChatKeysChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * The mixer changed: its connection (`status`), a strip (`strips`), or the
  * default mix, an override, the following switch or the active layers
- * (`mixes`). The console's data stays behind /api/mixing (mixing.view): a
+ * (`mixes`). The console's data stays behind /api/mixing (mixing.use): a
  * page that may see mixing reads it again from there.
  */
 export type MixingChangedMessage = {

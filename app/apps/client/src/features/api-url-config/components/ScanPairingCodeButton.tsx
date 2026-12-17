@@ -1,10 +1,9 @@
 import { ScanLine } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { createLogger } from '~/utils/logger'
-import { scanPairingCode } from '../service/scanPairingCode'
+import { PairingCamera } from './PairingCamera'
 
 interface ScanPairingCodeButtonProps {
   /** The link read from the code. */
@@ -12,43 +11,49 @@ interface ScanPairingCodeButtonProps {
   /** The camera was refused or the scan failed. */
   onError: (message: string) => void
   disabled?: boolean
+  /** Opens the camera at once, as the phone's Connect screen does. */
+  scanAtStart?: boolean
 }
 
-const logger = createLogger('pairing')
-
-/** "Scan the QR code": reads the computer's pairing code with the camera. */
+/** "Scan the QR code": the camera, full screen, on the computer's pairing code. */
 export function ScanPairingCodeButton({
   onScanned,
   onError,
   disabled,
+  scanAtStart = false,
 }: ScanPairingCodeButtonProps) {
   const { t } = useTranslation('settings')
-  const [isScanning, setIsScanning] = useState(false)
+  const [isScanning, setIsScanning] = useState(scanAtStart)
 
-  const handleScan = async () => {
-    setIsScanning(true)
-    try {
-      const url = await scanPairingCode()
-      if (url) onScanned(url)
-      else onError(t('sections.apiUrl.errors.cameraDenied'))
-    } catch (error) {
-      logger.error('QR scan failed', error)
-      onError(t('sections.apiUrl.errors.scanFailed'))
-    } finally {
+  const scanned = useCallback(
+    (link: string) => {
       setIsScanning(false)
-    }
-  }
+      onScanned(link)
+    },
+    [onScanned],
+  )
+  const closed = useCallback(
+    (note?: string) => {
+      setIsScanning(false)
+      if (note) onError(note)
+    },
+    [onError],
+  )
 
   return (
-    <Button
-      type="button"
-      onClick={handleScan}
-      disabled={disabled || isScanning}
-      className="w-full"
-      data-testid="scan-pairing-code"
-    >
-      <ScanLine strokeWidth={1.5} className="mr-2 h-4 w-4" />
-      {t('sections.apiUrl.scan')}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="lg"
+        onClick={() => setIsScanning(true)}
+        disabled={disabled || isScanning}
+        className="w-full"
+        data-testid="scan-pairing-code"
+      >
+        <ScanLine strokeWidth={1.5} className="h-5 w-5" />
+        {t('sections.apiUrl.scan')}
+      </Button>
+      {isScanning && <PairingCamera onScanned={scanned} onClose={closed} />}
+    </>
   )
 }

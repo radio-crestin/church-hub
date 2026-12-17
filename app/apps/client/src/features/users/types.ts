@@ -23,6 +23,7 @@ export type BuiltInPermission =
   // Control Room
   | 'control_room.view'
   | 'control_room.control'
+  | 'control_room.propose'
   // Programs/Schedules
   | 'programs.view'
   | 'programs.create'
@@ -55,10 +56,16 @@ export type BuiltInPermission =
   // Application Logs (view the local log files / clear them)
   | 'logs.view'
   | 'logs.clear'
-  // Mixing (the sound console): read it, change its sound, choose which one
-  | 'mixing.view'
-  | 'mixing.control'
+  // Messages: the chat between the worship team and the control room
+  | 'chat.use'
+  | 'chat.manage'
+  // Mixing (the sound console): open it and change its sound; choose which one
+  | 'mixing.use'
   | 'mixing.setup'
+  // Pages with one permission each: opening the page and using its controls
+  | 'music.use'
+  | 'livestream.use'
+  | 'live_translation.use'
 
 /**
  * Dynamic permission for custom pages
@@ -105,6 +112,7 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   // Control Room
   'control_room.view',
   'control_room.control',
+  'control_room.propose',
   // Programs
   'programs.view',
   'programs.create',
@@ -137,10 +145,16 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   // Application Logs
   'logs.view',
   'logs.clear',
+  // Messages
+  'chat.use',
+  'chat.manage',
   // Mixing
-  'mixing.view',
-  'mixing.control',
+  'mixing.use',
   'mixing.setup',
+  // Pages
+  'music.use',
+  'livestream.use',
+  'live_translation.use',
 ]
 
 /**
@@ -168,7 +182,11 @@ export const PERMISSION_GROUPS = {
     'bible.add_to_queue',
     'bible.present_now',
   ] as Permission[],
-  control_room: ['control_room.view', 'control_room.control'] as Permission[],
+  control_room: [
+    'control_room.view',
+    'control_room.control',
+    'control_room.propose',
+  ] as Permission[],
   programs: [
     'programs.view',
     'programs.create',
@@ -202,7 +220,11 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
-  mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
+  chat: ['chat.use', 'chat.manage'] as Permission[],
+  mixing: ['mixing.use', 'mixing.setup'] as Permission[],
+  music: ['music.use'] as Permission[],
+  livestream: ['livestream.use'] as Permission[],
+  live_translation: ['live_translation.use'] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS
@@ -241,6 +263,9 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'programs.view',
     'programs.import_to_queue',
     'displays.view',
+    'chat.use',
+    'music.use',
+    'livestream.use',
   ],
   viewer: [
     'control_room.view',
@@ -267,7 +292,20 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
   song_key_only: ['song_key.view', 'song_key.edit'],
   // The default accounts' (service/users/defaultAccounts on the server).
   public: ['songs.view', 'bible.view'],
-  worship_team: ['songs.view', 'bible.view', 'programs.view'],
+  worship_team: [
+    'songs.view',
+    'bible.view',
+    'programs.view',
+    'programs.create',
+    'programs.edit',
+    'control_room.view',
+    'displays.view',
+    'chat.use',
+    'control_room.propose',
+    'music.use',
+    'livestream.use',
+    'live_translation.use',
+  ],
 }
 
 /**
@@ -281,6 +319,9 @@ export interface RoleWithPermissions {
   createdAt: number
   updatedAt: number
 }
+
+/** The accounts every desktop app starts with, for phones and links. */
+export type DefaultAccountKey = 'public' | 'worship_team'
 
 /**
  * User with permissions (API response format)
@@ -297,6 +338,8 @@ export interface UserWithPermissions {
   hasPassword: boolean
   roleId: number | null
   roleName: string | null
+  /** The default account it is, the same on every install, or null. */
+  defaultAccount: DefaultAccountKey | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number

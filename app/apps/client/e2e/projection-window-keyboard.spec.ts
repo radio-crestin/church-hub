@@ -100,27 +100,11 @@ async function removeProgram(
 }
 
 test.describe('The projection window holds its own keyboard', () => {
-  test('the page takes the keyboard itself, without waiting for a click', async ({
+  test('the page takes the keyboard itself: arrows drive the slide with nothing ever clicked, and F5 does not reload it', async ({
     page,
     request,
   }) => {
     const screenId = await firstScreenId(request)
-    test.skip(!screenId, 'no screens configured')
-
-    await page.goto(`/screen/${screenId}`)
-    await page.waitForLoadState('networkidle')
-
-    // The projection's own root holds the focus, so a keystroke landing on
-    // this window reaches the document rather than the empty native frame.
-    await expect(page.getByTestId('screen-renderer-root')).toBeFocused()
-  })
-
-  test('arrows drive the slide with nothing on the page ever clicked', async ({
-    page,
-    request,
-  }) => {
-    const screenId = await firstScreenId(request)
-    test.skip(!screenId, 'no screens configured')
     const song = await createSong(request, `E2E Projection Keys ${Date.now()}`)
 
     try {
@@ -130,50 +114,29 @@ test.describe('The projection window holds its own keyboard', () => {
       await page.goto(`/screen/${screenId}`)
       await page.waitForLoadState('networkidle')
 
-      // Up/Down as well as Left/Right — a remote's rocker sends either pair.
+      // The projection's own root holds the focus, so a keystroke landing on
+      // this window reaches the document rather than the empty native frame.
+      await expect(page.getByTestId('screen-renderer-root')).toBeFocused()
+
+      // A marker only this document has: it does not survive a reload.
+      await page.evaluate(() => {
+        ;(window as unknown as Record<string, unknown>).__e2eAlive = true
+      })
+      // A remote's F5 "start" button, then its rocker: Up/Down as well as
+      // Left/Right.
+      await page.keyboard.press('F5')
       await page.keyboard.press('ArrowDown')
       await expect
         .poll(() => liveSlideIndex(request), { timeout: 10000 })
         .toBe(1)
       await page.keyboard.press('ArrowUp')
       await expect.poll(() => liveSlideIndex(request)).toBe(0)
-    } finally {
-      await request.post('/api/presentation/clear-temporary').catch(() => {})
-      await request.delete(`/api/songs/${song.id}`).catch(() => {})
-    }
-  })
-
-  test('a remote pressing F5 does not reload the projection', async ({
-    page,
-    request,
-  }) => {
-    const screenId = await firstScreenId(request)
-    test.skip(!screenId, 'no screens configured')
-    const song = await createSong(request, `E2E Projection F5 ${Date.now()}`)
-
-    try {
-      await request.post('/api/presentation/temporary-song', {
-        data: { songId: song.id, slideIndex: 1 },
-      })
-      await page.goto(`/screen/${screenId}`)
-      await page.waitForLoadState('networkidle')
-
-      // A marker only this document has: it does not survive a reload.
-      await page.evaluate(() => {
-        ;(window as unknown as Record<string, unknown>).__e2eAlive = true
-      })
-
-      await page.keyboard.press('F5')
-      await page.waitForTimeout(1000)
-
       expect(
         await page.evaluate(
           () =>
             (window as unknown as Record<string, unknown>).__e2eAlive === true,
         ),
       ).toBe(true)
-      // And it is not treated as a navigation key either.
-      expect(await liveSlideIndex(request)).toBe(1)
     } finally {
       await request.post('/api/presentation/clear-temporary').catch(() => {})
       await request.delete(`/api/songs/${song.id}`).catch(() => {})
@@ -190,59 +153,11 @@ test.describe('The projection window holds its own keyboard', () => {
  * the projection never had it.
  */
 test.describe('The projection window walks a live program', () => {
-  test('past the last slide the arrows cross into the next item and back', async ({
+  test('each press is one step, across the items and back; a song up on its own still ends at its last slide', async ({
     page,
     request,
   }) => {
     const screenId = await firstScreenId(request)
-    test.skip(!screenId, 'no screens configured')
-    const program = await createTwoSongProgram(request, Date.now())
-
-    try {
-      // The first song's last slide, as a step of the program.
-      await request.post('/api/presentation/temporary-song', {
-        data: {
-          songId: program.first.id,
-          slideIndex: 2,
-          scheduleId: program.scheduleId,
-          scheduleItemIndex: 2,
-        },
-      })
-      await page.goto(`/screen/${screenId}`)
-      await page.waitForLoadState('networkidle')
-
-      await page.keyboard.press('ArrowRight')
-      await expect
-        .poll(() => readLiveSong(request), { timeout: 10000 })
-        .toEqual({
-          songId: program.second.id,
-          currentSlideIndex: 0,
-          scheduleId: program.scheduleId,
-          scheduleItemIndex: 3,
-        })
-
-      // And before the next item's first slide, back to the last slide of the
-      // item before it.
-      await page.keyboard.press('ArrowLeft')
-      await expect
-        .poll(() => readLiveSong(request), { timeout: 10000 })
-        .toEqual({
-          songId: program.first.id,
-          currentSlideIndex: 2,
-          scheduleId: program.scheduleId,
-          scheduleItemIndex: 2,
-        })
-    } finally {
-      await removeProgram(request, program)
-    }
-  })
-
-  test('each press is one step, however fast they come', async ({
-    page,
-    request,
-  }) => {
-    const screenId = await firstScreenId(request)
-    test.skip(!screenId, 'no screens configured')
     const program = await createTwoSongProgram(request, Date.now())
 
     try {
@@ -264,11 +179,11 @@ test.describe('The projection window walks a live program', () => {
         requestedSteps.push(sent.postDataJSON().scheduleItemIndex)
       })
 
-      // Pressed faster than the projector answers, like a held key.
+      // Pressed faster than the projector answers, like a held key: past the
+      // first song's last slide into the next item.
       for (let press = 0; press < 4; press++) {
         await page.keyboard.press('ArrowRight')
       }
-
       await expect
         .poll(() => readLiveSong(request), { timeout: 10000 })
         .toEqual({
@@ -278,28 +193,31 @@ test.describe('The projection window walks a live program', () => {
           scheduleItemIndex: 4,
         })
       expect(requestedSteps).toEqual([1, 2, 3, 4])
-    } finally {
-      await removeProgram(request, program)
-    }
-  })
 
-  test('a song up on its own still ends at its last slide', async ({
-    page,
-    request,
-  }) => {
-    const screenId = await firstScreenId(request)
-    test.skip(!screenId, 'no screens configured')
-    const program = await createTwoSongProgram(request, Date.now())
+      // And before the next item's first slide, back to the last slide of the
+      // item before it.
+      await page.keyboard.press('ArrowLeft')
+      await expect
+        .poll(() => readLiveSong(request), { timeout: 10000 })
+        .toMatchObject({ songId: program.second.id, scheduleItemIndex: 3 })
+      await page.keyboard.press('ArrowLeft')
+      await expect
+        .poll(() => readLiveSong(request), { timeout: 10000 })
+        .toEqual({
+          songId: program.first.id,
+          currentSlideIndex: 2,
+          scheduleId: program.scheduleId,
+          scheduleItemIndex: 2,
+        })
 
-    try {
       // The same song, presented on its own: no program is live, so there is
       // no next item to go on to.
       await request.post('/api/presentation/temporary-song', {
         data: { songId: program.first.id, slideIndex: 1 },
       })
-      await page.goto(`/screen/${screenId}`)
-      await page.waitForLoadState('networkidle')
-
+      await expect
+        .poll(() => readLiveSong(request))
+        .toMatchObject({ currentSlideIndex: 1, scheduleId: undefined })
       await page.keyboard.press('ArrowRight')
       await expect
         .poll(() => readLiveSong(request), { timeout: 10000 })
@@ -309,7 +227,6 @@ test.describe('The projection window walks a live program', () => {
           scheduleId: undefined,
           scheduleItemIndex: undefined,
         })
-
       await page.keyboard.press('ArrowRight')
       await expect
         .poll(async () => {

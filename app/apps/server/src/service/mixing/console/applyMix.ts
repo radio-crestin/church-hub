@@ -11,8 +11,10 @@ export interface ApplyMixResult {
   failed: { change: MixValue; error: string } | null
 }
 
-const toConsole = (change: MixValue) =>
-  change.param === 'on' ? (change.value ? 'ON' : 'OFF') : change.value
+function toConsole(change: MixValue): string | number {
+  if (change.param === 'on') return change.value ? 'ON' : 'OFF'
+  return change.value
+}
 
 /**
  * Writes mix values to the connected console, in order, each read back. All

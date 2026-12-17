@@ -35,7 +35,7 @@ export function SettingsNavItem({
       to={to}
       data-testid={testId}
       aria-current={isActive ? 'page' : undefined}
-      className={`flex h-8 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${
+      className={`flex h-8 touch:h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${
         isActive
           ? 'bg-selected text-fg'
           : 'text-fg-label hover:bg-hover hover:text-fg'

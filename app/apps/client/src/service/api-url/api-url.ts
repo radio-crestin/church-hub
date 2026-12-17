@@ -4,8 +4,10 @@
  * Supports auth URLs like: http://server:3000/api/auth/user/usr_TOKEN
  */
 
+import { stashChatKeysOfLink } from '~/features/chat-keys/service/stashChatKeysOfLink'
 import { storeRemotePairing } from '~/features/remote-access/service/remotePairing'
 import { apiFetch } from '~/utils/apiFetch'
+import { pastedLink } from '~/utils/pastedLink'
 import { toSafeHttpUrl } from '~/utils/toSafeHttpUrl'
 import { USER_AUTH_STORAGE_KEY } from './userToken'
 
@@ -61,10 +63,11 @@ export function getStoredApiUrl(): string | null {
  * Saves the API URL and optional user token to localStorage
  * Also sets the user_auth cookie if a token is provided
  */
-export function setApiUrl(url: string): void {
+export function setApiUrl(pasted: string): void {
   if (typeof window === 'undefined') return
 
   try {
+    const url = pastedLink(pasted)
     const { baseUrl, userToken } = parseAuthUrl(url)
     const safeBaseUrl = toSafeBaseUrl(baseUrl)
     if (!safeBaseUrl) return
@@ -73,6 +76,8 @@ export function setApiUrl(url: string): void {
     localStorage.setItem(API_URL_STORAGE_KEY, safeBaseUrl)
     // And how to find the computer away from the church Wi-Fi, if it says
     storeRemotePairing(url)
+    // And the church's chat keys, kept once the server accepts the token
+    stashChatKeysOfLink(url, userToken)
 
     // Store and set user token if present
     if (userToken) {
@@ -116,14 +121,31 @@ export function isValidApiUrl(url: string): boolean {
   }
 }
 
+/** What a Church Hub server answers on `/ping`, and no other site. */
+async function isPong(response: Response): Promise<boolean> {
+  const body = (await response.json().catch(() => null)) as {
+    data?: unknown
+  } | null
+  return body?.data === 'pong'
+}
+
+/** How testing a server's address went. */
+interface ConnectionTestResult {
+  success: boolean
+  /** The address answered, but not as a Church Hub server (a web page). */
+  notChurchHub?: boolean
+  error?: string
+}
+
 /**
- * Tests connection to the API by pinging the health endpoint
- * If the URL contains an auth token, also verifies the token is valid
- * Returns { success: boolean, error?: string }
+ * Tests connection to the API by pinging its `/ping`, which must answer
+ * as Church Hub does: a website answers any path with its page, so a
+ * link to one (an invite to the web app) never reads as a server.
+ * If the URL contains an auth token, it is kept for the server's requests.
  */
 export async function testApiConnection(
   url: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<ConnectionTestResult> {
   try {
     const { baseUrl, userToken } = parseAuthUrl(url)
 
@@ -134,6 +156,9 @@ export async function testApiConnection(
 
     if (!pingResponse.ok) {
       return { success: false, error: `Server returned ${pingResponse.status}` }
+    }
+    if (!(await isPong(pingResponse))) {
+      return { success: false, notChurchHub: true }
     }
 
     // If there's a user token, save it

@@ -1,7 +1,7 @@
 import type { MixTarget, MixValue } from '../types'
 
 export interface StripGroup {
-  /** `channel:3`, `bus:2`, `main`: a channel's sends sit under the channel. */
+  /** `channel:3`, `bus:2`, `main`, `console`: a channel's sends sit under the channel. */
   id: string
   target: Exclude<MixTarget, { kind: 'send' }>
   values: MixValue[]
@@ -14,12 +14,12 @@ function ownerOf(target: MixTarget): StripGroup['target'] {
 }
 
 function groupId(target: StripGroup['target']): string {
-  return target.kind === 'main' ? 'main' : `${target.kind}:${target.number}`
+  return 'number' in target ? `${target.kind}:${target.number}` : target.kind
 }
 
-const RANK = { channel: 0, bus: 1, main: 2 }
+const RANK = { channel: 0, bus: 1, main: 2, console: 3 }
 
-/** A layer's settings under their strip, channels first, then buses, then the main mix. */
+/** A layer's settings under their strip, channels first, then buses, the main mix, then the console's own. */
 export function groupByStrip(values: MixValue[]): StripGroup[] {
   const groups = new Map<string, StripGroup>()
   for (const value of values) {

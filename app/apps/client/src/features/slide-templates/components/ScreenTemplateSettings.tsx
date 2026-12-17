@@ -48,7 +48,7 @@ export function ScreenTemplateSettings({
         </p>
         <Link
           to="/settings/themes"
-          className="text-xs font-medium text-focus hover:underline"
+          className="relative text-xs font-medium text-focus hover:underline touch:before:absolute touch:before:-inset-x-1 touch:before:-inset-y-3.5 touch:before:content-['']"
         >
           {t('templates.picker.manage')}
         </Link>

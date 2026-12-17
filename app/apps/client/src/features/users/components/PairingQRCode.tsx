@@ -1,7 +1,9 @@
+import { CHAT_KEY_PARAM } from '@church-hub/chat-crypto'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox, type ComboboxOption } from '~/ui/combobox'
+import { usePairingChatKeys } from '~/features/chat-keys'
+import { Select, type SelectOption } from '~/ui/select'
 import { createLogger } from '~/utils/logger'
 import { LinkQRCode } from './LinkQRCode'
 import {
@@ -15,18 +17,27 @@ const logger = createLogger('pairing')
 
 interface PairingQRCodeProps {
   token: string
+  /** The user `token` signs in: the code carries the chat keys if they may chat. */
+  userId: number
   /** Appended to the link for the phone app (remote access: #remote=…). */
   fragment?: string
 }
 
 /**
  * The QR code another device scans to sign in as the user with `token`: the
- * computer's address on the chosen network, and the same link to copy.
+ * computer's address on the chosen network, and the same link to copy. Its
+ * fragment, which never reaches a server, carries the church's chat keys
+ * when that user may chat.
  */
-export function PairingQRCode({ token, fragment = '' }: PairingQRCodeProps) {
+export function PairingQRCode({
+  token,
+  userId,
+  fragment = '',
+}: PairingQRCodeProps) {
   const { t } = useTranslation('settings')
   const [interfaces, setInterfaces] = useState<NetworkInterface[]>([])
   const [selected, setSelected] = useState<NetworkInterface | null>(null)
+  const chatKeys = usePairingChatKeys(userId)
 
   useEffect(() => {
     getExternalInterfaces()
@@ -40,7 +51,7 @@ export function PairingQRCode({ token, fragment = '' }: PairingQRCodeProps) {
       })
   }, [])
 
-  const options: ComboboxOption[] = useMemo(
+  const options: SelectOption<number | string>[] = useMemo(
     () =>
       interfaces.map((iface) => ({
         value: iface.address,
@@ -49,10 +60,12 @@ export function PairingQRCode({ token, fragment = '' }: PairingQRCodeProps) {
     [interfaces],
   )
 
+  const params = new URLSearchParams(fragment.replace(/^#/, ''))
+  if (chatKeys) params.set(CHAT_KEY_PARAM, chatKeys)
   const authUrl =
     (selected
       ? getUserAuthUrlForIp(token, selected.address)
-      : getUserAuthUrl(token)) + fragment
+      : getUserAuthUrl(token)) + (params.size > 0 ? `#${params}` : '')
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,13 +74,12 @@ export function PairingQRCode({ token, fragment = '' }: PairingQRCodeProps) {
           <label className="mb-2 block text-sm font-medium text-fg-body">
             {t('sections.users.modals.qrCode.networkInterface')}
           </label>
-          <Combobox
+          <Select
             options={options}
             value={selected?.address ?? null}
             onChange={(value) =>
               setSelected(interfaces.find((i) => i.address === value) ?? null)
             }
-            allowClear={false}
           />
         </div>
       )}

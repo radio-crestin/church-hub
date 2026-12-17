@@ -13,7 +13,6 @@ export function useMixingConsole() {
     isLoading: status.isLoading,
     isConnected,
     mix: mix.data,
-    canControl: hasPermission('mixing.control'),
     canSetup: hasPermission('mixing.setup'),
   }
 }

@@ -1,7 +1,7 @@
 {
   "title": "Biblia",
   "search": {
-    "placeholder": "Caută versete: „Gen 1:1” sau „La început”",
+    "placeholder": "Caută „Gen 1:1” sau cuvinte",
     "hint": "Scrie o referință ca „Gen 1:1” sau câteva cuvinte dintr-un verset.",
     "noResults": "Niciun verset găsit",
     "searching": "Se caută…",
@@ -14,7 +14,7 @@
     "fullTextSearchTooltip": "Caută în textul versetelor"
   },
   "navigation": {
-    "back": "Înapoi",
+    "search": "Căutare",
     "oldTestament": "Vechiul Testament",
     "newTestament": "Noul Testament",
     "noBooks": "Nicio carte disponibilă",
@@ -231,22 +231,18 @@
   },
   "settingsPages": {
     "overview": {
-      "description": "Traduceri ale Bibliei, afișarea versetelor și căutare.",
       "translations": "Gestionează traducerile instalate, descarcă altele sau importă din fișier.",
       "presenting": "Afișează imediat versetele alese și stabilește viteza de citire.",
       "search": "Caută versete cu AI."
     },
     "translations": {
-      "title": "Traduceri",
-      "description": "Alege ce traduceri afișezi sau adaugă altele."
+      "title": "Traduceri"
     },
     "presenting": {
-      "title": "Afișare",
-      "description": "Poți afișa versetele imediat ce le alegi și poți regla viteza de citire pentru afișarea automată."
+      "title": "Afișare"
     },
     "search": {
-      "title": "Căutare",
-      "description": "Folosește AI ca să găsești versete după înțeles."
+      "title": "Căutare"
     },
     "status": {
       "translations_zero": "Nicio traducere",

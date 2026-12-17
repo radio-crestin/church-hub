@@ -8,23 +8,13 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { rememberAppSettings } from './helpers/keep-app-settings'
 import { lanBaseUrl } from './helpers/lan-address'
-import { PUBLIC_APP_URL } from '../playwright.config'
 
 /**
  * Screen links from the church PC (T-214): by default a link opens the PC
  * directly on the church network, where the device signs in with the link
- * alone; under Advanced it can go over the internet instead, through the
- * public web app and WebRTC to the PC's remote access room. Revoking it ends
- * that device's session.
+ * alone; the internet way needs remote access. Revoking it ends that
+ * device's session.
  */
-
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
-  const res = await request.put('/api/remote-access', { data: { enabled } })
-  expect(res.ok()).toBe(true)
-  return (await res.json()).data as { secret: string; relay: string }
-}
 
 async function firstScreenId(request: APIRequestContext): Promise<number> {
   const screens = (await (await request.get('/api/screens')).json()).data as {
@@ -55,38 +45,6 @@ test.describe
       expect(set.ok()).toBe(true)
     })
     test.afterEach(() => restoreLanguage())
-
-    test('opens the PC on the network by default; Advanced goes over the internet', async ({
-      page,
-      request,
-    }) => {
-      const { secret, relay } = await setRemoteAccess(request, true)
-      try {
-        const screenId = await firstScreenId(request)
-        const url = await openScreenLink(page, screenId)
-        await expect(url).toHaveValue(
-          new RegExp(`^http://[\\d.]+:\\d+/screen/${screenId}#g=scr_`),
-        )
-        const token = new URLSearchParams(
-          (await url.inputValue()).split('#')[1],
-        ).get('g')
-
-        await page.getByRole('button', { name: 'Advanced' }).click()
-        await page.getByTestId('screen-link-way-internet').check()
-        // The public web app's address, never this computer's.
-        await expect(url).toHaveValue(
-          new RegExp(`^${escape(PUBLIC_APP_URL)}/screen/${screenId}#`),
-        )
-        const fragment = new URLSearchParams(
-          (await url.inputValue()).split('#')[1],
-        )
-        expect(fragment.get('h')).toBe(secret)
-        expect(fragment.get('r')).toBe(relay)
-        expect(fragment.get('g')).toBe(token)
-      } finally {
-        await setRemoteAccess(request, false)
-      }
-    })
 
     test('with remote access off, a device on the network opens it directly; revoking ends it', async ({
       page,

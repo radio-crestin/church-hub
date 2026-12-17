@@ -28,69 +28,66 @@ async function serveSidebar(page: Page, sidebar: string) {
   })
 }
 
-test('the settings API refuses a custom page that is not a web page', async ({
+test('a custom page is a web page only: the API refuses others, a stored one is never shown or opened, a page framed from the app’s own origin can’t script it', async ({
   request,
-}) => {
-  const sidebar = await readSidebar(request)
-  for (const url of NON_WEB_URLS) {
-    const response = await request.post('/api/settings/app_settings', {
-      data: {
-        key: 'sidebar_configuration',
-        value: withPage(sidebar, inAppPage('custom_e2e_bad', 'Bad', url)),
-      },
-    })
-    expect(response.status(), url).toBe(400)
-  }
-  // Nothing of them was kept.
-  expect(await readSidebar(request)).toBe(sidebar)
-})
-
-test('a stored non-web custom page is never shown or opened', async ({
   page,
-  request,
-}) => {
-  const sidebar = await readSidebar(request)
-  const dialogs: string[] = []
-  page.on('dialog', (dialog) => {
-    dialogs.push(dialog.message())
-    void dialog.dismiss()
-  })
-  for (const [index, url] of NON_WEB_URLS.entries()) {
-    const id = `custom_e2e_bad_${index}`
-    await serveSidebar(page, withPage(sidebar, inAppPage(id, 'Bad', url)))
-    await page.goto(`/custom-page/${id}`)
-    await expect(page.getByTestId('custom-page-not-web')).toBeVisible()
-    await expect(page.locator('iframe')).toHaveCount(0)
-    await page.unroute(SIDEBAR_SETTING)
-  }
-  expect(dialogs).toEqual([])
-})
-
-test('a page framed from the app’s own origin can’t script the app', async ({
-  page,
-  request,
   baseURL,
 }) => {
-  const sidebar = await readSidebar(request)
-  await page.route('https://example.com/**', (route) =>
-    route.fulfill({ body: 'Example', contentType: 'text/html' }),
-  )
-  await serveSidebar(
-    page,
-    withPage(
+  await test.step('the settings API refuses a custom page that is not a web page', async () => {
+    const sidebar = await readSidebar(request)
+    for (const url of NON_WEB_URLS) {
+      const response = await request.post('/api/settings/app_settings', {
+        data: {
+          key: 'sidebar_configuration',
+          value: withPage(sidebar, inAppPage('custom_e2e_bad', 'Bad', url)),
+        },
+      })
+      expect(response.status(), url).toBe(400)
+    }
+    // Nothing of them was kept.
+    expect(await readSidebar(request)).toBe(sidebar)
+  })
+  await test.step('a stored non-web custom page is never shown or opened', async () => {
+    const sidebar = await readSidebar(request)
+    const dialogs: string[] = []
+    page.on('dialog', (dialog) => {
+      dialogs.push(dialog.message())
+      void dialog.dismiss()
+    })
+    for (const [index, url] of NON_WEB_URLS.entries()) {
+      const id = `custom_e2e_bad_${index}`
+      await serveSidebar(page, withPage(sidebar, inAppPage(id, 'Bad', url)))
+      await page.goto(`/custom-page/${id}`)
+      await expect(page.getByTestId('custom-page-not-web')).toBeVisible()
+      await expect(page.locator('iframe')).toHaveCount(0)
+      await page.unroute(SIDEBAR_SETTING)
+    }
+    expect(dialogs).toEqual([])
+  })
+  await test.step('a page framed from the app’s own origin can’t script the app', async () => {
+    const sidebar = await readSidebar(request)
+    await page.route('https://example.com/**', (route) =>
+      route.fulfill({ body: 'Example', contentType: 'text/html' }),
+    )
+    await serveSidebar(
+      page,
       withPage(
-        sidebar,
-        inAppPage('custom_e2e_same', 'Same', `${baseURL}/songs`),
+        withPage(
+          sidebar,
+          inAppPage('custom_e2e_same', 'Same', `${baseURL}/songs`),
+        ),
+        inAppPage('custom_e2e_other', 'Other', 'https://example.com/'),
       ),
-      inAppPage('custom_e2e_other', 'Other', 'https://example.com/'),
-    ),
-  )
+    )
 
-  await page.goto('/custom-page/custom_e2e_same')
-  const frame = page.locator('iframe')
-  await expect(frame).toHaveAttribute('sandbox', /allow-scripts/)
-  expect(await frame.getAttribute('sandbox')).not.toContain('allow-same-origin')
+    await page.goto('/custom-page/custom_e2e_same')
+    const frame = page.locator('iframe')
+    await expect(frame).toHaveAttribute('sandbox', /allow-scripts/)
+    expect(await frame.getAttribute('sandbox')).not.toContain(
+      'allow-same-origin',
+    )
 
-  await page.goto('/custom-page/custom_e2e_other')
-  await expect(frame).toHaveAttribute('sandbox', /allow-same-origin/)
+    await page.goto('/custom-page/custom_e2e_other')
+    await expect(frame).toHaveAttribute('sandbox', /allow-same-origin/)
+  })
 })

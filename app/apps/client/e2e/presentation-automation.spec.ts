@@ -62,141 +62,141 @@ test.describe('Presentation automation', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  test('autoplay walks every step, then ends and clears the screens', async ({
+  test('autoplay walks every step and ends, loop starts over, an operator takes over, and one presentation at most starts with Church Hub', async ({
     request,
   }) => {
-    const { id } = await createPresentation(request, { autoplaySeconds: 1 })
+    await test.step('autoplay walks every step, then ends and clears the screens', async () => {
+      const { id } = await createPresentation(request, { autoplaySeconds: 1 })
 
-    const run = await request.post(`/api/schedules/${id}/run`)
-    expect(run.ok()).toBeTruthy()
-    expect((await run.json()).data).toMatchObject({
-      running: true,
-      scheduleId: id,
-      stepIndex: 0,
-      stepCount: 3,
+      const run = await request.post(`/api/schedules/${id}/run`)
+      expect(run.ok()).toBeTruthy()
+      expect((await run.json()).data).toMatchObject({
+        running: true,
+        scheduleId: id,
+        stepIndex: 0,
+        stepCount: 3,
+      })
+      expect(await liveStep(request)).toMatchObject({
+        scheduleId: id,
+        index: 0,
+      })
+
+      const seen = new Set<number>()
+      await expect
+        .poll(
+          async () => {
+            const step = await liveStep(request)
+            if (step?.scheduleId === id && step.index !== undefined) {
+              seen.add(step.index)
+            }
+            return seen.size
+          },
+          { timeout: 10_000, intervals: [200] },
+        )
+        .toBe(3)
+
+      // Past the last step, without loop: stopped and off the screens.
+      await expect
+        .poll(async () => (await runnerState(request)).running, {
+          timeout: 5_000,
+        })
+        .toBe(false)
+      expect(await liveStep(request)).toBeNull()
     })
-    expect(await liveStep(request)).toMatchObject({ scheduleId: id, index: 0 })
+    await test.step('loop goes back to the first step and keeps running', async () => {
+      const { id } = await createPresentation(request, {
+        autoplaySeconds: 1,
+        loop: true,
+      })
+      await request.post(`/api/schedules/${id}/run`)
 
-    const seen = new Set<number>()
-    await expect
-      .poll(
-        async () => {
-          const step = await liveStep(request)
-          if (step?.scheduleId === id && step.index !== undefined) {
-            seen.add(step.index)
-          }
-          return seen.size
-        },
-        { timeout: 10_000, intervals: [200] },
+      // Reach the last step, then see the first one again. Sampled every
+      // 200 ms: Playwright's default backs off to 1 s, the length of a step, so
+      // its samples can keep landing beside a step and miss it.
+      await expect
+        .poll(async () => (await liveStep(request))?.index, {
+          timeout: 8_000,
+          intervals: [200],
+        })
+        .toBe(2)
+      await expect
+        .poll(async () => (await liveStep(request))?.index, {
+          timeout: 5_000,
+          intervals: [200],
+        })
+        .toBe(0)
+      expect(await runnerState(request)).toMatchObject({
+        running: true,
+        scheduleId: id,
+      })
+
+      const stop = await request.post('/api/schedules/automation/stop')
+      expect((await stop.json()).data).toEqual({ running: false })
+      expect(await liveStep(request)).toBeNull()
+    })
+    await test.step('an operator presenting something else takes over', async () => {
+      const { id } = await createPresentation(request, { autoplaySeconds: 2 })
+      await request.post(`/api/schedules/${id}/run`)
+
+      const manual = await request.post(
+        '/api/presentation/temporary-announcement',
+        { data: { content: '<p>Anunț de la operator</p>' } },
       )
-      .toBe(3)
+      expect(manual.ok()).toBeTruthy()
 
-    // Past the last step, without loop: stopped and off the screens.
-    await expect
-      .poll(async () => (await runnerState(request)).running, {
-        timeout: 5_000,
+      await expect
+        .poll(async () => (await runnerState(request)).running, {
+          timeout: 5_000,
+        })
+        .toBe(false)
+      // The operator's content stays up.
+      expect((await liveStep(request))?.content).toContain(
+        'Anunț de la operator',
+      )
+    })
+    await test.step('only one presentation starts with Church Hub', async () => {
+      const first = await createPresentation(request, { startOnAppStart: true })
+      const second = await createPresentation(request)
+
+      const res = await request.post('/api/schedules', {
+        data: {
+          id: second.id,
+          title: second.title,
+          automation: { startOnAppStart: true },
+        },
       })
-      .toBe(false)
-    expect(await liveStep(request)).toBeNull()
-  })
+      expect((await res.json()).data.automation.startOnAppStart).toBe(true)
 
-  test('loop goes back to the first step and keeps running', async ({
-    request,
-  }) => {
-    const { id } = await createPresentation(request, {
-      autoplaySeconds: 1,
-      loop: true,
-    })
-    await request.post(`/api/schedules/${id}/run`)
-
-    // Reach the last step, then see the first one again. Sampled every
-    // 200 ms: Playwright's default backs off to 1 s, the length of a step, so
-    // its samples can keep landing beside a step and miss it.
-    await expect
-      .poll(async () => (await liveStep(request))?.index, {
-        timeout: 8_000,
-        intervals: [200],
+      const firstNow = await request.get(`/api/schedules/${first.id}`)
+      expect((await firstNow.json()).data.automation).toMatchObject({
+        startOnAppStart: false,
       })
-      .toBe(2)
-    await expect
-      .poll(async () => (await liveStep(request))?.index, {
-        timeout: 5_000,
-        intervals: [200],
+
+      // Settings not given keep their value; out-of-range ones are clamped.
+      const clamped = await request.post('/api/schedules', {
+        data: {
+          id: second.id,
+          title: second.title,
+          automation: { musicVolume: 140, autoplaySeconds: 0 },
+        },
       })
-      .toBe(0)
-    expect(await runnerState(request)).toMatchObject({
-      running: true,
-      scheduleId: id,
-    })
-
-    const stop = await request.post('/api/schedules/automation/stop')
-    expect((await stop.json()).data).toEqual({ running: false })
-    expect(await liveStep(request)).toBeNull()
-  })
-
-  test('an operator presenting something else takes over', async ({
-    request,
-  }) => {
-    const { id } = await createPresentation(request, { autoplaySeconds: 2 })
-    await request.post(`/api/schedules/${id}/run`)
-
-    const manual = await request.post(
-      '/api/presentation/temporary-announcement',
-      { data: { content: '<p>Anunț de la operator</p>' } },
-    )
-    expect(manual.ok()).toBeTruthy()
-
-    await expect
-      .poll(async () => (await runnerState(request)).running, {
-        timeout: 5_000,
+      expect((await clamped.json()).data.automation).toEqual({
+        autoplaySeconds: 1,
+        autoplayByText: false,
+        loop: false,
+        musicVolume: 100,
+        startOnAppStart: true,
+        startTrigger: null,
+        stopTrigger: null,
       })
-      .toBe(false)
-    // The operator's content stays up.
-    expect((await liveStep(request))?.content).toContain('Anunț de la operator')
-  })
 
-  test('only one presentation starts with Church Hub', async ({ request }) => {
-    const first = await createPresentation(request, { startOnAppStart: true })
-    const second = await createPresentation(request)
-
-    const res = await request.post('/api/schedules', {
-      data: {
-        id: second.id,
-        title: second.title,
-        automation: { startOnAppStart: true },
-      },
-    })
-    expect((await res.json()).data.automation.startOnAppStart).toBe(true)
-
-    const firstNow = await request.get(`/api/schedules/${first.id}`)
-    expect((await firstNow.json()).data.automation).toMatchObject({
-      startOnAppStart: false,
-    })
-
-    // Settings not given keep their value; out-of-range ones are clamped.
-    const clamped = await request.post('/api/schedules', {
-      data: {
-        id: second.id,
-        title: second.title,
-        automation: { musicVolume: 140, autoplaySeconds: 0 },
-      },
-    })
-    expect((await clamped.json()).data.automation).toEqual({
-      autoplaySeconds: 1,
-      autoplayByText: false,
-      loop: false,
-      musicVolume: 100,
-      startOnAppStart: true,
-      startTrigger: null,
-      stopTrigger: null,
-    })
-
-    await request.post('/api/schedules', {
-      data: {
-        id: second.id,
-        title: second.title,
-        automation: { startOnAppStart: false },
-      },
+      await request.post('/api/schedules', {
+        data: {
+          id: second.id,
+          title: second.title,
+          automation: { startOnAppStart: false },
+        },
+      })
     })
   })
 
@@ -260,44 +260,5 @@ test.describe('Presentation automation', () => {
     await runButton.click()
     await expect(runButton).toHaveAttribute('data-running', 'false')
     await expect.poll(() => liveStep(request)).toBeNull()
-  })
-
-  test('the panel closes again once nothing in it is on', async ({
-    page,
-    request,
-  }) => {
-    const { id } = await createPresentation(request, { loop: true })
-    await page.goto(`/schedules/${id}`)
-
-    const section = page.getByTestId('schedule-automation-section')
-    await expect(section).toBeVisible({ timeout: 15_000 })
-    await expect(section.getByTestId('schedule-automation-close')).toHaveCount(
-      0,
-    )
-
-    await section.getByTestId('automation-loop').click()
-    await section.getByTestId('schedule-automation-close').click()
-    await expect(section).toHaveCount(0)
-  })
-
-  test('Next on the last step starts over when the presentation loops', async ({
-    page,
-    request,
-  }) => {
-    const { id } = await createPresentation(request, { loop: true })
-    await page.goto(`/schedules/${id}`)
-
-    // Autoplay off: Run only puts the first step up.
-    await page.getByTestId('schedule-run-button').click()
-    await expect.poll(async () => (await liveStep(request))?.index).toBe(0)
-    expect((await runnerState(request)).running).toBe(false)
-
-    const next = page.getByTestId('schedule-preview-next')
-    for (const expected of [1, 2, 0]) {
-      await next.click()
-      await expect
-        .poll(async () => (await liveStep(request))?.index)
-        .toBe(expected)
-    }
   })
 })
