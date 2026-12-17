@@ -6,9 +6,12 @@ import { SPECTROGRAM_SECONDS, Spectrogram } from './Spectrogram'
 import { useInfo } from '../../hooks/useInfoLine'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { allStrips } from '../../utils/allStrips'
+import { useMeterStrip } from '../context/MeterStripContext'
+import { useMeterWatch } from '../hooks/useMeterWatch'
 import { useRtaSource } from '../hooks/useRtaSource'
 import { frequencyPosition } from '../utils/rtaScale'
 
+const RTA = ['rta'] as const
 const VIEWS = ['spectrum', 'spectrogram'] as const
 type AnalyserView = (typeof VIEWS)[number]
 
@@ -26,6 +29,7 @@ const LABELS: [number, string][] = [
 export function AnalyserPanel() {
   const { t } = useTranslation('mixing')
   const { mix } = useMixingConsole()
+  useMeterWatch(RTA, useMeterStrip())
   const source = useRtaSource()
   const [view, setView] = usePersistedChoice<AnalyserView>(
     'mixing-analyser-view',

@@ -102,13 +102,79 @@ test.describe('Mixing meters', () => {
     await setHidden(page, false)
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
-    await setFocused(page, false)
+    // A full-scale peak, then the window loses focus: with nothing coming in,
+    // the bar and its peak tick fall all the way back (1.5 s hold, then 7.5 s).
+    try {
+      await write(request, 'preamp/trim', 18)
+      // The practice mixer's beat has quiet stretches: a clip comes within one cycle (~9 s).
+      await expect(page.getByTestId('mixing-clip-ch/13')).toHaveAttribute(
+        'data-clipped',
+        'true',
+        { timeout: 10_000 },
+      )
+      await setFocused(page, false)
+    } finally {
+      await write(request, 'preamp/trim', 0)
+    }
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
+    await expect
+      .poll(() => ink(page, 'mixing-meter-ch/13'), { timeout: 15_000 })
+      .toBe(0)
+    await page.getByTestId('mixing-clip-ch/13').click()
     await setFocused(page, true)
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
     await page.getByTestId('mixing-view-timeline').click()
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
+  })
+
+  test('a watch the server refused is tried again', async ({
+    page,
+    request,
+  }) => {
+    await expect
+      .poll(async () => (await streaming(request)).levels, { timeout: 15_000 })
+      .toBe(false)
+    let asked = 0
+    await page.route('**/api/mixing/meters/ticket', (route) =>
+      asked++ === 0
+        ? route.fulfill({
+            status: 503,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: 'A blip' }),
+          })
+        : route.continue(),
+    )
+    await page.goto('/mixing?view=mixer')
+    await expect.poll(async () => (await streaming(request)).levels).toBe(true)
+    expect(asked).toBeGreaterThan(1)
+  })
+
+  test('the Detail pane points the analyser only while something draws it', async ({
+    page,
+    request,
+  }) => {
+    await expect
+      .poll(async () => (await streaming(request)).rta, { timeout: 15_000 })
+      .toBe(false)
+    // The strip's devices can't be read: no EQ and no analyser panel are drawn.
+    await page.route(
+      (url) =>
+        url.pathname === '/api/mixing/params' &&
+        url.searchParams.get('target') === 'channel:13',
+      (route) =>
+        route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Down' }),
+        }),
+    )
+    await page.goto('/mixing?view=mixer')
+    await page.getByTestId('mixing-strip-ch/13-select').click()
+    await expect(page.getByTestId('mixing-detail-error')).toBeVisible()
+    await expect.poll(async () => (await streaming(request)).levels).toBe(true)
+    await page.waitForTimeout(600)
+    expect((await streaming(request)).rta).toBe(false)
   })
 
   test('a clip lights in magenta and holds until clicked', async ({
@@ -121,7 +187,9 @@ test.describe('Mixing meters', () => {
     await expect(light).toBeDisabled()
     try {
       await write(request, 'preamp/trim', 18)
-      await expect(light).toHaveAttribute('data-clipped', 'true')
+      await expect(light).toHaveAttribute('data-clipped', 'true', {
+        timeout: 10_000,
+      })
     } finally {
       await write(request, 'preamp/trim', 0)
     }

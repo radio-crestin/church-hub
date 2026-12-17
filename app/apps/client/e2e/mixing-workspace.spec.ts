@@ -361,11 +361,15 @@ test.describe('Mixing workspace', () => {
       // A key held down: the browser repeats keydown, then one keyup.
       for (let i = 0; i < 5; i++) await page.keyboard.down('ArrowUp')
       await page.keyboard.up('ArrowUp')
-      const shown = Number.parseFloat((await level.textContent()) ?? '')
-      expect(shown).toBeGreaterThan(-9)
+      // Under load the label may still be catching up: wait until it and the console agree.
+      let shown = Number.NaN
       await expect
-        .poll(async () => (await leadVoxLevel(request)).toFixed(1))
-        .toBe(shown.toFixed(1))
+        .poll(async () => {
+          shown = Number.parseFloat((await level.textContent()) ?? '')
+          return (await leadVoxLevel(request)).toFixed(1) === shown.toFixed(1)
+        })
+        .toBe(true)
+      expect(shown).toBeGreaterThan(-9)
       await expect
         .poll(async () =>
           (await changesSince(request, lastId)).map((change) => ({

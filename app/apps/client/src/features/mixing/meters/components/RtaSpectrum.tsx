@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 import { useMeterCanvas } from '../hooks/useMeterCanvas'
+import { useMeterWatch } from '../hooks/useMeterWatch'
 import { readRta } from '../service/meterStore'
 import { meterColors } from '../utils/meterColors'
 import {
@@ -12,12 +13,13 @@ import {
 interface RtaSpectrumProps {
   /** Under the EQ curve: a faint fill; the analyser's own: a fill with its outline. */
   variant: 'underlay' | 'analyser'
-  /** Draw only while the analyser measures this strip (the EQ's own). */
+  /** Points the analyser at this strip while on screen, and draws only while it measures it (the EQ's own). */
   source?: string
   className?: string
   testId?: string
 }
 
+const RTA = ['rta'] as const
 const STALE_MS = 500
 const FALL_DB_PER_S = 30
 
@@ -32,6 +34,7 @@ export function RtaSpectrum({
   className,
   testId,
 }: RtaSpectrumProps) {
+  useMeterWatch(RTA, source ?? null, source !== undefined)
   const shown = useRef<number[]>([])
   const lastAt = useRef(0)
   const ref = useMeterCanvas((ctx, width, height, now) => {

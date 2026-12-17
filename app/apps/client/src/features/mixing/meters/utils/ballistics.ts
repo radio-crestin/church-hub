@@ -3,6 +3,10 @@ const FALL_DB_PER_S = 24
 /** How long a peak tick holds before it falls. */
 const PEAK_HOLD_MS = 1500
 const PEAK_FALL_DB_PER_S = 12
+/** How long a bar and its peak take to fall from full scale to silence (-90 dB) once the sound stops. */
+export const BALLISTICS_SETTLE_MS =
+  Math.max(90 / FALL_DB_PER_S, PEAK_HOLD_MS / 1000 + 90 / PEAK_FALL_DB_PER_S) *
+  1000
 
 /** One bar's shown level and its peak tick, as a meter's eye follows the sound. */
 export interface Ballistics {

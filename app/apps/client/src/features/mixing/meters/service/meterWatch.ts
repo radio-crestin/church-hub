@@ -35,11 +35,24 @@ function wanted(): { sets: MeterSet[]; rtaSource: string | null } {
   return { sets: [...sets].sort(), rtaSource: newest?.rtaSource ?? null }
 }
 
+/** After a failed watch request (no ticket, the socket refused), it is tried again this much later. */
+const RETRY_MS = 2000
+let retry: ReturnType<typeof setTimeout> | null = null
+
+function retryLater(): void {
+  if (retry) return
+  retry = setTimeout(() => {
+    retry = null
+    schedule()
+  }, RETRY_MS)
+}
+
+/** Sends what the meters on screen need, once: `lastSent` moves only when the socket took it, so a failure is tried again. */
 async function sync(): Promise<void> {
   const next = wanted()
   const key = JSON.stringify(next)
-  if (!send || key === lastSent) return
-  lastSent = key
+  const sender = send
+  if (!sender || key === lastSent) return
   let ticket: string | undefined
   if (!granted && next.sets.length > 0) {
     try {
@@ -47,16 +60,28 @@ async function sync(): Promise<void> {
         .ticket
     } catch (error) {
       logger.warn('Meters refused', String(error))
+      retryLater()
       return
     }
   }
-  if (await send?.({ type: 'mixing_meters', payload: { ...next, ticket } })) {
-    granted ||= ticket !== undefined
+  const sent = await sender({
+    type: 'mixing_meters',
+    payload: { ...next, ticket },
+  })
+  if (sender !== send) return
+  if (!sent) {
+    retryLater()
+    return
   }
+  granted ||= ticket !== undefined
+  lastSent = key
 }
 
 const schedule = () => {
-  queue = queue.then(sync)
+  queue = queue.then(sync).catch((error) => {
+    logger.warn('Meters could not be watched', String(error))
+    retryLater()
+  })
 }
 
 /** The socket to watch meters on; null while it is down (a new one needs a new ticket). */

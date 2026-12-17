@@ -9,7 +9,6 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import { useTargetParams } from '../../hooks/useTargetParams'
 import { MeterStripContext } from '../../meters/context/MeterStripContext'
-import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixParamInfo, StripTarget } from '../../types'
 import { allStrips } from '../../utils/allStrips'
 import { deviceChain } from '../../utils/deviceChain'
@@ -23,8 +22,6 @@ interface DetailPaneProps {
   /** Controls are frozen: no control permission, or the mixer isn't answering. */
   disabled?: boolean
 }
-
-const METER_SETS = ['levels', 'rta'] as const
 
 function Message({ children, testId }: { children: string; testId: string }) {
   return (
@@ -46,7 +43,7 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
   const params = useTargetParams(target)
   const write = useMixWriter()
   const blockKey = target ? mixTargetKey(target) : ''
-  // The selected strip's meters: its levels, and the analyser on it. A DCA has none.
+  // The strip the devices' meters and the analyser measure; a DCA has none. Each meter watches what it draws.
   const meterStrip =
     mix && target
       ? (allStrips(mix).find(
@@ -55,7 +52,6 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
             mixTargetKey(stripTarget(strip)) === blockKey,
         )?.id ?? null)
       : null
-  useMeterWatch(METER_SETS, meterStrip, meterStrip !== null)
 
   const onWrite = useCallback<ParamWrite>(
     (info, value, end) => {
