@@ -34,6 +34,7 @@ function saveKnob(knob: KnobChange): void {
     skipReason: null,
     undoOf: null,
     user: null,
+    agent: null,
     at: knob.lastAt,
   })
   logged.set(knob, { id: saved.id, groupId: row.groupId })

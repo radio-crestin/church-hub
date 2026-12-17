@@ -24,6 +24,7 @@ export function toMixChange(
     undoOf: row.undoOf,
     undoneBy,
     user: row.userId === null ? null : { id: row.userId, name: row.userName },
+    agent: row.agentName,
     at: row.createdAt.getTime(),
   }
 }

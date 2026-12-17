@@ -10,7 +10,12 @@ import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
+import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
+import { addMixingMemory } from './add-mixing-memory'
+import { addMixingPages } from './add-mixing-pages'
+import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -551,6 +556,27 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'move_scene_mutes_into_mixing',
     'Moving the OBS scene mixer rules into Mixing',
     () => moveSceneMutesIntoMixing(rawDb),
+  )
+  // The agent behind a mixing change made over MCP (CH-281).
+  runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>
+    addMixingChangeAgent(rawDb),
+  )
+  // Agents' pages: HTML views an agent made (CH-281).
+  runStep('add_mixing_pages', 'Running add mixing pages migration', () =>
+    addMixingPages(rawDb),
+  )
+  runStep(
+    'add_mixing_playbooks',
+    'Running add mixing playbooks migration',
+    () => addMixingPlaybooks(rawDb),
+  )
+  runStep('add_mixing_memory', 'Running add mixing memory migration', () =>
+    addMixingMemory(rawDb),
+  )
+  runStep(
+    'add_mixing_sound_notes',
+    'Running add mixing sound notes migration',
+    () => addMixingSoundNotes(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

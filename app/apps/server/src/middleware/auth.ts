@@ -2,6 +2,8 @@ import { isAppWebviewOrigin, isLoopbackHostname } from './origins'
 import type { AuthResult } from './types'
 import { accessLinkUserId } from '../service/access-links'
 import { validateSystemToken } from '../service/app-sessions'
+import { AGENT_PERMISSIONS } from '../service/mixing/agents/agentPermissions'
+import { isAgentToken } from '../service/mixing/agents/isAgentToken'
 import {
   findScreenLink,
   SCREEN_LINK_PERMISSIONS,
@@ -192,6 +194,18 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
       return {
         response: null,
         context: { authType: 'app' },
+      }
+    }
+    // The Mixing agent token (Setup › Connect an agent): Mixing only, and
+    // only from this computer; agents elsewhere sign in like any client.
+    if (isAgentToken(bearerToken) && isLocalhost(req)) {
+      return {
+        response: null,
+        context: {
+          authType: 'user',
+          permissions: AGENT_PERMISSIONS,
+          agent: true,
+        },
       }
     }
     logger.info('Invalid system token provided')
