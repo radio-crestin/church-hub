@@ -1,3 +1,4 @@
+import { isAdministrator } from '@church-hub/permissions'
 import { createContext, useContext, useEffect, useState } from 'react'
 
 import { rememberSignedInUser } from './signedInUser'
@@ -94,8 +95,7 @@ export function PermissionsProvider({
     return perms.every((p) => hasPermission(p))
   }
 
-  const isAdmin =
-    isApp || ALL_PERMISSIONS.every((p) => effectivePermissions.includes(p))
+  const isAdmin = isApp || isAdministrator(effectivePermissions)
 
   const value: PermissionsContextType = {
     permissions: effectivePermissions,

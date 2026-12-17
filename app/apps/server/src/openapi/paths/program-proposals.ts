@@ -219,6 +219,43 @@ export const programProposalsPaths = {
       },
     },
   },
+  '/api/schedules/{id}/proposals/approve': {
+    post: {
+      tags,
+      summary: 'Approve every change waiting on a program',
+      description:
+        'Each is applied as if approved alone, oldest first, so a later one may build on an earlier one. One whose items are gone since (stale) stays waiting, to answer on its own; the rest still go through. Pages receive `schedule_changed` and `program_proposals_changed` once. Needs `programs.approve`.',
+      security,
+      parameters: [scheduleId],
+      responses: {
+        '200': {
+          description: 'What was approved, and what stays waiting',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: {
+                      approved: { type: 'array', items: proposal },
+                      stale: {
+                        type: 'array',
+                        items: proposal,
+                        description:
+                          'The program changed under these: still waiting',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        ...errors,
+      },
+    },
+  },
   '/api/program-proposals/{id}': {
     delete: {
       tags,

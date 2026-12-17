@@ -48,6 +48,13 @@ export const approveProgramProposal = (id: string) =>
     method: 'POST',
   })
 
+/** Approves every change waiting on a program; the stale ones stay waiting. */
+export const approveAllProgramProposals = (scheduleId: number) =>
+  call<{ approved: ProgramProposal[]; stale: ProgramProposal[] }>(
+    `/api/schedules/${scheduleId}/proposals/approve`,
+    { method: 'POST' },
+  )
+
 export const rejectProgramProposal = ({
   id,
   reason,

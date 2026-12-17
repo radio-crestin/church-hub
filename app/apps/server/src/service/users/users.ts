@@ -12,7 +12,6 @@ import type {
   UpdateUserInput,
   UserWithPermissions,
 } from './types'
-import { ALL_PERMISSIONS } from './types'
 import { getDatabase } from '../../db'
 import { rolePermissions, roles, userPermissions, users } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
@@ -790,11 +789,4 @@ export function hasAllPermissions(
   requiredPermissions: Permission[],
 ): boolean {
   return requiredPermissions.every((p) => permissions.includes(p))
-}
-
-/**
- * Checks if a user is an admin (has all permissions)
- */
-export function isAdmin(permissions: Permission[]): boolean {
-  return ALL_PERMISSIONS.every((p) => permissions.includes(p))
 }
