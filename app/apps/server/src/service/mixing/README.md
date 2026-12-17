@@ -209,7 +209,7 @@ For `automation` and `ai` only:
 
 `mixing_changed` also carries `what: 'changes'` and `what: 'locks'`.
 
-## The Timeline: snapshots, backups, locators and watching (CH-280)
+## The Changes view: snapshots, backups, locators and watching (CH-280)
 
 - **Scenes** (`scenes/`, `mixing_scenes`): a snapshot (taken, captured, imported) or a console backup (on connect, on demand) is the console's whole `.scn` (`driver.getSnapshotScn()`), one row: `kind`, `origin` (`manual`, `capture`, `connect`, `import`), `console_id` (the saved console), `family` (`x32`, `xair`), `name` (empty: the app names it by when), `scn`, `node_count`, `hash`. Rows in the database, so Church Hub's own backups carry them (their contents count `mixingSnapshots`, `mixingBackups`, `mixingChanges`); there is no second backup system.
 - **Restore** (`restoreScene`): what differs from now (`diffLines`: the scene diff by the log's own names, `MixDiffEntry`), all of it or chosen strips and sections, written through `applyTracked` as one group with reason `restore:<name>`. The safety rules apply by source, and one group undo puts it back: no confirmation. Fields the console can't take as they are (read-only, confirm-only) are left alone.
@@ -217,7 +217,7 @@ For `automation` and `ai` only:
 - **Files**: `sceneFileText` (one `#church-hub {json}` header line, then the lines) and `parseSceneFile` (Church Hub's own or a console's `.scn`; at least 20 nodes, half known to the family's layout). `exportSceneFile` writes into `~/Documents/Church Hub/Mixing`, never over a file; `listSceneFiles` looks there, in Downloads, Desktop, Documents and the home folder; `importSceneFile` reads only a path it found. Over HTTP a file is downloaded (`GET …/file`) and uploaded as text (`POST /api/mixing/scenes/import`).
 - **Locators** (`locators/`, `mixing_locators`): a name and a moment. `restoreMoment(at)` writes every parameter changed since back to where it was (the first change's `before`), as one group with reason `moment:<at>`.
 - **The log's diffs** (`netChanges`): per parameter, before the first → after the last change within a filter, with how many it took; those that ended where they began are left out.
-- **Watching** (`changes/watch/`, CH-259): the console is always followed for locks. Its own moves are logged and streamed only while someone watches: a page with the Timeline open (`mixing_watch` `{ on }` on the socket) or a lease (`holdWatchLease`, `POST /api/mixing/watch`, at most an hour). When watching stops, the scene is kept as a baseline; when it resumes, what changed meanwhile (less what Church Hub wrote itself) is logged at once (reason `while_away`).
+- **Watching** (`changes/watch/`, CH-259): the console is always followed for locks. Its own moves are logged and streamed only while someone watches: a page with the Changes view open (`mixing_watch` `{ on }` on the socket) or a lease (`holdWatchLease`, `POST /api/mixing/watch`, at most an hour). When watching stops, the scene is kept as a baseline; when it resumes, what changed meanwhile (less what Church Hub wrote itself) is logged at once (reason `while_away`).
 
 | Route | Permission |
 | --- | --- |

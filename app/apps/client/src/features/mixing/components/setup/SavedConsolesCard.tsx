@@ -10,7 +10,7 @@ import type { SavedConsole } from '../../types'
 
 interface SavedConsolesCardProps {
   canSetup: boolean
-  /** Opens the Timeline, where a backup's comparison shows. */
+  /** Opens the Changes view, where a backup's comparison shows. */
   onShowComparison: () => void
 }
 

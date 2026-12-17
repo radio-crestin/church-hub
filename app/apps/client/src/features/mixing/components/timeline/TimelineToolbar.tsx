@@ -6,7 +6,7 @@ import { Button } from '~/ui/button'
 import { NativeSelect } from '~/ui/select'
 import { LANES, type Lane } from '../../utils/changeLane'
 
-/** How far back the Timeline shows. */
+/** How far back the Changes view shows. */
 export const RANGES = ['15m', '1h', '3h', '24h'] as const
 export type TimelineRange = (typeof RANGES)[number]
 export const RANGE_MS: Record<TimelineRange, number> = {

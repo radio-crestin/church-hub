@@ -54,7 +54,7 @@ let watching = false
 /**
  * The operator always wins: a parameter moved on the console or in
  * another app is locked from automation (Manual until resumed). While
- * someone watches (the Timeline open, an agent's lease: CH-259) it is also
+ * someone watches (the Changes view open, an agent's lease: CH-259) it is also
  * logged as the operator's (`console`), one change per knob turn; when
  * watching resumes, what changed meanwhile is logged at once (catchUp).
  * Forgetting the console (disconnect) ends the moves and resumes every lock.

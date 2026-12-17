@@ -27,7 +27,7 @@ const scene = {
       type: 'string',
       enum: ['manual', 'capture', 'connect', 'import'],
       description:
-        '`capture`: Capture on the Timeline; `connect`: made when the console connected (the newest 20 per console are kept, and none twice alike).',
+        '`capture`: Capture in the Changes view; `connect`: made when the console connected (the newest 20 per console are kept, and none twice alike).',
     },
     consoleId: {
       type: ['string', 'null'],
@@ -106,7 +106,7 @@ const watchStatus = {
     },
     timelines: {
       type: 'integer',
-      description: 'Pages with the Timeline open (`mixing_watch`).',
+      description: 'Pages with the Changes view open (`mixing_watch`).',
     },
     leases: {
       type: 'array',
@@ -249,7 +249,7 @@ export const mixingTimelinePaths = {
       tags: ['Mixing'],
       summary: 'Take a snapshot or a backup',
       description:
-        'Reads every node of the console and keeps it. `capture`: from Capture on the Timeline. Needs `mixing.control`.',
+        'Reads every node of the console and keeps it. `capture`: from Capture in the Changes view. Needs `mixing.control`.',
       security,
       requestBody: nameBody(false, {
         kind: { type: 'string', enum: ['snapshot', 'backup'] },
@@ -417,7 +417,7 @@ export const mixingTimelinePaths = {
       tags: ['Mixing'],
       summary: 'Locators',
       description:
-        'Moments marked on the Timeline ("Sermon", "Worship"), oldest first. Changes ping `mixing_changed` (`what: locators`). Needs `mixing.view`.',
+        'Moments marked in the Changes view ("Sermon", "Worship"), oldest first. Changes ping `mixing_changed` (`what: locators`). Needs `mixing.view`.',
       security,
       responses: {
         '200': {
@@ -475,7 +475,7 @@ export const mixingTimelinePaths = {
       tags: ['Mixing'],
       summary: 'Who watches the console',
       description:
-        'The console\'s own moves (the desk, another app) are logged and streamed only while a page has the Timeline open (`{ type: "mixing_watch", payload: { on: true } }` on the socket) or an agent holds a lease (CH-259); the operator\'s locks follow it always. When watching resumes, what changed meanwhile is logged at once (reason `while_away`). Needs `mixing.view`.',
+        'The console\'s own moves (the desk, another app) are logged and streamed only while a page has the Changes view open (`{ type: "mixing_watch", payload: { on: true } }` on the socket) or an agent holds a lease (CH-259); the operator\'s locks follow it always. When watching resumes, what changed meanwhile is logged at once (reason `while_away`). Needs `mixing.view`.',
       security,
       responses: {
         '200': { description: 'Who watches', content: dataOf(watchStatus) },

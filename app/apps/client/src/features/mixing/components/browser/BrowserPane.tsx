@@ -16,7 +16,7 @@ interface BrowserPaneProps {
   /** The mix open in the Service view, if one is. */
   open: LayerRef | null
   onOpen: (layer: LayerRef) => void
-  /** Opens the Timeline, where a snapshot's comparison shows. */
+  /** Opens the Changes view, where a snapshot's comparison shows. */
   onShowComparison: () => void
 }
 

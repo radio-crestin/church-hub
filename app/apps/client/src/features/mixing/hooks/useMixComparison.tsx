@@ -9,7 +9,7 @@ import {
 import type { MixComparison } from './useMixDiff'
 
 interface MixComparisonState {
-  /** What the Timeline compares now; null when nothing. */
+  /** What the Changes view compares now; null when nothing. */
   comparison: MixComparison | null
   compare: (comparison: MixComparison | null) => void
   /** A snapshot picked as A, to compare another with (A/B). */
@@ -24,7 +24,7 @@ const MixComparisonContext = createContext<MixComparisonState>({
   setSceneA: () => undefined,
 })
 
-/** One comparison for the workspace: the browser, Setup and the Timeline open and show the same one. */
+/** One comparison for the workspace: the browser, Setup and the Changes view open and show the same one. */
 export function MixComparisonProvider({ children }: { children: ReactNode }) {
   const [comparison, compare] = useState<MixComparison | null>(null)
   const [sceneA, setSceneA] = useState<number | null>(null)

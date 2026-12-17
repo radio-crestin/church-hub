@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite'
 
 /**
  * Adds Mixing's snapshots and console backups (`mixing_scenes`) and the
- * Timeline's locators (`mixing_locators`); see db/schema/mixing.ts. Idempotent.
+ * the Changes view's locators (`mixing_locators`); see db/schema/mixing.ts. Idempotent.
  */
 export function addMixingScenes(db: Database): void {
   db.run(`

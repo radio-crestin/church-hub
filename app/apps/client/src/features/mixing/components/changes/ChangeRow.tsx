@@ -13,7 +13,7 @@ interface ChangeRowProps {
   canUndo: boolean
   /** It sets the selected strip: shown with the selection's grey fill. */
   selected?: boolean
-  /** Selects the change's strip (the Timeline); the row is plain text without it. */
+  /** Selects the change's strip (the Changes view); the row is plain text without it. */
   onSelect?: () => void
   onUndo: () => void
 }

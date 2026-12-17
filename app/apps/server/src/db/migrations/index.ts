@@ -554,7 +554,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => moveSceneMutesIntoMixing(rawDb),
   )
 
-  // Mixing's snapshots, console backups and the Timeline's locators.
+  // Mixing's snapshots, console backups and the Changes view's locators.
   runStep('add_mixing_scenes', 'Running add mixing scenes migration', () =>
     addMixingScenes(rawDb),
   )

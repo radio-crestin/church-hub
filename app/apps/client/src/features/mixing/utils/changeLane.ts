@@ -1,6 +1,6 @@
 import type { ChangeSource } from '../types'
 
-/** The Timeline's lanes, top to bottom: people in Church Hub, the desk, agents, scenes and follow rules. */
+/** The Changes view's lanes, top to bottom: people in Church Hub, the desk, agents, scenes and follow rules. */
 export const LANES = ['people', 'desk', 'agents', 'automation'] as const
 
 export type Lane = (typeof LANES)[number]

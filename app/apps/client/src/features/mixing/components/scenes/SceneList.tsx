@@ -19,7 +19,7 @@ interface SceneListProps {
   canTake: boolean
   /** Filters by name (the browser's search). */
   query?: string
-  /** Opens the Timeline, where a comparison shows. */
+  /** Opens the Changes view, where a comparison shows. */
   onShowComparison: () => void
   testId: string
 }

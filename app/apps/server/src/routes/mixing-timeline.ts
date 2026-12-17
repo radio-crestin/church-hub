@@ -156,7 +156,7 @@ async function answerLocator(
 }
 
 /**
- * /api/mixing: the Timeline's diffs and moments, snapshots and console
+ * /api/mixing: the Changes view's diffs and moments, snapshots and console
  * backups (`scenes`), locators and who watches the console.
  */
 export async function answerMixingTimeline(

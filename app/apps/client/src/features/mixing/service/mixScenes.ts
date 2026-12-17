@@ -12,7 +12,7 @@ export function fetchMixScenes(filter: {
   return mixingRequest<MixScene[]>(`scenes?${query}`)
 }
 
-/** Keeps what the console holds now; `capture` from the Timeline's Capture. */
+/** Keeps what the console holds now; `capture` from the Changes view's Capture. */
 export function takeMixScene(input: {
   kind: SceneKind
   name?: string

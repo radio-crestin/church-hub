@@ -1,4 +1,4 @@
-/** A moment in the service marked on the Timeline ("Sermon", "Worship"). */
+/** A moment in the service marked in the Changes view ("Sermon", "Worship"). */
 export interface MixLocator {
   id: number
   name: string

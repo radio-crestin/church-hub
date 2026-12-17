@@ -282,14 +282,14 @@ export interface TrackedResult {
   skipped: MixChange[]
 }
 
-/** A moment in the service marked on the Timeline. */
+/** A moment in the service marked in the Changes view. */
 export interface MixLocator {
   id: number
   name: string
   at: number
 }
 
-/** Which changes the Timeline shows: by who, which strip, since when. */
+/** Which changes the Changes view shows: by who, which strip, since when. */
 export interface ChangeFilter {
   sources?: ChangeSource[]
   /** Strip keys: `channel:3`. */

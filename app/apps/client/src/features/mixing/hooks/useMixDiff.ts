@@ -5,7 +5,7 @@ import { fetchChangesDiff } from '../service/fetchChangesDiff'
 import { diffMixScene } from '../service/mixScenes'
 import type { MixDiffEntry } from '../types'
 
-/** What the Timeline compares: two moments of the log, or a scene against now or another (A/B). */
+/** What the Changes view compares: two moments of the log, or a scene against now or another (A/B). */
 export type MixComparison =
   | { kind: 'moments'; from: number; to: number | null; locatorId?: number }
   | { kind: 'scene'; id: number; against: number | 'now' }

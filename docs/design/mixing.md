@@ -139,7 +139,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 
 ## Undo, history and safety
 - **Undo instead of confirming:** nothing asks "are you sure?" when it can be undone. `Cmd/Ctrl+Z` undoes the last mixing change, whoever made it: the operator, an agent or a macro.
-- **Capture:** like Ableton's Capture MIDI. "Capture" in the Timeline saves the last stretch of live changes as a snapshot, after the fact.
+- **Capture:** like Ableton's Capture MIDI. "Capture" in the Changes view saves the last stretch of live changes as a snapshot, after the fact.
 - **Safety rules show where they act:** a blocked change shows its reason in the info line and in the Changes view, never as a toast that disappears.
 
 ## Phones

@@ -5,7 +5,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
- * The Timeline's server side on the practice mixer (CH-280): snapshots and
+ * The Changes view's server side on the practice mixer (CH-280): snapshots and
  * console backups (taken, on connect, diffed, restored as one change you can
  * undo, exported and imported as files), the change log's filters and net
  * diffs, locators and going back to a moment, and the console's own moves
@@ -101,7 +101,7 @@ const watch = (request: APIRequestContext, seconds: number) =>
     }),
   )
 
-test.describe('Mixing: the Timeline, snapshots and backups', () => {
+test.describe('Mixing: the Changes view, snapshots and backups', () => {
   test.describe.configure({ mode: 'serial' })
 
   test.beforeAll(async ({ request }) => {

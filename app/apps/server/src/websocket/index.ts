@@ -124,7 +124,7 @@ interface ClientConnection {
   lastActivity: number
   /** A Mixing page on screen asked for every console parameter move (`mixing_subscribe`). */
   mixing?: boolean
-  /** It has the Timeline open (`mixing_watch`): the console's own moves are logged while one does. */
+  /** It has the Changes view open (`mixing_watch`): the console's own moves are logged while one does. */
   timeline?: boolean
 }
 const clients = new Map<string, ClientConnection>()
@@ -411,7 +411,7 @@ export function handleWebSocketMessage(
       return
     }
 
-    // The Timeline came on screen (or left it): the console's own moves are logged while one is.
+    // The Changes view came on screen (or left it): the console's own moves are logged while one is.
     if (data.type === 'mixing_watch') {
       if (client) client.timeline = data.payload?.on === true
       timelinesChanged()

@@ -19,7 +19,7 @@ interface SceneRowProps {
   scene: MixScene
   canControl: boolean
   isConnected: boolean
-  /** Opens the Timeline, where a comparison shows. */
+  /** Opens the Changes view, where a comparison shows. */
   onShowComparison: () => void
 }
 

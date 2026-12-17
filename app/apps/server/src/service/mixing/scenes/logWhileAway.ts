@@ -11,7 +11,7 @@ const MAX_LOGGED = 500
 
 /**
  * Logs what changed on the console while Church Hub wasn't watching (it was
- * off, or nobody had the Timeline open) as the console's own changes, one
+ * off, or nobody had the Changes view open) as the console's own changes, one
  * group; returns how many.
  */
 export function logWhileAway(entries: MixDiffEntry[]): number {

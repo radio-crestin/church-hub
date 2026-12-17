@@ -12,7 +12,7 @@ import { LoadFailed } from '../LoadFailed'
 interface ChangeLogProps {
   /** Only these changes (the agent pane: an agent's); every change when left out. */
   only?: (change: MixChange) => boolean
-  /** The Timeline's filter, applied by the server; every change when left out. */
+  /** The Changes view's filter, applied by the server; every change when left out. */
   filter?: ChangeFilter
   /** False while nothing can match (every lane off). */
   enabled?: boolean

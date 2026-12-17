@@ -22,7 +22,7 @@ interface ChangeGroupItemProps {
   canUndo: boolean
   /** The selected strip's key (`channel:3`): its changes are highlighted. */
   selectedKey?: string | null
-  /** Picked on the Timeline's track: outlined. */
+  /** Picked in the Changes view's track: outlined. */
   focused?: boolean
   /** A row's tap selects its strip. */
   onSelectStrip?: (target: StripTarget) => void

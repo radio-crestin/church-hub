@@ -4,7 +4,7 @@ import { useWebSocket } from '~/features/presentation/hooks'
 import { useDocumentVisible } from '~/hooks/useDocumentVisible'
 
 /**
- * Tells the server the Timeline is on screen: the console's own moves are
+ * Tells the server the Changes view is on screen: the console's own moves are
  * logged and streamed only while someone watches (CH-259). Hidden or left,
  * it stops; back, the server logs what changed meanwhile.
  */

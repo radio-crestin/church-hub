@@ -8,7 +8,7 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * The Timeline on the practice mixer (CH-280): Capture takes a snapshot that
+ * The Changes view on the practice mixer (CH-280): Capture takes a snapshot that
  * shows on the track and in the browser, comparing it with now restores it as
  * one change you can undo; Mark puts a flag, and "Back to" it is one change
  * too; the lanes and the selected strip filter the log, and a row selects its
@@ -67,7 +67,7 @@ function toastUndo(page: Page, message: RegExp) {
     .getByRole('button', { name: 'Undo', exact: true })
 }
 
-test.describe('Mixing Timeline', () => {
+test.describe('Mixing: the Changes view', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
     const res = await request.post('/api/mixing/connect', {
@@ -96,7 +96,7 @@ test.describe('Mixing Timeline', () => {
     await data(
       request.post('/api/mixing/scenes', { data: { name: 'Just before' } }),
     )
-    await page.goto('/mixing?view=timeline')
+    await page.goto('/mixing?view=changes')
     await page.getByTestId('mixing-timeline-capture').click()
     let snapshot: Scene | undefined
     await expect
@@ -140,7 +140,7 @@ test.describe('Mixing Timeline', () => {
     ).toBeVisible()
   })
 
-  test('A/B in the browser: one snapshot set as A, Compare with A on another opens their differences on the Timeline', async ({
+  test('A/B in the browser: one snapshot set as A, Compare with A on another opens their differences in the Changes view', async ({
     page,
     request,
   }) => {
@@ -182,7 +182,7 @@ test.describe('Mixing Timeline', () => {
         (locator) => locator.id,
       ),
     )
-    await page.goto('/mixing?view=timeline')
+    await page.goto('/mixing?view=changes')
     await page.getByTestId('mixing-timeline-mark').click()
     let id = 0
     await expect
@@ -233,7 +233,7 @@ test.describe('Mixing Timeline', () => {
     const [eight, seven] = changes.filter((change) => change.id > lastId)
     if (!seven || !eight) throw new Error('the changes were not logged')
 
-    await page.goto('/mixing?view=timeline')
+    await page.goto('/mixing?view=changes')
     const rowSeven = page.getByTestId(`mixing-change-${seven.id}`)
     const rowEight = page.getByTestId(`mixing-change-${eight.id}`)
     await expect(rowSeven).toBeVisible()
@@ -281,7 +281,7 @@ test.describe('Mixing Timeline', () => {
     await expect(rows).toHaveCount(count + 1)
 
     await rows.first().getByRole('button').first().click()
-    await expect(page.getByTestId('mixing-view-panel-timeline')).toBeVisible()
+    await expect(page.getByTestId('mixing-view-panel-changes')).toBeVisible()
     await expect(page.getByTestId('mixing-compare')).toContainText(
       'against now',
     )

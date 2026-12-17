@@ -10,7 +10,7 @@ export interface WatchLease {
 export interface WatchStatus {
   /** Someone watches: the console's own moves are logged and streamed. */
   watched: boolean
-  /** Pages with the Timeline open. */
+  /** Pages with the Changes view open. */
   timelines: number
   leases: WatchLease[]
 }
@@ -55,7 +55,7 @@ export function onWatchChange(listener: Listener): () => void {
   return () => listeners.delete(listener)
 }
 
-/** The WebSocket's count of pages with the Timeline open; call timelinesChanged when it may differ. */
+/** The WebSocket's count of pages with the Changes view open; call timelinesChanged when it may differ. */
 export function countTimelinesWith(count: () => number): void {
   countTimelines = count
 }

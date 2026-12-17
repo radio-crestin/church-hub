@@ -16,7 +16,7 @@ interface SavedConsoleRowProps {
   onConnect: () => void
   onRename: (name: string) => void
   onForget: () => void
-  /** Opens the Timeline, where a backup's comparison shows. */
+  /** Opens the Changes view, where a backup's comparison shows. */
   onShowComparison: () => void
 }
 
