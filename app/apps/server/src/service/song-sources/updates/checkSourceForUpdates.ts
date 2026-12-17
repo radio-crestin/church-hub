@@ -198,6 +198,10 @@ export async function checkSourceForUpdates(
   }
 
   const found = await findSourceUpdates(source)
+  // What the source's reading left (about 200 MB for 26,000 songs) is let go
+  // before syncing adds to it: on its own the collector kept it all, and a
+  // first start's sync went 300 MB over.
+  Bun.gc(true)
   const changes = run.autoUpdate
     ? applySourcePending(source)
     : nothingSynced(source)
