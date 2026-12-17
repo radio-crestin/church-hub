@@ -1,3 +1,4 @@
+import { WORSHIP_TEAM_ACCOUNT } from '@church-hub/permissions'
 import {
   type APIRequestContext,
   type Browser,
@@ -19,7 +20,6 @@ import {
   roomTab,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
-import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * The Messages page's rooms: a manager makes, switches, renames and deletes

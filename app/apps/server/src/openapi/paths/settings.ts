@@ -56,7 +56,7 @@ export const settingsPaths = {
         'one clears it. A `sidebar_configuration` with a custom page whose ' +
         '`url` is not an http(s) web page (`javascript:`, `data:`, …) is ' +
         'refused (400). Saving `language` renames the default accounts ' +
-        '(Public, Worship team) into it while they are still as this install ' +
+        '(Public, Worship team, Worship team lead) into it while they are still as this install ' +
         'seeded them.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
       parameters: [

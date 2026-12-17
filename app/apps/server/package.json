@@ -23,6 +23,7 @@
     "@ai-sdk/google": "^2.0.77",
     "@ai-sdk/openai": "^2.0.110",
     "@church-hub/mixer-osc": "workspace:*",
+    "@church-hub/permissions": "workspace:*",
     "@church-hub/song-formats": "workspace:*",
     "@google/genai": "^1.48.0",
     "ai": "^5.0.207",

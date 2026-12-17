@@ -56,7 +56,7 @@ export const databasePaths: Record<string, Record<string, unknown>> = {
       tags: ['Database'],
       summary: 'Export database to a file',
       description:
-        'Checkpoints the WAL and exports the database to the specified path, without the chat and the proposals (they stay on this computer). Only accessible from localhost.',
+        'Exports a consistent snapshot of the database (`VACUUM INTO`, checked with `PRAGMA quick_check`) to the specified path, without the chat and the proposals (they stay on this computer). Answers 500 with `backup_check_failed` when the copy fails its check (nothing is written). Only accessible from localhost.',
       requestBody: {
         required: true,
         content: {

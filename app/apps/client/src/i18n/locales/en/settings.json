@@ -357,7 +357,8 @@
         "queue_manager": "Queue manager",
         "song_key_only": "Song keys only",
         "public": "Public",
-        "worship_team": "Worship team"
+        "worship_team": "Worship team",
+        "worship_team_lead": "Worship team lead"
       },
       "groups": {
         "songs": "Songs",
@@ -401,6 +402,8 @@
         "programs.edit": "Edit presentations",
         "programs.delete": "Delete presentations",
         "programs.import_to_queue": "Add presentations to the queue",
+        "programs.propose": "Propose changes to presentations",
+        "programs.approve": "Approve proposed changes",
         "queue.view": "View the queue",
         "queue.add": "Add items to the queue",
         "queue.remove": "Remove items from the queue",
@@ -1005,7 +1008,8 @@
         "linkShown": "Copy the sign-in link and open it in a private window.",
         "deleteSuccess": "Backup deleted",
         "deleteFailed": "Couldn’t delete the backup ({{error}}).",
-        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again."
+        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again.",
+        "checkFailed": "The backup failed its check, so it wasn’t kept. Try again. If it fails again, the database on this computer may be damaged."
       },
       "copyLink": "Copy link",
       "copyLinkHint": "Copy the sign-in link to open it in a private window, for example to use another Google account.",

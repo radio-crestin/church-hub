@@ -43,6 +43,7 @@ import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
+import { handleProgramProposalRoutes } from '../routes/program-proposals'
 import { handleProposalRoutes } from '../routes/proposals'
 import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
@@ -8018,6 +8019,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (proposalsResponse) return proposalsResponse
+
+    // What the worship team proposes to change in a program
+    const programProposalsResponse = await handleProgramProposalRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (programProposalsResponse) return programProposalsResponse
 
     // Where the key sealing saved secrets is kept
     const secretStoreResponse = await handleSecretStoreRoutes(

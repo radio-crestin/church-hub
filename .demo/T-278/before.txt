@@ -1,0 +1,18 @@
+$ bunx playwright test e2e/backup-while-writing.api.spec.ts --repeat-each=3
+  (the old backup: checkpoint, then copy app.db as a file)
+
+  1) backups taken while the song worker writes are whole and restore cleanly
+
+    Error: /api/backup/local/now answered
+           {"error":"database disk image is malformed"}
+
+    [songs:info] Starting batch import of 400 songs
+    [backup:error] Local backup failed: database disk image is malformed
+
+    Expected: 200
+    Received: 400
+
+  3 failed
+    backups taken while the song worker writes are whole and restore cleanly
+    backups taken while the song worker writes are whole and restore cleanly
+    backups taken while the song worker writes are whole and restore cleanly
