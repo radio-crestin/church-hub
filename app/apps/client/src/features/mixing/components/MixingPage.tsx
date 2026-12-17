@@ -152,11 +152,13 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
           {layout.detail && (
             <WorkspacePane
               pane="detail"
-              title={t('panes.detailOf', {
-                name: selected
-                  ? targetLabel(selected, mix, t)
-                  : t('panes.detail'),
-              })}
+              title={
+                selected
+                  ? t('panes.detailOf', {
+                      name: targetLabel(selected, mix, t),
+                    })
+                  : t('panes.detail')
+              }
               onClose={() => toggle('detail', false)}
             >
               <DetailPane

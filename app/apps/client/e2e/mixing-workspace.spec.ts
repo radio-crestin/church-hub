@@ -442,6 +442,14 @@ test.describe('Mixing workspace', () => {
     await expect(page).toHaveURL(/view=mixer/)
     await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
 
+    // The bar wraps instead of drawing its buttons over the console's name.
+    const badge = await page.getByTestId('mixing-console-badge').boundingBox()
+    const undoBox = await page.getByTestId('mixing-undo').boundingBox()
+    const select = await page.getByTestId('mixing-view-select').boundingBox()
+    if (!badge || !undoBox || !select) throw new Error('the bar has no size')
+    expect(undoBox.y).toBeGreaterThanOrEqual(select.y + select.height)
+    expect(badge.x + badge.width).toBeLessThanOrEqual(select.x)
+
     const toggle = page.getByTestId('mixing-pane-toggle-browser')
     const size = await toggle.boundingBox()
     expect(size?.height).toBeGreaterThanOrEqual(44)

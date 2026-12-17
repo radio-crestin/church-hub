@@ -36,7 +36,7 @@ export function ControlBar({
     >
       <ConsoleBadge onOpenSetup={openSetup} />
       <ViewSwitcher value={view} onChange={onView} />
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
+      <div className="flex grow items-center justify-end gap-1">
         <AgentActivity onOpen={() => onTogglePane('agent', true)} />
         <SafetyBadge onOpenSetup={openSetup} />
         <span
