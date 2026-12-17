@@ -7,7 +7,6 @@ export const METER_CATEGORIES = [
   'input',
   'gate',
   'compressor',
-  'output',
   'bus',
   'main',
   'main_out',
@@ -31,8 +30,8 @@ const flagOf = (db: number, category: string): MeterReading['flag'] => {
 
 /**
  * The console's meters now, by bank, in one category (`input` pre-fader,
- * `gate` and `compressor` as gain reduction, `output` post-fader on an X32,
- * `bus`, `main`, `main_out`, `matrix`) or all. Streams them for a few seconds
+ * `gate` and `compressor` as gain reduction, `bus`, `main`, `main_out`
+ * (X Air), `matrix`) or all. Streams them for a few seconds
  * and stops when nobody reads. AI Mixing: osc_get_meters, /osc-meters.
  */
 export async function getMeters(category: MeterCategory = 'all'): Promise<{

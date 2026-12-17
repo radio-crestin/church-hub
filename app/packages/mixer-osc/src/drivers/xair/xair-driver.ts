@@ -207,7 +207,7 @@ export class XairDriver extends X32Driver {
     return true;
   }
 
-  /** X-Air RTA is on /meters/4 (100 bins), not /meters/6 like X32 */
+  /** X-Air RTA is on /meters/4 (100 bins), not /meters/15 like X32 */
   protected override getRtaAddress(): string {
     return '/meters/4';
   }
