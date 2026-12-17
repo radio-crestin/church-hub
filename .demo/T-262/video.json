@@ -1,0 +1,37 @@
+{
+  "out": "T-262.mp4",
+  "voice": "Kore",
+  "style": "in a calm, clear product-demo tone",
+  "sections": [
+    {
+      "id": "problem",
+      "title": "The problem",
+      "card": "Idle windows kept talking to the server\nEvery window polled four endpoints and pinged every 3 seconds, and each message re-rendered the whole window.",
+      "say": "Even with nothing changing, every Church Hub window kept polling the server and pinging it every three seconds, and each message re-rendered the whole window."
+    },
+    {
+      "id": "before",
+      "title": "Before: the measurement",
+      "terminal": "before.txt",
+      "say": "The resource budget spec measured it: the idle control window sent twenty-two HTTP requests a minute, and each projector fourteen, on top of twenty WebSocket pings."
+    },
+    {
+      "id": "changes",
+      "title": "What changed",
+      "card": "Pushed, not polled\nThe socket's state moved to a store read in parts.\nPolls run only while the socket is down, and catch up once after.\nThe server pushes OBS scene and notification changes.\nA ping every 30 s, reconnects back off with jitter.\nGoing live updates the song library in place.",
+      "say": "Now the socket's state lives in a small store, so a message re-renders only what shows it. Windows poll only while the socket is down and catch up once when it returns. The server pushes OBS scene and notification changes, pings drop to one every thirty seconds, and going live updates the song library in place instead of reloading it."
+    },
+    {
+      "id": "after",
+      "title": "After: the measurement",
+      "terminal": "after.txt",
+      "say": "Measured again: every idle window now makes zero HTTP requests and two WebSocket messages a minute each way. The projector and stage stay at zero even with a song live."
+    },
+    {
+      "id": "tests",
+      "title": "The tests",
+      "terminal": "tests.txt",
+      "say": "A new spec proves a projector polls only while its socket is down and catches up once it is back, that hiding a slide clears its highlights, that going live never reloads the library, and that the phone shows a still of a video background. The window budgets now hold every window to this, and the full suite passes, but for one spec that fails the same way on the epic base."
+    }
+  ]
+}

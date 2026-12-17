@@ -1,0 +1,17 @@
+$ bunx playwright test e2e/resource-budgets.spec.ts   (before: CH-261's branch)
+
+windows idle, per minute, nothing changing
+  control    22 HTTP   30 WS in   22 WS out
+    GET /api/presentation/state       6
+    GET /api/presentation/highlights  6
+    GET /api/livestream/obs/scenes    4
+    GET /api/backend/status           4
+    GET /api/livestream/.../active    2
+    ws ping / pong                   22 / 22
+    ws in obs_connection_status       8
+  projector  14 HTTP   24 WS in   20 WS out
+  stage      14 HTTP   24 WS in   20 WS out
+    GET state 6, highlights 6, obs/scenes 2
+    ws ping / pong 20 / 20, obs_connection_status 4
+
+song live: control 26 HTTP, screens 14 HTTP each
