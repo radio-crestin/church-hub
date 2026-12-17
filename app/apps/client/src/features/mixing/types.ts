@@ -140,13 +140,8 @@ export type MixingView =
   | 'stream'
   | 'setup'
 
-/** Setup's sections: the mixers and phones, safety, the agents' playbooks and terminals, and Mixing's settings. */
-export type SetupSection =
-  | 'devices'
-  | 'safety'
-  | 'playbooks'
-  | 'terminals'
-  | 'settings'
+/** Setup's sections, one per entry of SETUP_SECTIONS. */
+export type { SetupSection } from './components/setup/setupSections'
 
 /** The panes around a view: shown and hidden, remembered per view. */
 export type MixingPane = 'browser' | 'detail' | 'agent'

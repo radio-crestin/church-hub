@@ -1,14 +1,8 @@
-import type { SetupSection } from '../types'
-
-/** Setup's sections, in the order its list shows them. */
-export const SETUP_SECTIONS: SetupSection[] = [
-  'devices',
-  'safety',
-  'playbooks',
-  'terminals',
-  'settings',
-]
+import {
+  SETUP_SECTIONS,
+  type SetupSection,
+} from '../components/setup/setupSections'
 
 export function isSetupSection(value: unknown): value is SetupSection {
-  return SETUP_SECTIONS.includes(value as SetupSection)
+  return SETUP_SECTIONS.some((section) => section.key === value)
 }
