@@ -21,6 +21,12 @@
  * missing OBS tried 2 times a minute at first and ever less; first boot
  * 680 MB peak (with the song updates' first check, not measured here:
  * 850-930 MB, was 2 GB).
+ *
+ * After T-262 (windows get pushed updates): every window idle makes 0 HTTP
+ * requests and 2 WebSocket messages each way a minute (control was 22 / 30
+ * / 22, each screen 14 / 24 / 20), the screens read nothing over HTTP with
+ * a song or a verse live, and the sidecar with its windows takes 0.9-1.9 %
+ * CPU (was 1.9-2.9 %).
  */
 
 /** The phases the resource budgets spec measures, in order. */
@@ -56,25 +62,34 @@ export interface PhaseBudget {
   windows?: Record<WindowName, WindowBudget>
 }
 
-const CONTROL: WindowBudget = {
-  httpPerMin: 30,
-  wsInPerMin: 55,
-  wsOutPerMin: 30,
-  mainThreadPercent: 6,
+/**
+ * A window with nothing changing: no HTTP at all, only the socket's ping
+ * (one each way every 30 s; a 30 s phase may catch two).
+ */
+const IDLE_WINDOW: WindowBudget = {
+  httpPerMin: 0,
+  wsInPerMin: 4,
+  wsOutPerMin: 4,
+  mainThreadPercent: 3,
   recalcStylePercent: 1,
   layoutPercent: 1,
   longestTaskMs: 200,
 }
-const SCREEN: WindowBudget = {
-  httpPerMin: 18,
-  wsInPerMin: 40,
-  wsOutPerMin: 26,
-  mainThreadPercent: 5,
-  recalcStylePercent: 1,
-  layoutPercent: 1,
-  longestTaskMs: 200,
+const IDLE_WINDOWS = {
+  control: IDLE_WINDOW,
+  projector: IDLE_WINDOW,
+  stage: IDLE_WINDOW,
 }
-const WINDOW_BUDGETS = { control: CONTROL, projector: SCREEN, stage: SCREEN }
+/**
+ * After going live (its own fetches settled): the control window may read a
+ * query or two a component mounted with (the usage-data consent); the
+ * screens read nothing.
+ */
+const LIVE_WINDOWS = {
+  control: { ...IDLE_WINDOW, httpPerMin: 4 },
+  projector: IDLE_WINDOW,
+  stage: IDLE_WINDOW,
+}
 
 export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   'sidecar alone': {
@@ -83,22 +98,22 @@ export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
     sidecarOutboundPerMin: 4,
   },
   'windows idle': {
-    sidecarCpuPercent: 5,
+    sidecarCpuPercent: 3,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
-    windows: WINDOW_BUDGETS,
+    windows: IDLE_WINDOWS,
   },
   'song live': {
-    sidecarCpuPercent: 5,
+    sidecarCpuPercent: 3,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
-    windows: WINDOW_BUDGETS,
+    windows: LIVE_WINDOWS,
   },
   'verse live': {
-    sidecarCpuPercent: 5,
+    sidecarCpuPercent: 3,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
-    windows: WINDOW_BUDGETS,
+    windows: LIVE_WINDOWS,
   },
   'windows closed': {
     sidecarCpuPercent: 1,
