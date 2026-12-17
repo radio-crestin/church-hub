@@ -61,6 +61,7 @@ import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
+import { revokeDefaultAccountPermissions } from './revoke-default-account-permissions'
 import { runOnce } from './runOnce'
 import { seedSystemRoles } from './seed'
 import { seedBibleTopics } from './seed-bible-topics'
@@ -570,7 +571,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addCloudSync(rawDb),
   )
 
-  // The default accounts (Public, Worship Team), once each. After the sync
+  // The default accounts (Public, Worship team, Worship team lead), once each. After the sync
   // tables (one fixed uuid per account on every device of a church) and
   // the settings (named in the app's language).
   runStep('seed_default_accounts', 'Seeding the default accounts', () =>
@@ -583,6 +584,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'grant_default_account_permissions',
     'Granting the default accounts their new permissions',
     () => grantDefaultAccountPermissions(rawDb),
+  )
+  // And what they lost: Worship team proposes changes to presentations
+  // instead of making them.
+  runStep(
+    'revoke_default_account_permissions',
+    'Taking back what the default accounts no longer have',
+    () => revokeDefaultAccountPermissions(rawDb),
   )
   runStep('grant_chat_to_presenters', 'Granting the chat to presenters', () =>
     grantChatToPresenters(rawDb),

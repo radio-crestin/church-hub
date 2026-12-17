@@ -359,7 +359,8 @@
         "queue_manager": "Responsabil cu lista de redare",
         "song_key_only": "Doar gamele cântărilor",
         "public": "Public",
-        "worship_team": "Echipa de laudă"
+        "worship_team": "Echipa de laudă",
+        "worship_team_lead": "Lider echipa de laudă"
       },
       "groups": {
         "songs": "Cântări",

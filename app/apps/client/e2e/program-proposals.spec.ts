@@ -1,4 +1,8 @@
 import {
+  WORSHIP_TEAM_ACCOUNT,
+  WORSHIP_TEAM_LEAD_ACCOUNT,
+} from '@church-hub/permissions'
+import {
   type APIRequestContext,
   type Browser,
   expect,
@@ -14,22 +18,9 @@ import {
  */
 
 const uniq = `${Date.now()}`
-const PROPOSER = [
-  'programs.view',
-  'programs.propose',
-  'songs.view',
-  'bible.view',
-  'chat.use',
-]
-const APPROVER = [
-  'programs.view',
-  'programs.create',
-  'programs.edit',
-  'programs.approve',
-  'songs.view',
-  'bible.view',
-  'chat.use',
-]
+// The Worship team and Worship team lead accounts' own permissions.
+const PROPOSER = [...WORSHIP_TEAM_ACCOUNT.permissions]
+const APPROVER = [...WORSHIP_TEAM_LEAD_ACCOUNT.permissions]
 
 const users: number[] = []
 const songs: number[] = []

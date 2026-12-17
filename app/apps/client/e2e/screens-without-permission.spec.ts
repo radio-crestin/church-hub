@@ -1,6 +1,6 @@
+import { PUBLIC_ACCOUNT } from '@church-hub/permissions'
 import { expect, test } from '@playwright/test'
 
-import { PUBLIC_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 import en from '../src/i18n/locales/en/presentation.json' with { type: 'json' }
 
 /**

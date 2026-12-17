@@ -357,7 +357,8 @@
         "queue_manager": "Queue manager",
         "song_key_only": "Song keys only",
         "public": "Public",
-        "worship_team": "Worship team"
+        "worship_team": "Worship team",
+        "worship_team_lead": "Worship team lead"
       },
       "groups": {
         "songs": "Songs",

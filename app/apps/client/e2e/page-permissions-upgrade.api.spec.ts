@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { gunzipSync } from 'node:zlib'
+import { WORSHIP_TEAM_ACCOUNT } from '@church-hub/permissions'
 import { expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
-import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * A church's roles on an older app keep the pages they had once Music,
