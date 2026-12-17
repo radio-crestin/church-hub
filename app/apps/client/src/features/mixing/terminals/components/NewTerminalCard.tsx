@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
+import { createLogger } from '~/utils/logger'
 import { CopyButton } from '../../agents/components/connect/CopyButton'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
@@ -33,6 +34,8 @@ interface NewTerminalCardProps {
  * the know-how) or one the person names, and, for an agent, how much it may
  * do without asking.
  */
+const logger = createLogger('mixing:terminals')
+
 export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
   const { t } = useTranslation('mixing')
   const agents = useTerminalAgents(true)
@@ -48,18 +51,25 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
   const chosen = agents.data?.find((entry) => entry.agent === agent)
   const missing = chosen !== undefined && !chosen.available
 
-  const submit = () => {
+  // The list can show the new session (and this form close) before the
+  // answer arrives, so the result comes from the promise, which still
+  // resolves then; mutate's own onSuccess would not. A refusal shows here
+  // through start.error.
+  const submit = async () => {
     localStorage.setItem(LAST_AGENT_KEY, agent)
-    start.mutate(
-      {
+    const terminal = await start
+      .mutateAsync({
         agent,
         folder: folderMode === 'choose' ? folder : null,
         permissions,
         cols: DEFAULT_COLS,
         rows: DEFAULT_ROWS,
-      },
-      { onSuccess: onStarted },
-    )
+      })
+      .catch((error: Error) => {
+        logger.warn('Starting a terminal failed', error.message)
+        return null
+      })
+    if (terminal) onStarted(terminal)
   }
 
   return (
@@ -72,7 +82,7 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault()
-          submit()
+          void submit()
         }}
       >
         <Field label={t('terminals.new.agent')}>

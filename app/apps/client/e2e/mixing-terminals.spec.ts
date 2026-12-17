@@ -81,14 +81,9 @@ test.describe('Setup › Terminals', () => {
     )
     // Started here, so it has the keyboard: no "Fit to this screen".
     await expect(page.getByTestId('mixing-terminal-fit')).toHaveCount(0)
-    // Find opens from the status bar and closes with Escape.
-    await page.getByTestId('mixing-terminal-search-open').click()
-    await expect(page.getByTestId('mixing-terminal-search')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
-    // Typed into the page, run by the shell.
-    await page.getByTestId('mixing-terminal-screen').click()
+    // Started here, so typing goes straight to the shell: no click first,
+    // and no digit reaches Mixing's view keys (1-7).
     await expect
       .poll(async () => printed(request, baseURL as string, id), {
         timeout: 15_000,
@@ -99,6 +94,13 @@ test.describe('Setup › Terminals', () => {
     await expect
       .poll(async () => printed(request, baseURL as string, id))
       .toContain('church-42-hub')
+    await expect(page).toHaveURL(/view=setup/)
+
+    // Find opens from the status bar and closes with Escape.
+    await page.getByTestId('mixing-terminal-search-open').click()
+    await expect(page.getByTestId('mixing-terminal-search')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Away and back: the same session, still running.
     await page.getByTestId('mixing-setup-section-settings').click()
