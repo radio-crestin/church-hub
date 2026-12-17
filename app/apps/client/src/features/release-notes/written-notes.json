@@ -1,4 +1,66 @@
 {
+  "0.1.110": {
+    "en": {
+      "features": [
+        "Worship team: every desktop app has a Worship team account. The worship team follows the screens on their own phones (read-only), opens any screen full screen, and can make presentations and fill them in.",
+        "Messages between the worship team and the control room: rooms shown as tabs, unread counts, notifications on the computer and on phones, clearing a room, and secret guest links.",
+        "The worship team proposes songs, slides and verses to the control room; each proposal is a card in Messages, answered from there, and Proposals is a side panel with a count, like Bookmarks.",
+        "A Mixing page for Behringer X32 and X Air consoles: a default mix, scene and song overrides, every console setting, and Changes with Undo, on a computer or a phone. A demo mixer lets you try it without a console.",
+        "Music plays from the sidebar and the page header: play or pause, stop and the volume. The queue can repeat, and starting the music at volume 0 is an option.",
+        "Music, Live Stream and Live Translation each have their own permission.",
+        "On a phone: one live bar at the bottom of every page shows what is live, with hide, previous and a bigger next; a menu button opens the pages; a song's versions open from its ⋯ menu; every button, slider and tab is big enough for a finger.",
+        "The phone app opens the camera on the computer's QR code at once, an invite link pasted on the Connect screen joins its church, and making an invite turns on Access from anywhere so the link also works from outside.",
+        "Songs and Bible reopen the page last open on them, and a button opens what is on screen. Right-click a page in the sidebar to open it in a new window.",
+        "Gallery files keep the name they were uploaded with, shown on each card.",
+        "Pages and the chat open with their content straight away, lists glide to the next verse, slide or result, and a phone's first sync is more than twice as fast.",
+        "A Bible reading in a program no longer needs a reader's name, and \"Add user\" is there wherever you pick a user."
+      ],
+      "bugFixes": [
+        "Joining a church from a phone with an invite no longer hangs on \"Connecting…\"; if the computer can't be reached, it stops after 45 seconds and says so.",
+        "A song's Amen, key and title now fade out together with its lyrics.",
+        "A gallery file deleted while it is shown comes off every screen and the preview, and deleted files no longer come back.",
+        "Bible: \"Psalmul 23\" opens Psalms 23, reloading keeps the chapter you were on, Back stays on the books, and Next and Previous on a topic's verse walk that topic's passages.",
+        "Cloud backups and sync are sturdier: a backup no longer fails when its last answer is lost, one bad change can't stop a church's sync, and starting up no longer hangs on the cloud check.",
+        "Each device keeps its own language and theme, and opens in the current light or dark from the first moment.",
+        "Every remaining English error, dialog and server page now reads in the app's language.",
+        "A deleted song disappears from every connected app.",
+        "On a phone, tabs keep their whole names (scrolling sideways when needed), the Versions sheet shows its whole title, and the invite's checkbox stays visible after you tick it.",
+        "After a restart, Play plays the track shown, and the volume stays where you last set it.",
+        "Delete, clear, stop and sign-out buttons share one clear colour, distinct from the red of what is on the projector.",
+        "Chat messages are never included in a backup."
+      ]
+    },
+    "ro": {
+      "features": [
+        "Echipa de laudă: fiecare aplicație de pe calculator are un cont Echipa de laudă. Echipa urmărește ecranele pe telefon (doar vizualizare), deschide orice ecran pe tot ecranul și poate face prezentări și le poate completa.",
+        "Mesaje între echipa de laudă și Proiecție: camere afișate ca file, numărul mesajelor necitite, notificări pe calculator și pe telefon, golirea unei camere și linkuri secrete pentru invitați.",
+        "Echipa de laudă propune cântări, slide-uri și versete la Proiecție. Fiecare propunere apare în Mesaje și primește răspuns de acolo, iar Propuneri e un panou lateral cu un contor, ca Marcaje.",
+        "Pagina Mixaj pentru mixerele Behringer X32 și X Air: un mixaj implicit, ajustări pe scenă și pe cântare, toate setările mixerului și Modificări cu Anulare, de pe calculator sau de pe telefon. Cu mixerul demo îl poți încerca și fără mixer.",
+        "Muzica se controlează din bara laterală și din antetul paginii: pornești, oprești și reglezi volumul. Lista se poate repeta, iar pornirea muzicii cu volumul la 0 e o opțiune.",
+        "Muzica, Transmisiunea live și Traducerea live au fiecare permisiunea lor.",
+        "Pe telefon: o singură bară live, jos pe fiecare pagină, arată ce e pe ecran, cu ascunde, înapoi și un buton mai mare pentru înainte; un buton de meniu deschide paginile; versiunile unei cântări se deschid din meniul ⋯; toate butoanele, glisoarele și filele se apasă ușor cu degetul.",
+        "Aplicația de telefon deschide camera direct pe codul QR de pe calculator, un link de invitație lipit în ecranul Conectare te alătură bisericii, iar crearea unei invitații pornește Acces de oriunde, ca linkul să meargă și din afara bisericii.",
+        "Cântări și Biblia redeschid pagina la care ai rămas, iar un buton deschide ce e acum pe ecran. Clic dreapta pe o pagină din bara laterală o deschide într-o fereastră nouă.",
+        "Fișierele din galerie își păstrează numele cu care au fost încărcate, afișat pe fiecare card.",
+        "Paginile și chatul se deschid imediat cu conținutul lor, listele alunecă lin la următorul verset, slide sau rezultat, iar prima sincronizare pe telefon e de peste două ori mai rapidă.",
+        "O citire din Biblie într-un program nu mai cere numele cititorului, iar „Adaugă utilizator” apare oriunde alegi un utilizator."
+      ],
+      "bugFixes": [
+        "Conectarea la biserică de pe telefon printr-o invitație nu mai rămâne blocată la „Se conectează…”; dacă nu ajunge la calculator, se oprește după 45 de secunde și îți spune.",
+        "„Amin”, tonalitatea și titlul unei cântări dispar acum odată cu versurile.",
+        "Un fișier din galerie șters cât timp e pe ecran dispare de pe toate ecranele și din previzualizare, iar fișierele șterse nu mai reapar.",
+        "Biblia: „Psalmul 23” deschide Psalmii 23, la reîncărcare rămâi la capitolul deschis, Înapoi rămâne la cărți, iar Înainte și Înapoi pe un verset dintr-o temă merg prin pasajele temei.",
+        "Copiile de siguranță în cloud și sincronizarea sunt mai sigure: o copie nu mai eșuează când se pierde ultimul răspuns, o modificare greșită nu mai oprește sincronizarea bisericii, iar pornirea nu se mai blochează la verificarea cloudului.",
+        "Fiecare dispozitiv își păstrează limba și tema și se deschide din prima clipă în modul luminos sau întunecat ales.",
+        "Toate erorile, dialogurile și paginile de server rămase în engleză apar acum în limba aplicației.",
+        "O cântare ștearsă dispare din toate aplicațiile conectate.",
+        "Pe telefon, filele își păstrează numele întreg (derulând lateral când e nevoie), panoul Versiuni își arată titlul întreg, iar bifa din invitație rămâne vizibilă după ce o bifezi.",
+        "După o repornire, butonul de pornire redă piesa afișată, iar volumul rămâne cel setat ultima dată.",
+        "Butoanele de ștergere, golire, oprire și deconectare au aceeași culoare, diferită de roșul a ceea ce e pe proiector.",
+        "Mesajele din chat nu intră niciodată într-o copie de siguranță."
+      ]
+    }
+  },
   "0.1.109": {
     "en": {
       "features": [
