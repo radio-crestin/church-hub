@@ -580,7 +580,7 @@
     "info": "Analizorul în timp real: cât de tare e fiecare frecvență, de la grave în stânga la acute în dreapta.",
     "past": "−{{seconds}} s",
     "now": "acum",
-    "spectrogramInfo": "Ultimele {{seconds}} secunde ale analizorului, cele mai noi în dreapta, gravele jos și acutele sus; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
+    "spectrogramInfo": "Ultimele {{seconds}} secunde ale analizorului, cele mai noi sus, gravele în stânga și acutele în dreapta; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
   },
   "settings": {
     "strips": {

@@ -574,7 +574,7 @@
     "info": "The live analyser: how loud each frequency is, from the lows on the left to the highs on the right.",
     "past": "−{{seconds}} s",
     "now": "now",
-    "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest on the right, the lows at the bottom and the highs at the top; the stronger the shade, the louder."
+    "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest at the top, the lows on the left and the highs on the right; the stronger the shade, the louder."
   },
   "settings": {
     "strips": {

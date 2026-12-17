@@ -58,6 +58,62 @@ async function hueInk(
   }, hue)
 }
 
+/**
+ * A spectrogram's shape one second after its first frame: how much of its top
+ * and bottom rows hold a picture (the newest frame is at the top), and how
+ * green its painted rows are at the lows (20–25 Hz) and at a voice's notes
+ * (360–720 Hz) on the EQ curve's 20 Hz – 20 kHz axis.
+ */
+async function spectrogramShape(page: Page, testId: string) {
+  return page.getByTestId(testId).evaluate(async (node) => {
+    const canvas = node as HTMLCanvasElement
+    const { width, height } = canvas
+    const ctx = canvas.getContext('2d')!
+    const read = () => ctx.getImageData(0, 0, width, height).data
+    const rows = (from: number, to: number) => [
+      Math.floor(from * height),
+      Math.floor(to * height),
+    ]
+    const painted = (data: Uint8ClampedArray, from: number, to: number) => {
+      const [y0, y1] = rows(from, to)
+      let count = 0
+      for (let y = y0!; y < y1!; y++) {
+        for (let x = 0; x < width; x++) {
+          if (data[(y * width + x) * 4 + 3]! > 0) count++
+        }
+      }
+      return count / ((y1! - y0!) * width)
+    }
+    const green = (data: Uint8ClampedArray, from: number, to: number) => {
+      const [y0, y1] = rows(0, 0.15)
+      let sum = 0
+      let count = 0
+      for (let y = y0!; y < y1!; y++) {
+        for (let x = Math.floor(from * width); x < to * width; x++, count++) {
+          const at = (y * width + x) * 4
+          sum += data[at + 1]! - data[at]!
+        }
+      }
+      return sum / count
+    }
+    const started = performance.now()
+    while (
+      painted(read(), 0, 0.05) < 0.9 &&
+      performance.now() - started < 5000
+    ) {
+      await new Promise((done) => requestAnimationFrame(done))
+    }
+    await new Promise((done) => setTimeout(done, 1000))
+    const data = read()
+    return {
+      top: painted(data, 0, 0.1),
+      bottom: painted(data, 0.7, 1),
+      lows: green(data, 0, 0.03),
+      notes: green(data, 0.42, 0.52),
+    }
+  })
+}
+
 async function ink(page: Page, testId: string): Promise<number> {
   return page.getByTestId(testId).evaluate((node) => {
     const canvas = node as HTMLCanvasElement
@@ -283,6 +339,37 @@ test.describe('Mixing meters', () => {
     // A DCA has no meters: the analyser stops.
     await page.getByTestId('mixing-strip-dca/1-select').click()
     await expect.poll(async () => (await streaming(request)).rta).toBe(false)
+  })
+  test('the EQ switches its analyser between a spectrum and a spectrogram that scrolls down from the top, and remembers it', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=mixer')
+    await page.getByTestId('mixing-strip-ch/13-select').click()
+    await expect(page.getByTestId('mixing-eq-view-spectrum')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
+
+    await page.getByTestId('mixing-eq-view-spectrogram').click()
+    await expect(page.getByTestId('mixing-eq-rta')).toHaveCount(0)
+    const shape = await spectrogramShape(page, 'mixing-eq-spectrogram')
+    // A second of frames fills the top; the bottom waits for the older ones.
+    expect(shape.top).toBeGreaterThan(0.9)
+    expect(shape.bottom).toBe(0)
+    // On the curve's axis: the voice's notes are green, the rumble left of 25 Hz is not.
+    expect(shape.notes - shape.lows).toBeGreaterThan(10)
+
+    await page.reload()
+    await page.getByTestId('mixing-strip-ch/13-select').click()
+    await expect(
+      page.getByTestId('mixing-eq-view-spectrogram'),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect
+      .poll(() => ink(page, 'mixing-eq-spectrogram'))
+      .toBeGreaterThan(100)
+    await page.getByTestId('mixing-eq-view-spectrum').click()
+    await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
   })
 })
 

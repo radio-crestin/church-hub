@@ -70,15 +70,30 @@ async function write(
   expect(res.ok()).toBe(true)
 }
 
-/** The average of each band over the last `count` analyser frames, so the beat evens out. */
-function averageBins(frames: Frame[], count: number): number[] {
-  const last = frames
+/** The last `count` analyser frames. */
+const lastBins = (frames: Frame[], count: number) =>
+  frames
     .filter((frame) => frame.type === 'mixing_rta')
     .slice(-count)
     .map((frame) => frame.payload.bins as number[])
-  return last[0]!.map(
-    (_, i) => last.reduce((sum, bins) => sum + bins[i]!, 0) / last.length,
-  )
+
+/** The average of each band over the frames, so the beat evens out. */
+const averageBins = (bins: number[][]) =>
+  bins[0]!.map((_, i) => bins.reduce((sum, b) => sum + b[i]!, 0) / bins.length)
+
+/**
+ * The mean power from `low` to `high` Hz over the frames, in dB: wide enough
+ * to hold a harmonic of any note, so the melody evens out as the beat does.
+ */
+function energy(bins: number[][], low: number, high: number): number {
+  let sum = 0
+  let count = 0
+  for (const frame of bins) {
+    for (let i = bandAt(low); i <= bandAt(high); i++, count++) {
+      sum += 10 ** (frame[i]! / 10)
+    }
+  }
+  return 10 * Math.log10(sum / count)
 }
 
 /** The band nearest a frequency on the analyser's log scale (20 Hz to 18.66 kHz, 100 bands). */
@@ -184,7 +199,7 @@ test.describe('Mixing meters', () => {
         rtaSource: 'ch/13',
         ticket: await ticket(request),
       })
-      await expect.poll(() => page.frames.length).toBeGreaterThan(20)
+      await expect.poll(() => page.frames.length).toBeGreaterThan(40)
       const rta = page.frames.at(-1)!.payload as {
         bins: number[]
         source: string
@@ -194,15 +209,18 @@ test.describe('Mixing meters', () => {
       expect((await streaming(request)).rta).toBe(true)
 
       // A voice: its body (300 Hz) is far above the rumble (30 Hz).
-      const flat = averageBins(page.frames, 20)
-      expect(flat[bandAt(300)]! - flat[bandAt(30)]!).toBeGreaterThan(10)
+      // Two seconds: four notes of the practice console's melody.
+      const flat = lastBins(page.frames, 40)
+      const average = averageBins(flat)
+      expect(average[bandAt(300)]! - average[bandAt(30)]!).toBeGreaterThan(10)
 
-      // Boosting the 2.5 kHz band lifts the analyser there, not at 300 Hz.
+      // Boosting the 2.5 kHz band lifts the analyser there, against the voice's body.
       await write(request, 'eq/3/g', 12)
       const before = page.frames.length
-      await expect.poll(() => page.frames.length).toBeGreaterThan(before + 20)
-      const boosted = averageBins(page.frames, 20)
-      const lift = (bins: number[]) => bins[bandAt(2500)]! - bins[bandAt(300)]!
+      await expect.poll(() => page.frames.length).toBeGreaterThan(before + 40)
+      const boosted = lastBins(page.frames, 40)
+      const lift = (bins: number[][]) =>
+        energy(bins, 2200, 2800) - energy(bins, 200, 1200)
       expect(lift(boosted) - lift(flat)).toBeGreaterThan(6)
     } finally {
       page.socket.close()

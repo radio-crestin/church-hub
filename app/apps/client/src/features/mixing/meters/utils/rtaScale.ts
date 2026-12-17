@@ -28,3 +28,16 @@ export const rtaPosition = (db: number) =>
 /** Where a frequency sits across a 20 Hz – 20 kHz log axis, 0 to 1 (the EQ curve's axis). */
 export const frequencyPosition = (f: number) =>
   Math.log(f / 20) / Math.log(1000)
+
+/** Where frequency `f` falls among `count` analyser bands, as a fractional band index (the inverse of rtaFrequencies). */
+export const rtaBandAt = (f: number, count: number) =>
+  Math.min(
+    count - 1,
+    Math.max(
+      0,
+      (Math.log(f / RTA_MIN_F) / Math.log(RTA_MAX_F / RTA_MIN_F)) * (count - 1),
+    ),
+  )
+
+/** The frequency at `position` (0 to 1) across the EQ curve's 20 Hz – 20 kHz log axis (the inverse of frequencyPosition). */
+export const frequencyAt = (position: number) => 20 * 1000 ** position

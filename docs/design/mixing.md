@@ -135,10 +135,11 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
   - The peak-hold tick takes the colour of where it sits.
   - Clipping is `clip` red: a clipped strip's cap above its meter fills in `clip` and holds until clicked. The Mixing page never shows the projector's `live` red, so the two don't meet.
   - Gain reduction is a second thin bar that grows down from the top, in `clip` red, as a console shows it. Its shape, a bar from the top beside the meter, keeps it apart from the clip light's cap.
-- **The RTA and spectrograms** are `meter` green: the RTA a low-opacity fill, the spectrogram a one-hue ramp from `bg-field` to `meter`, ordered by brightness. No rainbow.
+- **The RTA and spectrograms** are `meter` green: the RTA a low-opacity fill, the spectrogram a ramp ordered by brightness, even steps in dB from -80 to -10 dBFS: from `bg-field` to `meter` (under the EQ curve, so the curve stays the brightest line), then on to `fg` at the loudest (in the Analyser panel). No rainbow.
 - **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate.
   - A page watches a meter set (`levels`, `rta`) while it is on screen and the window has focus; it stops on hide, blur or unmount, and the console stops streaming once nobody watches.
-  - The RTA draws under the EQ curve, and in the Analyser panel at the end of the Detail pane's chain, as a spectrum or a spectrogram that scrolls left.
+  - The RTA draws under the EQ curve, and in the Analyser panel at the end of the Detail pane's chain, as a spectrum or a spectrogram. Each has its own Spectrum / Spectrogram switch in its title row, remembered on the device.
+  - The spectrogram is a console's waterfall, as X Air Edit's EQ shows it: frequency across, on the EQ curve's 20 Hz – 20 kHz log axis, and time down, the newest frame at the top. It keeps the last 6 seconds, a row per frame at the canvas's own pixel width (no stretched image), and glides down between frames, so a frame shows the moment it arrives.
 
 ## Undo, history and safety
 - **Undo instead of confirming:** nothing asks "are you sure?" when it can be undone. `Cmd/Ctrl+Z` undoes the last mixing change, whoever made it: the operator, an agent or a macro.
