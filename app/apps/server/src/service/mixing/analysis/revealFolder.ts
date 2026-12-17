@@ -14,8 +14,11 @@ export function revealFolder(dir: string): Promise<string> {
       [dir],
       { timeout: 10_000, windowsHide: true },
       (error) => {
-        // Explorer exits with 1 even when it opened the folder.
-        if (error && process.platform !== 'win32') {
+        // Explorer exits with 1 even when it opened the folder; a missing
+        // command (ENOENT) is a string code, and fails everywhere.
+        const explorerExit =
+          process.platform === 'win32' && typeof error?.code === 'number'
+        if (error && !explorerExit) {
           reject(new Error(`Could not open ${dir}: ${error.message}`))
         } else resolve(dir)
       },

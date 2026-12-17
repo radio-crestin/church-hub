@@ -2,7 +2,12 @@
 export interface AgentConnection {
   url: string
   token: string
-  stdio: { command: string; args: string[]; env: Record<string, string> }
+  stdio: {
+    command: string
+    args: string[]
+    env: Record<string, string>
+    temporary: boolean
+  }
 }
 
 /** The agents Setup shows a snippet for. */
