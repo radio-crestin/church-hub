@@ -152,24 +152,24 @@ function band(power: Power, t: number): void {
   }
 }
 
-/** What a strip named `name` plays at time `t` (s): power per analyser band. */
+/** What a strip named `name` plays at time `t` (s): power per analyser band. Whole words only: "John" is no overhead, "Custom" no tom. */
 export function instrumentPower(name: string, t: number): number[] {
   const n = name.toLowerCase();
   const power = new Array<number>(FREQUENCIES.length).fill(0);
-  if (/kick|bd/.test(n)) kick(power, t);
-  else if (/snare|sd/.test(n)) snare(power, t);
-  else if (/tom/.test(n)) toms(power, t, /2/.test(n) ? 110 : 150);
-  else if (/hat/.test(n)) hats(power, t);
-  else if (/oh|cym/.test(n)) {
+  if (/\b(kick|bd)\b/.test(n)) kick(power, t);
+  else if (/\b(snare|sd)\b/.test(n)) snare(power, t);
+  else if (/\btoms?\b/.test(n)) toms(power, t, /\b2\b/.test(n) ? 110 : 150);
+  else if (/\b(hi-?)?hats?\b/.test(n)) hats(power, t);
+  else if (/\b(oh|cym|cymbals?|overheads?)\b/.test(n)) {
     hats(power, t);
     crash(power, t);
     snare(power, t);
-  } else if (/bass/.test(n)) bass(power, t);
-  else if (/gtr|guit/.test(n)) chord(power, t, 12, 0.4, 7, true);
-  else if (/key|piano|org/.test(n)) chord(power, t, 0, 1.5, 9, false);
-  else if (/bv|choir/.test(n)) voice(power, t, /2/.test(n) ? -5 : -8, 0.7);
-  else if (/vox|voice|preach|speech|mic/.test(n)) voice(power, t, 0, 1);
-  else if (/click/.test(n)) click(power, t);
+  } else if (/\bbass\b/.test(n)) bass(power, t);
+  else if (/\b(gtr|guitars?)\b/.test(n)) chord(power, t, 12, 0.4, 7, true);
+  else if (/\b(keys?|piano|organ)\b/.test(n)) chord(power, t, 0, 1.5, 9, false);
+  else if (/\b(bvs?|choir)\b/.test(n)) voice(power, t, /\b2\b/.test(n) ? -5 : -8, 0.7);
+  else if (/\b(vox|voice|vocals?|preach\w*|speech|mic)\b/.test(n)) voice(power, t, 0, 1);
+  else if (/\bclick\b/.test(n)) click(power, t);
   else band(power, t);
   return power;
 }

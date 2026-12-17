@@ -208,13 +208,13 @@ test.describe('Mixing meters', () => {
       expect(rta.source).toBe('ch/13')
       expect((await streaming(request)).rta).toBe(true)
 
-      // A voice: its body (300 Hz) is far above the rumble (30 Hz).
+      // A voice: at the foot of its melody (300 Hz) it is far above the rumble (30 Hz).
       // Two seconds: four notes of the practice console's melody.
       const flat = lastBins(page.frames, 40)
       const average = averageBins(flat)
       expect(average[bandAt(300)]! - average[bandAt(30)]!).toBeGreaterThan(10)
 
-      // Boosting the 2.5 kHz band lifts the analyser there, against the voice's body.
+      // Boosting the 2.5 kHz band lifts the analyser there, against the melody's notes (200 Hz – 1.2 kHz).
       await write(request, 'eq/3/g', 12)
       const before = page.frames.length
       await expect.poll(() => page.frames.length).toBeGreaterThan(before + 40)

@@ -60,7 +60,8 @@ async function hueInk(
 
 /**
  * A spectrogram's shape one second after its first frame: how much of its top
- * and bottom rows hold a picture (the newest frame is at the top), and how
+ * and bottom rows hold a picture (the newest frame is at the top), how far
+ * down its oldest row has moved since a moment after that frame, and how
  * green its painted rows are at the lows (20–25 Hz) and at a voice's notes
  * (360–720 Hz) on the EQ curve's 20 Hz – 20 kHz axis.
  */
@@ -84,6 +85,15 @@ async function spectrogramShape(page: Page, testId: string) {
       }
       return count / ((y1! - y0!) * width)
     }
+    /** The lowest painted row, as a part of the height: where the oldest frame is. */
+    const edge = (data: Uint8ClampedArray) => {
+      for (let y = height - 1; y >= 0; y--) {
+        if (data[(y * width + Math.floor(width / 2)) * 4 + 3]! > 0) {
+          return (y + 1) / height
+        }
+      }
+      return 0
+    }
     const green = (data: Uint8ClampedArray, from: number, to: number) => {
       const [y0, y1] = rows(0, 0.15)
       let sum = 0
@@ -103,9 +113,12 @@ async function spectrogramShape(page: Page, testId: string) {
     ) {
       await new Promise((done) => requestAnimationFrame(done))
     }
-    await new Promise((done) => setTimeout(done, 1000))
+    await new Promise((done) => setTimeout(done, 200))
+    const early = edge(read())
+    await new Promise((done) => setTimeout(done, 800))
     const data = read()
     return {
+      moved: edge(data) - early,
       top: painted(data, 0, 0.1),
       bottom: painted(data, 0.7, 1),
       lows: green(data, 0, 0.03),
@@ -357,6 +370,8 @@ test.describe('Mixing meters', () => {
     // A second of frames fills the top; the bottom waits for the older ones.
     expect(shape.top).toBeGreaterThan(0.9)
     expect(shape.bottom).toBe(0)
+    // It scrolls down: 800 ms is 16 of its 120 rows; the oldest row moved most of that.
+    expect(shape.moved).toBeGreaterThan(0.08)
     // On the curve's axis: the voice's notes are green, the rumble left of 25 Hz is not.
     expect(shape.notes - shape.lows).toBeGreaterThan(10)
 
@@ -405,6 +420,25 @@ test.describe('Mixing meters on a phone', () => {
       .getByTestId('mixing-analyser-spectrogram')
       .boundingBox()
     expect(toggle?.height).toBeGreaterThanOrEqual(44)
+    // The EQ's own switch, in its title row: 44px too, and the row fits the sheet.
+    const eq = page.getByTestId('mixing-device-eq')
+    await eq.scrollIntoViewIfNeeded()
+    const eqBox = await eq.boundingBox()
+    expect(eqBox?.width).toBeLessThanOrEqual(390)
+    for (const view of ['spectrum', 'spectrogram']) {
+      const button = await page
+        .getByTestId(`mixing-eq-view-${view}`)
+        .boundingBox()
+      expect(button?.height).toBeGreaterThanOrEqual(44)
+      expect(button!.x + button!.width).toBeLessThanOrEqual(
+        eqBox!.x + eqBox!.width,
+      )
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
     const clip = await page
       .getByTestId('mixing-clip-ch/13')
       .evaluate((node) => {
