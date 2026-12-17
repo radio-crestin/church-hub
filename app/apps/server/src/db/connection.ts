@@ -171,6 +171,17 @@ function applyPragmas(sqlite: Database): void {
 }
 
 /**
+ * A worker's connection reads the library once, front to back (the song
+ * updates): a page cache or a mapping of the whole file would only add to
+ * the server's memory, about 150 MB on a first start.
+ */
+function applyWorkerPragmas(sqlite: Database): void {
+  // 8MB page cache
+  sqlite.run('PRAGMA cache_size = -8192')
+  sqlite.run('PRAGMA mmap_size = 0')
+}
+
+/**
  * Initializes the SQLite database connection with Drizzle ORM
  * Creates the data directory if it doesn't exist
  * Returns both the database instance and migration result
@@ -249,6 +260,7 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 export function connectDatabase(): void {
   sqlite = new Database(DATABASE_PATH)
   applyPragmas(sqlite)
+  applyWorkerPragmas(sqlite)
   stampActingUser(sqlite)
   db = drizzle(sqlite, { schema })
 }

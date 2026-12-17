@@ -122,11 +122,34 @@ function isExactLibraryMatch(
 export function matchCandidatesAgainstLibrary(
   candidates: readonly DiscoveryCandidateInput[],
 ): DiscoveryMatchResult[] {
+  return createLibraryMatcher()(candidates)
+}
+
+/**
+ * Matches batch after batch against the library as it was at the first:
+ * its exact indexes built once (a song source's check matches thousands of
+ * songs a batch at a time, so they are never all in memory).
+ */
+export function createLibraryMatcher(): (
+  candidates: readonly DiscoveryCandidateInput[],
+) => DiscoveryMatchResult[] {
+  let index: LibraryExactIndex | null = null
+  return (candidates) =>
+    matchAgainst(() => {
+      index ??= buildLibraryExactIndex()
+      return index
+    }, candidates)
+}
+
+function matchAgainst(
+  exactIndex: () => LibraryExactIndex,
+  candidates: readonly DiscoveryCandidateInput[],
+): DiscoveryMatchResult[] {
   if (candidates.length === 0) return []
 
   try {
     const { bySourceSong, byContentHash, byFilename, byNormalizedTitle } =
-      buildLibraryExactIndex()
+      exactIndex()
     const exact = (
       candidate: DiscoveryCandidateInput,
       verdict: DiscoveryMatchVerdict,
