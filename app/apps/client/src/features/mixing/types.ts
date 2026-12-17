@@ -230,3 +230,61 @@ export interface MixingSafety {
   /** The preacher's channel number, or null when not chosen. */
   preacherChannel: number | null
 }
+
+/** A snapshot (taken, captured, imported) or a console backup (on connect, on demand). */
+export type SceneKind = 'snapshot' | 'backup'
+
+/** A whole scene of the console, without its lines. */
+export interface MixScene {
+  id: number
+  kind: SceneKind
+  origin: 'manual' | 'capture' | 'connect' | 'import'
+  /** The saved console it was read from. */
+  consoleId: string | null
+  family: 'x32' | 'xair'
+  /** Empty: named by when and how it was made. */
+  name: string
+  nodeCount: number
+  createdAt: number
+  updatedAt: number
+}
+
+/** One parameter that differs, from `before` to `after`; `count` changes took it there. */
+export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
+  address?: string
+  before: MixParamValue | null
+  after: MixParamValue | null
+  count: number
+}
+
+export interface RestoreResult {
+  planned: MixDiffEntry[]
+  /** Undo it as one; null on a dry run or with nothing to write. */
+  groupId: string | null
+  applied: number
+  skipped: number
+  failed: { address: string; error: string } | null
+}
+
+/** What a write through the change log did. */
+export interface TrackedResult {
+  groupId: string
+  applied: MixChange[]
+  skipped: MixChange[]
+}
+
+/** A moment in the service marked on the Timeline. */
+export interface MixLocator {
+  id: number
+  name: string
+  at: number
+}
+
+/** Which changes the Timeline shows: by who, which strip, since when. */
+export interface ChangeFilter {
+  sources?: ChangeSource[]
+  /** Strip keys: `channel:3`. */
+  targets?: string[]
+  since?: number
+  until?: number
+}

@@ -9,8 +9,13 @@ import { SavedConsolesCard } from './SavedConsolesCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixingNotice } from '../MixingNotice'
 
-/** Setup: the consoles this computer knows, finding or adding one, the practice mixer, and the preacher's channel. */
-export function SetupView() {
+interface SetupViewProps {
+  /** Opens the Timeline, where a backup's comparison shows. */
+  onShowComparison: () => void
+}
+
+/** Setup: the consoles this computer knows (each with its backups), finding or adding one, the practice mixer, and the preacher's channel. */
+export function SetupView({ onShowComparison }: SetupViewProps) {
   const { t } = useTranslation('mixing')
   const { status, canSetup } = useMixingConsole()
 
@@ -22,7 +27,10 @@ export function SetupView() {
         </MixingNotice>
       )}
       <CurrentConsoleCard status={status} canSetup={canSetup} />
-      <SavedConsolesCard canSetup={canSetup} />
+      <SavedConsolesCard
+        canSetup={canSetup}
+        onShowComparison={onShowComparison}
+      />
       <div className="grid items-start gap-3 xl:grid-cols-2">
         <FindConsolesCard current={status?.console} canSetup={canSetup} />
         <ConnectByAddressCard canSetup={canSetup} />

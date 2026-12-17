@@ -19,6 +19,7 @@ import { LaterView } from './workspace/LaterView'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { InfoLineProvider } from '../hooks/useInfoLine'
+import { MixComparisonProvider } from '../hooks/useMixComparison'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
@@ -47,7 +48,9 @@ export function MixingPage(props: MixingPageProps) {
     <PagePermissionGuard permission="mixing.view">
       <InfoLineProvider>
         <MixSelectionProvider>
-          <MixingWorkspace {...props} />
+          <MixComparisonProvider>
+            <MixingWorkspace {...props} />
+          </MixComparisonProvider>
         </MixSelectionProvider>
       </InfoLineProvider>
     </PagePermissionGuard>
@@ -120,7 +123,11 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
             title={t('panes.browser')}
             onClose={() => toggle('browser', false)}
           >
-            <BrowserPane open={layer ?? null} onOpen={openLayer} />
+            <BrowserPane
+              open={layer ?? null}
+              onOpen={openLayer}
+              onShowComparison={() => onNavigate('timeline')}
+            />
           </WorkspacePane>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
@@ -156,7 +163,9 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
                 testId="mixing-stream-empty"
               />
             )}
-            {view === 'setup' && <SetupView />}
+            {view === 'setup' && (
+              <SetupView onShowComparison={() => onNavigate('timeline')} />
+            )}
           </div>
           {layout.detail && (
             <WorkspacePane

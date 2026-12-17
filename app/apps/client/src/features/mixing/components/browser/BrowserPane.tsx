@@ -10,21 +10,28 @@ import type { LayerRef } from '../../types'
 import { sameLayer } from '../../utils/sameLayer'
 import { AddOverride } from '../mixes/AddOverride'
 import { LayerList } from '../mixes/LayerList'
+import { SceneList } from '../scenes/SceneList'
 
 interface BrowserPaneProps {
   /** The mix open in the Service view, if one is. */
   open: LayerRef | null
   onOpen: (layer: LayerRef) => void
+  /** Opens the Timeline, where a snapshot's comparison shows. */
+  onShowComparison: () => void
 }
 
 /**
- * The browser: one search over what can be applied to the mix. Today it holds
- * the mixes (the default and its overrides); snapshots, macros and the rest
- * join it as they arrive.
+ * The browser: one search over what can be applied to the mix: the mixes (the
+ * default and its overrides) and the snapshots; macros and the rest join it
+ * as they arrive.
  */
-export function BrowserPane({ open, onOpen }: BrowserPaneProps) {
+export function BrowserPane({
+  open,
+  onOpen,
+  onShowComparison,
+}: BrowserPaneProps) {
   const { t } = useTranslation('mixing')
-  const { canControl } = useMixingConsole()
+  const { canControl, isConnected } = useMixingConsole()
   const { data: layers = [] } = useMixLayers()
   const { data: follow } = useFollowStatus()
   const [query, setQuery] = useState('')
@@ -73,6 +80,13 @@ export function BrowserPane({ open, onOpen }: BrowserPaneProps) {
       />
       {canControl && <AddOverride onAdd={onOpen} />}
       <p className="px-2 text-xs text-fg-hint">{t('mixes.order')}</p>
+      <SceneList
+        kind="snapshot"
+        canTake={isConnected}
+        query={query}
+        onShowComparison={onShowComparison}
+        testId="mixing-browser-snapshots"
+      />
     </div>
   )
 }

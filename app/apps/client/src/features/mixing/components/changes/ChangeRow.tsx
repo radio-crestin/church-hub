@@ -13,6 +13,8 @@ interface ChangeRowProps {
   canUndo: boolean
   /** It sets the selected strip: shown with the selection's grey fill. */
   selected?: boolean
+  /** Selects the change's strip (the Timeline); the row is plain text without it. */
+  onSelect?: () => void
   onUndo: () => void
 }
 
@@ -22,11 +24,33 @@ export function ChangeRow({
   mix,
   canUndo,
   selected,
+  onSelect,
   onUndo,
 }: ChangeRowProps) {
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
+  const details = (
+    <>
+      <p className="truncate text-sm text-fg">
+        {targetLabel(target, mix, t)}
+        <span className="text-fg-hint"> · {paramLabel(param, t)}</span>
+      </p>
+      <p className="text-xs tabular-nums text-fg-label">
+        {mixValueText(param, change.before, t)} →{' '}
+        {mixValueText(param, asked, t)}
+        {change.skipReason && (
+          <span className="text-fg-hint">
+            {' · '}
+            {t(`changes.skipped.${change.skipReason}`)}
+          </span>
+        )}
+        {change.undoneBy !== null && (
+          <span className="text-fg-hint"> · {t('changes.undoneTag')}</span>
+        )}
+      </p>
+    </>
+  )
 
   return (
     <li
@@ -34,25 +58,18 @@ export function ChangeRow({
       data-selected={selected || undefined}
       className={`-mx-1 flex min-h-10 items-center gap-2 rounded-md px-1 py-1 ${selected ? 'bg-selected' : ''}`}
     >
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-fg">
-          {targetLabel(target, mix, t)}
-          <span className="text-fg-hint"> · {paramLabel(param, t)}</span>
-        </p>
-        <p className="text-xs tabular-nums text-fg-label">
-          {mixValueText(param, change.before, t)} →{' '}
-          {mixValueText(param, asked, t)}
-          {change.skipReason && (
-            <span className="text-fg-hint">
-              {' · '}
-              {t(`changes.skipped.${change.skipReason}`)}
-            </span>
-          )}
-          {change.undoneBy !== null && (
-            <span className="text-fg-hint"> · {t('changes.undoneTag')}</span>
-          )}
-        </p>
-      </div>
+      {onSelect ? (
+        <button
+          type="button"
+          onClick={onSelect}
+          data-testid={`mixing-change-${change.id}-select`}
+          className="-my-1 min-w-0 flex-1 self-stretch rounded-md py-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+        >
+          {details}
+        </button>
+      ) : (
+        <div className="min-w-0 flex-1">{details}</div>
+      )}
       {canUndo && isUndoable(change) && (
         <Button
           variant="ghost"

@@ -184,7 +184,14 @@
     },
     "showMore_one": "Show {{count}} more",
     "showMore_other": "Show {{count}} more",
-    "off": "Off"
+    "off": "Off",
+    "emptyFiltered": "No changes in this span. Turn on more lanes or pick a longer time.",
+    "reason": {
+      "whileAway": "Changed on the mixer while nobody watched",
+      "restore": "Restored {{name}}",
+      "restoreUnnamed": "Restored a snapshot",
+      "moment": "Back to {{time}}"
+    }
   },
   "follow": {
     "following": "Following the service",
@@ -312,7 +319,52 @@
     "typeLabel": "Type a value for {{name}}"
   },
   "timeline": {
-    "hint": "Every change to the mixer, whoever made it. The selected strip’s changes are highlighted."
+    "hint": "Every change to the mixer, whoever made it. Tap the track to see what changed since then, a flag to go back to it, a diamond to compare a snapshot.",
+    "capture": "Capture",
+    "captureHint": "Keep the mix as it is now, as a snapshot",
+    "mark": "Mark",
+    "markHint": "Put a flag at this moment",
+    "lanesLabel": "Who made the changes",
+    "lane": {
+      "people": "People",
+      "desk": "Mixer",
+      "agents": "Assistant",
+      "automation": "Automatic",
+      "snapshots": "Snapshots"
+    },
+    "onlySelected": "Only the selected strip",
+    "onlyStrip": "Only {{name}}",
+    "rangeLabel": "Show",
+    "range": {
+      "15m": "Last 15 minutes",
+      "1h": "Last hour",
+      "3h": "Last 3 hours",
+      "24h": "Last 24 hours"
+    },
+    "trackLabel": "The service on a time ruler",
+    "locatorLabel": "Flag {{name}}",
+    "groupLabel_one": "{{count}} change at {{time}}",
+    "groupLabel_other": "{{count}} changes at {{time}}",
+    "changesCount_one": "{{count}} change",
+    "changesCount_other": "{{count}} changes",
+    "now": "now",
+    "nothingSince": "Nothing changed since then.",
+    "backDone": "Back to {{time}}.",
+    "locatorRemoved": "Removed the flag {{name}}.",
+    "sinceTitle": "Since {{from}}",
+    "betweenTitle": "From {{from}} to {{to}}",
+    "sceneTitle": "{{a}} against {{b}}",
+    "locatorName": "Flag name",
+    "renameLocator": "Rename",
+    "removeLocator": "Remove the flag",
+    "closeCompare": "Close the comparison",
+    "backTo": "Back to {{time}}",
+    "pickEnd": "Pick an end",
+    "pickingEnd": "Tap the track",
+    "comparing": "Comparing…",
+    "differences_one": "{{count}} difference",
+    "differences_other": "{{count}} differences",
+    "differencesLabel": "What differs"
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -557,5 +609,51 @@
         "par": "Effect parameter: its meaning depends on the effect."
       }
     }
+  },
+  "scenes": {
+    "title": {
+      "snapshot": "Snapshots",
+      "backup": "Backups"
+    },
+    "take": {
+      "snapshot": "Take a snapshot",
+      "backup": "Back up now"
+    },
+    "import": {
+      "snapshot": "Import a snapshot file",
+      "backup": "Import a backup file"
+    },
+    "empty": {
+      "snapshot": "No snapshots yet. Take one to keep the mix as it is now.",
+      "backup": "No backups yet. One is made each time this mixer connects."
+    },
+    "origin": {
+      "manual": "Snapshot · {{when}}",
+      "capture": "Captured · {{when}}",
+      "connect": "On connect · {{when}}",
+      "import": "Imported · {{when}}"
+    },
+    "backupsCount_one": "{{count}} backup",
+    "backupsCount_other": "{{count}} backups",
+    "compareLabel": "Compare {{name}} with now",
+    "compareNow": "Compare with now",
+    "compareWithA": "Compare with A",
+    "setA": "Set as A",
+    "setAHint": "Then pick another to compare with it",
+    "restore": "Restore",
+    "restoreHint": "One change you can undo",
+    "download": "Download",
+    "rename": "Rename",
+    "delete": "Delete",
+    "more": "More for {{name}}",
+    "nameLabel": "Name",
+    "loading": "Loading…",
+    "noMatch": "Nothing matches the search.",
+    "restored_one": "Restored {{name}}: {{count}} change.",
+    "restored_other": "Restored {{name}}: {{count}} changes.",
+    "nothingToRestore": "{{name}} is what the mixer holds now. Nothing to restore.",
+    "deleted": "Deleted {{name}}.",
+    "undoDeleteFailed": "Couldn't bring it back.",
+    "fileType": "Mixer scene"
   }
 }

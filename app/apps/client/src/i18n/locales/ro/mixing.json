@@ -187,7 +187,14 @@
     "showMore_one": "Arată încă {{count}}",
     "showMore_few": "Arată încă {{count}}",
     "showMore_other": "Arată încă {{count}}",
-    "off": "Oprit"
+    "off": "Oprit",
+    "emptyFiltered": "Nicio modificare în acest interval. Pornește mai multe benzi sau alege un timp mai lung.",
+    "reason": {
+      "whileAway": "Modificat la mixer cât nu urmărea nimeni",
+      "restore": "Restaurat {{name}}",
+      "restoreUnnamed": "Restaurat un instantaneu",
+      "moment": "Înapoi la {{time}}"
+    }
   },
   "follow": {
     "following": "Urmează slujba",
@@ -318,7 +325,55 @@
     "typeLabel": "Scrie o valoare pentru {{name}}"
   },
   "timeline": {
-    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Modificările canalului selectat sunt evidențiate."
+    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Atinge banda ca să vezi ce s-a schimbat de atunci, un steag ca să te întorci la el, un romb ca să compari un instantaneu.",
+    "capture": "Capturează",
+    "captureHint": "Păstrează mixul cum e acum, ca instantaneu",
+    "mark": "Marchează",
+    "markHint": "Pune un steag în acest moment",
+    "lanesLabel": "Cine a făcut modificările",
+    "lane": {
+      "people": "Oameni",
+      "desk": "Mixer",
+      "agents": "Asistent",
+      "automation": "Automat",
+      "snapshots": "Instantanee"
+    },
+    "onlySelected": "Doar canalul selectat",
+    "onlyStrip": "Doar {{name}}",
+    "rangeLabel": "Arată",
+    "range": {
+      "15m": "Ultimele 15 minute",
+      "1h": "Ultima oră",
+      "3h": "Ultimele 3 ore",
+      "24h": "Ultimele 24 de ore"
+    },
+    "trackLabel": "Serviciul pe o riglă de timp",
+    "locatorLabel": "Steagul {{name}}",
+    "groupLabel_one": "{{count}} modificare la {{time}}",
+    "groupLabel_few": "{{count}} modificări la {{time}}",
+    "groupLabel_other": "{{count}} de modificări la {{time}}",
+    "changesCount_one": "{{count}} modificare",
+    "changesCount_few": "{{count}} modificări",
+    "changesCount_other": "{{count}} de modificări",
+    "now": "acum",
+    "nothingSince": "Nimic nu s-a schimbat de atunci.",
+    "backDone": "Înapoi la {{time}}.",
+    "locatorRemoved": "Steagul {{name}} a fost scos.",
+    "sinceTitle": "De la {{from}}",
+    "betweenTitle": "De la {{from}} la {{to}}",
+    "sceneTitle": "{{a}} față de {{b}}",
+    "locatorName": "Numele steagului",
+    "renameLocator": "Redenumește",
+    "removeLocator": "Scoate steagul",
+    "closeCompare": "Închide comparația",
+    "backTo": "Înapoi la {{time}}",
+    "pickEnd": "Alege un capăt",
+    "pickingEnd": "Atinge banda",
+    "comparing": "Se compară…",
+    "differences_one": "{{count}} diferență",
+    "differences_few": "{{count}} diferențe",
+    "differences_other": "{{count}} de diferențe",
+    "differencesLabel": "Ce diferă"
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
@@ -563,5 +618,53 @@
         "par": "Parametru de efect: rolul lui depinde de efect."
       }
     }
+  },
+  "scenes": {
+    "title": {
+      "snapshot": "Instantanee",
+      "backup": "Copii de siguranță"
+    },
+    "take": {
+      "snapshot": "Fă un instantaneu",
+      "backup": "Fă o copie acum"
+    },
+    "import": {
+      "snapshot": "Importă un instantaneu din fișier",
+      "backup": "Importă o copie din fișier"
+    },
+    "empty": {
+      "snapshot": "Niciun instantaneu încă. Fă unul ca să păstrezi mixul cum e acum.",
+      "backup": "Nicio copie încă. Se face una de fiecare dată când se conectează mixerul."
+    },
+    "origin": {
+      "manual": "Instantaneu · {{when}}",
+      "capture": "Capturat · {{when}}",
+      "connect": "La conectare · {{when}}",
+      "import": "Importat · {{when}}"
+    },
+    "backupsCount_one": "{{count}} copie",
+    "backupsCount_few": "{{count}} copii",
+    "backupsCount_other": "{{count}} de copii",
+    "compareLabel": "Compară {{name}} cu acum",
+    "compareNow": "Compară cu acum",
+    "compareWithA": "Compară cu A",
+    "setA": "Alege ca A",
+    "setAHint": "Apoi alege altul cu care să-l compari",
+    "restore": "Restaurează",
+    "restoreHint": "O singură modificare, se poate anula",
+    "download": "Descarcă",
+    "rename": "Redenumește",
+    "delete": "Șterge",
+    "more": "Mai multe pentru {{name}}",
+    "nameLabel": "Nume",
+    "loading": "Se încarcă…",
+    "noMatch": "Nimic nu se potrivește căutării.",
+    "restored_one": "{{name}} restaurat: {{count}} modificare.",
+    "restored_few": "{{name}} restaurat: {{count}} modificări.",
+    "restored_other": "{{name}} restaurat: {{count}} de modificări.",
+    "nothingToRestore": "Mixerul are deja {{name}}. Nimic de restaurat.",
+    "deleted": "{{name}} a fost șters.",
+    "undoDeleteFailed": "Nu s-a putut aduce înapoi.",
+    "fileType": "Scenă de mixer"
   }
 }
