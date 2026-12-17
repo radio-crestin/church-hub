@@ -136,6 +136,7 @@ test.describe('Mixing meters', () => {
     try {
       page.watch({ sets: ['levels'], ticket: await ticket(request) })
       await write(request, 'preamp/trim', 18)
+      // Waits on the frames themselves: at +18 dB the practice mixer reaches full scale at least every 3.1 s.
       await expect
         .poll(() =>
           page.frames.some(

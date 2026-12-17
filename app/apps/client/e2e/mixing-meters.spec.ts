@@ -106,7 +106,7 @@ test.describe('Mixing meters', () => {
     // the bar and its peak tick fall all the way back (1.5 s hold, then 7.5 s).
     try {
       await write(request, 'preamp/trim', 18)
-      // The practice mixer's beat has quiet stretches: a clip comes within one cycle (~9 s).
+      // At +18 dB the practice mixer reaches full scale at least every 3.1 s.
       await expect(page.getByTestId('mixing-clip-ch/13')).toHaveAttribute(
         'data-clipped',
         'true',

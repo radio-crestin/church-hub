@@ -17,9 +17,13 @@ export function sceneValue(scene: Scene, address: string): string | number | und
   return token === undefined ? undefined : scnTokenToHuman(token, meta);
 }
 
-/** How loud a playing source is at time `t` (s): 0 to about 1.2, a few beats a second. */
+/**
+ * How loud a playing source is at time `t` (s): 0 to about 1.1, a few beats a
+ * second, never quiet for long. A trim of +18 dB reaches full scale at 0.55 or
+ * more, which comes at least every 3.1 s (a slower swell left 7.7 s lulls).
+ */
 export function pulse(t: number): number {
-  return Math.max(0, Math.sin(t * 2.3) * 0.5 + Math.sin(t * 5.1) * 0.3 + Math.sin(t * 0.7) * 0.4);
+  return Math.max(0, Math.sin(t * 2.3) * 0.5 + Math.sin(t * 5.1) * 0.3 + Math.sin(t * 0.7) * 0.15 + 0.15);
 }
 
 /** The strip a meter label belongs to: `gate/ch/01` → `ch/01`, `main/st/L` → `main/st`. */
