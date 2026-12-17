@@ -2,6 +2,10 @@ import { CanvasAddon } from '@xterm/addon-canvas'
 import { WebglAddon } from '@xterm/addon-webgl'
 import type { Terminal } from '@xterm/xterm'
 
+import { createLogger } from '~/utils/logger'
+
+const logger = createLogger('mixing:terminals')
+
 export type TerminalRenderer = 'webgl' | 'canvas' | 'dom'
 
 /**
@@ -28,7 +32,8 @@ export function loadRenderer(
     })
     term.loadAddon(webgl)
     return 'webgl'
-  } catch {
+  } catch (error) {
+    logger.warn('WebGL is unavailable, drawing on a canvas', error)
     return canvas()
   }
 }
