@@ -136,6 +136,38 @@ test.describe('Mixing Timeline', () => {
     ).toBeVisible()
   })
 
+  test('A/B in the browser: one snapshot set as A, Compare with A on another opens their differences on the Timeline', async ({
+    page,
+    request,
+  }) => {
+    await setLevels(request, { 12: -9 })
+    const a = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'Before sermon' } }),
+    )
+    await setLevels(request, { 12: -1 })
+    const b = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'After sermon' } }),
+    )
+
+    await page.goto('/mixing?view=service')
+    await page.getByTestId('mixing-pane-toggle-browser').waitFor()
+    if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
+      await page.getByTestId('mixing-pane-toggle-browser').click()
+    }
+    const list = page.getByTestId('mixing-browser-snapshots')
+    await list.getByTestId(`mixing-scene-${a.id}-menu`).click()
+    await page.getByTestId(`mixing-scene-${a.id}-set-a`).click()
+    await list.getByTestId(`mixing-scene-${b.id}-menu`).click()
+    await page.getByTestId(`mixing-scene-${b.id}-compare-a`).click()
+
+    const panel = page.getByTestId('mixing-compare')
+    await expect(panel).toContainText('Before sermon against After sermon')
+    await expect(panel.getByTestId('mixing-diff-row')).toHaveCount(1)
+    await expect(panel.getByTestId('mixing-diff-row')).toContainText(
+      /9\.0 dB → .1\.0 dB/,
+    )
+  })
+
   test('Mark puts a flag; renamed, "Back to" it is one change you can undo', async ({
     page,
     request,

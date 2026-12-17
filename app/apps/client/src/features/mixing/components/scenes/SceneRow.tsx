@@ -19,8 +19,8 @@ interface SceneRowProps {
   scene: MixScene
   canControl: boolean
   isConnected: boolean
-  /** Opens the comparison on the Timeline. */
-  onCompare: () => void
+  /** Opens the Timeline, where a comparison shows. */
+  onShowComparison: () => void
 }
 
 /**
@@ -31,7 +31,7 @@ export function SceneRow({
   scene,
   canControl,
   isConnected,
-  onCompare,
+  onShowComparison,
 }: SceneRowProps) {
   const { t, i18n } = useTranslation('mixing')
   const actions = useSceneActions()
@@ -42,6 +42,10 @@ export function SceneRow({
     comparison?.kind === 'scene' &&
     (comparison.id === scene.id || comparison.against === scene.id)
   const testId = `mixing-scene-${scene.id}`
+  const onCompare = () => {
+    compare({ kind: 'scene', id: scene.id, against: 'now' })
+    onShowComparison()
+  }
 
   const commit = () => {
     const next = draft?.trim()
@@ -71,6 +75,7 @@ export function SceneRow({
           onSelect: () => {
             compare({ kind: 'scene', id: sceneA, against: scene.id })
             setSceneA(null)
+            onShowComparison()
           },
           testId: `${testId}-compare-a`,
         }

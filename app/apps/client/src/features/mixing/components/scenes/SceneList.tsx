@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 
 import { HeaderIconButton } from '~/ui/button'
 import { SceneRow } from './SceneRow'
-import { useMixComparison } from '../../hooks/useMixComparison'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixScenes } from '../../hooks/useMixScenes'
 import { useSceneActions } from '../../hooks/useSceneActions'
@@ -41,7 +40,6 @@ export function SceneList({
   const { canControl, isConnected } = useMixingConsole()
   const scenes = useMixScenes({ kind, consoleId })
   const actions = useSceneActions()
-  const { compare } = useMixComparison()
   const fileRef = useRef<HTMLInputElement>(null)
   const needle = query.trim().toLocaleLowerCase(i18n.language)
   const listed = (scenes.data ?? []).filter((scene) =>
@@ -112,10 +110,7 @@ export function SceneList({
               scene={scene}
               canControl={canControl}
               isConnected={isConnected}
-              onCompare={() => {
-                compare({ kind: 'scene', id: scene.id, against: 'now' })
-                onShowComparison()
-              }}
+              onShowComparison={onShowComparison}
             />
           ))}
         </ul>
