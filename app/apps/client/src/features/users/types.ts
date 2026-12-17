@@ -59,6 +59,8 @@ export type BuiltInPermission =
   | 'mixing.view'
   | 'mixing.control'
   | 'mixing.setup'
+  | 'mixing.terminals_watch'
+  | 'mixing.terminals_run'
 
 /**
  * Dynamic permission for custom pages
@@ -141,6 +143,8 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   'mixing.view',
   'mixing.control',
   'mixing.setup',
+  'mixing.terminals_watch',
+  'mixing.terminals_run',
 ]
 
 /**
@@ -202,7 +206,13 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
-  mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
+  mixing: [
+    'mixing.view',
+    'mixing.control',
+    'mixing.setup',
+    'mixing.terminals_watch',
+    'mixing.terminals_run',
+  ] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS

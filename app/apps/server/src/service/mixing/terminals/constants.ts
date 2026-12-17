@@ -1,0 +1,28 @@
+/** Raw output kept per terminal for viewers who attach later (AI Mixing's SCROLLBACK_BYTES). */
+export const SCROLLBACK_BYTES = 4 * 1024 * 1024
+
+/** A viewer this far behind is resynced instead of buffered further (VIEWER_MAX_PENDING). */
+export const VIEWER_MAX_PENDING = 2 * 1024 * 1024
+
+/** After SIGHUP, a terminal's processes get this long before SIGKILL. */
+export const KILL_GRACE_MS = 500
+
+/** A session folder untouched this long is removed at start-up. */
+export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+/** At most this many files, and bytes in all, in one session folder. */
+export const SESSION_MAX_FILES = 200
+export const SESSION_MAX_BYTES = 5 * 1024 * 1024
+
+/** At most this many terminals at once: each is a process on the church's computer. */
+export const MAX_TERMINALS = 12
+
+/** A PTY is at least this big, and at most this. */
+export const MIN_SIZE = 2
+export const MAX_SIZE = 500
+
+/** The MCP server's name in an agent's config: its tools are `mcp__church-hub__*`. */
+export const MCP_SERVER_NAME = 'church-hub'
+
+/** An MCP tool may take this long (a recording, an analysis). */
+export const TOOL_TIMEOUT_SEC = 900

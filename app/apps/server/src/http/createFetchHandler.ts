@@ -39,6 +39,7 @@ import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
 import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
+import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
@@ -163,6 +164,7 @@ import {
 import { clearLogs, openLogsFolder, readRecentLogs } from '../service/logs'
 import { correctLyrics } from '../service/lyrics-correction'
 import { loadMIDIShortcuts } from '../service/midi/shortcuts'
+import { redeemTerminalTicket, socketSize } from '../service/mixing/terminals'
 import { getExternalInterfaces } from '../service/network'
 import {
   addSlideHighlight,
@@ -483,6 +485,35 @@ export function createFetchHandler(): (
         return undefined as unknown as Response
       }
 
+      return new Response('WebSocket upgrade failed', { status: 400 })
+    }
+
+    // A terminal's viewer socket: its one-time ticket, issued behind the
+    // terminal permissions (POST /api/mixing/terminals/{id}/ticket), is its
+    // only key; a client without one is refused.
+    if (url.pathname === '/ws/terminal') {
+      const ticket = redeemTerminalTicket(url.searchParams.get('ticket'))
+      if (!ticket) {
+        logResponse(req, 403, requestStartTime)
+        return handleCors(
+          req,
+          Response.json(
+            { error: 'Not allowed to watch this terminal' },
+            { status: 403 },
+          ),
+        )
+      }
+      const upgraded = server.upgrade(req, {
+        data: {
+          clientId: '',
+          terminal: {
+            terminalId: ticket.terminalId,
+            canInput: ticket.canInput,
+            ...socketSize(url),
+          },
+        },
+      })
+      if (upgraded) return undefined as unknown as Response
       return new Response('WebSocket upgrade failed', { status: 400 })
     }
     let _context: RequestContext | null = null
@@ -7835,6 +7866,16 @@ export function createFetchHandler(): (
       _context,
     )
     if (mixingAgentResponse) return mixingAgentResponse
+
+    // Terminals in Mixing: agents and a shell in a PTY on this computer
+    const mixingTerminalResponse = await handleMixingTerminalRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (mixingTerminalResponse) return mixingTerminalResponse
 
     // Mixing's default mix, its overrides and following the service
     const mixingFollowResponse = await handleMixingFollowRoutes(

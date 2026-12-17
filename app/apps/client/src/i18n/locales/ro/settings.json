@@ -420,7 +420,9 @@
         "logs.clear": "Ștergerea jurnalelor aplicației",
         "mixing.view": "Vizualizarea mixerului",
         "mixing.control": "Modificarea sunetului din mixer",
-        "mixing.setup": "Alegerea și conectarea mixerului"
+        "mixing.setup": "Alegerea și conectarea mixerului",
+        "mixing.terminals_watch": "Urmărirea terminalelor agenților",
+        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele"
       },
       "actions": {
         "edit": "Editează",

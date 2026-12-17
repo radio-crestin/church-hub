@@ -137,3 +137,5 @@ export type MixingEvent =
   | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
+  /** A terminal started, exited, closed, or a viewer came or went (service/mixing/terminals). */
+  | { type: 'terminals' }
