@@ -56,12 +56,11 @@ export function LanLinkGate({
       </div>
     )
   }
+  if (!lanAccess.blocked) return children
   return (
-    <>
-      {lanAccess.blocked && (
-        <LanAccessBlocked platform={lanAccess.platform} anywhere={anywhere} />
-      )}
+    <div className="flex flex-col gap-4">
+      <LanAccessBlocked platform={lanAccess.platform} anywhere={anywhere} />
       {children}
-    </>
+    </div>
   )
 }
