@@ -1,4 +1,5 @@
-import { isMobile } from '~/config'
+import { onPhoneSleep } from '~/features/phone-sleep'
+import { onTunnelOpened } from '~/features/remote-access/tunnel/tunnelState'
 import { createLogger } from '~/utils/logger'
 import {
   openServerSocket,
@@ -41,23 +42,27 @@ export class ServerConnection {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private pingTimer: ReturnType<typeof setInterval> | null = null
   private pongTimer: ReturnType<typeof setTimeout> | null = null
-  private hiddenAt: number | null = null
+  private asleep = false
+  private stopWatching: Array<() => void> = []
 
   constructor(private readonly handlers: ServerConnectionHandlers) {}
 
   start(): void {
     this.stopped = false
     window.addEventListener('online', this.retryNow)
-    if (isMobile()) {
-      document.addEventListener('visibilitychange', this.visibilityChanged)
-    }
+    this.stopWatching = [
+      onPhoneSleep({ sleep: this.sleep, wake: this.wake }),
+      // A phone's tunnel back (after a drop or a sleep): its socket at once.
+      onTunnelOpened(this.retryNow),
+    ]
     this.connect()
   }
 
   stop(): void {
     this.stopped = true
     window.removeEventListener('online', this.retryNow)
-    document.removeEventListener('visibilitychange', this.visibilityChanged)
+    for (const stop of this.stopWatching) stop()
+    this.stopWatching = []
     this.clearReconnect()
     this.stopPing()
     const socket = this.socket
@@ -70,7 +75,7 @@ export class ServerConnection {
   }
 
   private connect(): void {
-    if (this.stopped || this.socket) return
+    if (this.stopped || this.asleep || this.socket) return
     updateSocketInfo({ status: 'connecting' })
     let mine: ServerSocket | null = null
     const isMine = () => mine !== null && this.socket === mine
@@ -155,7 +160,7 @@ export class ServerConnection {
       status: 'disconnected',
       downSince: info.downSince ?? Date.now(),
     }))
-    if (this.stopped || this.reconnectTimer) return
+    if (this.stopped || this.asleep || this.reconnectTimer) return
     const delay = reconnectDelay(this.attempt++)
     logger.debug(`Reconnecting in ${delay} ms`)
     this.reconnectTimer = setTimeout(() => {
@@ -199,25 +204,25 @@ export class ServerConnection {
   }
 
   /**
-   * A phone app back from the background may hold a socket that died while
-   * it slept, and nothing polls to notice: after a longer absence than a
-   * ping's, open a fresh one (the server sends the whole state on open).
-   * The phone app's alone: a desktop window restored from the dock keeps
-   * its socket.
+   * The phone app long in the background (onPhoneSleep): no pings and no
+   * pushed state while nobody sees it, and no reconnecting either.
    */
-  private readonly visibilityChanged = () => {
-    if (document.visibilityState === 'hidden') {
-      this.hiddenAt = Date.now()
-      return
-    }
-    const away = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt
-    this.hiddenAt = null
-    if (away < PING_INTERVAL_MS || this.stopped) return
-    logger.debug(`Back after ${away} ms: opening a fresh socket`)
+  private readonly sleep = () => {
+    logger.debug('In the background: closing the socket until shown')
+    this.asleep = true
+    this.clearReconnect()
+    this.stopPing()
     const socket = this.socket
     this.socket = null
     socket?.close()
-    this.stopPing()
+  }
+
+  /**
+   * Shown again: a fresh socket at once (the server sends the whole state
+   * on open), as after any gap.
+   */
+  private readonly wake = () => {
+    this.asleep = false
     this.retryNow()
   }
 
