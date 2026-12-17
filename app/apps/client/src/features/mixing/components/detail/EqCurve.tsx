@@ -68,6 +68,8 @@ export function EqCurve({
   const drag = useRef<{
     index: number
     last: { f: number; g: number | null }
+    /** A tap only selects the band: only a moved handle writes and logs a change. */
+    moved: boolean
   } | null>(null)
   const isCoarse = useMediaQuery('(pointer: coarse)')
   const response = eqResponse(bands, FREQS)
@@ -102,7 +104,14 @@ export function EqCurve({
       svgRef.current?.setPointerCapture(event.pointerId)
       onSelect(index)
       const band = bands[index]
-      drag.current = { index, last: { f: band?.f ?? 1000, g: band?.g ?? 0 } }
+      drag.current = {
+        index,
+        last: {
+          f: band?.f ?? 1000,
+          g: band && bandHasGain(band.type) ? band.g : null,
+        },
+        moved: false,
+      }
     }
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -111,6 +120,7 @@ export function EqCurve({
     const next = changeAt(current.index, event)
     if (next.f === current.last.f && next.g === current.last.g) return
     current.last = next
+    current.moved = true
     onDrag(current.index, next, false)
   }
 
@@ -118,7 +128,7 @@ export function EqCurve({
     const current = drag.current
     if (!current) return
     drag.current = null
-    onDrag(current.index, current.last, true)
+    if (current.moved) onDrag(current.index, current.last, true)
   }
 
   return (

@@ -69,7 +69,7 @@ HTTP (`routes/mixing.ts`, `routes/mixing-consoles.ts`, OpenAPI in `openapi/paths
 | `GET /api/mixing/consoles` | `mixing.view` |
 | `POST /api/mixing/consoles`, `PUT` / `DELETE /api/mixing/consoles/:id`, `POST /api/mixing/consoles/:id/connect` | `mixing.setup` |
 
-WebSocket: `mixing_changed` with `{ what, targets?, updatedAt }` and nothing else (`targets`: the block keys of a `params` event); a page reads again only what changed, through the routes above, which check `mixing.view` on every request (so a permission taken away applies at once). Console data never goes out on the socket. `/api/mixing` is PC-only in the web app.
+WebSocket: `mixing_changed` with `{ what, targets?, updatedAt }` and nothing else (`targets`: the block keys of a `params` event). `params` goes only to the sockets that sent `mixing_subscribe` `{ on: true }` (a Mixing page on screen; `{ on: false }` when it leaves or hides), never to projector screens (CH-259); a page reads again only what changed, through the routes above, which check `mixing.view` on every request (so a permission taken away applies at once). Console data never goes out on the socket. `/api/mixing` is PC-only in the web app.
 
 ## Service functions for agents (`tools/`)
 

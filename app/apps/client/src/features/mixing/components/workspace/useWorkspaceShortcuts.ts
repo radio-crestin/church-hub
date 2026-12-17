@@ -13,8 +13,9 @@ interface WorkspaceShortcuts {
   view: MixingView
   onView: (view: MixingView) => void
   onTogglePane: (pane: MixingPane) => void
-  onUndo: () => void
-  onRedo: () => void
+  /** Undefined when this user may not change the sound: the keys are left alone. */
+  onUndo?: () => void
+  onRedo?: () => void
   /** Moves the selection one strip left (-1) or right (1). */
   onMoveSelection: (step: number) => void
 }
@@ -60,9 +61,10 @@ export function useWorkspaceShortcuts({
         return true
       }
       if (mod && (key === 'z' || key === 'y')) {
+        const run = key === 'y' || event.shiftKey ? onRedo : onUndo
+        if (!run) return false
         event.preventDefault()
-        if (key === 'y' || event.shiftKey) onRedo()
-        else onUndo()
+        run()
         return true
       }
       if (mod || event.altKey) return false

@@ -663,6 +663,41 @@ test.describe('Mixing page', () => {
     await expect(
       watcher.getByTestId(`mixing-strip-${LEAD_VOX}-fader`),
     ).toHaveAttribute('aria-disabled', 'true')
+    // Ctrl+Z does nothing for them either: there is a change to undo, but no request goes out.
+    const was = await leadVox(request)
+    await request.post('/api/mixing/apply', {
+      data: {
+        changes: [
+          {
+            target: { kind: 'channel', number: 13 },
+            param: 'on',
+            value: !was.on,
+          },
+          {
+            target: { kind: 'channel', number: 13 },
+            param: 'on',
+            value: was.on,
+          },
+        ],
+      },
+    })
+    const undos: string[] = []
+    watcher.on('request', (req) => {
+      if (/\/api\/mixing\/changes\/.*\/undo/.test(req.url()))
+        undos.push(req.url())
+    })
+    await expect(watcher.getByTestId('mixing-undo')).toHaveAccessibleName(
+      /^Undo /,
+    )
+    await expect(watcher.getByTestId('mixing-undo')).toBeDisabled()
+    await watcher.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    )
+    await watcher.keyboard.press('ControlOrMeta+KeyZ')
+    // A key handled after it: had Ctrl+Z sent an undo, it would have gone out by now.
+    await watcher.keyboard.press('2')
+    await expect(watcher).toHaveURL(/view=mixer/)
+    expect(undos).toEqual([])
     await watcher.goto('/mixing?view=setup')
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixing-disconnect')).toHaveCount(0)

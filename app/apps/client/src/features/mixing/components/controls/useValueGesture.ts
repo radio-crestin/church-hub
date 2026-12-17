@@ -55,6 +55,8 @@ export function useValueGesture({
   const latest = useRef(shown)
   latest.current = shown
   const wheelEnd = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // The shown value already follows each step, so a key hold ends on "moved since key-down", not on a difference.
+  const keyMoved = useRef(false)
 
   const move = useCallback(
     (next: number, end = false) => {
@@ -146,17 +148,16 @@ export function useValueGesture({
       if (next === null) return
       event.preventDefault()
       event.stopPropagation()
-      move(next)
+      const from = latest.current
+      if (move(next) !== from) keyMoved.current = true
     },
     /** A key held down is one change: it ends when the key is let go. */
     onKeyUp: (event: KeyboardEvent<HTMLDivElement>) => {
-      if (disabled) return
+      if (disabled || !keyMoved.current) return
       if (
-        /^(Arrow(Up|Down|Left|Right)|Page(Up|Down)|Home|End)$/.test(
-          event.key,
-        ) &&
-        latest.current !== value
+        /^(Arrow(Up|Down|Left|Right)|Page(Up|Down)|Home|End)$/.test(event.key)
       ) {
+        keyMoved.current = false
         move(latest.current, true)
       }
     },

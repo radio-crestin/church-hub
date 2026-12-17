@@ -345,6 +345,124 @@ test.describe('Mixing workspace', () => {
     }
   })
 
+  test('a held arrow key is one change, ending where the key was let go', async ({
+    page,
+    request,
+  }) => {
+    await setLevel(request, -10)
+    try {
+      await page.goto('/mixing')
+      const fader = page.getByTestId('mixing-strip-ch/13-fader')
+      const level = page.getByTestId('mixing-strip-ch/13-level')
+      await expect(level).toHaveText('-10.0 dB')
+      const lastId = await newestChangeId(request)
+
+      await fader.focus()
+      // A key held down: the browser repeats keydown, then one keyup.
+      for (let i = 0; i < 5; i++) await page.keyboard.down('ArrowUp')
+      await page.keyboard.up('ArrowUp')
+      const shown = Number.parseFloat((await level.textContent()) ?? '')
+      expect(shown).toBeGreaterThan(-9)
+      await expect
+        .poll(async () => (await leadVoxLevel(request)).toFixed(1))
+        .toBe(shown.toFixed(1))
+      await expect
+        .poll(async () =>
+          (await changesSince(request, lastId)).map((change) => ({
+            param: change.change.param,
+            before: change.before,
+            after: Number((change.after as number).toFixed(1)),
+          })),
+        )
+        .toEqual([{ param: 'level', before: -10, after: shown }])
+      await expect(page.getByTestId('mixing-redo')).toBeDisabled()
+      await page.getByTestId('mixing-undo').click()
+      await expect.poll(() => leadVoxLevel(request)).toBe(-10)
+      await expect(page.getByTestId('mixing-redo')).toHaveAccessibleName(
+        `Redo Lead Vox · Fader, back to ${shown.toFixed(1)} dB (Ctrl+Shift+Z)`,
+      )
+    } finally {
+      await setLevel(request, -10)
+    }
+  })
+
+  test('tapping an EQ handle selects its band and changes nothing', async ({
+    page,
+    request,
+  }) => {
+    const eqOnOf = async () => {
+      const res = await request.get('/api/mixing/params?target=channel:13')
+      const list = (await res.json()).data as {
+        param: string
+        value: unknown
+      }[]
+      return list.find((info) => info.param === 'eq/on')?.value
+    }
+    const eqOn = await eqOnOf()
+    try {
+      await page.goto('/mixing?view=mixer')
+      await page.getByTestId('mixing-strip-ch/13-select').click()
+      const detail = page.getByTestId('mixing-detail')
+      await expect(detail).toHaveAttribute('data-target', 'channel:13')
+      const lastId = await newestChangeId(request)
+
+      // The low cut (band 1, no gain) and a bell (band 2): a tap only selects.
+      for (const band of [1, 2]) {
+        const handle = detail.getByTestId(`mixing-eq-handle-${band}`)
+        await handle.click()
+        await expect(handle).toHaveAttribute('data-selected', 'true')
+      }
+      // A change made after the taps: once it is logged, a tap's would be too.
+      await detail.getByTestId('mixing-device-eq-on').click()
+      await expect.poll(() => eqOnOf()).toBe(!eqOn)
+      await expect
+        .poll(async () =>
+          (await changesSince(request, lastId)).map((c) => c.change.param),
+        )
+        .toEqual(['eq/on'])
+      // Nor are the bands' frequency and gain held from automation.
+      const locks = (await (await request.get('/api/mixing/locks')).json())
+        .data as { key: string }[]
+      expect(
+        locks.map((lock) => lock.key).filter((key) => /eq\/\d/.test(key)),
+      ).toEqual([])
+    } finally {
+      await request.post('/api/mixing/apply', {
+        data: { changes: [{ target: LEAD_VOX, param: 'eq/on', value: eqOn }] },
+      })
+    }
+  })
+
+  test("a pane opened on a wide screen doesn't open on a phone, and a phone's sheet isn't kept", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/mixing?view=mixer')
+    await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
+    await page.getByTestId('mixing-pane-toggle-browser').click()
+    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
+
+    // On a phone nothing opens by itself: not the browser opened above, nor the wide screen's Detail pane.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    await expect(page.getByTestId('mixing-control-bar')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
+    await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
+    await page.getByTestId('mixing-pane-toggle-agent').click()
+    await expect(page.getByTestId('mixing-pane-agent')).toBeVisible()
+    await page.reload()
+    await expect(page.getByTestId('mixing-control-bar')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-agent')).toHaveCount(0)
+
+    // Back on the wide screen, the view is as it was left there.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-agent')).toHaveCount(0)
+    await page.getByTestId('mixing-pane-toggle-browser').click()
+    await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
+  })
+
   test('a strip in the Mixer view sets its pan with the same control, typed or dragged', async ({
     page,
     request,

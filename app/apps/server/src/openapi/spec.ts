@@ -108,7 +108,7 @@ export const openApiSpec = {
     {
       name: 'Mixing',
       description:
-        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `changes`, `locks` or `mixes`) says when to read it again; the data itself comes only from these routes.',
+        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `params`, `changes`, `locks`, `mixes` or `consoles`) says when to read it again; the data itself comes only from these routes. `params` (a console knob turned, with the block keys in `targets`) goes only to sockets that sent `{ type: "mixing_subscribe", payload: { on: true } }`: a Mixing page on screen.',
     },
     { name: 'Database', description: 'Database management and backup' },
     {

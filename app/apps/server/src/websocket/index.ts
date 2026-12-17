@@ -118,6 +118,8 @@ export type BackendStatusMessage = {
 interface ClientConnection {
   ws: ServerWebSocket<WebSocketData>
   lastActivity: number
+  /** A Mixing page on screen asked for every console parameter move (`mixing_subscribe`). */
+  mixing?: boolean
 }
 const clients = new Map<string, ClientConnection>()
 
@@ -393,6 +395,12 @@ export function handleWebSocketMessage(
     }
 
     // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
+    // A Mixing page came on screen (or left it): only it gets every console move.
+    if (data.type === 'mixing_subscribe') {
+      if (client) client.mixing = data.payload?.on === true
+      return
+    }
+
     if (data.type === 'shortcut_recording_start') {
       shortcutRecordingInProgress = true
       wsLogger.debug(`Shortcut recording started by ${clientId}`)
@@ -1479,8 +1487,13 @@ export type MixingChangedMessage = {
   payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
-/** Tells every page the mixer changed (service/mixing); see MixingChangedMessage. */
+/**
+ * Tells the pages the mixer changed (service/mixing); see
+ * MixingChangedMessage. A console knob turn (`params`) goes only to the
+ * Mixing pages on screen, never to projector screens (CH-259).
+ */
 export function broadcastMixingChanged(event: MixingEvent) {
+  const onlyMixing = event.type === 'params'
   const message = JSON.stringify({
     type: 'mixing_changed',
     payload: {
@@ -1490,6 +1503,7 @@ export function broadcastMixingChanged(event: MixingEvent) {
     },
   } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
+    if (onlyMixing && !conn.mixing) continue
     try {
       conn.ws.send(message)
     } catch (error) {

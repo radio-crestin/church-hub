@@ -20,6 +20,7 @@ import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { InfoLineProvider } from '../hooks/useInfoLine'
 import { useMixingConsole } from '../hooks/useMixingConsole'
+import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import { usePaneLayout } from '../hooks/usePaneLayout'
 import { useUndoRedo } from '../hooks/useUndoRedo'
@@ -61,6 +62,7 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
   const history = useUndoRedo(true)
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
+  useMixingSubscription()
   const openSetup = () => onNavigate('setup')
   const onView = useCallback(
     (next: MixingView) => onNavigate(next),
@@ -85,8 +87,8 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
     view,
     onView,
     onTogglePane: toggle,
-    onUndo: history.runUndo,
-    onRedo: history.runRedo,
+    onUndo: canControl ? history.runUndo : undefined,
+    onRedo: canControl ? history.runRedo : undefined,
     onMoveSelection: moveSelection,
   })
 

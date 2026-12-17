@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react'
 
+import { createLogger } from '~/utils/logger'
 import type { MixingPane, MixingView } from '../types'
 
 const STORAGE_KEY = 'mixing-panes'
+const logger = createLogger('app:mixing')
 
 export type PaneLayout = Record<MixingPane, boolean>
 
@@ -19,41 +21,68 @@ const DEFAULTS: Record<MixingView, PaneLayout> = {
 /** On a phone or a narrow window a pane is a sheet over the view: none opens by itself. */
 const CLOSED: PaneLayout = { browser: false, detail: false, agent: false }
 
-type Stored = Partial<Record<MixingView, Partial<PaneLayout>>>
+/** Only the panes someone opened or closed, per view: a default is never stored, so it never leaks to another width. */
+type Toggled = Partial<Record<MixingView, Partial<PaneLayout>>>
 
-function readStored(): Stored {
+function readStored(): Toggled {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     const parsed: unknown = raw ? JSON.parse(raw) : {}
-    return parsed && typeof parsed === 'object' ? (parsed as Stored) : {}
-  } catch {
+    return parsed && typeof parsed === 'object' ? (parsed as Toggled) : {}
+  } catch (error) {
+    logger.warn('Reading the mixing panes failed', { error: String(error) })
     return {}
   }
 }
 
-/** The panes open in a view, remembered per view on this device; `isWide`: panes sit beside the view. */
+function writeStored(toggled: Toggled): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toggled))
+  } catch (error) {
+    // Storage unavailable: the layout just isn't kept.
+    logger.warn('Saving the mixing panes failed', { error: String(error) })
+  }
+}
+
+const withPane = (
+  toggled: Toggled,
+  view: MixingView,
+  pane: MixingPane,
+  open: boolean,
+): Toggled => ({ ...toggled, [view]: { ...toggled[view], [pane]: open } })
+
+/**
+ * The panes open in a view. `isWide`: panes sit beside the view and are
+ * remembered per view on this device. Narrower, a pane is a sheet: it stays
+ * open only until the page is left.
+ */
 export function usePaneLayout(view: MixingView, isWide: boolean) {
   const [stored, setStored] = useState(readStored)
-  const defaults = isWide ? DEFAULTS[view] : CLOSED
-  const layout: PaneLayout = { ...defaults, ...stored[view] }
+  const [sheets, setSheets] = useState<Toggled>({})
+  const layout: PaneLayout = isWide
+    ? { ...DEFAULTS[view], ...stored[view] }
+    : { ...CLOSED, ...sheets[view] }
 
   const toggle = useCallback(
     (pane: MixingPane, open?: boolean) => {
+      const flip = (base: PaneLayout) => (current: Toggled) =>
+        withPane(
+          current,
+          view,
+          pane,
+          open ?? !{ ...base, ...current[view] }[pane],
+        )
+      if (!isWide) {
+        setSheets(flip(CLOSED))
+        return
+      }
       setStored((current) => {
-        const was = { ...defaults, ...current[view] }
-        const next = {
-          ...current,
-          [view]: { ...was, [pane]: open ?? !was[pane] },
-        }
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-        } catch {
-          // Storage unavailable: the layout just isn't kept.
-        }
-        return next
+        const toggled = flip(DEFAULTS[view])(current)
+        writeStored(toggled)
+        return toggled
       })
     },
-    [view, defaults],
+    [view, isWide],
   )
 
   return { layout, toggle }
