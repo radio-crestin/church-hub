@@ -9,13 +9,7 @@ import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
 import { isLiveState } from './isLiveState'
 import { liveHeaders } from './liveRequest'
-import {
-  isFollowingRemoteLive,
-  isOwnLive,
-  markOwnLive,
-  setShownLive,
-  shownLive,
-} from './liveShown'
+import { isOwnLive, markOwnLive, setShownLive, shownLive } from './liveShown'
 import type { LiveTarget } from './liveUrl'
 import { sendLiveState } from './sendLiveState'
 import { LIVE_STATE_MAX_AGE_MS, shouldAdoptLive } from './shouldAdoptLive'
@@ -183,13 +177,10 @@ export function createLiveSession(
    * newest (its time, `updatedAt`): one on its way to the backend, or one
    * presented before the page started again, which this device kept.
    * Screens with nothing on them never do, however new their stamp: a new
-   * device's, or a stale slide cleared as the page started. Nor screens
-   * showing another device's state: one from the mesh is newer here only
-   * because it was shown later, and the backend may never have taken it.
+   * device's, or a stale slide cleared as the page started.
    */
   function presentedSince(updatedAt: number): boolean {
     if (publisher.hasPending()) return true
-    if (isFollowingRemoteLive()) return false
     const own = getPresentationState()
     return showsAnything(own) && own.updatedAt > updatedAt
   }
