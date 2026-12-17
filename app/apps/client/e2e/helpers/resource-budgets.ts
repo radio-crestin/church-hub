@@ -27,6 +27,17 @@
  * / 22, each screen 14 / 24 / 20), the screens read nothing over HTTP with
  * a song or a verse live, and the sidecar with its windows takes 0.9-1.9 %
  * CPU (was 1.9-2.9 %).
+ *
+ * The cloud (T-263, CLOUD_BUDGETS: the e2e backend on a fake S3, the PC on
+ * cloud sync, 30 s phases). Before: idle 0 bucket writes and 8 ops a
+ * minute, the PC 36 requests (6 lease renewals, 30 signalling polls);
+ * slides changing every 2 s 28 live-state writes (13.8 KB) a minute; the
+ * same state broadcast every second 58 writes (28.7 KB) and 96 PC
+ * requests a minute; three phones calling twice rewrote the ~512 KB
+ * church state twice (1 MB), and it grew with each. After: idle the same
+ * with 3 lease renewals; slides changing 6 writes (2.9 KB) a minute; the
+ * same state re-sent 0 writes and no PC request; phones calling 0 state
+ * writes, the state's size flat. The PC opens one live stream (was two).
  */
 
 /** The phases the resource budgets spec measures, in order. */
@@ -146,4 +157,53 @@ export const PICKER_BUDGET = {
   longestTaskMs: 1000,
   recalcStyleMs: 1000,
   openMs: 3000,
+}
+
+/** The phases the cloud bucket spec measures, in order. */
+export type CloudPhaseName =
+  | 'cloud idle'
+  | 'slides changing'
+  | 'same state re-sent'
+  | 'phones calling'
+
+/**
+ * What the backend may do to its bucket a minute, and the church PC to the
+ * backend, with the PC on cloud sync (cloud-bucket-budget.api.spec.ts).
+ */
+export interface CloudBudget {
+  bucketWritesPerMin: number
+  bucketWrittenKbPerMin: number
+  bucketOpsPerMin: number
+  /** The PC's fetches and stream opens to the backend. */
+  pcToBackendPerMin: number
+}
+
+export const CLOUD_BUDGETS: Record<CloudPhaseName, CloudBudget> = {
+  // The PC's ~32 signalling polls a minute are CH-264's: its own lease is 3.
+  'cloud idle': {
+    bucketWritesPerMin: 0,
+    bucketWrittenKbPerMin: 0,
+    bucketOpsPerMin: 10,
+    pcToBackendPerMin: 40,
+  },
+  // A slide every 2 s: each change goes to the followers, saved every 10 s.
+  'slides changing': {
+    bucketWritesPerMin: 8,
+    bucketWrittenKbPerMin: 6,
+    bucketOpsPerMin: 16,
+    pcToBackendPerMin: 70,
+  },
+  'same state re-sent': {
+    bucketWritesPerMin: 0,
+    bucketWrittenKbPerMin: 0,
+    bucketOpsPerMin: 10,
+    pcToBackendPerMin: 40,
+  },
+  // Each call reads the church; none writes it.
+  'phones calling': {
+    bucketWritesPerMin: 0,
+    bucketWrittenKbPerMin: 0,
+    bucketOpsPerMin: 40,
+    pcToBackendPerMin: 40,
+  },
 }
