@@ -127,11 +127,17 @@ test.describe('Mixing: memory and sound notes', () => {
     await panel.getByTestId(`${rowId}-pin`).click()
     const pinned = panel.getByTestId('mixing-memory-section-pinned')
     await expect(pinned.getByTestId(rowId)).toBeVisible()
-    await expect(
+    // Other pinned rows may be there too: this one comes before every unpinned one.
+    const order = () =>
       panel
         .locator('[data-testid^="mixing-memory-row-"][data-section]')
-        .first(),
-    ).toHaveAttribute('data-testid', rowId)
+        .evaluateAll((rows, id) => {
+          const sections = rows.map((r) => r.getAttribute('data-section'))
+          const at = rows.findIndex((r) => r.getAttribute('data-testid') === id)
+          const firstUnpinned = sections.findIndex((s) => s !== 'pinned')
+          return at >= 0 && (firstUnpinned < 0 || at < firstUnpinned)
+        }, rowId)
+    await expect.poll(order).toBe(true)
 
     // No longer true: it moves to History, which opens on a click, and comes back.
     await panel.getByTestId(`${rowId}-history`).click()
