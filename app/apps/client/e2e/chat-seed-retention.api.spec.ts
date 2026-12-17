@@ -1,9 +1,9 @@
+import { WORSHIP_TEAM_ACCOUNT } from '@church-hub/permissions'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { withDatabase } from './helpers/plain-secrets'
-import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * Messages are for the Worship team account and whoever runs the projection:

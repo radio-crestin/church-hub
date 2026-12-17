@@ -1,3 +1,4 @@
+import { ProgramProposalChatCard } from '~/features/program-proposals'
 import { ProposalChatCard } from '~/features/proposals'
 import { ChatConversationView } from './ChatConversationView'
 import { useChatIdentity } from '../hooks/useChatIdentity'
@@ -7,7 +8,10 @@ import { useSendChatMessage } from '../hooks/useSendChatMessage'
 import type { ChatMessage } from '../types'
 
 const proposalCard = (message: ChatMessage) =>
-  message.proposal && <ProposalChatCard proposal={message.proposal} />
+  (message.proposal && <ProposalChatCard proposal={message.proposal} />) ||
+  (message.programProposal && (
+    <ProgramProposalChatCard proposal={message.programProposal} />
+  ))
 
 interface ChatConversationProps {
   roomId: number

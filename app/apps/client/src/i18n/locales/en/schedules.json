@@ -241,7 +241,12 @@
     "editKeyLine": "Edit song key",
     "missingContent": "Content not found",
     "addToProgram": "Add to presentation",
-    "choosePrograms": "Choose presentations…"
+    "choosePrograms": "Choose presentations…",
+    "propose": {
+      "changeSong": "Propose another song",
+      "editKeyLine": "Propose a key",
+      "delete": "Propose removing"
+    }
   },
   "editAsText": {
     "title": "Edit presentation as text",
@@ -718,5 +723,61 @@
   },
   "fileTypes": {
     "text": "Presentation text file"
+  },
+  "proposals": {
+    "propose": {
+      "add": "Propose an addition",
+      "song": "Propose a song",
+      "passage": "Propose a Bible passage"
+    },
+    "dialog": {
+      "title": "Propose a change",
+      "send": "Send proposal",
+      "note": "Note (optional)",
+      "notePlaceholder": "Why, or when",
+      "next": "Next"
+    },
+    "change": {
+      "add": "Add “{{title}}” after “{{after}}”",
+      "addAtEnd": "Add “{{title}}” at the end",
+      "remove": "Remove “{{title}}”",
+      "move": "Move “{{title}}” after “{{after}}”",
+      "moveToStart": "Move “{{title}}” to the start",
+      "replace": "Replace “{{title}}” with “{{newTitle}}”",
+      "key": "Key of “{{title}}”: {{keyLine}}"
+    },
+    "state": {
+      "waiting": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "answer": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "cancel": "Cancel",
+      "reason": "Reason",
+      "reasonPlaceholder": "Reason (optional)"
+    },
+    "panel": {
+      "waiting": "Proposed changes",
+      "mine": "Your proposals"
+    },
+    "withdraw": "Withdraw",
+    "waitingCount_one": "{{count}} proposed change waiting",
+    "waitingCount_other": "{{count}} proposed changes waiting",
+    "messages": {
+      "sent": "Proposal sent for approval",
+      "stale": "The presentation changed since this was proposed. Reject it instead."
+    },
+    "outcome": {
+      "approved": "Your change to “{{program}}” was approved",
+      "rejected": "Your change to “{{program}}” was rejected",
+      "rejected_reason": "Your change to “{{program}}” was rejected: {{reason}}"
+    },
+    "card": {
+      "label": "Proposed change · {{program}}",
+      "open": "Open"
+    }
   }
 }

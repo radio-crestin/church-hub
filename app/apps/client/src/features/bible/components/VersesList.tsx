@@ -43,7 +43,8 @@ interface VersesListProps {
   searchedIndex: number | null
   isLoading: boolean
   selectedTranslations: BibleTranslation[]
-  onSelectVerse: (
+  /** Picks a verse; without it the verses are only read. */
+  onSelectVerse?: (
     index: number,
     chapter?: number,
     bookId?: number,
@@ -84,12 +85,12 @@ export function VersesList({
   const { t } = useTranslation('bible')
   // The verse text, sized by the A↓/A↑ buttons like the song lyrics.
   const fontScale = useFontScale(VERSE_FONT_SCALE_KEY, VERSE_FONT_BASE_REM)
-  const highlightedRef = useRef<HTMLButtonElement>(null)
+  const highlightedRef = useRef<HTMLElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const topSentinelRef = useRef<HTMLDivElement>(null)
   const bottomSentinelRef = useRef<HTMLDivElement>(null)
   // Ref to the first verse of the current chapter (for scrolling when no verse is selected)
-  const currentChapterFirstVerseRef = useRef<HTMLButtonElement>(null)
+  const currentChapterFirstVerseRef = useRef<HTMLElement>(null)
   // Track if infinite scroll observers should be active (requires user scroll)
   const [isInfiniteScrollReady, setIsInfiniteScrollReady] = useState(false)
   // Track the current chapter key to detect chapter changes
@@ -398,6 +399,7 @@ export function VersesList({
       verseBookId: number,
       verseBookName: string,
     ) => {
+      if (!onSelectVerse) return
       if (chapterNum === chapter && verseBookId === bookId) {
         onSelectVerse(verseIndex)
       } else {
@@ -408,6 +410,8 @@ export function VersesList({
   )
 
   const verseMenu = useContextMenu('verse-context-menu')
+  // A verse nobody may pick is text, not a button.
+  const Row = onSelectVerse ? 'button' : 'div'
   const canPresent = useCanPresent()
 
   const getVerseMenu = useCallback(
@@ -588,7 +592,7 @@ export function VersesList({
                     if (isSearched) {
                       return 'bg-selected'
                     }
-                    return 'hover:bg-hover'
+                    return onSelectVerse ? 'hover:bg-hover' : ''
                   }
 
                   const getVerseNumberClass = () => {
@@ -625,9 +629,13 @@ export function VersesList({
 
                   return (
                     <div key={verse.id}>
-                      <button
-                        ref={getButtonRef()}
-                        type="button"
+                      <Row
+                        ref={
+                          getButtonRef() as React.Ref<
+                            HTMLButtonElement & HTMLDivElement
+                          >
+                        }
+                        type={onSelectVerse ? 'button' : undefined}
                         data-verse={verse.verse}
                         data-testid="bible-verse-row"
                         tabIndex={-1}
@@ -636,16 +644,19 @@ export function VersesList({
                               getVerseMenu(verse, verseIndex, chapterData),
                             )
                           : {})}
-                        onClick={() =>
-                          handleVerseClick(
-                            verseIndex,
-                            chapterData.chapter,
-                            chapterData.bookId,
-                            chapterData.bookName,
-                          )
+                        onClick={
+                          onSelectVerse
+                            ? () =>
+                                handleVerseClick(
+                                  verseIndex,
+                                  chapterData.chapter,
+                                  chapterData.bookId,
+                                  chapterData.bookName,
+                                )
+                            : undefined
                         }
                         style={fontScale.textStyle}
-                        className={`w-full text-left px-3 py-2 rounded-lg outline-none transition-colors [-webkit-touch-callout:none] ${getButtonClass()}`}
+                        className={`block w-full text-left px-3 py-2 rounded-lg outline-none transition-colors [-webkit-touch-callout:none] ${getButtonClass()}`}
                       >
                         <span
                           className={`font-semibold mr-2 ${getVerseNumberClass()}`}
@@ -653,7 +664,7 @@ export function VersesList({
                           {verse.verse}
                         </span>
                         <span className={getTextClass()}>{verse.text}</span>
-                      </button>
+                      </Row>
                       {isPresented && otherTranslations.length > 0 && (
                         <MultiTranslationVerse
                           results={multiTranslationResults}

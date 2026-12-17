@@ -1,6 +1,6 @@
+import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm'
 
-import { DEFAULT_ACCOUNTS } from './defaultAccounts'
 import { generateUserToken } from './generateUserToken'
 import type {
   CreateUserInput,
@@ -499,7 +499,7 @@ export function deleteUser(id: number): OperationResult {
  */
 export function updateUserPermissionsDb(
   userId: number,
-  permissions: Permission[],
+  permissions: readonly Permission[],
 ): OperationResult {
   try {
     logger.debug(`Updating permissions for user: ${userId}`)
