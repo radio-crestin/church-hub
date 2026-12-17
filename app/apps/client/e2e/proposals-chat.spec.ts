@@ -16,7 +16,7 @@ import { queueSongs, setQueue } from './helpers/queue'
  * Each proposal is also a card in the chat's first room (General), from its
  * proposer: unread and told of like a message. The operator presents it,
  * adds it to the queue or dismisses it from there, and the card follows its
- * state, a withdrawn one too; who may not answer sees no buttons. A guest of
+ * state, a withdrawn one too; who may not answer only opens it. A guest of
  * the room never gets a card. On the Songs and Bible pages, Propuneri sits
  * right after Marcaje, before Programe, on a phone's tabs too.
  */
@@ -118,6 +118,14 @@ async function openRoom(page: Page, roomId: number) {
 const card = (page: Page, note: string): Locator =>
   page.getByTestId('chat-proposal-card').filter({ hasText: note })
 
+/** A card nobody may answer: it opens its song, but has no answers. */
+async function expectOnlyOpen(proposal: Locator) {
+  await expect(proposal.getByTestId('proposal-open')).toBeVisible()
+  await expect(
+    proposal.getByTestId(/^proposal-(present|queue|dismiss)$/),
+  ).toHaveCount(0)
+}
+
 async function liveSongId(request: APIRequestContext) {
   const { data } = await (await request.get('/api/presentation/state')).json()
   const content = data.temporaryContent
@@ -160,9 +168,7 @@ test('each proposal is a card in General, answered from there', async ({
       'waiting',
     )
     await expect(card(phone, note('Present me'))).toContainText(songTitle)
-    await expect(
-      card(phone, note('Present me')).getByRole('button'),
-    ).toHaveCount(0)
+    await expectOnlyOpen(card(phone, note('Present me')))
 
     await openRoom(operator, general.id)
     await expect(operator.getByTestId('sidebar-unread-chat')).toHaveCount(0)
@@ -208,9 +214,7 @@ test('each proposal is a card in General, answered from there', async ({
       'withdrawn',
     )
     await expect(card(operator, note('Withdraw me'))).toContainText('Withdrawn')
-    await expect(
-      card(operator, note('Withdraw me')).getByRole('button'),
-    ).toHaveCount(0)
+    await expectOnlyOpen(card(operator, note('Withdraw me')))
 
     // The proposer's card follows too.
     await expect(card(phone, note('Present me'))).toHaveAttribute(

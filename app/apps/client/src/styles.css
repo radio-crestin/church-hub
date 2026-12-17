@@ -143,9 +143,10 @@ html.camera-live body > :not([data-camera-screen]) {
 }
 
 /* While the app shows, only its own areas scroll: the page never moves
-   under them, rubber-bands, or pulls to refresh. */
-:root:has(.app-shell),
-:root:has(.app-shell) body {
+   under them, rubber-bands, or pulls to refresh. Set by AppLayout
+   (lockPageScroll): a :has() here restyled the whole page on every change. */
+:root[data-app-shell],
+:root[data-app-shell] body {
   overflow: hidden;
   overscroll-behavior: none;
 }
