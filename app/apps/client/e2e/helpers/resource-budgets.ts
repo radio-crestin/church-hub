@@ -160,6 +160,16 @@ export const GO_LIVE_MS = { song: 250, verse: 250 }
  */
 export const RELAY_BUDGET = { idleRequestsPerMin: 4, answerMs: 1500 }
 
+/**
+ * The landing page on a wide screen, for a visitor who only reads it
+ * (CH-266): MB over the wire in its first 30 s, its demo ready, and CPU %
+ * of a core its tab spends once settled. Before, the framed demo filled in
+ * its whole library at once: 13.4-14.2 MB, then 105-115 % for about a
+ * minute. Now that waits until the visitor reaches for the app: 5.45 MB,
+ * then 2.5 % (shared VM).
+ */
+export const LANDING_BUDGET = { firstLoadMb: 8, settledCpuPercent: 15 }
+
 /** The opt-in soak (E2E_SOAK_MINUTES): RSS may not grow more than this. */
 export const SOAK_RSS_GROWTH_MB = 40
 

@@ -139,7 +139,7 @@ test.describe
       await publicApp.stop()
     })
 
-    test('the demo is ready on its first songs, and search covers the whole library once it is in', async ({
+    test('the framed demo is ready on its first songs, and search covers the whole library once the visitor reaches for it', async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -194,9 +194,26 @@ test.describe
       )
       expect(said.length).toBeGreaterThan(0)
       expect(said.join('|')).not.toMatch(/Saving to this device/)
-      // Ready while the rest of the library is still on its way: the
-      // landing's song open and live, its four bookmarks.
-      expect(await libraryLoading(demo)).toMatchObject({ songs: true })
+      // Ready, the rest of the library waiting for the visitor (CH-266): a
+      // landing read and left never downloads it, and nothing spins.
+      await page.waitForTimeout(2000)
+      expect(askedOnScreen).toEqual([])
+      expect(await libraryLoading(demo)).toMatchObject({ songs: false })
+      await expect(demo.getByTestId('library-loading-indicator')).toHaveCount(0)
+      // The pointer over the app: it comes, the landing's song open and
+      // live meanwhile, its four bookmarks.
+      const frame = await page.locator('iframe').first().boundingBox()
+      if (!frame) throw new Error('the demo has no frame')
+      await page.mouse.move(
+        frame.x + frame.width / 2,
+        frame.y + frame.height / 2,
+        {
+          steps: 5,
+        },
+      )
+      await expect
+        .poll(() => libraryLoading(demo))
+        .toMatchObject({ songs: true })
       const state = await pageApi(demo, 'GET', '/api/presentation/state')
       expect(JSON.stringify(state.json?.data)).toContain('ești Isus')
       const bookmarks = await pageApi(demo, 'GET', '/api/song-bookmarks')
