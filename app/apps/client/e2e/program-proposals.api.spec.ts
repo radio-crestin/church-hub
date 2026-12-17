@@ -14,7 +14,8 @@ import {
  * (`programs.propose`) sends one and the program stays as it is; who may
  * approve (`programs.approve`) applies it (add, remove, move, swap, a
  * song's key) or rejects it with a reason the proposer reads. A change
- * whose item is gone since is refused, a proposal is answered once, and
+ * whose item is gone since is refused, a proposal is answered once, a lead
+ * approves all of a program's at once, and
  * neither side can do the other's part. Each test makes its own accounts
  * and program.
  */
@@ -322,6 +323,75 @@ test('a stale proposal is refused and stays waiting', async ({
   expect(((await list.json()).data as ProgramProposal[])[0].state).toBe(
     'waiting',
   )
+})
+
+test('approve all applies every waiting change in order; a stale one stays waiting', async ({
+  playwright,
+  request,
+}) => {
+  const programId = await newProgram(request)
+  const otherProgramId = await newProgram(request)
+  const team = await signedInUser(playwright, request, PROPOSER)
+  const lead = await signedInUser(playwright, request, APPROVER)
+  const [first, second, third] = await items(request, programId)
+  const song = await newSong(request, 'Approved with the rest')
+
+  const add = await propose(team.context, programId, {
+    kind: 'add',
+    item: { kind: 'song', songId: song.id },
+    afterItemId: first.id,
+  })
+  const remove = await propose(team.context, programId, {
+    kind: 'remove',
+    itemId: second.id,
+  })
+  // Sent twice: once the first is applied, the second is stale.
+  const removeAgain = await propose(team.context, programId, {
+    kind: 'remove',
+    itemId: second.id,
+  })
+  const [otherFirst] = await items(request, otherProgramId)
+  const elsewhere = await propose(team.context, otherProgramId, {
+    kind: 'remove',
+    itemId: otherFirst.id,
+  })
+  const approveAll = (context: APIRequestContext) =>
+    context.post(`/api/schedules/${programId}/proposals/approve`)
+
+  await test.step('the worship team may not approve them', async () => {
+    expect((await approveAll(team.context)).status()).toBe(403)
+  })
+
+  await test.step('the lead approves all: the changes apply oldest first, the stale one waits', async () => {
+    const response = await approveAll(lead.context)
+    expect(response.status(), await response.text()).toBe(200)
+    const { approved, stale } = (await response.json()).data as {
+      approved: ProgramProposal[]
+      stale: ProgramProposal[]
+    }
+    expect(approved.map((p) => [p.id, p.state])).toEqual([
+      [add.id, 'approved'],
+      [remove.id, 'approved'],
+    ])
+    expect(stale.map((p) => p.id)).toEqual([removeAgain.id])
+    expect((await items(request, programId)).map((i) => i.songId)).toEqual([
+      first.songId,
+      song.id,
+      third.songId,
+    ])
+  })
+
+  await test.step('the stale one and another program’s stay waiting', async () => {
+    const waiting = await lead.context.get(
+      '/api/program-proposals?state=waiting',
+    )
+    const ids = ((await waiting.json()).data as ProgramProposal[]).map(
+      (p) => p.id,
+    )
+    expect(ids).toContain(removeAgain.id)
+    expect(ids).toContain(elsewhere.id)
+    expect(ids).not.toContain(add.id)
+  })
 })
 
 test('each side keeps to its part: no direct edit, no approving, own proposals only', async ({
