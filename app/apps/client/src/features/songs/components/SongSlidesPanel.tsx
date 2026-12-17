@@ -75,12 +75,14 @@ export function SongSlidesPanel({
 
   // In preview mode the indigo highlight marks the staged slide (which can
   // coexist with a different live/green slide). Outside preview mode it marks
-  // the keyboard-selected slide.
-  const highlightedIndex = previewMode
-    ? stagedSlideIndex
-    : presentedSlideIndex === null
-      ? selectedSlideIndex
-      : null
+  // the keyboard-selected slide: a presenter's cursor, none for who reads.
+  const highlightedIndex = !slideMenu.canPresent
+    ? null
+    : previewMode
+      ? stagedSlideIndex
+      : presentedSlideIndex === null
+        ? selectedSlideIndex
+        : null
 
   const railItems = useMemo<SongSlideRailItem[]>(
     () =>
