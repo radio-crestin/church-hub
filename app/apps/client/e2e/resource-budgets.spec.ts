@@ -10,11 +10,13 @@ import {
 import { ExtraServer } from './helpers/extra-server'
 import { goLiveLatency } from './helpers/go-live-latency'
 import { measurePhase, type PhaseResult } from './helpers/measure-phase'
+import { openTemplatePicker } from './helpers/open-template-picker'
 import {
   FIRST_BOOT_PEAK_RSS_MB,
   GO_LIVE_MS,
   PHASE_BUDGETS,
   type PhaseName,
+  PICKER_BUDGET,
   SOAK_RSS_GROWTH_MB,
   WINDOWS,
 } from './helpers/resource-budgets'
@@ -130,6 +132,15 @@ const verse = (marker: string, index: number) => ({
 const median = (values: number[]) =>
   [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
 
+/** A desktop-sized browser window logged in to the measured sidecar. */
+async function newAppContext(browser: Browser): Promise<BrowserContext> {
+  return browser.newContext({
+    baseURL: server.baseURL,
+    storageState: await api.storageState(),
+    viewport: { width: 1600, height: 900 },
+  })
+}
+
 interface Cycle {
   phases: PhaseResult[]
   goLiveMs: { song: number[]; verse: number[] }
@@ -153,11 +164,7 @@ async function runCycle(
   }
 
   await measure('sidecar alone', [])
-  const context: BrowserContext = await browser.newContext({
-    baseURL: server.baseURL,
-    storageState: await api.storageState(),
-    viewport: { width: 1600, height: 900 },
-  })
+  const context = await newAppContext(browser)
   try {
     const control = await openMeteredWindow(context, 'control', '/present')
     const projector = await openMeteredWindow(
@@ -265,6 +272,15 @@ function expectWithinBudgets({ phases, goLiveMs }: Cycle) {
         expect
           .soft(use.mainThreadPercent, `${phase}: ${name} main thread busy %`)
           .toBeLessThanOrEqual(limit.mainThreadPercent)
+        expect
+          .soft(use.recalcStylePercent, `${phase}: ${name} style recalc %`)
+          .toBeLessThanOrEqual(limit.recalcStylePercent)
+        expect
+          .soft(use.layoutPercent, `${phase}: ${name} layout %`)
+          .toBeLessThanOrEqual(limit.layoutPercent)
+        expect
+          .soft(use.longestTaskMs, `${phase}: ${name} longest task (ms)`)
+          .toBeLessThanOrEqual(limit.longestTaskMs)
       }
     }
   }
@@ -326,6 +342,38 @@ test.describe
         .soft(firstBoot.peakRssMb, 'first boot: sidecar peak RSS (MB)')
         .toBeLessThanOrEqual(FIRST_BOOT_PEAK_RSS_MB)
       expectWithinBudgets(cycle)
+    })
+
+    test('opening the template picker never freezes the main thread', async ({
+      browser,
+    }, testInfo) => {
+      const response = await api.post('/api/schedules', {
+        data: { title: 'Budget template picker' },
+      })
+      expect(response.ok()).toBe(true)
+      const scheduleId: number = (await response.json()).data.id
+      const context = await newAppContext(browser)
+      try {
+        const use = await openTemplatePicker(context, scheduleId)
+        process.stdout.write(
+          `[resource-budgets] template picker: ${JSON.stringify(use)}\n`,
+        )
+        await testInfo.attach('template-picker.json', {
+          body: JSON.stringify(use, null, 2),
+          contentType: 'application/json',
+        })
+        expect
+          .soft(use.longestTaskMs, 'template picker: longest task (ms)')
+          .toBeLessThanOrEqual(PICKER_BUDGET.longestTaskMs)
+        expect
+          .soft(use.recalcStyleMs, 'template picker: style recalculation (ms)')
+          .toBeLessThanOrEqual(PICKER_BUDGET.recalcStyleMs)
+        expect
+          .soft(use.openMs, 'template picker: until the page is quiet (ms)')
+          .toBeLessThanOrEqual(PICKER_BUDGET.openMs)
+      } finally {
+        await context.close()
+      }
     })
 
     test('soak: the cycle repeated for E2E_SOAK_MINUTES keeps RSS flat', async ({
