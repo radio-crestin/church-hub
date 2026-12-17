@@ -1,5 +1,9 @@
 import { createLogger } from '~/utils/logger'
-import { openServerSocket, type ServerSocket } from './openServerSocket'
+import {
+  openServerSocket,
+  type ServerSocket,
+  type ServerSocketEvents,
+} from './openServerSocket'
 import { reconnectDelay } from './reconnectDelay'
 import type { ServerMessage } from './serverMessages'
 import { getSocketInfo, updateSocketInfo } from './socketStore'
@@ -67,7 +71,7 @@ export class ServerConnection {
     updateSocketInfo({ status: 'connecting' })
     let mine: ServerSocket | null = null
     const isMine = () => mine !== null && this.socket === mine
-    const opened = openServerSocket({
+    const events: ServerSocketEvents = {
       onOpen: () => {
         if (isMine()) this.opened()
       },
@@ -87,7 +91,20 @@ export class ServerConnection {
         this.socket = null
         this.closed()
       },
-    })
+    }
+    let opened: ReturnType<typeof openServerSocket>
+    try {
+      opened = openServerSocket(events)
+    } catch (error) {
+      // A malformed address: try again later, as after any failure.
+      logger.error(`Opening the socket failed: ${error}`)
+      updateSocketInfo((info) => ({
+        status: 'error',
+        missedPongs: info.missedPongs + 1,
+      }))
+      this.closed()
+      return
+    }
     if (!opened) {
       logger.warn('No server address: the socket stays closed')
       updateSocketInfo({ status: 'error' })
