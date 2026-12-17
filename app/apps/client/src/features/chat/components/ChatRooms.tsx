@@ -34,7 +34,7 @@ export function ChatRooms() {
         manage={manage}
       />
       <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
-        <ChatConversation key={room.id} roomId={room.id} variant="page" />
+        <ChatConversation key={room.id} roomId={room.id} />
       </div>
       {dialog && (
         <ChatRoomDialogs
