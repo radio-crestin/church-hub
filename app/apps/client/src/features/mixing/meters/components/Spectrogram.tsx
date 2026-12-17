@@ -27,10 +27,10 @@ function paint(
   image: ImageData,
   columns: number[][],
   field: string,
-  fg: string,
+  full: string,
 ): void {
   const [fr, fgr, fb] = colorRgb(field)
-  const [tr, tg, tb] = colorRgb(fg)
+  const [tr, tg, tb] = colorRgb(full)
   const offset = COLUMNS - columns.length
   const pixels = image.data
   for (let x = 0; x < COLUMNS; x++) {
@@ -47,8 +47,9 @@ function paint(
 }
 
 /**
- * The analyser over time, the newest on the right, in a luminance-only ramp
- * from `bg-field` (silence) to `text` (full scale): no rainbow. Each frame
+ * The analyser over time, the newest on the right, in a one-hue ramp from
+ * `bg-field` (silence) to `meter` green (full scale), ordered by brightness:
+ * no rainbow. Each frame
  * that arrives adds a column; the canvas draws them at the display's rate.
  */
 export function Spectrogram({ className, testId }: SpectrogramProps) {
@@ -97,9 +98,9 @@ export function Spectrogram({ className, testId }: SpectrogramProps) {
     }
     const { canvas, image } = picture.current
     const colors = meterColors()
-    const theme = `${colors.field}${colors.fg}`
+    const theme = `${colors.field}${colors.meter}`
     if (dirty.current || paintedWith.current !== theme) {
-      paint(image, history.current, colors.field, colors.fg)
+      paint(image, history.current, colors.field, colors.meter)
       canvas.getContext('2d')!.putImageData(image, 0, 0)
       dirty.current = false
       paintedWith.current = theme

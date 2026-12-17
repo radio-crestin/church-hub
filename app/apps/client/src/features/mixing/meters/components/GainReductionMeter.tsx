@@ -19,7 +19,7 @@ const STALE_MS = 500
 
 /**
  * How far the gate or compressor turns a strip down now: a thin bar that
- * grows down from the top, in `text-label`, falling back like a meter.
+ * grows down from the top, in `meter` green, falling back like a meter.
  */
 export function GainReductionMeter({
   stripId,
@@ -40,7 +40,7 @@ export function GainReductionMeter({
     const colors = meterColors()
     ctx.fillStyle = colors.field
     ctx.fillRect(0, 0, width, height)
-    ctx.fillStyle = colors.label
+    ctx.fillStyle = colors.meter
     ctx.fillRect(0, 0, width, height * Math.max(0, depth))
   })
   return (

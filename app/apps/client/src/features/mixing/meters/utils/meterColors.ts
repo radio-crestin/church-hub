@@ -5,6 +5,8 @@ export interface MeterColors {
   hint: string
   field: string
   line: string
+  meter: string
+  meterHot: string
   clip: string
 }
 
@@ -19,6 +21,8 @@ function read(): MeterColors {
     hint: token('fg-hint'),
     field: token('field'),
     line: token('line'),
+    meter: token('meter'),
+    meterHot: token('meter-hot'),
     clip: token('clip'),
   }
 }

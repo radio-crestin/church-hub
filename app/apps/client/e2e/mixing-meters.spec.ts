@@ -36,6 +36,22 @@ async function streaming(request: APIRequestContext) {
 }
 
 /** How many of a canvas's pixels are drawn in more than its background: 0 for a blank meter. */
+/** How many of a canvas's pixels are clearly green: the `meter` colour. */
+async function greenInk(page: Page, testId: string): Promise<number> {
+  return page.getByTestId(testId).evaluate((node) => {
+    const canvas = node as HTMLCanvasElement
+    const { data } = canvas
+      .getContext('2d')!
+      .getImageData(0, 0, canvas.width, canvas.height)
+    let green = 0
+    for (let at = 0; at < data.length; at += 4) {
+      const [r, g, b] = [data[at]!, data[at + 1]!, data[at + 2]!]
+      if (g > r + 40 && g > b + 20) green++
+    }
+    return green
+  })
+}
+
 async function ink(page: Page, testId: string): Promise<number> {
   return page.getByTestId(testId).evaluate((node) => {
     const canvas = node as HTMLCanvasElement
@@ -93,6 +109,9 @@ test.describe('Mixing meters', () => {
     await page.goto('/mixing?view=mixer')
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
     await expect.poll(() => ink(page, 'mixing-meter-ch/13')).toBeGreaterThan(0)
+    await expect
+      .poll(() => greenInk(page, 'mixing-meter-ch/13'))
+      .toBeGreaterThan(0)
     // The main LR is stereo; DCAs have no meter.
     await expect(page.getByTestId('mixing-meter-main/st')).toBeVisible()
     await expect(page.getByTestId('mixing-meter-dca/1')).toHaveCount(0)
@@ -185,7 +204,7 @@ test.describe('Mixing meters', () => {
     expect((await streaming(request)).rta).toBe(false)
   })
 
-  test('a clip lights in magenta and holds until clicked', async ({
+  test('a clip lights in red and holds until clicked', async ({
     page,
     request,
   }) => {
@@ -204,16 +223,15 @@ test.describe('Mixing meters', () => {
     // It holds after the level falls back, until the operator clears it.
     await page.waitForTimeout(500)
     await expect(light).toHaveAttribute('data-clipped', 'true')
-    const color = await light.evaluate(
-      (node) => getComputedStyle(node).backgroundColor,
+    const [r, g, b] = (
+      await light.evaluate((node) => getComputedStyle(node).backgroundColor)
     )
-    const clip = await light.evaluate(() =>
-      getComputedStyle(document.documentElement)
-        .getPropertyValue('--ch-clip')
-        .trim(),
-    )
-    expect(clip).not.toBe('')
-    expect(color).not.toBe('rgba(0, 0, 0, 0)')
+      .match(/\d+/g)!
+      .map(Number)
+    // Red in either theme: #e01e25 light, #ff3b3b dark.
+    expect(r).toBeGreaterThan(200)
+    expect(g).toBeLessThan(80)
+    expect(b).toBeLessThan(80)
     await light.click()
     await expect(light).toHaveAttribute('data-clipped', 'false')
   })

@@ -11,9 +11,8 @@ interface ClipLightProps {
 }
 
 /**
- * The cap above a strip's meter: it fills in `clip` (magenta, never the
- * projector's red) once the strip reaches full scale, and holds until
- * clicked. A 44px hit area on touch.
+ * The cap above a strip's meter: it fills in `clip` red once the strip
+ * reaches full scale, and holds until clicked. A 44px hit area on touch.
  */
 export function ClipLight({ stripId, name }: ClipLightProps) {
   const { t } = useTranslation('mixing')
