@@ -15,6 +15,8 @@ interface WindowCounts {
   requests: number
   wsIn: number
   wsOut: number
+  /** Each request ("GET /api/…") and frame ("ws in pong") so far, by kind. */
+  byKind: Record<string, number>
   /** Main-thread time so far (CDP Performance), seconds. */
   taskSeconds: number
   recalcStyleSeconds: number
@@ -37,6 +39,8 @@ export interface WindowUse {
   /** Tasks over 50 ms, and the longest one (ms; 0 when none). */
   longTasks: number
   longestTaskMs: number
+  /** The phase's requests and frames by kind, to tell which one is over. */
+  byKind: Record<string, number>
 }
 
 declare global {
@@ -70,15 +74,28 @@ export async function openMeteredWindow(
     requests: 0,
     wsIn: 0,
     wsOut: 0,
+    byKind: {},
     taskSeconds: 0,
     recalcStyleSeconds: 0,
     layoutSeconds: 0,
     longTasks: [],
     at: 0,
   }
-  cdp.on('Network.requestWillBeSent', () => counts.requests++)
-  cdp.on('Network.webSocketFrameReceived', () => counts.wsIn++)
-  cdp.on('Network.webSocketFrameSent', () => counts.wsOut++)
+  const count = (kind: string) => {
+    counts.byKind[kind] = (counts.byKind[kind] ?? 0) + 1
+  }
+  cdp.on('Network.requestWillBeSent', ({ request }) => {
+    counts.requests++
+    count(`${request.method} ${new URL(request.url).pathname}`)
+  })
+  cdp.on('Network.webSocketFrameReceived', ({ response }) => {
+    counts.wsIn++
+    count(`ws in ${frameType(response.payloadData)}`)
+  })
+  cdp.on('Network.webSocketFrameSent', ({ response }) => {
+    counts.wsOut++
+    count(`ws out ${frameType(response.payloadData)}`)
+  })
   await cdp.send('Network.enable')
   await cdp.send('Performance.enable')
   await page.addInitScript(recordLongTasks)
@@ -96,6 +113,7 @@ export async function windowMark(window: MeteredWindow): Promise<WindowCounts> {
   ])
   return {
     ...window.counts,
+    byKind: { ...window.counts.byKind },
     taskSeconds: metric('TaskDuration'),
     recalcStyleSeconds: metric('RecalcStyleDuration'),
     layoutSeconds: metric('LayoutDuration'),
@@ -120,5 +138,19 @@ export function windowUse(from: WindowCounts, to: WindowCounts): WindowUse {
     layoutPercent: percent(to.layoutSeconds - from.layoutSeconds),
     longTasks: longTasks.length,
     longestTaskMs: round(Math.max(0, ...longTasks)),
+    byKind: Object.fromEntries(
+      Object.entries(to.byKind)
+        .map(([kind, n]) => [kind, n - (from.byKind[kind] ?? 0)] as const)
+        .filter(([, n]) => n > 0),
+    ),
+  }
+}
+
+/** A WebSocket frame's message type ("pong"), or "?" when it has none. */
+function frameType(payload: string): string {
+  try {
+    return String(JSON.parse(payload).type ?? '?')
+  } catch {
+    return '?'
   }
 }

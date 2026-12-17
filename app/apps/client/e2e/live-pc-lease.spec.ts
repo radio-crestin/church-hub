@@ -31,7 +31,7 @@ import type { LiveState } from '../../server/src/service/live-sync/types'
  * browsers see it: the backend announces when the PC takes it and when it
  * ends, never its renewals every 10 s. A browser running the church's
  * server (the PC out of reach) leaves the slides to the PC for as long as
- * the PC holds it, long past the 30 s a lease lasts unrenewed: it keeps its
+ * the PC holds it, long past the 60 s a lease lasts unrenewed: it keeps its
  * refused slides off the mesh, and shows no other browser's. Once the PC
  * goes, the browsers lead again, over the mesh too.
  */
@@ -48,7 +48,7 @@ const publicApp = new PublicAppServer()
 const pc = new ExtraServer()
 
 /** How long a lease the PC no longer renews lasts (the backend's). */
-const LEASE_TTL_MS = 30_000
+const LEASE_TTL_MS = 60_000
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -205,7 +205,7 @@ test.describe
       await connectedTo(probe, 1)
     })
 
-    test('past the 30 s a lease lasts unrenewed, the browsers still leave the slides to the PC', async ({
+    test('past the 60 s a lease lasts unrenewed, the browsers still leave the slides to the PC', async ({
       request,
     }) => {
       // The lease they heard of is stale by now: the PC renewed it since,
@@ -247,7 +247,7 @@ test.describe
         .poll(
           async () =>
             (await liveSnapshot(request, service.url, links.probe)).lease,
-          { timeout: 60_000 },
+          { timeout: LEASE_TTL_MS + 30_000 },
         )
         .toBeNull()
       // Without the PC, a full mesh: the probe connects to both browsers.

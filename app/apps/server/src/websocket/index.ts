@@ -952,6 +952,53 @@ export function broadcastOBSCurrentScene(sceneName: string) {
 }
 
 /**
+ * The OBS scenes changed: one was added, edited, removed or reordered here,
+ * or OBS's own scene list changed. Pages read them again instead of polling.
+ */
+export type OBSScenesChangedMessage = {
+  type: 'obs_scenes_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the OBS scenes changed; see OBSScenesChangedMessage. */
+export function broadcastOBSScenesChanged() {
+  const message = JSON.stringify({
+    type: 'obs_scenes_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies OBSScenesChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/** The notifications history changed: pages read it again, never poll it. */
+export type NotificationsChangedMessage = {
+  type: 'notifications_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the notifications changed; see NotificationsChangedMessage. */
+export function broadcastNotificationsChanged() {
+  const message = JSON.stringify({
+    type: 'notifications_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies NotificationsChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * Broadcasts livestream status to all connected clients
  */
 export function broadcastLivestreamStatus(

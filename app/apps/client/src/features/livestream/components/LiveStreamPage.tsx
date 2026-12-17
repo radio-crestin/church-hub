@@ -8,12 +8,11 @@ import { StreamControls } from './StreamControls'
 import { StreamSourceStatus } from './StreamSourceStatus'
 import { LivestreamSettingsLinks } from './toolbar/LivestreamSettingsLinks'
 import { HlsLivePanel } from '../hls'
-import { useLivestreamWebSocket, useStreamSourceConfig } from '../hooks'
+import { useStreamSourceConfig } from '../hooks'
 
 export function LiveStreamPage() {
   const { t } = useTranslation('livestream')
 
-  useLivestreamWebSocket()
   // A camera stream has no OBS, so no scenes to switch.
   const { config } = useStreamSourceConfig()
   const showScenes = config?.source !== 'camera'

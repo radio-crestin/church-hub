@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { hasChurchPc } from '~/features/app-runtime'
+import { useSocketConnected } from '~/features/presentation/socket/socketStore'
 import { createLogger } from '~/utils/logger'
-import { useLivestreamWebSocket } from './useLivestreamWebSocket'
+import { useLivestreamUpdates } from './useLivestreamUpdates'
 import { getActiveBroadcast, startStream, stopStream } from '../service'
 import type { BroadcastInfo } from '../types'
 
@@ -12,7 +13,8 @@ const logger = createLogger('app:livestream')
 export function useStreaming() {
   const queryClient = useQueryClient()
   const { streamStartProgress, clearStreamStartProgress, livestreamStatus } =
-    useLivestreamWebSocket()
+    useLivestreamUpdates()
+  const socketConnected = useSocketConnected()
 
   const activeBroadcastQuery = useQuery({
     queryKey: ['livestream', 'broadcast', 'active'],
@@ -25,7 +27,10 @@ export function useStreaming() {
       return broadcast
     },
     staleTime: 10 * 1000,
-    refetchInterval: 30 * 1000,
+    // The server pushes the stream it runs (livestream_status): the broadcast
+    // is read again while one is on, or while that push can't arrive.
+    refetchInterval: (query) =>
+      query.state.data || !socketConnected ? 30 * 1000 : false,
     // The broadcast is the church PC's (its OBS and YouTube account)
     enabled: hasChurchPc(),
   })

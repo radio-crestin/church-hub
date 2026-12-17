@@ -13,19 +13,24 @@ import { getNextVerse } from '../../../bible/service/bible'
 import { canAutoFocus } from '../../../demo'
 import { useKioskSettings } from '../../../kiosk'
 import { useOBSScenes } from '../../../livestream/hooks'
-import { useClearSlide, useNavigateTemporary, useWebSocket } from '../../hooks'
+import { useClearSlide, useNavigateTemporary } from '../../hooks'
 import { usePresentationContent } from '../../hooks/usePresentationContent'
 import { useScreen } from '../../hooks/useScreen'
 import { useSlideHighlights } from '../../hooks/useSlideHighlights'
 import { ScreenShareView } from '../../screen-share'
+import { useServerAway } from '../../socket/useServerAway'
 import type { ScreenShareContentConfig } from '../../types'
 import { setWindowFullscreen } from '../../utils/fullscreen'
 import { isTauri } from '../../utils/openDisplayWindow'
 
 const logger = createLogger('ScreenRenderer')
 
-// Number of missed pings before hiding content on disconnection
-const DISCONNECT_HIDE_THRESHOLD = 5
+/**
+ * How long the server may be away before the screen hides its content, so
+ * a projector never keeps showing a slide nobody can change. A sidecar
+ * restarting comes back well within it.
+ */
+const HIDE_WHEN_AWAY_MS = 15_000
 
 interface ScreenRendererProps {
   screenId: number
@@ -45,7 +50,8 @@ export function ScreenRenderer({
   liveProgram = null,
 }: ScreenRendererProps) {
   const { t } = useTranslation('presentation')
-  const { debugInfo: wsDebugInfo } = useWebSocket()
+  // Hidden once the server stopped answering; re-renders only when it flips
+  const isDisconnectedAndHidden = useServerAway(HIDE_WHEN_AWAY_MS)
   const navigate = useNavigate()
 
   const { data: ownScreen, isLoading, isError } = useScreen(screenId)
@@ -599,13 +605,6 @@ export function ScreenRenderer({
     return () => window.removeEventListener('focus', takeKeyboard)
   }, [])
 
-  // Clock tick for real-time updates (must be before any early returns)
-  const [, setClockTick] = useState(0)
-  useEffect(() => {
-    const interval = setInterval(() => setClockTick((t) => t + 1), 1000)
-    return () => clearInterval(interval)
-  }, [])
-
   // Keep transparent background while loading or on error
   if (isError || isLoading || !screen) {
     return (
@@ -617,10 +616,6 @@ export function ScreenRenderer({
   }
 
   const hasContent = Object.keys(contentData).length > 0
-
-  // Check if we should hide content due to disconnection (5+ missed pings)
-  const isDisconnectedAndHidden =
-    wsDebugInfo.missedPongs >= DISCONNECT_HIDE_THRESHOLD
 
   // Visibility is false when hidden, during exit animation, or disconnected with too many missed pings
   // During exit animation, content is still rendered but animating out

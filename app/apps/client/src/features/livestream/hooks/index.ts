@@ -1,6 +1,6 @@
 export { useBroadcastMessage } from './useBroadcastMessage'
 export { useCaptureDevices } from './useCaptureDevices'
-export { useLivestreamWebSocket } from './useLivestreamWebSocket'
+export { useLivestreamUpdates } from './useLivestreamUpdates'
 export { useOBSConfig } from './useOBSConfig'
 export { useOBSConnection } from './useOBSConnection'
 export { useOBSScenes } from './useOBSScenes'

@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 
+import { noteCloudTargetChange } from './cloud/cloudTargetChanges'
 import { getDatabase } from '../../db'
 import { syncConfig } from '../../db/schema'
 
@@ -78,5 +79,9 @@ export async function upsertSyncConfig(
       .where(eq(syncConfig.id, current.id))
   }
 
+  // Whether cloud sync runs decides what live sync follows.
+  if (patch.syncEnabled !== undefined || patch.transport !== undefined) {
+    noteCloudTargetChange()
+  }
   return getSyncConfig()
 }

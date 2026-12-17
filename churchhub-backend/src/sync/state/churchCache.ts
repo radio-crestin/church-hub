@@ -1,8 +1,12 @@
 import type { SyncStore } from './ChurchState'
 import { type ChurchVersion, readChurch } from './readChurch'
 
-/** How long a read church state answers for the routes that use the cache. */
-export const CHURCH_CACHE_TTL_MS = 15_000
+/**
+ * How long a read church state answers for the routes that use the cache:
+ * every write here replaces it at once, so this bounds only what reaches
+ * the bucket otherwise.
+ */
+export const CHURCH_CACHE_TTL_MS = 60_000
 /** Past this many churches, the expired ones are dropped, then the oldest. */
 const MAX_CHURCHES = 1_000
 
@@ -20,11 +24,12 @@ function makeRoom(now: number): void {
 }
 
 /**
- * readChurch, answered from this process's memory for up to 15 s: for the
+ * readChurch, answered from this process's memory for up to a minute: for the
  * routes called many times a minute (/live), which can't wait on the
- * bucket for each call. Every write through writeChurch drops the church
- * at once (forgetCachedChurch); another replica's write, or a revoked
- * device, shows here after the TTL at most. Never write the version it
+ * bucket for each call. Every write through writeChurch replaces the
+ * church at once (rememberCachedChurch), or drops it when it failed
+ * (forgetCachedChurch); another replica's write shows here after the TTL
+ * at most. Never write the version it
  * answers without updateChurch's compare-and-swap.
  */
 export function readCachedChurch(
@@ -47,7 +52,17 @@ export function readCachedChurch(
   return version
 }
 
-/** Drops the church from the cache: its state was just written. */
+/** Drops the church from the cache: a write of its state failed. */
 export function forgetCachedChurch(churchId: string): void {
   cached.delete(churchId)
+}
+
+/**
+ * Keeps the state just written as the cached one (a copy: the writer's
+ * own may change), so the routes that use the cache needn't read it back.
+ */
+export function rememberCachedChurch(version: ChurchVersion, now = Date.now()): void {
+  if (!cached.has(version.state.id) && cached.size >= MAX_CHURCHES) makeRoom(now)
+  const copy = { state: structuredClone(version.state), etag: version.etag }
+  cached.set(version.state.id, { version: Promise.resolve(copy), at: now })
 }

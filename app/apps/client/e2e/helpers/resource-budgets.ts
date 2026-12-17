@@ -21,6 +21,23 @@
  * missing OBS tried 2 times a minute at first and ever less; first boot
  * 680 MB peak (with the song updates' first check, not measured here:
  * 850-930 MB, was 2 GB).
+ *
+ * After T-262 (windows get pushed updates): every window idle makes 0 HTTP
+ * requests and 2 WebSocket messages each way a minute (control was 22 / 30
+ * / 22, each screen 14 / 24 / 20), the screens read nothing over HTTP with
+ * a song or a verse live, and the sidecar with its windows takes 0.9-1.9 %
+ * CPU (was 1.9-2.9 %).
+ *
+ * The cloud (T-263, CLOUD_BUDGETS: the e2e backend on a fake S3, the PC on
+ * cloud sync, 30 s phases). Before: idle 0 bucket writes and 8 ops a
+ * minute, the PC 36 requests (6 lease renewals, 30 signalling polls);
+ * slides changing every 2 s 28 live-state writes (13.8 KB) a minute; the
+ * same state broadcast every second 58 writes (28.7 KB) and 96 PC
+ * requests a minute; three phones calling twice rewrote the ~512 KB
+ * church state twice (1 MB), and it grew with each. After: idle the same
+ * with 3 lease renewals; slides changing 6 writes (2.9 KB) a minute; the
+ * same state re-sent 0 writes and no PC request; phones calling 0 state
+ * writes, the state's size flat. The PC opens one live stream (was two).
  */
 
 /** The phases the resource budgets spec measures, in order. */
@@ -56,25 +73,34 @@ export interface PhaseBudget {
   windows?: Record<WindowName, WindowBudget>
 }
 
-const CONTROL: WindowBudget = {
-  httpPerMin: 30,
-  wsInPerMin: 55,
-  wsOutPerMin: 30,
-  mainThreadPercent: 6,
+/**
+ * A window with nothing changing: no HTTP at all, only the socket's ping
+ * (one each way every 30 s; a 30 s phase may catch two).
+ */
+const IDLE_WINDOW: WindowBudget = {
+  httpPerMin: 0,
+  wsInPerMin: 4,
+  wsOutPerMin: 4,
+  mainThreadPercent: 3,
   recalcStylePercent: 1,
   layoutPercent: 1,
   longestTaskMs: 200,
 }
-const SCREEN: WindowBudget = {
-  httpPerMin: 18,
-  wsInPerMin: 40,
-  wsOutPerMin: 26,
-  mainThreadPercent: 5,
-  recalcStylePercent: 1,
-  layoutPercent: 1,
-  longestTaskMs: 200,
+const IDLE_WINDOWS = {
+  control: IDLE_WINDOW,
+  projector: IDLE_WINDOW,
+  stage: IDLE_WINDOW,
 }
-const WINDOW_BUDGETS = { control: CONTROL, projector: SCREEN, stage: SCREEN }
+/**
+ * After going live (its own fetches settled): the control window may read a
+ * query or two a component mounted with (the usage-data consent); the
+ * screens read nothing.
+ */
+const LIVE_WINDOWS = {
+  control: { ...IDLE_WINDOW, httpPerMin: 4 },
+  projector: IDLE_WINDOW,
+  stage: IDLE_WINDOW,
+}
 
 export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   'sidecar alone': {
@@ -83,22 +109,22 @@ export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
     sidecarOutboundPerMin: 4,
   },
   'windows idle': {
-    sidecarCpuPercent: 5,
+    sidecarCpuPercent: 3,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
-    windows: WINDOW_BUDGETS,
+    windows: IDLE_WINDOWS,
   },
   'song live': {
-    sidecarCpuPercent: 5,
+    sidecarCpuPercent: 3,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
-    windows: WINDOW_BUDGETS,
+    windows: LIVE_WINDOWS,
   },
   'verse live': {
-    sidecarCpuPercent: 5,
+    sidecarCpuPercent: 3,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
-    windows: WINDOW_BUDGETS,
+    windows: LIVE_WINDOWS,
   },
   'windows closed': {
     sidecarCpuPercent: 1,
@@ -131,4 +157,53 @@ export const PICKER_BUDGET = {
   longestTaskMs: 1000,
   recalcStyleMs: 1000,
   openMs: 3000,
+}
+
+/** The phases the cloud bucket spec measures, in order. */
+export type CloudPhaseName =
+  | 'cloud idle'
+  | 'slides changing'
+  | 'same state re-sent'
+  | 'phones calling'
+
+/**
+ * What the backend may do to its bucket a minute, and the church PC to the
+ * backend, with the PC on cloud sync (cloud-bucket-budget.api.spec.ts).
+ */
+export interface CloudBudget {
+  bucketWritesPerMin: number
+  bucketWrittenKbPerMin: number
+  bucketOpsPerMin: number
+  /** The PC's fetches and stream opens to the backend. */
+  pcToBackendPerMin: number
+}
+
+export const CLOUD_BUDGETS: Record<CloudPhaseName, CloudBudget> = {
+  // The PC's ~32 signalling polls a minute are CH-264's: its own lease is 3.
+  'cloud idle': {
+    bucketWritesPerMin: 0,
+    bucketWrittenKbPerMin: 0,
+    bucketOpsPerMin: 10,
+    pcToBackendPerMin: 40,
+  },
+  // A slide every 2 s: each change goes to the followers, saved every 10 s.
+  'slides changing': {
+    bucketWritesPerMin: 8,
+    bucketWrittenKbPerMin: 6,
+    bucketOpsPerMin: 16,
+    pcToBackendPerMin: 70,
+  },
+  'same state re-sent': {
+    bucketWritesPerMin: 0,
+    bucketWrittenKbPerMin: 0,
+    bucketOpsPerMin: 10,
+    pcToBackendPerMin: 40,
+  },
+  // Each call reads the church; none writes it.
+  'phones calling': {
+    bucketWritesPerMin: 0,
+    bucketWrittenKbPerMin: 0,
+    bucketOpsPerMin: 40,
+    pcToBackendPerMin: 40,
+  },
 }

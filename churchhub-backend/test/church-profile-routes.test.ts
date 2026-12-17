@@ -5,6 +5,7 @@ import { registerChurch } from '../src/sync/registerChurch'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
 import type { Bindings } from '../src/types'
 import { backupEnv, BackupHarness } from './support/backupHarness'
+import { memoryKv } from './support/memoryKv'
 
 /**
  * The profile routes as a client calls them: the owner's PUT with a
@@ -17,6 +18,7 @@ const ALICE = { subject: 'sub-alice', email: 'alice@example.com' }
 let budget = Number.POSITIVE_INFINITY
 const env = backupEnv({
   SYNC_SECRET,
+  SIGNALING_KV: memoryKv() as unknown as KVNamespace,
   S3_ENDPOINT: 'https://s3.test',
   S3_BUCKET: 'sync',
   S3_STATE_BUCKET: 'sync-states',

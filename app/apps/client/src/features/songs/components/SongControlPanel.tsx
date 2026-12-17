@@ -6,7 +6,6 @@ import {
   LiveBadge,
   LivePreview,
   usePresentationState,
-  useWebSocket,
 } from '~/features/presentation'
 import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
 import { PreviewStage } from '~/features/presentation/components/PreviewStage'
@@ -68,8 +67,6 @@ export function SongControlPanel({
   hideBackground,
 }: SongControlPanelProps) {
   const { t } = useTranslation(['songs', 'bible'])
-
-  useWebSocket()
 
   const { data: state } = usePresentationState()
 
