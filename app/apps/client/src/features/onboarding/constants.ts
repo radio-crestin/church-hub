@@ -20,14 +20,18 @@ export const ONBOARDING_FEATURES: BuiltInMenuItemId[] = [
   'mixing',
 ]
 
-const ALL_STEPS = ['welcome', 'features', 'cloud', 'done'] as const
+const ALL_STEPS = ['welcome', 'features', 'cloud', 'church', 'done'] as const
 
 export type OnboardingStep = (typeof ALL_STEPS)[number]
 
+/** The steps only the church PC has: they need its cloud sign-in. */
+const CLOUD_STEPS: readonly OnboardingStep[] = ['cloud', 'church']
+
 /**
- * The steps this app goes through. Cloud sign-in is set up on the church PC
- * itself (as in Settings › Backup), so the web app and phones leave it out.
+ * The steps this app goes through. Cloud sign-in (and the church's name,
+ * once signed in) is set up on the church PC itself (as in Settings ›
+ * Backup), so the web app and phones leave them out.
  */
 export const ONBOARDING_STEPS: OnboardingStep[] = ALL_STEPS.filter(
-  (step) => step !== 'cloud' || isLocalhost(),
+  (step) => !CLOUD_STEPS.includes(step) || isLocalhost(),
 )

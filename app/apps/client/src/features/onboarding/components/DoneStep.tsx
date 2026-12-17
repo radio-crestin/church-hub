@@ -3,15 +3,17 @@ import { useTranslation } from 'react-i18next'
 
 import { BUILTIN_ITEMS } from '~/features/sidebar-config/constants'
 import type { BuiltInMenuItemId } from '~/features/sidebar-config/types'
+import { useSyncStatus } from '~/features/sync'
 import { ONBOARDING_FEATURES } from '../constants'
 
 interface DoneStepProps {
   selected: Set<BuiltInMenuItemId>
 }
 
-/** Last step: what the side menu will hold. */
+/** Last step: what the side menu will hold, and the church's page once named. */
 export function DoneStep({ selected }: DoneStepProps) {
   const { t } = useTranslation(['onboarding', 'sidebar'])
+  const profile = useSyncStatus().data?.cloud?.profile
 
   return (
     <div className="space-y-5">
@@ -21,6 +23,14 @@ export function DoneStep({ selected }: DoneStepProps) {
           {t('done.title')}
         </h1>
         <p className="text-sm text-fg-label">{t('done.description')}</p>
+        {profile && (
+          <p
+            className="break-all text-sm text-fg-label"
+            data-testid="onboarding-church-page"
+          >
+            {t('done.page', { url: profile.pageUrl })}
+          </p>
+        )}
       </div>
       <ul className="flex flex-wrap gap-2" data-testid="onboarding-summary">
         {ONBOARDING_FEATURES.filter((id) => selected.has(id)).map((id) => {

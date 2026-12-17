@@ -1,47 +1,62 @@
-import { CheckCircle2 } from 'lucide-react'
-import { useState } from 'react'
+import { CheckCircle2, Globe, ShieldCheck, Smartphone } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useCloudBackupStatus } from '~/features/backup'
-import {
-  ChurchProfileFields,
-  type ChurchProfileInput,
-  DEFAULT_COUNTRY,
-} from '~/features/church-profile'
 import { OwnerSignInButtons, useCloudSyncSignIn } from '~/features/sync'
-import { Button } from '~/ui/button'
 
 interface CloudStepProps {
+  /** Signed in from this step: on to the church's name. */
+  onSignedIn: () => void
   /** Goes on with cloud sync off: this computer alone. */
   onLocalOnly: () => void
 }
 
+const BENEFITS = [
+  { key: 'page', icon: Globe },
+  { key: 'backups', icon: ShieldCheck },
+  { key: 'devices', icon: Smartphone },
+] as const
+
 /**
- * Third step: the church's name, city and country, then the sign-in to
- * Church Hub Cloud with Google or Apple, which turns cloud sync on (the songs and
- * programs on every computer and phone, and online), names the church and
- * gives it its page on the web (`<web app>/<slug>`, shown once signed in),
- * and turns cloud backups on too; or go on with this computer alone.
- * Settings › Church Hub Cloud does it later too.
+ * Third step: the sign-in to Church Hub Cloud, the one thing it asks for.
+ * "Continue with Google" large, Apple under it, and a quiet way to use
+ * this computer alone. Signing in turns cloud sync and backups on and goes
+ * on to the church's name; Settings › Church Hub Cloud does it later too.
  */
-export function CloudStep({ onLocalOnly }: CloudStepProps) {
+export function CloudStep({ onSignedIn, onLocalOnly }: CloudStepProps) {
   const { t } = useTranslation(['onboarding', 'settings'])
   const { status, signIn, waitingFor, error } = useCloudSyncSignIn()
   const cloud = status?.cloud
   const backupsOn = useCloudBackupStatus().data?.signedIn ?? false
-  const [profile, setProfile] = useState<ChurchProfileInput>({
-    name: '',
-    city: '',
-    country: DEFAULT_COUNTRY,
-  })
-  const named = Boolean(profile.name.trim() && profile.city.trim())
+  const [started, setStarted] = useState(false)
+
+  useEffect(() => {
+    if (started && cloud) onSignedIn()
+  }, [started, cloud, onSignedIn])
 
   return (
-    <div className="space-y-5" data-testid="onboarding-cloud">
+    <div className="space-y-6" data-testid="onboarding-cloud">
       <div className="space-y-2">
         <h1 className="text-xl font-semibold text-fg">{t('cloud.title')}</h1>
         <p className="text-sm text-fg-label">{t('cloud.description')}</p>
       </div>
+
+      <ul className="space-y-3">
+        {BENEFITS.map(({ key, icon: Icon }) => (
+          <li
+            key={key}
+            className="flex items-center gap-3 text-sm text-fg-body"
+          >
+            <Icon
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="h-5 w-5 shrink-0 text-fg-label"
+            />
+            {t(`cloud.benefits.${key}`)}
+          </li>
+        ))}
+      </ul>
 
       {cloud ? (
         <div
@@ -63,14 +78,6 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
                 })}
               </p>
             )}
-            {cloud.profile && (
-              <p
-                className="break-all text-xs text-fg-label"
-                data-testid="onboarding-cloud-page"
-              >
-                {t('cloud.page', { url: cloud.profile.pageUrl })}
-              </p>
-            )}
             {backupsOn && (
               <p
                 className="text-xs text-fg-label"
@@ -82,53 +89,41 @@ export function CloudStep({ onLocalOnly }: CloudStepProps) {
           </div>
         </div>
       ) : (
-        <div className="space-y-2">
-          <ChurchProfileFields
-            idPrefix="onboarding-church"
-            labels={{
-              name: t('settings:sections.churchProfile.name'),
-              namePlaceholder: t(
-                'settings:sections.churchProfile.namePlaceholder',
-              ),
-              city: t('settings:sections.churchProfile.city'),
-              country: t('settings:sections.churchProfile.country'),
+        <div className="mx-auto max-w-sm space-y-4">
+          <OwnerSignInButtons
+            layout="hero"
+            onSignIn={(provider) => {
+              setStarted(true)
+              signIn('connect', { provider })
             }}
-            value={profile}
-            onChange={setProfile}
-            disabled={waitingFor !== null}
+            waiting={waitingFor !== null}
+            testId="onboarding-cloud-sign-in"
           />
-          <div className="flex flex-col gap-2 pt-2 sm:flex-row">
-            <OwnerSignInButtons
-              onSignIn={(provider) => signIn('connect', { provider, profile })}
-              waiting={waitingFor !== null}
-              disabled={!named}
-              testId="onboarding-cloud-sign-in"
-            />
-            <Button variant="outline" onClick={onLocalOnly}>
-              {t('cloud.localOnly')}
-            </Button>
-          </div>
-          {!named && !waitingFor && (
-            <p
-              className="text-xs text-fg-hint"
-              data-testid="onboarding-cloud-needs-name"
-            >
-              {t('cloud.needsName')}
-            </p>
-          )}
           {waitingFor && (
-            <p className="text-xs text-fg-hint">
+            <p className="text-center text-xs text-fg-hint" role="status">
               {t('settings:sections.cloudSync.signIn.waiting')}
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-live">
+            <p role="alert" className="text-center text-sm text-live">
               {t('cloud.failed')}
             </p>
           )}
-          <p className="pt-3 text-sm text-fg-hint">{t('cloud.later')}</p>
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={onLocalOnly}
+              disabled={waitingFor !== null}
+              className="rounded text-sm text-fg-label underline decoration-line underline-offset-4 transition-colors hover:text-fg hover:decoration-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
+              data-testid="onboarding-cloud-local-only"
+            >
+              {t('cloud.localOnly')}
+            </button>
+          </div>
         </div>
       )}
+
+      <p className="text-center text-xs text-fg-hint">{t('cloud.later')}</p>
     </div>
   )
 }

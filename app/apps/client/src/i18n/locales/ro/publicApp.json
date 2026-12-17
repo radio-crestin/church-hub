@@ -123,6 +123,11 @@
     "google": "Conectează-te cu Google",
     "email": "Conectează-te prin email"
   },
+  "continueWith": {
+    "google": "Continuă cu Google",
+    "apple": "Continuă cu Apple",
+    "email": "Continuă cu email"
+  },
   "noAccess": {
     "title": "Nu ai acces la {{church}}",
     "body": "Acest cont nu e pe lista de utilizatori de la {{church}}. Roagă un administrator al bisericii să-l adauge sau conectează-te cu alt cont.",
