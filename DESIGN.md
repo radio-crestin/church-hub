@@ -128,6 +128,10 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Narrower screens:** panels wrap.
 - **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet. The page title row stays at the top and the bars at the bottom; only the content between them scrolls, never the page itself. The window is the screen the browser shows (`dvh`), ends above the on-screen keyboard, keeps clear of the status bar, and the bottom bars paint behind the home indicator.
 
+## Mixing
+
+The Mixing page has its own workspace rules, Ableton's interaction ideas in this system's look: `docs/design/mixing.md`.
+
 ## Light and dark
 
 - **Matched features:** every screen exists in both themes, with identical features.
