@@ -24,6 +24,8 @@ export interface FakeCloudState {
   profile: FakeChurchProfile | null
   /** The bodies the sign-in endpoint got, in order. */
   signInBodies: unknown[]
+  /** The bodies the church's profile was saved with, in order. */
+  profileBodies: unknown[]
   signOuts: number
   disconnects: number
 }
@@ -102,6 +104,7 @@ export async function fakeChurchHubCloud(
     backupOn: false,
     profile: null,
     signInBodies: [],
+    profileBodies: [],
     signOuts: 0,
     disconnects: 0,
   }
@@ -126,6 +129,26 @@ export async function fakeChurchHubCloud(
   await page.route('**/api/sync/cloud/owner/sign-in', (route) => {
     state.signInBodies.push(route.request().postDataJSON())
     return route.fulfill({ status: signIn.status, json: signIn.body })
+  })
+  // Naming the church, as its signed-in owner: its slug from name and city.
+  await page.route('**/api/sync/cloud/profile', (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback()
+    const body = route.request().postDataJSON() as {
+      name: string
+      city: string
+      country: string
+    }
+    state.profileBodies.push(body)
+    const slug = `${body.name} ${body.city}`
+      .toLowerCase()
+      .replace(/^biserica /, '')
+      .replace(/[^a-z0-9]+/g, '-')
+    state.profile = {
+      ...body,
+      slug,
+      pageUrl: `https://web.example.com/${slug}`,
+    }
+    return route.fulfill({ json: { data: state.profile } })
   })
   await page.route('**/api/sync/cloud/sign-out', (route) => {
     state.signOuts += 1
