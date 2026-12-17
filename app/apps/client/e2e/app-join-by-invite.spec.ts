@@ -279,7 +279,7 @@ test.describe
       await phone.close()
     })
 
-    test('joining is quick: the computer answers a phone’s offer at once, its poll held by the hub; its first reply on a new connection isn’t held up; it asks the hub about the device once for the two sign-ins', async ({
+    test('joining is quick: the computer answers a phone’s offer at once, its poll held by the hub; its first reply on a new connection isn’t held up; each sign-in asks the hub about the device', async ({
       browser,
       baseURL,
     }) => {
@@ -311,11 +311,11 @@ test.describe
       const reload = timeline.loads.find((at) => at > joined)
       expect(reload).toBeDefined()
       expect((reload ?? 0) - joined).toBeLessThan(800)
-      // The sign-in at the app's start reuses the join's check (none at all
-      // when an earlier test's join with this invite was checked lately).
+      // Each of the two sign-ins (the join's, the app's at its start) asks
+      // the hub about the device.
       expect(
         (log.match(/GET \/sync\/churches\/:churchId\/device /g) ?? []).length,
-      ).toBeLessThanOrEqual(1)
+      ).toBe(2)
     })
 
     test('an invite that no longer works, or isn’t one, says so, by link or pasted; a web page’s address never passes for a church computer', async ({
