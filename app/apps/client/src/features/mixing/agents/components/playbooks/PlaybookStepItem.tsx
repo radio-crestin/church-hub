@@ -12,10 +12,17 @@ interface PlaybookStepItemProps {
   state: PlaybookStepState
   /** The run, when this is its current step. */
   run?: PlaybookRun
+  /** The agent pane's list: the title, and what you do only at the current step. */
+  compact?: boolean
 }
 
 /** One step: its number (a check once done), what the agent does and what you do; the current one filled grey. */
-export function PlaybookStepItem({ step, state, run }: PlaybookStepItemProps) {
+export function PlaybookStepItem({
+  step,
+  state,
+  run,
+  compact = false,
+}: PlaybookStepItemProps) {
   const { t } = useTranslation('mixing')
   const isWaiting = run?.status === 'waiting-for-user'
   return (
@@ -23,7 +30,7 @@ export function PlaybookStepItem({ step, state, run }: PlaybookStepItemProps) {
       data-testid={`mixing-playbook-step-${step.number}`}
       data-state={state}
       aria-current={state === 'current' ? 'step' : undefined}
-      className={`flex gap-3 rounded-lg px-2 py-2.5 ${state === 'current' ? 'bg-selected' : ''}`}
+      className={`flex gap-3 rounded-lg px-2 ${compact ? 'py-1.5' : 'py-2.5'} ${state === 'current' ? 'bg-selected' : ''}`}
     >
       <span
         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums ${
@@ -56,7 +63,7 @@ export function PlaybookStepItem({ step, state, run }: PlaybookStepItemProps) {
             </span>
           )}
         </p>
-        {step.user && (
+        {step.user && (!compact || run) && (
           <p
             data-testid={isWaiting ? 'mixing-playbook-waiting' : undefined}
             className={`flex gap-1.5 whitespace-pre-line text-sm ${isWaiting ? 'text-fg' : 'text-fg-label'}`}
@@ -82,9 +89,11 @@ export function PlaybookStepItem({ step, state, run }: PlaybookStepItemProps) {
             {run.note}
           </p>
         )}
-        <p className="whitespace-pre-line break-words text-sm text-fg-hint">
-          {step.agent}
-        </p>
+        {!compact && (
+          <p className="whitespace-pre-line break-words text-sm text-fg-hint">
+            {step.agent}
+          </p>
+        )}
       </div>
     </li>
   )

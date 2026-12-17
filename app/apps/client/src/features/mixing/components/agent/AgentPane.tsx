@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PagesPanel } from '../../agents/components/pages/PagesPanel'
+import { PlaybookProgress } from '../../agents/components/playbooks/PlaybookProgress'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import type { MixChange } from '../../types'
@@ -13,8 +14,9 @@ const TABS = ['changes', 'pages'] as const
 type AgentTab = (typeof TABS)[number]
 
 /**
- * The agent pane: what agents changed (each with Undo, from the same change
- * log the Timeline shows), the playbooks they run, and the pages they made.
+ * The agent pane: the playbook running now, with its steps, then what
+ * agents changed (each with Undo, from the same change log the Timeline
+ * shows) and the pages they made.
  */
 export function AgentPane() {
   const { t } = useTranslation('mixing')
@@ -22,6 +24,7 @@ export function AgentPane() {
   const [tab, setTab] = useState<AgentTab>('changes')
   return (
     <div className="flex h-full flex-col gap-3 p-3">
+      <PlaybookProgress />
       <SegmentedTabs
         label={t('agents.tabs.label')}
         options={TABS}

@@ -110,6 +110,28 @@ test.describe('Mixing: playbooks', () => {
       'Asked about a scene',
     )
 
+    // Beside the desk, the agent pane shows the playbook running now.
+    const desk = await page.context().newPage()
+    await setAppLanguage(desk, 'en')
+    await desk.goto('/mixing?view=mixer')
+    const toggle = desk.getByTestId('mixing-pane-toggle-agent')
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+      await toggle.click()
+    }
+    const running = desk.getByTestId('mixing-playbook-progress')
+    await expect(running).toContainText('Line check')
+    await expect(running.getByTestId('mixing-playbook-run')).toContainText(
+      'step 2 of 7 · Waiting for you',
+    )
+    await expect(running.getByTestId('mixing-playbook-step-2')).toHaveAttribute(
+      'data-state',
+      'current',
+    )
+    await expect(running.getByTestId('mixing-playbook-waiting')).toContainText(
+      'Store a scene on the console',
+    )
+    await desk.close()
+
     // Edited, the built-in becomes customized; Reset brings the shipped one back.
     await page.getByTestId('mixing-playbook-edit').click()
     const markdown = page.getByTestId('mixing-playbook-markdown')

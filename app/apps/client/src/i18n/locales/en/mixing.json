@@ -726,7 +726,8 @@
       "editBuiltinHint": "Saving keeps your own copy in place of the built-in; Reset to built-in brings the original back.",
       "markdown": "Playbook markdown",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "progress": "{{title}}, running now"
     },
     "memory": {
       "title": "Memory",

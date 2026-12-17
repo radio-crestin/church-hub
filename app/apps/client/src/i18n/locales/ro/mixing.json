@@ -735,7 +735,8 @@
       "editBuiltinHint": "La salvare rămâne copia ta în locul celei incluse; „Revino la varianta inclusă” aduce originalul înapoi.",
       "markdown": "Textul ghidului (Markdown)",
       "cancel": "Anulează",
-      "save": "Salvează"
+      "save": "Salvează",
+      "progress": "{{title}}, în desfășurare"
     },
     "memory": {
       "title": "Memorie",
