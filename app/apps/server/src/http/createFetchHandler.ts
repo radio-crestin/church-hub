@@ -129,6 +129,7 @@ import {
   searchBible,
 } from '../service/bible'
 import { isBibleDownloadUrl } from '../service/bible/isBibleDownloadUrl'
+import { VERSES_FTS_TABLE } from '../service/bible/text-search/verseSearchState'
 import {
   addBookmark as addBibleBookmark,
   addBookmarkNote as addBibleBookmarkNote,
@@ -329,6 +330,7 @@ import {
   validateCategoryInput,
   validateSongBackground,
 } from '../service/songs'
+import { SONGS_FTS_TABLE } from '../service/songs/song-search/fetchSongCandidates'
 import {
   countPendingChanges,
   getLibraryLoading,
@@ -343,6 +345,7 @@ import {
   upsertSyncConfig,
 } from '../service/sync'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
+import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
@@ -4348,6 +4351,7 @@ export function createFetchHandler(): (
         .split(',')
         .map((id) => parseInt(id, 10))
         .filter((id) => !isNaN(id))
+      await loadVocabularyInSlices(SONGS_FTS_TABLE)
       const results = searchSongs(
         query,
         categoryIds && categoryIds.length > 0 ? categoryIds : undefined,
@@ -6516,6 +6520,7 @@ export function createFetchHandler(): (
           limit: limitParam ? parseInt(limitParam, 10) : 50,
         }
 
+        await loadVocabularyInSlices(VERSES_FTS_TABLE)
         const result = searchBible(input)
 
         return handleCors(
