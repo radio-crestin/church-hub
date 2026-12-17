@@ -144,7 +144,36 @@ export function roomTab(page: Page, name: string) {
     .filter({ hasText: new RegExp(`^${escapeRegExp(name)}(\\d|$)`) })
 }
 
-/** Messages has this room open: its tab is the selected one. */
+/** Below this width Messages has a group switcher instead of the list (lg). */
+const GROUP_LIST_MIN_WIDTH = 1024
+
+const hasSwitcher = (page: Page) =>
+  (page.viewportSize()?.width ?? GROUP_LIST_MIN_WIDTH) < GROUP_LIST_MIN_WIDTH
+
+/** The phone's group switcher on Messages. */
+export function groupSwitcher(page: Page) {
+  return page.getByTestId('chat-group-switcher')
+}
+
+/** A group in the phone switcher's sheet, by its name, as roomTab. */
+export function groupOption(page: Page, name: string) {
+  return page
+    .getByTestId('chat-group-switcher-option')
+    .filter({ hasText: new RegExp(`^${escapeRegExp(name)}(\\d|$)`) })
+}
+
+/** Opens a group on Messages: its tab beside the conversation, or from the phone's switcher. */
+export async function openRoom(page: Page, name: string) {
+  if (!hasSwitcher(page)) return roomTab(page, name).click()
+  await groupSwitcher(page).click()
+  await groupOption(page, name).click()
+}
+
+/** Messages has this group open: its tab is the selected one, or the phone's switcher shows it. */
 export async function expectRoomOpen(page: Page, name: string) {
+  if (hasSwitcher(page)) {
+    await expect(groupSwitcher(page)).toHaveText(name)
+    return
+  }
   await expect(roomTab(page, name)).toHaveAttribute('aria-selected', 'true')
 }

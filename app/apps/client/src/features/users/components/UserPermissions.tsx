@@ -122,6 +122,8 @@ export function UserPermissions({
               type="button"
               onClick={() => handleRoleSelect(role)}
               disabled={disabled}
+              aria-pressed={selectedRole === role}
+              data-testid={`role-template-${role}`}
               className={`px-3 py-2 text-sm rounded-lg border transition-colors ${
                 selectedRole === role
                   ? 'border-transparent bg-selected text-fg'
