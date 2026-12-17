@@ -1,0 +1,11 @@
+$ bunx playwright test e2e/resource-budgets.spec.ts   (after: CH-262)
+
+windows idle, per minute, nothing changing
+  control    0 HTTP   2 WS in   2 WS out     (was 22 / 30 / 22)
+  projector  0 HTTP   2 WS in   2 WS out     (was 14 / 24 / 20)
+  stage      0 HTTP   2 WS in   2 WS out     (was 14 / 24 / 20)
+    ws ping / pong   1 / 1 per 30 s          (was every 3 s)
+
+song live:  control 2 HTTP (was 26), projector 0, stage 0 (were 14)
+verse live: every window 0 HTTP, 2 WS in, 2 WS out
+sidecar with the 3 windows idle: 1.4 % CPU (was 2.9 %)

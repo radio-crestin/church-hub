@@ -1,0 +1,12 @@
+$ bunx playwright test e2e/window-pushed-updates.spec.ts
+
+  ✓ a projector polls only while its socket is down, and catches up once it is back
+  ✓ hiding the slide clears its highlights on a projector that polls nothing
+  ✓ going live never reloads the alphabetical library, and an edit lands in it in place
+  ✓ the phone's preview shows a still of a video background, never a player
+
+  new spec + affected specs:         29 passed
+  resource budgets (windows, sidecar): passed
+  full suite --retries=2:            passed, except web-app-fits-screen,
+                                     which fails the same way on the epic base
+  smoke:sidecar:                     passed
