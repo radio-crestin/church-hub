@@ -7,6 +7,8 @@ export interface LanAccessStatus {
   on: boolean
   /** The operating system keeps them out: not allowed, or refused. */
   blocked: boolean
+  /** Where to allow it when blocked: this computer's operating system. */
+  platform: NodeJS.Platform
 }
 
 /** Whether the operating system lets the network in, as far as it tells. */
@@ -19,5 +21,9 @@ export async function isLanBlocked(): Promise<boolean> {
 
 export async function lanAccessStatus(): Promise<LanAccessStatus> {
   const on = isLanAccessOn()
-  return { on, blocked: on && (await isLanBlocked()) }
+  return {
+    on,
+    blocked: on && (await isLanBlocked()),
+    platform: process.platform,
+  }
 }

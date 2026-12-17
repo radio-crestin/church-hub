@@ -18,6 +18,11 @@ const statusResponse = {
                 description:
                   "Whether the OS keeps devices on the network out: macOS's Local Network permission denied, or a Windows firewall rule blocking Church Hub",
               },
+              platform: {
+                type: 'string',
+                description:
+                  "This computer's OS (Node's process.platform: darwin, win32, linux), for where to allow it",
+              },
             },
           },
         },

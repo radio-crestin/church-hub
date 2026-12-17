@@ -18,5 +18,5 @@ export async function turnOnLanAccess(): Promise<LanAccessStatus> {
   if (process.platform === 'darwin' && !process.env.CHURCH_HUB_LISTEN_HOST) {
     await probeLocalNetwork()
   }
-  return { on: true, blocked: false }
+  return { on: true, blocked: false, platform: process.platform }
 }
