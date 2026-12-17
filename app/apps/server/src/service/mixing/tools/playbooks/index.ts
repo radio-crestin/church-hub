@@ -2,6 +2,7 @@ import { appDeletePlaybookTool } from './appDeletePlaybook'
 import { appDuplicatePlaybookTool } from './appDuplicatePlaybook'
 import { appGetBuiltinPlaybookTool } from './appGetBuiltinPlaybook'
 import { appKeepCustomizedPlaybookTool } from './appKeepCustomizedPlaybook'
+import { appNewPlaybookTemplateTool } from './appNewPlaybookTemplate'
 import { appPlaybookInboxTool } from './appPlaybookInbox'
 import { appResetPlaybookTool } from './appResetPlaybook'
 import { createPlaybookTool } from './createPlaybook'
@@ -23,4 +24,5 @@ export const playbooksTools = [
   appResetPlaybookTool,
   appKeepCustomizedPlaybookTool,
   appDeletePlaybookTool,
+  appNewPlaybookTemplateTool,
 ] as const

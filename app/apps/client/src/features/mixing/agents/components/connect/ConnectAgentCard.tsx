@@ -55,6 +55,14 @@ export function ConnectAgentCard({ canSetup }: ConnectAgentCardProps) {
               >
                 {agentSnippet(client, data, maskToken(data.token))}
               </pre>
+              {client !== 'claude-code' && data.stdio.temporary && (
+                <p
+                  className="text-sm text-fg-hint"
+                  data-testid="mixing-connect-agent-temporary"
+                >
+                  {t('agents.connect.temporaryPath')}
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <CopyButton
                   text={agentSnippet(client, data)}

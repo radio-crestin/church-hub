@@ -7,6 +7,7 @@ import { HeldMark } from './HeldMark'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
 import { StripChain } from './StripChain'
+import { StripNoteMark } from '../../agents/components/notes/StripNoteMark'
 import { useMapHighlight } from '../../agents/hooks/useMapHighlight'
 import { isStripMapped } from '../../agents/utils/isStripMapped'
 import { StripMeters } from '../../meters/components/StripMeters'
@@ -54,7 +55,8 @@ export const ChannelStrip = memo(function ChannelStrip({
   const target = stripTarget(strip)
   const showsPan = size !== 'compact' && strip.pan !== null
   // Map mode: an agent is about to touch this strip.
-  const mapped = isStripMapped(useMapHighlight(), mixTargetKey(target))
+  const stripKey = mixTargetKey(target)
+  const mapped = isStripMapped(useMapHighlight(), stripKey)
 
   return (
     <div
@@ -91,8 +93,11 @@ export const ChannelStrip = memo(function ChannelStrip({
             />
           )}
         </span>
-        <span className="block truncate text-[11px] text-fg-hint">
-          {place === name ? ' ' : place}
+        <span className="flex items-center gap-1">
+          <span className="min-w-0 flex-1 truncate text-[11px] text-fg-hint">
+            {place === name ? ' ' : place}
+          </span>
+          <StripNoteMark stripKey={stripKey} />
         </span>
       </button>
       {showsPan && (

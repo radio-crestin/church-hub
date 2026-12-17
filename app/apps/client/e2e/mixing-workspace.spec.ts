@@ -168,7 +168,7 @@ test.describe('Mixing workspace', () => {
     await expect(page).toHaveURL(/section=safety/)
     await expect(page.getByTestId('mixing-setup-safety')).toBeVisible()
     await page.getByTestId('mixing-setup-section-playbooks').click()
-    await expect(page.getByTestId('mixing-place-playbooks')).toBeVisible()
+    await expect(page.getByTestId('mixing-playbooks')).toBeVisible()
     await page.getByTestId('mixing-setup-section-terminals').click()
     await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
     // No section is centred: it starts beside the sections' list.

@@ -1,5 +1,7 @@
 import {
   BookOpenCheck,
+  Bot,
+  Brain,
   type LucideIcon,
   MonitorSmartphone,
   Settings2,
@@ -11,9 +13,11 @@ import type { ComponentType } from 'react'
 import { DevicesSection } from './DevicesSection'
 import { MixingSettings } from './MixingSettings'
 import { PreacherChannelCard } from './PreacherChannelCard'
+import { AgentsSection } from '../../agents/components/AgentsSection'
+import { MemorySection } from '../../agents/components/memory/MemorySection'
+import { PlaybooksSection } from '../../agents/components/playbooks/PlaybooksSection'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { TerminalsSection } from '../../terminals/components/TerminalsSection'
-import { Place } from '../places/Place'
 
 interface SetupSectionEntry {
   /** Its `?section=` in the URL; its name is `mixing:setup.sections.<key>`. */
@@ -48,11 +52,13 @@ export const SETUP_SECTIONS = [
     Panel: SafetySection,
     needsSetup: true,
   },
+  { key: 'agents', icon: Bot, Panel: AgentsSection, needsSetup: true },
   {
     key: 'playbooks',
     icon: BookOpenCheck,
-    Panel: () => <Place place="playbooks" icon={BookOpenCheck} />,
+    Panel: PlaybooksSection,
   },
+  { key: 'memory', icon: Brain, Panel: MemorySection },
   {
     key: 'terminals',
     icon: SquareTerminal,

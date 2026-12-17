@@ -38,6 +38,7 @@ import type { PresentationState } from '../types'
 import { applyLibraryLoading } from '../utils/applyLibraryLoading'
 import { applyLibraryProgress } from '../utils/applyLibraryProgress'
 import { refreshLibraryAfterGap } from '../utils/refreshLibraryAfterGap'
+import { refreshMixingAfterConnect } from '../utils/refreshMixingAfterConnect'
 import { reloadQueries } from '../utils/reloadQueries'
 
 const logger = createLogger('WebSocket')
@@ -647,6 +648,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
         // to nobody here, so the window would keep the old one. Reload them.
         reloadQueries(queryClient, screensQueryKey)
         if (hasConnectedRef.current) refreshLibraryAfterGap(queryClient)
+        else refreshMixingAfterConnect(queryClient)
         hasConnectedRef.current = true
 
         // Start ping interval with 3-strike rule
@@ -825,6 +827,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       // Same gap as the browser socket: reload the screens once listening.
       reloadQueries(queryClient, screensQueryKey)
       if (hasConnectedRef.current) refreshLibraryAfterGap(queryClient)
+      else refreshMixingAfterConnect(queryClient)
       hasConnectedRef.current = true
 
       // Listen for messages and connection events

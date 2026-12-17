@@ -24,6 +24,11 @@ const connection = {
         command: { type: 'string' },
         args: { type: 'array', items: { type: 'string' } },
         env: { type: 'object', additionalProperties: { type: 'string' } },
+        temporary: {
+          type: 'boolean',
+          description:
+            "True when the command's path changes at every start (a Linux AppImage mounts itself elsewhere each time): the agent's config needs it again after a restart.",
+        },
       },
     },
   },

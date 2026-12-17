@@ -10,7 +10,7 @@ export const pythonInstallTool = defineTool({
     "Install more Python libraries from PyPI into the agents' Python (uv pip install), for analysis the shipped ones don't cover " +
     '(e.g. "madmom" for beat tracking, "essentia", "crepe", "noisereduce", "pedalboard"). They stay installed across app updates and reinstalls, ' +
     'and python_env lists them under added. Names and versions only ("name", "name==1.2", "name[extra]>=2"): no URLs, paths or pip flags. ' +
-    'Takes seconds to minutes; Python must be ready (python_env) and installs allowed in Mixing › Setup › Analysis. Never touches the console.',
+    'Takes seconds to minutes; Python must be ready (python_env) and installs allowed in Mixing › Setup › AI agents. Never touches the console.',
   input: z.object({
     packages: z
       .array(z.string())

@@ -7,7 +7,13 @@ import { MCP_FLAG } from '../mcp/stdio/mcpFlag'
 export interface AgentConnection {
   url: string
   token: string
-  stdio: { command: string; args: string[]; env: Record<string, string> }
+  stdio: {
+    command: string
+    args: string[]
+    env: Record<string, string>
+    /** The command's path changes at every start (a Linux AppImage's mount): paste it again after a restart. */
+    temporary: boolean
+  }
 }
 
 /**
@@ -25,6 +31,7 @@ export function agentConnection(): AgentConnection {
       command: process.execPath,
       args: isCompiledSidecar() ? [MCP_FLAG] : [Bun.main, MCP_FLAG],
       env: { CHURCH_HUB_URL: url, CHURCH_HUB_AGENT_TOKEN: token },
+      temporary: Boolean(process.env.APPIMAGE),
     },
   }
 }

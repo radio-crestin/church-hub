@@ -27,5 +27,7 @@ export interface MapHighlight {
   status: 'showing' | 'pending' | 'applied' | 'dismissed'
   /** The change group an applied proposal wrote (undo it as one). */
   groupId: string | null
+  /** How many of its values the safety rules held back when applied (they show in Changes). */
+  skipped: number
   at: number
 }

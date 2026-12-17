@@ -39,6 +39,7 @@ export function showHighlight(input: ShowInput): MapHighlight {
     step: input.step ?? null,
     status: input.changes.length > 0 ? 'pending' : 'showing',
     groupId: null,
+    skipped: 0,
     at: Date.now(),
   }
   mapState.current = highlight
