@@ -70,6 +70,7 @@ import type { TopicVerseSource } from '~/features/presentation/types'
 import {
   PROPOSALS_PANEL_ID,
   ProposeButton,
+  useProposalRole,
   useProposalsWorkspacePanel,
   verseProposeRequest,
 } from '~/features/proposals'
@@ -910,9 +911,18 @@ function BiblePage() {
     styleRangesFor,
     extraItems: verseExtraItems,
   })
+  // A proposer proposes the verse they picked, before the one on screen.
+  const { canPropose } = useProposalRole()
+  const proposedIndex = canPropose
+    ? (navigation.state.searchedIndex ?? navigation.state.presentedIndex)
+    : (navigation.state.presentedIndex ?? navigation.state.searchedIndex)
+  const verseToPropose =
+    proposedIndex !== null && proposedIndex >= 0
+      ? verses[proposedIndex]
+      : undefined
   const focusedVerseProposal =
-    focusedVerse && currentTranslation
-      ? verseProposeRequest(focusedVerse, currentTranslation.id, verses)
+    verseToPropose && currentTranslation
+      ? verseProposeRequest(verseToPropose, currentTranslation.id, verses)
       : null
 
   /** Highlights the program row matching what is open right now. */
@@ -1181,6 +1191,30 @@ function BiblePage() {
       await presentCursorVerse(verse, index)
     },
     [navigation, presentCursorVerse, urlSelectOnly, navigate],
+  )
+
+  // A proposer picks the verse to propose: selected (the URL's select, like
+  // a search result), never presented.
+  const pickVerseToPropose = useCallback(
+    (verse: BibleVerse) => {
+      isBrowsingRef.current = true
+      hasNavigatedOnOpen.current = true
+      navigate({
+        to: '/bible',
+        search: {
+          book: verse.bookId,
+          bookName:
+            verse.bookId === navigation.state.bookId
+              ? navigation.state.bookName
+              : verse.bookName,
+          chapter: verse.chapter,
+          verse: verse.verse,
+          select: true,
+        },
+        replace: true,
+      })
+    },
+    [navigate, navigation.state.bookId, navigation.state.bookName],
   )
 
   // A verse presented from a topic, drawn with the topic's template: the page
@@ -1629,8 +1663,15 @@ function BiblePage() {
           >
             <BibleNavigationPanel
               navigation={navigation}
-              // Who may not present reads the verses: nothing to click.
-              onSelectVerse={canPresent ? handleSelectVerse : undefined}
+              // Who presents shows the verse; who proposes picks it to
+              // propose; anyone else only reads the verses.
+              onSelectVerse={
+                canPresent
+                  ? handleSelectVerse
+                  : canPropose
+                    ? pickVerseToPropose
+                    : undefined
+              }
               onSelectSearchResult={pickSearchResult}
               verseMenuItems={verseMenuItems}
               onPresentSearched={handlePresentSearched}
@@ -1857,6 +1898,7 @@ function BiblePage() {
               />
               <ProposeButton
                 title={tProposals('proposeVerse')}
+                hint={tProposals('pickVerse')}
                 request={focusedVerseProposal}
               />
             </>

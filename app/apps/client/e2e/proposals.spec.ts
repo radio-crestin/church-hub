@@ -304,13 +304,15 @@ test('a slide and a passage proposed from a phone are presented, dismissed, with
       await expect(page.getByTestId('propose-dialog')).toContainText(songTitle)
       await sendProposal(page)
 
-      // On a computer, a big primary button by the title.
+      // On a computer, a big primary button by the title: the song just
+      // sent waits for the control room, so it can't go twice.
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.goto(`/songs/${songId}`)
       await expect(propose).toBeVisible({ timeout: 15000 })
       const wide = await propose.boundingBox()
       expect(wide?.height ?? 0).toBeGreaterThanOrEqual(48)
-      await expect(propose).toHaveText('Propose')
+      await expect(propose).toHaveText('Proposed')
+      await expect(propose).toBeDisabled()
 
       // The operator keeps today’s header, with no Propose in it.
       await operator.goto(`/songs/${songId}`)
