@@ -117,6 +117,15 @@ export async function waitForLibrary(page: AppPage) {
 }
 
 /**
+ * Waits until the page's own server has read the church's library (its
+ * first sync), at the machine's pace; the Bible may still be filling in.
+ * Fails once nothing more arrived for LIBRARY_STALLED_MS.
+ */
+export async function waitForChurchRead(page: AppPage) {
+  await whileLibraryFills(page, async (progress) => progress.churchRead)
+}
+
+/**
  * Waits until the page's own server finds the church's song `title` and
  * returns its id: it arrives with the church's first sync, at the
  * machine's pace (waitForLibrary). Fails once that sync ended without it,

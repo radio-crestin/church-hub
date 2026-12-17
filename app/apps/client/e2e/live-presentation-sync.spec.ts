@@ -19,7 +19,7 @@ import {
   findSong,
   pageApi,
   waitForApp,
-  waitForLibrary,
+  waitForChurchRead,
   waitForSong,
 } from './helpers/web-app'
 import type { LiveMesh } from '../../server/src/service/live-mesh/createLiveMesh'
@@ -385,7 +385,7 @@ test.describe
       const { a, b, c } = pages
       // A device syncs one cycle at a time: its edit goes up, and a notice
       // is read, once its first read of the church's library has ended.
-      for (const page of [a, b, c]) await waitForLibrary(page)
+      for (const page of [a, b, c]) await waitForChurchRead(page)
       const ids = {
         a: (await findSong(a, songTitle)) as number,
         b: (await findSong(b, songTitle)) as number,
