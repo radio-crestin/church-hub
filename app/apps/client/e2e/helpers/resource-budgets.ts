@@ -15,6 +15,12 @@
  * in and 20 out; first boot 730 MB peak, settled after ~55 s; going live
  * 30-60 ms (a verse after a song once ~500 ms). With nothing changing, no
  * window restyles or lays out (0 %) or runs a task over 50 ms.
+ *
+ * After T-261 (the sidecar quiet when idle): sidecar 0.4-0.5 % CPU alone,
+ * 2.3-2.5 % with the windows (their polling: CH-262), 360-375 MB RSS, the
+ * missing OBS tried 2 times a minute at first and ever less; first boot
+ * 680 MB peak (with the song updates' first check, not measured here:
+ * 850-930 MB, was 2 GB).
  */
 
 /** The phases the resource budgets spec measures, in order. */
@@ -72,37 +78,37 @@ const WINDOW_BUDGETS = { control: CONTROL, projector: SCREEN, stage: SCREEN }
 
 export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   'sidecar alone': {
-    sidecarCpuPercent: 2,
-    sidecarRssMb: 600,
-    sidecarOutboundPerMin: 12,
+    sidecarCpuPercent: 1,
+    sidecarRssMb: 450,
+    sidecarOutboundPerMin: 4,
   },
   'windows idle': {
     sidecarCpuPercent: 5,
-    sidecarRssMb: 600,
-    sidecarOutboundPerMin: 12,
+    sidecarRssMb: 450,
+    sidecarOutboundPerMin: 4,
     windows: WINDOW_BUDGETS,
   },
   'song live': {
     sidecarCpuPercent: 5,
-    sidecarRssMb: 600,
-    sidecarOutboundPerMin: 12,
+    sidecarRssMb: 450,
+    sidecarOutboundPerMin: 4,
     windows: WINDOW_BUDGETS,
   },
   'verse live': {
     sidecarCpuPercent: 5,
-    sidecarRssMb: 600,
-    sidecarOutboundPerMin: 12,
+    sidecarRssMb: 450,
+    sidecarOutboundPerMin: 4,
     windows: WINDOW_BUDGETS,
   },
   'windows closed': {
-    sidecarCpuPercent: 2,
-    sidecarRssMb: 600,
-    sidecarOutboundPerMin: 12,
+    sidecarCpuPercent: 1,
+    sidecarRssMb: 450,
+    sidecarOutboundPerMin: 4,
   },
 }
 
 /** A fresh install's first boot, until its start-up work settles. */
-export const FIRST_BOOT_PEAK_RSS_MB = 850
+export const FIRST_BOOT_PEAK_RSS_MB = 750
 
 /**
  * Going live, from the control window's request to the projector showing
