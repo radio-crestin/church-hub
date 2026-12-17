@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { BACKUP_CHECK_FAILED } from '~/features/backup'
 import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
 import { useToast } from '~/ui/toast'
 import { fetcher } from '~/utils/fetcher'
@@ -146,6 +147,8 @@ export function DatabaseManager() {
         t('sections.database.toast.exportSuccess', { path: result.path }),
         'success',
       )
+    } else if (result.error === BACKUP_CHECK_FAILED) {
+      showToast(t('sections.backup.toast.checkFailed'), 'error')
     } else {
       showToast(
         t('sections.database.toast.exportFailed', { error: result.error }),
