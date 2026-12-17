@@ -1,5 +1,4 @@
 import { BackupCheckError } from './BackupCheckError'
-import { SQLiteError } from 'bun:sqlite'
 import { getRawDatabase } from '../../db/connection'
 import { createLogger } from '../../utils/logger'
 
@@ -26,7 +25,6 @@ export function snapshotDatabase(destinationPath: string): void {
   }
 }
 
+/** bun:sqlite's SQLiteError code (not its class: the browser's shim has none). */
 const isDamaged = (error: unknown) =>
-  error instanceof SQLiteError &&
-  (error.code?.startsWith('SQLITE_CORRUPT') ||
-    error.code?.startsWith('SQLITE_NOTADB'))
+  /^SQLITE_(CORRUPT|NOTADB)/.test(String((error as { code?: unknown })?.code))
