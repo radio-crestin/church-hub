@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
@@ -56,7 +56,8 @@ function themeTokens(css: string, selector: ':root' | '.dark') {
 test.describe('The danger token', () => {
   test('no action or error uses a raw red palette class', () => {
     const offenders = sourceFiles(SRC).flatMap((file) => {
-      const name = relative(SRC, file)
+      // NOT_DANGER's keys use '/'; Windows paths use backslashes
+      const name = relative(SRC, file).split(sep).join('/')
       if (name in NOT_DANGER) return []
       return readFileSync(file, 'utf8')
         .split('\n')
