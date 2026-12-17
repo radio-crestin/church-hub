@@ -1,4 +1,5 @@
 export { ChatCloudLinkHint } from './components/ChatCloudLinkHint'
+export { CloudChatKeyHint } from './components/CloudChatKeyHint'
 export { CloudChatSync } from './components/CloudChatSync'
 export { useCloudChatStatus } from './hooks/useCloudChatStatus'
 export { upsertCachedChatRooms } from './service/cachedChatRooms'

@@ -132,6 +132,20 @@ test.describe
               { timeout: 30_000 },
             )
             .toBe(201)
+          // The PC's bridge, idle while the log was off, wakes at its next
+          // message and reads the log.
+          const wake = await request.post('/api/chat/rooms/1/messages', {
+            data: { text: `Wakes the bridge ${Date.now()}` },
+          })
+          expect(wake.status()).toBe(201)
+          await expect
+            .poll(
+              async () =>
+                (await (await request.get('/api/chat/cloud')).json()).data
+                  .status,
+              { timeout: 30_000 },
+            )
+            .toBe('on')
           await giveDeviceChatKey(app, churchId, lost)
           await giveDeviceChatKey(app, churchId, unused)
           // Each connection gives back what the PC lacks: once the PC read
@@ -154,7 +168,7 @@ test.describe
         })
 
         await test.step('a server holding none of the phone’s keys gets none back, and its keys wait for the user', async () => {
-          const held = await deviceChatKeys(app, await pcChatKeys(request))
+          const held = await heldChatKeyIds(app, churchId)
           const forged = newChatKey()
           const given: string[] = []
           const warnings: string[] = []

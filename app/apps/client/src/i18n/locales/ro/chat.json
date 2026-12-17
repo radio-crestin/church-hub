@@ -107,7 +107,8 @@
   "cloud": {
     "pending": "Încă netrimis",
     "linkHint": "Conectează biserica la Church Hub Cloud, ca mesajele să meargă și când calculatorul e oprit.",
-    "linkAction": "Conectează"
+    "linkAction": "Conectează",
+    "staleKey": "Acest dispozitiv nu are încă noua cheie a mesajelor. Mesajele tale așteaptă aici și pleacă după ce se conectează la calculatorul bisericii."
   },
   "keys": {
     "confirm": {

@@ -31,7 +31,6 @@ import { mintDevice } from './helpers/mint-device'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
-import { leaveChurch } from './helpers/web-sign-in'
 import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
 
 /**
@@ -43,7 +42,7 @@ import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
  * the whole log: what comes after is sealed with a key it never had.
  * With the PC off, a member's message shows under the name the PC lists
  * them by, names no room of its own, and holds no more than the app sends
- * (CH-269); a device leaving the church keeps none of its chat.
+ * (CH-269); a device the church removes keeps none of its chat.
  * (A public invite carrying no key: chat-key-join.spec.ts.)
  */
 
@@ -126,8 +125,15 @@ async function pcMessages(api: APIRequestContext): Promise<string[]> {
 const message = (page: Page, text: string) =>
   page.getByTestId('chat-message').filter({ hasText: text })
 
-/** Opens the device's link, then Messages, collecting the page's warnings. */
-async function openChat(page: Page, link: string, warnings: string[]) {
+/**
+ * Opens the device's link, then Messages, collecting the page's warnings.
+ * Its Messages' address, to open it again.
+ */
+async function openChat(
+  page: Page,
+  link: string,
+  warnings: string[],
+): Promise<string> {
   page.on('console', (entry) => {
     if (entry.type() === 'warning') warnings.push(entry.text())
   })
@@ -138,7 +144,16 @@ async function openChat(page: Page, link: string, warnings: string[]) {
     'browser',
   )
   const slug = new URL(page.url()).pathname.split('/')[1]
-  await page.goto(`${publicApp.url}/${slug}/chat`)
+  const chat = `${publicApp.url}/${slug}/chat`
+  await page.goto(chat)
+  await waitForApp(page)
+  await expect(page.getByTestId('chat-page')).toBeVisible()
+  return chat
+}
+
+/** Messages opened again (the page may be elsewhere, e.g. on a forged link). */
+async function reopenChat(page: Page, chat: string) {
+  await page.goto(chat)
   await waitForApp(page)
   await expect(page.getByTestId('chat-page')).toBeVisible()
 }
@@ -155,6 +170,7 @@ test.describe
     const pages = {} as Record<Member, Page>
     const contexts = {} as Record<Member, BrowserContext>
     const warnings = { a: [] as string[], b: [] as string[] }
+    const chats = { a: '', b: '' }
     const said = {
       pc: `PC before ${stamp}`,
       genuine: `Sealed rightly ${stamp}`,
@@ -166,6 +182,7 @@ test.describe
       forgedSender: `Signed as B by A ${stamp}`,
       typed: `Typed by A ${stamp}`,
       afterRemoval: `After B was removed ${stamp}`,
+      held: `Held for the new key ${stamp}`,
     }
     let churchId = ''
     let bundle: ChatKeyBundle
@@ -369,7 +386,7 @@ test.describe
         })
         await route.fulfill({ response, json: body })
       })
-      await openChat(a, links.a, warnings.a)
+      chats.a = await openChat(a, links.a, warnings.a)
       await giveDeviceChatKey(a, churchId, later)
       await a.reload()
       await waitForApp(a)
@@ -586,6 +603,30 @@ test.describe
         )
         .toBe(true)
       await expect(message(b, said.afterRemoval)).toHaveCount(0)
+
+      // A, still a member but away from the PC since: the PC writes with a
+      // key A lacks, so A's messages wait rather than go under the old one.
+      const { a } = pages
+      const seen = warnings.a.length
+      await reopenChat(a, chats.a)
+      await expect(a.getByTestId('chat-cloud-key-hint')).toBeVisible({
+        timeout: 30_000,
+      })
+      expect(
+        warnings.a
+          .slice(seen)
+          .some((w) =>
+            w.includes(`chat key ${last?.keyId}, which this device lacks`),
+          ),
+      ).toBe(true)
+      const logged = (await readLog(targets.a)).messages.length
+      await a.getByTestId('chat-input').fill(said.held)
+      await a.getByTestId('chat-send').click()
+      await expect(
+        message(a, said.held).getByTestId('chat-message-pending'),
+      ).toBeVisible()
+      await a.waitForTimeout(3000)
+      expect((await readLog(targets.a)).messages.length).toBe(logged)
       await api.dispose()
     })
     test('with the PC off, a member shows under the PC’s name for them, makes no room, and sends nothing past the app’s bounds', async () => {
@@ -627,7 +668,7 @@ test.describe
       }
       const fakeRoom = `Fake room ${stamp}`
       const text = {
-        renamed: `Signed as the pastor ${stamp}`,
+        renamed: `Signed under another name ${stamp}`,
         inFakeRoom: `In a room of its own ${stamp}`,
         tooLong: `Too long ${stamp} ${'x'.repeat(500)}`,
         timeless: `Sent at no time ${stamp}`,
@@ -673,8 +714,7 @@ test.describe
         { churchId, members },
       )
       const seen = warnings.a.length
-      await a.reload()
-      await waitForApp(a)
+      await reopenChat(a, chats.a)
       await expect(message(a, text.renamed)).toBeVisible({ timeout: 30_000 })
       await expect(message(a, text.renamed)).toContainText(nameC)
       await expect(a.getByText(`Pastor ${stamp}`)).toHaveCount(0)
@@ -718,7 +758,7 @@ test.describe
       ).toBeGreaterThanOrEqual(2)
       await back.dispose()
     })
-    test('a device leaving the church keeps none of its chat: no key, no message waiting', async ({
+    test('a device the church removes keeps none of its chat: no key, no message waiting', async ({
       browser,
     }) => {
       const api = await pc.adminRequest()
@@ -731,10 +771,9 @@ test.describe
         (await user.json()).data.user.id,
         'E2E attack e',
       )
-      await api.dispose()
       const context = await browser.newContext()
       const page = await context.newPage()
-      await openChat(page, link, [])
+      const chat = await openChat(page, link, [])
       await expect
         .poll(() => heldChatKeyIds(page, churchId), { timeout: 30_000 })
         .not.toBeNull()
@@ -751,8 +790,18 @@ test.describe
         page.evaluate((key) => localStorage.getItem(key), outbox)
       await expect.poll(kept).not.toBeNull()
 
-      await leaveChurch(page)
-      expect(await kept()).toBeNull()
+      const devices = (await (await api.get('/api/sync/cloud/devices')).json())
+        .data as { id: string; name: string }[]
+      const device = devices.find((one) => one.name === 'E2E attack e')
+      expect(device).toBeTruthy()
+      expect(
+        (await api.delete(`/api/sync/cloud/devices/${device?.id}`)).ok(),
+      ).toBe(true)
+      await api.dispose()
+      // Started again, the app learns it was removed and forgets the church.
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await page.goto(chat)
+      await expect.poll(kept, { timeout: 30_000 }).toBeNull()
       await expect
         .poll(() => heldChatKeyIds(page, churchId), { timeout: 30_000 })
         .toBeNull()

@@ -1,3 +1,4 @@
+import { hasChurchPc } from '~/features/app-runtime'
 import {
   keepChatMembersOfPc,
   listCloudChatRooms,
@@ -26,7 +27,8 @@ export async function fetchChatRooms(marks: string): Promise<ChatRoom[]> {
   const binding = getChurchBinding()
   if (binding) {
     upsertCachedChatRooms(binding.churchId, rooms)
-    await keepChatMembersOfPc(binding.churchId)
+    // Only the church PC's list: the browser's own server stands in for it.
+    if (hasChurchPc()) await keepChatMembersOfPc(binding.churchId)
   }
   return rooms
 }

@@ -106,7 +106,8 @@
   "cloud": {
     "pending": "Not sent yet",
     "linkHint": "Link this church to Church Hub Cloud so the chat keeps working when this computer is off.",
-    "linkAction": "Link it"
+    "linkAction": "Link it",
+    "staleKey": "This device doesn’t have the chat’s new key yet. Your messages wait here and go once it connects to the church computer."
   },
   "keys": {
     "confirm": {
