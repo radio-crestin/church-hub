@@ -15,7 +15,10 @@ import {
  * /api/chat/keys. The others get the new generation as it is made, without
  * reconnecting (chat_keys_changed on their socket). Old generations stay, so the history stays readable.
  * Removals covered: an access link deleted, a user's token regenerated
- * (the phones paired with it), a user deactivated, a user deleted.
+ * (the phones paired with it), a user deactivated, a user deleted, and
+ * `chat.use` taken away (CH-267). A request for the keys racing a removal
+ * never gets the generation the removal made: the PC checks the caller
+ * again as it reads them.
  */
 
 test('chat-key-rotate: a removed device doesn’t get the new generation; the others do', async ({
@@ -94,6 +97,32 @@ test('chat-key-rotate: a removed device doesn’t get the new generation; the ot
       })
       expect(deactivated.ok()).toBe(true)
       await expectRotated(leavesToken)
+    })
+
+    await test.step('chat.use taken away', async () => {
+      const loses = await addChatUser(request, ['chat.use'], created)
+      expect((await chatKeysFor(base, loses.token)).status).toBe(200)
+      const changed = await request.put(`/api/users/${loses.id}/permissions`, {
+        data: { permissions: ['songs.view'] },
+      })
+      expect(changed.ok()).toBe(true)
+      await expectRotated(loses.token)
+    })
+
+    await test.step('a request for the keys racing a removal never gets the new generation', async () => {
+      const racer = await addChatUser(request, ['chat.use'], created)
+      const asks = Array.from({ length: 20 }, () =>
+        chatKeysFor(base, racer.token),
+      )
+      const removed = request.delete(`/api/users/${racer.id}`)
+      const answers = await Promise.all(asks)
+      expect((await removed).ok()).toBe(true)
+      created.splice(created.indexOf(racer.id), 1)
+      await expectRotated(racer.token)
+      const newest = [...seen].at(-1)
+      for (const { bundle } of answers) {
+        expect(bundle?.keys.map((key) => key.id) ?? []).not.toContain(newest)
+      }
     })
 
     await test.step('a user deleted', async () => {
