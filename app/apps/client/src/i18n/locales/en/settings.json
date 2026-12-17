@@ -401,6 +401,8 @@
         "programs.edit": "Edit presentations",
         "programs.delete": "Delete presentations",
         "programs.import_to_queue": "Add presentations to the queue",
+        "programs.propose": "Propose changes to presentations",
+        "programs.approve": "Approve proposed changes",
         "queue.view": "View the queue",
         "queue.add": "Add items to the queue",
         "queue.remove": "Remove items from the queue",

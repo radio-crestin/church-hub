@@ -34,6 +34,7 @@ import {
   useReopenScreensOnPresentation,
 } from '~/features/presentation/hooks'
 import { ScreenShareProvider } from '~/features/presentation/screen-share'
+import { ProgramProposalsHost } from '~/features/program-proposals'
 import { ProposalsHost } from '~/features/proposals'
 import { ServerChangedNotice } from '~/features/server-identity'
 import { PcOnlyPageGate } from '~/features/sidebar-config/components/PcOnlyPageGate'
@@ -198,6 +199,7 @@ function MainLayout() {
                                 </AppLayout>
                                 <UsageDataPrompt />
                                 <ProposalsHost />
+                                <ProgramProposalsHost />
                               </OnboardingGate>
                             </FileDropZoneProvider>
                           </ShortcutRecordingProvider>

@@ -30,6 +30,8 @@ export type BuiltInPermission =
   | 'programs.edit'
   | 'programs.delete'
   | 'programs.import_to_queue'
+  | 'programs.propose'
+  | 'programs.approve'
   // Queue
   | 'queue.view'
   | 'queue.add'
@@ -119,6 +121,8 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   'programs.edit',
   'programs.delete',
   'programs.import_to_queue',
+  'programs.propose',
+  'programs.approve',
   // Queue
   'queue.view',
   'queue.add',
@@ -193,6 +197,8 @@ export const PERMISSION_GROUPS = {
     'programs.edit',
     'programs.delete',
     'programs.import_to_queue',
+    'programs.propose',
+    'programs.approve',
   ] as Permission[],
   queue: [
     'queue.view',
