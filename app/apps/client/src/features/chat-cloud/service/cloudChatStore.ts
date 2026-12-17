@@ -5,10 +5,13 @@ import {
   readDeviceChatKeys,
 } from '~/features/chat-keys'
 import { canKeepChatKeys } from '~/features/chat-keys/service/canKeepChatKeys'
+import { createLogger } from '~/utils/logger'
 import { readChatOutbox, upsertChatOutbox } from './chatOutbox'
 import { cloudChatRequest } from './cloudChatRequest'
 import { type LoggedChatMessage, openLoggedMessage } from './openLoggedMessage'
 import type { CloudChatEntry, CloudChatStatus, CloudChatTarget } from '../types'
+
+const logger = createLogger('chat-cloud')
 
 /** How long a read waits on the log for something new (its most is 25 s). */
 const WAIT_SECONDS = 25
@@ -154,16 +157,11 @@ async function run(target: CloudChatTarget): Promise<void> {
       setStatus('on')
       backoff = FIRST_BACKOFF_MS
       waitSeconds = WAIT_SECONDS
-    } catch {
+    } catch (error) {
       if (poll?.signal.aborted) continue
       // Offline, or the backend is away: the outbox waits, and so does the next read.
-      if (state.status === 'checking') {
-        setStatus(
-          localStorage.getItem(statusKey(target.churchId)) === 'on'
-            ? 'on'
-            : 'none',
-        )
-      }
+      logger.debug('cloud chat round failed, retrying', error)
+      if (state.status === 'checking') setStatus('none')
       await sleep(backoff)
       backoff = Math.min(backoff * 2, MAX_BACKOFF_MS)
     }
@@ -178,7 +176,11 @@ async function run(target: CloudChatTarget): Promise<void> {
 export function startCloudChat(target: CloudChatTarget): void {
   if (state.target || !canKeepChatKeys()) return
   state.target = target
-  setStatus('checking')
+  // Where it was on (or off) last time, it shows so at once, until the log answers.
+  const known = localStorage.getItem(statusKey(target.churchId))
+  setStatus(known === 'on' || known === 'off' ? known : 'checking')
+  // Back online: the outbox goes now, not after the failure's wait.
+  window.addEventListener('online', wakeCloudChat)
   void run(target)
 }
 
