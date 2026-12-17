@@ -233,6 +233,12 @@ test.describe
           ACCOUNT.email,
           SLOW,
         )
+        // The restored PC holds none of this page's chat keys: the page asks
+        // before taking the PC's. Not now (the first button) keeps its own.
+        const chatKeys = page.getByTestId('chat-keys-confirm')
+        await expect(chatKeys).toBeVisible(SLOW)
+        await chatKeys.locator('button').first().click()
+        await expect(chatKeys).toBeHidden()
         // The backup held no saved keys or sign-ins: the restore lists what to
         // set up again. Dismissed, as the shared server's other specs expect.
         const reset = await request.delete('/api/secret-store/reset-features')
