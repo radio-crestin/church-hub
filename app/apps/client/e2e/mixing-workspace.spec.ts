@@ -431,6 +431,35 @@ test.describe('Mixing workspace', () => {
     }
   })
 
+  test('on a short laptop screen the strips keep their size above the Detail pane, and the page scrolls', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/mixing?view=mixer')
+    await page.getByTestId('mixing-strip-ch/13-select').click()
+    await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
+    for (const size of ['Standard', 'Tall']) {
+      await page
+        .getByTestId('mixing-strip-size')
+        .getByRole('button', { name: size })
+        .click()
+      const strip = page.getByTestId('mixing-strip-ch/13')
+      const fader = await page
+        .getByTestId('mixing-strip-ch/13-fader')
+        .boundingBox()
+      const mute = await strip
+        .getByRole('button', { name: /Mute/ })
+        .boundingBox()
+      const box = await strip.boundingBox()
+      const detail = await page.getByTestId('mixing-pane-detail').boundingBox()
+      if (!fader || !mute || !box || !detail) throw new Error('no size')
+      // The fader keeps its height and never covers the Mute button or the Detail pane.
+      expect(fader.height, size).toBeGreaterThanOrEqual(112)
+      expect(fader.y + fader.height, size).toBeLessThanOrEqual(mute.y)
+      expect(box.y + box.height, size).toBeLessThanOrEqual(detail.y)
+    }
+  })
+
   test('on a phone the views are a list and a pane opens as a sheet', async ({
     page,
   }) => {

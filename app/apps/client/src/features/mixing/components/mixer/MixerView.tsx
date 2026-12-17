@@ -29,7 +29,11 @@ export function MixerView({ onOpenSetup }: MixerViewProps) {
     <ConsoleGate onOpenSetup={onOpenSetup}>
       {(mix, frozen) => (
         <>
-          <div className="w-full max-w-xs" data-testid="mixing-strip-size">
+          <div
+            className="w-full max-w-xs"
+            data-testid="mixing-strip-size"
+            data-strip-size={size}
+          >
             <SegmentedControl
               value={size}
               onChange={setSize}

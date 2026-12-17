@@ -17,7 +17,7 @@ interface WorkspacePaneProps {
 const PLACE: Record<MixingPane, string> = {
   browser: 'lg:w-62 lg:shrink-0',
   agent: 'lg:w-80 lg:shrink-0',
-  detail: 'lg:h-72 lg:shrink-0',
+  detail: 'lg:h-[min(22rem,40vh)] lg:shrink-0',
 }
 
 /**

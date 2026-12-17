@@ -104,7 +104,14 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
         onToggleInfoLine={() => setInfoLine(!infoLine)}
         history={history}
       />
-      <div className="flex min-h-0 flex-1 gap-3">
+      {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
+      <div
+        className={`flex min-h-0 flex-1 gap-3 ${
+          layout.detail
+            ? 'lg:min-h-[calc(31.75rem+min(22rem,40vh))] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+min(22rem,40vh))]'
+            : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
+        }`}
+      >
         {layout.browser && (
           <WorkspacePane
             pane="browser"
