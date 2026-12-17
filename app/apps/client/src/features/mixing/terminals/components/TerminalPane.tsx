@@ -1,17 +1,19 @@
 import { Maximize2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { TerminalExitBar } from './TerminalExitBar'
 import { TerminalKeyBar } from './TerminalKeyBar'
 import { TerminalSearch } from './TerminalSearch'
+import { useInfo } from '../../hooks/useInfoLine'
 import { useFontSize } from '../hooks/useFontSize'
 import { usePageVisible } from '../hooks/usePageVisible'
 import { useTerminalViewer } from '../hooks/useTerminalViewer'
 import { useThemeVersion } from '../hooks/useThemeVersion'
 import { useXterm } from '../hooks/useXterm'
 import type { TerminalInfo } from '../types'
+import { isMac } from '../utils/isMac'
 import { terminalKeys } from '../utils/terminalKeys'
 import { terminalTheme } from '../utils/terminalTheme'
 
@@ -20,6 +22,11 @@ interface TerminalPaneProps {
   canRun: boolean
   onRestart: () => void
   onClose: () => void
+  /** Find is open (from the status bar or the keyboard). */
+  searching: boolean
+  onSearching: (open: boolean) => void
+  /** Started from this screen: it takes the size and the keyboard. */
+  takeOver: boolean
 }
 
 /**
@@ -34,6 +41,9 @@ export function TerminalPane({
   canRun,
   onRestart,
   onClose,
+  searching,
+  onSearching,
+  takeOver,
 }: TerminalPaneProps) {
   const { t } = useTranslation('mixing')
   const container = useRef<HTMLDivElement>(null)
@@ -44,8 +54,21 @@ export function TerminalPane({
   const font = useFontSize()
   const xterm = useXterm(container, { fontSize: font.size, touch })
   const viewer = useTerminalViewer(terminal.id, xterm, visible)
-  const [searching, setSearching] = useState(false)
   const { state } = viewer
+  const mod = isMac() ? '⌘' : 'Ctrl'
+  const screenInfo = useInfo(
+    t('terminals.info.screen', {
+      find: isMac() ? '⌘F' : 'Ctrl+Shift+F',
+      zoom: `${mod} + / −`,
+    }),
+  )
+
+  // Once attached, a session started here is this screen's to size and type in.
+  useEffect(() => {
+    if (!takeOver || !xterm || !state.connected || !state.canInput) return
+    viewer.activate()
+    xterm.term.focus()
+  }, [takeOver, xterm, state.connected, state.canInput, viewer.activate])
 
   useEffect(() => {
     if (xterm) xterm.term.options.theme = terminalTheme()
@@ -71,11 +94,11 @@ export function TerminalPane({
     xterm.term.attachCustomKeyEventHandler(
       terminalKeys(xterm.term, {
         send: viewer.send,
-        openSearch: () => setSearching(true),
+        openSearch: () => onSearching(true),
         zoom: font.zoom,
       }),
     )
-  }, [xterm, viewer.send, font.zoom])
+  }, [xterm, viewer.send, font.zoom, onSearching])
 
   const paste = async () => {
     const text = await navigator.clipboard?.readText().catch(() => '')
@@ -89,21 +112,25 @@ export function TerminalPane({
       data-terminal-id={terminal.id}
       data-connected={state.connected}
       data-can-input={state.canInput}
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel"
+      className="flex min-h-0 flex-1 flex-col bg-panel"
     >
       <div className="relative min-h-0 flex-1">
         <div
           ref={container}
           data-testid="mixing-terminal-screen"
+          {...screenInfo}
           onPointerDown={viewer.activate}
-          onFocus={viewer.activate}
+          onFocus={() => {
+            viewer.activate()
+            screenInfo.onFocus()
+          }}
           className="absolute inset-0 overflow-auto py-2 pl-3"
         />
         {searching && xterm && (
           <TerminalSearch
             search={xterm.search}
             onClose={() => {
-              setSearching(false)
+              onSearching(false)
               xterm.term.focus()
             }}
           />

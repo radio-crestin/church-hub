@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,8 +18,8 @@ import type { TerminalInfo } from '../types'
  * Setup › Terminals: Claude Code, Codex or a shell running on this
  * computer, already connected to Mixing. Sessions keep running when this
  * closes and come back when it opens, here or on another screen; the list
- * of sessions sits under the terminal. Agents outside the app connect with
- * the card below.
+ * of sessions runs along the terminal's edge. Agents outside the app
+ * connect with the card that opens below.
  */
 export function TerminalsSection() {
   const { t } = useTranslation('mixing')
@@ -35,12 +36,16 @@ export function TerminalsSection() {
   )
   const [adding, setAdding] = useState(false)
   const [closing, setClosing] = useState<TerminalInfo | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [startedHere, setStartedHere] = useState<string | null>(null)
+  const [external, setExternal] = useState(false)
   const current =
     terminals.find((terminal) => terminal.id === selected) ?? terminals.at(-1)
 
   const select = (id: string) => {
     localStorage.setItem(SELECTED_TERMINAL_KEY, id)
     setSelected(id)
+    setSearching(false)
   }
 
   useEffect(() => {
@@ -68,6 +73,7 @@ export function TerminalsSection() {
         <NewTerminalCard
           onStarted={(terminal) => {
             select(terminal.id)
+            setStartedHere(terminal.id)
             setAdding(false)
           }}
           onCancel={terminals.length > 0 ? () => setAdding(false) : undefined}
@@ -82,25 +88,51 @@ export function TerminalsSection() {
         </p>
       )}
       {current && (
-        <div className="flex h-[min(640px,70dvh)] shrink-0 flex-col gap-2">
+        <div className="flex h-[min(640px,70dvh)] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
           <TerminalPane
             key={current.id}
             terminal={current}
             canRun={canRun}
             onRestart={() => restart.mutate(current.id)}
             onClose={() => close.mutate(current.id)}
+            searching={searching}
+            onSearching={setSearching}
+            takeOver={current.id === startedHere}
           />
-          <TerminalStatusBar
-            terminals={terminals}
-            selected={current.id}
-            onSelect={select}
-            canRun={canRun}
-            onClose={askClose}
-            onNew={canRun && !showForm ? () => setAdding(true) : undefined}
-          />
+          {/* On a phone the sessions sit above the terminal, clear of the key bar and the app's tabs. */}
+          <div className="max-md:order-first">
+            <TerminalStatusBar
+              terminals={terminals}
+              selected={current.id}
+              onSelect={select}
+              canRun={canRun}
+              onClose={askClose}
+              onNew={canRun && !showForm ? () => setAdding(true) : undefined}
+              onSearch={() => setSearching(true)}
+            />
+          </div>
         </div>
       )}
-      {hasPermission('mixing.setup') && <ConnectAgentCard canSetup />}
+      {hasPermission('mixing.setup') && (
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            aria-expanded={external}
+            data-testid="mixing-terminals-external"
+            onClick={() => setExternal(!external)}
+            className="flex h-8 w-fit items-center gap-1.5 rounded-md text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
+          >
+            <ChevronRight
+              size={14}
+              strokeWidth={1.75}
+              aria-hidden
+              className={external ? 'rotate-90' : undefined}
+            />
+            {t('terminals.external')}
+          </button>
+          {external && <ConnectAgentCard canSetup />}
+        </div>
+      )}
       <ConfirmModal
         isOpen={closing !== null}
         title={t('terminals.confirmClose.title', { label: closing?.label })}

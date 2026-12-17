@@ -737,7 +737,7 @@
     "status": {
       "running": "Rulează",
       "failed": "Nu a pornit",
-      "exited": "S-a oprit ({{code}})"
+      "exited": "S-a oprit"
     },
     "close": "Închide",
     "closeNamed": "Închide {{label}}",
@@ -746,10 +746,10 @@
     "refused": "Nu aveți voie să urmăriți acest terminal.",
     "confirmClose": {
       "title": "Închideți {{label}}?",
-      "message": "Încă rulează. Dacă îl închideți, agentul se oprește din lucru."
+      "message": "Încă rulează. Dacă îl închideți, se oprește tot ce rulează în el."
     },
     "exit": {
-      "code": "{{label}} s-a oprit cu codul {{code}}.",
+      "code": "{{label}} s-a oprit cu o eroare (codul {{code}}).",
       "ended": "{{label}} s-a oprit.",
       "failed": "{{label}} nu a putut porni: {{error}}"
     },
@@ -760,7 +760,7 @@
     },
     "new": {
       "title": "Sesiune nouă",
-      "description": "Un agent sau un shell pe acest calculator, deja conectat la Mixaj. Rulează și după ce plecați, iar o puteți urmări și de pe alt ecran.",
+      "description": "Un agent sau un shell pe acest calculator, deja conectat la Mixaj. Rulează și după ce plecați, iar îl puteți urmări și de pe alt ecran.",
       "agent": "Ce rulează",
       "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
       "folder": "Dosarul de lucru",
@@ -770,19 +770,20 @@
       },
       "ownFolder": "Un dosar nou, cu legătura la Mixaj și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
       "folderPath": "Calea dosarului",
-      "folderPlaceholder": "/Users/eu/Inregistrari",
-      "permissions": "Fără să întrebe, poate",
+      "folderPlaceholder": "~/Înregistrări",
+      "permissions": "Ce poate face fără să întrebe",
       "start": "Pornește",
+      "failed": "Nu a pornit: {{error}}",
       "cancel": "Renunță"
     },
     "permissions": {
-      "ask": "Să întrebe întâi",
+      "ask": "Nimic",
       "edits": "Să modifice fișiere",
-      "full": "Să facă orice",
+      "full": "Orice",
       "hint": {
         "ask": "Întreabă înainte să modifice un fișier sau să ruleze o comandă. Uneltele de mixaj nu întreabă: le păzesc regulile de siguranță și Anulează.",
         "edits": "Modifică fișierele din dosarul său fără să întrebe și întreabă înainte să ruleze comenzi.",
-        "full": "Modifică fișiere și rulează comenzi fără să întrebe. Folosiți-o doar pentru un dosar pe care îl poate schimba."
+        "full": "Modifică fișiere și rulează comenzi fără să întrebe. Alegeți asta doar pentru un dosar pe care îl poate schimba fără grijă."
       }
     },
     "keys": {
@@ -806,6 +807,15 @@
       "previous": "Rezultatul anterior",
       "next": "Rezultatul următor",
       "close": "Închide căutarea"
+    },
+    "external": "Folosiți un agent din afara aplicației",
+    "info": {
+      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",
+      "sessionIn": "{{label}}: {{status}}, în {{folder}}. Apăsați ca să o vedeți.",
+      "close": "Închide sesiunea. Dacă încă rulează, întâi vă întreabă.",
+      "new": "Pornește încă o sesiune.",
+      "search": "Caută în terminal ({{shortcut}}).",
+      "screen": "Scrieți în sesiune. {{find}} caută; {{zoom}} schimbă mărimea textului."
     }
   }
 }

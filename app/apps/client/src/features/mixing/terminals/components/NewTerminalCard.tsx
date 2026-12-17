@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -5,6 +6,7 @@ import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { CopyButton } from '../../agents/components/connect/CopyButton'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
+import { MixingNotice } from '../../components/MixingNotice'
 import { SetupCard } from '../../components/setup/SetupCard'
 import { DEFAULT_COLS, DEFAULT_ROWS, INSTALL_HINTS } from '../constants'
 import { useTerminalActions } from '../hooks/useTerminalActions'
@@ -137,9 +139,11 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
           </Field>
         )}
         {start.error && (
-          <p role="alert" className="text-sm text-fg-label">
-            {start.error.message}
-          </p>
+          <div role="alert">
+            <MixingNotice icon={TriangleAlert}>
+              {t('terminals.new.failed', { error: start.error.message })}
+            </MixingNotice>
+          </div>
         )}
         <div className="flex flex-wrap gap-2">
           <Button

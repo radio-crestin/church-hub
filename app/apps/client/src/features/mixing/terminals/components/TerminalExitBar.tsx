@@ -25,7 +25,7 @@ export function TerminalExitBar({
         label: terminal.label,
         error: terminal.error,
       })
-    : exitCode === null
+    : !exitCode
       ? t('terminals.exit.ended', { label: terminal.label })
       : t('terminals.exit.code', { label: terminal.label, code: exitCode })
   return (

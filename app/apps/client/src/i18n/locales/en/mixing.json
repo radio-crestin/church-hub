@@ -730,7 +730,7 @@
     "status": {
       "running": "Running",
       "failed": "Couldn't start",
-      "exited": "Ended ({{code}})"
+      "exited": "Ended"
     },
     "close": "Close",
     "closeNamed": "Close {{label}}",
@@ -739,11 +739,11 @@
     "refused": "You may not watch this terminal.",
     "confirmClose": {
       "title": "Close {{label}}?",
-      "message": "It is still running. Closing it ends the agent's work in it."
+      "message": "It is still running. Closing it stops what runs in it."
     },
     "exit": {
-      "code": "{{label}} ended with code {{code}}.",
-      "ended": "{{label}} ended.",
+      "code": "{{label}} stopped with an error (code {{code}}).",
+      "ended": "{{label}} stopped.",
       "failed": "{{label}} couldn't start: {{error}}"
     },
     "agents": {
@@ -763,15 +763,16 @@
       },
       "ownFolder": "A new folder with the Mixing connection and the know-how commands. Folders unused for a week are removed.",
       "folderPath": "Folder path",
-      "folderPlaceholder": "/Users/me/Recordings",
-      "permissions": "Without asking, it may",
+      "folderPlaceholder": "~/Recordings",
+      "permissions": "What it may do without asking",
       "start": "Start",
+      "failed": "Couldn't start it: {{error}}",
       "cancel": "Cancel"
     },
     "permissions": {
-      "ask": "Ask first",
+      "ask": "Nothing",
       "edits": "Edit files",
-      "full": "Do anything",
+      "full": "Anything",
       "hint": {
         "ask": "It asks before it edits a file or runs a command. Mixing tools never ask: the safety rules and Undo guard them.",
         "edits": "It edits files in its folder without asking, and asks before running commands.",
@@ -799,6 +800,15 @@
       "previous": "Previous match",
       "next": "Next match",
       "close": "Close search"
+    },
+    "external": "Use an agent from outside the app",
+    "info": {
+      "session": "{{label}}: {{status}}. Click to show it.",
+      "sessionIn": "{{label}}: {{status}}, in {{folder}}. Click to show it.",
+      "close": "Closes this session. A running one asks first.",
+      "new": "Starts another session.",
+      "search": "Find in the terminal ({{shortcut}}).",
+      "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
     }
   }
 }

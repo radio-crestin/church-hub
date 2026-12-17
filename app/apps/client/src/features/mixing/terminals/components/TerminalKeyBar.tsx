@@ -16,12 +16,12 @@ const KEYS: { key: string; data: string; icon?: LucideIcon; arrow?: string }[] =
   [
     { key: 'esc', data: '\x1b' },
     { key: 'tab', data: '\t' },
-    { key: 'shiftTab', data: '\x1b[Z' },
     { key: 'up', data: '\x1b[A', icon: ArrowUp, arrow: 'A' },
     { key: 'down', data: '\x1b[B', icon: ArrowDown, arrow: 'B' },
     { key: 'left', data: '\x1b[D', icon: ArrowLeft, arrow: 'D' },
     { key: 'right', data: '\x1b[C', icon: ArrowRight, arrow: 'C' },
     { key: 'enter', data: '\r', icon: CornerDownLeft },
+    { key: 'shiftTab', data: '\x1b[Z' },
   ]
 
 interface TerminalKeyBarProps {
@@ -37,8 +37,9 @@ interface TerminalKeyBarProps {
 
 /**
  * Under the terminal on a phone (AI Mixing's TerminalKeyBar): Ctrl as a
- * one-shot modifier, Esc, Tab, the arrows, Enter, Paste and the text size,
- * each a 44px target that never takes focus from the terminal.
+ * one-shot modifier, Esc, Tab, the arrows and Enter first, then Shift Tab,
+ * Paste and the text size, wrapping onto a second row rather than hiding
+ * any; each a 44px target that never takes focus from the terminal.
  */
 export function TerminalKeyBar({
   ctrl,
@@ -54,7 +55,7 @@ export function TerminalKeyBar({
       role="toolbar"
       aria-label={t('terminals.keys.label')}
       data-testid="mixing-terminal-keys"
-      className="flex shrink-0 items-center gap-1 overflow-x-auto border-t border-line bg-panel px-1.5 py-1 scrollbar-thin"
+      className="flex shrink-0 flex-wrap items-center gap-1 border-t border-line bg-panel px-1.5 py-1"
     >
       <Key
         label={t('terminals.keys.ctrl')}
@@ -76,7 +77,6 @@ export function TerminalKeyBar({
         icon={ClipboardPaste}
         onPress={onPaste}
       />
-      <span className="mx-1 h-6 w-px shrink-0 bg-line" />
       <Key
         label={t('terminals.keys.smaller')}
         icon={AArrowDown}

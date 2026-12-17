@@ -79,7 +79,13 @@ test.describe('Setup › Terminals', () => {
       'data-running',
       'true',
     )
-    await expect(page.getByTestId('mixing-terminal-info')).toContainText('1')
+    // Started here, so it has the keyboard: no "Fit to this screen".
+    await expect(page.getByTestId('mixing-terminal-fit')).toHaveCount(0)
+    // Find opens from the status bar and closes with Escape.
+    await page.getByTestId('mixing-terminal-search-open').click()
+    await expect(page.getByTestId('mixing-terminal-search')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Typed into the page, run by the shell.
     await page.getByTestId('mixing-terminal-screen').click()
