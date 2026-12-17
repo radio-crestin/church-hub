@@ -17,6 +17,8 @@ const logger = createLogger('pairing')
 
 interface PairingQRCodeProps {
   token: string
+  /** The user `token` signs in: the code carries the chat keys if they may chat. */
+  userId: number
   /** Appended to the link for the phone app (remote access: #remote=…). */
   fragment?: string
 }
@@ -24,13 +26,18 @@ interface PairingQRCodeProps {
 /**
  * The QR code another device scans to sign in as the user with `token`: the
  * computer's address on the chosen network, and the same link to copy. Its
- * fragment, which never reaches a server, carries the church's chat keys.
+ * fragment, which never reaches a server, carries the church's chat keys
+ * when that user may chat.
  */
-export function PairingQRCode({ token, fragment = '' }: PairingQRCodeProps) {
+export function PairingQRCode({
+  token,
+  userId,
+  fragment = '',
+}: PairingQRCodeProps) {
   const { t } = useTranslation('settings')
   const [interfaces, setInterfaces] = useState<NetworkInterface[]>([])
   const [selected, setSelected] = useState<NetworkInterface | null>(null)
-  const chatKeys = usePairingChatKeys()
+  const chatKeys = usePairingChatKeys(userId)
 
   useEffect(() => {
     getExternalInterfaces()

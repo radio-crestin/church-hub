@@ -20,7 +20,7 @@ import { appBasepath } from './utils/appBasepath'
 
 // The chat keys a pairing link brought, out of the address before anything
 // reads or logs it.
-void takeChatKeysOfPage()
+takeChatKeysOfPage()
 
 // PostHog as early as the app starts, for error tracking; it asks the server
 // for consent, so not before the web app reached its server (appStartGate).

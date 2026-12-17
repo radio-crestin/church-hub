@@ -18,7 +18,9 @@ import { SyncService } from './helpers/sync-service'
  * new pairing (CH-239). A phone holding a generation the PC lacks (the PC
  * was reinstalled) gives it back when it connects, as history: the PC's
  * own key stays current. The church is on the sync service, so the keys
- * belong to its id.
+ * belong to its id. A device revoked elsewhere (an admin's phone, on the
+ * sync service) gives the key a new generation too, once the PC notices
+ * (CH-267).
  */
 
 const s3 = new FakeS3()
@@ -89,6 +91,56 @@ test.describe
             })
         })
         await phone.close()
+      } finally {
+        for (const id of created) await request.delete(`/api/users/${id}`)
+      }
+    })
+
+    test('chat-key-paired: a device revoked elsewhere gives the chat key a new generation', async ({
+      request,
+    }) => {
+      const created: number[] = []
+      try {
+        const admin = await addChatUser(request, ['users.edit'], created)
+        const member = await addChatUser(request, ['chat.use'], created)
+        const name = `E2E revoked elsewhere ${Date.now()}`
+        const made = await request.post('/api/access-links', {
+          data: { userId: member.id, name },
+        })
+        expect(made.status()).toBe(201)
+        const minted = await request.post('/api/sync/cloud/devices', {
+          data: { userId: admin.id, name: 'E2E admin phone' },
+        })
+        expect(minted.status()).toBe(201)
+        const adminToken = (await minted.json()).data.token as string
+        const devices = (
+          await (await request.get('/api/sync/cloud/devices')).json()
+        ).data as { id: string; name: string }[]
+        const device = devices.find((one) => one.name === name)
+        expect(device).toBeTruthy()
+        const before = await pcChatKeys(request)
+
+        // The admin's phone revokes it on the sync service, not on this PC
+        const revoked = await fetch(
+          `${service.url}/sync/churches/${churchId}/devices/${device?.id}`,
+          {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${adminToken}` },
+          },
+        )
+        expect(revoked.status).toBe(200)
+        expect((await pcChatKeys(request)).current).toBe(before.current)
+
+        // The PC notices as it lists its access links: the dead one goes
+        const links = (await (await request.get('/api/access-links')).json())
+          .data as { name: string }[]
+        expect(links.some((link) => link.name === name)).toBe(false)
+        const after = await pcChatKeys(request)
+        expect(after.current).not.toBe(before.current)
+        expect(after.keys.map((key) => key.id)).toEqual([
+          ...before.keys.map((key) => key.id),
+          after.current,
+        ])
       } finally {
         for (const id of created) await request.delete(`/api/users/${id}`)
       }

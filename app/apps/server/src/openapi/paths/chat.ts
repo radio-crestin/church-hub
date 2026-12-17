@@ -236,7 +236,7 @@ export const chatPaths = {
       tags,
       summary: 'The church’s chat keys',
       description:
-        'The keys paired devices encrypt and read chat messages with, made by the church PC the first time they are needed and kept in its secret store (never in a backup). Removing a device or a user makes a new generation, sent `chat_keys_changed` over the WebSocket (no key in it): the removed one is refused here. Old generations stay, so the history stays readable. Needs `chat.use`, which no screen link or public link has.',
+        'The keys paired devices encrypt and read chat messages with, made by the church PC the first time they are needed and kept in its secret store (never in a backup). Removing a device or a user makes a new generation, sent `chat_keys_changed` over the WebSocket (no key in it): the removed one is refused here. Old generations stay, so the history stays readable. The caller is checked again as the keys are read, so a device removed while it asks never gets the generation its removal made (403). Needs `chat.use`, which no screen link or public link has.',
       security,
       responses: {
         '200': data('The keys', chatKeyBundle),
@@ -248,7 +248,7 @@ export const chatPaths = {
       tags,
       summary: 'Give chat keys back',
       description:
-        'A paired device gives back the generations it holds and the PC lacks (the PC was reinstalled). They are kept as history only: the PC’s current key stays current. Known ids and malformed keys are skipped. Answers with every key, like GET. Needs `chat.use`.',
+        'A paired device gives back the generations it holds and the PC lacks (the PC was reinstalled). They are kept as history only: the PC’s current key stays current. Known ids and malformed keys are skipped, and at most 100 given-back keys are kept in all (the PC’s own generations have no cap). Answers with every key, like GET. Needs `chat.use`.',
       security,
       requestBody: {
         required: true,
@@ -283,6 +283,31 @@ export const chatPaths = {
           properties: {
             status: { type: 'string', enum: ['on', 'off', 'unlinked'] },
           },
+        }),
+        ...refused('chat.use'),
+      },
+    },
+  },
+  '/api/chat/keys/pairing/{userId}': {
+    get: {
+      tags,
+      summary: 'The chat key of a pairing QR code',
+      description:
+        'The `ck` fragment value of the pairing QR code that signs a device in as the user: the church’s current chat key alone (the device gets the older ones when it connects). Null when that user may not hold the keys (inactive, or neither `chat.use` nor super admin) or the server keeps none, so a code for them carries no key. Needs `chat.use`.',
+      security,
+      parameters: [
+        {
+          name: 'userId',
+          in: 'path',
+          required: true,
+          schema: { type: 'integer' },
+          description: 'The user the code signs in',
+        },
+      ],
+      responses: {
+        '200': data('The code’s `ck` value, or null', {
+          type: 'object',
+          properties: { ck: { type: 'string', nullable: true } },
         }),
         ...refused('chat.use'),
       },

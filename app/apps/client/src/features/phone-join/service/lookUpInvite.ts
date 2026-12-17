@@ -14,6 +14,8 @@ export interface Invite {
   room: string
   relayUrl: string
   token: string
+  /** The church's id on Church Hub Cloud. */
+  churchId: string
   /** Absent: the church isn't named yet. */
   churchName?: string
 }
@@ -51,6 +53,7 @@ export async function lookUpInvite(
         room: binding.pcSignalId,
         relayUrl: trustedBackendUrl(binding.relayUrl) ?? HUB_BACKEND_URL,
         token: binding.token,
+        churchId: binding.churchId,
         churchName: binding.churchName,
       },
     }

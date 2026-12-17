@@ -1,3 +1,5 @@
+import { LINK_SIGN_IN_COOKIE } from '@church-hub/chat-crypto'
+
 import { userLinkConfirmPage } from './userLinkConfirmPage'
 import {
   buildUserAuthCookie,
@@ -21,6 +23,9 @@ const USER_LINK = /^\/api\/auth\/user\/([^/]+)$/
  *   opened by another site's page, and every one over plain http on the
  *   network, where browsers don't say who opened it;
  * - POST (that button, origin-checked like every write) signs in.
+ * Signing in also marks the page it lands on for a minute
+ * (LINK_SIGN_IN_COOKIE): the proof it needs to keep the chat keys in the
+ * link's fragment, which no other page's address may plant.
  */
 export async function handleUserLinkRoute(
   req: Request,
@@ -53,18 +58,22 @@ export async function handleUserLinkRoute(
   }
 
   const host = req.headers.get('host')?.split(':')[0] ?? 'localhost'
+  const headers = new Headers({
+    Location: `http://${host}:${getServerPort()}/`,
+  })
+  headers.append(
+    'Set-Cookie',
+    buildUserAuthCookie(req, token, SESSION_COOKIE_MAX_AGE_SECONDS),
+  )
+  headers.append(
+    'Set-Cookie',
+    `${LINK_SIGN_IN_COOKIE}=1; Path=/; Max-Age=60; SameSite=Lax`,
+  )
   return handleCors(
     req,
     new Response(null, {
       status: req.method === 'POST' ? 303 : 302,
-      headers: {
-        Location: `http://${host}:${getServerPort()}/`,
-        'Set-Cookie': buildUserAuthCookie(
-          req,
-          token,
-          SESSION_COOKIE_MAX_AGE_SECONDS,
-        ),
-      },
+      headers,
     }),
   )
 }

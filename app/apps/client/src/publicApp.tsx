@@ -52,7 +52,7 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  */
 // The chat keys an invite brought, out of the address before anything reads
 // or logs it.
-void takeChatKeysOfPage()
+takeChatKeysOfPage()
 
 const BASE = import.meta.env.BASE_URL
 

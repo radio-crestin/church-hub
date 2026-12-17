@@ -1,7 +1,9 @@
 import {
   type ChatKeyBundle,
+  chatKeyFragment,
   fromBase64Url,
   importChatKey,
+  newChatKey,
   parseChatKeyFragment,
 } from '@church-hub/chat-crypto'
 import { type APIRequestContext, expect, type Page } from '@playwright/test'
@@ -149,4 +151,43 @@ export async function giveDeviceChatKey(
  */
 export async function refusedChatKeys(base: string, token: string) {
   return [401, 403].includes((await chatKeysFor(base, token)).status)
+}
+
+/**
+ * The ids a device keeps for the church (`local` before the cloud), as
+ * stored, proven against nothing: for keys the PC never had (a forged
+ * link's). Null: it holds none.
+ */
+export async function heldChatKeyIds(
+  app: Page,
+  churchId: string | null,
+): Promise<{ current: string; ids: string[] } | null> {
+  return app.evaluate(async (scope) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('church-hub-chat-keys')
+      open.onupgradeneeded = () =>
+        open.result.createObjectStore('rings', { keyPath: 'scope' })
+      open.onsuccess = () => resolve(open.result)
+      open.onerror = () => reject(open.error)
+    })
+    const ring = await new Promise<{
+      current: string
+      keys: { id: string }[]
+    } | null>((resolve, reject) => {
+      const get = db.transaction('rings').objectStore('rings').get(scope)
+      get.onsuccess = () => resolve(get.result ?? null)
+      get.onerror = () => reject(get.error)
+    })
+    db.close()
+    return ring && { current: ring.current, ids: ring.keys.map((k) => k.id) }
+  }, churchId ?? 'local')
+}
+
+/** A `ck` value carrying a key the PC never made, as a forged link would. */
+export function forgedChatKeyParam(churchId: string | null) {
+  const key = newChatKey()
+  return {
+    key,
+    ck: chatKeyFragment({ churchId, current: key.id, keys: [key] }),
+  }
 }

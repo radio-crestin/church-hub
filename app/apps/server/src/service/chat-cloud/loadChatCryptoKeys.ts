@@ -1,6 +1,7 @@
 import { importChatKey } from '@church-hub/chat-crypto'
 
-import { getChatKeys } from '../chat-keys'
+import { ensureChatKeyRing } from '../chat-keys/ensureChatKeyRing'
+import { keepsChatKeys } from '../chat-keys/keepsChatKeys'
 
 export interface ChatCryptoKeys {
   current: { id: string; cryptoKey: CryptoKey }
@@ -9,12 +10,17 @@ export interface ChatCryptoKeys {
 
 const imported = new Map<string, CryptoKey>()
 
-/** The church's chat keys as CryptoKeys (imported once each); null without a ring. */
+/**
+ * The PC's own chat keys as CryptoKeys (imported once each), the first one
+ * made now when there is none; null on a server that keeps no chat key.
+ */
 export async function loadChatCryptoKeys(): Promise<ChatCryptoKeys | null> {
-  const bundle = await getChatKeys()
-  if (!bundle) return null
+  if (!keepsChatKeys()) return null
+  const ring = ensureChatKeyRing()
+  const newest = ring.at(-1)
+  if (!newest) throw new Error('The chat key ring is empty')
   const byId = new Map<string, CryptoKey>()
-  for (const key of bundle.keys) {
+  for (const key of ring) {
     let cryptoKey = imported.get(key.id)
     if (!cryptoKey) {
       cryptoKey = await importChatKey(key, false)
@@ -22,7 +28,6 @@ export async function loadChatCryptoKeys(): Promise<ChatCryptoKeys | null> {
     }
     byId.set(key.id, cryptoKey)
   }
-  const current = byId.get(bundle.current)
-  if (!current) throw new Error('The chat key ring has no current key')
-  return { current: { id: bundle.current, cryptoKey: current }, byId }
+  const current = byId.get(newest.id) as CryptoKey
+  return { current: { id: newest.id, cryptoKey: current }, byId }
 }
