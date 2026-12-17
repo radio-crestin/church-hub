@@ -9,24 +9,22 @@ export const errorBody = json({
   properties: { error: { type: 'string' } },
 })
 
+const numbered = (kinds: string[], description: string) => ({
+  type: 'object',
+  description,
+  properties: {
+    kind: { type: 'string', enum: kinds },
+    number: { type: 'integer', minimum: 0 },
+  },
+  required: ['kind', 'number'],
+})
+
 export const target = {
   oneOf: [
-    {
-      type: 'object',
-      properties: {
-        kind: { const: 'channel' },
-        number: { type: 'integer', minimum: 1 },
-      },
-      required: ['kind', 'number'],
-    },
-    {
-      type: 'object',
-      properties: {
-        kind: { const: 'bus' },
-        number: { type: 'integer', minimum: 1 },
-      },
-      required: ['kind', 'number'],
-    },
+    numbered(
+      ['channel', 'auxin', 'fxreturn', 'bus', 'fxsend', 'matrix', 'dca'],
+      'A strip, 1-based. X32: 32 channels, 8 aux ins, 8 FX returns, 16 buses, 6 matrices, 8 DCAs. X Air: 16 channels, 1 aux in, 4 FX returns, 6 buses, 4 FX sends, 4 DCAs.',
+    ),
     {
       type: 'object',
       properties: { kind: { const: 'main' } },
@@ -34,7 +32,8 @@ export const target = {
     },
     {
       type: 'object',
-      description: "A channel's send into a bus.",
+      description:
+        "A channel's send into a bus (X Air: buses 7-10 are its FX sends).",
       properties: {
         kind: { const: 'send' },
         channel: { type: 'integer', minimum: 1 },
@@ -42,7 +41,25 @@ export const target = {
       },
       required: ['kind', 'channel', 'bus'],
     },
+    numbered(['fx'], 'An effects rack slot: X32 1-8, X Air 1-4.'),
+    numbered(
+      ['headamp'],
+      "A preamp by the console's own number: X32 0-127, X Air 1-24.",
+    ),
+    {
+      type: 'object',
+      description:
+        'Any other parameter of the console, by its OSC address in `param` (links, mute groups, routing).',
+      properties: { kind: { const: 'console' } },
+      required: ['kind'],
+    },
   ],
+}
+
+export const mixParamValue = {
+  oneOf: [{ type: 'boolean' }, { type: 'number' }, { type: 'string' }],
+  description:
+    "A switch (true is on; `on` true is unmuted), a number in the parameter's unit (dB, Hz, ms, %; a bitmap for groups), or one of its choices or a text.",
 }
 
 export const mixValue = {
@@ -51,17 +68,22 @@ export const mixValue = {
     target,
     param: {
       type: 'string',
-      enum: ['on', 'level'],
+      example: 'eq/2/g',
       description:
-        '`on`: the mute switch (false mutes); not on X Air sends, which have no switch. `level`: dB from -90 (-∞) to +10.',
+        "`on` (the mute switch: false mutes; X Air sends have none), `level` (fader or send level, dB from -90 (-∞) to +10), `name`, `color`, or the parameter's path under the target as the console names it: `mix/pan`, `preamp/hpf`, `gate/thr`, `dyn/ratio`, `eq/2/g`, `insert/on`, `grp/dca`; an effect's `type` and `par/01`; a preamp's `gain` and `phantom`; `console`'s OSC address. GET /api/mixing/parameters lists them with their ranges.",
     },
-    value: { oneOf: [{ type: 'boolean' }, { type: 'number' }] },
+    value: mixParamValue,
   },
   required: ['target', 'param', 'value'],
 }
 
 const mixScalarOrNull = {
-  oneOf: [{ type: 'boolean' }, { type: 'number' }, { type: 'null' }],
+  oneOf: [
+    { type: 'boolean' },
+    { type: 'number' },
+    { type: 'string' },
+    { type: 'null' },
+  ],
 }
 
 export const skipReason = {

@@ -1467,21 +1467,27 @@ export function broadcastTranslationAudioOutput(
 setOnSongPresentedCallback(broadcastSongUpdated)
 
 /**
- * The mixer changed: its connection (`status`), a strip (`strips`), or the
- * default mix, an override, the following switch or the active layers
- * (`mixes`). The console's data stays behind /api/mixing (mixing.view): a
- * page that may see mixing reads it again from there.
+ * The mixer changed: its connection (`status`), a strip (`strips`), other
+ * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
+ * the saved consoles (`consoles`), or the default mix, an override, the
+ * following switch or the active layers (`mixes`). The console's data stays
+ * behind /api/mixing (mixing.view): a page that may see mixing reads it again
+ * from there, only what it shows.
  */
 export type MixingChangedMessage = {
   type: 'mixing_changed'
-  payload: { what: MixingEvent['type']; updatedAt: number }
+  payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
 /** Tells every page the mixer changed (service/mixing); see MixingChangedMessage. */
 export function broadcastMixingChanged(event: MixingEvent) {
   const message = JSON.stringify({
     type: 'mixing_changed',
-    payload: { what: event.type, updatedAt: Date.now() },
+    payload: {
+      what: event.type,
+      ...(event.type === 'params' && { targets: event.targets }),
+      updatedAt: Date.now(),
+    },
   } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
     try {

@@ -14,6 +14,7 @@ import type {
   ConsoleIdentity,
   MixingStatus,
   MixState,
+  MixStrip,
 } from '../types'
 
 /** How often the console is asked `/info`; it times out after 3 s. */
@@ -47,9 +48,15 @@ export function readMixState(): MixState {
   const strips = sessionStrips(connectedSession())
   const main = strips.find((strip) => strip.kind === 'main')
   if (!main) throw new Error('A console layout without a main mix')
+  const of = (...kinds: MixStrip['kind'][]) =>
+    strips.filter((strip) => kinds.includes(strip.kind))
   return {
-    channels: strips.filter((strip) => strip.kind === 'channel'),
-    buses: strips.filter((strip) => strip.kind === 'bus'),
+    channels: of('channel'),
+    returns: of('auxin', 'fxreturn'),
+    buses: of('bus'),
+    fxSends: of('fxsend'),
+    matrices: of('matrix'),
+    dcas: of('dca'),
     main,
   }
 }

@@ -1,4 +1,5 @@
 import { answerMixingChanges } from './mixing-changes'
+import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
 import {
   type CheckPermission,
@@ -6,45 +7,40 @@ import {
 } from '../middleware/route-permissions'
 import {
   applyTracked,
-  type ConsoleAddress,
-  type ConsoleKind,
-  connectConsole,
-  disconnectConsole,
   discoverConsoles,
-  forgetConsole,
   getMixingStatus,
   MixingInputError,
   MixingNotConnectedError,
   parseMixValues,
+  parseTargetKey,
   readMixState,
-  saveConsole,
+  readTargetParams,
+  type TrackedApply,
 } from '../service/mixing'
 import { mixingLogger } from '../service/mixing/logger'
+import {
+  connectMixer,
+  disconnectMixer,
+  listParameters,
+} from '../service/mixing/tools'
 
 type HandleCors = (req: Request, res: Response) => Response
 
-const KINDS: ConsoleKind[] = ['x32', 'xair', 'practice']
-const DEFAULT_PORTS: Record<ConsoleKind, number> = {
-  x32: 10023,
-  xair: 10024,
-  practice: 0,
+/** A drag's gesture from an apply request: `{ id, end }`. */
+function parseGesture(body: unknown): TrackedApply['gesture'] {
+  const raw = (body as { gesture?: unknown } | null)?.gesture
+  if (raw === undefined) return undefined
+  const { id, end } = (raw ?? {}) as { id?: unknown; end?: unknown }
+  if (typeof id !== 'string' || id === '' || typeof end !== 'boolean') {
+    throw new MixingInputError('`gesture` is { id: text, end: true or false }')
+  }
+  return { id, end }
 }
 
-/** A connect request's console; throws MixingInputError on anything else. */
-function parseConsoleAddress(body: unknown): ConsoleAddress {
-  const raw = (body ?? {}) as Record<string, unknown>
-  const kind = raw.kind as ConsoleKind
-  if (!KINDS.includes(kind)) {
-    throw new MixingInputError('`kind` must be x32, xair or practice')
-  }
-  if (kind === 'practice') return { kind, host: 'practice', port: 0 }
-  const host = typeof raw.host === 'string' ? raw.host.trim() : ''
-  if (!host) throw new MixingInputError('`host` is the mixer’s IP address')
-  const port = raw.port === undefined ? DEFAULT_PORTS[kind] : Number(raw.port)
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new MixingInputError('`port` must be a UDP port (1-65535)')
-  }
-  return { kind, host, port }
+function targetOf(url: URL) {
+  const key = url.searchParams.get('target')
+  if (!key) throw new MixingInputError('`target` is a target key: channel:3')
+  return parseTargetKey(key)
 }
 
 async function readJson(req: Request): Promise<unknown> {
@@ -66,13 +62,21 @@ async function answer(
       return Response.json({ data: getMixingStatus() })
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
+    case 'GET /api/mixing/params':
+      return Response.json({ data: await readTargetParams(targetOf(url)) })
+    case 'GET /api/mixing/parameters':
+      return Response.json({
+        data: listParameters(url.searchParams.get('section') ?? undefined),
+      })
     case 'POST /api/mixing/apply': {
       // A person's change: logged, and locked from automation until resumed.
+      const body = await readJson(req)
       const result = await applyTracked({
-        changes: parseMixValues(await readJson(req)),
+        changes: parseMixValues(body),
         source: 'operator',
         reason: null,
         userId,
+        gesture: parseGesture(body),
       })
       return Response.json(
         { data: result },
@@ -89,15 +93,23 @@ async function answer(
       return Response.json({ data: await discoverConsoles({ host, port }) })
     }
     case 'POST /api/mixing/connect': {
-      const address = parseConsoleAddress(await readJson(req))
-      saveConsole(address)
-      return Response.json({ data: await connectConsole(address) })
+      const body = await readJson(req)
+      const address = parseConsoleAddress(body)
+      const name = (body as { name?: unknown }).name
+      return Response.json({
+        data: await connectMixer({
+          ...address,
+          name: typeof name === 'string' ? name : undefined,
+        }),
+      })
     }
     case 'POST /api/mixing/disconnect':
-      forgetConsole()
-      return Response.json({ data: await disconnectConsole() })
+      return Response.json({ data: await disconnectMixer() })
     default:
-      return answerMixingChanges(req, url, userId)
+      return (
+        (await answerMixingConsoles(req, url, () => readJson(req))) ??
+        answerMixingChanges(req, url, userId)
+      )
   }
 }
 
@@ -107,7 +119,7 @@ function errorStatus(error: unknown): number {
   return 500
 }
 
-/** /api/mixing: the console's connection, its strips, typed mix changes (no raw OSC from clients), the change log, undo and the operator's locks. */
+/** /api/mixing: the console's connection and saved consoles, its strips and parameters, typed mix changes (no raw OSC from clients), the change log, undo and the operator's locks. */
 export async function handleMixingRoutes(
   req: Request,
   url: URL,

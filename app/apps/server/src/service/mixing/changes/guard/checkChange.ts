@@ -1,12 +1,12 @@
 import { MAX_LEVEL_STEP_DB, OFF_DB } from './safetyLimits'
-import type { MixValue } from '../../types'
+import type { MixParamValue, MixValue } from '../../types'
 import type { SkipReason, TrackedSource } from '../types'
 
 export interface ChangeCheck {
   change: MixValue
   source: TrackedSource
   /** What the console has now for this parameter. */
-  current: boolean | number
+  current: MixParamValue
   locked: boolean
   tooManyWrites: boolean
   preacherChannel: number | null
@@ -24,7 +24,7 @@ function isProtected({ change, preacherChannel }: ChangeCheck): boolean {
 
 function mutesOrLowers({ change, current }: ChangeCheck): boolean {
   if (change.param === 'on') return change.value === false && current !== false
-  return change.value < Number(current)
+  return change.param === 'level' && Number(change.value) < Number(current)
 }
 
 /** A send faded fully out or back in: how automation mutes a send on X Air, not a level step. */
@@ -39,7 +39,7 @@ function switchesSend({ change, current, source }: ChangeCheck): boolean {
 function stepTooLarge(check: ChangeCheck): boolean {
   const { change, current } = check
   if (change.param !== 'level' || switchesSend(check)) return false
-  return Math.abs(change.value - Number(current)) > MAX_LEVEL_STEP_DB
+  return Math.abs(Number(change.value) - Number(current)) > MAX_LEVEL_STEP_DB
 }
 
 /**

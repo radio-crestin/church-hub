@@ -1,7 +1,8 @@
+import { rememberConsole } from './consoles/rememberConsole'
 import type { ConsoleAddress } from './types'
 import { deleteSetting, getSetting, upsertSetting } from '../settings'
 
-/** This computer's console (app_settings, never synced: a LAN address is one PC's). */
+/** The console this computer connects at start (app_settings, never synced: a LAN address is one PC's). */
 const KEY = 'mixing_console'
 
 export function getSavedConsole(): ConsoleAddress | null {
@@ -9,7 +10,9 @@ export function getSavedConsole(): ConsoleAddress | null {
   return value ? (JSON.parse(value) as ConsoleAddress) : null
 }
 
+/** Connects this console at start from now on, and keeps it in the saved consoles. */
 export function saveConsole(address: ConsoleAddress): void {
+  rememberConsole(address)
   const result = upsertSetting('app_settings', {
     key: KEY,
     value: JSON.stringify(address),
@@ -18,6 +21,7 @@ export function saveConsole(address: ConsoleAddress): void {
     throw new Error(`Saving the mixer failed: ${result.error}`)
 }
 
+/** No console at start: the saved consoles stay. */
 export function forgetConsole(): void {
   deleteSetting('app_settings', KEY)
 }

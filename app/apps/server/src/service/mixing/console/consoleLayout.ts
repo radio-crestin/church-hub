@@ -1,4 +1,4 @@
-import type { ConsoleKind, StripKind } from '../types'
+import type { ConsoleKind, StripKind, StripTarget } from '../types'
 
 export interface StripDef {
   id: string
@@ -6,61 +6,131 @@ export interface StripDef {
   number: number
 }
 
+type NumberedKind = Exclude<StripKind, 'main'>
+
 interface Layout {
-  channels: number
-  buses: number
-  busId: (bus: number) => string
-  mainId: string
+  /** How many strips of each kind the console has. */
+  counts: Record<NumberedKind, number>
+  /** How many buses a channel sends to (X Air: 6 buses, then its 4 FX sends). */
+  sends: number
+  /** Effects rack slots. */
+  fx: number
+  /** A strip's path: `ch/01`, `bus/1`, `lr`. */
+  stripId: (target: StripTarget) => string
+  /** A preamp's path by the console's own number. */
+  headampId: (number: number) => string
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
+const pad3 = (n: number) => String(n).padStart(3, '0')
+
+const X32_PATHS: Record<NumberedKind, (n: number) => string> = {
+  channel: (n) => `ch/${pad2(n)}`,
+  auxin: (n) => `auxin/${pad2(n)}`,
+  fxreturn: (n) => `fxrtn/${pad2(n)}`,
+  bus: (n) => `bus/${pad2(n)}`,
+  fxsend: (n) => `fxsend/${n}`,
+  matrix: (n) => `mtx/${pad2(n)}`,
+  dca: (n) => `dca/${n}`,
+}
+
+const XAIR_PATHS: Record<NumberedKind, (n: number) => string> = {
+  channel: (n) => `ch/${pad2(n)}`,
+  auxin: () => 'rtn/aux',
+  fxreturn: (n) => `rtn/${n}`,
+  bus: (n) => `bus/${n}`,
+  fxsend: (n) => `fxsend/${n}`,
+  matrix: (n) => `mtx/${pad2(n)}`,
+  dca: (n) => `dca/${n}`,
+}
 
 const X32: Layout = {
-  channels: 32,
-  buses: 16,
-  busId: (bus) => `bus/${pad2(bus)}`,
-  mainId: 'main/st',
+  counts: {
+    channel: 32,
+    auxin: 8,
+    fxreturn: 8,
+    bus: 16,
+    fxsend: 0,
+    matrix: 6,
+    dca: 8,
+  },
+  sends: 16,
+  fx: 8,
+  stripId: (target) =>
+    target.kind === 'main' ? 'main/st' : X32_PATHS[target.kind](target.number),
+  headampId: (n) => `headamp/${pad3(n)}`,
+}
+
+const XAIR: Layout = {
+  counts: {
+    channel: 16,
+    auxin: 1,
+    fxreturn: 4,
+    bus: 6,
+    fxsend: 4,
+    matrix: 0,
+    dca: 4,
+  },
+  sends: 10,
+  fx: 4,
+  stripId: (target) =>
+    target.kind === 'main' ? 'lr' : XAIR_PATHS[target.kind](target.number),
+  headampId: (n) => `headamp/${pad2(n)}`,
 }
 
 const LAYOUTS: Record<ConsoleKind, Layout> = {
   x32: X32,
   practice: X32,
-  xair: { channels: 16, buses: 6, busId: (bus) => `bus/${bus}`, mainId: 'lr' },
+  xair: XAIR,
 }
 
-/** How many channels and buses a console has, and its strips' paths. */
+/** How many strips, sends and effects a console has, and their paths. */
 export function consoleLayout(kind: ConsoleKind): Layout {
   return LAYOUTS[kind]
 }
 
-export const channelId = (channel: number) => `ch/${pad2(channel)}`
+/** The strip kinds in the order the console lists them. */
+const STRIP_ORDER: NumberedKind[] = [
+  'channel',
+  'auxin',
+  'fxreturn',
+  'bus',
+  'fxsend',
+  'matrix',
+  'dca',
+]
 
-/** Every strip Mixing reads: the input channels, the mix buses and the main mix. */
+/** Every strip Mixing reads, in the console's order, the main mix last. */
 export function stripDefs(kind: ConsoleKind): StripDef[] {
   const layout = consoleLayout(kind)
-  const numbers = (count: number) =>
-    Array.from({ length: count }, (_, i) => i + 1)
-  return [
-    ...numbers(layout.channels).map((n) => ({
-      id: channelId(n),
-      kind: 'channel' as const,
-      number: n,
+  const defs: StripDef[] = STRIP_ORDER.flatMap((stripKind) =>
+    Array.from({ length: layout.counts[stripKind] }, (_, i) => ({
+      id: layout.stripId({ kind: stripKind, number: i + 1 }),
+      kind: stripKind,
+      number: i + 1,
     })),
-    ...numbers(layout.buses).map((n) => ({
-      id: layout.busId(n),
-      kind: 'bus' as const,
-      number: n,
-    })),
-    { id: layout.mainId, kind: 'main', number: 0 },
-  ]
+  )
+  defs.push({ id: layout.stripId({ kind: 'main' }), kind: 'main', number: 0 })
+  return defs
 }
 
-/** The OSC addresses of a strip's name, colour, mute switch and fader. */
-export function stripAddresses(id: string) {
+/** The parameters every strip shows on the desk: name, colour, mute, fader, pan and DCA groups. */
+export function stripAddresses(def: Pick<StripDef, 'id' | 'kind'>) {
+  const id = def.id
+  if (def.kind === 'dca') {
+    return {
+      name: `/${id}/config/name`,
+      color: `/${id}/config/color`,
+      on: `/${id}/on`,
+      level: `/${id}/fader`,
+    }
+  }
   return {
     name: `/${id}/config/name`,
     color: `/${id}/config/color`,
     on: `/${id}/mix/on`,
     level: `/${id}/mix/fader`,
+    pan: `/${id}/mix/pan`,
+    dcas: `/${id}/grp/dca`,
   }
 }

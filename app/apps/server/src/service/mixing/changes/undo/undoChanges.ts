@@ -1,7 +1,7 @@
 import { sameMixValue } from './sameMixValue'
 import type { UndoRefusal, UndoResult } from './types'
 import { readMixValues } from '../../console/readMixValues'
-import type { MixValue } from '../../types'
+import type { MixParamValue, MixValue } from '../../types'
 import { applyTracked } from '../applyTracked'
 import { mixValueKey } from '../mixValueKey'
 import type { MixChange } from '../types'
@@ -40,8 +40,8 @@ export async function undoChanges(
     mixValueKey(change.change.target, change.change.param)
   const lastAfter = new Map(undoable.map((c) => [keyOf(c), c.after]))
   const writable = undoable.filter((change, i) => {
-    const now = current[i] as boolean | number
-    const expected = lastAfter.get(keyOf(change)) as boolean | number
+    const now = current[i] as MixParamValue
+    const expected = lastAfter.get(keyOf(change)) as MixParamValue
     if (options.force || sameMixValue(now, expected)) {
       return true
     }

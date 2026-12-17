@@ -1,41 +1,68 @@
-import type { MixTarget, MixValue } from '../types'
+import type { MixParam, MixTarget, StripKind, StripTarget } from '../types'
 
-export interface MixParam {
+export interface MixParamRef {
   target: MixTarget
-  param: MixValue['param']
+  param: MixParam
 }
 
-const toParam = (name: string): MixValue['param'] =>
-  name === 'on' ? 'on' : 'level'
+type NumberedKind = Exclude<StripKind, 'main'>
+
+const STRIP_KINDS: Record<string, NumberedKind> = {
+  ch: 'channel',
+  auxin: 'auxin',
+  fxrtn: 'fxreturn',
+  rtn: 'fxreturn',
+  bus: 'bus',
+  fxsend: 'fxsend',
+  mtx: 'matrix',
+  dca: 'dca',
+}
+
+/** The short names of a strip's main parameters (mixParamAddress's inverse). */
+function stripParam(kind: StripKind, path: string): MixParam {
+  if (path === 'config/name') return 'name'
+  if (path === 'config/color') return 'color'
+  const [on, level] = kind === 'dca' ? ['on', 'fader'] : ['mix/on', 'mix/fader']
+  if (path === on) return 'on'
+  if (path === level) return 'level'
+  return path
+}
+
+function stripOf(head: string, number: string): StripTarget | null {
+  if (head === 'rtn' && number === 'aux') return { kind: 'auxin', number: 1 }
+  const kind = STRIP_KINDS[head]
+  return kind ? { kind, number: Number(number) } : null
+}
 
 /**
- * The mix parameter an OSC address holds (the inverse of mixValueAddress):
- * a strip's or a send's mute switch or level, on an X32 or an X Air; null
- * for every other address.
+ * The target and parameter an OSC address holds, on an X32 or an X Air (the
+ * inverse of mixParamAddress): a strip's, a channel's send, an effect's or a
+ * preamp's; any other address is the console's own (`console`).
  */
-export function mixParamOfAddress(address: string): MixParam | null {
-  const channel = /^\/ch\/(\d{2})\/mix\/(on|fader)$/.exec(address)
-  if (channel?.[1] && channel[2]) {
-    return {
-      target: { kind: 'channel', number: Number(channel[1]) },
-      param: toParam(channel[2]),
-    }
-  }
-  const send = /^\/ch\/(\d{2})\/mix\/(\d{2})\/(on|level)$/.exec(address)
+export function mixParamOfAddress(address: string): MixParamRef {
+  const send = /^\/ch\/(\d{2})\/mix\/(\d{2})\/(\w+)$/.exec(address)
   if (send?.[1] && send[2] && send[3]) {
     return {
       target: { kind: 'send', channel: Number(send[1]), bus: Number(send[2]) },
-      param: toParam(send[3]),
+      param: send[3],
     }
   }
-  const bus = /^\/bus\/(\d{1,2})\/mix\/(on|fader)$/.exec(address)
-  if (bus?.[1] && bus[2]) {
-    return {
-      target: { kind: 'bus', number: Number(bus[1]) },
-      param: toParam(bus[2]),
+  const main = /^\/(?:main\/st|lr)\/(.+)$/.exec(address)
+  if (main?.[1])
+    return { target: { kind: 'main' }, param: stripParam('main', main[1]) }
+  const strip = /^\/([a-z]+)\/(\d+|aux)\/(.+)$/.exec(address)
+  if (strip?.[1] && strip[2] && strip[3]) {
+    const [, head, number, path] = strip
+    if (head === 'fx')
+      return { target: { kind: 'fx', number: Number(number) }, param: path }
+    if (head === 'headamp') {
+      return {
+        target: { kind: 'headamp', number: Number(number) },
+        param: path,
+      }
     }
+    const target = stripOf(head, number)
+    if (target) return { target, param: stripParam(target.kind, path) }
   }
-  const main = /^\/(?:main\/st|lr)\/mix\/(on|fader)$/.exec(address)
-  if (main?.[1]) return { target: { kind: 'main' }, param: toParam(main[1]) }
-  return null
+  return { target: { kind: 'console' }, param: address }
 }

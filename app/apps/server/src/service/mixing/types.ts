@@ -31,11 +31,23 @@ export interface MixingStatus {
   error: ConnectionError | null
 }
 
-export type StripKind = 'channel' | 'bus' | 'main'
+/**
+ * A console's strips, the same on every console: input channels, aux and FX
+ * returns, mix buses, FX sends (X Air), matrices (X32), DCA groups and the main mix.
+ */
+export type StripKind =
+  | 'channel'
+  | 'auxin'
+  | 'fxreturn'
+  | 'bus'
+  | 'fxsend'
+  | 'matrix'
+  | 'dca'
+  | 'main'
 
 /** A strip as the console has it. `on` false is muted; `level` is the fader in dB (-90 is -∞). */
 export interface MixStrip {
-  /** The console's own path: `ch/01`, `bus/01` (X32) or `bus/1` (X Air), `main/st` (X32) or `lr` (X Air). */
+  /** The console's own path: `ch/01`, `bus/01` (X32) or `bus/1` (X Air), `main/st` (X32) or `lr` (X Air), `dca/1`. */
   id: string
   kind: StripKind
   /** 1-based; 0 for the main mix. */
@@ -44,40 +56,80 @@ export interface MixStrip {
   color: string
   on: boolean
   level: number
+  /** -100 (left) to 100 (right); null on a strip without pan (a DCA). */
+  pan: number | null
+  /** The DCA groups it belongs to (1-based); empty on a DCA. */
+  dcas: number[]
 }
 
 export interface MixState {
   channels: MixStrip[]
+  /** Aux ins and FX returns. */
+  returns: MixStrip[]
   buses: MixStrip[]
+  /** X Air's FX sends; none on an X32 (its effects take buses). */
+  fxSends: MixStrip[]
+  /** X32's matrices; none on an X Air. */
+  matrices: MixStrip[]
+  dcas: MixStrip[]
   main: MixStrip
 }
 
-/** What a mix value sets, the same on every console. `send`: a channel's send into a bus. */
-export type MixTarget =
-  | { kind: 'channel'; number: number }
-  | { kind: 'bus'; number: number }
+/** A strip a value sets, the same on every console. */
+export type StripTarget =
+  | { kind: Exclude<StripKind, 'main'>; number: number }
   | { kind: 'main' }
-  | { kind: 'send'; channel: number; bus: number }
 
-/** One value of a mix: a strip's or a send's mute switch (`on`) or level in dB (`level`). */
-export type MixValue =
-  | { target: MixTarget; param: 'on'; value: boolean }
-  | { target: MixTarget; param: 'level'; value: number }
+/**
+ * What a mix value sets. A strip; `send`: a channel's send into a bus (X Air:
+ * buses 7-10 are its FX sends); `fx`: an effects rack slot; `headamp`: a
+ * preamp by the console's own number (X32 0-127, X Air 1-24); `console`: any
+ * other parameter, by its OSC address in `param` (links, mute groups, routing).
+ */
+export type MixTarget =
+  | StripTarget
+  | { kind: 'send'; channel: number; bus: number }
+  | { kind: 'fx'; number: number }
+  | { kind: 'headamp'; number: number }
+  | { kind: 'console' }
+
+/**
+ * A parameter of a target: `on` (unmuted), `level` (fader, dB), `name` and
+ * `color`, or the parameter's path under the target as the console names it
+ * (`mix/pan`, `preamp/hpf`, `gate/thr`, `dyn/ratio`, `eq/2/g`, `insert/on`,
+ * `grp/dca`, `par/01`). A send's: `on`, `level`, `pan`, `tap`, `type`.
+ * `console`'s: the OSC address.
+ */
+export type MixParam = string
+
+/** A switch (on/off), a number (dB, Hz, %, ms, a bitmap) or a choice or text. */
+export type MixParamValue = boolean | number | string
+
+/** One value of a mix. */
+export interface MixValue {
+  target: MixTarget
+  param: MixParam
+  value: MixParamValue
+}
 
 /** A value written by applyMix, with what the console had before: what an undo writes back. */
 export interface AppliedMixValue {
   change: MixValue
-  before: boolean | number
-  after: boolean | number
+  before: MixParamValue
+  after: MixParamValue
 }
 
 export type MixingEvent =
   | { type: 'status'; status: MixingStatus }
-  /** Strips whose name, colour, mute or level changed: from the console (another app, the desk) or from applyMix. */
+  /** Strips whose name, colour, mute, level, pan or DCAs changed: from the console (another app, the desk) or from applyMix. */
   | { type: 'strips'; strips: MixStrip[] }
+  /** Other parameters changed (EQ, dynamics, sends, effects): the targets they belong to, as mixTargetKey names them. */
+  | { type: 'params'; targets: string[] }
   /** The change log grew, or a change was undone (service/mixing/changes). */
   | { type: 'changes' }
   /** A parameter was locked by the operator, or resumed. */
   | { type: 'locks' }
   /** The default mix, an override, the following switch or what is on screen (the active layers) changed. */
   | { type: 'mixes' }
+  /** A console was saved, renamed or forgotten (Setup › Consoles). */
+  | { type: 'consoles' }

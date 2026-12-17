@@ -287,8 +287,7 @@ export class X32Driver implements DeviceDriver {
       }
 
       // Handle parameter changes (existing logic)
-      const params = this.getParameters();
-      const meta = params.find((p) => p.address === msg.address);
+      const meta = this.parameterIndex().get(msg.address);
       if (!meta || msg.args.length === 0) return;
 
       const pv = this.decodeUpdate(msg.address, msg.args[0] as number | string, meta);
@@ -383,9 +382,16 @@ export class X32Driver implements DeviceDriver {
     }
   }
 
+  private paramIndex: Map<string, ParameterMetadata> | null = null;
+
+  /** Every parameter by its address: a lookup per OSC message, not a scan of thousands. */
+  protected parameterIndex(): Map<string, ParameterMetadata> {
+    this.paramIndex ??= new Map(this.getParameters().map((p) => [p.address, p]));
+    return this.paramIndex;
+  }
+
   protected findParameter(address: string): ParameterMetadata {
-    const params = this.getParameters();
-    const meta = params.find((p) => p.address === address);
+    const meta = this.parameterIndex().get(address);
     if (!meta) {
       throw new Error(`Unknown parameter: ${address}`);
     }
