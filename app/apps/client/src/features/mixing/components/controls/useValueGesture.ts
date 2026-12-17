@@ -8,6 +8,7 @@ import {
 } from 'react'
 
 import { useWheelWhileFocused } from './useWheelWhileFocused'
+import { isSameValue } from '../../utils/isSameValue'
 import { stepValue, type ValueScale } from '../../utils/valueScale'
 
 export interface ValueGestureOptions {
@@ -89,15 +90,17 @@ export function useValueGesture({
     setHeld(null)
   }, [])
 
+  // The console reads a value back on its own steps: close enough is the value sent.
   const release = useCallback(() => {
-    if (strip.current === latest.current) return letGo()
+    if (isSameValue(scale, strip.current, latest.current)) return letGo()
     if (settle.current) clearTimeout(settle.current)
     settle.current = setTimeout(letGo, SETTLE_MS)
-  }, [letGo])
+  }, [letGo, scale])
 
   useEffect(() => {
-    if (settle.current && value === held) letGo()
-  }, [value, held, letGo])
+    if (settle.current && held !== null && isSameValue(scale, value, held))
+      letGo()
+  }, [value, held, letGo, scale])
 
   useEffect(
     () => () => {
