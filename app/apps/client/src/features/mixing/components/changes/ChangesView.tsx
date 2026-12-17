@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionHeader } from '~/ui/page'
+import { ChangeLog } from './ChangeLog'
 import { ComparePanel } from './ComparePanel'
+import { LocksSection } from './LocksSection'
 import {
   RANGE_MS,
   type TimelineRange,
@@ -25,8 +27,6 @@ import { saveMixLocator } from '../../service/mixLocators'
 import type { ChangeFilter } from '../../types'
 import { LANE_SOURCES, LANES, type Lane } from '../../utils/changeLane'
 import { targetLabel } from '../../utils/targetLabel'
-import { ChangeLog } from '../changes/ChangeLog'
-import { LocksSection } from '../changes/LocksSection'
 
 /**
  * Changes: every change of the service on one time ruler, a lane per source, with the
@@ -34,7 +34,7 @@ import { LocksSection } from '../changes/LocksSection'
  * differs and step back to it. Below, the same changes as a list with Undo,
  * and what the operator holds by hand.
  */
-export function TimelineView() {
+export function ChangesView() {
   const { t } = useTranslation('mixing')
   const { mix, canControl, isConnected } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
