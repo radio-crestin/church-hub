@@ -134,10 +134,19 @@ export interface DiscoveredConsole {
 export type MixingView =
   | 'service'
   | 'mixer'
-  | 'timeline'
-  | 'room'
+  | 'changes'
+  | 'recordings'
+  | 'rooms'
   | 'stream'
   | 'setup'
+
+/** Setup's sections: the mixers and phones, safety, the agents' playbooks and terminals, and Mixing's settings. */
+export type SetupSection =
+  | 'devices'
+  | 'safety'
+  | 'playbooks'
+  | 'terminals'
+  | 'settings'
 
 /** The panes around a view: shown and hidden, remembered per view. */
 export type MixingPane = 'browser' | 'detail' | 'agent'

@@ -1,48 +1,38 @@
 import { useTranslation } from 'react-i18next'
 
-import { SegmentedControl } from '~/features/presentation/components/screen-editor/SegmentedControl'
-import { usePersistedChoice } from '~/hooks/usePersistedChoice'
+import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { useMixWriter } from '../../hooks/useMixWriter'
+import { usePersistedStore } from '../../hooks/usePersistedStore'
 import { mixerGroups } from '../../utils/mixerGroups'
+import { stripSizeSetting } from '../../utils/mixingSettings'
 import { ConsoleGate } from '../ConsoleGate'
-import type { StripSize } from '../strip/ChannelStrip'
 import { StripDesk } from '../strip/StripDesk'
 import { StripGroup } from '../strip/StripGroup'
-
-const SIZES: StripSize[] = ['compact', 'standard', 'tall']
 
 interface MixerViewProps {
   onOpenSetup: () => void
 }
 
-/** The full desk: inputs, returns, buses, sends, matrices and DCAs in groups that fold, the main mix pinned right. */
+/**
+ * The full desk: inputs, returns, buses, sends, matrices and DCAs in groups
+ * that fold, the main mix pinned right. Strips come in the size chosen in
+ * Setup › Settings; a phone always shows compact ones.
+ */
 export function MixerView({ onOpenSetup }: MixerViewProps) {
   const { t } = useTranslation('mixing')
   const write = useMixWriter()
-  const [size, setSize] = usePersistedChoice<StripSize>(
-    'mixing-strip-size',
-    SIZES,
-    'standard',
-  )
+  const [chosen] = usePersistedStore(stripSizeSetting)
+  const isPhone = useMediaQuery('(max-width: 767px)')
+  const size = isPhone ? 'compact' : chosen
 
   return (
     <ConsoleGate onOpenSetup={onOpenSetup}>
       {(mix, frozen) => (
-        <>
-          <div
-            className="w-full max-w-xs"
-            data-testid="mixing-strip-size"
-            data-strip-size={size}
-          >
-            <SegmentedControl
-              value={size}
-              onChange={setSize}
-              options={SIZES.map((value) => ({
-                value,
-                label: t(`mixer.size.${value}`),
-              }))}
-            />
-          </div>
+        <div
+          data-testid="mixing-desk"
+          data-strip-size={size}
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+        >
           <StripDesk
             main={mix.main}
             size={size}
@@ -61,7 +51,7 @@ export function MixerView({ onOpenSetup }: MixerViewProps) {
               />
             ))}
           </StripDesk>
-        </>
+        </div>
       )}
     </ConsoleGate>
   )

@@ -10,8 +10,9 @@ interface ViewSwitcherProps {
 }
 
 /**
- * The six views as a segmented control (arrow keys move along it, 1-6 open
- * one from anywhere); on a phone, a list to pick from.
+ * The seven views as a segmented control (arrow keys move along it, 1-7 open
+ * one from anywhere); on a phone, a row of its own that scrolls sideways, each
+ * view one tap away.
  */
 export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
   const { t } = useTranslation('mixing')
@@ -29,52 +30,43 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
   }
 
   return (
-    <>
-      <select
-        aria-label={t('views.label')}
-        value={value}
-        onChange={(event) => onChange(event.target.value as MixingView)}
-        data-testid="mixing-view-select"
-        className="h-11 min-w-0 rounded-[10px] border border-line bg-field px-3 text-base text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus md:hidden"
-      >
-        {MIXING_VIEWS.map((view) => (
-          <option key={view} value={view}>
-            {t(`views.${view}`)}
-          </option>
-        ))}
-      </select>
-      <div
-        role="tablist"
-        aria-label={t('views.label')}
-        onKeyDown={onKeyDown}
-        className="flex shrink-0 gap-1 rounded-lg bg-field p-1 max-md:hidden"
-      >
-        {MIXING_VIEWS.map((view, index) => (
-          <button
-            key={view}
-            type="button"
-            role="tab"
-            id={`mixing-view-${view}`}
-            aria-selected={view === value}
-            aria-controls="mixing-view-panel"
-            aria-keyshortcuts={String(index + 1)}
-            tabIndex={view === value ? 0 : -1}
-            title={t('views.shortcut', {
-              view: t(`views.${view}`),
-              key: index + 1,
-            })}
-            data-testid={`mixing-view-${view}`}
-            onClick={() => onChange(view)}
-            className={`h-8 rounded-md px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
-              view === value
-                ? 'bg-selected text-fg'
-                : 'text-fg-label hover:text-fg'
-            }`}
-          >
-            {t(`views.${view}`)}
-          </button>
-        ))}
-      </div>
-    </>
+    <div
+      role="tablist"
+      aria-label={t('views.label')}
+      onKeyDown={onKeyDown}
+      className="flex shrink-0 gap-1 rounded-lg bg-field p-1 max-md:order-last max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
+    >
+      {MIXING_VIEWS.map((view, index) => (
+        <button
+          key={view}
+          type="button"
+          role="tab"
+          id={`mixing-view-${view}`}
+          aria-selected={view === value}
+          aria-controls="mixing-view-panel"
+          aria-keyshortcuts={String(index + 1)}
+          tabIndex={view === value ? 0 : -1}
+          title={t('views.shortcut', {
+            view: t(`views.${view}`),
+            key: index + 1,
+          })}
+          data-testid={`mixing-view-${view}`}
+          onClick={(event) => {
+            onChange(view)
+            event.currentTarget.scrollIntoView({
+              block: 'nearest',
+              inline: 'nearest',
+            })
+          }}
+          className={`h-11 shrink-0 rounded-md px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus md:h-8 ${
+            view === value
+              ? 'bg-selected text-fg'
+              : 'text-fg-label hover:text-fg'
+          }`}
+        >
+          {t(`views.${view}`)}
+        </button>
+      ))}
+    </div>
   )
 }

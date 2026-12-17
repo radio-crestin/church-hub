@@ -49,7 +49,7 @@ export function BrowserPane({
     : layers
 
   return (
-    <div className="flex flex-col gap-3 p-2">
+    <div className="flex flex-col gap-3 p-3">
       <label className="relative flex items-center">
         <span className="sr-only">{t('browser.search')}</span>
         <Search

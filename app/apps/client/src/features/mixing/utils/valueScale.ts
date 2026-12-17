@@ -10,6 +10,8 @@ export interface ValueScale {
   /** An arrow key's step; Shift takes `fine`. */
   step: number
   fine: number
+  /** A drag's value: kept on whole steps, so a control moves in clear steps (Shift drags finely, unsnapped). */
+  snap: (value: number) => number
 }
 
 const clamp01 = (p: number) => Math.min(1, Math.max(0, p))
@@ -32,6 +34,7 @@ export function linearScale(
     fromPosition: (p) => roundTo(min + clamp01(p) * (max - min), step / 10),
     step,
     fine: step / 10,
+    snap: (v) => roundTo(min + Math.round((v - min) / step) * step, step),
   }
 }
 
@@ -49,7 +52,17 @@ export function logScale(min: number, max: number): ValueScale {
     // Arrow keys move a twentieth of the range; computed per value below.
     step: 0,
     fine: 0,
+    // Two significant digits: 120 Hz, 1.2 kHz, 12 kHz; a Q of 0.71 or 4.5.
+    snap: (v) => Number(v.toPrecision(2)),
   }
+}
+
+/** A fader drag's step: half a dB around the mix, coarser further down where it matters less. */
+function faderStep(db: number): number {
+  if (db >= -10) return 0.5
+  if (db >= -30) return 1
+  if (db >= -60) return 2
+  return 5
 }
 
 /** The console's fader law: 0 dB three quarters up, -∞ at the bottom. */
@@ -60,6 +73,7 @@ export const FADER_SCALE: ValueScale = {
   fromPosition: positionToDb,
   step: 1,
   fine: 0.1,
+  snap: (db) => Math.round(db / faderStep(db)) * faderStep(db),
 }
 
 /** The scale for a console parameter's type. */

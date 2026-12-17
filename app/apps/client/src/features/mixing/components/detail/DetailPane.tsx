@@ -22,7 +22,7 @@ interface DetailPaneProps {
 
 function Message({ children, testId }: { children: string; testId: string }) {
   return (
-    <p data-testid={testId} className="px-1 py-2 text-sm text-fg-hint">
+    <p data-testid={testId} className="p-4 text-sm text-fg-hint">
       {children}
     </p>
   )
@@ -73,7 +73,7 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
     <div
       data-testid="mixing-detail"
       data-target={blockKey}
-      className="flex h-full min-h-0 flex-col gap-2 p-2"
+      className="flex h-full min-h-0 flex-col gap-3 p-3"
     >
       {params.isLoading ? (
         <Message testId="mixing-detail-loading">{t('detail.loading')}</Message>

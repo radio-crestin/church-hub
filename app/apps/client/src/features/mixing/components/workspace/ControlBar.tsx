@@ -6,15 +6,14 @@ import { UndoRedoButtons } from './UndoRedoButtons'
 import { ViewSwitcher } from './ViewSwitcher'
 import type { PaneLayout } from '../../hooks/usePaneLayout'
 import type { useUndoRedo } from '../../hooks/useUndoRedo'
-import type { MixingPane, MixingView } from '../../types'
+import type { MixingPane, MixingView, SetupSection } from '../../types'
 
 interface ControlBarProps {
   view: MixingView
   onView: (view: MixingView) => void
   layout: PaneLayout
   onTogglePane: (pane: MixingPane, open?: boolean) => void
-  infoLine: boolean
-  onToggleInfoLine: () => void
+  onOpenSetup: (section: SetupSection) => void
   history: ReturnType<typeof useUndoRedo>
 }
 
@@ -24,31 +23,24 @@ export function ControlBar({
   onView,
   layout,
   onTogglePane,
-  infoLine,
-  onToggleInfoLine,
+  onOpenSetup,
   history,
 }: ControlBarProps) {
-  const openSetup = () => onView('setup')
   return (
     <div
       data-testid="mixing-control-bar"
       className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel p-1"
     >
-      <ConsoleBadge onOpenSetup={openSetup} />
+      <ConsoleBadge onOpenSetup={() => onOpenSetup('devices')} />
       <ViewSwitcher value={view} onChange={onView} />
       <div className="flex grow items-center justify-end gap-1">
         <AgentActivity onOpen={() => onTogglePane('agent', true)} />
-        <SafetyBadge onOpenSetup={openSetup} />
+        <SafetyBadge onOpenSetup={() => onOpenSetup('safety')} />
         <span
           aria-hidden="true"
           className="mx-1 h-5 w-px bg-line max-md:hidden"
         />
-        <PaneToggles
-          layout={layout}
-          onToggle={onTogglePane}
-          infoLine={infoLine}
-          onToggleInfoLine={onToggleInfoLine}
-        />
+        <PaneToggles layout={layout} onToggle={onTogglePane} />
         <span
           aria-hidden="true"
           className="mx-1 h-5 w-px bg-line max-md:hidden"

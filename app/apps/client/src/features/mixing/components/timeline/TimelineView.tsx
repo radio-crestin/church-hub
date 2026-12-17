@@ -1,6 +1,8 @@
+import { History } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SectionHeader } from '~/ui/page'
 import { ComparePanel } from './ComparePanel'
 import {
   RANGE_MS,
@@ -27,7 +29,7 @@ import { ChangeLog } from '../changes/ChangeLog'
 import { LocksSection } from '../changes/LocksSection'
 
 /**
- * Every change of the service on one time ruler, a lane per source, with the
+ * Changes: every change of the service on one time ruler, a lane per source, with the
  * snapshots and locators; tap a moment, a locator or a snapshot to see what
  * differs and step back to it. Below, the same changes as a list with Undo,
  * and what the operator holds by hand.
@@ -110,10 +112,16 @@ export function TimelineView() {
   }
 
   return (
-    <div
+    <section
+      aria-label={t('views.changes')}
       data-testid="mixing-timeline"
-      className="flex w-full min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-3"
+      className="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-panel p-4 sm:p-5 lg:overflow-y-auto scrollbar-thin"
     >
+      <SectionHeader
+        icon={History}
+        title={t('views.changes')}
+        description={t('changes.viewHint')}
+      />
       <TimelineToolbar
         lanes={lanes}
         onToggleLane={toggleLane}
@@ -174,6 +182,6 @@ export function TimelineView() {
         empty={t('changes.emptyFiltered')}
         testId="mixing-changes"
       />
-    </div>
+    </section>
   )
 }
