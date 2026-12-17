@@ -148,7 +148,7 @@ function MixingWorkspace({
               <ServiceView
                 layer={layer}
                 onOpenLayer={openLayer}
-                onOpenSetup={() => openSetup()}
+                onOpenSetup={openSetup}
               />
             )}
             {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}

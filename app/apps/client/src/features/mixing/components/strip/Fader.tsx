@@ -109,7 +109,7 @@ export function Fader({
         />
         <span
           className={`absolute left-1/2 h-5 w-8 -translate-x-1/2 translate-y-1/2 rounded-full bg-raised transition-shadow ${
-            gesture.dragging
+            gesture.pointer
               ? 'shadow-[0_0_0_1.5px_var(--color-focus)]'
               : 'shadow-[0_0_0_1px_var(--color-line-strong)] group-hover:shadow-[0_0_0_1px_var(--color-fg-hint)] group-focus-visible:shadow-[0_0_0_1.5px_var(--color-focus)]'
           }`}
