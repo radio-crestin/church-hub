@@ -27,8 +27,9 @@ import { SyncService } from './helpers/sync-service'
  * no key from, a server holding none of its own until the user says so
  * (CH-269). The church is on the sync service, so the keys
  * belong to its id. A device revoked elsewhere (an admin's phone, on the
- * sync service) gives the key a new generation too, once the PC notices
- * (CH-267).
+ * sync service) gives the key a new generation too, once the PC notices:
+ * at its next sync, as the church's read path moved (CH-269), or as it
+ * lists its access links (CH-267).
  */
 
 const s3 = new FakeS3()
@@ -227,18 +228,23 @@ test.describe
           },
         )
         expect(revoked.status).toBe(200)
-        expect((await pcChatKeys(request)).current).toBe(before.current)
 
-        // The PC notices as it lists its access links: the dead one goes
+        // The PC notices at its next sync: the church's read path moved
+        expect((await request.post('/api/sync/now')).ok()).toBe(true)
+        await expect
+          .poll(async () => (await pcChatKeys(request)).current, {
+            timeout: 30_000,
+          })
+          .not.toBe(before.current)
+        const after = await pcChatKeys(request)
+        expect(
+          after.keys.map((key) => key.id).slice(0, before.keys.length),
+        ).toEqual(before.keys.map((key) => key.id))
+
+        // And as it lists its access links: the dead one goes
         const links = (await (await request.get('/api/access-links')).json())
           .data as { name: string }[]
         expect(links.some((link) => link.name === name)).toBe(false)
-        const after = await pcChatKeys(request)
-        expect(after.current).not.toBe(before.current)
-        expect(after.keys.map((key) => key.id)).toEqual([
-          ...before.keys.map((key) => key.id),
-          after.current,
-        ])
       } finally {
         for (const id of created) await request.delete(`/api/users/${id}`)
       }
