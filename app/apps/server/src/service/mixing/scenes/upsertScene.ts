@@ -14,6 +14,8 @@ export interface SceneEntry {
   family: SceneFamily
   name: string
   lines: string[]
+  /** Nodes the console never answered for when it was read: a part scene. */
+  missing?: string[]
 }
 
 /** The lines' fingerprint: two scenes alike have the same one. */
@@ -34,6 +36,7 @@ export function insertScene(entry: SceneEntry): MixScene {
       name: entry.name.trim(),
       scn: entry.lines.join('\n'),
       nodeCount: entry.lines.length,
+      missing: entry.missing?.length ? JSON.stringify(entry.missing) : null,
       hash: sceneHash(entry.lines),
       createdAt: now,
       updatedAt: now,

@@ -73,6 +73,8 @@ export const mixingScenes = sqliteTable(
     // The console's .scn lines, one node per line.
     scn: text('scn').notNull(),
     nodeCount: integer('node_count').notNull(),
+    // JSON array of the nodes the console never answered for when it was read; NULL when whole.
+    missing: text('missing'),
     // sha256 of the lines: a connect backup the same as the newest isn't kept twice.
     hash: text('hash').notNull(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),

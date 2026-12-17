@@ -365,7 +365,12 @@
     "differencesLabel": "What differs",
     "compareFailed": "Couldn't compare these.",
     "backPartly": "Back to {{time}} in part: the mixer stopped answering. Undo what was written?",
-    "backFailed": "The mixer didn't answer. Nothing went back."
+    "backFailed": "The mixer didn't answer. Nothing went back.",
+    "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are.",
+    "backSetup": "Put setup back too…",
+    "backSetupTitle": "Put the setup back too?",
+    "backSetupMessage": "This also puts back the {{kinds}} changed since {{time}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
+    "backSetupConfirm": "Back with setup"
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -670,7 +675,11 @@
     "restoreSetup": "Restore setup too…",
     "restoreSetupTitle": "Restore the setup too?",
     "restoreSetupMessage": "This also writes the {{kinds}} saved in {{name}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
-    "restoreSetupConfirm": "Restore with setup"
+    "restoreSetupConfirm": "Restore with setup",
+    "unreadKept_one": "The mixer didn't answer for 1 setting; it stays as it is.",
+    "unreadKept_other": "The mixer didn't answer for {{count}} settings; they stay as they are.",
+    "partial": "Some settings weren't read",
+    "partialHint": "The mixer didn't answer for some of its settings when this was saved. A restore leaves those as they are."
   },
   "settings": {
     "strips": {

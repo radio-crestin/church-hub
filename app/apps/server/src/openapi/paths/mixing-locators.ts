@@ -70,4 +70,21 @@ export const mixingLocatorsPaths = {
       },
     },
   },
+  '/api/mixing/locators/{id}/undelete': {
+    post: {
+      tags: ['Mixing'],
+      summary: 'Bring back a removed locator',
+      description:
+        "A removal's Undo: the same locator comes back (its id, name and moment). Removed locators are kept 10 minutes, the newest 20. Needs `mixing.control`.",
+      security,
+      parameters: [id],
+      responses: {
+        '201': { description: 'Back', content: dataOf(locator) },
+        '404': {
+          description: 'Removed too long ago, or never',
+          content: errorBody,
+        },
+      },
+    },
+  },
 }

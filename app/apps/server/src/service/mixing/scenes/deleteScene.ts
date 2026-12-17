@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-import { keepDeletedScene } from './deletedScenes'
+import { deletedScenes } from './deletedScenes'
 import { getDatabase } from '../../../db'
 import { mixingScenes } from '../../../db/schema'
 import { emitMixingEvent } from '../mixingEvents'
@@ -13,7 +13,7 @@ export function deleteScene(id: number): boolean {
     .returning()
     .all()
   if (!row) return false
-  keepDeletedScene(row)
+  deletedScenes.keep(row)
   emitMixingEvent({ type: 'scenes' })
   return true
 }

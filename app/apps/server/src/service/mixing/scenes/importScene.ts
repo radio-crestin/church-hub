@@ -1,5 +1,10 @@
 import { parseSceneFile } from './sceneFile'
-import { MAX_SCENE_FILE_BYTES, type MixScene, type SceneKind } from './types'
+import {
+  MAX_SCENE_FILE_BYTES,
+  MAX_SCENE_NAME,
+  type MixScene,
+  type SceneKind,
+} from './types'
 import { insertScene } from './upsertScene'
 import { MixingTooLargeError } from '../console/mixingErrors'
 
@@ -32,7 +37,11 @@ export function importScene(input: ImportSceneInput): MixScene {
     origin: 'import',
     consoleId: input.consoleId ?? null,
     family: file.family,
-    name: input.name ?? (file.name || input.fallbackName || ''),
+    // A file's own name (a tool's import from disk) is capped like any other.
+    name: (input.name ?? (file.name || input.fallbackName || '')).slice(
+      0,
+      MAX_SCENE_NAME,
+    ),
     lines: file.lines,
   })
 }

@@ -2,6 +2,7 @@ import { optionalName, readBody, timeOf } from './mixing-request'
 import { MixingInputError, MixingNotFoundError } from '../service/mixing'
 import { deleteLocator } from '../service/mixing/locators/deleteLocator'
 import { listLocators } from '../service/mixing/locators/listLocators'
+import { undeleteLocator } from '../service/mixing/locators/undeleteLocator'
 import { upsertLocator } from '../service/mixing/locators/upsertLocator'
 
 /** /api/mixing/locators: the flags marking moments of the service ("Sermon"). */
@@ -10,6 +11,13 @@ export async function answerMixingLocators(
   url: URL,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
+  const back = /^POST \/api\/mixing\/locators\/(\d+)\/undelete$/.exec(route)
+  if (back) {
+    return Response.json(
+      { data: undeleteLocator(Number(back[1])) },
+      { status: 201 },
+    )
+  }
   const one = /^(PUT|DELETE) \/api\/mixing\/locators\/(\d+)$/.exec(route)
   if (one) {
     const id = Number(one[2])

@@ -1,4 +1,4 @@
-import { takeDeletedScene } from './deletedScenes'
+import { deletedScenes } from './deletedScenes'
 import { toMixScene } from './toMixScene'
 import type { MixScene } from './types'
 import { getDatabase } from '../../../db'
@@ -12,7 +12,7 @@ import { emitMixingEvent } from '../mixingEvents'
  * MixingNotFoundError when it was deleted too long ago.
  */
 export function undeleteScene(id: number): MixScene {
-  const row = takeDeletedScene(id)
+  const row = deletedScenes.take(id)
   if (!row) {
     throw new MixingNotFoundError('It was deleted too long ago to bring back')
   }

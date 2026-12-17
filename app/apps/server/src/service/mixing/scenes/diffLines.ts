@@ -4,7 +4,7 @@ import {
   scnTokenToHuman,
 } from '@church-hub/mixer-osc'
 
-import { sceneScope } from './sceneScope'
+import { mixScope } from '../console/mixScope'
 import type { MixDiffEntry, SceneFamily } from './types'
 import { mixParamOfAddress } from '../console/mixParamOfAddress'
 import { fromConsoleValue } from '../console/paramValue'
@@ -28,7 +28,7 @@ export function diffLines(
     if (field.oldValue === null || field.newValue === null) continue
     const meta = schema.meta(field.address)
     if (!meta) continue
-    const scope = sceneScope(field.address, family)
+    const scope = mixScope(field.address, family)
     if (scope === null) continue
     const value = (token: string) =>
       fromConsoleValue(meta, scnTokenToHuman(token, meta))

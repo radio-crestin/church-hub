@@ -1,6 +1,6 @@
 import { getSceneSchema, parseScene } from '@church-hub/mixer-osc'
 
-import { isSoundNode } from './sceneScope'
+import { isSoundNode } from '../console/mixScope'
 import {
   MAX_SCENE_NAME,
   type MixSceneWithLines,
@@ -9,7 +9,6 @@ import {
   type SceneKind,
 } from './types'
 import { MixingInputError } from '../console/mixingErrors'
-import { mixingLogger } from '../logger'
 
 /** The first line of a Church Hub scene file: what it is, as JSON after this mark. */
 const HEADER = '#church-hub '
@@ -41,17 +40,19 @@ export interface ParsedSceneFile {
   kind: SceneKind | null
 }
 
+/** The Church Hub header line's fields; refused (400) when it isn't a JSON object. */
 function readHeader(first: string | undefined): Partial<SceneFileHeader> {
   if (!first?.startsWith(HEADER)) return {}
+  let header: unknown
   try {
-    return JSON.parse(first.slice(HEADER.length)) as SceneFileHeader
-  } catch (error) {
-    // Still a console scene: read it without the name and kind the header had.
-    mixingLogger.warn('A scene file has an unreadable header', {
-      error: String(error),
-    })
-    return {}
+    header = JSON.parse(first.slice(HEADER.length))
+  } catch {
+    header = null
   }
+  if (typeof header !== 'object' || header === null || Array.isArray(header)) {
+    throw new MixingInputError("This file's Church Hub header is damaged")
+  }
+  return header as Partial<SceneFileHeader>
 }
 
 /** The family a file names in its header; one Church Hub doesn't know is refused. */

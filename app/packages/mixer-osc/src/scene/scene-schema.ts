@@ -72,9 +72,9 @@ export class SceneSchema {
     return null;
   }
 
-  /** How many nodes a whole scene of the device has. */
-  get nodeCount(): number {
-    return this.nodes.size;
+  /** Every node a whole scene of the device has (`/ch/01/eq/1`). */
+  get nodePaths(): string[] {
+    return [...this.nodes];
   }
 
   /** Whether the device's scene has this node (`/ch/01/eq/1`). */

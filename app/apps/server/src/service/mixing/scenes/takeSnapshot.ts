@@ -1,7 +1,6 @@
 import { readConsoleScene } from './readConsoleScene'
 import type { MixScene, SceneKind, SceneOrigin } from './types'
 import { insertScene } from './upsertScene'
-import { MixingIncompleteError } from '../console/mixingErrors'
 
 export interface TakeSceneInput {
   kind: SceneKind
@@ -12,13 +11,12 @@ export interface TakeSceneInput {
 
 /**
  * Reads what the console holds now and keeps it as a snapshot or a backup.
- * Throws MixingNotConnectedError when no console answers, and
- * MixingIncompleteError when it answers for only part of its scene: a
- * snapshot or backup is always whole.
+ * Throws MixingNotConnectedError when no console answers. Nodes it never
+ * answered for, even asked again, are kept as `missing`: unknown in its
+ * diffs and left as they are by its restore.
  */
 export async function takeScene(input: TakeSceneInput): Promise<MixScene> {
   const scene = await readConsoleScene()
-  if (scene.missing > 0) throw new MixingIncompleteError(scene.missing)
   return insertScene({
     kind: input.kind,
     origin: input.origin ?? 'manual',
@@ -26,5 +24,6 @@ export async function takeScene(input: TakeSceneInput): Promise<MixScene> {
     family: scene.family,
     name: input.name ?? '',
     lines: scene.lines,
+    missing: scene.missing,
   })
 }
