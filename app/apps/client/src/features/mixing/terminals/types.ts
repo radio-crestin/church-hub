@@ -1,0 +1,74 @@
+/** What a terminal runs (service/mixing/terminals/types.ts). */
+export type TerminalAgent = 'claude-code' | 'codex' | 'shell'
+
+export const TERMINAL_AGENTS: readonly TerminalAgent[] = [
+  'claude-code',
+  'codex',
+  'shell',
+]
+
+/** How much an agent may do without asking. */
+export type AgentPermissionMode = 'ask' | 'edits' | 'full'
+
+export const AGENT_PERMISSION_MODES: readonly AgentPermissionMode[] = [
+  'ask',
+  'edits',
+  'full',
+]
+
+export interface TerminalInfo {
+  id: string
+  agent: TerminalAgent
+  label: string
+  sessionDir: string
+  cwd: string
+  createdAt: number
+  cols: number
+  rows: number
+  running: boolean
+  exitCode: number | null
+  error: string | null
+  viewers: number
+}
+
+export interface TerminalList {
+  terminals: TerminalInfo[]
+  /** This person may start terminals and type in them. */
+  canRun: boolean
+}
+
+export interface AgentAvailability {
+  agent: TerminalAgent
+  program: string | null
+  available: boolean
+  label: string | null
+}
+
+export interface WindowsPty {
+  backend: 'conpty'
+  buildNumber: number
+}
+
+/** A viewer's first message: where the stream starts, the PTY's size, and what it may do. */
+export interface TerminalHello {
+  t: 'hello'
+  offset: number
+  reset: boolean
+  live: number
+  cols: number
+  rows: number
+  yours: boolean
+  canInput: boolean
+  running: boolean
+  exitCode: number | null
+  windowsPty: WindowsPty | null
+}
+
+export type TerminalControl =
+  | TerminalHello
+  | { t: 'size'; cols: number; rows: number; yours: boolean }
+  | { t: 'exit'; code: number | null }
+  | { t: 'closed' }
+  | { t: 'replaced' }
+  | { t: 'error'; message: string }
+  | { t: 'pong' }

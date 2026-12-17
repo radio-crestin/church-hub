@@ -10,7 +10,6 @@ export type PlaceKey =
   | 'broadcast'
   | 'hostFx'
   | 'playbooks'
-  | 'terminals'
   | 'phones'
 
 interface PlaceProps {

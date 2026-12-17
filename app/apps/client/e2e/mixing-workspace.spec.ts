@@ -170,7 +170,7 @@ test.describe('Mixing workspace', () => {
     await page.getByTestId('mixing-setup-section-playbooks').click()
     await expect(page.getByTestId('mixing-place-playbooks')).toBeVisible()
     await page.getByTestId('mixing-setup-section-terminals').click()
-    await expect(page.getByTestId('mixing-place-terminals')).toBeVisible()
+    await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
     // No section is centred: it starts beside the sections' list.
     const nav = await devices.boundingBox()
     const panel = await page.getByTestId('mixing-setup-terminals').boundingBox()

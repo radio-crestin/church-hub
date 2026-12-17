@@ -711,15 +711,6 @@
         "Every run listed with its changes and Undo"
       ]
     },
-    "terminals": {
-      "title": "Terminals",
-      "description": "The assistants working on the mix, and what each one changed.",
-      "items": [
-        "One terminal per assistant session",
-        "Its changes, with Undo",
-        "The keys that let an assistant reach the mixer"
-      ]
-    },
     "phones": {
       "title": "Phones and tablets",
       "description": "Phones and tablets that mix, listen or play test tones.",
@@ -728,6 +719,86 @@
         "Listen to any mix in your headphones",
         "Play test tones from where you stand"
       ]
+    }
+  },
+  "terminals": {
+    "locked": "Ask someone who may use terminals to give you access.",
+    "empty": "No terminals are running.",
+    "sessions": "Sessions",
+    "watching_one": "{{count}} watching",
+    "watching_other": "{{count}} watching",
+    "status": {
+      "running": "Running",
+      "failed": "Couldn't start",
+      "exited": "Ended ({{code}})"
+    },
+    "close": "Close",
+    "closeNamed": "Close {{label}}",
+    "restart": "Restart",
+    "fit": "Fit to this screen",
+    "refused": "You may not watch this terminal.",
+    "confirmClose": {
+      "title": "Close {{label}}?",
+      "message": "It is still running. Closing it ends the agent's work in it."
+    },
+    "exit": {
+      "code": "{{label}} ended with code {{code}}.",
+      "ended": "{{label}} ended.",
+      "failed": "{{label}} couldn't start: {{error}}"
+    },
+    "agents": {
+      "claude-code": "Claude Code",
+      "codex": "Codex",
+      "shell": "Shell"
+    },
+    "new": {
+      "title": "New session",
+      "description": "An agent or a shell on this computer, already connected to Mixing. It keeps running when you leave, and you can watch it from another screen.",
+      "agent": "Run",
+      "missing": "It isn't installed on this computer. Install it with:",
+      "folder": "Working folder",
+      "folders": {
+        "own": "Its own folder",
+        "choose": "Choose a folder"
+      },
+      "ownFolder": "A new folder with the Mixing connection and the know-how commands. Folders unused for a week are removed.",
+      "folderPath": "Folder path",
+      "folderPlaceholder": "/Users/me/Recordings",
+      "permissions": "Without asking, it may",
+      "start": "Start",
+      "cancel": "Cancel"
+    },
+    "permissions": {
+      "ask": "Ask first",
+      "edits": "Edit files",
+      "full": "Do anything",
+      "hint": {
+        "ask": "It asks before it edits a file or runs a command. Mixing tools never ask: the safety rules and Undo guard them.",
+        "edits": "It edits files in its folder without asking, and asks before running commands.",
+        "full": "It edits files and runs commands without asking. Use it only for a folder you don't mind it changing."
+      }
+    },
+    "keys": {
+      "label": "Terminal keys",
+      "ctrl": "Control: the next key goes with Ctrl",
+      "esc": "Escape",
+      "tab": "Tab",
+      "shiftTab": "Shift Tab",
+      "up": "Up",
+      "down": "Down",
+      "left": "Left",
+      "right": "Right",
+      "enter": "Enter",
+      "paste": "Paste",
+      "smaller": "Smaller text",
+      "larger": "Larger text"
+    },
+    "search": {
+      "label": "Find in the terminal",
+      "placeholder": "Find",
+      "previous": "Previous match",
+      "next": "Next match",
+      "close": "Close search"
     }
   }
 }

@@ -37,6 +37,25 @@
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.12);
   --ch-apple: #000000;
   --ch-on-apple: #ffffff;
+  /* A terminal's ANSI colours (Mixing › Terminals): what a program prints,
+     each 4.5:1 or more on bg-panel except black, a background colour. */
+  --ch-term-black: #111111;
+  --ch-term-red: #b4232b;
+  --ch-term-green: #2a7a3b;
+  --ch-term-yellow: #8a6100;
+  --ch-term-blue: #1f5fbf;
+  --ch-term-magenta: #8f3fb0;
+  --ch-term-cyan: #11707a;
+  --ch-term-white: #5e5e5e;
+  --ch-term-bright-black: #6b6b6b;
+  --ch-term-bright-red: #c9343c;
+  --ch-term-bright-green: #2f7f43;
+  --ch-term-bright-yellow: #946800;
+  --ch-term-bright-blue: #2a6fd6;
+  --ch-term-bright-magenta: #9c48c0;
+  --ch-term-bright-cyan: #137a85;
+  --ch-term-bright-white: #222222;
+  --ch-term-selection: rgba(0, 112, 221, 0.2);
 }
 
 .dark {
@@ -68,6 +87,23 @@
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.55);
   --ch-apple: #ffffff;
   --ch-on-apple: #000000;
+  --ch-term-black: #3a3a3a;
+  --ch-term-red: #f07a72;
+  --ch-term-green: #7cc88a;
+  --ch-term-yellow: #e3c068;
+  --ch-term-blue: #79a8f2;
+  --ch-term-magenta: #d494e8;
+  --ch-term-cyan: #6fc8d0;
+  --ch-term-white: #d6d6d6;
+  --ch-term-bright-black: #8c8c8c;
+  --ch-term-bright-red: #ff9b94;
+  --ch-term-bright-green: #9ee0aa;
+  --ch-term-bright-yellow: #f2d58a;
+  --ch-term-bright-blue: #9cc0ff;
+  --ch-term-bright-magenta: #e6b2f5;
+  --ch-term-bright-cyan: #92dde3;
+  --ch-term-bright-white: #ffffff;
+  --ch-term-selection: rgba(0, 153, 255, 0.3);
 }
 
 @theme inline {

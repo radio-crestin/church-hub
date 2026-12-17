@@ -12,6 +12,7 @@ import { DevicesSection } from './DevicesSection'
 import { MixingSettings } from './MixingSettings'
 import { PreacherChannelCard } from './PreacherChannelCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { TerminalsSection } from '../../terminals/components/TerminalsSection'
 import { Place } from '../places/Place'
 
 interface SetupSectionEntry {
@@ -55,7 +56,7 @@ export const SETUP_SECTIONS = [
   {
     key: 'terminals',
     icon: SquareTerminal,
-    Panel: () => <Place place="terminals" icon={SquareTerminal} />,
+    Panel: TerminalsSection,
   },
   { key: 'settings', icon: Settings2, Panel: MixingSettings },
 ] as const satisfies readonly SetupSectionEntry[]

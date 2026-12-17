@@ -717,15 +717,6 @@
         "Fiecare rulare, cu modificările ei și Anulează"
       ]
     },
-    "terminals": {
-      "title": "Terminale",
-      "description": "Asistenții care lucrează la mixaj și ce a schimbat fiecare.",
-      "items": [
-        "Un terminal pentru fiecare sesiune de asistent",
-        "Modificările lui, cu Anulează",
-        "Cheile prin care un asistent ajunge la mixer"
-      ]
-    },
     "phones": {
       "title": "Telefoane și tablete",
       "description": "Telefoane și tablete care mixează, ascultă sau redau semnale de test.",
@@ -734,6 +725,87 @@
         "Ascultă orice mix în căști",
         "Redă semnale de test de unde stai"
       ]
+    }
+  },
+  "terminals": {
+    "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
+    "empty": "Niciun terminal nu rulează.",
+    "sessions": "Sesiuni",
+    "watching_one": "{{count}} urmărește",
+    "watching_few": "{{count}} urmăresc",
+    "watching_other": "{{count}} urmăresc",
+    "status": {
+      "running": "Rulează",
+      "failed": "Nu a pornit",
+      "exited": "S-a oprit ({{code}})"
+    },
+    "close": "Închide",
+    "closeNamed": "Închide {{label}}",
+    "restart": "Repornește",
+    "fit": "Potrivește pe acest ecran",
+    "refused": "Nu aveți voie să urmăriți acest terminal.",
+    "confirmClose": {
+      "title": "Închideți {{label}}?",
+      "message": "Încă rulează. Dacă îl închideți, agentul se oprește din lucru."
+    },
+    "exit": {
+      "code": "{{label}} s-a oprit cu codul {{code}}.",
+      "ended": "{{label}} s-a oprit.",
+      "failed": "{{label}} nu a putut porni: {{error}}"
+    },
+    "agents": {
+      "claude-code": "Claude Code",
+      "codex": "Codex",
+      "shell": "Shell"
+    },
+    "new": {
+      "title": "Sesiune nouă",
+      "description": "Un agent sau un shell pe acest calculator, deja conectat la Mixaj. Rulează și după ce plecați, iar o puteți urmări și de pe alt ecran.",
+      "agent": "Ce rulează",
+      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
+      "folder": "Dosarul de lucru",
+      "folders": {
+        "own": "Un dosar nou",
+        "choose": "Alegeți un dosar"
+      },
+      "ownFolder": "Un dosar nou, cu legătura la Mixaj și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
+      "folderPath": "Calea dosarului",
+      "folderPlaceholder": "/Users/eu/Inregistrari",
+      "permissions": "Fără să întrebe, poate",
+      "start": "Pornește",
+      "cancel": "Renunță"
+    },
+    "permissions": {
+      "ask": "Să întrebe întâi",
+      "edits": "Să modifice fișiere",
+      "full": "Să facă orice",
+      "hint": {
+        "ask": "Întreabă înainte să modifice un fișier sau să ruleze o comandă. Uneltele de mixaj nu întreabă: le păzesc regulile de siguranță și Anulează.",
+        "edits": "Modifică fișierele din dosarul său fără să întrebe și întreabă înainte să ruleze comenzi.",
+        "full": "Modifică fișiere și rulează comenzi fără să întrebe. Folosiți-o doar pentru un dosar pe care îl poate schimba."
+      }
+    },
+    "keys": {
+      "label": "Tastele terminalului",
+      "ctrl": "Control: următoarea tastă merge cu Ctrl",
+      "esc": "Escape",
+      "tab": "Tab",
+      "shiftTab": "Shift Tab",
+      "up": "Sus",
+      "down": "Jos",
+      "left": "Stânga",
+      "right": "Dreapta",
+      "enter": "Enter",
+      "paste": "Lipește",
+      "smaller": "Text mai mic",
+      "larger": "Text mai mare"
+    },
+    "search": {
+      "label": "Caută în terminal",
+      "placeholder": "Caută",
+      "previous": "Rezultatul anterior",
+      "next": "Rezultatul următor",
+      "close": "Închide căutarea"
     }
   }
 }
