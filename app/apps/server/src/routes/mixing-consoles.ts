@@ -77,7 +77,7 @@ export async function answerMixingConsoles(
   }
   if (req.method === 'DELETE') {
     await removeConsole(id)
-    return new Response(null, { status: 204 })
+    return Response.json({ data: { removed: true } })
   }
   return null
 }

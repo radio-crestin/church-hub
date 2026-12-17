@@ -507,7 +507,22 @@ export const mixingPaths = {
       security,
       parameters: [consoleId],
       responses: {
-        '204': { description: 'Forgotten' },
+        '200': {
+          description: 'Forgotten',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  data: {
+                    type: 'object',
+                    properties: { removed: { type: 'boolean', const: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
         '400': { description: 'No such console', content: errorBody },
       },
     },

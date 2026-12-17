@@ -237,7 +237,7 @@ test.describe('Mixing: the full console model', () => {
     expect((await back.json()).data.state).toBe('connected')
 
     const forgotten = await request.delete(`/api/mixing/consoles/${hall.id}`)
-    expect(forgotten.status()).toBe(204)
+    expect(forgotten.status()).toBe(200)
     expect((await listed()).consoles.some((c) => c.id === hall.id)).toBe(false)
   })
 })
