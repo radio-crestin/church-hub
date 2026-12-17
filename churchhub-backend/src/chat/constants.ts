@@ -21,5 +21,14 @@ export const CHAT_USE_PERMISSION = 'chat.use'
 export const CHAT_MANAGE_PERMISSION = 'chat.manage'
 /** Messages a church takes a minute, from all its devices together (429 past it). */
 export const CHAT_CHURCH_APPENDS_PER_MINUTE = 120
+/** Messages one member (all their devices; the PC: its own) sends a minute: a quarter of the church's. */
+export const CHAT_USER_APPENDS_PER_MINUTE = 30
+/**
+ * Messages one member sends a day. At most 4 KiB each, that is under half
+ * of the church's log over the 90 days it keeps them, so no member alone
+ * pushes the others' messages out of it (capChatLog). The PC, which sends
+ * for everyone at the church, has no daily limit.
+ */
+export const CHAT_USER_APPENDS_PER_DAY = 100
 /** What a church's log keeps at most: past it, its oldest pages go, never the newest. */
 export const CHAT_CHURCH_MAX_BYTES = 100 * 1024 * 1024

@@ -50,7 +50,7 @@ async function chatCaller(c: ChatContext, permission: string, { limited = true }
   if (!hub) throw new SyncError(503, 'not_available', 'The chat log needs the Node runtime')
   const store = createSyncStore(c.env)
   const { who, church } = await readCaller(c, store, { read: readCachedChurch })
-  if (limited) await refuseOverChatLimit(c, c.env.CHAT_RATE_LIMITER, `chat:${who.deviceId}`)
+  if (limited) await refuseOverChatLimit(c, c.env.CHAT_RATE_LIMITER, `chat:${who.deviceId}`, 'a device’s calls')
   if (church.state.chatLog !== true) {
     throw new SyncError(403, 'chat_not_enabled', 'Cloud chat is not enabled for this church')
   }
@@ -60,12 +60,19 @@ async function chatCaller(c: ChatContext, permission: string, { limited = true }
 
 /**
  * POST /chat/churches/:churchId/messages: appends a message (201), or
- * finds its resend (200); 120 a minute per church, all its devices together.
+ * finds its resend (200). Limited per member (a minute and a day; the PC:
+ * its own minute only), then per church, all its devices together: a
+ * member over theirs takes nothing from the church's.
  */
 chat.post('/chat/churches/:churchId/messages', async (c) => {
   const { hub, store, who } = await chatCaller(c, CHAT_USE_PERMISSION)
   const input = parseChatAppend(await readJsonBody(c, CHAT_APPEND_MAX_BYTES))
-  await refuseOverChatLimit(c, c.env.CHAT_CHURCH_RATE_LIMITER, `chat:${who.churchId}`)
+  const sender = `chat:user:${who.userId ?? who.deviceId}`
+  await refuseOverChatLimit(c, c.env.CHAT_USER_RATE_LIMITER, sender, 'a member’s messages a minute')
+  if (!who.isServer) {
+    await refuseOverChatLimit(c, c.env.CHAT_USER_DAILY_RATE_LIMITER, sender, 'a member’s messages a day')
+  }
+  await refuseOverChatLimit(c, c.env.CHAT_CHURCH_RATE_LIMITER, `chat:${who.churchId}`, 'a church’s messages')
   const stored = await appendChatMessage(store, hub, who, input)
   return c.json(stored, stored.duplicate ? 200 : 201)
 })

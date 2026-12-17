@@ -46,6 +46,8 @@ export function buildNodeBindings(
     LIVE_REGISTRY: createLiveRegistry(hub),
     CHAT_RATE_LIMITER: limiter('CHAT_RATE_LIMITER'),
     CHAT_CHURCH_RATE_LIMITER: limiter('CHAT_CHURCH_RATE_LIMITER'),
+    CHAT_USER_RATE_LIMITER: limiter('CHAT_USER_RATE_LIMITER'),
+    CHAT_USER_DAILY_RATE_LIMITER: limiter('CHAT_USER_DAILY_RATE_LIMITER'),
     SIGNAL_RATE_LIMITER: limiter('SIGNAL_RATE_LIMITER'),
     ACCOUNTS: accountsFor,
   }
