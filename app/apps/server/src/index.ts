@@ -39,7 +39,7 @@ import {
   warmupSearchIndex as warmupBibleSearchIndex,
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
-import { syncCloudMedia } from './service/cloud-media/syncCloudMedia'
+import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
 import { startLiveSync, stopLiveSync } from './service/live-sync'
@@ -349,7 +349,7 @@ async function main() {
   // Also performs the on-startup "import changes made elsewhere" sync.
   // After each cloud sync, the gallery and the church's storage are made
   // the same (uploads both ways, deletes).
-  setCloudSyncFollowUp(syncCloudMedia)
+  setCloudSyncFollowUp(syncCloudMediaIfChanged)
   startSyncScheduler()
 
   // Phones and browsers follow the PC's slides through the backend, and the
