@@ -54,6 +54,8 @@ export function PanesTable() {
                     onCheckedChange={(next) => setWidePane(view, pane, next)}
                     aria-labelledby={`${id}-${view} ${id}-${pane}`}
                     data-testid={`mixing-setting-pane-${view}-${pane}`}
+                    // A 44px hit area on a phone, around the same small switch.
+                    className="max-md:before:absolute max-md:before:-inset-3 max-md:before:content-['']"
                   />
                 </td>
               ))}
