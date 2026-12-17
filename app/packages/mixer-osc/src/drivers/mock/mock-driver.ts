@@ -17,9 +17,9 @@ import { writeAtomic } from '../../playbooks/files.js';
 
 /** How often the shared scene is read for changes. */
 const SCENE_INTERVAL_MS = 100;
-/** How often meters and the analyser move while someone watches them, like a console's 20 Hz. */
 /** How long pointing the analyser takes (an X Air: about 100 ms). */
 const RTA_POINT_MS = 120;
+/** How often meters and the analyser move while someone watches them, like a console's 20 Hz. */
 const METER_INTERVAL_MS = 50;
 
 /**

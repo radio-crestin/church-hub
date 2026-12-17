@@ -300,6 +300,33 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).rta).toBe(false)
   })
 
+  test('levels and the analyser go out 20 frames a second, each as soon as the console sends it', async ({
+    request,
+    baseURL,
+  }) => {
+    const page = listen(baseURL as string)
+    await page.opened
+    try {
+      page.watch({
+        sets: ['levels', 'rta'],
+        rtaSource: 'ch/13',
+        ticket: await ticket(request),
+      })
+      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/13')
+      const from = page.frames.length
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      const count = (type: string) =>
+        page.frames.slice(from).filter((frame) => frame.type === type).length
+      // The console sends every 50 ms; a frame held a whole period behind the one before halved this.
+      for (const type of ['mixing_meters', 'mixing_rta']) {
+        expect(count(type), type).toBeGreaterThanOrEqual(34)
+        expect(count(type), type).toBeLessThanOrEqual(44)
+      }
+    } finally {
+      page.socket.close()
+    }
+  })
+
   test('a recording takes only a strip of this console, keeps measuring it, and its pictures stay small', async ({
     request,
     baseURL,
@@ -328,7 +355,7 @@ test.describe('Mixing meters', () => {
       expect((await started.json()).data.source).toBe('ch/13')
       // A page picking another strip meanwhile doesn't move the recording's analyser.
       page.watch({ sets: ['rta'], rtaSource: 'ch/03' })
-      // Long enough (the practice mixer's analyser: ~10 frames a second) that the biggest cells pass 4 megapixels.
+      // Long enough (the analyser's frames: 20 a second) that the biggest cells pass 4 megapixels.
       await new Promise((resolve) => setTimeout(resolve, 7500))
       expect(page.frames.at(-1)!.payload.source).toBe('ch/13')
       const stopped = (
