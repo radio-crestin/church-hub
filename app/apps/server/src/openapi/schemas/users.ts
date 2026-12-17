@@ -39,6 +39,12 @@ export const userSchemas = {
       },
       roleId: { type: ['integer', 'null'] },
       roleName: { type: ['string', 'null'] },
+      defaultAccount: {
+        type: ['string', 'null'],
+        enum: ['public', 'worship_team', null],
+        description:
+          'The default account it is (the same on every install), or null',
+      },
       lastUsedAt: { type: ['integer', 'null'] },
       createdAt: { type: 'integer' },
       updatedAt: { type: 'integer' },

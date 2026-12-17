@@ -320,6 +320,9 @@ export interface RoleWithPermissions {
   updatedAt: number
 }
 
+/** The accounts every desktop app starts with, for phones and links. */
+export type DefaultAccountKey = 'public' | 'worship_team'
+
 /**
  * User with permissions (API response format)
  */
@@ -335,6 +338,8 @@ export interface UserWithPermissions {
   hasPassword: boolean
   roleId: number | null
   roleName: string | null
+  /** The default account it is, the same on every install, or null. */
+  defaultAccount: DefaultAccountKey | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number
