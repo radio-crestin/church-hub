@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { NotificationAction } from '~/features/notifications/components/NotificationAction'
 import { NotificationShell } from '~/features/notifications/components/NotificationShell'
 import type { AppNotification } from '~/features/notifications/service/notificationsApi'
+import { usePermissions } from '~/provider/permissions-provider'
 import { useToast } from '~/ui/toast'
 import { SongRefList } from './SongRefList'
 import { useSongUpdates } from '../hooks/useSongUpdates'
@@ -24,7 +25,9 @@ interface SongSyncNotificationProps {
 /**
  * What the song sync added and updated (songs-synced), or what waits for
  * the user's approval (songs-pending), with the songs by title, per source.
- * Waiting songs sync from here with one click.
+ * Waiting songs sync from here with one click. Only who may add songs
+ * gets it (NOTIFICATION_PERMISSION); its sync settings, only who may change
+ * the settings.
  */
 export function SongSyncNotification({
   notification,
@@ -38,6 +41,7 @@ export function SongSyncNotification({
   const navigate = useNavigate()
   const { showToast } = useToast()
   const { syncPending, isSyncing, isRunning } = useSongUpdates()
+  const { hasPermission } = usePermissions()
   const isPending = notification.kind === 'songs-pending'
   const { sources } = notification.data as SongSyncData
 
@@ -104,12 +108,15 @@ export function SongSyncNotification({
             >
               {t('notification.review')}
             </NotificationAction>
-            <NotificationAction
-              icon={Settings2}
-              onClick={() => go('/settings/songs/get-songs')}
-            >
-              {t('notification.syncSettings')}
-            </NotificationAction>
+            {hasPermission('settings.edit') && (
+              <NotificationAction
+                icon={Settings2}
+                onClick={() => go('/settings/songs/get-songs')}
+                testId="notification-sync-settings"
+              >
+                {t('notification.syncSettings')}
+              </NotificationAction>
+            )}
           </>
         )
       }

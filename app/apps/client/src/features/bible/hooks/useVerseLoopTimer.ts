@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { useCanSeeScreen } from '~/features/presentation/hooks/useCanSeeScreen'
 import {
   getVerseLoopTimer,
   verseLoopTimerQueryKey,
@@ -16,10 +17,13 @@ export interface VerseCountdown {
 /**
  * The running timer of the slideshow `slideshow`, or null when it isn't
  * playing. Its time left counts from when this device received it, so a
- * phone whose clock differs from the server's still counts right.
+ * phone whose clock differs from the server's still counts right. Who may
+ * not see the screens asks nothing.
  */
 export function useVerseLoopTimer(slideshow: string): VerseCountdown | null {
+  const canSeeScreen = useCanSeeScreen()
   const { data, dataUpdatedAt } = useQuery({
+    enabled: canSeeScreen,
     queryKey: verseLoopTimerQueryKey,
     queryFn: getVerseLoopTimer,
   })
