@@ -144,7 +144,7 @@ test.describe
             .getByTestId('church-profile-name')
             .fill('Biserica Emanuel')
           await church.getByTestId('church-profile-city').fill('Arad')
-          await church.getByTestId('onboarding-church-save').click()
+          await onboarding.getByTestId('onboarding-church-save').click()
           await expect(
             onboarding.getByTestId('onboarding-church-page'),
           ).toContainText('/emanuel-arad', SLOW)

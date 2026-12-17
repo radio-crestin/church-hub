@@ -90,9 +90,7 @@ export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
             {label ?? placeholder}
           </span>
           {hint && (
-            <span className="shrink-0 text-xs text-fg-hint tabular-nums">
-              {hint}
-            </span>
+            <span className="shrink-0 text-xs text-fg-hint">{hint}</span>
           )}
           {clearable && <span className="w-5 shrink-0" aria-hidden="true" />}
           <ChevronDown

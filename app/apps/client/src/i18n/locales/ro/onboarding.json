@@ -46,6 +46,7 @@
   "church": {
     "title": "Biserica ta",
     "description": "Numele și orașul apar pe pagina bisericii, ca oamenii să o poată găsi.",
+    "needsName": "Scrie numele și orașul bisericii.",
     "signedInAs": "Conectat ca {{email}}",
     "save": "Salvează și continuă"
   },
@@ -53,7 +54,7 @@
     "title": "Totul e pregătit",
     "description": "Church Hub e gata. Paginile alese vor apărea în bara laterală.",
     "later": "Poți schimba oricând ce ai ales din Setări.",
-    "page": "Pagina bisericii: {{url}}"
+    "page": "Pagina bisericii:"
   },
   "back": "Înapoi",
   "next": "Continuă",

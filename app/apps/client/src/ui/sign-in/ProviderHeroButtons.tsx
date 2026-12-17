@@ -21,10 +21,16 @@ const FOCUS =
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-panel'
 /**
  * The first: Google's dark button on light, its light one on dark (its
- * branding guidelines' own themes), with the colour "G". The others outlined.
+ * branding guidelines' own themes), with the colour "G". The others outlined:
+ * Apple's white-outlined button on light, its black one on dark.
  */
-const MAIN = `h-12 gap-3 rounded-[10px] bg-fg text-base text-app hover:bg-fg/90 ${FOCUS}`
-const OTHER = `h-11 gap-2.5 rounded-[10px] text-sm text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover ${FOCUS}`
+const MAIN = `h-12 gap-3 bg-fg text-base text-app hover:bg-fg/90`
+const OTHER =
+  'h-11 gap-2.5 text-sm shadow-[inset_0_0_0_1px_var(--color-line-strong)]'
+const OTHER_FILL: Partial<Record<SignInProvider, string>> = {
+  apple: 'bg-on-apple text-apple hover:bg-on-apple/90',
+}
+const OUTLINED = 'text-fg hover:bg-hover'
 
 /** Google first, then the rest in the order they were offered. */
 function googleFirst(providers: SignInProvider[]) {
@@ -54,6 +60,10 @@ export function ProviderHeroButtons({
     <div className="flex flex-col gap-2.5">
       {googleFirst(providers).map((provider, index) => {
         const main = index === 0
+        const spinning = busy && chosen === provider
+        const look = main
+          ? MAIN
+          : `${OTHER} ${OTHER_FILL[provider] ?? OUTLINED}`
         return (
           <button
             key={provider}
@@ -63,10 +73,11 @@ export function ProviderHeroButtons({
               setChosen(provider)
               onChoose(provider)
             }}
-            className={`inline-flex w-full items-center justify-center font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${main ? MAIN : OTHER}`}
+            aria-busy={spinning || undefined}
+            className={`inline-flex w-full items-center justify-center rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed ${spinning ? '' : 'disabled:opacity-60'} ${look} ${FOCUS}`}
             data-testid={providerTestId(testId, provider)}
           >
-            {busy && chosen === provider ? (
+            {spinning ? (
               <Loader2
                 aria-hidden="true"
                 className={`animate-spin ${main ? 'h-5 w-5' : 'h-4 w-4'}`}

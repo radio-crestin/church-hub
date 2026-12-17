@@ -5,6 +5,7 @@ import type { BuiltInMenuItemId } from '~/features/sidebar-config/types'
 import { useSyncStatus } from '~/features/sync'
 import { Button } from '~/ui/button'
 import { ChurchStep } from './ChurchStep'
+import { ChurchStepSave } from './ChurchStepSave'
 import { CloudStep } from './CloudStep'
 import { CloudStepNext } from './CloudStepNext'
 import { DoneStep } from './DoneStep'
@@ -105,7 +106,9 @@ export function OnboardingWizard() {
                 </Button>
               ) : step === 'cloud' ? (
                 <CloudStepNext onNext={goNext} />
-              ) : step === 'church' ? null : (
+              ) : step === 'church' ? (
+                <ChurchStepSave />
+              ) : (
                 <Button
                   onClick={goNext}
                   disabled={step === 'features' && !visible}

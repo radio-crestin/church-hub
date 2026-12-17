@@ -103,8 +103,12 @@ test.describe('onboarding: sign in, then name the church', () => {
       expect(cloud.signInBodies).toEqual([
         expect.objectContaining({ provider: 'google' }),
       ])
-      // Nothing to name the church with yet: Save waits for name and city.
-      await expect(church.getByTestId('onboarding-church-save')).toBeDisabled()
+      // Saved with no name and city, it says what is missing and sends nothing.
+      await onboarding.getByTestId('onboarding-church-save').click()
+      await expect(
+        church.getByTestId('onboarding-church-missing'),
+      ).toBeVisible()
+      expect(cloud.profileBodies).toEqual([])
     })
 
     const church = onboarding.getByTestId('onboarding-church')
@@ -140,7 +144,10 @@ test.describe('onboarding: sign in, then name the church', () => {
     await test.step('saving names the church in the cloud', async () => {
       await church.getByTestId('church-profile-name').fill('Biserica Emanuel')
       await church.getByTestId('church-profile-city').fill('Chișinău')
-      await church.getByTestId('onboarding-church-save').click()
+      await expect(church.getByTestId('onboarding-church-missing')).toHaveCount(
+        0,
+      )
+      await onboarding.getByTestId('onboarding-church-save').click()
       await expect(
         onboarding.getByTestId('onboarding-church-page'),
       ).toContainText('https://web.example.com/')
@@ -170,7 +177,7 @@ test.describe('onboarding: sign in, then name the church', () => {
     await expect(church.getByTestId('church-profile-city')).toHaveValue(
       'Oradea',
     )
-    await church.getByTestId('onboarding-church-save').click()
+    await onboarding.getByTestId('onboarding-church-save').click()
     await expect(
       onboarding.getByTestId('onboarding-church-page'),
     ).toContainText('/harul-oradea')

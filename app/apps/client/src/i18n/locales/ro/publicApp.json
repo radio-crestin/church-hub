@@ -126,7 +126,7 @@
   "continueWith": {
     "google": "Continuă cu Google",
     "apple": "Continuă cu Apple",
-    "email": "Continuă cu email"
+    "email": "Continuă prin email"
   },
   "noAccess": {
     "title": "Nu ai acces la {{church}}",

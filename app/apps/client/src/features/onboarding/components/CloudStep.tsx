@@ -51,7 +51,7 @@ export function CloudStep({ onSignedIn, onLocalOnly }: CloudStepProps) {
             <Icon
               aria-hidden="true"
               strokeWidth={1.5}
-              className="h-5 w-5 shrink-0 text-fg-label"
+              className="h-4 w-4 shrink-0 text-fg-label"
             />
             {t(`cloud.benefits.${key}`)}
           </li>
@@ -89,7 +89,7 @@ export function CloudStep({ onSignedIn, onLocalOnly }: CloudStepProps) {
           </div>
         </div>
       ) : (
-        <div className="mx-auto max-w-sm space-y-4">
+        <div className="space-y-4">
           <OwnerSignInButtons
             layout="hero"
             onSignIn={(provider) => {
@@ -105,7 +105,7 @@ export function CloudStep({ onSignedIn, onLocalOnly }: CloudStepProps) {
             </p>
           )}
           {error && (
-            <p role="alert" className="text-center text-sm text-live">
+            <p role="alert" className="text-center text-sm font-medium text-fg">
               {t('cloud.failed')}
             </p>
           )}
@@ -114,7 +114,7 @@ export function CloudStep({ onSignedIn, onLocalOnly }: CloudStepProps) {
               type="button"
               onClick={onLocalOnly}
               disabled={waitingFor !== null}
-              className="rounded text-sm text-fg-label underline decoration-line underline-offset-4 transition-colors hover:text-fg hover:decoration-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
+              className="inline-flex items-center rounded px-2 text-sm text-fg-label underline decoration-fg-hint underline-offset-4 touch:min-h-11 transition-colors hover:text-fg hover:decoration-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
               data-testid="onboarding-cloud-local-only"
             >
               {t('cloud.localOnly')}
@@ -123,7 +123,9 @@ export function CloudStep({ onSignedIn, onLocalOnly }: CloudStepProps) {
         </div>
       )}
 
-      <p className="text-center text-xs text-fg-hint">{t('cloud.later')}</p>
+      {!cloud && (
+        <p className="text-center text-xs text-fg-hint">{t('cloud.later')}</p>
+      )}
     </div>
   )
 }
