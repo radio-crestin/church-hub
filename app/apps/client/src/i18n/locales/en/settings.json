@@ -475,6 +475,11 @@
           "message": "“{{name}}” will no longer be able to sign in.",
           "confirm": "Deactivate"
         },
+        "administrator": {
+          "title": "Give “{{name}}” administrator access?",
+          "message": "“{{name}}” will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Give it only to someone you fully trust.",
+          "confirm": "Give administrator access"
+        },
         "devicesSignedOut_one": "This device will be signed out. Add it again to reconnect.",
         "devicesSignedOut_other": "All {{count}} devices will be signed out. Add them again to reconnect."
       },

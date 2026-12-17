@@ -477,6 +477,11 @@
           "message": "„{{name}}” nu se va mai putea conecta.",
           "confirm": "Dezactivează"
         },
+        "administrator": {
+          "title": "Acces de administrator pentru „{{name}}”?",
+          "message": "„{{name}}” va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Dă-l doar cuiva în care ai deplină încredere.",
+          "confirm": "Dă acces de administrator"
+        },
         "devicesSignedOut_one": "Dispozitivul va fi deconectat. Adaugă-l din nou ca să-l reconectezi.",
         "devicesSignedOut_few": "Toate cele {{count}} dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi.",
         "devicesSignedOut_other": "Toate cele {{count}} de dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi."
