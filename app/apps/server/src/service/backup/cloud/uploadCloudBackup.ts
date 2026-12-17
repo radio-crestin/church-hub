@@ -23,15 +23,16 @@ import { sha256File } from './sha256File'
 import { uploadBackupFiles } from './uploadBackupFiles'
 import { Database } from 'bun:sqlite'
 import { createLogger } from '../../../utils/logger'
-import { checkpointAndExport } from '../../database'
 import { backupTempPath } from '../backupTempPath'
+import { checkBackupCopy } from '../checkBackupCopy'
+import { snapshotDatabase } from '../snapshotDatabase'
 import { removeChat } from '../withoutChat'
 import { removeSecrets } from '../withoutSecrets'
 
 const logger = createLogger('backup')
 
 /**
- * Splits a WAL-safe copy of the database into resource blobs (Bible texts,
+ * Splits a consistent snapshot of the database (snapshotDatabase) into resource blobs (Bible texts,
  * the slides of songs exactly as a public source publishes them: plaintext,
  * content-addressed) and the church's own data (resources/planResources),
  * written as temp files; the copy keeps only the church's data, without its
@@ -50,8 +51,7 @@ async function splitCopy(plainPath: string, published: PublishedLibrary) {
     return blobs
   } finally {
     // Closed now, its statements finalized: a plain close() keeps the file
-    // open while one lives, so its last writes stay in the WAL the upload
-    // doesn't read, and Windows refuses to delete it (a 500).
+    // open while one lives, and Windows refuses to delete it (a 500).
     db.close(true)
   }
 }
@@ -70,9 +70,9 @@ export function uploadCloudBackup(): Promise<CloudBackupFile> {
     let blobs: ResourceBlob[] = []
     try {
       const { key, keyVersion } = await getAccountKey()
-      const exported = await checkpointAndExport(plainPath)
-      if (!exported.success) throw new Error(exported.error || 'export_failed')
+      snapshotDatabase(plainPath)
       blobs = await splitCopy(plainPath, await readPublishedLibrary())
+      checkBackupCopy(plainPath)
       await pipeline(
         createReadStream(plainPath),
         createGzip(),

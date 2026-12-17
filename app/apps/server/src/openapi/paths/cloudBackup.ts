@@ -203,10 +203,11 @@ export const cloudBackupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Back up now',
       description:
-        'Copies the database and splits it on this PC: the church’s own data is gzipped and encrypted (AES-256-GCM under a fresh key wrapped with the account key); the shared resources (Bible texts, the slides of unedited library songs) become plaintext blobs named by their SHA-256, sent only when the account doesn’t store them yet; an encrypted manifest ties them together. Saved sign-ins and keys, the chat and the proposals are left out. Refused past the quota (`quota_exceeded`).',
+        'Takes a consistent snapshot of the database (`VACUUM INTO`) and splits it on this PC: the church’s own data is gzipped and encrypted (AES-256-GCM under a fresh key wrapped with the account key); the shared resources (Bible texts, the slides of unedited library songs) become plaintext blobs named by their SHA-256, sent only when the account doesn’t store them yet; an encrypted manifest ties them together. Saved sign-ins and keys, the chat and the proposals are left out. The church’s part is checked (`PRAGMA quick_check`) before anything is sent: a copy that fails is never uploaded (500, `backup_check_failed`). Refused past the quota (`quota_exceeded`).',
       responses: {
         '200': json('Uploaded', { backup: cloudBackup }),
         ...signedInErrors,
+        '500': error('The backup copy failed its check (backup_check_failed)'),
       },
     },
   },
