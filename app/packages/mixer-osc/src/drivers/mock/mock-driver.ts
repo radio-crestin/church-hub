@@ -6,6 +6,8 @@ import type { ConnectionConfig, ParameterValue, SetOptions } from '../../device/
 import { assertWritable } from '../../device/write-guard.js';
 import { X32Driver } from '../x32/x32-driver.js';
 import { getX32MeterBanks } from '../x32/x32-meters.js';
+import { simulateBanks } from './mock-meters.js';
+import { simulateRta } from './mock-rta.js';
 import { getWorkdir } from '../../device/workdir.js';
 import { getSceneSchema } from '../../scene/scene-schema.js';
 import { humanToScnToken, parseScene, sceneToLines, scnTokenToHuman } from '../../scene/scn-format.js';
@@ -13,7 +15,10 @@ import { humanToWireValue, wireToHumanValue, formatDisplayValue } from '../share
 import { buildDemoScene } from './mock-scene.js';
 import { writeAtomic } from '../../playbooks/files.js';
 
-const METER_INTERVAL_MS = 100;
+/** How often the shared scene is read for changes. */
+const SCENE_INTERVAL_MS = 100;
+/** How often meters and the analyser move while someone watches them, like a console's 20 Hz. */
+const METER_INTERVAL_MS = 50;
 
 /**
  * An offline X32 for development and demos. Its scene lives in `<workdir>/mock/<name>.scn`,
@@ -23,7 +28,10 @@ const METER_INTERVAL_MS = 100;
 export class MockDriver extends X32Driver {
   override readonly deviceType: string = 'mock';
   private stateFile = '';
+  private sceneTimer: ReturnType<typeof setInterval> | null = null;
   private meterTimer: ReturnType<typeof setInterval> | null = null;
+  private rtaTimer: ReturnType<typeof setInterval> | null = null;
+  private rtaSource = 'main/st';
   private lastScene: Map<string, string[]> | null = null;
 
   override async connect(config: ConnectionConfig): Promise<void> {
@@ -99,24 +107,83 @@ export class MockDriver extends X32Driver {
     this.onChangeCallback = onChange ?? null;
     // Like a mixer, it reports every change from the moment it is subscribed to, not from its first tick.
     try { this.lastScene = this.readScene(); } catch { /* the first tick reads it */ }
-    this.meterTimer = setInterval(() => this.tick(), METER_INTERVAL_MS);
-    this.meterTimer.unref();
+    this.sceneTimer = setInterval(() => this.tick(), SCENE_INTERVAL_MS);
+    this.sceneTimer.unref();
     return () => this.stopMonitoring();
   }
 
   override stopMonitoring(): void {
+    if (this.sceneTimer) clearInterval(this.sceneTimer);
+    this.sceneTimer = null;
+    this.stopMeters();
+    this.stopRta();
+    this.onChangeCallback = null;
+    this.lastScene = null;
+  }
+
+  /** Plausible moving levels, only while someone watches them: named, unmuted strips carry signal scaled by their fader. */
+  override startMeters(): void {
+    this.ensureConnected();
+    this.stopMeters();
+    this.meterTimer = setInterval(() => this.withScene((scene) => {
+      for (const [address, bank] of simulateBanks(scene, getX32MeterBanks(), Date.now() / 1000)) this.meterState.update(address, bank);
+    }), METER_INTERVAL_MS);
+    this.meterTimer.unref();
+  }
+
+  override stopMeters(): void {
     if (this.meterTimer) clearInterval(this.meterTimer);
     this.meterTimer = null;
     this.meterState.clear();
-    this.onChangeCallback = null;
-    this.lastScene = null;
+  }
+
+  override get isMetering(): boolean {
+    return this.meterTimer !== null;
+  }
+
+  /** An analyser of the strip it points at, after its EQ, shaped by the strip's name. */
+  override startRta(): void {
+    this.ensureConnected();
+    this.stopRta();
+    this.rtaTimer = setInterval(() => this.withScene((scene) => {
+      this.rtaState.update(simulateRta(scene, this.rtaSource, Date.now() / 1000));
+    }), METER_INTERVAL_MS);
+    this.rtaTimer.unref();
+  }
+
+  override stopRta(): void {
+    if (this.rtaTimer) clearInterval(this.rtaTimer);
+    this.rtaTimer = null;
+    this.rtaState.clear();
+  }
+
+  override get isRtaActive(): boolean {
+    return this.rtaTimer !== null;
+  }
+
+  override get hasRta(): boolean {
+    return true;
+  }
+
+  override async setRtaSource(stripId: string): Promise<boolean> {
+    this.rtaSource = stripId;
+    return true;
+  }
+
+  /** Runs with the scene as monitoring last read it (every 100 ms), or reads it once. */
+  private withScene(use: (scene: Map<string, string[]>) => void): void {
+    try {
+      this.lastScene ??= this.readScene();
+    } catch {
+      return;
+    }
+    use(this.lastScene);
   }
 
   private tick(): void {
     let scene: Map<string, string[]>;
     try { scene = this.readScene(); } catch { return; }
     this.reportChanges(scene);
-    this.simulateMeters(scene);
   }
 
   private reportChanges(scene: Map<string, string[]>): void {
@@ -135,13 +202,6 @@ export class MockDriver extends X32Driver {
         this.onChangeCallback?.({ address, value, displayValue: formatDisplayValue(value, meta) });
       });
     }
-  }
-
-  override startRta(): void { /* the mock has no RTA */ }
-  override stopRta(): void { /* the mock has no RTA */ }
-
-  protected override getRtaAddress(): string {
-    return '';
   }
 
   protected override ensureConnected(): void {
@@ -190,30 +250,4 @@ export class MockDriver extends X32Driver {
     fs.mkdirSync(path.dirname(this.stateFile), { recursive: true });
     writeAtomic(this.stateFile, lines.join('\n') + '\n');
   }
-
-  /** Plausible moving levels: named, unmuted strips carry signal scaled by their fader. */
-  private simulateMeters(scene: Map<string, string[]>): void {
-    const t = Date.now() / 1000;
-    for (const bank of getX32MeterBanks()) {
-      this.meterState.update(bank.address, {
-        name: bank.name,
-        channels: bank.channels.map(({ label, category }, i) => {
-          const db = simulatedLevel(scene, label, category, t + i * 0.37);
-          return { label, category, sample: { db, linear: Math.pow(10, db / 20) } };
-        }),
-      });
-    }
-  }
-}
-
-function simulatedLevel(scene: Map<string, string[]>, label: string, category: string, t: number): number {
-  const strip = label.replace(/^(gate|comp)\//, '').replace(/\/[LR]$/, '');
-  const hasName = (scene.get(`/${strip}/config`)?.[0] ?? '""') !== '""';
-  const mix = scene.get(`/${strip}/mix`);
-  const on = mix?.[0] === 'ON';
-  if (!hasName || (category !== 'input' && !on)) return category === 'gate' || category === 'compressor' ? 0 : -90;
-  const pulse = Math.max(0, Math.sin(t * 2.3) * 0.5 + Math.sin(t * 5.1) * 0.3 + Math.sin(t * 0.7) * 0.4);
-  if (category === 'gate' || category === 'compressor') return -Math.round(pulse * 8 * 10) / 10;
-  const fader = category === 'input' ? 0 : Math.max(-60, Number(mix?.[1]) || -60);
-  return Math.max(-90, -30 + pulse * 22 + Math.min(0, fader) * 0.6);
 }

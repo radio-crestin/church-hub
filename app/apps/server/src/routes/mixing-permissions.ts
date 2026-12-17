@@ -49,6 +49,28 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/locks`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/locks/resume`, permission: 'mixing.control' },
   { method: 'GET', path: `${MX}/safety`, permission: 'mixing.view' },
+  // Meters and the analyser are read-only: watching them needs only `mixing.view`.
+  { method: 'POST', path: `${MX}/meters/ticket`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/meters`, permission: 'mixing.view' },
+  {
+    method: 'GET',
+    path: `${MX}/meters/streaming`,
+    permission: 'mixing.view',
+  },
+  { method: 'GET', path: `${MX}/levels`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/rta`, permission: 'mixing.view' },
+  { method: 'POST', path: `${MX}/rta/recording`, permission: 'mixing.view' },
+  { method: 'DELETE', path: `${MX}/rta/recording`, permission: 'mixing.view' },
+  {
+    method: 'GET',
+    path: `${MX}/rta/recording/summary`,
+    permission: 'mixing.view',
+  },
+  {
+    method: 'GET',
+    path: `${MX}/rta/recording/spectrogram`,
+    permission: 'mixing.view',
+  },
   { method: 'PUT', path: `${MX}/safety`, permission: 'mixing.setup' },
   // Test servers only (CHURCH_HUB_TEST_MIXING_HOOKS): 404 elsewhere.
   {

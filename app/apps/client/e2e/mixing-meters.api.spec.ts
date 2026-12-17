@@ -1,0 +1,273 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { rawRequest } from './helpers/raw-request'
+
+/**
+ * Meters, the analyser and spectrograms (CH-271) on the practice mixer: they
+ * are pushed over /ws only to a socket that showed a ticket (issued behind
+ * mixing.view) and watches them, the console streams them only while
+ * someone watches, and agents read them through the service's routes.
+ */
+
+type Frame = { type: string; payload: Record<string, unknown> }
+
+const VOX = { kind: 'channel', number: 13 } as const
+
+function listen(baseURL: string) {
+  const socket = new WebSocket(`${baseURL.replace(/^http/, 'ws')}/ws`)
+  const frames: Frame[] = []
+  socket.onmessage = (event) => {
+    const message = JSON.parse(String(event.data)) as Frame
+    if (message.type === 'mixing_meters' || message.type === 'mixing_rta') {
+      frames.push(message)
+    }
+  }
+  const opened = new Promise<void>((resolve, reject) => {
+    socket.onopen = () => resolve()
+    socket.onerror = () => reject(new Error('The socket did not open'))
+  })
+  const watch = (payload: Record<string, unknown>) =>
+    socket.send(JSON.stringify({ type: 'mixing_meters', payload }))
+  return { socket, frames, opened, watch }
+}
+
+async function ticket(request: APIRequestContext): Promise<string> {
+  const res = await request.post('/api/mixing/meters/ticket')
+  expect(res.ok()).toBe(true)
+  return (await res.json()).data.ticket
+}
+
+async function streaming(request: APIRequestContext) {
+  return (await (await request.get('/api/mixing/meters/streaming')).json())
+    .data as { levels: boolean; rta: boolean }
+}
+
+async function write(
+  request: APIRequestContext,
+  param: string,
+  value: number,
+): Promise<void> {
+  const res = await request.post('/api/mixing/apply', {
+    data: { changes: [{ target: VOX, param, value }] },
+  })
+  expect(res.ok()).toBe(true)
+}
+
+/** The average of each band over the last `count` analyser frames, so the beat evens out. */
+function averageBins(frames: Frame[], count: number): number[] {
+  const last = frames
+    .filter((frame) => frame.type === 'mixing_rta')
+    .slice(-count)
+    .map((frame) => frame.payload.bins as number[])
+  return last[0]!.map(
+    (_, i) => last.reduce((sum, bins) => sum + bins[i]!, 0) / last.length,
+  )
+}
+
+/** The band nearest a frequency on the analyser's log scale (20 Hz to 18.66 kHz, 100 bands). */
+const bandAt = (hz: number) =>
+  Math.round((Math.log(hz / 20) / Math.log(18660 / 20)) * 99)
+
+test.describe('Mixing meters', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect(res.ok()).toBe(true)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test('levels reach only a watching socket with a ticket, and stop when nobody watches', async ({
+    request,
+    baseURL,
+  }) => {
+    const page = listen(baseURL as string)
+    await page.opened
+    try {
+      page.watch({ sets: ['levels'] })
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(page.frames).toHaveLength(0)
+      expect((await streaming(request)).levels).toBe(false)
+
+      page.watch({ sets: ['levels'], ticket: await ticket(request) })
+      await expect.poll(() => page.frames.length).toBeGreaterThan(5)
+      expect((await streaming(request)).levels).toBe(true)
+      const frame = page.frames.at(-1)!.payload as {
+        levels: Record<string, number | number[]>
+        gr: Record<string, { gate?: number; comp?: number }>
+      }
+      expect(frame.levels['ch/01']).toEqual(expect.any(Number))
+      expect(frame.levels['main/st']).toEqual([
+        expect.any(Number),
+        expect.any(Number),
+      ])
+      expect(frame.levels['bus/01']).toEqual(expect.any(Number))
+      expect(frame.gr['ch/01']).toEqual({
+        gate: expect.any(Number),
+        comp: expect.any(Number),
+      })
+
+      page.watch({ sets: [] })
+      await expect
+        .poll(async () => (await streaming(request)).levels)
+        .toBe(false)
+      const stoppedAt = page.frames.length
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      expect(page.frames.length).toBe(stoppedAt)
+
+      // Watching again needs no new ticket: the socket showed one.
+      page.watch({ sets: ['levels'] })
+      await expect.poll(() => page.frames.length).toBeGreaterThan(stoppedAt)
+    } finally {
+      page.socket.close()
+    }
+    await expect.poll(async () => (await streaming(request)).levels).toBe(false)
+  })
+
+  test('a trim pushed up clips; the meter reads full scale', async ({
+    request,
+    baseURL,
+  }) => {
+    const page = listen(baseURL as string)
+    await page.opened
+    try {
+      page.watch({ sets: ['levels'], ticket: await ticket(request) })
+      await write(request, 'preamp/trim', 18)
+      await expect
+        .poll(() =>
+          page.frames.some(
+            (frame) =>
+              (frame.payload.levels as Record<string, number>)['ch/13'] === 0,
+          ),
+        )
+        .toBe(true)
+    } finally {
+      page.socket.close()
+      await write(request, 'preamp/trim', 0)
+    }
+  })
+
+  test('the analyser measures the watched strip after its EQ', async ({
+    request,
+    baseURL,
+  }) => {
+    const page = listen(baseURL as string)
+    await page.opened
+    try {
+      page.watch({
+        sets: ['rta'],
+        rtaSource: 'ch/13',
+        ticket: await ticket(request),
+      })
+      await expect.poll(() => page.frames.length).toBeGreaterThan(20)
+      const rta = page.frames.at(-1)!.payload as {
+        bins: number[]
+        source: string
+      }
+      expect(rta.bins).toHaveLength(100)
+      expect(rta.source).toBe('ch/13')
+      expect((await streaming(request)).rta).toBe(true)
+
+      // A voice: its body (300 Hz) is far above the rumble (30 Hz).
+      const flat = averageBins(page.frames, 20)
+      expect(flat[bandAt(300)]! - flat[bandAt(30)]!).toBeGreaterThan(10)
+
+      // Boosting the 2.5 kHz band lifts the analyser there, not at 300 Hz.
+      await write(request, 'eq/3/g', 12)
+      const before = page.frames.length
+      await expect.poll(() => page.frames.length).toBeGreaterThan(before + 20)
+      const boosted = averageBins(page.frames, 20)
+      const lift = (bins: number[]) => bins[bandAt(2500)]! - bins[bandAt(300)]!
+      expect(lift(boosted) - lift(flat)).toBeGreaterThan(6)
+    } finally {
+      page.socket.close()
+      await write(request, 'eq/3/g', 2)
+    }
+    await expect.poll(async () => (await streaming(request)).rta).toBe(false)
+  })
+
+  test('agents read meters, the analyser and a spectrogram image', async ({
+    request,
+  }) => {
+    const levels = (await (await request.get('/api/mixing/levels')).json()).data
+    expect(levels.levels['ch/01']).toEqual(expect.any(Number))
+    expect(levels.gainReduction['ch/01'].gate).toBeLessThanOrEqual(0)
+
+    // A read right after the console reconnects waits for its first frame.
+    await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
+    const again = (await (await request.get('/api/mixing/levels')).json()).data
+    expect(again.levels['ch/01']).toEqual(expect.any(Number))
+
+    const gate = (
+      await (await request.get('/api/mixing/meters?category=gate')).json()
+    ).data
+    expect(Object.keys(gate.meters)).toEqual(['gate_levels'])
+    expect(gate.meters.gate_levels[0]).toEqual({
+      channel: 'gate/ch/01',
+      db: expect.any(Number),
+      flag: null,
+    })
+    expect(
+      (await request.get('/api/mixing/meters?category=nope')).status(),
+    ).toBe(400)
+
+    const rta = (await (await request.get('/api/mixing/rta')).json()).data
+    expect(rta.available).toBe(true)
+    expect(rta.bins).toHaveLength(100)
+    expect(rta.frequencies[0]).toBe(20)
+
+    const started = await request.post('/api/mixing/rta/recording', {
+      data: { intervalMs: 50, source: 'ch/13' },
+    })
+    expect(started.ok()).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    const stopped = (
+      await (await request.delete('/api/mixing/rta/recording')).json()
+    ).data
+    expect(stopped.sampleCount).toBeGreaterThan(5)
+    expect(stopped.frequencies).toHaveLength(100)
+
+    const image = await request.get(
+      '/api/mixing/rta/recording/spectrogram?cellWidth=2&cellHeight=2',
+    )
+    expect(image.headers()['content-type']).toBe('image/png')
+    const png = await image.body()
+    expect([...png.subarray(1, 4)]).toEqual([0x50, 0x4e, 0x47])
+    expect(png.readUInt32BE(16)).toBe(stopped.sampleCount * 2)
+    expect(png.readUInt32BE(20)).toBe(200)
+
+    const strips = await request.get(
+      '/api/mixing/rta/recording/spectrogram?kind=strips',
+    )
+    expect(strips.ok()).toBe(true)
+
+    const summary = (
+      await (await request.get('/api/mixing/rta/recording/summary')).json()
+    ).data.text as string
+    expect(summary).toContain('ch/13')
+    expect(summary).toContain('average dB per octave')
+  })
+
+  test('meters need mixing.view', async ({ request, baseURL }) => {
+    const res = await request.post('/api/users', {
+      data: {
+        name: `E2E meters ${Date.now()}`,
+        permissions: ['control_room.view'],
+      },
+    })
+    const { data } = await res.json()
+    try {
+      const refused = await rawRequest(
+        baseURL as string,
+        '/api/mixing/meters/ticket',
+        { method: 'POST', headers: { 'X-User-Auth': data.token } },
+      )
+      expect(refused.status).toBe(403)
+    } finally {
+      await request.delete(`/api/users/${data.user.id}`)
+    }
+  })
+})

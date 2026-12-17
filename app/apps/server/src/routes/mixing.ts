@@ -1,5 +1,6 @@
 import { answerMixingChanges } from './mixing-changes'
 import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
+import { answerMixingMeters } from './mixing-meters'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
 import {
   type CheckPermission,
@@ -108,6 +109,7 @@ async function answer(
     default:
       return (
         (await answerMixingConsoles(req, url, () => readJson(req))) ??
+        (await answerMixingMeters(req, url, () => readJson(req))) ??
         answerMixingChanges(req, url, userId)
       )
   }

@@ -9,12 +9,6 @@ const METER_POLL_INTERVAL_MS = 20;
 const METER_RENEW_INTERVAL_MS = 7000;
 
 export interface MonitorOptions {
-  /** Enable meter polling (default: true) */
-  meters?: boolean;
-  /** Meter poll interval in ms (default: 20) */
-  meterIntervalMs?: number;
-  /** Meter bank addresses to poll (e.g. ['/meters/0', '/meters/1', ...]) */
-  meterAddresses?: string[];
   /** Device protocol: 'x32' polls meters, 'xair' subscribes via /meters + /renew */
   protocol?: 'x32' | 'xair';
 }
@@ -49,18 +43,7 @@ export class OscMonitor {
     // Register message handler BEFORE polling to avoid race condition
     this.unsubscribe = oscClient.onMessage(onMessage);
 
-    // Meter setup
-    const metersEnabled = options?.meters !== false;
-    if (metersEnabled) {
-      const addresses = options?.meterAddresses ?? ['/meters/0', '/meters/2'];
-
-      if (this.protocol === 'xair') {
-        this.startXairMeters(oscClient, addresses);
-      } else {
-        this.startX32Meters(oscClient, addresses, options?.meterIntervalMs ?? METER_POLL_INTERVAL_MS);
-      }
-    }
-    logger.info('Monitoring started', { protocol: this.protocol, meters: options?.meters !== false });
+    logger.info('Monitoring started', { protocol: this.protocol });
   }
 
   /** X32: poll meter addresses periodically */
@@ -89,25 +72,26 @@ export class OscMonitor {
     this.renewInterval = setInterval(subscribe, METER_RENEW_INTERVAL_MS);
   }
 
-  /** Update meter polling rate (e.g. faster during recording) */
-  setMeterRate(oscClient: OscClient, intervalMs: number, addresses: string[]): void {
-    if (this.protocol === 'xair') {
-      // X-Air: re-subscribe (subscription rate is set on subscribe)
-      for (const addr of addresses) {
-        oscClient.sendMeterSubscribe(addr);
-      }
-      return;
-    }
-    // X32: adjust poll interval
-    if (this.meterInterval) {
-      clearInterval(this.meterInterval);
-    }
-    const pollMeters = () => {
-      for (const addr of addresses) {
-        oscClient.send(addr);
-      }
-    };
-    this.meterInterval = setInterval(pollMeters, intervalMs);
+  /**
+   * Streams the meter banks (CH-259: only while someone watches them): X32 asks
+   * for each bank every 20 ms, X-Air subscribes and renews every 7 s.
+   */
+  startMeters(oscClient: OscClient, addresses: string[]): void {
+    this.stopMeters();
+    if (this.protocol === 'xair') this.startXairMeters(oscClient, addresses);
+    else this.startX32Meters(oscClient, addresses, METER_POLL_INTERVAL_MS);
+  }
+
+  /** Stops asking for meters: the console sends none once its subscription runs out. */
+  stopMeters(): void {
+    if (this.meterInterval) clearInterval(this.meterInterval);
+    if (this.renewInterval) clearInterval(this.renewInterval);
+    this.meterInterval = null;
+    this.renewInterval = null;
+  }
+
+  get isMetering(): boolean {
+    return this.meterInterval !== null || this.renewInterval !== null;
   }
 
   /** Start subscribing to an RTA meter address (on demand, separate from level meters) */
@@ -148,14 +132,7 @@ export class OscMonitor {
       clearInterval(this.xremoteInterval);
       this.xremoteInterval = null;
     }
-    if (this.meterInterval) {
-      clearInterval(this.meterInterval);
-      this.meterInterval = null;
-    }
-    if (this.renewInterval) {
-      clearInterval(this.renewInterval);
-      this.renewInterval = null;
-    }
+    this.stopMeters();
     this.stopRta();
     if (this.unsubscribe) {
       this.unsubscribe();

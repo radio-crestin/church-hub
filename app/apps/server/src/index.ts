@@ -62,6 +62,7 @@ import {
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
 import { onMixingEvent, startMixing } from './service/mixing'
 import { startFollowing } from './service/mixing/follow'
+import { onMeterFrame } from './service/mixing/meters/consoleMeters'
 import { getFileById } from './service/music/getFiles'
 import {
   addMultipleToNowPlaying,
@@ -128,6 +129,7 @@ import {
   broadcastMIDIDevices,
   broadcastMIDIMessage,
   broadcastMixingChanged,
+  broadcastMixingMeters,
   broadcastMusicState,
   handleWebSocketClose,
   handleWebSocketMessage,
@@ -554,6 +556,7 @@ async function startRealServer(): Promise<void> {
   // overrides); this computer's console connects again (not awaited: it may
   // not answer yet).
   onMixingEvent(broadcastMixingChanged)
+  onMeterFrame(broadcastMixingMeters)
   startFollowing()
   void startMixing()
 

@@ -10,6 +10,7 @@ export type {
   SetOptions,
 } from './device/device-driver.js'
 export type { MeterBankData, MeterSnapshot } from './device/meter-state.js'
+export { getRtaFrequencies, type RtaSnapshot } from './device/rta-state.js'
 export { setWorkdir } from './device/workdir.js'
 export { MockDriver } from './drivers/mock/mock-driver.js'
 export { X32_PORT } from './drivers/x32/x32-constants.js'

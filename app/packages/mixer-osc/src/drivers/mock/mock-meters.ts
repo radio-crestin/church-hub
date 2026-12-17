@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Iosif Nicolae. See LICENSE-MIT.
+import type { MeterBankData } from '../../device/meter-state.js';
+import { getSceneSchema } from '../../scene/scene-schema.js';
+import { scnTokenToHuman } from '../../scene/scn-format.js';
+import type { MeterBankDef } from '../x32/x32-meters.js';
+
+export type Scene = Map<string, string[]>;
+
+/** A parameter's value in a scene, in human units (dB, Hz, 'ON'); undefined when the scene lacks it. */
+export function sceneValue(scene: Scene, address: string): string | number | undefined {
+  const schema = getSceneSchema('x32');
+  const located = schema.locate(address);
+  const meta = schema.meta(address);
+  if (!located || !meta) return undefined;
+  const token = scene.get(located.node)?.[located.index];
+  return token === undefined ? undefined : scnTokenToHuman(token, meta);
+}
+
+/** How loud a playing source is at time `t` (s): 0 to about 1.2, a few beats a second. */
+export function pulse(t: number): number {
+  return Math.max(0, Math.sin(t * 2.3) * 0.5 + Math.sin(t * 5.1) * 0.3 + Math.sin(t * 0.7) * 0.4);
+}
+
+/** The strip a meter label belongs to: `gate/ch/01` → `ch/01`, `main/st/L` → `main/st`. */
+function meterStrip(label: string): string {
+  return label.replace(/^(gate|comp)\//, '').replace(/\/[LR]$/, '');
+}
+
+/**
+ * Plausible moving levels: a named, unmuted strip carries signal scaled by its
+ * fader (inputs: by their trim, so a trim pushed up clips), and its gate and
+ * compressor turn it down a little on each beat.
+ */
+function simulatedLevel(scene: Scene, label: string, category: string, t: number): number {
+  const strip = meterStrip(label);
+  const hasName = (scene.get(`/${strip}/config`)?.[0] ?? '""') !== '""';
+  const on = sceneValue(scene, `/${strip}/mix/on`) === 'ON';
+  const reduces = category === 'gate' || category === 'compressor';
+  if (!hasName || (category !== 'input' && !on)) return reduces ? 0 : -90;
+  const beat = pulse(t);
+  if (reduces) return -Math.round(beat * 8 * 10) / 10;
+  const trim = Number(sceneValue(scene, `/${strip}/preamp/trim`)) || 0;
+  const fader = Math.max(-60, Number(sceneValue(scene, `/${strip}/mix/fader`)) || -60);
+  const gain = category === 'input' ? trim : Math.min(0, fader) * 0.6;
+  return Math.min(0, Math.max(-90, -30 + beat * 22 + gain));
+}
+
+/** Every bank of the practice console at time `t`, like an X32 would send them. */
+export function simulateBanks(scene: Scene, banks: MeterBankDef[], t: number): Array<[string, MeterBankData]> {
+  return banks.map((bank) => [
+    bank.address,
+    {
+      name: bank.name,
+      channels: bank.channels.map(({ label, category }, i) => {
+        const db = simulatedLevel(scene, label, category, t + i * 0.37);
+        return { label, category, sample: { db, linear: Math.pow(10, db / 20) } };
+      }),
+    },
+  ]);
+}

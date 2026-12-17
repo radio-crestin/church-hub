@@ -295,8 +295,6 @@ export class X32Driver implements DeviceDriver {
       this.state.set(msg.address, pv);
       this.onChangeCallback?.(pv);
     }, {
-      meters: true,
-      meterAddresses: this.getMeterAddresses(),
       protocol: this.getProtocol(),
     });
 
@@ -308,6 +306,34 @@ export class X32Driver implements DeviceDriver {
     this.meterState.clear();
     this.rtaState.clear();
     this.onChangeCallback = null;
+  }
+
+  /** Streams the level and gain-reduction meters, only while someone watches them (CH-259). */
+  startMeters(): void {
+    this.ensureConnected();
+    this.monitor.startMeters(this.client!, this.getMeterAddresses());
+  }
+
+  stopMeters(): void {
+    this.monitor.stopMeters();
+    this.meterState.clear();
+  }
+
+  get isMetering(): boolean {
+    return this.monitor.isMetering;
+  }
+
+  /** Whether the console has a real-time analyser. */
+  get hasRta(): boolean {
+    return this.getRtaAddress() !== '';
+  }
+
+  /**
+   * Points the analyser at a strip (`ch/01`), after its EQ; false when this
+   * console can't be pointed from here (the X32 measures its own RTA source).
+   */
+  async setRtaSource(_stripId: string): Promise<boolean> {
+    return false;
   }
 
   /** Start subscribing to RTA frequency data (no-op if device lacks RTA) */
