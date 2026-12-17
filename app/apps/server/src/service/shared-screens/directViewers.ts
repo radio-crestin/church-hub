@@ -9,6 +9,7 @@ import {
 import { latestFrame } from './latestFrames'
 import type { DirectMessage, WatchRequest } from './types'
 import { log } from '../../utils/fileLogger'
+import { withoutLanCandidates } from '../lan-access'
 import { createUnframer, sendFramed } from '../remote-access/framing'
 import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
 import { toWeriftConfig } from '../signaling/toWeriftConfig'
@@ -202,7 +203,10 @@ export async function answerViewerOffer(
     void pc.close()
   }, WATCH_WITHIN_MS)
 
-  await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
+  await pc.setRemoteDescription({
+    type: 'offer',
+    sdp: withoutLanCandidates(offerSdp),
+  })
   await pc.setLocalDescription(await pc.createAnswer())
   if (pc.iceGatheringState !== 'complete') {
     await pc.iceGatheringStateChange.watch(

@@ -2,6 +2,7 @@ import { Copy } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LanLinkGate } from '~/features/lan-access'
 import { useQRCode } from '~/features/users/hooks'
 import { Button } from '~/ui/button'
 import { Select } from '~/ui/select'
@@ -68,27 +69,32 @@ export function ChatLinkShown({ urls }: { urls: GuestLinkUrl[] }) {
           />
         </div>
       )}
-      {qrDataUrl && (
-        <img
-          src={qrDataUrl}
-          alt={t('link.qrAlt')}
-          className="h-40 w-40 self-center rounded-lg bg-white"
-        />
-      )}
-      <div className="flex gap-2">
-        <input
-          readOnly
-          value={url}
-          aria-label={t('link.urlLabel')}
-          data-testid="chat-link-url"
-          onFocus={(event) => event.currentTarget.select()}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-field px-3 text-sm text-fg"
-        />
-        <Button variant="secondary" onClick={copy}>
-          <Copy size={16} strokeWidth={1.5} />
-          {t('link.copy')}
-        </Button>
-      </div>
+      <LanLinkGate
+        active={way !== 'internet'}
+        anywhere={urls.some((choice) => choice.way === 'internet')}
+      >
+        {qrDataUrl && (
+          <img
+            src={qrDataUrl}
+            alt={t('link.qrAlt')}
+            className="h-40 w-40 self-center rounded-lg bg-white"
+          />
+        )}
+        <div className="flex gap-2">
+          <input
+            readOnly
+            value={url}
+            aria-label={t('link.urlLabel')}
+            data-testid="chat-link-url"
+            onFocus={(event) => event.currentTarget.select()}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-field px-3 text-sm text-fg"
+          />
+          <Button variant="secondary" onClick={copy}>
+            <Copy size={16} strokeWidth={1.5} />
+            {t('link.copy')}
+          </Button>
+        </div>
+      </LanLinkGate>
       <p className="text-xs text-fg-hint">{t('link.shownOnce')}</p>
     </div>
   )

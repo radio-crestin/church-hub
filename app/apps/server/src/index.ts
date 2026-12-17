@@ -42,6 +42,11 @@ import { clearHistory } from './service/bible-history'
 import { startChatCleanup } from './service/chat'
 import { startChatCloudBridge } from './service/chat-cloud'
 import { syncCloudMedia } from './service/cloud-media/syncCloudMedia'
+import {
+  isLanAccessOn,
+  openLanListeners,
+  setLanServer,
+} from './service/lan-access'
 import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
 import { startLiveSync, stopLiveSync } from './service/live-sync'
@@ -111,11 +116,9 @@ import { isPortFree } from './utils/isPortFree'
 import { getListenHost } from './utils/listenHost'
 import { setLogSink } from './utils/logger'
 import { getDatabasePath } from './utils/paths'
-import { registerStandInListener } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
 import { reportRequestError } from './utils/reportRequestError'
 import { getServerPort } from './utils/serverPort'
-import { getTestLanPort, TEST_LAN_PEER } from './utils/testLanListener'
 import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
@@ -270,6 +273,9 @@ async function main() {
   // A stale server on the port (a crashed run) is killed first. The kill
   // looks it up with lsof/netstat (slow on Windows), so only when it is held.
   const serverPort = getServerPort()
+  // Before anything binds or creates the database: whether this install
+  // listens on the network (an existing one, whose database is there, does).
+  isLanAccessOn()
   let t = performance.now()
   if (!(await isPortFree(serverPort))) {
     killProcessOnPort(serverPort)
@@ -515,15 +521,12 @@ async function startRealServer(): Promise<void> {
     return runAsRequest(() => handleRequest.call(this, req, server))
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)
-  const testLanPort = getTestLanPort()
-  if (testLanPort) {
-    Bun.serve<WebSocketData>({
-      ...serveOptions,
-      port: testLanPort,
-      hostname: '127.0.0.1',
-    })
-    registerStandInListener(testLanPort, TEST_LAN_PEER)
-  }
+  setLanServer({
+    hostname: serveOptions.hostname ?? '0.0.0.0',
+    serveOn: (hostname, port) =>
+      Bun.serve<WebSocketData>({ ...serveOptions, hostname, port }),
+  })
+  if (isLanAccessOn()) openLanListeners()
   // The phones' WebRTC tunnel reaches the server here (service/remote-access).
   const remoteAccessListener = Bun.serve<WebSocketData>({
     ...serveOptions,

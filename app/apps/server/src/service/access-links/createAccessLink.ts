@@ -5,6 +5,7 @@ import { ACCESS_LINK_PREFIX } from './constants'
 import { describeAccessLink } from './describeAccessLink'
 import { hashAccessToken } from './hashAccessToken'
 import type { AccessLink, AccessLinkInfo, AccessLinkKind } from './types'
+import { turnOnLanAccess } from '../lan-access'
 import { addCloudDevice } from '../sync/cloud/cloudDevices'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
 import { getUserById } from '../users'
@@ -18,6 +19,7 @@ export interface CreateAccessLinkInput {
 /** The token a link carries: a cloud device's, or a network one of its own. */
 async function mintToken(input: CreateAccessLinkInput, userName: string) {
   if (input.kind === 'network') {
+    await turnOnLanAccess()
     return {
       token: `${ACCESS_LINK_PREFIX}${randomBytes(32).toString('base64url')}`,
     }

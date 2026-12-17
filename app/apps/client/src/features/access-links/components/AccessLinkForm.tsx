@@ -2,6 +2,7 @@ import { ChevronRight, Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LanAccessTurnsOnNote, useLanAccess } from '~/features/lan-access'
 import {
   RemoteAccessTurnsOnNote,
   useRemoteAccessForLinks,
@@ -11,11 +12,14 @@ import type { DefaultAccountKey } from '~/features/users/types'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
+import { createLogger } from '~/utils/logger'
 import { CloudNotConnected } from './CloudNotConnected'
 import { NewUserOption } from './NewUserOption'
 import { UserChoice } from './UserChoice'
 import { useCloudConnected } from '../hooks/useCloudConnected'
 import type { CreateAccessLinkInput } from '../service/accessLinksApi'
+
+const logger = createLogger('access-links')
 
 interface AccessLinkFormProps {
   /** The default account picked until the operator picks another. */
@@ -38,6 +42,7 @@ export function AccessLinkForm({
   const nameId = useId()
   const { data: users = [], isLoading } = useUsers()
   const remoteAccess = useRemoteAccessForLinks()
+  const lan = useLanAccess()
   const cloud = useCloudConnected()
   const accounts = users.filter((user) => user.isActive)
   const [picked, setUserId] = useState<number | null>(null)
@@ -52,6 +57,14 @@ export function AccessLinkForm({
   const fromAnywhere = !networkOnly && cloud.connected === true
   const create = async (chosen: number) => {
     if (fromAnywhere) await remoteAccess.turnOnIfOff()
+    // The OS asks about the local network now, before the link is shown.
+    if (networkOnly && lan.lanAccess?.on === false) {
+      await lan
+        .turnOn()
+        .catch((error) =>
+          logger.error('LAN access not turned on for the link', error),
+        )
+    }
     onCreate({ userId: chosen, name: name.trim(), networkOnly })
   }
   const useNetworkOnly = () => {
@@ -105,13 +118,19 @@ export function AccessLinkForm({
           />
         )}
         {fromAnywhere && remoteAccess.isOff && <RemoteAccessTurnsOnNote />}
+        {networkOnly && lan.lanAccess?.on === false && <LanAccessTurnsOnNote />}
       </div>
       {needsCloud ? (
         <CloudNotConnected onNetworkOnly={useNetworkOnly} />
       ) : (
         <Button
           onClick={() => userId !== null && void create(userId)}
-          disabled={creating || remoteAccess.isTurningOn || userId === null}
+          disabled={
+            creating ||
+            remoteAccess.isTurningOn ||
+            lan.isTurningOn ||
+            userId === null
+          }
           data-testid="access-link-create"
           className="w-full"
         >
