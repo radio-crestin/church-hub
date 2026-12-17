@@ -6,6 +6,9 @@ import type { CurrentUser, Permission } from '../features/users/types'
 import { ALL_PERMISSIONS } from '../features/users/types'
 import { userHasPermission } from '../features/users/utils/userHasPermission'
 
+/** What the app itself (the church's computer) may do: everything. */
+const EVERY_PERMISSION: Permission[] = [...ALL_PERMISSIONS]
+
 interface PermissionsContextType {
   permissions: Permission[]
   hasPermission: (permission: Permission | string) => boolean
@@ -76,7 +79,7 @@ export function PermissionsProvider({
   const isApp = currentUser?.isApp ?? false
 
   // App auth has all permissions
-  const effectivePermissions = isApp ? ALL_PERMISSIONS : permissions
+  const effectivePermissions = isApp ? EVERY_PERMISSION : permissions
 
   const hasPermission = (permission: Permission | string): boolean =>
     userHasPermission(currentUser, permission)
@@ -92,8 +95,7 @@ export function PermissionsProvider({
   }
 
   const isAdmin =
-    isApp ||
-    ALL_PERMISSIONS.every((p) => effectivePermissions.includes(p as Permission))
+    isApp || ALL_PERMISSIONS.every((p) => effectivePermissions.includes(p))
 
   const value: PermissionsContextType = {
     permissions: effectivePermissions,

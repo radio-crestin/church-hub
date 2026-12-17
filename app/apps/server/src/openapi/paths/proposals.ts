@@ -34,7 +34,7 @@ const withdrawn = {
 const notFound = error('No such proposal this service day')
 const answered = error('The proposal was already answered')
 
-const target = {
+export const proposalTarget = {
   oneOf: [
     {
       type: 'object',
@@ -81,7 +81,7 @@ export const proposalRecord = {
   type: 'object',
   properties: {
     id: { type: 'string' },
-    target,
+    target: proposalTarget,
     title: {
       type: 'string',
       description: 'The song’s title or the passage’s reference',
@@ -187,7 +187,7 @@ export const proposalsPaths = {
               type: 'object',
               required: ['target'],
               properties: {
-                target,
+                target: proposalTarget,
                 note: {
                   type: 'string',
                   maxLength: 140,

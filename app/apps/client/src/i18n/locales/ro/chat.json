@@ -34,6 +34,9 @@
     "unread_one": "{{count}} mesaj necitit",
     "unread_few": "{{count}} mesaje necitite",
     "unread_other": "{{count}} de mesaje necitite",
+    "unreadElsewhere_one": "{{count}} mesaj necitit în alte grupuri",
+    "unreadElsewhere_few": "{{count}} mesaje necitite în alte grupuri",
+    "unreadElsewhere_other": "{{count}} de mesaje necitite în alte grupuri",
     "clearConfirm": {
       "title": "Ștergi mesajele din „{{name}}”?",
       "message": "Toate mesajele din acest grup se șterg pentru toți. Grupul rămâne."

@@ -1,0 +1,10 @@
+{
+  "name": "@church-hub/permissions",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The permissions, role templates and default accounts shared by the client and the server, so Settings › Users, the seed and the server's checks can't drift.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false
+}

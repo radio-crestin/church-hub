@@ -8,6 +8,8 @@ export interface SelectOption<T extends SelectValue = string> {
   /** A quieter second line under the label. */
   description?: string
   icon?: ReactNode
+  /** After the label, e.g. how many wait (CountBadge). */
+  badge?: ReactNode
   disabled?: boolean
   /** Options sharing a group are listed together under its name. */
   group?: string

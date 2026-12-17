@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { DEFAULT_ACCOUNTS, type DefaultAccount } from '@church-hub/permissions'
 
 import { appLanguage } from './appLanguage'
 import { seedOnce } from './seedOnce'
@@ -8,16 +9,13 @@ import { secretPlaces } from '../../service/secret-store/secretPlaces'
 import { BUMP_PENDING_SEQ, PENDING_SEQ } from '../../service/sync/pendingSeqSql'
 import { withTriggersSuppressed } from '../../service/sync/syncStateStore'
 import { defaultAccountName } from '../../service/users/defaultAccountName'
-import {
-  DEFAULT_ACCOUNTS,
-  type DefaultAccount,
-} from '../../service/users/defaultAccounts'
 import { generateUserToken } from '../../service/users/generateUserToken'
 
 /**
- * Seeds the default accounts (Public, Worship Team) once per database,
- * passwordless, each named in the app's language as it is then. One the
- * admin deleted or renamed is never made again, and neither is one this
+ * Seeds the default accounts (Public, Worship team, Worship team lead) once
+ * per database, passwordless, each named in the app's language as it is
+ * then; one new in an update reaches an install that has the others. One
+ * the admin deleted or renamed is never made again, and neither is one this
  * device knows its church had (deleted on another device). Runs after
  * add_sync, for the fixed uuids.
  */

@@ -2,6 +2,7 @@ import { CalendarDays, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useWaitingCounts } from '~/features/program-proposals'
 import { useSyncUpdatesMap } from '~/features/sync'
 import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
@@ -24,6 +25,7 @@ export function ScheduleList({
   const [searchQuery, setSearchQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { data: schedules, isLoading: schedulesLoading } = useSchedules()
+  const waitingCounts = useWaitingCounts()
   const { data: searchResults, isLoading: searchLoading } =
     useSearchSchedules(searchQuery)
 
@@ -111,6 +113,7 @@ export function ScheduleList({
               onSaveClick={onSaveClick}
               isSaving={savingScheduleId === schedule.id}
               syncChangeKind={syncUpdatesMap.get(schedule.id)}
+              waitingCount={waitingCounts.get(schedule.id) ?? 0}
             />
           ))}
         </div>
