@@ -74,6 +74,8 @@ async function liveState(request: APIRequestContext) {
 
 test.describe('Songs and Bible for who may not see or present', () => {
   test.describe.configure({ mode: 'serial', timeout: 90_000 })
+  /** A fresh worker's first page can sit on "Starting Church Hub" for a while. */
+  const FIRST_PAINT = { timeout: 20_000 }
 
   test.beforeAll(async ({ request }) => {
     const created = await request.post('/api/users', {
@@ -114,7 +116,7 @@ test.describe('Songs and Bible for who may not see or present', () => {
 
     await page.goto(`/songs/${songId}`)
     const slide = page.getByTestId('song-slide-0')
-    await expect(slide).toContainText(FIRST)
+    await expect(slide).toContainText(FIRST, FIRST_PAINT)
     await expect(page.getByTestId('song-control-panel')).toHaveCount(0)
     await expect(page.getByTestId('live-preview')).toHaveCount(0)
     await expect(page.getByTestId('live-preview-message')).toHaveCount(0)
@@ -196,8 +198,9 @@ test.describe('Songs and Bible for who may not see or present', () => {
     await request.post('/api/presentation/clear-temporary')
     await page.setViewportSize(VIEWPORT)
     await page.goto(`/songs/${songId}`)
-    await expect(page.getByTestId('song-control-panel')).toBeVisible()
     const slide = page.getByTestId('song-slide-1')
+    await expect(slide).toBeVisible(FIRST_PAINT)
+    await expect(page.getByTestId('song-control-panel')).toBeVisible()
     expect(await slide.evaluate((el) => el.tagName)).toBe('BUTTON')
     await slide.dblclick()
     await expect
