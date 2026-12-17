@@ -23,6 +23,8 @@ export interface ValueGestureOptions {
 }
 
 const WHEEL_END_MS = 400
+/** An ended gesture lets go this long after, if the strip never shows its value (refused). */
+const SETTLE_MS = 1000
 /** Shift drags ten times finer. */
 const FINE_DRAG = 10
 
@@ -48,9 +50,16 @@ export function useValueGesture({
     fine: boolean
     moved: boolean
   } | null>(null)
-  const [dragged, setDragged] = useState<number | null>(null)
+  // While a drag, key hold or wheel burst lasts it owns the value: a state read back meanwhile
+  // (begun before the console had the last step) can't pull the next step back. Once it ends
+  // it keeps it until the strip shows it, which comes a moment after the last step.
+  const [held, setHeld] = useState<number | null>(null)
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null)
-  const shown = dragged ?? value
+  const shown = held ?? value
+  // What the strip shows now, for a gesture ending in a timer.
+  const strip = useRef(value)
+  strip.current = value
   // Keys and wheel repeat faster than the parent re-renders: steps start from the last value sent.
   const latest = useRef(shown)
   latest.current = shown
@@ -68,23 +77,47 @@ export function useValueGesture({
     [onChange, scale],
   )
 
+  const hold = useCallback((next: number) => {
+    if (settle.current) clearTimeout(settle.current)
+    settle.current = null
+    setHeld(next)
+  }, [])
+
+  const letGo = useCallback(() => {
+    if (settle.current) clearTimeout(settle.current)
+    settle.current = null
+    setHeld(null)
+  }, [])
+
+  const release = useCallback(() => {
+    if (strip.current === latest.current) return letGo()
+    if (settle.current) clearTimeout(settle.current)
+    settle.current = setTimeout(letGo, SETTLE_MS)
+  }, [letGo])
+
+  useEffect(() => {
+    if (settle.current && value === held) letGo()
+  }, [value, held, letGo])
+
   useEffect(
     () => () => {
       if (wheelEnd.current) clearTimeout(wheelEnd.current)
+      if (settle.current) clearTimeout(settle.current)
     },
     [],
   )
 
   const onWheelStep = useCallback(
     (direction: number, fine: boolean) => {
-      move(stepValue(scale, latest.current, direction, fine))
+      hold(move(stepValue(scale, latest.current, direction, fine)))
       if (wheelEnd.current) clearTimeout(wheelEnd.current)
-      wheelEnd.current = setTimeout(
-        () => move(latest.current, true),
-        WHEEL_END_MS,
-      )
+      wheelEnd.current = setTimeout(() => {
+        wheelEnd.current = null
+        move(latest.current, true)
+        release()
+      }, WHEEL_END_MS)
     },
-    [move, scale],
+    [move, scale, hold, release],
   )
   useWheelWhileFocused(ref, onWheelStep, disabled)
 
@@ -98,8 +131,14 @@ export function useValueGesture({
   const endDrag = () => {
     if (drag.current?.moved) move(latest.current, true)
     drag.current = null
-    setDragged(null)
+    release()
     setPointer(null)
+  }
+
+  const endKeys = () => {
+    if (keyMoved.current) move(latest.current, true)
+    keyMoved.current = false
+    if (!drag.current && !wheelEnd.current) release()
   }
 
   const handlers = {
@@ -121,7 +160,7 @@ export function useValueGesture({
         (anchor.y - event.clientY) / travel / (event.shiftKey ? FINE_DRAG : 1)
       setPointer({ x: event.clientX, y: event.clientY })
       const value = scale.fromPosition(anchor.position + moved)
-      setDragged(move(event.shiftKey ? value : scale.snap(value)))
+      hold(move(event.shiftKey ? value : scale.snap(value)))
     },
     onPointerUp: endDrag,
     onPointerCancel: endDrag,
@@ -150,24 +189,24 @@ export function useValueGesture({
       event.preventDefault()
       event.stopPropagation()
       const from = latest.current
-      if (move(next) !== from) keyMoved.current = true
+      const moved = move(next)
+      if (moved !== from) keyMoved.current = true
+      hold(moved)
     },
     /** A key held down is one change: it ends when the key is let go. */
     onKeyUp: (event: KeyboardEvent<HTMLDivElement>) => {
-      if (disabled || !keyMoved.current) return
       if (
         /^(Arrow(Up|Down|Left|Right)|Page(Up|Down)|Home|End)$/.test(event.key)
-      ) {
-        keyMoved.current = false
-        move(latest.current, true)
-      }
+      )
+        endKeys()
     },
+    /** Focus lost with a key still down: the hold ends there. */
+    onBlur: () => endKeys(),
   }
 
   return {
     ref,
     shown,
-    dragging: dragged !== null,
     pointer,
     handlers,
     commit: move,

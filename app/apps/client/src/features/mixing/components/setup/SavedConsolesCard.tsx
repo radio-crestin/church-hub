@@ -10,15 +10,10 @@ import type { SavedConsole } from '../../types'
 
 interface SavedConsolesCardProps {
   canSetup: boolean
-  /** Opens the Changes view, where a backup's comparison shows. */
-  onShowComparison: () => void
 }
 
 /** Setup › Consoles: every console this computer knows, each with its backups; one is connected at a time. */
-export function SavedConsolesCard({
-  canSetup,
-  onShowComparison,
-}: SavedConsolesCardProps) {
+export function SavedConsolesCard({ canSetup }: SavedConsolesCardProps) {
   const { t } = useTranslation('mixing')
   const { data } = useSavedConsoles()
   const actions = useSavedConsoleActions()
@@ -51,7 +46,6 @@ export function SavedConsolesCard({
                 actions.rename.mutate({ console: saved, name })
               }
               onForget={() => setForgetting(saved)}
-              onShowComparison={onShowComparison}
             />
           ))}
         </ul>

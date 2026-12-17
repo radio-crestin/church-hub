@@ -136,11 +136,7 @@ function MixingWorkspace({
             title={t('panes.browser')}
             onClose={() => toggle('browser', false)}
           >
-            <BrowserPane
-              open={layer ?? null}
-              onOpen={openLayer}
-              onShowComparison={() => onNavigate('changes')}
-            />
+            <BrowserPane open={layer ?? null} onOpen={openLayer} />
           </WorkspacePane>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
@@ -155,7 +151,7 @@ function MixingWorkspace({
               <ServiceView
                 layer={layer}
                 onOpenLayer={openLayer}
-                onOpenSetup={() => openSetup()}
+                onOpenSetup={openSetup}
               />
             )}
             {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
@@ -164,11 +160,7 @@ function MixingWorkspace({
             {view === 'rooms' && <RoomsView />}
             {view === 'stream' && <StreamView />}
             {view === 'setup' && (
-              <SetupView
-                section={section ?? 'devices'}
-                onSection={openSetup}
-                onShowComparison={() => onNavigate('changes')}
-              />
+              <SetupView section={section ?? 'devices'} onSection={openSetup} />
             )}
           </div>
           {layout.detail && (

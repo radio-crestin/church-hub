@@ -19,8 +19,6 @@ interface SceneListProps {
   canTake: boolean
   /** Filters by name (the browser's search). */
   query?: string
-  /** Opens the Changes view, where a comparison shows. */
-  onShowComparison: () => void
   testId: string
 }
 
@@ -33,7 +31,6 @@ export function SceneList({
   consoleId,
   canTake,
   query = '',
-  onShowComparison,
   testId,
 }: SceneListProps) {
   const { t, i18n } = useTranslation('mixing')
@@ -110,7 +107,6 @@ export function SceneList({
               scene={scene}
               canControl={canControl}
               isConnected={isConnected}
-              onShowComparison={onShowComparison}
             />
           ))}
         </ul>

@@ -76,6 +76,10 @@ export function Fader({
       data-testid={testId}
       {...gesture.handlers}
       {...infoProps}
+      onBlur={() => {
+        gesture.handlers.onBlur()
+        infoProps.onBlur()
+      }}
       className={`group relative h-full min-h-28 w-11 touch-pan-x rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-focus ${
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
       }`}
@@ -105,7 +109,7 @@ export function Fader({
         />
         <span
           className={`absolute left-1/2 h-5 w-8 -translate-x-1/2 translate-y-1/2 rounded-full bg-raised transition-shadow ${
-            gesture.dragging
+            gesture.pointer
               ? 'shadow-[0_0_0_1.5px_var(--color-focus)]'
               : 'shadow-[0_0_0_1px_var(--color-line-strong)] group-hover:shadow-[0_0_0_1px_var(--color-fg-hint)] group-focus-visible:shadow-[0_0_0_1.5px_var(--color-focus)]'
           }`}

@@ -16,8 +16,6 @@ interface SavedConsoleRowProps {
   onConnect: () => void
   onRename: (name: string) => void
   onForget: () => void
-  /** Opens the Changes view, where a backup's comparison shows. */
-  onShowComparison: () => void
 }
 
 /** A saved console: its name and address, Connect, Rename and Forget, and its backups (made on each connect and on demand). */
@@ -29,7 +27,6 @@ export function SavedConsoleRow({
   onConnect,
   onRename,
   onForget,
-  onShowComparison,
 }: SavedConsoleRowProps) {
   const { t } = useTranslation('mixing')
   const [draft, setDraft] = useState<string | null>(null)
@@ -137,7 +134,6 @@ export function SavedConsoleRow({
             kind="backup"
             consoleId={saved.id}
             canTake={saved.active && state === 'connected'}
-            onShowComparison={onShowComparison}
             testId={`mixing-saved-console-${saved.id}-backup-list`}
           />
         </div>

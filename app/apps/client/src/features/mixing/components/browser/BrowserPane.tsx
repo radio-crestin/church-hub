@@ -16,8 +16,6 @@ interface BrowserPaneProps {
   /** The mix open in the Service view, if one is. */
   open: LayerRef | null
   onOpen: (layer: LayerRef) => void
-  /** Opens the Changes view, where a snapshot's comparison shows. */
-  onShowComparison: () => void
 }
 
 /**
@@ -25,11 +23,7 @@ interface BrowserPaneProps {
  * default and its overrides) and the snapshots; macros and the rest join it
  * as they arrive.
  */
-export function BrowserPane({
-  open,
-  onOpen,
-  onShowComparison,
-}: BrowserPaneProps) {
+export function BrowserPane({ open, onOpen }: BrowserPaneProps) {
   const { t } = useTranslation('mixing')
   const { canControl, isConnected } = useMixingConsole()
   const { data: layers = [] } = useMixLayers()
@@ -84,7 +78,6 @@ export function BrowserPane({
         kind="snapshot"
         canTake={isConnected}
         query={query}
-        onShowComparison={onShowComparison}
         testId="mixing-browser-snapshots"
       />
     </div>

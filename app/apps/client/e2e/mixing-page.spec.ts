@@ -619,7 +619,7 @@ test.describe('Mixing page', () => {
     await page.getByTestId('mixing-disconnect').click()
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
 
-    // The preacher's channel: chosen in Setup, the Service view stops asking.
+    // The preacher's channel: chosen in Setup › Safety, the Service view stops asking.
     await usePracticeMixer(request)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
     await page.goto('/mixing')
@@ -628,6 +628,7 @@ test.describe('Mixing page', () => {
       .getByTestId('mixing-no-preacher')
       .getByRole('button', { name: 'Choose' })
       .click()
+    await expect(page).toHaveURL(/section=safety/)
     await page
       .getByTestId('mixing-preacher-channel')
       .getByRole('combobox')

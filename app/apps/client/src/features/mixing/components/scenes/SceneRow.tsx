@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { useMixComparison } from '../../hooks/useMixComparison'
+import { useOpenChangesView } from '../../hooks/useOpenChangesView'
 import { useSceneActions } from '../../hooks/useSceneActions'
 import type { MixScene } from '../../types'
 import { sceneName } from '../../utils/sceneName'
@@ -19,23 +20,17 @@ interface SceneRowProps {
   scene: MixScene
   canControl: boolean
   isConnected: boolean
-  /** Opens the Changes view, where a comparison shows. */
-  onShowComparison: () => void
 }
 
 /**
  * A snapshot or backup: its name and when, a tap compares it with what the
  * console holds now; Restore, A/B, Download, Rename and Delete in its menu.
  */
-export function SceneRow({
-  scene,
-  canControl,
-  isConnected,
-  onShowComparison,
-}: SceneRowProps) {
+export function SceneRow({ scene, canControl, isConnected }: SceneRowProps) {
   const { t, i18n } = useTranslation('mixing')
   const actions = useSceneActions()
   const { comparison, compare, sceneA, setSceneA } = useMixComparison()
+  const openChanges = useOpenChangesView()
   const [draft, setDraft] = useState<string | null>(null)
   const name = sceneName(scene, t, i18n.language)
   const isOpen =
@@ -44,7 +39,7 @@ export function SceneRow({
   const testId = `mixing-scene-${scene.id}`
   const onCompare = () => {
     compare({ kind: 'scene', id: scene.id, against: 'now' })
-    onShowComparison()
+    openChanges()
   }
 
   const commit = () => {
@@ -75,7 +70,7 @@ export function SceneRow({
           onSelect: () => {
             compare({ kind: 'scene', id: sceneA, against: scene.id })
             setSceneA(null)
-            onShowComparison()
+            openChanges()
           },
           testId: `${testId}-compare-a`,
         }
