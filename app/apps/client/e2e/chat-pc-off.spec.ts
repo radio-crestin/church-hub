@@ -126,9 +126,22 @@ test.describe
       }
     })
 
-    test('the PC links the church, its cloud chat is turned on, the PC writes, then turns off', async () => {
+    test('the PC links the church, its cloud chat is turned on, the PC writes, then turns off', async ({
+      browser,
+    }) => {
       await pc.start(pcEnv())
       const api = await pc.adminRequest()
+      // Not linked yet: the PC's Messages offers the link, for the chat to
+      // go on with the computer off.
+      const setUp = await browser.newContext({
+        storageState: await api.storageState(),
+        baseURL: pc.baseURL,
+      })
+      const pcPage = await setUp.newPage()
+      await pcPage.goto('/chat')
+      await pcPage.getByTestId('chat-cloud-link-hint').getByRole('link').click()
+      await expect(pcPage).toHaveURL(/\/settings\/cloud/)
+      await setUp.close()
       const connected = await api.post('/api/sync/cloud', {
         data: { serviceUrl: service.url },
       })
