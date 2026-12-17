@@ -1,21 +1,21 @@
-import { Radio, Ruler } from 'lucide-react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
-import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { Page } from '~/ui/page'
 import { AgentPane } from './agent/AgentPane'
 import { BrowserPane } from './browser/BrowserPane'
 import { DetailPane } from './detail/DetailPane'
 import { MixerView } from './mixer/MixerView'
+import { RecordingsView } from './places/RecordingsView'
+import { RoomsView } from './places/RoomsView'
+import { StreamView } from './places/StreamView'
 import { ServiceView } from './service/ServiceView'
 import { SetupView } from './setup/SetupView'
 import { TimelineView } from './timeline/TimelineView'
 import { ControlBar } from './workspace/ControlBar'
 import { InfoLine } from './workspace/InfoLine'
-import { LaterView } from './workspace/LaterView'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { InfoLineProvider } from '../hooks/useInfoLine'
@@ -23,9 +23,11 @@ import { useMixingConsole } from '../hooks/useMixingConsole'
 import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import { usePaneLayout } from '../hooks/usePaneLayout'
+import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useUndoRedo } from '../hooks/useUndoRedo'
-import type { LayerRef, MixingView } from '../types'
+import type { LayerRef, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
+import { infoLineSetting } from '../utils/mixingSettings'
 import { mixTargetKey } from '../utils/mixValueKey'
 import { stripTarget } from '../utils/stripTarget'
 import { targetLabel } from '../utils/targetLabel'
@@ -34,7 +36,12 @@ interface MixingPageProps {
   view: MixingView
   /** The mix opened from the browser, shown in the Service view. */
   layer: LayerRef | undefined
-  onNavigate: (view: MixingView, layer?: LayerRef) => void
+  /** Setup's open section. */
+  section: SetupSection | undefined
+  onNavigate: (
+    view: MixingView,
+    options?: { layer?: LayerRef; section?: SetupSection },
+  ) => void
 }
 
 /**
@@ -54,16 +61,22 @@ export function MixingPage(props: MixingPageProps) {
   )
 }
 
-function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
+function MixingWorkspace({
+  view,
+  layer,
+  section,
+  onNavigate,
+}: MixingPageProps) {
   const { t } = useTranslation('mixing')
   const isWide = useMediaQuery('(min-width: 1024px)')
   const { layout, toggle } = usePaneLayout(view, isWide)
-  const [infoLine, setInfoLine] = usePersistedBoolean('mixing-info-line', true)
+  const [infoLine] = usePersistedStore(infoLineSetting)
   const history = useUndoRedo(true)
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
-  const openSetup = () => onNavigate('setup')
+  const openSetup = (next: SetupSection = 'devices') =>
+    onNavigate('setup', { section: next })
   const onView = useCallback(
     (next: MixingView) => onNavigate(next),
     [onNavigate],
@@ -92,7 +105,8 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
     onMoveSelection: moveSelection,
   })
 
-  const openLayer = (next: LayerRef | undefined) => onNavigate('service', next)
+  const openLayer = (next: LayerRef | undefined) =>
+    onNavigate('service', { layer: next })
 
   return (
     <Page testId="mixing-page">
@@ -102,8 +116,7 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
         onView={onView}
         layout={layout}
         onTogglePane={toggle}
-        infoLine={infoLine}
-        onToggleInfoLine={() => setInfoLine(!infoLine)}
+        onOpenSetup={openSetup}
         history={history}
       />
       {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
@@ -135,28 +148,17 @@ function MixingWorkspace({ view, layer, onNavigate }: MixingPageProps) {
               <ServiceView
                 layer={layer}
                 onOpenLayer={openLayer}
-                onOpenSetup={openSetup}
+                onOpenSetup={() => openSetup()}
               />
             )}
-            {view === 'mixer' && <MixerView onOpenSetup={openSetup} />}
-            {view === 'timeline' && <TimelineView />}
-            {view === 'room' && (
-              <LaterView
-                icon={Ruler}
-                title={t('views.later.room.title')}
-                hint={t('views.later.room.hint')}
-                testId="mixing-room-empty"
-              />
+            {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
+            {view === 'changes' && <TimelineView />}
+            {view === 'recordings' && <RecordingsView />}
+            {view === 'rooms' && <RoomsView />}
+            {view === 'stream' && <StreamView />}
+            {view === 'setup' && (
+              <SetupView section={section ?? 'devices'} onSection={openSetup} />
             )}
-            {view === 'stream' && (
-              <LaterView
-                icon={Radio}
-                title={t('views.later.stream.title')}
-                hint={t('views.later.stream.hint')}
-                testId="mixing-stream-empty"
-              />
-            )}
-            {view === 'setup' && <SetupView />}
           </div>
           {layout.detail && (
             <WorkspacePane

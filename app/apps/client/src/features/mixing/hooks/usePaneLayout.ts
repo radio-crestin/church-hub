@@ -1,19 +1,18 @@
 import { useCallback, useState } from 'react'
 
-import { createLogger } from '~/utils/logger'
+import { usePersistedStore } from './usePersistedStore'
 import type { MixingPane, MixingView } from '../types'
-
-const STORAGE_KEY = 'mixing-panes'
-const logger = createLogger('app:mixing')
+import { panesSetting, type ToggledPanes } from '../utils/mixingSettings'
 
 export type PaneLayout = Record<MixingPane, boolean>
 
 /** What each view opens with: the browser beside the service, the device chain under the desk. */
-const DEFAULTS: Record<MixingView, PaneLayout> = {
+export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
   service: { browser: true, detail: false, agent: false },
   mixer: { browser: false, detail: true, agent: false },
-  timeline: { browser: false, detail: false, agent: false },
-  room: { browser: false, detail: false, agent: false },
+  changes: { browser: false, detail: false, agent: false },
+  recordings: { browser: false, detail: false, agent: false },
+  rooms: { browser: false, detail: false, agent: false },
   stream: { browser: false, detail: false, agent: false },
   setup: { browser: false, detail: false, agent: false },
 }
@@ -21,69 +20,62 @@ const DEFAULTS: Record<MixingView, PaneLayout> = {
 /** On a phone or a narrow window a pane is a sheet over the view: none opens by itself. */
 const CLOSED: PaneLayout = { browser: false, detail: false, agent: false }
 
-/** Only the panes someone opened or closed, per view: a default is never stored, so it never leaks to another width. */
-type Toggled = Partial<Record<MixingView, Partial<PaneLayout>>>
-
-function readStored(): Toggled {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed: unknown = raw ? JSON.parse(raw) : {}
-    return parsed && typeof parsed === 'object' ? (parsed as Toggled) : {}
-  } catch (error) {
-    logger.warn('Reading the mixing panes failed', { error: String(error) })
-    return {}
-  }
-}
-
-function writeStored(toggled: Toggled): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(toggled))
-  } catch (error) {
-    // Storage unavailable: the layout just isn't kept.
-    logger.warn('Saving the mixing panes failed', { error: String(error) })
-  }
-}
-
 const withPane = (
-  toggled: Toggled,
+  toggled: ToggledPanes,
   view: MixingView,
   pane: MixingPane,
   open: boolean,
-): Toggled => ({ ...toggled, [view]: { ...toggled[view], [pane]: open } })
+): ToggledPanes => ({
+  ...toggled,
+  [view]: { ...toggled[view], [pane]: open },
+})
+
+/** The panes open beside a view on a wide screen, as remembered on this device. */
+export function widePanes(toggled: ToggledPanes, view: MixingView): PaneLayout {
+  return { ...DEFAULT_PANES[view], ...toggled[view] }
+}
 
 /**
  * The panes open in a view. `isWide`: panes sit beside the view and are
- * remembered per view on this device. Narrower, a pane is a sheet: it stays
- * open only until the page is left.
+ * remembered per view on this device (Setup › Settings shows them too).
+ * Narrower, a pane is a sheet: it stays open only until the page is left.
  */
 export function usePaneLayout(view: MixingView, isWide: boolean) {
-  const [stored, setStored] = useState(readStored)
-  const [sheets, setSheets] = useState<Toggled>({})
+  const [stored, setStored] = usePersistedStore(panesSetting)
+  const [sheets, setSheets] = useState<ToggledPanes>({})
   const layout: PaneLayout = isWide
-    ? { ...DEFAULTS[view], ...stored[view] }
+    ? widePanes(stored, view)
     : { ...CLOSED, ...sheets[view] }
 
   const toggle = useCallback(
     (pane: MixingPane, open?: boolean) => {
-      const flip = (base: PaneLayout) => (current: Toggled) =>
-        withPane(
-          current,
-          view,
-          pane,
-          open ?? !{ ...base, ...current[view] }[pane],
-        )
       if (!isWide) {
-        setSheets(flip(CLOSED))
+        setSheets((current) =>
+          withPane(
+            current,
+            view,
+            pane,
+            open ?? !{ ...CLOSED, ...current[view] }[pane],
+          ),
+        )
         return
       }
-      setStored((current) => {
-        const toggled = flip(DEFAULTS[view])(current)
-        writeStored(toggled)
-        return toggled
-      })
+      const current = panesSetting.get()
+      setStored(
+        withPane(current, view, pane, open ?? !widePanes(current, view)[pane]),
+      )
     },
-    [view, isWide],
+    [view, isWide, setStored],
   )
 
   return { layout, toggle }
+}
+
+/** Sets whether a pane opens beside a view on a wide screen (Setup › Settings). */
+export function setWidePane(
+  view: MixingView,
+  pane: MixingPane,
+  open: boolean,
+): void {
+  panesSetting.set(withPane(panesSetting.get(), view, pane, open))
 }

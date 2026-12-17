@@ -274,7 +274,7 @@ test.describe('Mixing page', () => {
     }
   })
 
-  test('the Timeline lists a change, undoes it, and resumes what is held', async ({
+  test('Changes lists a change, undoes it, and resumes what is held', async ({
     page,
     request,
   }) => {
@@ -309,7 +309,7 @@ test.describe('Mixing page', () => {
         page.getByTestId(`mixing-strip-${LEAD_VOX}-resume`),
       ).toBeVisible()
       await page.keyboard.press('3')
-      await expect(page).toHaveURL(/view=timeline/)
+      await expect(page).toHaveURL(/view=changes/)
       const row = drawer.getByTestId(`mixing-change-${changeId}`)
       await expect(row).toContainText(before.on ? 'On → Muted' : 'Muted → On')
       await expect(row.locator('..').locator('..')).toContainText('Super Admin')
