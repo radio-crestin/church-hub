@@ -94,9 +94,44 @@ async function serveScreen(page: Page, screenId: number) {
   })
 }
 
+/** The live state with the last slide of a song on screen. */
+function lastSlideState(live: Record<string, unknown>) {
+  return {
+    ...live,
+    currentSongSlideId: null,
+    lastSongSlideId: null,
+    isPresenting: true,
+    isHidden: false,
+    slideHighlights: [],
+    temporaryContent: {
+      type: 'song',
+      data: {
+        songId: 1,
+        title: 'E2E Preview Song',
+        keyLine: null,
+        slides: [
+          { id: 1, sortOrder: 0, content: '<p>First</p>' },
+          { id: 2, sortOrder: 1, content: '<p>Middle</p>' },
+          {
+            id: 3,
+            sortOrder: 2,
+            content: LAST_SLIDE_LINES.map((line) => `<p>${line}</p>`).join(''),
+          },
+        ],
+        currentSlideIndex: 2,
+      },
+    },
+    // Newer than anything the server broadcasts, so a live state never
+    // replaces this one.
+    updatedAt: Date.now() + 10 ** 10,
+  }
+}
+
 /**
- * Serves a presentation state with the last slide of a song on screen. Writes
- * are refused, so nothing the page does reaches the live presentation.
+ * Serves the last slide of a song as the presentation state, both read over
+ * HTTP and pushed by the socket (which sends the whole state as it opens,
+ * often before anything reads it). Writes are refused, so nothing the page
+ * does reaches the live presentation.
  */
 async function servePresentation(page: Page) {
   await page.route('**/api/presentation/**', async (route) => {
@@ -107,38 +142,18 @@ async function servePresentation(page: Page) {
     }
     const response = await route.fetch()
     const body = await response.json()
-    body.data = {
-      ...body.data,
-      currentSongSlideId: null,
-      lastSongSlideId: null,
-      isPresenting: true,
-      isHidden: false,
-      slideHighlights: [],
-      temporaryContent: {
-        type: 'song',
-        data: {
-          songId: 1,
-          title: 'E2E Preview Song',
-          keyLine: null,
-          slides: [
-            { id: 1, sortOrder: 0, content: '<p>First</p>' },
-            { id: 2, sortOrder: 1, content: '<p>Middle</p>' },
-            {
-              id: 3,
-              sortOrder: 2,
-              content: LAST_SLIDE_LINES.map((line) => `<p>${line}</p>`).join(
-                '',
-              ),
-            },
-          ],
-          currentSlideIndex: 2,
-        },
-      },
-      // Newer than anything the server broadcasts, so the live state the
-      // WebSocket sends never replaces this one.
-      updatedAt: Date.now() + 10 ** 10,
-    }
+    body.data = lastSlideState(body.data)
     await route.fulfill({ response, json: body })
+  })
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    const server = ws.connectToServer()
+    server.onMessage((message) => {
+      const data = JSON.parse(message.toString())
+      if (data.type === 'presentation_state') {
+        data.payload = lastSlideState(data.payload)
+      }
+      ws.send(JSON.stringify(data))
+    })
   })
 }
 
