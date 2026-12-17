@@ -1,4 +1,4 @@
-import type { BuiltInPermission } from '@church-hub/permissions'
+import type { BuiltInPermission, DefaultAccount } from '@church-hub/permissions'
 
 export {
   ALL_PERMISSIONS,
@@ -105,7 +105,7 @@ export interface RoleWithPermissions {
 }
 
 /** The accounts every desktop app starts with, for phones and links. */
-export type DefaultAccountKey = 'public' | 'worship_team'
+export type DefaultAccountKey = DefaultAccount['key']
 
 /**
  * User with permissions (API response format)
