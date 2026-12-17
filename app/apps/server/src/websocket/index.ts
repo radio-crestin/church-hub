@@ -384,13 +384,13 @@ export function handleWebSocketMessage(
       client.lastActivity = Date.now()
     }
 
-    wsLogger.debug(`Message from ${clientId}: ${JSON.stringify(data)}`)
-
     // Handle ping/pong for keepalive
     if (data.type === 'ping') {
       ws.send(JSON.stringify({ type: 'pong' }))
       return
     }
+
+    wsLogger.debug(`Message from ${clientId}: ${JSON.stringify(data)}`)
 
     // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
     if (data.type === 'shortcut_recording_start') {
