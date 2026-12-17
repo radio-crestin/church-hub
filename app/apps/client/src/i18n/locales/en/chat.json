@@ -19,44 +19,46 @@
     "failed": "Couldn’t send the message. Try again."
   },
   "rooms": {
-    "label": "Rooms",
-    "new": "New room",
-    "create": "Create room",
-    "renameTitle": "Rename room",
+    "label": "Groups",
+    "new": "New group",
+    "create": "Create group",
+    "renameTitle": "Rename group",
     "nameLabel": "Name",
     "namePlaceholder": "e.g. Youth",
-    "actions": "Room actions",
+    "actions": "Group actions",
     "rename": "Rename",
     "share": "Share with a guest",
     "clear": "Clear messages",
-    "delete": "Delete room",
-    "lastRoom": "The last room can’t be deleted.",
+    "delete": "Delete group",
+    "lastRoom": "The last group can’t be deleted.",
     "unread_one": "{{count}} unread message",
     "unread_other": "{{count}} unread messages",
+    "unreadElsewhere_one": "{{count}} unread message in other groups",
+    "unreadElsewhere_other": "{{count}} unread messages in other groups",
     "clearConfirm": {
       "title": "Clear the messages in “{{name}}”?",
-      "message": "Every message in this room is deleted for everyone. The room stays."
+      "message": "Every message in this group is deleted for everyone. The group stays."
     },
     "deleteConfirm": {
       "title": "Delete “{{name}}”?",
-      "message": "The room, its messages and its guest links are deleted for everyone."
+      "message": "The group, its messages and its guest links are deleted for everyone."
     },
     "errors": {
-      "save": "Couldn’t save the room. Try again.",
+      "save": "Couldn’t save the group. Try again.",
       "clear": "Couldn’t clear the messages. Try again.",
-      "delete": "Couldn’t delete the room. Try again."
+      "delete": "Couldn’t delete the group. Try again."
     }
   },
   "link": {
     "title": "Share “{{name}}” with a guest",
-    "description": "Anyone with this link can read and write in this room only, without an account, for 30 days. You can revoke it at any time.",
+    "description": "Anyone with this link can read and write in this group only, without an account, for 30 days. You can revoke it at any time.",
     "create": "Create link",
     "making": "Creating link…",
     "error": "Couldn’t create the link. Try again.",
     "way": "Opens",
     "internet": "Over the internet",
     "network": "On the church network ({{address}})",
-    "internetOff": "Turn on “Access from anywhere” in Settings › Phones to share this room over the internet.",
+    "internetOff": "Turn on “Access from anywhere” in Settings › Phones to share this group over the internet.",
     "unreachable": "This computer can’t be reached from another device. Connect it to a network first.",
     "qrAlt": "QR code for the guest link",
     "urlLabel": "Guest link",
@@ -74,7 +76,7 @@
   "guest": {
     "badge": "Guest",
     "joinTitle": "Join “{{room}}”",
-    "joinHint": "Choose the name others will see. You can read and write in this room only.",
+    "joinHint": "Choose the name others will see. You can read and write in this group only.",
     "nameLabel": "Your name",
     "join": "Join",
     "writingAs": "As {{name}}",
@@ -89,7 +91,7 @@
   "notify": {
     "settingsTitle": "Notifications",
     "enabled": "Notify me of new messages",
-    "enabledHint": "On this device. Never for your own messages, nor for the room you’re reading.",
+    "enabledHint": "On this device. Never for your own messages, nor for the group you’re reading.",
     "sound": "Play a sound",
     "soundHint": "The system’s notification sound, with each notification.",
     "systemAsk": "Allow notifications to hear of new messages while you work in another app.",

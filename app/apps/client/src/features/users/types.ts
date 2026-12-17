@@ -311,6 +311,7 @@ export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
     'music.use',
     'livestream.use',
     'live_translation.use',
+    'mixing.use',
   ],
 }
 

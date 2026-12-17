@@ -14,6 +14,9 @@ import {
   chatCall,
   deleteRooms,
   expectRoomOpen,
+  groupOption,
+  groupSwitcher,
+  openRoom,
   roomTab,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
@@ -134,10 +137,10 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     await write(page, text)
     await expect(message(page, text)).toHaveAttribute('data-mine', 'true')
 
-    await roomTab(page, other.name).click()
+    await openRoom(page, other.name)
     await expectRoomOpen(page, other.name)
     await expect(message(page, text)).toHaveCount(0)
-    await roomTab(page, name).click()
+    await openRoom(page, name)
     await expect(message(page, text)).toBeVisible()
 
     const renamed = `${name} group`
@@ -151,7 +154,7 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     await roomAction(page, 'delete')
     const confirm = page.getByTestId('chat-room-confirm')
     await expect(confirm).toContainText(`Delete “${renamed}”?`)
-    await confirm.getByRole('button', { name: 'Delete room' }).click()
+    await confirm.getByRole('button', { name: 'Delete group' }).click()
     await expect(roomTab(page, renamed)).toHaveCount(0)
     await expect(page.getByRole('tab', { selected: true })).toHaveCount(1)
   })
@@ -165,13 +168,13 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     await post(request, kept.id, stays)
 
     await page.goto('/chat')
-    await roomTab(page, cleared.name).click()
+    await openRoom(page, cleared.name)
     await expect(message(page, goes)).toBeVisible()
 
     await roomAction(page, 'clear')
     const confirm = page.getByTestId('chat-room-confirm')
     await expect(confirm).toContainText(
-      'Every message in this room is deleted for everyone.',
+      'Every message in this group is deleted for everyone.',
     )
     await confirm.getByRole('button', { name: 'Cancel' }).click()
     await expect(confirm).toBeHidden()
@@ -182,7 +185,7 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     await expect(message(page, goes)).toHaveCount(0)
     await expect(page.getByText('No messages yet.')).toBeVisible()
 
-    await roomTab(page, kept.name).click()
+    await openRoom(page, kept.name)
     await expect(message(page, stays)).toBeVisible()
   })
 
@@ -195,11 +198,11 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
       const text = `Before the clear ${Date.now()}`
       await post(request, room.id, text)
       await desk.goto(`${lanBaseUrl()}/chat`)
-      await roomTab(desk, room.name).click()
+      await openRoom(desk, room.name)
       await expect(message(desk, text)).toBeVisible()
 
       await page.goto('/chat')
-      await roomTab(page, room.name).click()
+      await openRoom(page, room.name)
       await roomAction(page, 'clear')
       await page
         .getByTestId('chat-room-confirm')
@@ -214,7 +217,7 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     await test.step('without chat.manage, the rooms switch but nothing else shows', async () => {
       const room = await ownRoom(request, 'E2E Singer room')
       await desk.goto(`${lanBaseUrl()}/chat`)
-      await roomTab(desk, room.name).click()
+      await openRoom(desk, room.name)
       await expectRoomOpen(desk, room.name)
       await expect(desk.getByTestId('chat-room-new')).toHaveCount(0)
       await expect(desk.getByTestId('chat-room-menu')).toHaveCount(0)
@@ -222,7 +225,7 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
 
       await desk.setViewportSize(PHONE)
       await desk.reload()
-      await expect(roomTab(desk, room.name)).toBeVisible()
+      await expectRoomOpen(desk, room.name)
       await expect(desk.getByTestId('chat-room-menu-compact')).toHaveCount(0)
       await expect(desk.getByTestId('chat-notify-button')).toBeVisible()
     })
@@ -230,7 +233,7 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     await desk.context().close()
   }
 
-  await test.step('on a phone, the rooms are tabs that scroll; a room is made from the ⋯ menu', async () => {
+  await test.step('on a phone, a switcher brings the groups up in a sheet, with their unread counts; a group is made from the ⋯ menu', async () => {
     const room = await ownRoom(request, 'E2E Phone')
     const text = `On the phone ${Date.now()}`
     await post(request, room.id, text)
@@ -239,9 +242,14 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     // The bar's controls fold into one menu, 44px to touch.
     await expect(page.getByTestId('chat-room-menu')).toBeHidden()
     await expect(page.getByTestId('chat-room-new')).toBeHidden()
-    await roomTab(page, room.name).click()
+    // What waits in the other groups shows beside the switcher.
+    await expect(page.getByTestId('chat-group-unread-elsewhere')).toBeVisible()
+    await groupSwitcher(page).click()
+    const option = groupOption(page, room.name)
+    await expect(option.getByTestId('chat-room-unread')).toHaveText('1')
+    await option.click()
+    await expect(option).toBeHidden()
     await expectRoomOpen(page, room.name)
-    await expect(roomTab(page, room.name)).toBeInViewport()
     await expect(message(page, text)).toBeVisible()
 
     const name = `E2E Phone new ${Date.now()}`
@@ -250,8 +258,6 @@ test('a manager makes, switches, renames, deletes and clears rooms, live on anot
     await page.getByTestId('chat-room-name-input').fill(name)
     await page.getByTestId('chat-room-name-save').click()
     await expectRoomOpen(page, name)
-    // The newest room is the last tab, scrolled into view.
-    await expect(roomTab(page, name)).toBeInViewport()
     const made = (
       await (await request.get('/api/chat/rooms')).json()
     ).data.find((candidate: ChatRoom) => candidate.name === name)
@@ -272,7 +278,7 @@ test('a guest opens the secret link, writes as a guest, and is refused once it i
   const secret = `Team only ${Date.now()}`
   await post(request, hidden.id, secret)
   await page.goto(`${lanBaseUrl()}/chat`)
-  await roomTab(page, shared.name).click()
+  await openRoom(page, shared.name)
   await roomAction(page, 'share')
   const modal = page.getByTestId('chat-link-modal')
   await expect(modal).toContainText(`Share “${shared.name}” with a guest`)
