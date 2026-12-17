@@ -28,7 +28,7 @@ export function TimelineView() {
         description={t('changes.viewHint')}
       />
       <LocksSection locks={locks.data ?? []} mix={mix} canResume={canControl} />
-      <ChangeLog empty={t('changes.empty')} testId="mixing-changes" />
+      <ChangeLog empty={t('changes.empty')} testId="mixing-changes" withNotes />
     </section>
   )
 }
