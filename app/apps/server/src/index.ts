@@ -39,7 +39,7 @@ import {
   warmupSearchIndex as warmupBibleSearchIndex,
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
-import { syncCloudMedia } from './service/cloud-media/syncCloudMedia'
+import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
 import { startLiveSync, stopLiveSync } from './service/live-sync'
@@ -137,6 +137,10 @@ import {
   setMusicStateProvider,
   type WebSocketData,
 } from './websocket'
+import {
+  sendHeldMessages,
+  WEBSOCKET_BACKPRESSURE_LIMIT,
+} from './websocket/sendToClient'
 
 // Startup timing helper
 const startupStart = performance.now()
@@ -349,7 +353,7 @@ async function main() {
   // Also performs the on-startup "import changes made elsewhere" sync.
   // After each cloud sync, the gallery and the church's storage are made
   // the same (uploads both ways, deletes).
-  setCloudSyncFollowUp(syncCloudMedia)
+  setCloudSyncFollowUp(syncCloudMediaIfChanged)
   startSyncScheduler()
 
   // Phones and browsers follow the PC's slides through the backend, and the
@@ -503,6 +507,9 @@ async function startRealServer(): Promise<void> {
       open: handleWebSocketOpen,
       message: handleWebSocketMessage,
       close: handleWebSocketClose,
+      // A slow client is held at the limit and catches up when it drains
+      drain: sendHeldMessages,
+      backpressureLimit: WEBSOCKET_BACKPRESSURE_LIMIT,
     },
   }
   // Each request has its own actor: the user its changes are stamped with.

@@ -7,11 +7,19 @@ const logger = createLogger('cloud-media')
 const FRESH_MS = 10_000
 const TIMEOUT_MS = 5_000
 
-let last: { readUrl: string; at: number; index: CloudMediaIndex } | null = null
+let last: {
+  readUrl: string
+  at: number
+  index: CloudMediaIndex
+  /** Its ETag and body, to ask only for a change and keep the same object. */
+  etag: string | null
+  body: string
+} | null = null
 
 /**
  * The church's media index (`<readUrl>/media/index.json`), read again after
- * a few seconds or when `fresh`. Offline, the last one read, else none.
+ * a few seconds or when `fresh`. Offline, the last one read, else none. An
+ * unchanged index is the same object as before (a 304, or the same body).
  */
 export async function readCloudMediaIndex(
   readUrl: string,
@@ -20,20 +28,38 @@ export async function readCloudMediaIndex(
   if (!fresh && last?.readUrl === readUrl && Date.now() - last.at < FRESH_MS) {
     return last.index
   }
+  const known = last?.readUrl === readUrl ? last : null
   try {
     const response = await fetch(`${readUrl}/media/index.json`, {
       cache: 'no-cache',
+      headers: known?.etag ? { 'If-None-Match': known.etag } : {},
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    if (response.status === 404) {
-      last = { readUrl, at: Date.now(), index: { media: {}, deleted: {} } }
-    } else {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const read = (await response.json()) as Partial<CloudMediaIndex>
+    if (known && response.status === 304) {
+      last = { ...known, at: Date.now() }
+    } else if (response.status === 404) {
       last = {
         readUrl,
         at: Date.now(),
-        index: { media: read.media ?? {}, deleted: read.deleted ?? {} },
+        index: known?.body === '' ? known.index : { media: {}, deleted: {} },
+        etag: null,
+        body: '',
+      }
+    } else {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const body = await response.text()
+      const etag = response.headers.get('etag')
+      if (known && known.body === body) {
+        last = { ...known, at: Date.now(), etag }
+      } else {
+        const read = JSON.parse(body) as Partial<CloudMediaIndex>
+        last = {
+          readUrl,
+          at: Date.now(),
+          index: { media: read.media ?? {}, deleted: read.deleted ?? {} },
+          etag,
+          body,
+        }
       }
     }
   } catch (error) {
@@ -43,7 +69,13 @@ export async function readCloudMediaIndex(
       : (error as Error).name
     logger.warning(`Media index unavailable: ${reason}`)
     if (last?.readUrl !== readUrl) {
-      last = { readUrl, at: Date.now(), index: { media: {}, deleted: {} } }
+      last = {
+        readUrl,
+        at: Date.now(),
+        index: { media: {}, deleted: {} },
+        etag: null,
+        body: '',
+      }
     }
   }
   return last.index

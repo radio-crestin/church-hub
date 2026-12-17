@@ -1,5 +1,6 @@
 import type { ServerWebSocket } from 'bun'
 
+import { sendToClient } from './sendToClient'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import type { MixingEvent } from '../service/mixing/types'
@@ -129,7 +130,7 @@ export function sendToLocalClients(message: string) {
   for (const [clientId, conn] of clients) {
     if (!conn.ws.data.local) continue
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -265,7 +266,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   // A screen loads the state over HTTP before its socket opens: a change made
   // in between was broadcast before it listened, so hand it the current state.
   try {
-    ws.send(
+    sendToClient(
+      ws,
       JSON.stringify({
         type: 'presentation_state',
         payload: getPresentationState(),
@@ -281,7 +283,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   const loading = getLibraryLoading()
   if (loading.church || loading.bible) {
     try {
-      ws.send(
+      sendToClient(
+        ws,
         JSON.stringify({
           type: 'library_loading',
           payload: loading,
@@ -298,7 +301,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
       const status = getOBSStatusCallback()
 
       // Send connection status
-      ws.send(
+      sendToClient(
+        ws,
         JSON.stringify({
           type: 'obs_connection_status',
           payload: status.connection,
@@ -306,7 +310,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
       )
 
       // Send streaming status
-      ws.send(
+      sendToClient(
+        ws,
         JSON.stringify({
           type: 'obs_streaming_status',
           payload: status.streaming,
@@ -315,7 +320,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
       // Send current scene if connected
       if (status.currentScene) {
-        ws.send(
+        sendToClient(
+          ws,
           JSON.stringify({
             type: 'obs_current_scene',
             payload: {
@@ -336,7 +342,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
   const livestreamStatus = getLivestreamStatusCallback?.()
   if (livestreamStatus) {
-    ws.send(
+    sendToClient(
+      ws,
       JSON.stringify({
         type: 'livestream_status',
         payload: livestreamStatus,
@@ -350,7 +357,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
       const musicState = getMusicStateCallback()
 
       if (musicState) {
-        ws.send(
+        sendToClient(
+          ws,
           JSON.stringify({
             type: 'music_state',
             payload: musicState,
@@ -384,13 +392,13 @@ export function handleWebSocketMessage(
       client.lastActivity = Date.now()
     }
 
-    wsLogger.debug(`Message from ${clientId}: ${JSON.stringify(data)}`)
-
     // Handle ping/pong for keepalive
     if (data.type === 'ping') {
-      ws.send(JSON.stringify({ type: 'pong' }))
+      sendToClient(ws, JSON.stringify({ type: 'pong' }))
       return
     }
+
+    wsLogger.debug(`Message from ${clientId}: ${JSON.stringify(data)}`)
 
     // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
     if (data.type === 'shortcut_recording_start') {
@@ -425,7 +433,7 @@ export function handleWebSocketMessage(
       for (const [id, conn] of clients) {
         if (id !== ws.data.clientId) {
           try {
-            conn.ws.send(previewMessage)
+            sendToClient(conn.ws, previewMessage)
           } catch (error) {
             wsLogger.error(`Failed to send preview to ${id}: ${error}`)
             clients.delete(id)
@@ -532,7 +540,7 @@ export function broadcastPresentationState(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -559,7 +567,7 @@ export function broadcastScreenConfigUpdated(screenId: number) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -579,7 +587,7 @@ export function broadcastBibleTopicsUpdated(topicId: number) {
   } satisfies BibleTopicsUpdatedMessage)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -596,7 +604,7 @@ export function broadcastSlideTemplateUpdated(templateId: number) {
   } satisfies SlideTemplateUpdatedMessage)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -617,7 +625,7 @@ export function broadcastSyncApplied(appliedCount: number) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -636,7 +644,7 @@ export function broadcastLibraryProgress() {
   wsLogger.debug(`Broadcasting library_progress to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -653,7 +661,7 @@ export function broadcastLibraryLoading(loading: LibraryLoading) {
   wsLogger.debug(`Broadcasting library_loading to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -669,7 +677,7 @@ export function broadcastBackendStatus(status: BackendStatus) {
   } satisfies BackendStatusMessage)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -688,7 +696,7 @@ export function broadcastSchedulePicks(scheduleId: number) {
   })
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -710,7 +718,7 @@ export function broadcastScheduleAutomation(state: ScheduleAutomationState) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -729,7 +737,7 @@ export function broadcastVerseLoopTimer(timer: VerseLoopTimer | null) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -763,7 +771,7 @@ export function broadcastSlideHighlights(highlights: TextStyleRange[]) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -867,7 +875,7 @@ export function broadcastOBSConnectionStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -890,7 +898,7 @@ export function broadcastOBSStreamingStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -935,7 +943,7 @@ export function broadcastOBSCurrentScene(sceneName: string) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -958,7 +966,7 @@ export function broadcastLivestreamStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -983,7 +991,7 @@ export function broadcastYouTubeAuthStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1008,7 +1016,7 @@ export function broadcastStreamStartProgress(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1033,7 +1041,7 @@ export function broadcastHlsStatus(status: HlsUploadStatus) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1070,7 +1078,7 @@ export function broadcastSettingsUpdated(table: string, key: string) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1097,7 +1105,7 @@ export function broadcastSongUpdated(songId: number) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1136,7 +1144,7 @@ export function broadcastSidebarNavigation(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1194,7 +1202,7 @@ export function broadcastMIDIMessage(message: MIDIMessageEvent['payload']) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(wsMessage)
+      sendToClient(conn.ws, wsMessage)
       wsLogger.debug(`Sent MIDI message to client ${clientId}`)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
@@ -1216,7 +1224,7 @@ export function broadcastMIDIDevices(devices: MIDIDevicesEvent['payload']) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1241,7 +1249,7 @@ export function broadcastMIDIConnectionStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1324,7 +1332,7 @@ export function broadcastMusicState(state: MusicPlayerStateMessage['payload']) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1382,7 +1390,7 @@ export function broadcastTranslationState(state: LiveTranslationState) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1405,7 +1413,7 @@ export function broadcastTranslationAudioLevel(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1428,7 +1436,7 @@ export function broadcastTranslationTranscription(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1454,7 +1462,7 @@ export function broadcastTranslationAudioOutput(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1485,7 +1493,7 @@ export function broadcastMixingChanged(event: MixingEvent) {
   } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)

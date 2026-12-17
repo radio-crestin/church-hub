@@ -34,6 +34,10 @@ const AUDIO_SERVER_URL = `http://127.0.0.1:${AUDIO_SERVER_PORT}`
 
 let stateCallback: ((state: MusicPlayerState) => void) | null = null
 let statePollingInterval: ReturnType<typeof setInterval> | null = null
+/** Polls go on until then even when not playing, to see a command land. */
+let pollUntil = 0
+const POLL_MS = 500
+const POLL_AFTER_COMMAND_MS = 2000
 let audioServerAvailable = false
 let audioServerConnected = false
 /** Counts seeks, so a state poll that left before one cannot undo it. */
@@ -54,13 +58,30 @@ let playerState: MusicPlayerState = {
   updatedAt: Date.now(),
 }
 
+/** Whether the partial state differs from the player's (by value). */
+function changesState(partial: Partial<MusicPlayerState>): boolean {
+  return (Object.keys(partial) as (keyof MusicPlayerState)[]).some((key) => {
+    const before = playerState[key]
+    const after = partial[key]
+    if (before === after) return false
+    if (typeof before !== 'object' || typeof after !== 'object') return true
+    return JSON.stringify(before) !== JSON.stringify(after)
+  })
+}
+
+/**
+ * Applies a state change and tells the clients, only when something really
+ * changed: an idle player sends nothing.
+ */
 function updateState(partial: Partial<MusicPlayerState>): void {
+  if (!changesState(partial)) return
   playerState = {
     ...playerState,
     ...partial,
     updatedAt: Date.now(),
   }
   stateCallback?.(playerState)
+  followPlayback()
 }
 
 async function audioRequest(
@@ -118,13 +139,31 @@ function loadPersistedSettings(): {
 }
 
 /**
+ * Follows the audio server's state while something plays (its time, its end),
+ * and for a moment after each command; an idle player polls nothing.
+ */
+function followPlayback(): void {
+  if (playerState.isPlaying || Date.now() < pollUntil) startStatePolling()
+}
+
+/** Polls a moment from now on, to see a command land on the audio server. */
+function followCommand(): void {
+  pollUntil = Date.now() + POLL_AFTER_COMMAND_MS
+  startStatePolling()
+}
+
+/**
  * Poll the audio server for playback state updates.
  */
 function startStatePolling(): void {
-  if (statePollingInterval) return
+  if (statePollingInterval || !audioServerAvailable) return
 
   statePollingInterval = setInterval(async () => {
     if (!audioServerAvailable) return
+    if (!playerState.isPlaying && Date.now() >= pollUntil) {
+      stopStatePolling()
+      return
+    }
 
     try {
       const seeksBefore = seekCount
@@ -172,7 +211,7 @@ function startStatePolling(): void {
     } catch {
       // Silently ignore polling errors
     }
-  }, 500)
+  }, POLL_MS)
 }
 
 function stopStatePolling(): void {
@@ -267,8 +306,8 @@ async function connectAudioServer(): Promise<void> {
     }
   }
 
-  // Start polling for state updates
-  startStatePolling()
+  // Read the audio server's state once (it may already be playing)
+  followCommand()
 
   // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
   console.log(LOG_PREFIX, 'Music player initialized')
@@ -378,6 +417,7 @@ async function playAtIndex(index: number): Promise<void> {
   persistPlayerSettings()
 
   await loadAndPlayFile(item.file.path)
+  followCommand()
   recordPlay(item.fileId)
   refreshQueueState()
 }
@@ -437,6 +477,7 @@ export async function playAudioFile(
     },
   })
   await loadAndPlayFile(path)
+  followCommand()
   updateState({ isPlaying: true, currentTime: 0 })
   return true
 }
@@ -445,6 +486,7 @@ export async function executeCommand(
   command: MusicPlayerCommand,
 ): Promise<void> {
   if (!(await ensureAudioServer(command.type))) return
+  followCommand()
 
   switch (command.type) {
     case 'play':

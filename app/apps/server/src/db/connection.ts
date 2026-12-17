@@ -161,13 +161,24 @@ function applyPragmas(sqlite: Database): void {
   sqlite.run('PRAGMA cache_size = -65536')
   // Store temporary tables and indexes in memory
   sqlite.run('PRAGMA temp_store = MEMORY')
-  // 256MB memory-mapped I/O for faster file access
-  sqlite.run('PRAGMA mmap_size = 268435456')
+  // No memory-mapped I/O: reads go through the page cache above. A mapping
+  // of the whole file counted in the app's memory (about 135 MB on a first
+  // start) for no gain a user could see.
+  sqlite.run('PRAGMA mmap_size = 0')
   // NORMAL sync is safe with WAL and faster than FULL
   sqlite.run('PRAGMA synchronous = NORMAL')
   // Allow readers to proceed without acquiring shared locks, so SELECT
   // queries never block writes and long writes never block reads
   sqlite.run('PRAGMA read_uncommitted = ON')
+}
+
+/**
+ * A worker's connection reads the library once, front to back (the song
+ * updates): a large page cache would only add to the server's memory.
+ */
+function applyWorkerPragmas(sqlite: Database): void {
+  // 8MB page cache
+  sqlite.run('PRAGMA cache_size = -8192')
 }
 
 /**
@@ -249,6 +260,7 @@ export async function initializeDatabase(): Promise<InitializeResult> {
 export function connectDatabase(): void {
   sqlite = new Database(DATABASE_PATH)
   applyPragmas(sqlite)
+  applyWorkerPragmas(sqlite)
   stampActingUser(sqlite)
   db = drizzle(sqlite, { schema })
 }
