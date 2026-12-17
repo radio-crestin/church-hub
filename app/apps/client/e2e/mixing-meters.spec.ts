@@ -37,19 +37,25 @@ async function streaming(request: APIRequestContext) {
 
 /** How many of a canvas's pixels are drawn in more than its background: 0 for a blank meter. */
 /** How many of a canvas's pixels are clearly green: the `meter` colour. */
-async function greenInk(page: Page, testId: string): Promise<number> {
-  return page.getByTestId(testId).evaluate((node) => {
+/** How many pixels of a canvas are clearly green or clearly red. */
+async function hueInk(
+  page: Page,
+  testId: string,
+  hue: 'green' | 'red',
+): Promise<number> {
+  return page.getByTestId(testId).evaluate((node, hue) => {
     const canvas = node as HTMLCanvasElement
     const { data } = canvas
       .getContext('2d')!
       .getImageData(0, 0, canvas.width, canvas.height)
-    let green = 0
+    let count = 0
     for (let at = 0; at < data.length; at += 4) {
       const [r, g, b] = [data[at]!, data[at + 1]!, data[at + 2]!]
-      if (g > r + 40 && g > b + 20) green++
+      if (hue === 'green' ? g > r + 40 && g > b + 20 : r > g + 80 && r > b + 80)
+        count++
     }
-    return green
-  })
+    return count
+  }, hue)
 }
 
 async function ink(page: Page, testId: string): Promise<number> {
@@ -110,7 +116,7 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
     await expect.poll(() => ink(page, 'mixing-meter-ch/13')).toBeGreaterThan(0)
     await expect
-      .poll(() => greenInk(page, 'mixing-meter-ch/13'))
+      .poll(() => hueInk(page, 'mixing-meter-ch/13', 'green'))
       .toBeGreaterThan(0)
     // The main LR is stereo; DCAs have no meter.
     await expect(page.getByTestId('mixing-meter-main/st')).toBeVisible()
@@ -246,6 +252,10 @@ test.describe('Mixing meters', () => {
 
     await expect(page.getByTestId('mixing-gate-gr')).toBeVisible()
     await expect(page.getByTestId('mixing-comp-gr')).toBeVisible()
+    // Gain reduction is drawn in red, as a console shows it.
+    await expect
+      .poll(() => hueInk(page, 'mixing-comp-gr', 'red'), { timeout: 10_000 })
+      .toBeGreaterThan(0)
     await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
 
     const analyser = page.getByTestId('mixing-analyser')

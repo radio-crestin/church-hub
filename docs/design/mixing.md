@@ -130,7 +130,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
   - The level is `meter` green, turning `meter-hot` amber above -6 dBFS.
   - The peak-hold tick takes the colour of where it sits.
   - Clipping is `clip` red: a clipped strip's cap above its meter fills in `clip` and holds until clicked. The Mixing page never shows the projector's `live` red, so the two don't meet.
-  - Gain reduction is a second thin bar that grows down from the top, in `meter` green.
+  - Gain reduction is a second thin bar that grows down from the top, in `clip` red, as a console shows it. Its shape, a bar from the top beside the meter, keeps it apart from the clip light's cap.
 - **The RTA and spectrograms** are `meter` green: the RTA a low-opacity fill, the spectrogram a one-hue ramp from `bg-field` to `meter`, ordered by brightness. No rainbow.
 - **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate.
   - A page watches a meter set (`levels`, `rta`) while it is on screen and the window has focus; it stops on hide, blur or unmount, and the console stops streaming once nobody watches.

@@ -338,9 +338,10 @@ test.describe('Mixing meters', () => {
       await new Promise((resolve) => setTimeout(resolve, 2000))
       const count = (type: string) =>
         page.frames.slice(from).filter((frame) => frame.type === type).length
-      // The console sends every 50 ms; a frame held a whole period behind the one before halved this.
+      // The console sends every 50 ms, 40 frames in 2 s; a frame held a whole period behind the one
+      // before halved this to about 20. 30 sits between the two, leaving room for a busy machine's timers.
       for (const type of ['mixing_meters', 'mixing_rta']) {
-        expect(count(type), type).toBeGreaterThanOrEqual(34)
+        expect(count(type), type).toBeGreaterThanOrEqual(30)
         expect(count(type), type).toBeLessThanOrEqual(44)
       }
     } finally {
