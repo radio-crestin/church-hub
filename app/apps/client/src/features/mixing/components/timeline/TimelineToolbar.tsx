@@ -32,13 +32,16 @@ interface TimelineToolbarProps {
 }
 
 const chip = (on: boolean) =>
-  `h-8 rounded-lg px-2.5 text-xs transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 ${
-    on ? 'bg-selected text-fg' : 'text-fg-label hover:bg-hover hover:text-fg'
+  `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 ${
+    on
+      ? 'border-transparent bg-selected text-fg'
+      : 'border-line text-fg-hint hover:bg-hover hover:text-fg'
   }`
 
 /**
- * Capture and Mark, then the filters: which lanes (who made the changes),
- * only the selected strip's, and how far back.
+ * Two rows: Capture and Mark with how far back on the right, then the
+ * filters, which lanes (who made the changes) and only the selected strip's.
+ * On a phone the filters scroll sideways in one row.
  */
 export function TimelineToolbar({
   lanes,
@@ -58,35 +61,58 @@ export function TimelineToolbar({
   const rangeId = useId()
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      {canControl && (
-        <div className="flex items-center gap-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!isConnected || isCapturing}
-            onClick={onCapture}
-            title={t('timeline.captureHint')}
-            data-testid="mixing-timeline-capture"
-            className="max-md:h-11"
-          >
-            <Camera className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            {t('timeline.capture')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onMark}
-            title={t('timeline.markHint')}
-            data-testid="mixing-timeline-mark"
-            className="max-md:h-11"
-          >
-            <Flag className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-            {t('timeline.mark')}
-          </Button>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {canControl && (
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!isConnected || isCapturing}
+              onClick={onCapture}
+              title={t('timeline.captureHint')}
+              data-testid="mixing-timeline-capture"
+              className="max-md:h-11"
+            >
+              <Camera
+                className="h-4 w-4"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
+              {t('timeline.capture')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onMark}
+              title={t('timeline.markHint')}
+              data-testid="mixing-timeline-mark"
+              className="max-md:h-11"
+            >
+              <Flag className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              {t('timeline.mark')}
+            </Button>
+          </>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <label htmlFor={rangeId} className="text-xs text-fg-hint">
+            {t('timeline.rangeLabel')}
+          </label>
+          <div className="w-40">
+            <NativeSelect
+              id={rangeId}
+              value={range}
+              options={RANGES.map((value) => ({
+                value,
+                label: t(`timeline.range.${value}`),
+              }))}
+              onChange={onRange}
+              testId="mixing-timeline-range"
+            />
+          </div>
         </div>
-      )}
-      <fieldset className="flex flex-wrap items-center gap-0.5">
+      </div>
+      <fieldset className="-mx-1 flex items-center gap-1.5 px-1 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap">
         <legend className="sr-only">{t('timeline.lanesLabel')}</legend>
         {LANES.map((lane) => (
           <button
@@ -100,40 +126,23 @@ export function TimelineToolbar({
             {t(`timeline.lane.${lane}`)}
           </button>
         ))}
+        {selectedName && (
+          <button
+            type="button"
+            aria-pressed={onlySelected}
+            onClick={() => onOnlySelected(!onlySelected)}
+            data-testid="mixing-timeline-only-selected"
+            className={`${chip(onlySelected)} md:ml-2`}
+          >
+            <Crosshair
+              className="h-3.5 w-3.5"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            {t('timeline.onlyStrip', { name: selectedName })}
+          </button>
+        )}
       </fieldset>
-      {selectedName && (
-        <button
-          type="button"
-          aria-pressed={onlySelected}
-          onClick={() => onOnlySelected(!onlySelected)}
-          data-testid="mixing-timeline-only-selected"
-          className={`${chip(onlySelected)} inline-flex items-center gap-1.5`}
-        >
-          <Crosshair
-            className="h-3.5 w-3.5"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          {t('timeline.onlyStrip', { name: selectedName })}
-        </button>
-      )}
-      <div className="ml-auto flex items-center gap-2">
-        <label htmlFor={rangeId} className="text-xs text-fg-hint">
-          {t('timeline.rangeLabel')}
-        </label>
-        <div className="w-32">
-          <NativeSelect
-            id={rangeId}
-            value={range}
-            options={RANGES.map((value) => ({
-              value,
-              label: t(`timeline.range.${value}`),
-            }))}
-            onChange={onRange}
-            testId="mixing-timeline-range"
-          />
-        </div>
-      </div>
     </div>
   )
 }

@@ -115,12 +115,12 @@ export function TimelineView() {
     <section
       aria-label={t('views.changes')}
       data-testid="mixing-timeline"
-      className="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-panel p-4 sm:p-5 lg:overflow-y-auto scrollbar-thin"
+      className="flex w-full min-w-0 max-w-4xl flex-col gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5 lg:overflow-y-auto scrollbar-thin [&>*]:shrink-0"
     >
       <SectionHeader
         icon={History}
         title={t('views.changes')}
-        description={t('changes.viewHint')}
+        description={t('timeline.hint')}
       />
       <TimelineToolbar
         lanes={lanes}
@@ -169,9 +169,6 @@ export function TimelineView() {
             compare(null)
           }}
         />
-      )}
-      {groups.length === 0 && (
-        <p className="text-sm text-fg-hint">{t('timeline.hint')}</p>
       )}
       <LocksSection locks={locks.data ?? []} mix={mix} canResume={canControl} />
       <ChangeLog

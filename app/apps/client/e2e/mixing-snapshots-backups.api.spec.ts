@@ -121,9 +121,17 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
   test('connecting backs up the console once, and again only when it changed', async ({
     request,
   }) => {
+    // Only this console's: other specs save, move and forget consoles, and those keep their own backups.
+    const { consoles } = await data<{
+      consoles: { id: string; active: boolean }[]
+    }>(request.get('/api/mixing/consoles'))
+    const consoleId = consoles.find((c) => c.active)?.id
+    expect(consoleId).toBeTruthy()
     const backups = async () =>
       (
-        await data<Scene[]>(request.get('/api/mixing/scenes?kind=backup'))
+        await data<Scene[]>(
+          request.get(`/api/mixing/scenes?kind=backup&consoleId=${consoleId}`),
+        )
       ).filter((scene) => scene.origin === 'connect')
     await expect
       .poll(async () => (await backups()).length, { timeout: 10_000 })
@@ -135,7 +143,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       family: 'x32',
     })
     expect(first?.nodeCount).toBeGreaterThan(1000)
-    expect(first?.consoleId).toBeTruthy()
+    expect(first?.consoleId).toBe(consoleId)
 
     // The same console again, unchanged: no second backup.
     const count = (await backups()).length

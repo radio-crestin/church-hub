@@ -203,8 +203,7 @@
       "restoreUnnamed": "Restaurat un instantaneu",
       "moment": "Înapoi la {{time}}"
     },
-    "loadFailed": "Nu s-au putut citi modificările.",
-    "viewHint": "Fiecare modificare a mixerului, oricine ar fi făcut-o, cu Anulează. Modificările canalului selectat sunt evidențiate."
+    "loadFailed": "Nu s-au putut citi modificările."
   },
   "follow": {
     "following": "Urmează slujba",
@@ -325,7 +324,7 @@
     "typeLabel": "Scrie o valoare pentru {{name}}"
   },
   "timeline": {
-    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Atinge banda ca să vezi ce s-a schimbat de atunci, un steag sau un romb ca să compari cu el, și întoarce-te de acolo.",
+    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o, cu Anulează. Atinge banda ca să vezi ce s-a schimbat de atunci, sau un steag ori un romb ca să compari cu el, și întoarce-te de acolo.",
     "capture": "Capturează",
     "captureHint": "Păstrează ce tocmai ai făcut: mixul cum e acum, ca instantaneu",
     "mark": "Marchează",

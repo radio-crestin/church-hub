@@ -200,8 +200,7 @@
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}"
     },
-    "loadFailed": "Couldn't read the changes.",
-    "viewHint": "Every change to the mixer, whoever made it, with Undo. The selected strip’s changes are highlighted."
+    "loadFailed": "Couldn't read the changes."
   },
   "follow": {
     "following": "Following the service",
@@ -319,7 +318,7 @@
     "typeLabel": "Type a value for {{name}}"
   },
   "timeline": {
-    "hint": "Every change to the mixer, whoever made it. Tap the track to see what changed since then, a flag or a diamond to compare with it, and step back from there.",
+    "hint": "Every change to the mixer, whoever made it, with Undo. Tap the track to see what changed since then, or a flag or a diamond to compare with it, and step back from there.",
     "capture": "Capture",
     "captureHint": "Keep what you just did: the mix as it is now, as a snapshot",
     "mark": "Mark",

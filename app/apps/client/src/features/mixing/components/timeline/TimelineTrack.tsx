@@ -91,6 +91,12 @@ export function TimelineTrack({
     .sort((a, b) => a.createdAt - b.createdAt)
   /** Past this share of the track a label hangs to the left of its mark, so it isn't cut off. */
   const nearEnd = (at: number) => (at - from) / width > 0.85
+  // A time label a flag would cover (flags near the end open to the left): left out rather than half hidden.
+  const underFlag = (at: number) =>
+    flags.some((l) => {
+      const d = (at - l.at) / width
+      return nearEnd(l.at) ? d > -0.12 && d < 0.02 : d > -0.02 && d < 0.12
+    })
   const shown = LANES.filter((lane) => lanes.has(lane))
 
   const pick = (event: MouseEvent<HTMLDivElement>) => {
@@ -150,7 +156,7 @@ export function TimelineTrack({
           data-testid="mixing-timeline-ruler"
         >
           {rulerTicks(from, to)
-            .filter((at) => (at - from) / width < 0.94)
+            .filter((at) => (at - from) / width < 0.94 && !underFlag(at))
             .map((at, index) => (
               <span
                 key={at}
