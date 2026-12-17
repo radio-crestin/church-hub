@@ -1014,7 +1014,8 @@
         "linkShown": "Copiază linkul de conectare și deschide-l într-o fereastră privată.",
         "deleteSuccess": "Copie de rezervă ștearsă",
         "deleteFailed": "Nu s-a putut șterge copia de rezervă ({{error}}).",
-        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou."
+        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou.",
+        "checkFailed": "Copia de rezervă nu a trecut verificarea, așa că nu a fost păstrată. Încearcă din nou. Dacă tot nu merge, baza de date de pe acest calculator ar putea fi deteriorată."
       },
       "copyLink": "Copiază linkul",
       "copyLinkHint": "Copiază linkul de conectare ca să-l deschizi într-o fereastră privată, de exemplu ca să folosești alt cont Google.",

@@ -520,7 +520,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get each source’s last check for new songs',
       description:
-        'The sources are checked in a worker thread a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.view`.',
+        'The sources are checked in a worker thread a bit after the server starts (only when the internet answers), then daily: a source whose checksum did not change is not downloaded again. When syncing without approval (the default), songs with no similar version in the library are added to the source’s category and library songs nobody edited by hand get the source’s newer lyrics; otherwise they wait for POST /api/song-sources/updates/sync. Each run is recorded in the notifications. Requires `songs.create`, like running a check or a sync: who may not sync is not told what waits.',
       security,
       responses: {
         '200': {
