@@ -15,7 +15,12 @@ import { connectedTo, meshProbe } from './helpers/mesh-probe'
 import { mintDevice } from './helpers/mint-device'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
-import { findSong, pageApi, waitForApp } from './helpers/web-app'
+import {
+  findSong,
+  pageApi,
+  waitForApp,
+  waitForLibrary,
+} from './helpers/web-app'
 import type { LiveMesh } from '../../server/src/service/live-mesh/createLiveMesh'
 import type { LiveState } from '../../server/src/service/live-sync/types'
 
@@ -380,6 +385,9 @@ test.describe
 
     test('a song edited on A shows on B (the mesh’s notice) and on C (the backend’s)', async () => {
       const { a, b, c } = pages
+      // A device syncs one cycle at a time: its edit goes up, and a notice
+      // is read, once its first read of the church's library has ended.
+      for (const page of [a, b, c]) await waitForLibrary(page)
       const ids = {
         a: (await findSong(a, songTitle)) as number,
         b: (await findSong(b, songTitle)) as number,
