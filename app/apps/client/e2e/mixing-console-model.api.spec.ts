@@ -240,4 +240,56 @@ test.describe('Mixing: the full console model', () => {
     expect(forgotten.status()).toBe(200)
     expect((await listed()).consoles.some((c) => c.id === hall.id)).toBe(false)
   })
+
+  test('Setup › Consoles: one console is the chosen one, and moving it reconnects there', async ({
+    request,
+  }) => {
+    const listed = async () =>
+      (await (await request.get('/api/mixing/consoles')).json()).data as {
+        consoles: { id: string; active: boolean }[]
+        status: { state: string; console: { host: string } | null }
+      }
+    const activeIds = async () =>
+      (await listed()).consoles.filter((c) => c.active).map((c) => c.id)
+    const [practice] = await activeIds()
+    expect(practice).toBeDefined()
+
+    // A second practice mixer shares the first one's address: only the connected one is active.
+    const copy = (
+      await (
+        await request.post('/api/mixing/consoles', {
+          data: { kind: 'practice', name: 'Youth practice' },
+        })
+      ).json()
+    ).data as { id: string }
+    expect(await activeIds()).toEqual([practice])
+    await request.post(`/api/mixing/consoles/${copy.id}/connect`)
+    expect(await activeIds()).toEqual([copy.id])
+
+    // Forgetting the chosen one disconnects it.
+    await request.delete(`/api/mixing/consoles/${copy.id}`)
+    expect(await listed()).toMatchObject({
+      status: { state: 'disconnected', console: null },
+    })
+    expect(await activeIds()).toEqual([])
+
+    // The chosen console given a new address connects there, and stays the chosen one.
+    const hall = (
+      await (
+        await request.post('/api/mixing/consoles', {
+          data: { kind: 'x32', host: '192.0.2.20', name: 'Hall' },
+        })
+      ).json()
+    ).data as { id: string }
+    await request.post(`/api/mixing/consoles/${hall.id}/connect`)
+    const moved = await request.put(`/api/mixing/consoles/${hall.id}`, {
+      data: { kind: 'x32', host: '192.0.2.21', name: 'Hall' },
+    })
+    expect(moved.status()).toBe(200)
+    const after = await listed()
+    expect(after.status.console?.host).toBe('192.0.2.21')
+    expect(await activeIds()).toEqual([hall.id])
+
+    await request.delete(`/api/mixing/consoles/${hall.id}`)
+  })
 })

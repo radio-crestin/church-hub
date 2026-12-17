@@ -69,7 +69,7 @@ export async function answerMixingConsoles(
   if (match[2]) return null
   if (req.method === 'PUT') {
     const input = await body()
-    const saved = updateConsole(id, {
+    const saved = await updateConsole(id, {
       ...parseConsoleAddress(input),
       name: nameOf(input),
     })

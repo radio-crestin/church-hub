@@ -1,10 +1,8 @@
 import { listSavedConsoles } from './listSavedConsoles'
+import { sameAddress } from './sameAddress'
 import type { SavedConsole } from './types'
 import { upsertSavedConsole } from './upsertSavedConsole'
 import type { ConsoleAddress } from '../types'
-
-const sameAddress = (a: ConsoleAddress, b: ConsoleAddress) =>
-  a.kind === b.kind && a.host === b.host && a.port === b.port
 
 /** The saved console at this address, saved now if it wasn't. */
 export function rememberConsole(

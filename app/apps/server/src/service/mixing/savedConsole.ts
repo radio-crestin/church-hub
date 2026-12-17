@@ -5,17 +5,25 @@ import { deleteSetting, getSetting, upsertSetting } from '../settings'
 /** The console this computer connects at start (app_settings, never synced: a LAN address is one PC's). */
 const KEY = 'mixing_console'
 
-export function getSavedConsole(): ConsoleAddress | null {
+/** The console connected at start; `id` names which saved console it is (two may share an address). */
+export interface ChosenConsole extends ConsoleAddress {
+  id?: string
+}
+
+export function getSavedConsole(): ChosenConsole | null {
   const value = getSetting('app_settings', KEY)?.value
-  return value ? (JSON.parse(value) as ConsoleAddress) : null
+  return value ? (JSON.parse(value) as ChosenConsole) : null
 }
 
 /** Connects this console at start from now on, and keeps it in the saved consoles. */
-export function saveConsole(address: ConsoleAddress): void {
-  rememberConsole(address)
+export function saveConsole(
+  address: ConsoleAddress,
+  id: string = rememberConsole(address).id,
+): void {
+  const chosen: ChosenConsole = { ...address, id }
   const result = upsertSetting('app_settings', {
     key: KEY,
-    value: JSON.stringify(address),
+    value: JSON.stringify(chosen),
   })
   if (!result.success)
     throw new Error(`Saving the mixer failed: ${result.error}`)

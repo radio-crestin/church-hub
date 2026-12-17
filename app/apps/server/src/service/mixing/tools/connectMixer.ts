@@ -21,6 +21,6 @@ export function connectMixer(
     host: saved.host,
     port: saved.port,
   }
-  saveConsole(address)
+  saveConsole(address, saved.id)
   return connectConsole(address)
 }
