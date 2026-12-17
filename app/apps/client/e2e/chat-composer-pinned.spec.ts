@@ -6,7 +6,7 @@ import {
   addRoom,
   type ChatRoom,
   deleteRooms,
-  roomTab,
+  openRoom,
   sendMessage,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
@@ -85,7 +85,7 @@ async function openMembersChat(
   await page.getByRole('button', { name: /Sign in|Conectează/ }).click()
   await page.waitForURL((url) => !url.pathname.startsWith('/api/'))
   await page.goto(`${lanBaseUrl()}/chat`)
-  await roomTab(page, room.name).click()
+  await openRoom(page, room.name)
   return page
 }
 
