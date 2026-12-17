@@ -140,8 +140,12 @@ test.beforeAll(async () => {
     CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
   })
   api = await server.adminRequest()
+  // Every backup the test takes is kept: retention (5 by default) would
+  // prune the first ones before they are checked.
   await expectOk(
-    await api.put('/api/backup/config', { data: { localBackupPath: folder } }),
+    await api.put('/api/backup/config', {
+      data: { localBackupPath: folder, maxBackups: MAX_BACKUPS },
+    }),
   )
   // Imported, not only listed: the worker writes every song.
   await setAutoUpdate(api, true)
