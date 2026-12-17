@@ -18,6 +18,8 @@ import { writeAtomic } from '../../playbooks/files.js';
 /** How often the shared scene is read for changes. */
 const SCENE_INTERVAL_MS = 100;
 /** How often meters and the analyser move while someone watches them, like a console's 20 Hz. */
+/** How long pointing the analyser takes (an X Air: about 100 ms). */
+const RTA_POINT_MS = 120;
 const METER_INTERVAL_MS = 50;
 
 /**
@@ -165,7 +167,9 @@ export class MockDriver extends X32Driver {
     return true;
   }
 
+  /** Points the analyser after as long as an X Air takes to answer its two writes, so callers meet the same wait. */
   override async setRtaSource(stripId: string): Promise<boolean> {
+    await new Promise((resolve) => setTimeout(resolve, RTA_POINT_MS));
     this.rtaSource = stripId;
     return true;
   }

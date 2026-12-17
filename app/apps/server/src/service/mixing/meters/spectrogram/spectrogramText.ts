@@ -1,5 +1,5 @@
 import { downsampleColumns } from './downsampleColumns'
-import type { AnalysisRecording } from '../analysisRecorder'
+import { type AnalysisRecording, frameLevel } from '../analysisRecorder'
 
 const SHADES: Array<[number, string]> = [
   [-12, '█'],
@@ -24,16 +24,15 @@ export function spectrogramText(
 ): string {
   const { frames } = recording
   if (frames.length === 0) return 'The recording has no frames yet.'
-  const strips = [...new Set(frames.flatMap((f) => Object.keys(f.levels)))]
-  const stats = strips
-    .map((strip) => {
-      const values = frames.map((f) => f.levels[strip] ?? -90)
+  const stats = recording.strips
+    .map((strip, index) => {
+      const values = frames.map((f) => frameLevel(f, index))
       return {
         strip,
         values,
         avg: values.reduce((sum, v) => sum + v, 0) / values.length,
-        peak: Math.max(...values),
-        min: Math.min(...values),
+        peak: values.reduce((a, b) => Math.max(a, b)),
+        min: values.reduce((a, b) => Math.min(a, b)),
         clips: values.filter((v) => v >= -0.5).length,
       }
     })
@@ -67,9 +66,8 @@ export function spectrogramText(
         (Math.log(f / 20) / Math.log(top / 20)) * (bins - 1),
       )
       const at = Math.min(bins - 1, Math.max(0, index))
-      return (
-        frames.reduce((sum, frame) => sum + frame.bins[at]!, 0) / frames.length
-      )
+      const sum = frames.reduce((total, frame) => total + frame.bins[at]!, 0)
+      return sum / 10 / frames.length
     }
     lines.push(
       '',

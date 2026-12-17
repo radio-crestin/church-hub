@@ -204,8 +204,8 @@ test.describe('Mixing meters', () => {
     const gate = (
       await (await request.get('/api/mixing/meters?category=gate')).json()
     ).data
-    expect(Object.keys(gate.meters)).toEqual(['gate_levels'])
-    expect(gate.meters.gate_levels[0]).toEqual({
+    expect(Object.keys(gate.meters)).toEqual(['channel_dynamics'])
+    expect(gate.meters.channel_dynamics[0]).toEqual({
       channel: 'gate/ch/01',
       db: expect.any(Number),
       flag: null,
@@ -249,6 +249,108 @@ test.describe('Mixing meters', () => {
     ).data.text as string
     expect(summary).toContain('ch/13')
     expect(summary).toContain('average dB per octave')
+  })
+
+  test('the analyser stops when its watcher leaves while it is being pointed, and two quick selections make one stream', async ({
+    request,
+    baseURL,
+  }) => {
+    // An agent's read in the test before holds the analyser for 10 s.
+    await expect
+      .poll(async () => (await streaming(request)).rta, { timeout: 15_000 })
+      .toBe(false)
+    const page = listen(baseURL as string)
+    await page.opened
+    try {
+      // Pointing takes the console a moment (an X Air ~100 ms): leave before it answers.
+      page.watch({
+        sets: ['rta'],
+        rtaSource: 'ch/01',
+        ticket: await ticket(request),
+      })
+      page.watch({ sets: [] })
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      expect((await streaming(request)).rta).toBe(false)
+      const left = page.frames.length
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      expect(page.frames.length).toBe(left)
+
+      // Two strips picked one after the other: one stream, of the second.
+      page.watch({ sets: ['rta'], rtaSource: 'ch/01' })
+      page.watch({ sets: ['rta'], rtaSource: 'ch/02' })
+      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/02')
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const from = page.frames.length
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      const second = page.frames.slice(from)
+      // 20 frames a second at most; a leaked second stream would double it.
+      expect(second.length).toBeLessThanOrEqual(23)
+      expect(second.every((frame) => frame.payload.source === 'ch/02')).toBe(
+        true,
+      )
+
+      // A strip the console doesn't have points nothing.
+      page.watch({ sets: ['rta'], rtaSource: 'ch/99' })
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      expect(page.frames.at(-1)!.payload.source).not.toBe('ch/99')
+    } finally {
+      page.socket.close()
+    }
+    await expect.poll(async () => (await streaming(request)).rta).toBe(false)
+  })
+
+  test('a recording takes only a strip of this console, keeps measuring it, and its pictures stay small', async ({
+    request,
+    baseURL,
+  }) => {
+    for (const source of ['ch/99', 'dca/1', 5, 'ch/01/../02']) {
+      const refused = await request.post('/api/mixing/rta/recording', {
+        data: { intervalMs: 50, source },
+      })
+      expect(refused.status(), String(source)).toBe(400)
+    }
+
+    const page = listen(baseURL as string)
+    await page.opened
+    try {
+      // The refused recordings left the analyser free for pages.
+      page.watch({
+        sets: ['rta'],
+        rtaSource: 'ch/02',
+        ticket: await ticket(request),
+      })
+      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/02')
+
+      const started = await request.post('/api/mixing/rta/recording', {
+        data: { intervalMs: 50, source: 'ch/13' },
+      })
+      expect((await started.json()).data.source).toBe('ch/13')
+      // A page picking another strip meanwhile doesn't move the recording's analyser.
+      page.watch({ sets: ['rta'], rtaSource: 'ch/03' })
+      // Long enough (the practice mixer's analyser: ~10 frames a second) that the biggest cells pass 4 megapixels.
+      await new Promise((resolve) => setTimeout(resolve, 7500))
+      expect(page.frames.at(-1)!.payload.source).toBe('ch/13')
+      const stopped = (
+        await (await request.delete('/api/mixing/rta/recording')).json()
+      ).data
+      // 67 columns × 20 px by 100 bands × 30 px is 4 megapixels.
+      expect(stopped.sampleCount).toBeGreaterThan(67)
+      const summary = (
+        await (await request.get('/api/mixing/rta/recording/summary')).json()
+      ).data.text as string
+      expect(summary).toContain('Analyser (ch/13)')
+      // Once it ends, the page's choice points it.
+      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/03')
+    } finally {
+      page.socket.close()
+    }
+
+    // 70 frames or more × 20 px across, 100 bands × 30 px down: over 4 megapixels.
+    const huge = await request.get(
+      '/api/mixing/rta/recording/spectrogram?maxColumns=1000&cellWidth=20&cellHeight=30',
+    )
+    expect(huge.status()).toBe(400)
+    expect((await huge.json()).error).toContain('megapixels')
   })
 
   test('meters need mixing.view', async ({ request, baseURL }) => {

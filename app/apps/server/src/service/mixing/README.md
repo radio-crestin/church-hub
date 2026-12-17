@@ -79,11 +79,13 @@ WebSocket: `mixing_changed` with `{ what, targets?, updatedAt }` and nothing els
 
 Meters are the one stream the socket carries, and only on demand (CH-259):
 
-- **Who watches.** A page sends `mixing_meters` `{ sets: ['levels', 'rta'], rtaSource, ticket }` while its meters are on screen (the page visible, its window focused, the component mounted) and `{ sets: [] }` when they are not; closing the socket stops it too. The socket carries no user, so the first message shows a one-time ticket from `POST /api/mixing/meters/ticket` (`mixing.view`). An agent's read leases them for 10 s (`meterLease.ts`), a recording for its length. `meterWatches.ts` keeps them all; the newest analyser watcher with a source decides what it measures.
+- **Who watches.** A page sends `mixing_meters` `{ sets: ['levels', 'rta'], rtaSource, ticket }` while its meters are on screen (the page visible, its window focused, the component mounted) and `{ sets: [] }` when they are not; closing the socket stops it too. The socket carries no user, so the first message shows a one-time ticket from `POST /api/mixing/meters/ticket` (`mixing.view`). An agent's read leases them for 10 s (`meterLease.ts`), a recording for its length. `meterWatches.ts` keeps them all; a recording, else the newest analyser watcher with a source, decides what it measures (a strip of this console, never a DCA). Syncs run one at a time, each on the watchers of its moment.
 - **The console streams only while someone watches.** `syncConsoleMeters()` starts and stops the driver's meter subscription and its analyser (`startMeters`/`startRta`), following the connection (`followConnection.ts`).
+- **How the consoles send them.** Both stream a bank for 10 s per `/meters` request, so the driver asks again every 7 s and simply stops asking when nobody watches: an X32 `/meters ,si <bank> 1` (every 50 ms), an X Air `/meters ,siii <bank> 0 0 0`. X32 banks (`x32-meters.ts`, after P. Maillot's protocol notes and X32 emulator): `/meters/0` channels, aux ins and FX returns; `/meters/1` the channels' inputs, then their gate and compressor gain reduction; `/meters/2` buses, matrices and the main, then their compressors; `/meters/15` the analyser, 100 bands as int16 dB × 256. The practice mixer fills the same banks, so `foldMeterBank` reads both alike.
 - **Frames.** `consoleMeters.ts` folds the driver's banks (`foldMeterBank.ts`) and sends at most 20 frames a second to the sockets that watch: `mixing_meters` `{ levels: { [strip]: dB | [L, R] }, gr: { [strip]: { gate?, comp? } } }` (the loudest since the last frame; channels before the fader, buses and the main after it) and `mixing_rta` `{ bins, source }` (100 bands, 20 Hz to 18.66 kHz).
 - **Pages draw them** in the browser (`features/mixing/meters` in the client): strip meters with peak hold and a clip light in `clip` that holds until clicked, gain reduction beside the gate's and the compressor's curves, the analyser under the EQ curve and as its own panel (spectrum or spectrogram, a luminance-only ramp).
-- **Agents get images.** `getSpectrogramImage` renders the latest recording as a greyscale PNG on the server (`spectrogram/`: pure TypeScript, no native canvas) and returns it as MCP image content.
+- **Agents get images.** `latestSpectrogram` renders the latest recording as a greyscale PNG on the server (`spectrogram/`: pure TypeScript, no native canvas, at most 4 megapixels), served by `GET /api/mixing/rta/recording/spectrogram`; the MCP server (area 4) returns it as image content.
+- **Recordings** keep each moment in tenths of a dB (an hour is about 13 MB) and pin the analyser to their strip until they end; a page choosing another strip meanwhile doesn't move it. With no strip, a recording keeps what the console measures.
 - **The practice mixer** makes believable meters and analyser frames from its scene: a channel's name picks its sound (kick, bass, voice…), its EQ and high-pass shape it, a raised trim clips.
 
 ## Service functions for agents (`tools/`)
@@ -122,7 +124,7 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_start_rta_recording` | `startRtaRecording` |
 | `osc_stop_rta_recording` | `stopRtaRecording` |
 | `osc_generate_spectrogram` | `describeRecording` (text) |
-| `osc_generate_spectrogram_png` | `getSpectrogramImage` (MCP image content) |
+| `osc_generate_spectrogram_png` | `latestSpectrogram` (PNG; MCP image content in area 4) |
 
 ## Connection
 

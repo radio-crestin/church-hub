@@ -19,11 +19,7 @@ export {
 export { getMixerState } from './getMixerState'
 export { getParameters, type ParameterRef } from './getParameters'
 export { getRta } from './getRta'
-export {
-  getSpectrogramImage,
-  type ImageToolResult,
-  latestSpectrogram,
-} from './getSpectrogramImage'
+export { latestSpectrogram } from './latestSpectrogram'
 export { type ConsoleList, listConsoles } from './listConsoles'
 export { listParameters } from './listParameters'
 export { removeConsole } from './removeConsole'

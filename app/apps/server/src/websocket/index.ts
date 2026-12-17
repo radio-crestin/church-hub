@@ -3,6 +3,7 @@ import type { ServerWebSocket } from 'bun'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
+import { isMeterStrip } from '../service/mixing/meters/meterStrip'
 import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
 import {
   clearMeterWatch,
@@ -1536,7 +1537,6 @@ export function broadcastMixingChanged(event: MixingEvent) {
 }
 
 const METER_SETS: MeterSet[] = ['levels', 'rta']
-const STRIP_PATH = /^[a-z]+(\/[\w]+)?$/
 
 /**
  * A page's meters on screen: `{ sets, rtaSource?, ticket? }`. The first
@@ -1561,10 +1561,7 @@ function watchMeters(
     wsLogger.debug(`Meters refused to ${clientId}: no ticket`)
     return
   }
-  const source =
-    typeof rtaSource === 'string' && STRIP_PATH.test(rtaSource)
-      ? rtaSource
-      : null
+  const source = isMeterStrip(rtaSource) ? rtaSource : null
   setMeterWatch(clientId, wanted, source)
   void syncConsoleMeters()
 }

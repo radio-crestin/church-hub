@@ -94,7 +94,6 @@ export const mixingMetersPaths = {
               'input',
               'gate',
               'compressor',
-              'output',
               'bus',
               'main',
               'main_out',
@@ -210,7 +209,7 @@ export const mixingMetersPaths = {
             source: {
               type: ['string', 'null'],
               description:
-                'The strip the analyser measures (`ch/13`); X Air and the practice mixer point it, an X32 measures what its own RTA source is.',
+                'The strip the analyser measures for the whole recording (`ch/13`, a strip of the connected mixer other than a DCA; anything else is a 400). X Air and the practice mixer point it, an X32 measures what its own RTA source is. Null records whatever the console measures.',
             },
           },
           example: { intervalMs: 100, maxDurationSeconds: 30, source: 'ch/13' },
@@ -224,7 +223,11 @@ export const mixingMetersPaths = {
             properties: {
               id: { type: 'string' },
               intervalMs: { type: 'integer' },
-              source: { type: ['string', 'null'] },
+              source: {
+                type: ['string', 'null'],
+                description:
+                  'The strip the analyser really measures; null when the console could not be pointed, or none was asked for.',
+              },
             },
           }),
         },
@@ -289,7 +292,7 @@ export const mixingMetersPaths = {
       tags: ['Mixing'],
       summary: 'The latest recording as a spectrogram image',
       description:
-        'A greyscale PNG, drawn on the server for agents: time across, frequency (`frequency`, low at the bottom) or the strips (`strips`, one row each) down; brighter is louder. The header `X-Spectrogram` says its kind and size. The MCP tool returns the same image as image content. Needs `mixing.view`.',
+        'A greyscale PNG, drawn on the server for agents: time across, frequency (`frequency`, low at the bottom) or the strips (`strips`, one row each) down; brighter is louder. The header `X-Spectrogram` says its kind and size. At most 4 megapixels (columns × cellWidth × rows × cellHeight); a bigger one is a 400. The MCP tool returns the same image as image content. Needs `mixing.view`.',
       security,
       parameters: [
         {
@@ -324,7 +327,8 @@ export const mixingMetersPaths = {
           },
         },
         '400': {
-          description: 'No recording with frames yet, or a bad value',
+          description:
+            'No recording with frames yet, a bad value, or an image over 4 megapixels',
           content: errorBody,
         },
       },

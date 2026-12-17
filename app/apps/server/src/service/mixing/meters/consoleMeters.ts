@@ -119,26 +119,52 @@ function detach(): void {
   attached = null
 }
 
+/** Points the analyser at a strip; false when the console can't, or refused (the analyser then measures what the console has chosen). */
+async function pointRta(driver: X32Driver, source: string): Promise<boolean> {
+  try {
+    return await driver.setRtaSource(source)
+  } catch (error) {
+    mixingLogger.warn('The analyser could not be pointed at a strip', {
+      source,
+      error: String(error),
+    })
+    return false
+  }
+}
+
 async function syncRta(
   current: Attached,
   source: string | null,
 ): Promise<void> {
   if (current.stopRta && current.rtaSource === source) return
   stopRta(current)
-  const pointed = source ? await current.driver.setRtaSource(source) : false
+  const pointed = source ? await pointRta(current.driver, source) : false
   if (attached !== current) return
   current.rtaSource = pointed ? source : null
   current.stopRta = followRta(current.driver, current.rtaSource)
   current.driver.startRta()
 }
 
+let syncing: Promise<void> = Promise.resolve()
+
 /**
  * Makes the console stream exactly what is watched (CH-259): its level
  * meters while anyone watches levels, its analyser (pointed at the newest
  * watcher's strip) while anyone watches it, and nothing otherwise. Call it
- * whenever a watch or the connection changes.
+ * whenever a watch or the connection changes. Syncs run one at a time, each
+ * on the demand of its own moment, so a watcher leaving while the analyser
+ * is being pointed is never missed.
  */
-export async function syncConsoleMeters(): Promise<void> {
+export function syncConsoleMeters(): Promise<void> {
+  syncing = syncing.then(syncOnce).catch((error) => {
+    mixingLogger.warn('Meters could not follow the watchers', {
+      error: String(error),
+    })
+  })
+  return syncing
+}
+
+async function syncOnce(): Promise<void> {
   const driver = currentSession()?.driver ?? null
   if (attached && attached.driver !== driver) detach()
   if (!driver) return
@@ -158,6 +184,11 @@ export async function syncConsoleMeters(): Promise<void> {
       error: String(error),
     })
   }
+}
+
+/** The strip the analyser measures now; null for the console's own choice or when it isn't streaming. */
+export function rtaSourceNow(): string | null {
+  return attached?.stopRta ? attached.rtaSource : null
 }
 
 /** Whether the connected console streams a set now. */

@@ -2,7 +2,12 @@ import { getRtaFrequencies } from '@church-hub/mixer-osc'
 
 import { downsampleColumns } from './downsampleColumns'
 import { renderGreyMap } from './renderGreyMap'
-import type { AnalysisRecording } from '../analysisRecorder'
+import { MixingInputError } from '../../console/mixingErrors'
+import {
+  type AnalysisRecording,
+  frameBins,
+  frameLevel,
+} from '../analysisRecorder'
 
 export interface SpectrogramImage {
   png: Buffer
@@ -19,18 +24,22 @@ export interface SpectrogramImage {
 /** A strip counts in a heat map when it rose above this level. */
 const SIGNAL_DB = -60
 
-/** The strips that carried signal, loudest first. */
-function stripsWithSignal(recording: AnalysisRecording): string[] {
-  const peaks = new Map<string, number>()
-  for (const frame of recording.frames) {
-    for (const [strip, db] of Object.entries(frame.levels)) {
-      peaks.set(strip, Math.max(peaks.get(strip) ?? -90, db))
-    }
-  }
-  return [...peaks]
-    .filter(([, peak]) => peak > SIGNAL_DB)
-    .sort((a, b) => b[1] - a[1])
-    .map(([strip]) => strip)
+/** The biggest image drawn (about 4 megapixels): it is drawn on the server's one thread, so it never holds the meters and the console up for long. */
+const MAX_PIXELS = 4_000_000
+
+/** The strips that carried signal (their place in the recording's `strips`), loudest first. */
+function stripsWithSignal(recording: AnalysisRecording): number[] {
+  return recording.strips
+    .map((_, index) => ({
+      index,
+      peak: recording.frames.reduce(
+        (peak, frame) => Math.max(peak, frameLevel(frame, index)),
+        -90,
+      ),
+    }))
+    .filter(({ peak }) => peak > SIGNAL_DB)
+    .sort((a, b) => b.peak - a.peak)
+    .map(({ index }) => index)
 }
 
 /**
@@ -59,15 +68,21 @@ export function spectrogramImage(
   if (kind === 'frequency') {
     const bins = frames[0]?.bins.length ?? 0
     rows = getRtaFrequencies(bins).reverse()
-    columns = frames.map((frame) => [...frame.bins].reverse())
+    columns = frames.map((frame) => frameBins(frame).reverse())
   } else {
     const strips = stripsWithSignal(recording)
-    rows = strips
+    rows = strips.map((index) => recording.strips[index]!)
     columns = frames.map((frame) =>
-      strips.map((strip) => frame.levels[strip] ?? -90),
+      strips.map((index) => frameLevel(frame, index)),
     )
   }
   const shown = downsampleColumns(columns, maxColumns)
+  const pixels = shown.length * cellWidth * rows.length * cellHeight
+  if (pixels > MAX_PIXELS) {
+    throw new MixingInputError(
+      `That image would be ${Math.round(pixels / 1e6)} megapixels; at most 4: ask for fewer columns or smaller cells`,
+    )
+  }
   return {
     ...renderGreyMap(shown, cellWidth, cellHeight),
     kind,
