@@ -10,6 +10,7 @@ import type { TrackedApply, TrackedResult } from './types'
 import { endOperatorMove } from './watchOperator'
 import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
+import { normalizeMixValues } from '../console/normalizeMixValues'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent } from '../mixingEvents'
 
@@ -29,12 +30,18 @@ const unguarded = (input: TrackedApply): GuardedChange[] =>
  * does (not connected, a change the console doesn't have): nothing written,
  * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
- * change, from the value before the drag to its last one.
+ * change, from the value before the drag to its last one. Each change is
+ * named by its one name first, so a raw console name (`mix/on`, a
+ * `console` address) meets the same checks and locks as its strip's own.
  */
 export async function applyTracked(
-  input: TrackedApply,
+  request: TrackedApply,
   undoOf: (number | null)[] = [],
 ): Promise<TrackedResult> {
+  const input = {
+    ...request,
+    changes: normalizeMixValues(request.changes),
+  }
   const groupId = input.groupId ?? randomUUID()
   const userId = input.userId ?? null
   const user =

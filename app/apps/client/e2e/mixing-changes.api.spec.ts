@@ -246,6 +246,57 @@ test.describe('Mixing: changes, undo and the operator', () => {
     expect((await strip(request, 12)).level).toBeCloseTo(-12, 0)
   })
 
+  test('safety sees through raw names: mix/on, mix/fader and console addresses', async ({
+    request,
+  }) => {
+    const main = await mainStrip(request)
+    const raw = await automation(request, [
+      { target: { kind: 'main' }, param: 'mix/on', value: false },
+      { target: { kind: 'console' }, param: '/main/st/mix/on', value: 'OFF' },
+      { target: { kind: 'main' }, param: 'mix/fader', value: main.level - 3 },
+    ])
+    expect(raw.applied).toEqual([])
+    expect(
+      raw.skipped.map((c) => [
+        c.change.target.kind,
+        c.change.param,
+        c.skipReason,
+      ]),
+    ).toEqual([
+      ['main', 'on', 'protected'],
+      ['main', 'on', 'protected'],
+      ['main', 'level', 'protected'],
+    ])
+    expect(await mainStrip(request)).toMatchObject({ on: main.on })
+
+    const was = await strip(request, 17)
+    const jump = was.level <= 0 ? was.level + 15 : was.level - 15
+    const step = await automation(request, [
+      { target: channel(17), param: 'mix/fader', value: jump },
+    ])
+    expect(step.skipped[0]).toMatchObject({
+      skipReason: 'step_too_large',
+      change: { param: 'level' },
+    })
+
+    // The operator's lock holds the parameter by any of its names.
+    // Somewhere the fader isn't (the practice mixer keeps its scene between runs).
+    const moved =
+      Math.abs((await strip(request, 18)).level + 25) < 1 ? -30 : -25
+    await moveOnConsole('/ch/18/mix/fader', moved)
+    await expect
+      .poll(() => lockKeys(request), { timeout: 5000 })
+      .toContain('channel:18:level')
+    const held = await automation(request, [
+      { target: { kind: 'console' }, param: '/ch/18/mix/fader', value: -24 },
+    ])
+    expect(held.skipped[0]?.skipReason).toBe('locked')
+    expect((await strip(request, 18)).level).toBeCloseTo(moved, 0)
+    await request.post('/api/mixing/locks/resume', {
+      data: { keys: ['channel:18:level'] },
+    })
+  })
+
   test('safety: the main and the preacher are never muted or lowered', async ({
     request,
   }) => {
