@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Loader2 } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,7 +12,7 @@ import {
   saveChurchProfile,
 } from '~/features/church-profile'
 import { syncStatusQueryKey, useSyncStatus } from '~/features/sync'
-import { Button } from '~/ui/button'
+import { CHURCH_FORM_ID, CHURCH_SAVE_KEY } from '../constants'
 
 interface ChurchStepProps {
   onSaved: () => void
@@ -38,6 +38,7 @@ function changed(draft: ChurchProfileInput, profile?: ChurchProfile | null) {
  * Fourth step, once signed in to Church Hub Cloud: the church's name, city
  * and country, which name it in the cloud and give it its page on the web.
  * A church named before comes filled in; saving it unchanged sends nothing.
+ * Its Save is the footer's (ChurchStepSave), which submits this form.
  */
 export function ChurchStep({ onSaved }: ChurchStepProps) {
   const { t } = useTranslation(['onboarding', 'settings'])
@@ -46,7 +47,9 @@ export function ChurchStep({ onSaved }: ChurchStepProps) {
   const [draft, setDraft] = useState<ChurchProfileInput>(() =>
     startingDraft(cloud?.profile),
   )
+  const [missing, setMissing] = useState(false)
   const save = useMutation({
+    mutationKey: CHURCH_SAVE_KEY,
     mutationFn: saveChurchProfile,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: syncStatusQueryKey })
@@ -58,7 +61,9 @@ export function ChurchStep({ onSaved }: ChurchStepProps) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!complete || save.isPending) return
+    if (save.isPending) return
+    setMissing(!complete)
+    if (!complete) return
     if (!changed(draft, cloud?.profile)) return onSaved()
     save.mutate({
       name: draft.name.trim(),
@@ -69,6 +74,7 @@ export function ChurchStep({ onSaved }: ChurchStepProps) {
 
   return (
     <form
+      id={CHURCH_FORM_ID}
       className="space-y-5"
       onSubmit={submit}
       noValidate
@@ -105,24 +111,22 @@ export function ChurchStep({ onSaved }: ChurchStepProps) {
       />
 
       {save.error && (
-        <p role="alert" className="text-sm text-live">
+        <p role="alert" className="text-sm font-medium text-fg">
           {taken
             ? t('settings:sections.churchProfile.taken')
             : t('settings:sections.churchProfile.failed')}
         </p>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-        <Button
-          type="submit"
-          className="max-md:min-h-11"
-          disabled={!complete || save.isPending}
-          data-testid="onboarding-church-save"
+      {missing && !complete && (
+        <p
+          role="alert"
+          className="text-sm font-medium text-fg"
+          data-testid="onboarding-church-missing"
         >
-          {save.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {t('church.save')}
-        </Button>
-      </div>
+          {t('church.needsName')}
+        </p>
+      )}
     </form>
   )
 }

@@ -46,6 +46,7 @@
   "church": {
     "title": "Your church",
     "description": "Its name and city go on your church’s page, so people can find it.",
+    "needsName": "Enter the church’s name and city.",
     "signedInAs": "Signed in as {{email}}",
     "save": "Save and continue"
   },
@@ -53,7 +54,7 @@
     "title": "All set",
     "description": "Church Hub is ready. The pages you chose will appear in the sidebar.",
     "later": "You can change your choices anytime in Settings.",
-    "page": "Your church’s page: {{url}}"
+    "page": "Your church’s page:"
   },
   "back": "Back",
   "next": "Continue",

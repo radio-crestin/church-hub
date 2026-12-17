@@ -25,10 +25,18 @@ export function DoneStep({ selected }: DoneStepProps) {
         <p className="text-sm text-fg-label">{t('done.description')}</p>
         {profile && (
           <p
-            className="break-all text-sm text-fg-label"
+            className="break-words text-sm text-fg-label"
             data-testid="onboarding-church-page"
           >
-            {t('done.page', { url: profile.pageUrl })}
+            {t('done.page')}{' '}
+            <a
+              href={profile.pageUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="break-all rounded text-fg underline decoration-fg-hint underline-offset-4 hover:decoration-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              {profile.pageUrl}
+            </a>
           </p>
         )}
       </div>

@@ -73,9 +73,7 @@ export function SelectOptionRow<T extends SelectValue>({
         )}
       </span>
       {option.hint && (
-        <span className="shrink-0 text-xs text-fg-hint tabular-nums">
-          {option.hint}
-        </span>
+        <span className="shrink-0 text-xs text-fg-hint">{option.hint}</span>
       )}
       {onDelete && (
         <button

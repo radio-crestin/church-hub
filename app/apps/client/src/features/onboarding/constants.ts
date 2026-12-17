@@ -35,3 +35,9 @@ const CLOUD_STEPS: readonly OnboardingStep[] = ['cloud', 'church']
 export const ONBOARDING_STEPS: OnboardingStep[] = ALL_STEPS.filter(
   (step) => !CLOUD_STEPS.includes(step) || isLocalhost(),
 )
+
+/** The church step's form, submitted by the footer's Save. */
+export const CHURCH_FORM_ID = 'onboarding-church-form'
+
+/** The church step's save, so the footer's Save can spin while it runs. */
+export const CHURCH_SAVE_KEY = ['onboarding', 'church-save']
