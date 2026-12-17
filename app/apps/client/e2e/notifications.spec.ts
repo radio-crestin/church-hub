@@ -9,6 +9,7 @@ import {
   openSongXml,
   publishSongFolder,
   setAutoUpdate,
+  stopSongUpdates,
 } from './helpers/song-folder-source'
 
 /**
@@ -85,6 +86,10 @@ test.describe('Notifications', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    // A check still running (one that outlasted its wait on a busy machine)
+    // would import the songs after this cleanup, and the next run would find
+    // them by their file names.
+    await stopSongUpdates(request)
     await deleteCategoriesNamed(request, [categoryName])
     await setAutoUpdate(request, true)
     if (sourceId) await request.delete(`/api/song-sources/${sourceId}`)

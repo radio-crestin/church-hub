@@ -48,46 +48,60 @@ FROM songs s`
 /** Songs indexed per step of the warm-up: a few tens of ms each. */
 const WARMUP_SONGS_PER_STEP = 250
 
+/** An index being read in song id order, up to `lastId`. */
+interface IndexBuild {
+  index: LibraryVersionIndex
+  lastId: number
+}
+
 let cached: LibraryVersionIndex | null = null
-/** Bumped by every change to the library, so a warm-up that read part of it before is dropped. */
+/** The start-up warm-up's build, until it or a first use finishes it. */
+let warming: IndexBuild | null = null
+/** Bumped by every change to the library: what is derived from the index is stale once it moves. */
 let generation = 0
 
-/** The index, built on first use (or at start-up) and kept up to date. */
+/**
+ * The index, built on first use (or at start-up) and kept up to date. A
+ * first use during the warm-up reads only the songs it has not reached yet.
+ */
 export function getLibraryVersionIndex(): LibraryVersionIndex {
-  if (!cached) {
-    const start = performance.now()
-    cached = buildLibraryVersionIndex()
-    logBuilt(cached, start)
-  }
-  return cached
+  if (cached) return cached
+  const start = performance.now()
+  const build = warming ?? { index: emptyIndex(), lastId: 0 }
+  readSongs(
+    build,
+    getRawDatabase()
+      .query(`${SONG_ROWS_SQL} WHERE s.id > ? ORDER BY s.id`)
+      .all(build.lastId) as SongRow[],
+  )
+  return finish(build, start)
 }
 
 /**
  * Builds the index at start-up in short steps, letting the requests waiting
  * in between be answered: built in one go it held every request for seconds
- * on a large library, the projection's first slide included (T-139).
+ * on a large library, the projection's first slide included (T-139). A song
+ * saved meanwhile goes into the build, never throws it away: a first use
+ * after that would build it in one go again.
  */
 export async function warmUpLibraryVersionIndex(): Promise<void> {
+  if (cached || warming) return
   const start = performance.now()
-  const startGeneration = generation
-  const stale = () => cached !== null || generation !== startGeneration
-  const index = emptyIndex()
+  const build: IndexBuild = { index: emptyIndex(), lastId: 0 }
+  warming = build
   const page = getRawDatabase().query(
     `${SONG_ROWS_SQL} WHERE s.id > ? ORDER BY s.id LIMIT ?`,
   )
-  let lastId = 0
-  for (;;) {
-    if (stale()) return
-    const rows = page.all(lastId, WARMUP_SONGS_PER_STEP) as SongRow[]
-    for (const row of rows) addSong(index, row)
-    const last = rows.at(-1)
-    if (!last || rows.length < WARMUP_SONGS_PER_STEP) break
-    lastId = last.id
+  // Until a first use finished it, or the whole library changed.
+  while (warming === build) {
+    const rows = page.all(build.lastId, WARMUP_SONGS_PER_STEP) as SongRow[]
+    readSongs(build, rows)
+    if (rows.length < WARMUP_SONGS_PER_STEP) {
+      finish(build, start)
+      return
+    }
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
-  if (stale()) return
-  cached = index
-  logBuilt(index, start)
 }
 
 /** Changes with every change to the library: what is derived from the index is stale once it moves. */
@@ -99,27 +113,51 @@ export function libraryIndexGeneration(): number {
 export function resetLibraryVersionIndex(): void {
   generation++
   cached = null
+  warming = null
 }
 
 /** A song was saved: the index holds its current title, lyrics and category. */
 export function refreshLibrarySong(songId: number): void {
-  generation++
-  if (!cached) return
   removeLibrarySong(songId)
+  const index = indexHolding(songId)
+  if (!index) return
   const row = getRawDatabase()
     .query(`${SONG_ROWS_SQL} WHERE s.id = ?`)
     .get(songId) as SongRow | null
-  if (row) addSong(cached, row)
+  if (row) addSong(index, row)
 }
 
 /** A song was deleted: it no longer comes back as a version. */
 export function removeLibrarySong(songId: number): void {
   generation++
-  if (!cached) return
-  const place = cached.placeOf.get(songId)
+  const index = indexHolding(songId)
+  if (!index) return
+  const place = index.placeOf.get(songId)
   if (place === undefined) return
-  cached.songs[place] = null
-  cached.placeOf.delete(songId)
+  index.songs[place] = null
+  index.placeOf.delete(songId)
+}
+
+/**
+ * The index a song's change goes into: none before it is built, and none
+ * for a song the warm-up has not read yet (it reads it as it is then).
+ */
+function indexHolding(songId: number): LibraryVersionIndex | null {
+  if (cached) return cached
+  if (warming && songId <= warming.lastId) return warming.index
+  return null
+}
+
+function readSongs(build: IndexBuild, rows: SongRow[]): void {
+  for (const row of rows) addSong(build.index, row)
+  build.lastId = rows.at(-1)?.id ?? build.lastId
+}
+
+function finish(build: IndexBuild, start: number): LibraryVersionIndex {
+  cached = build.index
+  warming = null
+  logBuilt(build.index, start)
+  return build.index
 }
 
 function logBuilt(index: LibraryVersionIndex, start: number): void {
@@ -136,13 +174,6 @@ function emptyIndex(): LibraryVersionIndex {
     titlePostings: [],
     lyricsPostings: [],
   }
-}
-
-function buildLibraryVersionIndex(): LibraryVersionIndex {
-  const index = emptyIndex()
-  const rows = getRawDatabase().query(SONG_ROWS_SQL).all() as SongRow[]
-  for (const row of rows) addSong(index, row)
-  return index
 }
 
 function addSong(index: LibraryVersionIndex, row: SongRow): void {
