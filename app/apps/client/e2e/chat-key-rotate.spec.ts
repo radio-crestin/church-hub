@@ -8,6 +8,7 @@ import {
   pcChatKeys,
   refusedChatKeys,
 } from './helpers/chat-keys'
+import { rawRequest } from './helpers/raw-request'
 
 /**
  * Removing a device or a member gives the chat key a new generation, which
@@ -16,7 +17,8 @@ import {
  * reconnecting (chat_keys_changed on their socket). Old generations stay, so the history stays readable.
  * Removals covered: an access link deleted, a user's token regenerated
  * (the phones paired with it), a user deactivated, a user deleted, and
- * `chat.use` taken away (CH-267). A request for the keys racing a removal
+ * `chat.use` taken away (CH-267), a role without it given. A pairing code
+ * carries the current generation alone, read as the keys are. A request for the keys racing a removal
  * never gets the generation the removal made: the PC checks the caller
  * again as it reads them.
  */
@@ -107,6 +109,51 @@ test('chat-key-rotate: a removed device doesn’t get the new generation; the ot
       })
       expect(changed.ok()).toBe(true)
       await expectRotated(loses.token)
+    })
+
+    await test.step('a role without chat.use given', async () => {
+      const moves = await addChatUser(request, ['chat.use'], created)
+      expect((await chatKeysFor(base, moves.token)).status).toBe(200)
+      const roles = (await (await request.get('/api/roles')).json()).data as {
+        id: number
+        permissions: string[]
+      }[]
+      const without = roles.find(
+        (role) => !role.permissions.includes('chat.use'),
+      )
+      expect(without, 'a role without chat.use').toBeTruthy()
+      const changed = await request.put(`/api/users/${moves.id}/role`, {
+        data: { roleId: without?.id, clearCustomPermissions: true },
+      })
+      expect(changed.ok()).toBe(true)
+      await expectRotated(moves.token)
+    })
+
+    await test.step('a pairing code carries the current generation alone, and only for a member', async () => {
+      const pairing = async (userId: number, token = stays.token) => {
+        const response = await rawRequest(
+          base,
+          `/api/chat/keys/pairing/${userId}`,
+          { headers: { 'X-User-Auth': token } },
+        )
+        return {
+          status: response.status,
+          ck:
+            response.status === 200
+              ? (JSON.parse(response.body).data.ck as string | null)
+              : null,
+        }
+      }
+      const pc = await pcChatKeys(request)
+      const own = await pairing(stays.id)
+      expect(own.status).toBe(200)
+      const carried = chatKeysOfLink(`x#ck=${own.ck}`)
+      expect(carried?.current).toBe(pc.current)
+      expect(carried?.keys.map((key) => key.id)).toEqual([pc.current])
+      expect((await pairing(leaves.id)).ck).toBeNull()
+      expect([401, 403]).toContain(
+        (await pairing(stays.id, leavesToken)).status,
+      )
     })
 
     await test.step('a request for the keys racing a removal never gets the new generation', async () => {

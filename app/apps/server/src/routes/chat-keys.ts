@@ -31,8 +31,9 @@ function answer(respond: Respond, keys: ChatKeysAnswer): Response {
  * generation its removal made): GET hands them the church's chat keys,
  * POST takes back the generations a device holds and the PC lost, then
  * hands them all. GET /api/chat/keys/pairing/:userId is the `ck` of the
- * pairing QR code for that user: null for a user who may not chat. Never
- * on a public link.
+ * pairing QR code for that user: null for a user who may not chat; the
+ * caller is checked again as the ring is read, as for GET. Never on a
+ * public link.
  */
 export async function handleChatKeyRoutes(
   req: Request,
@@ -41,9 +42,11 @@ export async function handleChatKeyRoutes(
 ): Promise<Response | null> {
   const pairing = url.pathname.match(PAIRING)?.[1]
   if (pairing && req.method === 'GET') {
-    return respond(200, {
-      data: { ck: await pairingChatKeyParam(Number(pairing)) },
-    })
+    const param = await pairingChatKeyParam(Number(pairing), () =>
+      stillMayChat(req),
+    )
+    if ('refused' in param) return respond(403, { error: 'Forbidden' })
+    return respond(200, { data: param })
   }
   if (url.pathname !== '/api/chat/keys') return null
   if (req.method === 'POST') {
