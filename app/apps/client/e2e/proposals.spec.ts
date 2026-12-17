@@ -131,7 +131,7 @@ test('a slide and a passage proposed from a phone are presented, dismissed, with
         .first()
         .click()
       await page.getByRole('button', { name: '1', exact: true }).first().click()
-      const verse = page.locator('button[data-verse="1"]').first()
+      const verse = page.locator('[data-verse="1"]').first()
       await expect(verse).toBeVisible({ timeout: 15000 })
       await verse.click({ button: 'right' })
       await page.getByTestId('menu-propose').click()

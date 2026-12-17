@@ -55,6 +55,7 @@ import {
   PhoneSlideControls,
   PhoneStage,
   useCanPresent,
+  useCanSeeScreen,
   useClearSlide,
   useNavigateTemporary,
   usePresentationState,
@@ -210,8 +211,10 @@ function BiblePage() {
   const libraryLoading = useLibraryLoading()
   const { data: primaryBooks = [] } = useBooks(primaryTranslation?.id)
   const presentTemporaryBible = usePresentTemporaryBible()
-  // Who only follows the screens (Worship team) reads the verses, no more.
+  // Who only follows the screens (Worship team) reads the verses, no more;
+  // who may not see them (Public) gets no preview of them either.
   const canPresent = useCanPresent()
+  const canSeeScreen = useCanSeeScreen()
   const canAddToProgram = useHasPermission('programs.edit')
   const clearSlide = useClearSlide()
   const showSlide = useShowSlide()
@@ -1586,13 +1589,14 @@ function BiblePage() {
 
   // Every Bible view the operator can rearrange. On a tablet the preview stays
   // pinned on top and the rest are tabs under it (previous, hide and next
-  // move to the bottom bar); a phone has no preview, only the tabs.
+  // move to the bottom bar); a phone has no preview, only the tabs. Who may
+  // not see the screens has none either: the verses take its place.
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'control',
       title: t('controls.title'),
       pinned: true,
-      available: !isPhone,
+      available: !isPhone && canSeeScreen,
       render: () =>
         isLargeScreen ? (
           <BibleControlPanel
@@ -1625,7 +1629,8 @@ function BiblePage() {
           >
             <BibleNavigationPanel
               navigation={navigation}
-              onSelectVerse={handleSelectVerse}
+              // Who may not present reads the verses: nothing to click.
+              onSelectVerse={canPresent ? handleSelectVerse : undefined}
               onSelectSearchResult={pickSearchResult}
               verseMenuItems={verseMenuItems}
               onPresentSearched={handlePresentSearched}

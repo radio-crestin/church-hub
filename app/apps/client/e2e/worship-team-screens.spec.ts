@@ -12,7 +12,6 @@ import {
   PUBLIC_ACCOUNT,
   WORSHIP_TEAM_ACCOUNT,
 } from '../../server/src/service/users/defaultAccounts'
-import en from '../src/i18n/locales/en/presentation.json' with { type: 'json' }
 
 /**
  * The worship team follows the service on their own phones and tablets:
@@ -21,7 +20,7 @@ import en from '../src/i18n/locales/en/presentation.json' with { type: 'json' }
  * on their device (the stage monitor on a tablet by the stage), which moves
  * on with the projector. They change nothing: no control that presents,
  * hides or edits is there, and a click on a slide sends nothing. Public
- * still sees the songs and the Bible only, with the preview's notice.
+ * still sees the songs and the Bible only, with no preview.
  */
 
 const uniq = Date.now()
@@ -266,15 +265,14 @@ test.describe('The worship team follows the screens', () => {
     })
   }
 
-  test('Public still sees only the songs and the Bible, and why the preview is empty', async ({
+  test('Public still sees only the songs and the Bible, with no preview', async ({
     browser,
   }) => {
     const context = await signedIn(browser, publicUserId, DESKTOP)
     const page = await context.newPage()
     await page.goto(`/songs/${songId}`)
-    await expect(page.getByTestId('live-preview-message')).toHaveText(
-      en.livePreview.noScreenAccess,
-    )
+    await expect(page.getByTestId('song-slide-0')).toBeVisible()
+    await expect(page.getByTestId('song-control-panel')).toHaveCount(0)
     await expect(page.getByTestId('sidebar-link-present')).toHaveCount(0)
     await expect(page.getByTestId('open-screen-menu')).toHaveCount(0)
     await context.close()

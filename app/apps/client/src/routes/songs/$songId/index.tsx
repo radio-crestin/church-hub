@@ -28,6 +28,8 @@ import {
   OpenOnScreenButton,
   PhoneSlideControls,
   PhoneStage,
+  useCanPresent,
+  useCanSeeScreen,
   useClearTemporaryContent,
   useNavigateTemporary,
   usePresentationState,
@@ -288,7 +290,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const canEditSong = hasPermission('songs.edit')
   const canSetKey = hasPermission('song_key.edit')
   const canAddToProgram = hasPermission('programs.edit')
-  const canPresent = hasPermission('control_room.control')
+  const canPresent = useCanPresent()
+  // Who may not see the screens (Public) gets no preview of them: the
+  // slides take its place.
+  const canSeeScreen = useCanSeeScreen()
   const [editorLayout, setEditorLayout] = useSongEditorLayout()
   useDefaultLayoutMigration('song-detail', PREVIOUS_CLASSIC_WORKSPACE_LAYOUT)
   // Dedicated song-versions perms — split so an admin can grant view +
@@ -1065,6 +1070,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           title: t('layout.controlPanel'),
           defaultSize: '62%',
           pinned: true,
+          available: canSeeScreen,
           render: () =>
             isLargeScreen ? (
               <SongControlPanel

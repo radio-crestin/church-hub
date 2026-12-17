@@ -1,6 +1,7 @@
 import type { ServerWebSocket } from 'bun'
 
 import { guardCommand } from './guardCommand'
+import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
@@ -264,18 +265,14 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
   // A screen loads the state over HTTP before its socket opens: a change made
   // in between was broadcast before it listened, so hand it the current state.
-  try {
-    ws.send(
-      JSON.stringify({
-        type: 'presentation_state',
-        payload: getPresentationState(),
-      } satisfies PresentationMessage),
-    )
-  } catch (error) {
-    wsLogger.error(
-      `Failed to send initial presentation state to ${clientId}: ${error}`,
-    )
-  }
+  sendWhereHeld(
+    ws,
+    JSON.stringify({
+      type: 'presentation_state',
+      payload: getPresentationState(),
+    } satisfies PresentationMessage),
+    SCREEN_VIEWERS,
+  )
 
   // A database still filling in: the page shows so from its first render.
   const loading = getLibraryLoading()
@@ -538,13 +535,8 @@ export function broadcastPresentationState(
 
   wsLogger.debug(`Broadcasting presentation_state to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      conn.ws.send(message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 
@@ -761,13 +753,8 @@ export function broadcastVerseLoopTimer(timer: VerseLoopTimer | null) {
 
   wsLogger.debug(`Broadcasting verse_loop_timer to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      conn.ws.send(message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 
@@ -795,13 +782,8 @@ export function broadcastSlideHighlights(highlights: TextStyleRange[]) {
     `Broadcasting slide highlights (${highlights.length}) to ${clients.size} clients`,
   )
 
-  for (const [clientId, conn] of clients) {
-    try {
-      conn.ws.send(message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 

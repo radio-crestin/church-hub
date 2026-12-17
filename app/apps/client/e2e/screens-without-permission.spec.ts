@@ -1,14 +1,13 @@
 import { expect, test } from '@playwright/test'
 
 import { PUBLIC_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
-import en from '../src/i18n/locales/en/presentation.json' with { type: 'json' }
 
 /**
  * A user who may not see the screens (the Public account every PC has:
  * songs and the Bible, no `displays.view`) opens a song: the app asks for
  * no screen at all (each ask was a 403, retried, and asked again on every
  * library change), the loading page leaves as soon as the page is drawn
- * instead of at its 10 s cap, and the preview says why it is empty.
+ * instead of at its 10 s cap, and no preview stands empty in the page.
  */
 
 const NAME = `E2E Public-like ${Date.now()}`
@@ -28,7 +27,7 @@ test.describe('A user who may not see the screens', () => {
     await request.delete(`/api/users/${userId}`)
   })
 
-  test('opens a song at once, asks for no screen, and says why the preview is empty', async ({
+  test('opens a song at once, asks for no screen, and shows no preview', async ({
     browser,
     request,
   }) => {
@@ -57,9 +56,8 @@ test.describe('A user who may not see the screens', () => {
     await expect(page.locator('#loading-screen')).toBeHidden({
       timeout: 4_000,
     })
-    await expect(page.getByTestId('live-preview-message')).toHaveText(
-      en.livePreview.noScreenAccess,
-    )
+    await expect(page.getByTestId('song-slide-0')).toBeVisible()
+    await expect(page.getByTestId('song-control-panel')).toHaveCount(0)
     await expect(page.locator('[data-app-pending]')).toHaveCount(0)
 
     // A while on the page: still no screen asked for.
