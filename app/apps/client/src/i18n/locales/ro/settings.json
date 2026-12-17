@@ -482,6 +482,11 @@
           "message": "„{{name}}” va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Dă-l doar cuiva în care ai deplină încredere.",
           "confirm": "Dă acces de administrator"
         },
+        "administratorInvite": {
+          "title": "Inviți cu acces de administrator?",
+          "message": "„{{name}}” este administrator. Cine se conectează cu acest link sau cod QR va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Trimite-l doar cuiva în care ai deplină încredere.",
+          "confirm": "Arată linkul"
+        },
         "devicesSignedOut_one": "Dispozitivul va fi deconectat. Adaugă-l din nou ca să-l reconectezi.",
         "devicesSignedOut_few": "Toate cele {{count}} dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi.",
         "devicesSignedOut_other": "Toate cele {{count}} de dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi."
