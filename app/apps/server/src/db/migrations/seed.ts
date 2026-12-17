@@ -36,6 +36,8 @@ const ALL_PERMISSIONS = [
   'programs.edit',
   'programs.delete',
   'programs.import_to_queue',
+  'programs.propose',
+  'programs.approve',
   'queue.view',
   'queue.add',
   'queue.remove',

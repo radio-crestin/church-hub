@@ -17,6 +17,7 @@ import { addMixLayers } from './add-mix-layers'
 import { addMixingChanges } from './add-mixing-changes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addProgramProposals } from './add-program-proposals'
 import { addProposals } from './add-proposals'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
@@ -671,6 +672,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Each proposal is also a card in the first chat room.
   runStep('add_chat_proposal_cards', 'Adding proposal cards to the chat', () =>
     addChatProposalCards(rawDb),
+  )
+
+  // What the worship team proposes to change in a program, kept 30 days.
+  runStep('add_program_proposals', 'Adding program proposals', () =>
+    addProgramProposals(rawDb),
   )
 
   // The names gallery files were uploaded with.

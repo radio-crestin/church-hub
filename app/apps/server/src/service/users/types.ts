@@ -34,6 +34,10 @@ export type Permission =
   | 'programs.edit'
   | 'programs.delete'
   | 'programs.import_to_queue'
+  /** Propose a change to a program, for a lead to approve (service/program-proposals). */
+  | 'programs.propose'
+  /** Approve or reject the changes proposed to programs. */
+  | 'programs.approve'
   // Queue
   | 'queue.view'
   | 'queue.add'
@@ -103,6 +107,8 @@ export const ALL_PERMISSIONS: Permission[] = [
   'programs.edit',
   'programs.delete',
   'programs.import_to_queue',
+  'programs.propose',
+  'programs.approve',
   // Queue
   'queue.view',
   'queue.add',
