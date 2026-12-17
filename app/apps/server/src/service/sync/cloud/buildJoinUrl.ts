@@ -21,8 +21,8 @@ import { getSignalingBaseUrl } from '../../signaling/signalingBaseUrl'
  * service always: the public app reads a long link without it (a released
  * version's) as the legacy backend's.
  *
- * Both carry `ck`, the church's chat keys (chatKeyParam): the link is a
- * personal one, for one user's device.
+ * Both carry `ck`, the church's chat keys (chatKeyParam), when `userId`
+ * may chat: the link is a personal one, for that user's device.
  */
 export function buildJoinUrl(input: {
   readUrl: string
@@ -30,8 +30,9 @@ export function buildJoinUrl(input: {
   serviceUrl: string
   slug: string | null
   churchId: string
+  userId: number
 }): string {
-  const chatKeys = chatKeyParam(input.churchId)
+  const chatKeys = chatKeyParam(input.churchId, input.userId)
   if (input.slug) {
     const fragment = new URLSearchParams({
       t: input.token,

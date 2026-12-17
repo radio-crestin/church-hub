@@ -81,8 +81,10 @@ export async function handleChatRoutes(
   )
   if (refused) return handleCors(req, refused)
 
-  if (url.pathname === '/api/chat/keys')
-    return handleChatKeyRoutes(req, respond)
+  if (url.pathname.startsWith('/api/chat/keys')) {
+    const keys = await handleChatKeyRoutes(req, url, respond)
+    if (keys) return keys
+  }
   if (url.pathname === '/api/chat/rooms') {
     if (req.method === 'GET') {
       const marks = readMarks(url)

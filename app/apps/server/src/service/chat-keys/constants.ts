@@ -2,7 +2,8 @@
 export const CHAT_KEYS_SECRET = 'chat_keys'
 
 /**
- * Most generations the PC keeps. A rotation per removal stays far below it;
- * it only stops a paired device from filling the ring with given-back keys.
+ * Most generations the PC takes back from paired devices (a reinstalled
+ * PC's lost ones). The PC's own generations, one per removal, have no cap:
+ * dropping one would leave its messages unreadable.
  */
-export const MAX_CHAT_KEYS = 100
+export const MAX_RETURNED_CHAT_KEYS = 100
