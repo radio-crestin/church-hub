@@ -124,7 +124,7 @@ test.describe('Mixing meters', () => {
     await setFocused(page, true)
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
-    await page.getByTestId('mixing-view-timeline').click()
+    await page.getByTestId('mixing-view-changes').click()
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 
