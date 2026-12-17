@@ -146,8 +146,16 @@ test.describe('Mixing meters', () => {
         : route.continue(),
     )
     await page.goto('/mixing?view=mixer')
-    await expect.poll(async () => (await streaming(request)).levels).toBe(true)
-    expect(asked).toBeGreaterThan(1)
+    // Each step waits on its own state: the refusal, the retry 2 s later, then the meters.
+    await expect
+      .poll(() => asked, { message: 'the watch is asked for and refused' })
+      .toBeGreaterThan(0)
+    await expect
+      .poll(() => asked, { message: 'the watch is asked again' })
+      .toBeGreaterThan(1)
+    await expect
+      .poll(async () => (await streaming(request)).levels, { timeout: 10_000 })
+      .toBe(true)
   })
 
   test('the Detail pane points the analyser only while something draws it', async ({
