@@ -86,6 +86,7 @@ export function ConnectPhone() {
             <PairingQRCode
               key={account.id}
               token={account.token}
+              userId={account.id}
               fragment={
                 remoteAccess?.enabled ? remotePairingFragment(remoteAccess) : ''
               }

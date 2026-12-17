@@ -152,6 +152,11 @@ import {
   clearHistory,
   getHistory,
 } from '../service/bible-history'
+import {
+  chatMemberIds,
+  rotateChatKey,
+  rotateChatKeyIfMemberLeft,
+} from '../service/chat-keys'
 import { parsePptFile } from '../service/conversion'
 import {
   getDatabaseInfo,
@@ -2374,31 +2379,10 @@ export function createFetchHandler(): (
 
       const id = parseInt(updateUserMatch[1], 10)
 
-      try {
-        const body = (await req.json()) as UpdateUserInput
-        const result = updateUser(id, body)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-        // In the background: the sync service may take seconds (a first
-        // upload in progress), and the change stands either way.
-        if (body.isActive === false) void signOutUserDevices(id)
-
-        const updatedUser = getUserById(id)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: updatedUser }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
+      const body = (await req
+        .json()
+        .catch(() => null)) as UpdateUserInput | null
+      if (!body) {
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
@@ -2407,6 +2391,32 @@ export function createFetchHandler(): (
           }),
         )
       }
+      const chatMembers = chatMemberIds()
+      const result = updateUser(id, body)
+
+      if (!result.success) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: result.error }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      // In the background: the sync service may take seconds (a first
+      // upload in progress), and the change stands either way.
+      if (body.isActive === false) void signOutUserDevices(id)
+      // Deactivated, or a role without `chat.use`: a new chat key
+      // generation, which the user's devices never get
+      rotateChatKeyIfMemberLeft(chatMembers)
+
+      const updatedUser = getUserById(id)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: updatedUser }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
     }
 
     // DELETE /api/users/:id - Delete user
@@ -2429,6 +2439,7 @@ export function createFetchHandler(): (
       }
       // In the background, like a deactivation
       void signOutUserDevices(id)
+      rotateChatKey()
 
       return handleCors(
         req,
@@ -2448,39 +2459,10 @@ export function createFetchHandler(): (
 
       const id = parseInt(updatePermissionsMatch[1], 10)
 
-      try {
-        const body = (await req.json()) as { permissions: Permission[] }
-
-        if (!body.permissions) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing permissions' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const result = updateUserPermissions(id, body.permissions)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const updatedUser = getUserById(id)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: updatedUser }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
+      const body = (await req.json().catch(() => null)) as {
+        permissions?: Permission[]
+      } | null
+      if (!body) {
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
@@ -2489,6 +2471,39 @@ export function createFetchHandler(): (
           }),
         )
       }
+      if (!body.permissions) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: 'Missing permissions' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+
+      const chatMembers = chatMemberIds()
+      const result = updateUserPermissions(id, body.permissions)
+
+      if (!result.success) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: result.error }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      // `chat.use` taken away: a new chat key generation, which the user's
+      // devices never get
+      rotateChatKeyIfMemberLeft(chatMembers)
+
+      const updatedUser = getUserById(id)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: updatedUser }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
     }
 
     // PUT /api/users/:id/password - Set or clear a user's login password
@@ -2548,6 +2563,7 @@ export function createFetchHandler(): (
           clearCustomPermissions?: boolean
         }
 
+        const chatMembers = chatMemberIds()
         const result = setUserRole(
           id,
           body.roleId,
@@ -2563,6 +2579,9 @@ export function createFetchHandler(): (
             }),
           )
         }
+        // A role without `chat.use`: a new chat key generation, which the
+        // user's devices never get
+        rotateChatKeyIfMemberLeft(chatMembers)
 
         const updatedUser = getUserById(id)
         return handleCors(
@@ -2592,6 +2611,8 @@ export function createFetchHandler(): (
 
       const id = parseInt(regenerateTokenMatch[1], 10)
       const result = await regenerateUserToken(id)
+      // Phones paired with the old token never get the next chat key
+      if (result) rotateChatKey()
 
       if (!result) {
         return handleCors(

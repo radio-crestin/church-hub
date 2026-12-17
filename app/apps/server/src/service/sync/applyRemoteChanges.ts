@@ -17,6 +17,8 @@ import type { SQLQueryBindings } from 'bun:sqlite'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
 import { inSlices, yieldToRequests } from '../../utils/requestPriority'
+import { chatMemberIds } from '../chat-keys/chatMemberIds'
+import { rotateChatKeyIfMemberLeft } from '../chat-keys/rotateChatKeyIfMemberLeft'
 import { nestingProblem } from '../schedules/nestingLimits'
 import {
   type ResolvedLegacyBiblePassage,
@@ -365,6 +367,8 @@ function editedSince(since: number): Set<string> {
  * between (requestPriority): a row edited here meanwhile keeps the edit.
  * One that fits a slice is one transaction, as before. `commit` runs in
  * the last transaction (where the reads got to): never before the rows.
+ * A user or role changed elsewhere that took `chat.use` from someone (or
+ * deactivated them) makes a new chat key generation, as it would here.
  */
 export async function applyRemoteChanges(
   ops: ApplyOp[],
@@ -376,6 +380,11 @@ export async function applyRemoteChanges(
     return { appliedCount: 0, reportedCount: 0 }
   }
 
+  const chatMembers = ops.some(
+    (op) => op.entityType === 'user' || op.entityType === 'role',
+  )
+    ? chatMemberIds()
+    : null
   const startedAt = getLatestPendingSeq()
   let appliedCount = 0
   let reportedCount = 0
@@ -513,6 +522,7 @@ export async function applyRemoteChanges(
   // A large apply lets the work waiting run before its last step too.
   if (slices > 1) await yieldToRequests()
   inTransaction(finish)
+  if (chatMembers) rotateChatKeyIfMemberLeft(chatMembers)
 
   logger.info(`Applied ${appliedCount} remote change(s) from library sync`)
   return { appliedCount, reportedCount }

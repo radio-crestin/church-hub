@@ -5,6 +5,7 @@ export { deleteChatRoom } from './deleteChatRoom'
 export { deleteChatRoomMessages } from './deleteChatRoomMessages'
 export { deleteOldChatMessages } from './deleteOldChatMessages'
 export { findChatLink, listChatLinks } from './listChatLinks'
+export { type ChatMember, listChatMembers } from './listChatMembers'
 export { listChatMessages, listChatProposalIds } from './listChatMessages'
 export {
   type ChatReader,

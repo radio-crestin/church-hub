@@ -26,6 +26,7 @@ import { SyncError } from '../sync/SyncError'
 import type { Bindings } from '../types'
 import { clientIp } from '../utils/clientIp'
 import type { AdminContext, AdminEnv } from './AdminEnv'
+import adminChurches from './adminChurchRoutes'
 import adminDirectory from './adminDirectoryRoutes'
 import adminLibrary from './adminLibraryRoutes'
 import { isAllowedAdmin } from './adminAllowlist'
@@ -394,6 +395,7 @@ adminApp.get('/admin/api/audit', async (c) => {
 
 adminApp.route('/admin/api/library', adminLibrary)
 adminApp.route('/admin/api/directory', adminDirectory)
+adminApp.route('/admin/api/churches', adminChurches)
 
 adminApp.notFound((c) => c.json({ error: 'Not found' }, 404))
 

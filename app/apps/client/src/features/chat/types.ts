@@ -21,6 +21,10 @@ export interface ChatMessage {
   proposal?: ProposalCard
   /** Or the proposed program change the card shows. */
   programProposal?: ProgramProposalCard
+  /** With the PC off: the sender's cloud user id (null: the PC's app, a guest). */
+  senderUuid?: string | null
+  /** With the PC off: written here, waiting for the cloud log to take it. */
+  pending?: boolean
 }
 
 /** A room's messages after an id, and the oldest one the room still keeps. */

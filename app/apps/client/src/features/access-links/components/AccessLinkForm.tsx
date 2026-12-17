@@ -7,6 +7,7 @@ import {
   useRemoteAccessForLinks,
 } from '~/features/remote-access'
 import { useUsers } from '~/features/users'
+import type { DefaultAccountKey } from '~/features/users/types'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
@@ -17,6 +18,8 @@ import { useCloudConnected } from '../hooks/useCloudConnected'
 import type { CreateAccessLinkInput } from '../service/accessLinksApi'
 
 interface AccessLinkFormProps {
+  /** The default account picked until the operator picks another. */
+  account?: DefaultAccountKey
   creating: boolean
   onCreate: (input: CreateAccessLinkInput) => void
 }
@@ -26,14 +29,22 @@ interface AccessLinkFormProps {
  * advanced settings, whether it works on the church network only instead
  * of from anywhere through Church Hub Cloud.
  */
-export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
+export function AccessLinkForm({
+  account,
+  creating,
+  onCreate,
+}: AccessLinkFormProps) {
   const { t } = useTranslation('settings')
   const nameId = useId()
   const { data: users = [], isLoading } = useUsers()
   const remoteAccess = useRemoteAccessForLinks()
   const cloud = useCloudConnected()
   const accounts = users.filter((user) => user.isActive)
-  const [userId, setUserId] = useState<number | null>(null)
+  const [picked, setUserId] = useState<number | null>(null)
+  const userId =
+    picked ??
+    accounts.find((user) => account && user.defaultAccount === account)?.id ??
+    null
   const [name, setName] = useState('')
   const [advanced, setAdvanced] = useState(false)
   const [networkOnly, setNetworkOnly] = useState(false)
