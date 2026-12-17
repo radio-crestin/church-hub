@@ -102,7 +102,7 @@ import {
   startSongUpdates,
 } from './service/song-sources'
 import { warmupSearchIndex as warmupSongsSearchIndex } from './service/songs'
-import { noteLocalWrite, startSyncScheduler } from './service/sync'
+import { startSyncScheduler } from './service/sync'
 import { setCloudSyncFollowUp } from './service/sync/cloud/runCloudSyncCycle'
 import { startWebhooks } from './service/webhooks'
 import { startBootServer } from './utils/bootServer'
@@ -517,12 +517,7 @@ async function startRealServer(): Promise<void> {
   serveOptions.fetch = function (req, server) {
     // A backup or an import may send nothing for minutes before it answers.
     if (isLongRunningRequest(req)) server.timeout(req, 0)
-    const response = runAsRequest(() => handleRequest.call(this, req, server))
-    // A request that may have changed synced data wakes the sync scheduler
-    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-      void Promise.resolve(response).then(noteLocalWrite, noteLocalWrite)
-    }
-    return response
+    return runAsRequest(() => handleRequest.call(this, req, server))
   }
   const server = await serveWithRetry<WebSocketData>(serveOptions)
   const testLanPort = getTestLanPort()

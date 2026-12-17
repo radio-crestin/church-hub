@@ -334,6 +334,7 @@ import {
   listPendingChanges,
   listSyncUpdates,
   markSyncUpdatesSeen,
+  noteLocalWrite,
   pendingPreviewLimit,
   runSyncCycle,
   signOutUserDevices,
@@ -366,6 +367,9 @@ import {
  * talking to updated servers.
  */
 const LOGIN_SUCCESS_MARKER = 'signed-in'
+
+/** Methods that change nothing: they never wake the sync scheduler. */
+const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /**
  * The server's whole HTTP API as one fetch handler. Bun.serve runs it on the
@@ -452,7 +456,10 @@ export function createFetchHandler(): (
     return res
   }
 
-  return async function handleRequest(req: Request, server: FetchServer) {
+  const route = async function handleRequest(
+    req: Request,
+    server: FetchServer,
+  ) {
     const requestStartTime = performance.now()
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
@@ -8048,5 +8055,15 @@ export function createFetchHandler(): (
     }
 
     return handleCors(req, new Response('Not Found', { status: 404 }))
+  }
+
+  return (req: Request, server: FetchServer) => {
+    const response = route(req, server)
+    // A request that may have changed synced data wakes the sync scheduler,
+    // on the church PC and in a browser alike.
+    if (!READ_ONLY_METHODS.has(req.method)) {
+      void response.then(noteLocalWrite, noteLocalWrite)
+    }
+    return response
   }
 }
