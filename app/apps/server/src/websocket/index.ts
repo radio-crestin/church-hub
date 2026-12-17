@@ -37,6 +37,8 @@ export interface WebSocketData {
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** Opened by the app's own windows or someone with `mixing.view`: it may follow the mixer and watch it (`mixing_subscribe`, `mixing_watch`), like /api/mixing. */
+  mixingView?: boolean
 }
 
 export type PresentationMessage = {
@@ -407,13 +409,18 @@ export function handleWebSocketMessage(
     // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
     // A Mixing page came on screen (or left it): only it gets every console move.
     if (data.type === 'mixing_subscribe') {
-      if (client) client.mixing = data.payload?.on === true
+      if (client)
+        client.mixing = ws.data.mixingView === true && data.payload?.on === true
       return
     }
 
     // The Changes view came on screen (or left it): the console's own moves are logged while one is.
+    // Watching needs mixing.view, as POST /api/mixing/watch does.
     if (data.type === 'mixing_watch') {
-      if (client) client.timeline = data.payload?.on === true
+      if (client) {
+        client.timeline =
+          ws.data.mixingView === true && data.payload?.on === true
+      }
       timelinesChanged()
       return
     }
@@ -1505,13 +1512,21 @@ export type MixingChangedMessage = {
   payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
+/** What only the Mixing pages on screen hear: knob turns, snapshots and backups, locators. */
+const MIXING_ONLY = new Set<MixingEvent['type']>([
+  'params',
+  'scenes',
+  'locators',
+])
+
 /**
  * Tells the pages the mixer changed (service/mixing); see
- * MixingChangedMessage. A console knob turn (`params`) goes only to the
- * Mixing pages on screen, never to projector screens (CH-259).
+ * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
+ * locator goes only to the Mixing pages on screen, never to projector
+ * screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {
-  const onlyMixing = event.type === 'params'
+  const onlyMixing = MIXING_ONLY.has(event.type)
   const message = JSON.stringify({
     type: 'mixing_changed',
     payload: {

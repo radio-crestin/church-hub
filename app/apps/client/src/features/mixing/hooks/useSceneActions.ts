@@ -12,11 +12,13 @@ import {
   renameMixScene,
   restoreMixScene,
   takeMixScene,
+  undeleteMixScene,
 } from '../service/mixScenes'
 import type { MixScene, SceneKind } from '../types'
 import { sceneName } from '../utils/sceneName'
+import { setupKinds } from '../utils/setupKinds'
 
-/** The scene's file text, kept before a delete so Undo can bring it back. */
+/** The scene as a .scn file, to save it. */
 async function sceneText(id: number): Promise<string> {
   const response = await serverFetch(mixSceneFileUrl(id))
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -26,7 +28,7 @@ async function sceneText(id: number): Promise<string> {
 /**
  * Taking, restoring, renaming, importing and deleting snapshots and backups.
  * Nothing asks to confirm: a restore says what it did with Undo (one change
- * group), and a delete offers Undo too (the scene comes back from its file).
+ * group), and a delete offers Undo too (the same scene comes back).
  */
 export function useSceneActions() {
   const { t, i18n } = useTranslation('mixing')
@@ -40,26 +42,48 @@ export function useSceneActions() {
   const rename = useMixingMutation(
     ({ id, name }: { id: number; name: string }) => renameMixScene(id, name),
   )
-  const restore = useMixingMutation(async (scene: MixScene) => {
-    const result = await restoreMixScene(scene.id)
-    const name = sceneName(scene, t, i18n.language)
-    const { groupId } = result
-    if (!groupId) {
-      showToast(t('scenes.nothingToRestore', { name }), 'info')
-      return result
-    }
-    showToast(
-      t('scenes.restored', { name, count: result.applied }),
-      'success',
-      {
+  const restore = useMixingMutation(
+    async ({ scene, withSetup }: { scene: MixScene; withSetup?: boolean }) => {
+      const result = await restoreMixScene(scene.id, withSetup)
+      const name = sceneName(scene, t, i18n.language)
+      const kept = setupKinds(
+        result.held.map((held) => held.setup),
+        t,
+        i18n.language,
+      )
+      const { groupId } = result
+      if (!groupId) {
+        showToast(
+          result.partial
+            ? t('scenes.restoreFailed', { address: result.failed?.address })
+            : kept
+              ? t('scenes.onlySetupDiffers', { name, kinds: kept })
+              : t('scenes.nothingToRestore', { name }),
+          result.partial ? 'error' : 'info',
+        )
+        return result
+      }
+      const message = result.partial
+        ? t('scenes.restoredPartly', {
+            name,
+            address: result.failed?.address,
+          })
+        : [
+            t('scenes.restored', { name, count: result.applied }),
+            kept && t('scenes.setupKept', { kinds: kept }),
+          ]
+            .filter(Boolean)
+            .join(' ')
+      showToast(message, result.partial ? 'error' : 'success', {
         action: {
           label: t('changes.undo'),
           onClick: () => undo.mutate({ target: { groupId } }),
         },
-      },
-    )
-    return result
-  }, 'mixing-write')
+      })
+      return result
+    },
+    'mixing-write',
+  )
   const importFile = useMixingMutation(
     async (input: { file: File; kind: SceneKind; consoleId?: string | null }) =>
       importMixScene({
@@ -70,7 +94,6 @@ export function useSceneActions() {
       }),
   )
   const remove = useMixingMutation(async (scene: MixScene) => {
-    const text = await sceneText(scene.id)
     await deleteMixScene(scene.id)
     showToast(
       t('scenes.deleted', { name: sceneName(scene, t, i18n.language) }),
@@ -79,12 +102,9 @@ export function useSceneActions() {
         action: {
           label: t('changes.undo'),
           onClick: () =>
-            void importMixScene({
-              text,
-              fileName: `${scene.name}.scn`,
-              kind: scene.kind,
-              consoleId: scene.consoleId,
-            }).catch(() => showToast(t('scenes.undoDeleteFailed'), 'error')),
+            void undeleteMixScene(scene.id).catch(() =>
+              showToast(t('scenes.undoDeleteFailed'), 'error'),
+            ),
         },
       },
     )

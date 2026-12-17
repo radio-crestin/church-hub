@@ -12,6 +12,22 @@ export type SceneOrigin = 'manual' | 'capture' | 'connect' | 'import'
 /** Which scene layout its lines follow: an X32/M32 (and the practice mixer) or an X Air. */
 export type SceneFamily = 'x32' | 'xair'
 
+/** The longest name a snapshot, backup or locator takes. */
+export const MAX_SCENE_NAME = 120
+
+/** The largest scene file an import takes: a whole X32 scene is about 200 KB. */
+export const MAX_SCENE_FILE_BYTES = 1024 * 1024
+
+/** The scene families Church Hub reads and writes. */
+export const SCENE_FAMILIES: SceneFamily[] = ['x32', 'xair']
+
+/**
+ * Setup in a scene that isn't the sound: routing, phantom power, the
+ * console's own settings (oscillator, talkback, solo bus). A restore writes
+ * it only when asked for it by name.
+ */
+export type SceneSetup = 'routing' | 'phantom' | 'console'
+
 /** A whole scene of the console, without its lines. */
 export interface MixScene {
   id: number
@@ -43,6 +59,8 @@ export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
   before: MixParamValue | null
   after: MixParamValue | null
   count: number
+  /** Scene diffs: setup a restore leaves alone unless asked (routing, +48V, console settings). */
+  setup?: SceneSetup
 }
 
 /** What a restore wrote, or would write (`dryRun`). */
@@ -53,5 +71,10 @@ export interface RestoreResult {
   groupId: string | null
   applied: number
   skipped: number
+  /** The write that failed (the console stopped answering): what came before it is on the console and in `groupId`, so Undo still takes it back. */
   failed: { address: string; error: string } | null
+  /** True when `failed`: only part of it was written. */
+  partial: boolean
+  /** Setup that differs and was left as it is, by kind; restore again with `withSetup` to write it too. */
+  held: { setup: SceneSetup; count: number }[]
 }

@@ -90,7 +90,7 @@ export function SceneRow({ scene, canControl, isConnected }: SceneRowProps) {
             label: t('scenes.restore'),
             description: t('scenes.restoreHint'),
             icon: <RotateCcw className="h-4 w-4" strokeWidth={1.5} />,
-            onSelect: () => actions.restore.mutate(scene),
+            onSelect: () => actions.restore.mutate({ scene }),
             testId: `${testId}-restore`,
           },
         ]

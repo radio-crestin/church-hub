@@ -1,3 +1,4 @@
+import { chmodSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { MockDriver, setWorkdir } from '@church-hub/mixer-osc'
 import { type APIRequestContext, expect, test } from '@playwright/test'
@@ -25,9 +26,20 @@ interface Scene {
 interface DiffEntry {
   target: { kind: string; number?: number }
   param: string
+  address?: string
   before: unknown
   after: unknown
   count: number
+  setup?: 'routing' | 'phantom' | 'console'
+}
+
+interface RestoreResult {
+  planned: DiffEntry[]
+  groupId: string | null
+  applied: number
+  failed: { address: string; error: string } | null
+  partial: boolean
+  held: { setup: string; count: number }[]
 }
 
 interface Change {
@@ -85,14 +97,32 @@ async function changes(
   ).changes
 }
 
-/** Someone moving a fader on the console: another app writing the practice mixer. */
-async function moveOnConsole(address: string, value: number): Promise<void> {
-  setWorkdir(join(dirname(TEST_DB_PATH), 'mixing'))
+/** The practice mixer's own folder: its scene lives there. */
+const practiceDir = () => join(dirname(TEST_DB_PATH), 'mixing')
+
+/** The practice mixer as another app sees it, connected for `use`. */
+async function onDesk<T>(use: (desk: MockDriver) => Promise<T>): Promise<T> {
+  setWorkdir(practiceDir())
   const desk = new MockDriver()
   await desk.connect({ ip: 'practice', port: 0 })
-  await desk.setParameter(address, value)
-  await desk.disconnect()
+  try {
+    return await use(desk)
+  } finally {
+    await desk.disconnect()
+  }
 }
+
+/** Someone moving a fader on the console: another app writing the practice mixer. */
+async function moveOnConsole(
+  address: string,
+  value: number | string,
+): Promise<void> {
+  await onDesk((desk) => desk.setParameter(address, value))
+}
+
+/** What the console holds at `address`, read from the desk itself. */
+const onConsole = (address: string) =>
+  onDesk(async (desk) => (await desk.getParameter(address)).value)
 
 /**
  * The connected console's id. Backups are checked for it alone: other specs
@@ -175,6 +205,19 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     expect(forConsole.map((s) => s.id)).toContain(made.id)
     await data(request.delete(`/api/mixing/scenes/${made.id}`))
     await data(request.delete(`/api/mixing/scenes/${made.id}`), 404)
+
+    // Undo brings back the same backup, not a copy: its id and origin.
+    const back = await data<Scene>(
+      request.post(`/api/mixing/scenes/${made.id}/undelete`),
+      201,
+    )
+    expect(back).toMatchObject({
+      id: made.id,
+      origin: 'manual',
+      kind: 'backup',
+    })
+    await data(request.post(`/api/mixing/scenes/${made.id}/undelete`), 404)
+    await data(request.delete(`/api/mixing/scenes/${made.id}`))
   })
 
   test('the newest 20 connect backups of a console are kept', async ({
@@ -320,8 +363,9 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       origin: 'import',
       name: 'A',
       family: 'x32',
-      nodeCount: a.nodeCount,
     })
+    // Only the sound comes in: routing and the console's settings stay out.
+    expect(imported.nodeCount).toBeLessThan(a.nodeCount)
     // Importing writes nothing to the console.
     expect(await level(request, 5)).toBeCloseTo(-3, 0)
     const same = await data<DiffEntry[]>(
@@ -346,6 +390,215 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       data: { text: '/ch/01/mix ON -5.0 ON +0' },
     })
     expect(bad.status()).toBe(400)
+  })
+
+  test("a restore writes the sound and leaves routing and the console's settings until asked", async ({
+    request,
+  }) => {
+    const before = {
+      level: await level(request, 6),
+      osc: (await onConsole('/config/osc/level')) as number,
+      source: (await onConsole('/ch/06/config/source')) as number,
+      output: (await onConsole('/outputs/main/01/src')) as number,
+    }
+    const scene = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'Sound only' } }),
+      201,
+    )
+    await setLevels(request, { 6: before.level > -20 ? -30 : -10 })
+    await moveOnConsole('/config/osc/level', before.osc === -20 ? -30 : -20)
+    await moveOnConsole('/ch/06/config/source', before.source === 7 ? 8 : 7)
+    await moveOnConsole('/outputs/main/01/src', before.output === 5 ? 6 : 5)
+
+    const diff = await data<DiffEntry[]>(
+      request.get(`/api/mixing/scenes/${scene.id}/diff?against=now`),
+    )
+    const setupOf = (address: string) =>
+      diff.find((entry) => entry.address === address)?.setup
+    expect(setupOf('/config/osc/level')).toBe('console')
+    expect(setupOf('/ch/06/config/source')).toBe('routing')
+    expect(setupOf('/outputs/main/01/src')).toBe('routing')
+    expect(setupOf('/ch/06/mix/fader')).toBeUndefined()
+    expect(diff.some((entry) => entry.address?.startsWith('/-'))).toBe(false)
+
+    // The sound comes back; routing and the oscillator stay, counted.
+    const sound = await data<RestoreResult>(
+      request.post(`/api/mixing/scenes/${scene.id}/restore`),
+    )
+    expect(sound.partial).toBe(false)
+    expect(sound.applied).toBeGreaterThanOrEqual(1)
+    expect(sound.planned.every((entry) => !entry.setup)).toBe(true)
+    expect(sound.held).toEqual(
+      expect.arrayContaining([
+        { setup: 'routing', count: expect.any(Number) },
+        { setup: 'console', count: expect.any(Number) },
+      ]),
+    )
+    expect(await level(request, 6)).toBeCloseTo(before.level, 0)
+    expect(await onConsole('/config/osc/level')).not.toBe(before.osc)
+    expect(await onConsole('/ch/06/config/source')).not.toBe(before.source)
+    expect(await onConsole('/outputs/main/01/src')).not.toBe(before.output)
+
+    // Asked for by name, the setup comes back too, as one change to undo.
+    const setup = await data<RestoreResult>(
+      request.post(`/api/mixing/scenes/${scene.id}/restore`, {
+        data: { withSetup: true },
+      }),
+    )
+    expect(setup.held).toEqual([])
+    expect(setup.groupId).toBeTruthy()
+    expect(await onConsole('/config/osc/level')).toBe(before.osc)
+    expect(await onConsole('/ch/06/config/source')).toBe(before.source)
+    expect(await onConsole('/outputs/main/01/src')).toBe(before.output)
+    await data(
+      request.post(`/api/mixing/changes/groups/${setup.groupId}/undo`, {
+        data: {},
+      }),
+    )
+    expect(await onConsole('/ch/06/config/source')).not.toBe(before.source)
+    await data(
+      request.post(`/api/mixing/scenes/${scene.id}/restore`, {
+        data: { withSetup: true },
+      }),
+    )
+  })
+
+  test('an import keeps only the sound of a console Church Hub knows, its name capped, at most 1 MB', async ({
+    request,
+  }) => {
+    const scene = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'Exported' } }),
+      201,
+    )
+    const text = await (
+      await request.get(`/api/mixing/scenes/${scene.id}/file`)
+    ).text()
+    const [head = '', ...lines] = text.split('\n')
+    const header = JSON.parse(head.slice(head.indexOf('{'))) as Record<
+      string,
+      unknown
+    >
+    const withHeader = (changes: Record<string, unknown>, body = lines) =>
+      [
+        `${head.slice(0, head.indexOf('{'))}${JSON.stringify({ ...header, ...changes })}`,
+        ...body,
+      ].join('\n')
+
+    // The console's state and settings in a file never come in.
+    const extra = [
+      '/-stat/solosw ON ON ON ON',
+      '/-prefs/remote ON',
+      '/not/a/node 1 2 3',
+    ]
+    const imported = await data<Scene>(
+      request.post('/api/mixing/scenes/import', {
+        data: {
+          text: withHeader({ name: 'n'.repeat(300) }, [...lines, ...extra]),
+        },
+      }),
+      201,
+    )
+    expect(imported.name).toHaveLength(120)
+    const kept = await (
+      await request.get(`/api/mixing/scenes/${imported.id}/file`)
+    ).text()
+    for (const prefix of [
+      '/-stat',
+      '/-prefs',
+      '/not/',
+      '/config/osc',
+      '/outputs/',
+    ]) {
+      expect(kept.split('\n').some((line) => line.startsWith(prefix))).toBe(
+        false,
+      )
+    }
+    expect(kept).toContain('/ch/01/mix ')
+
+    // A family Church Hub doesn't know is refused.
+    const unknown = await request.post('/api/mixing/scenes/import', {
+      data: { text: withHeader({ family: 'x99' }) },
+    })
+    expect(unknown.status()).toBe(400)
+
+    // Over 1 MB: refused before it is read (the body) or kept (the file).
+    const big = `${text}\n${'#'.repeat(1024 * 1024)}`
+    const tooBig = await request.post('/api/mixing/scenes/import', {
+      data: { text: big },
+    })
+    expect(tooBig.status()).toBe(413)
+    const huge = await request.post('/api/mixing/scenes/import', {
+      data: { text: `${big}${'#'.repeat(1024 * 1024)}` },
+    })
+    expect(huge.status()).toBe(413)
+  })
+
+  test('a restore the mixer stops taking answers in part, with the address it stopped at', async ({
+    request,
+  }) => {
+    const start = await level(request, 7)
+    const scene = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'Unplugged' } }),
+      201,
+    )
+    await setLevels(request, { 7: start > -20 ? -30 : -10 })
+    // The practice mixer can't keep what it is sent: like a desk unplugged.
+    const mock = join(practiceDir(), 'mock')
+    chmodSync(mock, 0o555)
+    try {
+      const result = await data<RestoreResult>(
+        request.post(`/api/mixing/scenes/${scene.id}/restore`),
+      )
+      expect(result.partial).toBe(true)
+      expect(result.failed?.address).toBe('/ch/07/mix/fader')
+      // Nothing was written, so nothing is logged to undo.
+      expect(result.applied).toBe(0)
+      expect(result.groupId).toBeNull()
+    } finally {
+      chmodSync(mock, 0o755)
+    }
+    const again = await data<RestoreResult>(
+      request.post(`/api/mixing/scenes/${scene.id}/restore`),
+    )
+    expect(again.partial).toBe(false)
+    expect(again.groupId).toBeTruthy()
+    expect(await level(request, 7)).toBeCloseTo(start, 0)
+  })
+
+  test('two undos of one group, or two restores at once, write it once', async ({
+    request,
+  }) => {
+    const start = await level(request, 9)
+    const scene = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'Twice' } }),
+      201,
+    )
+    await setLevels(request, { 9: start > -20 ? -30 : -10 })
+
+    // A double tap on Restore: the second finds nothing left to write.
+    const restores = await Promise.all(
+      [1, 2].map(() =>
+        data<RestoreResult>(
+          request.post(`/api/mixing/scenes/${scene.id}/restore`),
+        ),
+      ),
+    )
+    expect(restores.map((r) => r.applied).sort()).toEqual([0, 1])
+    const written = restores.find((r) => r.applied === 1)!
+    expect(await level(request, 9)).toBeCloseTo(start, 0)
+
+    // Two undos of that group at once: undone once, not twice.
+    const undos = await Promise.all(
+      [1, 2].map(() =>
+        data<{ undone: unknown[] }>(
+          request.post(`/api/mixing/changes/groups/${written.groupId}/undo`, {
+            data: {},
+          }),
+        ),
+      ),
+    )
+    expect(undos.map((u) => u.undone.length).sort()).toEqual([0, 1])
+    expect(await level(request, 9)).not.toBeCloseTo(start, 0)
   })
 
   test('the log filters by source, strip and time, and diffs two moments', async ({
@@ -425,7 +678,10 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
   test("the console's own moves are logged only while watched, and caught up after", async ({
     request,
   }) => {
-    expect((await watch(request, 0)).watched).toBe(false)
+    // A page that just closed keeps watching a few seconds (PAGE_GRACE_MS).
+    await expect
+      .poll(async () => (await watch(request, 0)).watched, { timeout: 10_000 })
+      .toBe(false)
     // Somewhere it isn't (a run before may have left it anywhere).
     const away = (await level(request, 14)) > -20 ? -25 : -12
     const toward = (await level(request, 15)) > -15 ? -18 : -6

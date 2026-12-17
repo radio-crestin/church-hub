@@ -50,4 +50,5 @@ export {
   listSceneFiles,
 } from '../scenes/sceneFiles'
 export { takeScene } from '../scenes/takeSnapshot'
+export { undeleteScene } from '../scenes/undeleteScene'
 export { renameScene } from '../scenes/upsertScene'

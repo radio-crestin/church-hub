@@ -1,3 +1,4 @@
+import { changeFilterParameters } from './mixing-moments'
 import {
   errorBody,
   json,
@@ -7,7 +8,6 @@ import {
   target,
   trackedResult,
 } from './mixing-schemas'
-import { changeFilterParameters } from './mixing-timeline'
 
 const lock = {
   type: 'object',

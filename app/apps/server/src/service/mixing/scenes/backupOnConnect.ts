@@ -2,7 +2,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 
 import { diffLines } from './diffLines'
 import { logWhileAway } from './logWhileAway'
-import { readConsoleScene } from './readConsoleScene'
+import { sharedConsoleScene } from './sharedConsoleScene'
 import { toMixSceneWithLines } from './toMixScene'
 import { insertScene, sceneHash } from './upsertScene'
 import { getDatabase } from '../../../db'
@@ -61,13 +61,21 @@ function pruneConnectBackups(consoleId: string): void {
  * the console's own changes (made while Church Hub was off or elsewhere).
  */
 export async function backupConnectedConsole(): Promise<void> {
-  const scene = await readConsoleScene()
+  const scene = await sharedConsoleScene()
   if (!scene.consoleId) return
+  if (scene.missing > 0) {
+    // Not a backup: the next connect tries again.
+    mixingLogger.warn('No connect backup: the console answered in part', {
+      missing: scene.missing,
+    })
+  }
   const newest = newestBackup(scene.consoleId)
   if (newest && sceneHash(newest.lines) === sceneHash(scene.lines)) return
   if (newest && newest.family === scene.family) {
+    // Nodes it didn't answer for are unknown, never logged as changed.
     logWhileAway(diffLines(newest.lines, scene.lines, scene.family))
   }
+  if (scene.missing > 0) return
   insertScene({ ...scene, kind: 'backup', origin: 'connect', name: '' })
   pruneConnectBackups(scene.consoleId)
 }

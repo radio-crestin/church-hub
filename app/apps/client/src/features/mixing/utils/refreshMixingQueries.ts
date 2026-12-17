@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { refreshDiffs } from './refreshDiffs'
 import {
   FOLLOW_STATUS_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
@@ -49,7 +50,7 @@ export function refreshMixingQueries(
       return
     case 'changes':
       refresh(MIX_CHANGES_QUERY_KEY)
-      refresh(MIX_DIFF_QUERY_KEY)
+      refreshDiffs(queryClient)
       return
     case 'scenes':
       refresh(MIX_SCENES_QUERY_KEY)

@@ -9,6 +9,7 @@ import {
   type ConsoleScene,
   readConsoleScene,
 } from '../../scenes/readConsoleScene'
+import { sharedConsoleScene } from '../../scenes/sharedConsoleScene'
 import { mixValueKey } from '../mixValueKey'
 
 let baseline: (ConsoleScene & { at: number }) | null = null
@@ -42,9 +43,11 @@ export function keepBaseline(): Promise<void> {
   return queued(async () => {
     baseline = null
     try {
-      baseline = { ...(await readConsoleScene()), at: Date.now() }
-    } catch {
+      // As the console connects, the connect backup's read serves here too.
+      baseline = { ...(await sharedConsoleScene()), at: Date.now() }
+    } catch (error) {
       // No console: what it does meanwhile is the connect backup's to find.
+      mixingLogger.debug('No baseline to watch from', { error: String(error) })
     }
   })
 }
@@ -55,7 +58,12 @@ export function catchUp(): Promise<void> {
     const from = baseline
     baseline = null
     if (!from) return
-    const now = await readConsoleScene().catch(() => null)
+    const now = await readConsoleScene().catch((error) => {
+      mixingLogger.warn('Catching up with the console failed', {
+        error: String(error),
+      })
+      return null
+    })
     if (
       !now ||
       now.consoleId !== from.consoleId ||

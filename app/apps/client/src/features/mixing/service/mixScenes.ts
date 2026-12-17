@@ -37,9 +37,17 @@ export function diffMixScene(
   return mixingRequest<MixDiffEntry[]>(`scenes/${id}/diff?against=${against}`)
 }
 
-/** Writes what differs from now as one change you can undo. */
-export function restoreMixScene(id: number): Promise<RestoreResult> {
-  return mixingRequest<RestoreResult>(`scenes/${id}/restore`, {})
+/** Writes what differs from now as one change you can undo: the sound, and the setup too with `withSetup`. */
+export function restoreMixScene(
+  id: number,
+  withSetup = false,
+): Promise<RestoreResult> {
+  return mixingRequest<RestoreResult>(`scenes/${id}/restore`, { withSetup })
+}
+
+/** A delete's Undo: the same scene back, as it was. */
+export function undeleteMixScene(id: number): Promise<MixScene> {
+  return mixingRequest<MixScene>(`scenes/${id}/undelete`, {})
 }
 
 /** Keeps a .scn file as a snapshot or backup (nothing is written to the console). */

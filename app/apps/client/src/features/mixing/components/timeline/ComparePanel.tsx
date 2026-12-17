@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, HeaderIconButton } from '~/ui/button'
+import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast'
 import { DiffRow } from './DiffRow'
 import { type MixComparison, useMixDiff } from '../../hooks/useMixDiff'
@@ -18,6 +19,7 @@ import type { MixLocator, MixScene } from '../../types'
 import { formatClock } from '../../utils/formatClock'
 import { mixTargetKey } from '../../utils/mixValueKey'
 import { sceneName } from '../../utils/sceneName'
+import { setupKinds } from '../../utils/setupKinds'
 import { targetStrip } from '../../utils/targetStrip'
 import { LoadFailed } from '../LoadFailed'
 
@@ -52,6 +54,7 @@ export function ComparePanel({
   const undo = useUndoMixChange()
   const scenes = useSceneActions()
   const [draft, setDraft] = useState<string | null>(null)
+  const [askingSetup, setAskingSetup] = useState(false)
   const clock = (at: number) => formatClock(at, i18n.language)
   const sceneOf = (id: number): MixScene | undefined =>
     [...snapshots, ...backups].find((scene) => scene.id === id)
@@ -67,12 +70,24 @@ export function ComparePanel({
       showToast(t('timeline.nothingSince'), 'info')
       return
     }
-    showToast(t('timeline.backDone', { time: clock(at) }), 'success', {
-      action: {
-        label: t('changes.undo'),
-        onClick: () => undo.mutate({ target: { groupId: result.groupId } }),
+    const time = clock(at)
+    if (result.failed && result.applied.length === 0) {
+      showToast(t('timeline.backFailed'), 'error')
+      return
+    }
+    const partly = result.failed !== null
+    showToast(
+      partly
+        ? t('timeline.backPartly', { time })
+        : t('timeline.backDone', { time }),
+      partly ? 'error' : 'success',
+      {
+        action: {
+          label: t('changes.undo'),
+          onClick: () => undo.mutate({ target: { groupId: result.groupId } }),
+        },
       },
-    })
+    )
   }, 'mixing-write')
   const renameLocator = useMixingMutation((name: string) =>
     saveMixLocator({ id: locator?.id, name }),
@@ -109,6 +124,12 @@ export function ComparePanel({
       })
   const scene = comparison.kind === 'scene' ? sceneOf(comparison.id) : undefined
   const entries = diff.data ?? []
+  const setupDiffers = setupKinds(
+    entries.flatMap((entry) => (entry.setup ? [entry.setup] : [])),
+    t,
+    i18n.language,
+  )
+  const soundDiffers = entries.some((entry) => !entry.setup)
 
   const commitName = () => {
     const name = draft?.trim()
@@ -211,21 +232,35 @@ export function ComparePanel({
           comparison.against === 'now' &&
           canControl &&
           isConnected && (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={scenes.restore.isPending || entries.length === 0}
-              onClick={() => scenes.restore.mutate(scene)}
-              data-testid="mixing-compare-restore"
-              className="max-md:h-11"
-            >
-              <RotateCcw
-                className="h-4 w-4"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              {t('scenes.restore')}
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={scenes.restore.isPending || !soundDiffers}
+                onClick={() => scenes.restore.mutate({ scene })}
+                data-testid="mixing-compare-restore"
+                className="max-md:h-11"
+              >
+                <RotateCcw
+                  className="h-4 w-4"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                {t('scenes.restore')}
+              </Button>
+              {setupDiffers && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={scenes.restore.isPending}
+                  onClick={() => setAskingSetup(true)}
+                  data-testid="mixing-compare-restore-setup"
+                  className="max-md:h-11"
+                >
+                  {t('scenes.restoreSetup')}
+                </Button>
+              )}
+            </>
           )}
         <p
           className="ml-auto px-1 text-xs text-fg-hint"
@@ -262,6 +297,23 @@ export function ComparePanel({
             )
           })}
         </ul>
+      )}
+      {scene && (
+        <ConfirmModal
+          isOpen={askingSetup}
+          title={t('scenes.restoreSetupTitle')}
+          message={t('scenes.restoreSetupMessage', {
+            name: sceneName(scene, t, i18n.language),
+            kinds: setupDiffers,
+          })}
+          confirmLabel={t('scenes.restoreSetupConfirm')}
+          onConfirm={() => {
+            setAskingSetup(false)
+            scenes.restore.mutate({ scene, withSetup: true })
+          }}
+          onCancel={() => setAskingSetup(false)}
+          testId="mixing-restore-setup-confirm"
+        />
       )}
     </section>
   )
