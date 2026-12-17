@@ -94,6 +94,19 @@ async function moveOnConsole(address: string, value: number): Promise<void> {
   await desk.disconnect()
 }
 
+/**
+ * The connected console's id. Backups are checked for it alone: other specs
+ * on this worker save, move and forget consoles, and those keep their own.
+ */
+async function activeConsoleId(request: APIRequestContext) {
+  const { consoles } = await data<{
+    consoles: { id: string; active: boolean }[]
+  }>(request.get('/api/mixing/consoles'))
+  const id = consoles.find((saved) => saved.active)?.id
+  expect(id).toBeTruthy()
+  return id
+}
+
 const watch = (request: APIRequestContext, seconds: number) =>
   data<{ watched: boolean }>(
     request.post('/api/mixing/watch', {
@@ -121,12 +134,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
   test('connecting backs up the console once, and again only when it changed', async ({
     request,
   }) => {
-    // Only this console's: other specs save, move and forget consoles, and those keep their own backups.
-    const { consoles } = await data<{
-      consoles: { id: string; active: boolean }[]
-    }>(request.get('/api/mixing/consoles'))
-    const consoleId = consoles.find((c) => c.active)?.id
-    expect(consoleId).toBeTruthy()
+    const consoleId = await activeConsoleId(request)
     const backups = async () =>
       (
         await data<Scene[]>(
@@ -172,12 +180,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
   test('the newest 20 connect backups of a console are kept', async ({
     request,
   }) => {
-    // This console's own: other specs on this worker connect other consoles.
-    const [latest] = (
-      await data<Scene[]>(request.get('/api/mixing/scenes?kind=backup'))
-    ).filter((scene) => scene.origin === 'connect')
-    const consoleId = latest?.consoleId
-    expect(consoleId).toBeTruthy()
+    const consoleId = await activeConsoleId(request)
     const connectBackups = async () =>
       (
         await data<Scene[]>(
