@@ -59,6 +59,10 @@ let cached: LibraryVersionIndex | null = null
 let warming: IndexBuild | null = null
 /** Bumped by every change to the library: what is derived from the index is stale once it moves. */
 let generation = 0
+/** Where a built index can be borrowed from instead of reading the library (see borrowLibraryVersionIndexFrom). */
+let lender: (() => Promise<LibraryVersionIndex | null>) | null = null
+/** The songs changed here since last taken, once tracked (see trackLibrarySongChanges). */
+let changedSongs: Set<number> | null = null
 
 /**
  * The index, built on first use (or at start-up) and kept up to date. A
@@ -104,6 +108,45 @@ export async function warmUpLibraryVersionIndex(): Promise<void> {
   }
 }
 
+/**
+ * Another thread's built index, borrowed before a comparison instead of
+ * reading the whole library again: the song updates' worker borrows the
+ * server's, a copy in under a second where building it takes seconds (and
+ * over ten on a busy machine) on a large library.
+ */
+export function borrowLibraryVersionIndexFrom(
+  lend: () => Promise<LibraryVersionIndex | null>,
+): void {
+  lender = lend
+}
+
+/** Before comparing with the library: borrows a built index when one can be (else the first use builds it). */
+export async function prepareLibraryVersionIndex(): Promise<void> {
+  if (cached || !lender) return
+  const index = await lender()
+  if (index && !cached) {
+    cached = index
+    warming = null
+  }
+}
+
+/** The index when it is built, never building it: what a borrower gets. */
+export function builtLibraryVersionIndex(): LibraryVersionIndex | null {
+  return cached
+}
+
+/** From now on, remembers the songs saved or deleted here (the song updates' worker tells the server). */
+export function trackLibrarySongChanges(): void {
+  changedSongs ??= new Set()
+}
+
+/** The songs saved or deleted here since last asked, once tracked. */
+export function takeChangedLibrarySongs(): number[] {
+  const ids = [...(changedSongs ?? [])]
+  changedSongs?.clear()
+  return ids
+}
+
 /** Changes with every change to the library: what is derived from the index is stale once it moves. */
 export function libraryIndexGeneration(): number {
   return generation
@@ -130,6 +173,7 @@ export function refreshLibrarySong(songId: number): void {
 /** A song was deleted: it no longer comes back as a version. */
 export function removeLibrarySong(songId: number): void {
   generation++
+  changedSongs?.add(songId)
   const index = indexHolding(songId)
   if (!index) return
   const place = index.placeOf.get(songId)

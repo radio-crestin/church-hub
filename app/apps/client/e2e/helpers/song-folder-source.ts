@@ -25,7 +25,15 @@ ${lyrics.map((line) => ` ${line}`).join('\n')}
 </song>`
 }
 
-/** Puts the folder on the stand-in S3; a new checksum means new songs. */
+/**
+ * Puts the folder on the stand-in S3; a new checksum means new songs.
+ *
+ * Each song's file is named after the folder too: the library matches a
+ * source's song by its file name, and the test servers keep their database
+ * from run to run, so a song an interrupted run left behind as
+ * `songs/a.opensong` would be every later run's song 'a' (already there,
+ * never new). Specs give each run a folder of its own.
+ */
 export function publishSongFolder(
   s3: FakeS3,
   folder: string,
@@ -33,6 +41,8 @@ export function publishSongFolder(
   songs: FolderSong[],
   checksum: string,
 ): string {
+  const fileName = (song: FolderSong) =>
+    `songs/${folder.replace(/[^A-Za-z0-9]+/g, '-')}-${song.id}.opensong`
   const manifest = {
     format: 'church-hub-song-bundle',
     version: 2,
@@ -43,7 +53,7 @@ export function publishSongFolder(
     songs: songs.map((song) => ({
       id: song.id,
       title: song.title,
-      path: `songs/${song.id}.opensong`,
+      path: fileName(song),
       hash: `${song.id}-${checksum}`,
     })),
   }
@@ -52,7 +62,7 @@ export function publishSongFolder(
     Buffer.from(JSON.stringify(manifest)),
   )
   for (const song of songs) {
-    s3.objects.set(`${folder}/songs/${song.id}.opensong`, Buffer.from(song.xml))
+    s3.objects.set(`${folder}/${fileName(song)}`, Buffer.from(song.xml))
   }
   return `${s3.endpoint}${folder}/manifest.json`
 }
