@@ -105,6 +105,7 @@ import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
+  SIDE_PANEL_MAX_WIDTH,
   useDefaultLayoutMigration,
   useEditLayoutAction,
   Workspace,
@@ -963,6 +964,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const sidePanels: WorkspacePanel[] = [
     {
       id: 'bookmarks',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
       collapsed: !bookmarksOpen,
       render: () => (
@@ -982,6 +984,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     proposalsPanel,
     {
       id: 'schedules',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
       available: canViewSchedules,
       collapsed: !schedulesOpen,
@@ -1007,6 +1010,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     },
     {
       id: 'versions',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: isLargeScreen ? t('versions.title') : t('layout.versionsTab'),
       available: canViewSongVersions,
       collapsed: !versionsOpen,
