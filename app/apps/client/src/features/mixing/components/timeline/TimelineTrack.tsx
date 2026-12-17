@@ -82,6 +82,13 @@ export function TimelineTrack({
   const x = (at: number) =>
     `${Math.min(100, Math.max(0, ((at - from) / width) * 100))}%`
   const inRange = (at: number) => at >= from && at <= to
+  // Oldest first, so where marks overlap the newest sits on top and takes the tap.
+  const flags = locators
+    .filter((l) => inRange(l.at))
+    .sort((a, b) => a.at - b.at)
+  const diamonds = snapshots
+    .filter((scene) => inRange(scene.createdAt))
+    .sort((a, b) => a.createdAt - b.createdAt)
   /** Past this share of the track a label hangs to the left of its mark, so it isn't cut off. */
   const nearEnd = (at: number) => (at - from) / width > 0.85
   const shown = LANES.filter((lane) => lanes.has(lane))
@@ -126,15 +133,13 @@ export function TimelineTrack({
             }}
           />
         )}
-        {locators
-          .filter((l) => inRange(l.at))
-          .map((locator) => (
-            <div
-              key={locator.id}
-              className="absolute inset-y-0 border-l border-dashed border-line-strong"
-              style={{ left: x(locator.at) }}
-            />
-          ))}
+        {flags.map((locator) => (
+          <div
+            key={locator.id}
+            className="absolute inset-y-0 border-l border-dashed border-line-strong"
+            style={{ left: x(locator.at) }}
+          />
+        ))}
         <div className="absolute inset-y-0 right-0 border-r border-fg-label" />
       </div>
       <div className="flex">
@@ -155,38 +160,35 @@ export function TimelineTrack({
                 {formatClock(at, i18n.language)}
               </span>
             ))}
-          {locators
-            .filter((l) => inRange(l.at))
-            .map((locator) => {
-              const name =
-                locator.name || formatClock(locator.at, i18n.language)
-              const focused = locator.id === focusedLocatorId
-              return (
-                <button
-                  key={locator.id}
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onLocator(locator)
-                  }}
-                  aria-label={t('timeline.locatorLabel', { name })}
-                  aria-pressed={focused}
-                  data-testid={`mixing-timeline-locator-${locator.id}`}
-                  className={`absolute top-0.5 z-10 flex h-6 max-w-32 items-center gap-1 px-1.5 text-xs focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
-                    nearEnd(locator.at)
-                      ? '-translate-x-full rounded-l-md border-r-2'
-                      : 'rounded-r-md border-l-2'
-                  } ${
-                    focused
-                      ? 'border-fg bg-selected text-fg'
-                      : 'border-fg-label bg-panel text-fg-label hover:text-fg'
-                  }`}
-                  style={{ left: x(locator.at) }}
-                >
-                  <span className="truncate">{name}</span>
-                </button>
-              )
-            })}
+          {flags.map((locator) => {
+            const name = locator.name || formatClock(locator.at, i18n.language)
+            const focused = locator.id === focusedLocatorId
+            return (
+              <button
+                key={locator.id}
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onLocator(locator)
+                }}
+                aria-label={t('timeline.locatorLabel', { name })}
+                aria-pressed={focused}
+                data-testid={`mixing-timeline-locator-${locator.id}`}
+                className={`absolute top-0.5 z-10 flex h-6 max-w-32 items-center gap-1 px-1.5 text-xs focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
+                  nearEnd(locator.at)
+                    ? '-translate-x-full rounded-l-md border-r-2'
+                    : 'rounded-r-md border-l-2'
+                } ${
+                  focused
+                    ? 'border-fg bg-selected text-fg'
+                    : 'border-fg-label bg-panel text-fg-label hover:text-fg'
+                }`}
+                style={{ left: x(locator.at) }}
+              >
+                <span className="truncate">{name}</span>
+              </button>
+            )
+          })}
         </div>
       </div>
       <div>
@@ -239,23 +241,21 @@ export function TimelineTrack({
         'mixing-timeline-lane-snapshots',
         <>
           <div className="absolute inset-0 cursor-crosshair" onClick={pick} />
-          {snapshots
-            .filter((scene) => inRange(scene.createdAt))
-            .map((scene) => (
-              <button
-                key={scene.id}
-                type="button"
-                onClick={() => onSnapshot(scene)}
-                aria-label={t('scenes.compareLabel', {
-                  name: sceneName(scene, t, i18n.language),
-                })}
-                data-testid={`mixing-timeline-snapshot-${scene.id}`}
-                className="group/mark absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus:outline-none max-md:h-11 max-md:w-11"
-                style={{ left: x(scene.createdAt) }}
-              >
-                <span className="block h-3 w-3 rotate-45 rounded-[2px] border border-fg-label bg-panel group-hover/mark:bg-fg-label group-focus-visible/mark:ring-1 group-focus-visible/mark:ring-focus" />
-              </button>
-            ))}
+          {diamonds.map((scene) => (
+            <button
+              key={scene.id}
+              type="button"
+              onClick={() => onSnapshot(scene)}
+              aria-label={t('scenes.compareLabel', {
+                name: sceneName(scene, t, i18n.language),
+              })}
+              data-testid={`mixing-timeline-snapshot-${scene.id}`}
+              className="group/mark absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus:outline-none max-md:h-11 max-md:w-11"
+              style={{ left: x(scene.createdAt) }}
+            >
+              <span className="block h-3 w-3 rotate-45 rounded-[2px] border border-fg-label bg-panel group-hover/mark:bg-fg-label group-focus-visible/mark:ring-1 group-focus-visible/mark:ring-focus" />
+            </button>
+          ))}
         </>,
       )}
     </div>

@@ -164,9 +164,17 @@ test.describe('Mixing: the Timeline, snapshots and backups', () => {
   test('the newest 20 connect backups of a console are kept', async ({
     request,
   }) => {
+    // This console's own: other specs on this worker connect other consoles.
+    const [latest] = (
+      await data<Scene[]>(request.get('/api/mixing/scenes?kind=backup'))
+    ).filter((scene) => scene.origin === 'connect')
+    const consoleId = latest?.consoleId
+    expect(consoleId).toBeTruthy()
     const connectBackups = async () =>
       (
-        await data<Scene[]>(request.get('/api/mixing/scenes?kind=backup'))
+        await data<Scene[]>(
+          request.get(`/api/mixing/scenes?kind=backup&consoleId=${consoleId}`),
+        )
       ).filter((scene) => scene.origin === 'connect')
     const newest = async () =>
       Math.max(0, ...(await connectBackups()).map((scene) => scene.id))

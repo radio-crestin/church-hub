@@ -10,7 +10,7 @@ export const MOMENT_REASON = 'moment:'
 /**
  * Puts every parameter changed since `at` back where it was then, as one
  * change group (undo it as one); a locator's "Back to here". Changes whose
- * value before wasn't known stay. Null when nothing changed since.
+ * value before wasn't known stay. Null when nothing changed since, or nothing logged (every value already back).
  */
 export async function restoreMoment(
   at: number,
@@ -24,10 +24,12 @@ export async function restoreMoment(
       value: entry.before!,
     }))
   if (changes.length === 0) return null
-  return applyTracked({
+  const result = await applyTracked({
     changes,
     source: writer.source,
     reason: `${MOMENT_REASON}${at}`,
     userId: writer.userId,
   })
+  const logged = result.applied.length + result.skipped.length > 0
+  return logged || result.failed ? result : null
 }

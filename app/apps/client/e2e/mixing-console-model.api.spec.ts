@@ -150,9 +150,12 @@ test.describe('Mixing: the full console model', () => {
   test('a drag is one change from its first value to its last, undone in one step', async ({
     request,
   }) => {
-    await apply(request, {
-      changes: [{ target: CH1, param: 'mix/pan', value: 0 }],
-    })
+    // Two writes, so the one to 0 changes the value and is logged.
+    for (const value of [5, 0]) {
+      await apply(request, {
+        changes: [{ target: CH1, param: 'mix/pan', value }],
+      })
+    }
     const gesture = `drag-${Date.now()}`
     for (const [value, end] of [
       [10, false],

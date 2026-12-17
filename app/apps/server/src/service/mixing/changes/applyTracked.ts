@@ -4,15 +4,18 @@ import { gestureRow, keepGestureRow } from './gestures'
 import { countAutomationWrites } from './guard/automationWrites'
 import { type GuardedChange, guardChanges } from './guard/guardChanges'
 import { lockParameter } from './locks/lockParameter'
+import { deleteChange } from './log/deleteChange'
 import { type ChangeEntry, upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
-import type { TrackedApply, TrackedResult } from './types'
+import type { MixChange, TrackedApply, TrackedResult } from './types'
+import { sameMixValue } from './undo/sameMixValue'
 import { endOperatorMove } from './watchOperator'
 import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
 import { normalizeMixValues } from '../console/normalizeMixValues'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent } from '../mixingEvents'
+import type { MixParamValue } from '../types'
 
 const isGuarded = (source: TrackedApply['source']) =>
   source === 'automation' || source === 'ai'
@@ -20,17 +23,24 @@ const isGuarded = (source: TrackedApply['source']) =>
 const unguarded = (input: TrackedApply): GuardedChange[] =>
   input.changes.map((change) => ({ change, current: false, skip: null }))
 
+/** A change that leaves the value as it was: written, never logged. */
+const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
+  before !== null && after !== null && sameMixValue(before, after)
+
 /**
  * The one way Church Hub changes the console's sound. Automation's and the
  * assistant's changes are checked first (the operator's locks, the safety
  * limits): those refused are skipped. The rest are written through applyMix,
  * and each change, applied or skipped, is logged in one group (before →
  * after, who, why, when); then `mixing_changed` pings with `what: 'changes'`.
+ * A change that leaves its value as it was is written but never logged, so a
+ * group keeps only its real changes, and one with none logs nothing.
  * An operator's write locks what it wrote from automation. Throws as applyMix
  * does (not connected, a change the console doesn't have): nothing written,
  * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
- * change, from the value before the drag to its last one. Each change is
+ * change, from the value before the drag to its last one; a drag back to
+ * where it began removes its change. Each change is
  * named by its one name first, so a raw console name (`mix/on`, a
  * `console` address) meets the same checks and locks as its strip's own.
  */
@@ -70,26 +80,39 @@ export async function applyTracked(
   })
   const { gesture } = input
   let gestureMoved = false
-  const loggedApplied = applied.map(({ change, before, after }, i) => {
+  let removed = false
+  const loggedApplied: MixChange[] = []
+  applied.forEach(({ change, before, after }, i) => {
     const key = mixValueKey(change.target, change.param)
     const row = gesture ? gestureRow(gesture.id, key) : undefined
     if (row) gestureMoved = true
-    const logged = upsertChange({
-      ...entry(change, allowed[i]?.change),
-      id: row?.id,
-      groupId: row?.groupId ?? groupId,
-      before: row ? row.before : before,
-      after,
-      status: 'applied',
-      skipReason: null,
-    })
-    if (gesture) {
-      keepGestureRow(gesture.id, key, logged, gesture.end)
+    const from = row ? row.before : before
+    let id: number | null = null
+    if (unchanged(from, after)) {
+      if (row?.id != null) {
+        deleteChange(row.id)
+        removed = true
+      }
+    } else {
+      const logged = upsertChange({
+        ...entry(change, allowed[i]?.change),
+        id: row?.id ?? undefined,
+        groupId: row?.groupId ?? groupId,
+        before: from,
+        after,
+        status: 'applied',
+        skipReason: null,
+      })
+      loggedApplied.push(logged)
+      id = logged.id
     }
-    return logged
+    if (gesture) {
+      const kept = { id, groupId: row?.groupId ?? groupId, before: from }
+      keepGestureRow(gesture.id, key, kept, gesture.end)
+    }
   })
   const loggedSkipped = checked
-    .filter((c) => c.skip !== null)
+    .filter((c) => c.skip !== null && !unchanged(c.current, c.change.value))
     .map(({ change, current, skip }) =>
       upsertChange({
         ...entry(change),
@@ -116,7 +139,12 @@ export async function applyTracked(
   if (guarded) countAutomationWrites(keys, input.source === 'ai')
   // A drag's moves rewrite its one change: the log pings when it begins and ends.
   const quietMove = gestureMoved && !gesture?.end && loggedSkipped.length === 0
-  if (loggedApplied.length + loggedSkipped.length > 0 && !quietMove) {
+  if (
+    (loggedApplied.length + loggedSkipped.length > 0 ||
+      removed ||
+      (gestureMoved && gesture?.end)) &&
+    !quietMove
+  ) {
     emitMixingEvent({ type: 'changes' })
   }
   return { groupId, applied: loggedApplied, skipped: loggedSkipped, failed }

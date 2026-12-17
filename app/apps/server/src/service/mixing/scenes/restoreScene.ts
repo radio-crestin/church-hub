@@ -72,7 +72,9 @@ export async function restoreScene(
   })
   return {
     planned,
-    groupId: result.groupId,
+    // Nothing logged (every change left its value as it was): nothing to undo.
+    groupId:
+      result.applied.length + result.skipped.length > 0 ? result.groupId : null,
     applied: result.applied.length,
     skipped: result.skipped.length,
     failed: result.failed && {

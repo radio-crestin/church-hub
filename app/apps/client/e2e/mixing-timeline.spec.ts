@@ -92,6 +92,10 @@ test.describe('Mixing Timeline', () => {
         await data<Scene[]>(request.get('/api/mixing/scenes?kind=snapshot'))
       ).map((scene) => scene.id),
     )
+    // One more taken seconds before: its mark overlaps, and the newest is on top.
+    await data(
+      request.post('/api/mixing/scenes', { data: { name: 'Just before' } }),
+    )
     await page.goto('/mixing?view=timeline')
     await page.getByTestId('mixing-timeline-capture').click()
     let snapshot: Scene | undefined
@@ -214,9 +218,15 @@ test.describe('Mixing Timeline', () => {
     page,
     request,
   }) => {
+    // A step from where each strip is: the practice mixer keeps its values
+    // between runs, and a write that changes nothing isn't logged.
+    const nudge = async (n: number) => {
+      const now = Math.round((await level(request, n)) ?? -20)
+      return now > -50 ? now - 1 : -40
+    }
     const lastId = await newestChangeId(request)
-    await setLevels(request, { 7: -21 })
-    await setLevels(request, { 8: -22 })
+    await setLevels(request, { 7: await nudge(7) })
+    await setLevels(request, { 8: await nudge(8) })
     const { changes } = await data<{
       changes: { id: number; groupId: string }[]
     }>(request.get('/api/mixing/changes?limit=10'))
