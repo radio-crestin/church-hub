@@ -23,6 +23,11 @@ export function readSharedScreens(now = Date.now()): SharedScreen[] {
   return readAll().filter((share) => isStanding(share, now))
 }
 
+/** Whether a share stands, or waits for the relay to take its revoke. */
+export function isAnythingShared(now = Date.now()): boolean {
+  return readAll().some((share) => share.revokedAt || isStanding(share, now))
+}
+
 /** Revoked ones the relay hasn't heard of yet. */
 export function readRevokedShares(): SharedScreen[] {
   return readAll().filter((share) => share.revokedAt)

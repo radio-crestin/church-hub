@@ -16,6 +16,9 @@ let closeRoom: (() => Promise<void>) | null = null
  */
 export const shareRoomId = () => hostedRoomId(hostKeyFor(HOST_KEY_NAME))
 
+/** Whether the room is open (a screen is shared). */
+export const isShareRoomOpen = () => closeRoom !== null
+
 /**
  * Keeps the room open while any screen is shared, on this PC's own relay
  * only (the links name it); closes it, and lets the direct viewers go,
