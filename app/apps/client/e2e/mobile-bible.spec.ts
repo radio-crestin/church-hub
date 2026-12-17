@@ -109,6 +109,50 @@ test.describe('The Bible on a phone', () => {
   })
 
   for (const width of [390, 360]) {
+    test(`at ${width} px, a live verse's previous and next keep the bar's height, next much the widest`, async ({
+      page,
+      request,
+    }) => {
+      await onPhone(page)
+      await page.setViewportSize({ width, height: 800 })
+      await openGenesisOne(page)
+      await verses(page).getByText('La început, Dumnezeu').click()
+      await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
+      await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
+
+      // Every target fits the screen, in order, none under 44 px.
+      const boxes: Record<
+        string,
+        { x: number; width: number; height: number }
+      > = {}
+      let right = 0
+      for (const id of ['live-thumbnail', 'content', 'hide', 'prev', 'next']) {
+        const box = await page.getByTestId(`bible-phone-${id}`).boundingBox()
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.x ?? 0, id).toBeGreaterThanOrEqual(right)
+        right = (box?.x ?? 0) + (box?.width ?? 0)
+        boxes[id] = box ?? { x: 0, width: 0, height: 0 }
+      }
+      expect(right).toBeLessThanOrEqual(width)
+      const { hide, prev, next } = boxes
+      expect(next.height).toBe(prev.height)
+      expect(prev.width).toBeGreaterThan(hide.width)
+      expect(next.width).toBeGreaterThanOrEqual(prev.width + 24)
+      // Next ends the row, at its padding.
+      expect(right).toBeGreaterThanOrEqual(width - 16)
+      const bar = await page.getByTestId('bible-phone-controls').boundingBox()
+      expect(bar?.height ?? 0).toBeLessThanOrEqual(62)
+      // The verse's icon sits on the controls' filled background.
+      const fill = (id: string) =>
+        page
+          .getByTestId(id)
+          .evaluate((el) => getComputedStyle(el).backgroundColor)
+      expect(await fill('bible-phone-content')).toBe(
+        await fill('bible-phone-hide'),
+      )
+    })
+
     test(`at ${width} px, a waiting verse's Show fits the bar beside what is live`, async ({
       page,
       request,
@@ -156,6 +200,11 @@ test.describe('The Bible on a phone', () => {
           (showBox?.x ?? 0) + (showBox?.width ?? 0) - 12,
         )
       }
+      // Previous and next keep the bar's height, next still the wider.
+      const prev = await page.getByTestId('bible-phone-prev').boundingBox()
+      const next = await page.getByTestId('bible-phone-next').boundingBox()
+      expect(next?.height ?? 0).toBe(prev?.height ?? 0)
+      expect(next?.width ?? 0).toBeGreaterThan(prev?.width ?? 0)
 
       await show.click()
       await expect.poll(() => presentedReference(request)).toBe('Geneza 1:3')
