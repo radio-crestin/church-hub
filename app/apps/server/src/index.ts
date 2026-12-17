@@ -137,6 +137,10 @@ import {
   setMusicStateProvider,
   type WebSocketData,
 } from './websocket'
+import {
+  sendHeldMessages,
+  WEBSOCKET_BACKPRESSURE_LIMIT,
+} from './websocket/sendToClient'
 
 // Startup timing helper
 const startupStart = performance.now()
@@ -503,6 +507,9 @@ async function startRealServer(): Promise<void> {
       open: handleWebSocketOpen,
       message: handleWebSocketMessage,
       close: handleWebSocketClose,
+      // A slow client is held at the limit and catches up when it drains
+      drain: sendHeldMessages,
+      backpressureLimit: WEBSOCKET_BACKPRESSURE_LIMIT,
     },
   }
   // Each request has its own actor: the user its changes are stamped with.
