@@ -12,8 +12,11 @@ import { basename, extname, join } from 'node:path'
 import { getScene } from './getScene'
 import { importScene } from './importScene'
 import { sceneFileText } from './sceneFile'
-import type { MixScene, SceneKind } from './types'
-import { MixingNotFoundError } from '../console/mixingErrors'
+import { MAX_SCENE_FILE_BYTES, type MixScene, type SceneKind } from './types'
+import {
+  MixingNotFoundError,
+  MixingTooLargeError,
+} from '../console/mixingErrors'
 
 /** Where Church Hub saves the scene files it exports. */
 export function sceneFilesFolder(): string {
@@ -96,8 +99,8 @@ export function exportSceneFile(id: number, fileName?: string): string {
 
 /**
  * Keeps one of the files listSceneFiles finds as a snapshot or backup, by
- * its path (no other path is read). AI Mixing: osc_import_snapshot,
- * osc_backup_import.
+ * its path (no other path is read, and none over 1 MB). AI Mixing:
+ * osc_import_snapshot, osc_backup_import.
  */
 export function importSceneFile(
   path: string,
@@ -105,6 +108,9 @@ export function importSceneFile(
 ): MixScene {
   const file = listSceneFiles().find((candidate) => candidate.path === path)
   if (!file) throw new MixingNotFoundError('No such scene file')
+  if (file.size > MAX_SCENE_FILE_BYTES) {
+    throw new MixingTooLargeError('A scene file is at most 1 MB')
+  }
   return importScene({
     ...input,
     text: readFileSync(file.path, 'utf8'),

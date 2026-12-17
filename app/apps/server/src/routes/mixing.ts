@@ -1,7 +1,10 @@
 import { answerMixingChanges } from './mixing-changes'
 import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
+import { answerMixingLocators } from './mixing-locators'
+import { answerMixingMoments } from './mixing-moments'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
-import { answerMixingTimeline } from './mixing-timeline'
+import { answerMixingScenes } from './mixing-scenes'
+import { answerMixingWatch } from './mixing-watch'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -10,9 +13,11 @@ import {
   applyTracked,
   discoverConsoles,
   getMixingStatus,
+  MixingIncompleteError,
   MixingInputError,
   MixingNotConnectedError,
   MixingNotFoundError,
+  MixingTooLargeError,
   parseMixValues,
   parseTargetKey,
   readMixState,
@@ -110,7 +115,10 @@ async function answer(
     default:
       return (
         (await answerMixingConsoles(req, url, () => readJson(req))) ??
-        (await answerMixingTimeline(req, url, userId)) ??
+        (await answerMixingScenes(req, url, userId)) ??
+        (await answerMixingLocators(req, url)) ??
+        (await answerMixingMoments(req, url, userId)) ??
+        (await answerMixingWatch(req, url)) ??
         answerMixingChanges(req, url, userId)
       )
   }
@@ -120,6 +128,8 @@ function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
   if (error instanceof MixingNotFoundError) return 404
   if (error instanceof MixingNotConnectedError) return 409
+  if (error instanceof MixingTooLargeError) return 413
+  if (error instanceof MixingIncompleteError) return 503
   return 500
 }
 

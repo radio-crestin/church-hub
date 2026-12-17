@@ -12,7 +12,7 @@ interface DiffRowProps {
   onSelect: (() => void) | null
 }
 
-/** One parameter that differs: what, from → to, and how many changes took it there. */
+/** One parameter that differs: what, from → to, and how many changes took it there; setup (routing, +48V) says so, as a restore leaves it unless asked. */
 export function DiffRow({ entry, mix, selected, onSelect }: DiffRowProps) {
   const { t } = useTranslation('mixing')
   const body = (
@@ -20,6 +20,16 @@ export function DiffRow({ entry, mix, selected, onSelect }: DiffRowProps) {
       <span className="min-w-0 flex-1 truncate text-sm text-fg">
         {targetLabel(entry.target, mix, t)}
         <span className="text-fg-hint"> · {paramLabel(entry.param, t)}</span>
+        {entry.setup && (
+          <span
+            className="text-fg-hint"
+            title={t('scenes.setupRowHint')}
+            data-testid="mixing-diff-setup"
+          >
+            {' · '}
+            {t(`scenes.setupKinds.${entry.setup}`)}
+          </span>
+        )}
       </span>
       <span className="shrink-0 text-xs tabular-nums text-fg-label">
         {mixValueText(entry.param, entry.before, t)} →{' '}

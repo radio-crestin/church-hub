@@ -372,7 +372,9 @@
     "differences_few": "{{count}} diferențe",
     "differences_other": "{{count}} de diferențe",
     "differencesLabel": "Ce diferă",
-    "compareFailed": "Nu s-au putut compara."
+    "compareFailed": "Nu s-au putut compara.",
+    "backPartly": "Înapoi la {{time}} doar în parte: mixerul n-a mai răspuns. Anulezi ce s-a scris?",
+    "backFailed": "Mixerul n-a răspuns. Nu s-a schimbat nimic."
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
@@ -665,7 +667,21 @@
     "deleted": "{{name}} a fost șters.",
     "undoDeleteFailed": "Nu s-a putut aduce înapoi.",
     "fileType": "Scenă de mixer",
-    "loadFailed": "Nu s-a putut citi lista."
+    "loadFailed": "Nu s-a putut citi lista.",
+    "restoredPartly": "{{name}} restaurat doar în parte: mixerul n-a mai răspuns la {{address}}. Anulezi ce s-a scris?",
+    "restoreFailed": "Mixerul n-a răspuns la {{address}}. Nu s-a restaurat nimic.",
+    "setupKept": "Rămân cum sunt: {{kinds}}.",
+    "onlySetupDiffers": "Sunetul e deja ca în {{name}}. Diferă doar {{kinds}}.",
+    "setupKinds": {
+      "routing": "rutarea",
+      "phantom": "alimentarea phantom +48V",
+      "console": "setările mixerului"
+    },
+    "setupRowHint": "Configurare: Restaurează o lasă cum este",
+    "restoreSetup": "Restaurează și configurarea…",
+    "restoreSetupTitle": "Restaurezi și configurarea?",
+    "restoreSetupMessage": "Se scriu și {{kinds}}, așa cum le are {{name}}. Asta poate schimba ce merge unde sau poate porni ori opri alimentarea microfoanelor. O singură modificare, se poate anula.",
+    "restoreSetupConfirm": "Restaurează cu configurarea"
   },
   "settings": {
     "strips": {

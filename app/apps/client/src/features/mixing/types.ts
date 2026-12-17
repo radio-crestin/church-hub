@@ -259,7 +259,12 @@ export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
   before: MixParamValue | null
   after: MixParamValue | null
   count: number
+  /** Scene diffs: setup rather than sound, which a restore leaves unless asked. */
+  setup?: SceneSetup
 }
+
+/** Setup a restore leaves as it is unless asked: routing, +48V, the console's own settings. */
+export type SceneSetup = 'routing' | 'phantom' | 'console'
 
 export interface RestoreResult {
   planned: MixDiffEntry[]
@@ -267,7 +272,12 @@ export interface RestoreResult {
   groupId: string | null
   applied: number
   skipped: number
+  /** The write the mixer didn't take: what came before it is in `groupId`. */
   failed: { address: string; error: string } | null
+  /** Only part of it was written (`failed`). */
+  partial: boolean
+  /** Setup that differs and was left as it is. */
+  held: { setup: SceneSetup; count: number }[]
 }
 
 /** What a write through the change log did. */
@@ -275,6 +285,8 @@ export interface TrackedResult {
   groupId: string
   applied: MixChange[]
   skipped: MixChange[]
+  /** The write the mixer didn't take: what came before it is in `groupId`. */
+  failed: { change: MixValue; error: string } | null
 }
 
 /** A moment in the service marked in the Changes view. */

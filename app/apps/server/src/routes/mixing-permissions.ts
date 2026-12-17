@@ -81,6 +81,11 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: /^\/api\/mixing\/scenes\/\d+\/restore$/,
     permission: 'mixing.control',
   },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/scenes\/\d+\/undelete$/,
+    permission: 'mixing.control',
+  },
   { method: 'GET', path: `${MX}/locators`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/locators`, permission: 'mixing.control' },
   {

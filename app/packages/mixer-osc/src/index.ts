@@ -32,5 +32,5 @@ export {
   stripNames,
   toDiffEntry,
 } from './scene/scene-diff.js'
-export { getSceneSchema, type SceneSchema } from './scene/scene-schema.js'
+export { getSceneSchema, nodeSection, type SceneSchema } from './scene/scene-schema.js'
 export { parseScene, sceneToLines, scnTokenToHuman } from './scene/scn-format.js'
