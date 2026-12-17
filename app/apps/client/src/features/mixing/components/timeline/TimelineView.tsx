@@ -40,7 +40,7 @@ export function TimelineView() {
   const locks = useMixLocks(true)
   const scenes = useSceneActions()
   useTimelineWatch()
-  const now = useMinuteClock()
+  const clock = useMinuteClock()
 
   const [lanes, setLanes] = useState<Set<Lane>>(() => new Set(LANES))
   const [onlySelected, setOnlySelected] = useState(false)
@@ -65,6 +65,13 @@ export function TimelineView() {
   )
   const { data: locators = [] } = useMixLocators()
   const { data: snapshots = [] } = useMixScenes({ kind: 'snapshot' })
+  // The track ends at now: the minute clock, or the newest change, snapshot or flag when it is later. Never Date.now() at render, which moves on every console update.
+  const now = Math.max(
+    clock,
+    groups.reduce((latest, g) => Math.max(latest, g.to), 0),
+    snapshots.reduce((latest, s) => Math.max(latest, s.createdAt), 0),
+    locators.reduce((latest, l) => Math.max(latest, l.at), 0),
+  )
 
   const mark = useMixingMutation((_: void) => saveMixLocator({}))
   const from = now - RANGE_MS[range]
@@ -155,7 +162,9 @@ export function TimelineView() {
           }}
         />
       )}
-      <p className="text-sm text-fg-hint">{t('timeline.hint')}</p>
+      {groups.length === 0 && (
+        <p className="text-sm text-fg-hint">{t('timeline.hint')}</p>
+      )}
       <LocksSection locks={locks.data ?? []} mix={mix} canResume={canControl} />
       <ChangeLog
         filter={filter}

@@ -10,6 +10,7 @@ import { useMixScenes } from '../../hooks/useMixScenes'
 import { useSceneActions } from '../../hooks/useSceneActions'
 import type { SceneKind } from '../../types'
 import { sceneName } from '../../utils/sceneName'
+import { LoadFailed } from '../LoadFailed'
 
 interface SceneListProps {
   kind: SceneKind
@@ -89,7 +90,13 @@ export function SceneList({
           </>
         )}
       </div>
-      {listed.length === 0 ? (
+      {scenes.isError ? (
+        <LoadFailed
+          message={t('scenes.loadFailed')}
+          onRetry={() => scenes.refetch()}
+          testId={`${testId}-failed`}
+        />
+      ) : listed.length === 0 ? (
         <p className="px-2 text-xs text-fg-hint">
           {scenes.isLoading
             ? t('scenes.loading')

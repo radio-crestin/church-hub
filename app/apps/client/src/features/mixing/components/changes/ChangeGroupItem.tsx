@@ -73,6 +73,7 @@ export function ChangeGroupItem({
             disabled={undo.isPending}
             onClick={() => undo.mutate({ target: { groupId: group.groupId } })}
             data-testid="mixing-change-group-undo"
+            className="max-md:h-11"
           >
             {t('changes.undoAll', { count: undoable })}
           </Button>

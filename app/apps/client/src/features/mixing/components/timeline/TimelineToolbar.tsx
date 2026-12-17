@@ -101,23 +101,22 @@ export function TimelineToolbar({
           </button>
         ))}
       </fieldset>
-      <button
-        type="button"
-        aria-pressed={onlySelected}
-        disabled={!selectedName}
-        onClick={() => onOnlySelected(!onlySelected)}
-        data-testid="mixing-timeline-only-selected"
-        className={`${chip(onlySelected)} inline-flex items-center gap-1.5 disabled:opacity-40`}
-      >
-        <Crosshair
-          className="h-3.5 w-3.5"
-          strokeWidth={1.5}
-          aria-hidden="true"
-        />
-        {selectedName
-          ? t('timeline.onlyStrip', { name: selectedName })
-          : t('timeline.onlySelected')}
-      </button>
+      {selectedName && (
+        <button
+          type="button"
+          aria-pressed={onlySelected}
+          onClick={() => onOnlySelected(!onlySelected)}
+          data-testid="mixing-timeline-only-selected"
+          className={`${chip(onlySelected)} inline-flex items-center gap-1.5`}
+        >
+          <Crosshair
+            className="h-3.5 w-3.5"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          {t('timeline.onlyStrip', { name: selectedName })}
+        </button>
+      )}
       <div className="ml-auto flex items-center gap-2">
         <label htmlFor={rangeId} className="text-xs text-fg-hint">
           {t('timeline.rangeLabel')}

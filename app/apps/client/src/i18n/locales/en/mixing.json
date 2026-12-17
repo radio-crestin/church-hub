@@ -191,7 +191,8 @@
       "restore": "Restored {{name}}",
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}"
-    }
+    },
+    "loadFailed": "Couldn't read the changes."
   },
   "follow": {
     "following": "Following the service",
@@ -319,20 +320,19 @@
     "typeLabel": "Type a value for {{name}}"
   },
   "timeline": {
-    "hint": "Every change to the mixer, whoever made it. Tap the track to see what changed since then, a flag to go back to it, a diamond to compare a snapshot.",
+    "hint": "Every change to the mixer, whoever made it. Tap the track to see what changed since then, a flag or a diamond to compare with it, and step back from there.",
     "capture": "Capture",
-    "captureHint": "Keep the mix as it is now, as a snapshot",
+    "captureHint": "Keep what you just did: the mix as it is now, as a snapshot",
     "mark": "Mark",
     "markHint": "Put a flag at this moment",
     "lanesLabel": "Who made the changes",
     "lane": {
       "people": "People",
-      "desk": "Mixer",
+      "desk": "On the mixer",
       "agents": "Assistant",
       "automation": "Automatic",
       "snapshots": "Snapshots"
     },
-    "onlySelected": "Only the selected strip",
     "onlyStrip": "Only {{name}}",
     "rangeLabel": "Show",
     "range": {
@@ -359,12 +359,13 @@
     "removeLocator": "Remove the flag",
     "closeCompare": "Close the comparison",
     "backTo": "Back to {{time}}",
-    "pickEnd": "Pick an end",
-    "pickingEnd": "Tap the track",
+    "pickEnd": "Compare up to…",
+    "pickingEnd": "Tap the track where it ends",
     "comparing": "Comparing…",
     "differences_one": "{{count}} difference",
     "differences_other": "{{count}} differences",
-    "differencesLabel": "What differs"
+    "differencesLabel": "What differs",
+    "compareFailed": "Couldn't compare these."
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -654,6 +655,7 @@
     "nothingToRestore": "{{name}} is what the mixer holds now. Nothing to restore.",
     "deleted": "Deleted {{name}}.",
     "undoDeleteFailed": "Couldn't bring it back.",
-    "fileType": "Mixer scene"
+    "fileType": "Mixer scene",
+    "loadFailed": "Couldn't read the list."
   }
 }

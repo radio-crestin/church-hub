@@ -19,6 +19,7 @@ import { formatClock } from '../../utils/formatClock'
 import { mixTargetKey } from '../../utils/mixValueKey'
 import { sceneName } from '../../utils/sceneName'
 import { targetStrip } from '../../utils/targetStrip'
+import { LoadFailed } from '../LoadFailed'
 
 interface ComparePanelProps {
   comparison: MixComparison
@@ -232,12 +233,20 @@ export function ComparePanel({
         >
           {diff.isLoading
             ? t('timeline.comparing')
-            : t('timeline.differences', { count: entries.length })}
+            : !diff.isError &&
+              t('timeline.differences', { count: entries.length })}
         </p>
       </div>
+      {diff.isError && (
+        <LoadFailed
+          message={t('timeline.compareFailed')}
+          onRetry={() => diff.refetch()}
+          testId="mixing-compare-failed"
+        />
+      )}
       {entries.length > 0 && (
         <ul
-          className="min-h-0 overflow-y-auto"
+          className="min-h-0 max-w-2xl overflow-y-auto"
           aria-label={t('timeline.differencesLabel')}
         >
           {entries.map((entry) => {

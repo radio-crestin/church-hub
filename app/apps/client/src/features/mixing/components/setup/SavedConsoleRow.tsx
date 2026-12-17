@@ -91,7 +91,12 @@ export function SavedConsoleRow({
           className="max-md:h-11"
         >
           <Archive strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />
-          {t('scenes.backupsCount', { count: backupCount })}
+          <span className="max-md:sr-only">
+            {t('scenes.backupsCount', { count: backupCount })}
+          </span>
+          <span aria-hidden="true" className="tabular-nums md:hidden">
+            {backupCount}
+          </span>
         </Button>
         {canSetup && (
           <>
@@ -102,6 +107,7 @@ export function SavedConsoleRow({
                 disabled={isBusy}
                 onClick={onConnect}
                 data-testid={`mixing-saved-console-${saved.id}-connect`}
+                className="max-md:h-11"
               >
                 {t('setup.connect')}
               </Button>

@@ -7,6 +7,7 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixSelection } from '../../hooks/useMixSelection'
 import type { ChangeFilter, MixChange, StripTarget } from '../../types'
 import { groupChanges } from '../../utils/groupChanges'
+import { LoadFailed } from '../LoadFailed'
 
 interface ChangeLogProps {
   /** Only these changes (the agent pane: an agent's); every change when left out. */
@@ -45,7 +46,13 @@ export function ChangeLog({
 
   return (
     <div data-testid={testId} className="flex flex-col gap-3">
-      {groups.length === 0 ? (
+      {changes.isError ? (
+        <LoadFailed
+          message={t('changes.loadFailed')}
+          onRetry={() => changes.refetch()}
+          testId={`${testId}-failed`}
+        />
+      ) : groups.length === 0 ? (
         <p
           data-testid={`${testId}-empty`}
           className="px-1 text-sm text-fg-hint"
@@ -73,6 +80,7 @@ export function ChangeLog({
           size="sm"
           disabled={changes.isFetchingNextPage}
           onClick={() => changes.fetchNextPage()}
+          className="max-md:h-11"
         >
           {t('changes.older')}
         </Button>

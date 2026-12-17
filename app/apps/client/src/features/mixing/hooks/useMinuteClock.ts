@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { useDocumentVisible } from '~/hooks/useDocumentVisible'
 
-/** Now, moved on each minute while the page is visible: the Timeline's right edge. A local tick, nothing sent. */
+/** Now, updated each minute while the page is visible, so the Timeline's right edge follows the clock. A local tick, nothing sent. */
 export function useMinuteClock(): number {
   const [now, setNow] = useState(Date.now)
   const visible = useDocumentVisible()

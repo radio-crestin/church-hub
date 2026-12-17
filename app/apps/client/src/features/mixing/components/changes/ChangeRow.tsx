@@ -56,7 +56,7 @@ export function ChangeRow({
     <li
       data-testid={`mixing-change-${change.id}`}
       data-selected={selected || undefined}
-      className={`-mx-1 flex min-h-10 items-center gap-2 rounded-md px-1 py-1 ${selected ? 'bg-selected' : ''}`}
+      className={`-mx-1 flex min-h-10 items-center gap-2 rounded-md px-1 py-1 max-md:min-h-11 ${selected ? 'bg-selected' : ''}`}
     >
       {onSelect ? (
         <button
@@ -79,6 +79,7 @@ export function ChangeRow({
             name: targetLabel(target, mix, t),
           })}
           data-testid={`mixing-change-${change.id}-undo`}
+          className="max-md:h-11"
         >
           {t('changes.undo')}
         </Button>

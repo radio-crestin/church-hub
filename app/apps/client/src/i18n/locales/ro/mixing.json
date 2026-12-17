@@ -194,7 +194,8 @@
       "restore": "Restaurat {{name}}",
       "restoreUnnamed": "Restaurat un instantaneu",
       "moment": "Înapoi la {{time}}"
-    }
+    },
+    "loadFailed": "Nu s-au putut citi modificările."
   },
   "follow": {
     "following": "Urmează slujba",
@@ -325,20 +326,19 @@
     "typeLabel": "Scrie o valoare pentru {{name}}"
   },
   "timeline": {
-    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Atinge banda ca să vezi ce s-a schimbat de atunci, un steag ca să te întorci la el, un romb ca să compari un instantaneu.",
+    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Atinge banda ca să vezi ce s-a schimbat de atunci, un steag sau un romb ca să compari cu el, și întoarce-te de acolo.",
     "capture": "Capturează",
-    "captureHint": "Păstrează mixul cum e acum, ca instantaneu",
+    "captureHint": "Păstrează ce tocmai ai făcut: mixul cum e acum, ca instantaneu",
     "mark": "Marchează",
     "markHint": "Pune un steag în acest moment",
     "lanesLabel": "Cine a făcut modificările",
     "lane": {
       "people": "Oameni",
-      "desk": "Mixer",
+      "desk": "Din mixer",
       "agents": "Asistent",
       "automation": "Automat",
       "snapshots": "Instantanee"
     },
-    "onlySelected": "Doar canalul selectat",
     "onlyStrip": "Doar {{name}}",
     "rangeLabel": "Arată",
     "range": {
@@ -367,13 +367,14 @@
     "removeLocator": "Scoate steagul",
     "closeCompare": "Închide comparația",
     "backTo": "Înapoi la {{time}}",
-    "pickEnd": "Alege un capăt",
-    "pickingEnd": "Atinge banda",
+    "pickEnd": "Compară până la…",
+    "pickingEnd": "Atinge banda unde se termină",
     "comparing": "Se compară…",
     "differences_one": "{{count}} diferență",
     "differences_few": "{{count}} diferențe",
     "differences_other": "{{count}} de diferențe",
-    "differencesLabel": "Ce diferă"
+    "differencesLabel": "Ce diferă",
+    "compareFailed": "Nu s-au putut compara."
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
@@ -665,6 +666,7 @@
     "nothingToRestore": "Mixerul are deja {{name}}. Nimic de restaurat.",
     "deleted": "{{name}} a fost șters.",
     "undoDeleteFailed": "Nu s-a putut aduce înapoi.",
-    "fileType": "Scenă de mixer"
+    "fileType": "Scenă de mixer",
+    "loadFailed": "Nu s-a putut citi lista."
   }
 }

@@ -99,7 +99,7 @@ export function TimelineTrack({
       >
         {label}
       </span>
-      <div className="relative h-7 min-w-0 flex-1 border-b border-line max-md:h-9">
+      <div className="relative h-7 min-w-0 flex-1 border-b border-line [container-type:inline-size] max-md:h-11">
         {children}
       </div>
     </div>
@@ -112,6 +112,31 @@ export function TimelineTrack({
       aria-label={t('timeline.trackLabel')}
       role="group"
     >
+      {/* The compared span, the locators' lines and now, drawn first so the marks and labels sit on top. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 left-20"
+      >
+        {span && (
+          <div
+            className="absolute inset-y-0 bg-selected"
+            style={{
+              left: x(span.from),
+              width: `calc(${x(span.to)} - ${x(span.from)})`,
+            }}
+          />
+        )}
+        {locators
+          .filter((l) => inRange(l.at))
+          .map((locator) => (
+            <div
+              key={locator.id}
+              className="absolute inset-y-0 border-l border-dashed border-line-strong"
+              style={{ left: x(locator.at) }}
+            />
+          ))}
+        <div className="absolute inset-y-0 right-0 border-r border-fg-label" />
+      </div>
       <div className="flex">
         <span className={LABEL_COLUMN} />
         <div
@@ -124,7 +149,7 @@ export function TimelineTrack({
             .map((at, index) => (
               <span
                 key={at}
-                className={`absolute top-0 h-full whitespace-nowrap border-l border-line pl-1 text-[11px] leading-7 tabular-nums text-fg-hint ${index % 2 ? 'max-md:hidden' : ''}`}
+                className={`absolute top-0 h-full whitespace-nowrap border-l border-line pl-1 text-xs leading-7 tabular-nums text-fg-hint ${index % 2 ? 'max-md:hidden' : ''}`}
                 style={{ left: x(at) }}
               >
                 {formatClock(at, i18n.language)}
@@ -189,14 +214,20 @@ export function TimelineTrack({
                       })}
                       aria-pressed={focused}
                       data-testid={`mixing-timeline-group-${group.groupId}`}
-                      className={`absolute inset-y-1.5 min-w-1.5 rounded-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
-                        focused ? 'bg-fg' : 'bg-fg-hint hover:bg-fg-label'
-                      }`}
-                      style={{
-                        left: `min(${x(group.from)}, 100% - 6px)`,
-                        width: `calc(${((group.to - group.from) / width) * 100}% + 2px)`,
-                      }}
-                    />
+                      className="group/mark absolute inset-y-0 flex items-center focus:outline-none max-md:-ml-3 max-md:px-3"
+                      style={{ left: `min(${x(group.from)}, 100% - 6px)` }}
+                    >
+                      <span
+                        className={`block h-[calc(100%-0.75rem)] min-w-1.5 rounded-sm group-focus-visible/mark:ring-1 group-focus-visible/mark:ring-focus ${
+                          focused
+                            ? 'bg-fg'
+                            : 'bg-fg-hint group-hover/mark:bg-fg-label'
+                        }`}
+                        style={{
+                          width: `calc(${((group.to - group.from) / width) * 100}cqw + 2px)`,
+                        }}
+                      />
+                    </button>
                   )
                 })}
             </>,
@@ -219,37 +250,14 @@ export function TimelineTrack({
                   name: sceneName(scene, t, i18n.language),
                 })}
                 data-testid={`mixing-timeline-snapshot-${scene.id}`}
-                className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] border border-fg-label bg-panel hover:bg-fg-label focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+                className="group/mark absolute top-1/2 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus:outline-none max-md:h-11 max-md:w-11"
                 style={{ left: x(scene.createdAt) }}
-              />
+              >
+                <span className="block h-3 w-3 rotate-45 rounded-[2px] border border-fg-label bg-panel group-hover/mark:bg-fg-label group-focus-visible/mark:ring-1 group-focus-visible/mark:ring-focus" />
+              </button>
             ))}
         </>,
       )}
-      {/* The compared span, the locators' lines and now, drawn over the lanes. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 left-20"
-      >
-        {span && (
-          <div
-            className="absolute inset-y-0 bg-selected opacity-60"
-            style={{
-              left: x(span.from),
-              width: `calc(${x(span.to)} - ${x(span.from)})`,
-            }}
-          />
-        )}
-        {locators
-          .filter((l) => inRange(l.at))
-          .map((locator) => (
-            <div
-              key={locator.id}
-              className="absolute inset-y-0 border-l border-dashed border-line-strong"
-              style={{ left: x(locator.at) }}
-            />
-          ))}
-        <div className="absolute inset-y-0 right-0 border-r border-fg-label" />
-      </div>
     </div>
   )
 }
