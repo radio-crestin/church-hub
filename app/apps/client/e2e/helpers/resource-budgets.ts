@@ -102,9 +102,17 @@ const LIVE_WINDOWS = {
   stage: IDLE_WINDOW,
 }
 
+/**
+ * The sidecar with no window open: its timers and the socket's pings. It
+ * measured 0.59 % on the shared 16-core VM and about 1.4 % on an 8-core one
+ * (its own share of a slower core), so 2 % holds on both and still fails on
+ * a poll loop come back.
+ */
+const IDLE_SIDECAR_CPU_PERCENT = 2
+
 export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   'sidecar alone': {
-    sidecarCpuPercent: 1,
+    sidecarCpuPercent: IDLE_SIDECAR_CPU_PERCENT,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
   },
@@ -127,7 +135,7 @@ export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
     windows: LIVE_WINDOWS,
   },
   'windows closed': {
-    sidecarCpuPercent: 1,
+    sidecarCpuPercent: IDLE_SIDECAR_CPU_PERCENT,
     sidecarRssMb: 450,
     sidecarOutboundPerMin: 4,
   },

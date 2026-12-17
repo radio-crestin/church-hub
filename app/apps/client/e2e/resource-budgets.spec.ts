@@ -27,7 +27,10 @@ import {
   sidecarProbeFile,
   sidecarUse,
 } from './helpers/sidecar-probe'
-import { checksTimingBudgets } from './helpers/timing-budgets'
+import {
+  checksTimingBudgets,
+  MAX_LOAD_PER_CORE,
+} from './helpers/timing-budgets'
 import { type MeteredWindow, openMeteredWindow } from './helpers/window-meter'
 
 /**
@@ -51,8 +54,6 @@ if (PHASE_SECONDS < MIN_PHASE_SECONDS) {
 const SOAK_MINUTES = Number(process.env.E2E_SOAK_MINUTES ?? 0)
 /** A fresh install's start-up work is over once a 10 s stretch uses less. */
 const SETTLED_CPU_PERCENT = 2
-/** Timing budgets are checked only below this load (see timingIsMeasurable). */
-const MAX_LOAD_PER_CORE = 0.75
 const SETTLE_STRETCH_MS = 10_000
 const SETTLE_TIMEOUT_MS = 180_000
 
