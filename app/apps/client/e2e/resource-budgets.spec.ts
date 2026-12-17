@@ -38,9 +38,19 @@ import { type MeteredWindow, openMeteredWindow } from './helpers/window-meter'
  */
 
 const PHASE_SECONDS = Number(process.env.E2E_RESOURCE_PHASE_SECONDS ?? 30)
+// Rates are whole requests over the phase: in 10 s one request is 6/min, so
+// a window's steady 14/min reads as 12 or 18. From 30 s on it's 2/min.
+const MIN_PHASE_SECONDS = 30
+if (PHASE_SECONDS < MIN_PHASE_SECONDS) {
+  throw new Error(
+    `E2E_RESOURCE_PHASE_SECONDS must be at least ${MIN_PHASE_SECONDS}: shorter phases are too coarse to check budgets`,
+  )
+}
 const SOAK_MINUTES = Number(process.env.E2E_SOAK_MINUTES ?? 0)
 /** A fresh install's start-up work is over once a 10 s stretch uses less. */
 const SETTLED_CPU_PERCENT = 2
+/** Timing budgets are checked only below this load (see timingIsMeasurable). */
+const MAX_LOAD_PER_CORE = 0.75
 const SETTLE_STRETCH_MS = 10_000
 const SETTLE_TIMEOUT_MS = 180_000
 
@@ -48,6 +58,8 @@ const server = new ExtraServer()
 const probeFile = sidecarProbeFile(server.dataDir)
 let api: APIRequestContext
 
+const WINDOWS_START_MS = 10_000
+const GO_LIVE_SETTLE_MS = 5_000
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** A fresh install's first boot, until its start-up work settled. */
@@ -160,7 +172,7 @@ async function runCycle(
     )
     const windows = [control, projector, stage]
     // The windows' own start (first fetches, fonts) is not their idle use.
-    await sleep(10_000)
+    await sleep(WINDOWS_START_MS)
     await measure('windows idle', windows)
 
     for (const n of [1, 2, 3]) {
@@ -176,6 +188,9 @@ async function runCycle(
         ),
       )
     }
+    // Going live fetches the slide in each window; that's the go-live's cost,
+    // not the live phase's, and a short phase would count it at 6/min each.
+    await sleep(GO_LIVE_SETTLE_MS)
     await measure('song live', windows)
 
     for (const n of [1, 2, 3]) {
@@ -190,6 +205,7 @@ async function runCycle(
         ),
       )
     }
+    await sleep(GO_LIVE_SETTLE_MS)
     await measure('verse live', windows)
   } finally {
     await context.close()
@@ -198,11 +214,27 @@ async function runCycle(
   return { phases, goLiveMs }
 }
 
+/**
+ * Whether a phase's timings (CPU %, main-thread %, going live) mean anything:
+ * on a machine whose cores are all taken (other tests, other worktrees) they
+ * measure the wait for a core, not the app. Counts are checked regardless.
+ */
+function timingIsMeasurable({ phase, loadPerCore }: PhaseResult) {
+  if (!checksTimingBudgets) return false
+  if (loadPerCore <= MAX_LOAD_PER_CORE) return true
+  test.info().annotations.push({
+    type: 'timing not checked',
+    description: `${phase}: machine load ${loadPerCore} per core (over ${MAX_LOAD_PER_CORE})`,
+  })
+  return false
+}
+
 /** Checks every phase against its budget; reports all broken ones at once. */
 function expectWithinBudgets({ phases, goLiveMs }: Cycle) {
+  const timed = new Map(phases.map((p) => [p.phase, timingIsMeasurable(p)]))
   for (const { phase, sidecar, windows } of phases) {
     const budget = PHASE_BUDGETS[phase]
-    if (checksTimingBudgets) {
+    if (timed.get(phase)) {
       expect
         .soft(sidecar.cpuPercent, `${phase}: sidecar CPU %`)
         .toBeLessThanOrEqual(budget.sidecarCpuPercent)
@@ -229,20 +261,22 @@ function expectWithinBudgets({ phases, goLiveMs }: Cycle) {
       expect
         .soft(use.wsOutPerMin, `${phase}: ${name} WebSocket messages out/min`)
         .toBeLessThanOrEqual(limit.wsOutPerMin)
-      if (checksTimingBudgets) {
+      if (timed.get(phase)) {
         expect
           .soft(use.mainThreadPercent, `${phase}: ${name} main thread busy %`)
           .toBeLessThanOrEqual(limit.mainThreadPercent)
       }
     }
   }
-  if (checksTimingBudgets) {
+  if (timed.get('song live')) {
     expect
       .soft(
         median(goLiveMs.song),
         `going live with a song (ms): ${goLiveMs.song}`,
       )
       .toBeLessThanOrEqual(GO_LIVE_MS.song)
+  }
+  if (timed.get('verse live')) {
     expect
       .soft(
         median(goLiveMs.verse),

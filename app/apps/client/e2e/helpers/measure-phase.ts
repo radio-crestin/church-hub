@@ -1,3 +1,5 @@
+import { cpus, loadavg } from 'node:os'
+
 import type { PhaseName, WindowName } from './resource-budgets'
 import {
   readSidecarProbe,
@@ -18,7 +20,15 @@ export interface PhaseResult {
   phase: PhaseName
   sidecar: SidecarUse & { rssMaxMb: number }
   windows: Partial<Record<WindowName, WindowUse>>
+  /**
+   * The machine's busiest 1-minute load average per core over the phase;
+   * above ~1 the processes wait for a core and timings stretch. Always 0 on
+   * Windows, which has no load average.
+   */
+  loadPerCore: number
 }
+
+const loadPerCore = () => loadavg()[0] / cpus().length
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -47,6 +57,7 @@ export async function measurePhase(
   windows: MeteredWindow[],
   seconds: number,
 ): Promise<PhaseResult> {
+  const loadAtStart = loadPerCore()
   const from = await sampleAfter(probeFile, Date.now())
   const marks = await Promise.all(windows.map(windowMark))
   let rssMaxMb = from.rssMb
@@ -63,5 +74,6 @@ export async function measurePhase(
     windows: Object.fromEntries(
       windows.map((window, i) => [window.name, windowUse(marks[i], ends[i])]),
     ),
+    loadPerCore: round(Math.max(loadAtStart, loadPerCore())),
   }
 }
