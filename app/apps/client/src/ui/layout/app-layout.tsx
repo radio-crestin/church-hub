@@ -19,6 +19,7 @@ import { WebviewRouteManager } from '~/features/sidebar-config/components/Webvie
 import { useDebugMode } from '~/hooks/useDebugMode'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { followKeyboard } from './follow-keyboard'
+import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
 import { PhoneMenuContext } from './phone-menu-button'
@@ -69,6 +70,8 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   // The window ends above a phone's on-screen keyboard (.app-shell).
   useEffect(followKeyboard, [])
+  // Only the app's own areas scroll while it shows.
+  useEffect(lockPageScroll, [])
 
   // Full-screen mode for screen/display windows
   if (location.pathname.startsWith('/screen/')) {
