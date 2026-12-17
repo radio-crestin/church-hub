@@ -34,7 +34,7 @@ export function ProgramProposalRow({
       data-testid="program-proposal"
       data-state={proposal.state}
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_12rem]">
         <p className="text-sm text-fg break-words">
           {changeSummary(t, proposal.change)}
         </p>
