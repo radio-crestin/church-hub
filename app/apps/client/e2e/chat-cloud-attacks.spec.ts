@@ -31,6 +31,7 @@ import { mintDevice } from './helpers/mint-device'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import { waitForApp } from './helpers/web-app'
+import { leaveChurch } from './helpers/web-sign-in'
 import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
 
 /**
@@ -42,7 +43,8 @@ import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
  * the whole log: what comes after is sealed with a key it never had.
  * With the PC off, a member's message shows under the name the PC lists
  * them by, names no room of its own, and holds no more than the app sends
- * (CH-269). (A public invite carrying no key: chat-key-join.spec.ts.)
+ * (CH-269); a device leaving the church keeps none of its chat.
+ * (A public invite carrying no key: chat-key-join.spec.ts.)
  */
 
 const s3 = new FakeS3()
@@ -715,5 +717,45 @@ test.describe
         pc.log.match(new RegExp(UNREADABLE, 'g'))?.length,
       ).toBeGreaterThanOrEqual(2)
       await back.dispose()
+    })
+    test('a device leaving the church keeps none of its chat: no key, no message waiting', async ({
+      browser,
+    }) => {
+      const api = await pc.adminRequest()
+      const user = await api.post('/api/users', {
+        data: { name: `E2E Attack E ${stamp}`, permissions: ['chat.use'] },
+      })
+      expect(user.ok()).toBe(true)
+      const link = await mintDevice(
+        api,
+        (await user.json()).data.user.id,
+        'E2E attack e',
+      )
+      await api.dispose()
+      const context = await browser.newContext()
+      const page = await context.newPage()
+      await openChat(page, link, [])
+      await expect
+        .poll(() => heldChatKeyIds(page, churchId), { timeout: 30_000 })
+        .not.toBeNull()
+      // The log takes nothing now: the message waits on the device.
+      await page.route(`${messagesUrl(churchId)}`, (route) =>
+        route.request().method() === 'POST' ? route.abort() : route.continue(),
+      )
+      const waiting = `Waiting when E left ${stamp}`
+      await page.getByTestId('chat-input').fill(waiting)
+      await page.getByTestId('chat-send').click()
+      await expect(message(page, waiting)).toBeVisible()
+      const outbox = `church-hub:chat-outbox:${churchId}`
+      const kept = () =>
+        page.evaluate((key) => localStorage.getItem(key), outbox)
+      await expect.poll(kept).not.toBeNull()
+
+      await leaveChurch(page)
+      expect(await kept()).toBeNull()
+      await expect
+        .poll(() => heldChatKeyIds(page, churchId), { timeout: 30_000 })
+        .toBeNull()
+      await context.close()
     })
   })

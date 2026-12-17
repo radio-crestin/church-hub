@@ -1,4 +1,5 @@
 import type { DeviceAccount } from '~/features/browser-server'
+import { forgetCloudChat } from '~/features/chat-cloud/service/forgetCloudChat'
 import { clearStoredUserToken } from '~/service/api-url/userToken'
 import {
   CHURCH_BINDINGS_KEY,
@@ -133,11 +134,13 @@ export function activateChurch(churchId: string) {
 }
 
 /**
- * Forgets a church (left, or the device revoked), and the PC session its
- * device token gave (T-174); its database here goes on the next start
- * (forgetLeftChurches, T-175). The active one hands over to the next kept.
+ * Forgets a church (left, or the device revoked), the PC session its
+ * device token gave (T-174) and its chat messages not sent yet; its
+ * database and chat keys here go on the next start (forgetLeftChurches,
+ * T-175). The active one hands over to the next kept.
  */
 export function forgetChurchBinding(churchId: string) {
+  forgetCloudChat(churchId)
   const kept = listChurchBindings().filter(
     (binding) => binding.churchId !== churchId,
   )
