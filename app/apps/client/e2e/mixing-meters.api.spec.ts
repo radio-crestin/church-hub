@@ -31,6 +31,23 @@ function listen(baseURL: string) {
   return { socket, frames, opened, watch }
 }
 
+type LevelsPayload = {
+  levels: Record<string, number | number[]>
+  gr: Record<string, { gate?: number; comp?: number }>
+}
+
+/** The levels frames merged strip by strip, as the page's meter store does: a frame holds the banks that came since the last. */
+function mergedLevels(frames: Frame[]): LevelsPayload {
+  const merged: LevelsPayload = { levels: {}, gr: {} }
+  for (const { type, payload } of frames) {
+    if (type !== 'mixing_meters') continue
+    const { levels, gr } = payload as LevelsPayload
+    Object.assign(merged.levels, levels)
+    Object.assign(merged.gr, gr)
+  }
+  return merged
+}
+
 async function ticket(request: APIRequestContext): Promise<string> {
   const res = await request.post('/api/mixing/meters/ticket')
   expect(res.ok()).toBe(true)
@@ -93,12 +110,16 @@ test.describe('Mixing meters', () => {
       expect((await streaming(request)).levels).toBe(false)
 
       page.watch({ sets: ['levels'], ticket: await ticket(request) })
-      await expect.poll(() => page.frames.length).toBeGreaterThan(5)
+      await expect
+        .poll(() => {
+          const { levels } = mergedLevels(page.frames)
+          return ['ch/01', 'main/st', 'bus/01'].every(
+            (strip) => strip in levels,
+          )
+        })
+        .toBe(true)
       expect((await streaming(request)).levels).toBe(true)
-      const frame = page.frames.at(-1)!.payload as {
-        levels: Record<string, number | number[]>
-        gr: Record<string, { gate?: number; comp?: number }>
-      }
+      const frame = mergedLevels(page.frames)
       expect(frame.levels['ch/01']).toEqual(expect.any(Number))
       expect(frame.levels['main/st']).toEqual([
         expect.any(Number),
