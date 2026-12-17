@@ -776,7 +776,9 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
           },
         },
         '400': cloudError('userId and name are required'),
-        '403': cloudError('Requires users.edit'),
+        '403': cloudError(
+          'Requires users.edit, and a user holding no permission the caller lacks (not_allowed)',
+        ),
         '409': cloudError('Not connected to cloud sync'),
         '502': cloudError('The sync service refused or failed'),
       },

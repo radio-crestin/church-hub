@@ -1,5 +1,6 @@
 import { handleCloudSyncOwnerRoutes } from './cloud-sync-owner'
 import { serviceUnreachable } from './serviceUnreachable'
+import { mayActAs } from '../middleware/mayActAs'
 import type { CheckAdmin } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { isServiceUnreachable } from '../service/backend'
@@ -41,7 +42,7 @@ function failure(error: unknown): Response {
  * POST   /api/sync/cloud/sign-out            sign out of Church Hub Cloud: backup, owner, owned sync (localhost)
  * GET    /api/sync/cloud/device              → this server's own device (any signed-in user)
  * GET    /api/sync/cloud/devices             → the church's devices (users.edit)
- * POST   /api/sync/cloud/devices             { userId, name } → device token and join link (users.edit)
+ * POST   /api/sync/cloud/devices             { userId, name } → device token and join link (users.edit; only as a user mayActAs allows)
  * DELETE /api/sync/cloud/devices/:deviceId   → revoked, new read path (users.edit)
  */
 export async function handleCloudSyncRoutes(
@@ -143,6 +144,12 @@ export async function handleCloudSyncRoutes(
       return Response.json(
         { error: 'userId and name are required' },
         { status: 400 },
+      )
+    }
+    if (!mayActAs(context, body.userId as number)) {
+      return Response.json(
+        { error: 'The user holds permissions you lack', code: 'not_allowed' },
+        { status: 403 },
       )
     }
     try {
