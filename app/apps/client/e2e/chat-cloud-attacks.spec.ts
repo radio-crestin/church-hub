@@ -1,0 +1,587 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import {
+  type ChatKeyBundle,
+  type CloudChatPayload,
+  fromBase64Url,
+  importChatKey,
+  newChatKey,
+  sealCloudChatEntry,
+  toBase64Url,
+} from '@church-hub/chat-crypto'
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import type { ChatMessage } from './helpers/chat-api'
+import {
+  giveDeviceChatKey,
+  heldChatKeyIds,
+  pcChatKeys,
+} from './helpers/chat-keys'
+import { ExtraServer } from './helpers/extra-server'
+import { FakeS3 } from './helpers/fake-s3'
+import { forwardRequest } from './helpers/forward-request'
+import { joinTarget } from './helpers/join-target'
+import { mintDevice } from './helpers/mint-device'
+import { PublicAppServer } from './helpers/public-app'
+import { SyncService } from './helpers/sync-service'
+import { waitForApp } from './helpers/web-app'
+import type { LiveTarget } from '../../server/src/service/live-sync/liveUrl'
+
+/**
+ * The church's cloud chat log against those it must not trust (CH-254).
+ * The backend and its bucket only ever hold ciphertext; whatever they
+ * change, move or replay, a device and the PC refuse it, show nothing of
+ * it and log a warning, while a message sealed rightly still shows. A
+ * device the PC removed reads nothing new, even when the backend hands it
+ * the whole log: what comes after is sealed with a key it never had.
+ * (A public invite carrying no key: chat-key-join.spec.ts.)
+ */
+
+const s3 = new FakeS3()
+const service = new SyncService()
+const publicApp = new PublicAppServer()
+const pc = new ExtraServer()
+const pcEnv = () => ({
+  CHURCH_HUB_SYNC_URL: service.url,
+  CHURCH_HUB_BACKEND_URL: service.url,
+  CHURCH_HUB_SIGNALING_URL: service.url,
+  CHURCH_HUB_PUBLIC_APP_URL: publicApp.url,
+})
+const GENERAL = 1
+const UNREADABLE = /Chat message seq \d+ can't be read/
+
+type Member = 'a' | 'b'
+
+interface Logged {
+  seq: number
+  messageId: string
+  userId: string | null
+  keyId: string
+  ciphertext: string
+}
+
+const newMessageId = () => crypto.randomUUID().replaceAll('-', '')
+
+/** The same ciphertext with one bit of its last byte turned over. */
+function flipped(ciphertext: string): string {
+  const bytes = fromBase64Url(ciphertext)
+  bytes[bytes.length - 1] ^= 1
+  return toBase64Url(bytes)
+}
+
+const messagesUrl = (churchId: string) =>
+  `${service.url}/chat/churches/${churchId}/messages`
+
+async function readLog({ churchId, token }: LiveTarget) {
+  const res = await fetch(`${messagesUrl(churchId)}?after=0`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return {
+    status: res.status,
+    messages: res.ok ? ((await res.json()).messages as Logged[]) : [],
+  }
+}
+
+/** The cloud user id the backend knows `target`'s device by. */
+async function userIdOf({ churchId, token }: LiveTarget): Promise<string> {
+  const res = await fetch(`${service.url}/sync/churches/${churchId}/device`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  expect(res.status).toBe(200)
+  return (await res.json()).userId
+}
+
+/** Appends an entry to the log as `target`'s device: the backend keeps what it is given. */
+async function append(
+  { churchId, token }: LiveTarget,
+  entry: { messageId: string; keyId: string; ciphertext: string },
+) {
+  const res = await fetch(messagesUrl(churchId), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(entry),
+  })
+  return res.status
+}
+
+async function pcMessages(api: APIRequestContext): Promise<string[]> {
+  const res = await api.get(`/api/chat/rooms/${GENERAL}/messages`)
+  expect(res.status()).toBe(200)
+  return ((await res.json()).data as ChatMessage[]).map((one) => one.text)
+}
+
+const message = (page: Page, text: string) =>
+  page.getByTestId('chat-message').filter({ hasText: text })
+
+/** Opens the device's link, then Messages, collecting the page's warnings. */
+async function openChat(page: Page, link: string, warnings: string[]) {
+  page.on('console', (entry) => {
+    if (entry.type() === 'warning') warnings.push(entry.text())
+  })
+  await page.goto(link)
+  await waitForApp(page)
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-app-runtime',
+    'browser',
+  )
+  const slug = new URL(page.url()).pathname.split('/')[1]
+  await page.goto(`${publicApp.url}/${slug}/chat`)
+  await waitForApp(page)
+  await expect(page.getByTestId('chat-page')).toBeVisible()
+}
+
+test.describe
+  .serial('The cloud chat log against its backend', () => {
+    test.setTimeout(300_000)
+
+    const stamp = Date.now()
+    const links = { a: '', b: '' }
+    const userIds = { a: 0, b: 0 }
+    const targets = {} as Record<Member, LiveTarget>
+    const names = { a: `E2E Attack A ${stamp}`, b: `E2E Attack B ${stamp}` }
+    const pages = {} as Record<Member, Page>
+    const contexts = {} as Record<Member, BrowserContext>
+    const warnings = { a: [] as string[], b: [] as string[] }
+    const said = {
+      pc: `PC before ${stamp}`,
+      genuine: `Sealed rightly ${stamp}`,
+      tampered: `Changed by the backend ${stamp}`,
+      otherChurch: `From another church ${stamp}`,
+      moved: `Moved to another id ${stamp}`,
+      relabelled: `Relabelled generation ${stamp}`,
+      otherGeneration: `Sealed for another generation ${stamp}`,
+      forgedSender: `Signed as B by A ${stamp}`,
+      typed: `Typed by A ${stamp}`,
+      afterRemoval: `After B was removed ${stamp}`,
+    }
+    let churchId = ''
+    let bundle: ChatKeyBundle
+
+    test.beforeAll(async () => {
+      test.setTimeout(300_000)
+      await s3.start()
+      await service.start(s3.endpoint, {
+        ALLOWED_ORIGINS: publicApp.url,
+        SYNC_COMPACT_AFTER: '100000',
+      })
+      await publicApp.start()
+    })
+
+    test.afterAll(async () => {
+      test.setTimeout(120_000)
+      try {
+        for (const context of Object.values(contexts)) await context.close()
+        await pc.dispose()
+      } finally {
+        await publicApp.stop()
+        await service.dispose()
+        await s3.stop()
+      }
+    })
+
+    test('the PC links the church, turns its cloud chat on and writes', async () => {
+      await pc.start(pcEnv())
+      const api = await pc.adminRequest()
+      const connected = await api.post('/api/sync/cloud', {
+        data: { serviceUrl: service.url },
+      })
+      expect(connected.status()).toBe(200)
+      churchId = (await connected.json()).data.churchId
+      for (const member of ['a', 'b'] as const) {
+        const user = await api.post('/api/users', {
+          data: { name: names[member], permissions: ['chat.use'] },
+        })
+        expect(user.ok()).toBe(true)
+        const userId = (await user.json()).data.user.id
+        userIds[member] = userId
+        links[member] = await mintDevice(api, userId, `E2E attack ${member}`)
+        targets[member] = await joinTarget(service.url, links[member])
+      }
+      await service.runScript('setChatLog.ts', [churchId, 'on'])
+      await expect
+        .poll(async () => (await readLog(targets.a)).status, {
+          timeout: 30_000,
+        })
+        .toBe(200)
+      bundle = await pcChatKeys(api)
+      const sent = await api.post(`/api/chat/rooms/${GENERAL}/messages`, {
+        data: { text: said.pc },
+      })
+      expect(sent.status()).toBe(201)
+      await expect
+        .poll(async () => (await readLog(targets.a)).messages.length, {
+          timeout: 60_000,
+        })
+        .toBe(1)
+      await api.dispose()
+      await pc.stop()
+    })
+
+    test('what the backend changes, moves or replays shows nowhere, and is logged', async ({
+      browser,
+    }) => {
+      const current = bundle.keys.find((key) => key.id === bundle.current)
+      if (!current) throw new Error('The PC has no current chat key')
+      const key = {
+        id: current.id,
+        cryptoKey: await importChatKey(current, false),
+      }
+      const userA = await userIdOf(targets.a)
+      const userB = await userIdOf(targets.b)
+      const payload = (text: string, sender = userA): CloudChatPayload => ({
+        v: 1,
+        kind: 'message',
+        room: GENERAL,
+        roomName: 'General',
+        text,
+        name: names.a,
+        sentAt: Date.now(),
+        sender,
+      })
+      const seal = (
+        text: string,
+        sealer: { id: string; cryptoKey: CryptoKey },
+        address: { churchId: string; messageId: string },
+        sender?: string,
+      ) => sealCloudChatEntry(payload(text, sender), sealer, address)
+
+      // A second generation the device holds, as after a rotation.
+      const later = newChatKey()
+
+      const genuineId = newMessageId()
+      const genuine = await seal(said.genuine, key, {
+        churchId,
+        messageId: genuineId,
+      })
+      const tamperedId = newMessageId()
+      const tampered = await seal(said.tampered, key, {
+        churchId,
+        messageId: tamperedId,
+      })
+      const otherChurchId = newMessageId()
+      const movedFrom = newMessageId()
+      const relabelledId = newMessageId()
+      const otherGenerationId = newMessageId()
+      const forgedSenderId = newMessageId()
+      const memberClearId = newMessageId()
+      const crafted = [
+        { messageId: genuineId, ...genuine },
+        {
+          messageId: tamperedId,
+          keyId: tampered.keyId,
+          ciphertext: flipped(tampered.ciphertext),
+        },
+        // Sealed rightly, but for another church.
+        {
+          messageId: otherChurchId,
+          ...(await seal(said.otherChurch, key, {
+            churchId: 'another-church',
+            messageId: otherChurchId,
+          })),
+        },
+        // Sealed for one message, listed as another.
+        {
+          messageId: newMessageId(),
+          ...(await seal(said.moved, key, {
+            churchId,
+            messageId: movedFrom,
+          })),
+        },
+        // Sealed with the current generation, labelled as the later one.
+        {
+          messageId: relabelledId,
+          ...(await seal(said.relabelled, key, {
+            churchId,
+            messageId: relabelledId,
+          })),
+          keyId: later.id,
+        },
+        // Sealed for the later generation, labelled as the current one.
+        {
+          messageId: otherGenerationId,
+          ciphertext: (
+            await seal(
+              said.otherGeneration,
+              { id: later.id, cryptoKey: key.cryptoKey },
+              { churchId, messageId: otherGenerationId },
+            )
+          ).ciphertext,
+          keyId: key.id,
+        },
+        // A's device, naming B as who wrote it.
+        {
+          messageId: forgedSenderId,
+          ...(await seal(
+            said.forgedSender,
+            key,
+            { churchId, messageId: forgedSenderId },
+            userB,
+          )),
+        },
+        // A member's device clearing the room: only the PC may.
+        {
+          messageId: memberClearId,
+          ...(await sealCloudChatEntry(
+            {
+              v: 1,
+              kind: 'clear',
+              room: GENERAL,
+              sentAt: Date.now(),
+              before: 1000,
+            },
+            key,
+            { churchId, messageId: memberClearId },
+          )),
+        },
+      ]
+      for (const entry of crafted) {
+        expect([200, 201]).toContain(await append(targets.a, entry))
+      }
+      const pcMessage = (await readLog(targets.a)).messages[0]
+
+      contexts.a = await browser.newContext()
+      pages.a = await contexts.a.newPage()
+      const { a } = pages
+      // The backend, in between: it changes the PC's message and lists the
+      // genuine one twice.
+      await a.route(`${messagesUrl(churchId)}*`, async (route) => {
+        if (route.request().method() !== 'GET') return route.continue()
+        const response = await route.fetch()
+        const body = (await response.json()) as { messages: Logged[] }
+        body.messages = body.messages.flatMap((one) => {
+          if (one.messageId === pcMessage.messageId) {
+            return [{ ...one, ciphertext: flipped(one.ciphertext) }]
+          }
+          return one.messageId === genuineId ? [one, one] : [one]
+        })
+        await route.fulfill({ response, json: body })
+      })
+      await openChat(a, links.a, warnings.a)
+      await giveDeviceChatKey(a, churchId, later)
+      await a.reload()
+      await waitForApp(a)
+
+      await expect(message(a, said.genuine)).toHaveCount(1, { timeout: 30_000 })
+      for (const text of [
+        said.pc,
+        said.tampered,
+        said.otherChurch,
+        said.moved,
+        said.relabelled,
+        said.otherGeneration,
+        said.forgedSender,
+      ]) {
+        await expect(message(a, text)).toHaveCount(0)
+      }
+      // The PC's, the changed, the other church's, the moved, both generations'.
+      await expect
+        .poll(() => new Set(warnings.a.filter((w) => UNREADABLE.test(w))).size)
+        .toBeGreaterThanOrEqual(6)
+      for (const warning of [
+        /replays an earlier one/,
+        /refused: its sender isn’t who wrote it/,
+        /refused: only the PC clears a room/,
+      ]) {
+        expect(
+          warnings.a.some((w) => warning.test(w)),
+          String(warning),
+        ).toBe(true)
+      }
+      expect(warnings.a.join('\n')).not.toContain(said.tampered)
+      await a.unrouteAll({ behavior: 'ignoreErrors' })
+
+      // The PC, on again, reads the log as the backend keeps it: its own
+      // message and the genuine one, none of the rest.
+      await pc.start(pcEnv())
+      const api = await pc.adminRequest()
+      await expect
+        .poll(() => pcMessages(api), { timeout: 60_000 })
+        .toContain(said.genuine)
+      const onPc = await pcMessages(api)
+      for (const text of [
+        said.tampered,
+        said.otherChurch,
+        said.moved,
+        said.relabelled,
+        said.otherGeneration,
+        said.forgedSender,
+      ]) {
+        expect(onPc).not.toContain(text)
+      }
+      // The member's clear dropped nothing: the PC's own message stays.
+      expect(onPc).toContain(said.pc)
+      expect(pc.log).toMatch(UNREADABLE)
+      expect(pc.log).toContain('refused: only the PC clears a room')
+      expect(pc.log).toContain('refused: its sender isn’t who wrote it')
+      await api.dispose()
+    })
+
+    test('the bucket holds none of the words, names or rooms; a message typed on a device reaches the PC', async () => {
+      const { a } = pages
+      await a.reload()
+      await waitForApp(a)
+      await a.getByTestId('chat-input').fill(said.typed)
+      await a.getByTestId('chat-send').click()
+      await expect
+        .poll(async () => (await readLog(targets.a)).messages.length)
+        .toBe(10)
+      // Sealed naming its own sender, the PC takes it.
+      const api = await pc.adminRequest()
+      await expect
+        .poll(() => pcMessages(api), { timeout: 60_000 })
+        .toContain(said.typed)
+      await api.dispose()
+      for (const [key, body] of s3.objects) {
+        for (const text of Object.values(said)) {
+          expect(body.includes(text), `${key} holds “${text}”`).toBe(false)
+        }
+        if (!key.includes(`chat/${churchId}/`)) continue
+        for (const text of [names.a, names.b, 'General']) {
+          expect(body.includes(text), `${key} holds “${text}”`).toBe(false)
+        }
+      }
+    })
+
+    test('a link naming another service keeps no key, and never moves a kept church there', async ({
+      browser,
+    }) => {
+      const api = await pc.adminRequest()
+      // Another service, passing every request on to the real one: it
+      // accepts the token, as an attacker's would, but it isn't a backend
+      // this app knows.
+      const proxy = createServer((req, res) =>
+        forwardRequest(service.url, req, res),
+      )
+      await new Promise<void>((resolve) =>
+        proxy.listen(0, '127.0.0.1', resolve),
+      )
+      const elsewhere = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`
+      const forged = async (name: string) => {
+        const link = new URL(await mintDevice(api, userIds.a, name))
+        const params = new URLSearchParams(link.hash.slice(1))
+        expect(params.get('ck')).toBeTruthy()
+        params.set('s', elsewhere)
+        link.hash = params.toString()
+        return link.toString()
+      }
+
+      const context = await browser.newContext()
+      const fresh = await context.newPage()
+      const freshWarnings: string[] = []
+      fresh.on('console', (entry) => {
+        if (entry.type() === 'warning') freshWarnings.push(entry.text())
+      })
+      await fresh.goto(await forged('E2E attack forged'))
+      // The PC is off: the app opens on the backend alone.
+      await expect(fresh.locator('#loading-screen')).toBeHidden({
+        timeout: 60_000,
+      })
+      await expect
+        .poll(() =>
+          freshWarnings.some((w) =>
+            w.includes('chat keys are kept only from Church Hub’s backend'),
+          ),
+        )
+        .toBe(true)
+      expect(await heldChatKeyIds(fresh, churchId)).toBeNull()
+      await context.close()
+
+      // A, kept on the app's own backend, opens one: it stays there.
+      const { a } = pages
+      await a.goto(await forged('E2E attack forged, bound'))
+      await a.waitForTimeout(3000)
+      const kept = await a.evaluate(
+        () =>
+          JSON.parse(
+            localStorage.getItem('church-hub-church-bindings') ?? '[]',
+          ) as {
+            churchId: string
+            serviceUrl: string
+          }[],
+      )
+      expect(kept.find((one) => one.churchId === churchId)?.serviceUrl).toBe(
+        service.url,
+      )
+      proxy.closeAllConnections()
+      proxy.close()
+      await api.dispose()
+    })
+
+    test('a removed device reads nothing new, even given the whole log', async ({
+      browser,
+    }) => {
+      contexts.b = await browser.newContext()
+      pages.b = await contexts.b.newPage()
+      const { b } = pages
+      await openChat(b, links.b, warnings.b)
+      await expect(message(b, said.genuine)).toBeVisible({ timeout: 30_000 })
+
+      const api = await pc.adminRequest()
+      const devices = (await (await api.get('/api/sync/cloud/devices')).json())
+        .data as { id: string; name: string }[]
+      const deviceB = devices.find((device) => device.name === 'E2E attack b')
+      expect(deviceB).toBeTruthy()
+      expect(
+        (await api.delete(`/api/sync/cloud/devices/${deviceB?.id}`)).ok(),
+      ).toBe(true)
+      const sent = await api.post(`/api/chat/rooms/${GENERAL}/messages`, {
+        data: { text: said.afterRemoval },
+      })
+      expect(sent.status()).toBe(201)
+      let last: Logged | undefined
+      await expect
+        .poll(
+          async () => {
+            last = (await readLog(targets.a)).messages.at(-1)
+            return last?.userId === null && last.seq > 10
+          },
+          { timeout: 60_000 },
+        )
+        .toBe(true)
+      expect([401, 403]).toContain((await readLog(targets.b)).status)
+      expect([401, 403]).toContain(
+        await append(targets.b, {
+          messageId: newMessageId(),
+          keyId: bundle.current,
+          ciphertext: 'AAAA',
+        }),
+      )
+
+      // The backend answers B's device all the same, as it answers A: the
+      // church, its read path and the whole log.
+      await b.route(`${service.url}/**`, (route) => {
+        const headers = route.request().headers()
+        if (headers.authorization !== `Bearer ${targets.b.token}`) {
+          return route.continue()
+        }
+        return route.continue({
+          headers: { ...headers, authorization: `Bearer ${targets.a.token}` },
+        })
+      })
+      await b.reload()
+      // The PC no longer signs B in: the app opens on the backend alone.
+      await expect(b.locator('#loading-screen')).toBeHidden({
+        timeout: 60_000,
+      })
+      const held = await heldChatKeyIds(b, churchId)
+      expect(held?.ids).not.toContain(last?.keyId)
+      await expect
+        .poll(
+          () =>
+            warnings.b.some((w) => w.includes(`No chat key ${last?.keyId}`)),
+          { timeout: 60_000 },
+        )
+        .toBe(true)
+      await expect(message(b, said.afterRemoval)).toHaveCount(0)
+      await api.dispose()
+    })
+  })
