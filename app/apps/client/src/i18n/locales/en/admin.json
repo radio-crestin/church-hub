@@ -84,7 +84,16 @@
     "noMatchYet": "No matches so far.",
     "noMatch": "No church matches “{{query}}”.",
     "none": "Churches will appear here once they connect to Church Hub Cloud.",
-    "loadFailed": "Couldn’t load the churches. {{error}}"
+    "loadFailed": "Couldn’t load the churches. {{error}}",
+    "chat": {
+      "title": "Cloud chat",
+      "on": "On. The church’s apps chat through Church Hub Cloud, end-to-end encrypted. Messages are kept for 90 days.",
+      "off": "Off. The church’s chat works only through its computer.",
+      "turnOn": "Turn on cloud chat",
+      "turnOff": "Turn off cloud chat",
+      "turnedOn": "Cloud chat is on.",
+      "turnedOff": "Cloud chat is off."
+    }
   },
   "libraries": {
     "intro": "These are the song libraries published by churches and Church Hub. Unlisted libraries are available by link only.",

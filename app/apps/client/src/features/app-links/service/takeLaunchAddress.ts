@@ -1,5 +1,6 @@
 import { getCurrent } from '@tauri-apps/plugin-deep-link'
 
+import { withoutChatKeys } from '~/features/chat-keys/service/withoutChatKeys'
 import { addressToOpen, OPENED_LINK_KEY } from './addressToOpen'
 
 /**
@@ -9,6 +10,10 @@ import { addressToOpen, OPENED_LINK_KEY } from './addressToOpen'
  */
 export async function takeLaunchAddress(): Promise<string | null> {
   const link = (await getCurrent())?.[0]
-  if (!link || sessionStorage.getItem(OPENED_LINK_KEY) === link) return null
+  if (
+    !link ||
+    sessionStorage.getItem(OPENED_LINK_KEY) === withoutChatKeys(link)
+  )
+    return null
   return addressToOpen(link)
 }

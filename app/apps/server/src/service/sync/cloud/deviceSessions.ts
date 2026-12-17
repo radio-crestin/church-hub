@@ -3,6 +3,7 @@ import { OFFLINE_GRACE_MS } from './offlineGrace'
 import { forgetVerifiedDevice, type VerifiedDevice } from './verifiedDevices'
 import { log } from '../../../utils/fileLogger'
 import { toErrorMessage } from '../../../utils/toErrorMessage'
+import { rotateChatKey } from '../../chat-keys/rotateChatKey'
 
 const logger = {
   info: (msg: string, data?: unknown) => log('auth', 'info', msg, data),
@@ -42,13 +43,20 @@ export function openDeviceSession(
   return token
 }
 
-/** Asks the service whether the device still stands; its user, or null. */
+/**
+ * Asks the service whether the device still stands; its user, or null. A
+ * device revoked elsewhere (another PC, the service) loses every session
+ * here, and the chat key gets a new generation it never receives, as
+ * revoking it from this PC does.
+ */
 async function recheck(key: string, session: DeviceSession) {
   try {
     const owner = await identifyCloudDevice(session.deviceToken)
     if (!owner || owner.deviceId !== session.deviceId) {
-      sessions.delete(key)
+      const wasOpen = sessions.has(key)
+      closeDeviceSessions(session.deviceId)
       forgetVerifiedDevice({ deviceToken: session.deviceToken })
+      if (wasOpen) rotateChatKey()
       logger.info('Device session ended: the device was revoked', {
         deviceId: session.deviceId,
       })

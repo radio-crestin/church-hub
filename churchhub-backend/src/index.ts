@@ -12,6 +12,7 @@ import backup from './routes/backup'
 import churchProfile from './routes/churchProfile'
 import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
+import chat from './routes/chat'
 import live from './routes/live'
 import libraries from './routes/libraries'
 import members from './routes/members'
@@ -52,6 +53,7 @@ app.route('/', songLinks)
 app.route('/', sharedScreens)
 app.route('/', screenLinks)
 app.route('/', live)
+app.route('/', chat)
 app.route('/', churchProfile)
 app.route('/', members)
 app.route('/', memberSession)

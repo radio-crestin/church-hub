@@ -1,3 +1,5 @@
+import type { DefaultAccount } from './defaultAccounts'
+
 /**
  * All action-specific permissions in the system
  */
@@ -204,6 +206,8 @@ export interface UserWithPermissions {
   email: string | null
   roleId: number | null
   roleName: string | null
+  /** The default account it is (service/users/defaultAccounts), or null. */
+  defaultAccount: DefaultAccount['key'] | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number

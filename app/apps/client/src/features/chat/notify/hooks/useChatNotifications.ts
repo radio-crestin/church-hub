@@ -43,7 +43,9 @@ export function useChatNotifications(): void {
       const last = room.last
       if (!last || last.id <= (before.get(room.id) ?? 0)) continue
       if (isMine(last) || isRoomOnScreen(room.id)) continue
-      const sender = last.senderName || t('controlRoom')
+      const sender =
+        last.senderName ||
+        (last.senderId === null ? t('controlRoom') : t('member'))
       const from = last.guest ? t('notify.fromGuest', { sender }) : sender
       const body = last.proposalId
         ? t('notify.proposal', { sender: from, title: last.text })

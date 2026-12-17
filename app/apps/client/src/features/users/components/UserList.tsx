@@ -267,6 +267,7 @@ export function UserList() {
           isOpen={true}
           userName={modal.user.name}
           token={modal.user.token}
+          userId={modal.user.id}
           onClose={() => setModal({ type: 'none' })}
         />
       )}

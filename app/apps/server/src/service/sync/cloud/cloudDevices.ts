@@ -102,6 +102,8 @@ export async function addCloudDevice(input: {
       token,
       serviceUrl: identity.serviceUrl,
       slug,
+      churchId: identity.churchId,
+      userId: input.userId,
     }),
   }
 }
