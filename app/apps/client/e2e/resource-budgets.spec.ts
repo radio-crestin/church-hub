@@ -259,14 +259,21 @@ function expectWithinBudgets({ phases, goLiveMs }: Cycle) {
       const use = windows[name]
       const limit = budget.windows?.[name]
       if (!use || !limit) continue
+      const kinds = JSON.stringify(use.byKind)
       expect
-        .soft(use.httpPerMin, `${phase}: ${name} HTTP requests/min`)
+        .soft(use.httpPerMin, `${phase}: ${name} HTTP requests/min ${kinds}`)
         .toBeLessThanOrEqual(limit.httpPerMin)
       expect
-        .soft(use.wsInPerMin, `${phase}: ${name} WebSocket messages in/min`)
+        .soft(
+          use.wsInPerMin,
+          `${phase}: ${name} WebSocket messages in/min ${kinds}`,
+        )
         .toBeLessThanOrEqual(limit.wsInPerMin)
       expect
-        .soft(use.wsOutPerMin, `${phase}: ${name} WebSocket messages out/min`)
+        .soft(
+          use.wsOutPerMin,
+          `${phase}: ${name} WebSocket messages out/min ${kinds}`,
+        )
         .toBeLessThanOrEqual(limit.wsOutPerMin)
       if (timed.get(phase)) {
         expect
