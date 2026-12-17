@@ -1,6 +1,7 @@
 export { fromBase64Url, toBase64Url } from './base64url'
 export { chatAdditionalData } from './chatAdditionalData'
 export { CHAT_KEY_PARAM, chatKeyFragment } from './chatKeyFragment'
+export { cloudChatEntryRefusal } from './cloudChatEntryRefusal'
 export { decryptChatMessage } from './decryptChatMessage'
 export { encryptChatMessage } from './encryptChatMessage'
 export { exportChatKey } from './exportChatKey'

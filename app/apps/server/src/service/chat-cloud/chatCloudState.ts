@@ -5,10 +5,15 @@ export interface ChatCloudState {
   churchId: string
   /** The last seq read from the log. */
   cursor: number
-  /** Each room's last clear, by its seq. */
+  /** Each room's last clear, by the seq it reaches. */
   roomClears: Record<string, number>
   /** Room clears made here and not sent yet. */
-  pendingClears: { room: number; sentAt: number; messageId: string }[]
+  pendingClears: {
+    room: number
+    before: number
+    sentAt: number
+    messageId: string
+  }[]
 }
 
 interface StateRow {

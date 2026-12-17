@@ -28,7 +28,7 @@ import {
   upsertChatMessage,
   upsertChatRoom,
 } from '../service/chat'
-import { queueChatRoomClear } from '../service/chat-cloud'
+import { lastChatSeq, queueChatRoomClear } from '../service/chat-cloud'
 import { listProposalCards, type ProposalCard } from '../service/proposals'
 import { describeScreenLinkEndpoints } from '../service/screen-links'
 import { getUserById } from '../service/users'
@@ -141,11 +141,12 @@ function renameRoom(id: number, body: unknown, respond: Respond): Response {
 }
 
 function deleteRoom(id: number, respond: Respond): Response {
+  const before = lastChatSeq()
   const outcome = deleteChatRoom(id)
   if (outcome === 'last') {
     return respond(409, { error: 'The last room cannot be deleted' })
   }
-  if (outcome === 'deleted') queueChatRoomClear(id)
+  if (outcome === 'deleted') queueChatRoomClear(id, before)
   broadcastChatChanged()
   return respond(200, { data: { deleted: true } })
 }
@@ -169,8 +170,9 @@ async function handleMessages(
     })
   }
   if (req.method === 'DELETE') {
+    const before = lastChatSeq()
     const cleared = deleteChatRoomMessages(roomId)
-    queueChatRoomClear(roomId)
+    queueChatRoomClear(roomId, before)
     broadcastChatChanged()
     return respond(200, { data: { cleared } })
   }

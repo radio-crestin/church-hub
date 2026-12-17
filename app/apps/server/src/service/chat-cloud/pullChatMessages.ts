@@ -1,4 +1,7 @@
-import { openCloudChatEntry } from '@church-hub/chat-crypto'
+import {
+  cloudChatEntryRefusal,
+  openCloudChatEntry,
+} from '@church-hub/chat-crypto'
 
 import { type ChatCloudState, upsertChatCloudState } from './chatCloudState'
 import { cloudChatRequest } from './cloudChatRequest'
@@ -21,23 +24,38 @@ interface ChatMessageList {
 
 export type PullOutcome = 'changed' | 'unchanged' | 'off' | 'retry'
 
-/** Marks a message sent from here as stored at its seq; whether it was one of ours. */
-function isOwn(logged: LoggedChatMessage): boolean {
-  return (
-    getRawDatabase()
-      .query('UPDATE chat_messages SET cloud_seq = ? WHERE cloud_id = ?')
-      .run(logged.seq, logged.messageId).changes > 0
-  )
+/**
+ * Whether the message is here already: sent from here (marked as stored at
+ * its seq, unless it was before), or read before and listed again.
+ */
+function isKept(logged: LoggedChatMessage): boolean {
+  const db = getRawDatabase()
+  const row = db
+    .query<{ cloud_seq: number | null }, [string]>(
+      'SELECT cloud_seq FROM chat_messages WHERE cloud_id = ?',
+    )
+    .get(logged.messageId)
+  if (!row) return false
+  if (row.cloud_seq === null) {
+    db.query('UPDATE chat_messages SET cloud_seq = ? WHERE cloud_id = ?').run(
+      logged.seq,
+      logged.messageId,
+    )
+  }
+  return true
 }
 
-/** Keeps one logged message, or its clear; whether anything changed here. */
+/**
+ * Keeps one logged message, or its clear; whether anything changed here.
+ * One that can't be read, or isn't from who the log says wrote it, is
+ * logged and dropped.
+ */
 async function keep(
   identity: CloudIdentity,
   keys: ChatCryptoKeys,
   state: ChatCloudState,
   logged: LoggedChatMessage,
 ): Promise<boolean> {
-  if (isOwn(logged)) return false
   const cryptoKey = keys.byId.get(logged.keyId)
   if (!cryptoKey) {
     logger.warning(`No chat key ${logged.keyId} for message seq ${logged.seq}`)
@@ -53,14 +71,21 @@ async function keep(
     },
   )
   if (!payload) return false
+  const refusal = cloudChatEntryRefusal(payload, logged.userId)
+  if (refusal) {
+    logger.warning(`Chat message seq ${logged.seq} refused: ${refusal}`)
+    return false
+  }
   if (payload.kind === 'clear') {
-    state.roomClears[payload.room] = logged.seq
+    const reach = Math.max(payload.before, state.roomClears[payload.room] ?? 0)
+    state.roomClears[payload.room] = reach
     return (
       getRawDatabase()
-        .query('DELETE FROM chat_messages WHERE room_id = ? AND cloud_seq < ?')
-        .run(payload.room, logged.seq).changes > 0
+        .query('DELETE FROM chat_messages WHERE room_id = ? AND cloud_seq <= ?')
+        .run(payload.room, reach).changes > 0
     )
   }
+  if (isKept(logged)) return false
   return storePulledChatMessage(logged, payload, state.roomClears[payload.room])
 }
 

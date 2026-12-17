@@ -32,8 +32,10 @@ const state = {
   target: null as CloudChatTarget | null,
   ring: null as DeviceChatKeyRing | null,
   entries: [] as CloudChatEntry[],
-  /** Each room's last clear, by seq: what came before it is gone. */
+  /** Each room's last clear, by the seq it reaches: what came up to it is gone. */
   clears: new Map<number, number>(),
+  /** The ids of the entries opened so far: one listed again is a replay. */
+  opened: new Set<string>(),
   cursor: 0,
   version: 0,
 }
@@ -86,6 +88,7 @@ async function flushOutbox(
         text: item.text,
         name: item.name,
         sentAt: item.sentAt,
+        sender: target.userUuid,
       },
       current,
       { churchId: target.churchId, messageId: item.messageId },
@@ -94,6 +97,9 @@ async function flushOutbox(
       body: { messageId: item.messageId, ...sealed },
     })
     if (status !== 200 && status !== 201 && status !== 400) return false
+    if (status === 400) {
+      logger.warn(`The chat log refused message ${item.messageId} for good`)
+    }
     // Taken (or refused for good: it would block every message after it).
     upsertChatOutbox(target.churchId, (items) =>
       items.filter((kept) => kept.messageId !== item.messageId),
@@ -118,13 +124,21 @@ async function read(
     )
     if (status !== 200) return { status, code: body.code }
     for (const logged of body.messages) {
+      if (state.opened.has(logged.messageId)) {
+        logger.warn(`Chat message seq ${logged.seq} replays an earlier one`)
+        continue
+      }
       const entry = await openLoggedMessage(logged, ring, target.churchId)
+      if (entry) state.opened.add(logged.messageId)
       if (entry && 'clear' in entry) {
-        state.clears.set(entry.clear, logged.seq)
+        const reach = Math.max(entry.before, state.clears.get(entry.clear) ?? 0)
+        state.clears.set(entry.clear, reach)
         state.entries = state.entries.filter(
-          (kept) => kept.room !== entry.clear,
+          (kept) => kept.room !== entry.clear || kept.seq > reach,
         )
-      } else if (entry) state.entries.push(entry)
+      } else if (entry && entry.seq > (state.clears.get(entry.room) ?? 0)) {
+        state.entries.push(entry)
+      }
     }
     state.cursor = body.cursor
     if (body.messages.length > 0) changed()

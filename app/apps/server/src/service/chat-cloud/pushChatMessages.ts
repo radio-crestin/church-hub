@@ -61,9 +61,15 @@ export async function pushChatMessages(
       kind: 'clear',
       room: clear.room,
       sentAt: clear.sentAt,
+      before: clear.before,
     })
     if (!outcome.ok && outcome.reason !== 'refused') return outcome
-    if (outcome.ok) state.roomClears[clear.room] = outcome.seq
+    if (outcome.ok) {
+      state.roomClears[clear.room] = Math.max(
+        clear.before,
+        state.roomClears[clear.room] ?? 0,
+      )
+    }
     upsertChatCloudState(state)
     upsertPendingChatClears((clears) =>
       clears.filter((pending) => pending.messageId !== clear.messageId),

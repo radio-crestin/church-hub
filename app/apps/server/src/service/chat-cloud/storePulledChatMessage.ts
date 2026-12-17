@@ -27,7 +27,7 @@ export function storePulledChatMessage(
   payload: Extract<CloudChatPayload, { kind: 'message' }>,
   clearedAt: number | undefined,
 ): boolean {
-  if (clearedAt !== undefined && logged.seq < clearedAt) return false
+  if (clearedAt !== undefined && logged.seq <= clearedAt) return false
   if (!findChatRoom(payload.room)) return false
   const senderUuid = logged.userId ?? payload.sender ?? null
   const senderId = senderUuid ? idByUuid('users', senderUuid) : null

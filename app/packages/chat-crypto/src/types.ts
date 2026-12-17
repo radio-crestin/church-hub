@@ -47,15 +47,20 @@ export type CloudChatPayload =
       /** Unix ms, as the sender's clock said. */
       sentAt: number
       guest?: boolean
-      /** The sender's cloud user id, set by the PC for the people it serves. */
+      /**
+       * The sender's cloud user id: a device's own, which must be the one
+       * the log names it by; the PC's, for the people it serves.
+       */
       sender?: string | null
     }
   | {
       v: 1
-      /** Everything before it in the room is gone (a clear, or the room deleted). */
+      /** The room's messages up to `before` are gone (a clear, or the room deleted). Only the PC sends one. */
       kind: 'clear'
       room: number
       sentAt: number
+      /** The last seq the PC knew when it cleared: a clear listed again later drops nothing new. */
+      before: number
     }
 
 /** A sealed entry as the cloud chat log takes it. */

@@ -12,7 +12,7 @@ function isPayload(value: unknown): value is CloudChatPayload {
   const entry = value as Partial<Record<string, unknown>> | null
   if (!entry || entry.v !== 1 || typeof entry.room !== 'number') return false
   if (typeof entry.sentAt !== 'number') return false
-  if (entry.kind === 'clear') return true
+  if (entry.kind === 'clear') return typeof entry.before === 'number'
   return (
     entry.kind === 'message' &&
     typeof entry.text === 'string' &&
@@ -42,7 +42,14 @@ export async function openCloudChatEntry(
     cryptoKey,
     address,
   )
-  const payload: unknown = JSON.parse(text)
+  // A parse error quotes the text: never into a log.
+  const payload: unknown = (() => {
+    try {
+      return JSON.parse(text)
+    } catch {
+      return null
+    }
+  })()
   if (!isPayload(payload)) throw new Error('Unknown cloud chat payload')
   return payload
 }
