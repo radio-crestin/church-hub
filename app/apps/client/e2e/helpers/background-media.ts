@@ -9,6 +9,7 @@ import {
 } from '@playwright/test'
 
 import { escapeRegExp } from './escape-reg-exp'
+import { selectOption } from './select-option'
 
 /**
  * Shared bits of the background media specs (screen backgrounds, song
@@ -100,12 +101,6 @@ function animatedGif(width: number, height: number, frames: number): Buffer {
  */
 export const HEAVY_GIF = animatedGif(1500, 1500, 15)
 
-/** A short, small animation: uploads without a warning. */
-export const LIGHT_GIF = animatedGif(20, 20, 3)
-
-/** A single-frame GIF: never warned about, whatever its size. */
-export const STATIC_GIF = animatedGif(1500, 1500, 1)
-
 /** Matches a line of the heavy GIF warning: "384 B · 15 frames". */
 export function heavyGifDetails(gif: Buffer, frames: number): RegExp {
   return message(
@@ -158,6 +153,8 @@ export interface BackgroundMedia {
   size: number
   url: string
   createdAt: number
+  /** The name it was uploaded with; none on older files. */
+  name?: string
   /** Where the church keeps it, when it syncs (the church's storage or the PC only). */
   cloud?: 'stored' | 'pending' | 'file_too_large' | 'quota_exceeded'
 }
@@ -256,16 +253,6 @@ export function message(
   return new RegExp(`^(${texts.join('|')})$`)
 }
 
-/** The label of a background type in one language (for interpolation). */
-export function backgroundTypeLabel(
-  type: BackgroundType,
-  language: Language,
-): string {
-  return translations('presentation', `screens.background.types.${type}`)[
-    language
-  ]
-}
-
 /** Sets the same background on the three configs a screen draws songs with. */
 export async function setScreenSongBackground(
   request: APIRequestContext,
@@ -293,13 +280,7 @@ export async function chooseBackgroundType(
   page: Page,
   type: BackgroundType,
 ): Promise<void> {
-  await page.getByTestId('background-type-select').click()
-  await page
-    .locator(
-      `[data-testid="background-type-select-option"][data-value="${type}"] button`,
-    )
-    .first()
-    .click()
+  await selectOption(page.getByTestId('background-type-select'), type)
   await expect(page.getByTestId('background-type-select')).toHaveText(
     label('presentation', `screens.background.types.${type}`),
   )

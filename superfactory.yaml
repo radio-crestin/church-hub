@@ -29,6 +29,7 @@ setup:
   # (WebKitGTK, ALSA…) for the review build.
   linux: scripts/setup/linux.sh
   inputs: [app/package.json, app/bun.lock]
-# Per worktree, in bash from its root: the dependencies, then every browser the Playwright projects use
+# Per worktree, in bash from its root: the app's dependencies, the backend's (churchhub-backend has its own
+# bun.lock: its typecheck and tests need them), then every browser the Playwright projects use
 # (app/apps/client/playwright.config.ts: chromium, webkit), into the shared per-user cache (a no-op when present).
-install: cd app && bun install --frozen-lockfile && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit
+install: cd app && bun install --frozen-lockfile && (cd ../churchhub-backend && bun install --frozen-lockfile) && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit

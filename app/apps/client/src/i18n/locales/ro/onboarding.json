@@ -33,6 +33,7 @@
     "title": "Church Hub Cloud",
     "description": "Scrie numele bisericii și conectează-te ca să ai o pagină pentru biserică și copii de rezervă gratuite. Cântările și prezentările se sincronizează pe calculatoare și telefoane. Le poți deschide online chiar și când acest calculator e oprit.",
     "localOnly": "Continuă fără cloud",
+    "needsName": "Scrie numele bisericii și orașul ca să te poți conecta.",
     "later": "Te poți conecta și mai târziu din Setări › Church Hub Cloud.",
     "failed": "Conectarea nu a reușit. Încearcă din nou sau folosește Church Hub doar pe acest calculator.",
     "backupsOn": "Copiile de rezervă în cloud sunt active",

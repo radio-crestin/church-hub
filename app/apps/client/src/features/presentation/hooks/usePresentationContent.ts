@@ -602,7 +602,9 @@ export function usePresentationContent({
               if (nextEntry) {
                 setNextSlideData({
                   contentType: 'versete_tineri',
-                  preview: `${nextEntry.personName}: ${nextEntry.reference}`,
+                  preview: nextEntry.personName
+                    ? `${nextEntry.personName}: ${nextEntry.reference}`
+                    : nextEntry.reference,
                 })
               } else {
                 setNextSlideData(undefined)

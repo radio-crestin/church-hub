@@ -43,7 +43,7 @@ export interface Bucket {
   copy(fromKey: string, toKey: string): Promise<void>
   /** Every key under `prefix` (listing needs the service's keys). */
   list(prefix: string): Promise<string[]>
-  /** Every object under `prefix` with its ETag as the listing gives it ('' when it gives none). */
+  /** Every object under `prefix` with its ETag ('' when the listing gives none) and size. */
   listWithEtags(prefix: string): Promise<ListedObject[]>
   delete(key: string): Promise<void>
   /** Where readers GET `key` from, without credentials. */
@@ -63,6 +63,8 @@ export interface ObjectInfo {
 export interface ListedObject {
   key: string
   etag: string
+  /** Bytes, as the listing gives them (0 when it gives none). */
+  size: number
 }
 
 /** What a presigned PUT must send: the signed headers. */
@@ -212,6 +214,7 @@ export function createBucket(
         objects.push({
           key: decodeXml(contents.match(/<Key>([^<]*)<\/Key>/)?.[1] ?? ''),
           etag: decodeXml(contents.match(/<ETag>([^<]*)<\/ETag>/)?.[1] ?? ''),
+          size: Number(contents.match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0),
         })
       }
       token = /<IsTruncated>true<\/IsTruncated>/.test(xml)

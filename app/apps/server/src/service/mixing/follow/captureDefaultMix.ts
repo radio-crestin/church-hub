@@ -3,12 +3,12 @@ import { readMixLayer } from './readMixLayers'
 import type { MixLayer } from './types'
 import { readMixState } from '../console/consoleConnection'
 import { readMixValues } from '../console/readMixValues'
-import type { MixStrip, MixValue } from '../types'
+import type { MixParamValue, MixStrip, MixValue } from '../types'
 
 /** A fader to a tenth of a dB, as a person would set it. */
 const tenth = (db: number) => Math.round(db * 10) / 10
 
-const asSaved = (value: MixValue, current: boolean | number) =>
+const asSaved = (value: MixValue, current: MixParamValue) =>
   ({
     ...value,
     value: typeof current === 'number' ? tenth(current) : current,

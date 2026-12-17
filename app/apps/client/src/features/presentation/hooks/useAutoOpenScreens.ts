@@ -14,7 +14,9 @@ const logger = createLogger('app:screen')
  * Only runs once when screens are first loaded
  */
 export function useAutoOpenScreens(): void {
-  const { data: screens, isSuccess } = useScreens()
+  const { data: screens, isSuccess } = useScreens({
+    enabled: opensDisplayWindows(),
+  })
   const hasOpenedRef = useRef(false)
 
   useEffect(() => {

@@ -103,7 +103,7 @@ export interface SharerControl {
 
 /**
  * Plays the desktop app's part from `page`: opens the ingest socket and
- * streams frames of `color` (changed with setSharerColor), encoded with the
+ * streams frames of `color`, encoded with the
  * browser's own H.264 encoder into the messages of stream/messages.rs
  * (1 config, 2 video), keyframes when the server asks; until stopSharer.
  */
@@ -223,14 +223,6 @@ export function readCanvasCenter(page: Page) {
         isRed: r > 150 && g < 90 && b < 90,
       }
     })
-}
-
-/** Changes the colour the sharer streams. */
-export function setSharerColor(page: Page, color: string) {
-  return page.evaluate((color) => {
-    ;(window as unknown as { __sharer: { color: string } }).__sharer.color =
-      color
-  }, color)
 }
 
 /** Stops the sharer started on `page`, if any. */

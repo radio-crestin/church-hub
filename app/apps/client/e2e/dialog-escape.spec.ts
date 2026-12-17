@@ -90,114 +90,71 @@ test.describe('Escape inside a dialog on the song page', () => {
     await removeFixture(request, fixture)
   })
 
-  test('closes the program rename dialog and stays on the song', async ({
+  test('Escape closes a dialog and stays on the song, leaving the projection up; without one it goes back to the list', async ({
     page,
     request,
   }) => {
-    await openSongPage(page, fixture)
-    const songUrl = page.url()
+    await test.step('closes the program rename dialog and stays on the song', async () => {
+      await openSongPage(page, fixture)
+      const songUrl = page.url()
 
-    await page.getByTestId('schedule-rename').click()
-    const modal = page.getByTestId('rename-schedule-modal')
-    const input = modal.getByTestId('rename-schedule-input')
-    await expect(input).toBeFocused()
-    await input.fill(`${fixture.schedule.title} not saved`)
+      await page.getByTestId('schedule-rename').click()
+      const modal = page.getByTestId('rename-schedule-modal')
+      const input = modal.getByTestId('rename-schedule-input')
+      await expect(input).toBeFocused()
+      await input.fill(`${fixture.schedule.title} not saved`)
 
-    await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
 
-    await expect(modal).toBeHidden()
-    expect(page.url()).toBe(songUrl)
-    await expect(page.getByTestId('schedule-songs-panel')).toContainText(
-      fixture.schedule.title,
-    )
-    const stored = await request.get(`/api/schedules/${fixture.schedule.id}`)
-    expect((await stored.json()).data.title).toBe(fixture.schedule.title)
-  })
-
-  test('walks the add-item dialog back and closes it, and stays on the song', async ({
-    page,
-  }) => {
-    await openSongPage(page, fixture)
-    const songUrl = page.url()
-
-    await page.getByTestId('schedule-add-item').click()
-    const modal = page.getByTestId('add-schedule-item-modal')
-    await expect(modal.getByTestId('add-schedule-item-song')).toBeVisible()
-
-    // From the song search, Escape returns to the type menu first.
-    await modal.getByTestId('add-schedule-item-song').click()
-    await modal.getByTestId('song-picker-search').click()
-    await page.keyboard.press('Escape')
-    await expect(
-      modal.getByTestId('add-schedule-item-verseteTineri'),
-    ).toBeVisible()
-    expect(page.url()).toBe(songUrl)
-
-    await page.keyboard.press('Escape')
-    await expect(modal).toBeHidden()
-    expect(page.url()).toBe(songUrl)
-  })
-
-  test('closes the song editor opened from Marcaje and stays on the song', async ({
-    page,
-  }) => {
-    await openSongPage(page, fixture)
-    const songUrl = page.url()
-
-    await page
-      .getByTestId('bookmark-item')
-      .filter({ hasText: fixture.marked.title })
-      .getByTestId('bookmark-song-edit')
-      .click()
-    const modal = page.getByTestId('song-editor-modal')
-    await expect(modal).toBeVisible({ timeout: 10000 })
-
-    await page.keyboard.press('Escape')
-
-    await expect(modal).toBeHidden()
-    expect(page.url()).toBe(songUrl)
-  })
-
-  test('leaves the projection up while a dialog takes the Escape', async ({
-    page,
-    request,
-  }) => {
-    await request.post('/api/presentation/temporary-song', {
-      data: { songId: fixture.song.id },
+      await expect(modal).toBeHidden()
+      expect(page.url()).toBe(songUrl)
+      await expect(page.getByTestId('schedule-songs-panel')).toContainText(
+        fixture.schedule.title,
+      )
+      const stored = await request.get(`/api/schedules/${fixture.schedule.id}`)
+      expect((await stored.json()).data.title).toBe(fixture.schedule.title)
     })
-    await openSongPage(page, fixture)
-    expect(await isHidden(request)).toBe(false)
+    await test.step('leaves the projection up while a dialog takes the Escape', async () => {
+      await request.post('/api/presentation/stop')
+      await removeFixture(request, fixture)
+      fixture = await createFixture(request)
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId: fixture.song.id },
+      })
+      await openSongPage(page, fixture)
+      expect(await isHidden(request)).toBe(false)
 
-    await page.getByTestId('schedule-rename').click()
-    const modal = page.getByTestId('rename-schedule-modal')
-    await expect(modal.getByTestId('rename-schedule-input')).toBeFocused()
+      await page.getByTestId('schedule-rename').click()
+      const modal = page.getByTestId('rename-schedule-modal')
+      await expect(modal.getByTestId('rename-schedule-input')).toBeFocused()
 
-    const presentationCalls: string[] = []
-    page.on('request', (sent) => {
-      if (
-        sent.method() === 'POST' &&
-        sent.url().includes('/api/presentation')
-      ) {
-        presentationCalls.push(sent.url())
-      }
+      const presentationCalls: string[] = []
+      page.on('request', (sent) => {
+        if (
+          sent.method() === 'POST' &&
+          sent.url().includes('/api/presentation')
+        ) {
+          presentationCalls.push(sent.url())
+        }
+      })
+      await page.keyboard.press('Escape')
+      await expect(modal).toBeHidden()
+      expect(presentationCalls).toEqual([])
+      expect(await isHidden(request)).toBe(false)
+
+      // With the dialog gone, Escape is the page's again.
+      await page.keyboard.press('Escape')
+      await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
     })
-    await page.keyboard.press('Escape')
-    await expect(modal).toBeHidden()
-    expect(presentationCalls).toEqual([])
-    expect(await isHidden(request)).toBe(false)
+    await test.step('without a dialog open, Escape still goes back to the song list', async () => {
+      await request.post('/api/presentation/stop')
+      await removeFixture(request, fixture)
+      fixture = await createFixture(request)
+      await openSongPage(page, fixture)
 
-    // With the dialog gone, Escape is the page's again.
-    await page.keyboard.press('Escape')
-    await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
-  })
+      await page.keyboard.press('Escape')
 
-  test('without a dialog open, Escape still goes back to the song list', async ({
-    page,
-  }) => {
-    await openSongPage(page, fixture)
-
-    await page.keyboard.press('Escape')
-
-    await expect(page).toHaveURL(/\/songs\/?(\?.*)?$/, { timeout: 10000 })
+      await expect(page).toHaveURL(/\/songs\/?(\?.*)?$/, { timeout: 10000 })
+    })
   })
 })

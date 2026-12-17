@@ -153,6 +153,7 @@
       "duration": "Durată",
       "delay": "Întârziere",
       "easing": "Viteza animației",
+      "leavesWithLyrics": "Dispare odată cu versurile.",
       "types": {
         "none": "Fără",
         "fade": "Estompare",
@@ -505,7 +506,6 @@
     },
     "page": {
       "title": "Teme",
-      "description": "Temele stabilesc culorile, fonturile, fundalurile, pozițiile și tranzițiile slide-urilor. Alege câte o temă pentru fiecare ecran și prezentare.",
       "new": "Creează o temă",
       "newName": "Temă nouă",
       "empty": "Încă nu există teme."
@@ -620,6 +620,11 @@
     "label": "Deschide ce e pe ecran: {{item}}"
   },
   "livePreview": {
-    "noScreenAccess": "Contul tău nu are acces la ecrane, așa că nu există previzualizare."
+    "noScreenAccess": "Contul tău nu are acces la ecrane, așa că nu există previzualizare.",
+    "openControlRoom": "Deschide proiecția"
+  },
+  "openScreen": {
+    "label": "Deschide un ecran aici",
+    "close": "Închide ecranul"
   }
 }

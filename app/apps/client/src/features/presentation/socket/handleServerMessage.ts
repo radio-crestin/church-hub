@@ -2,7 +2,12 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
-import { applyLivestreamMessage } from '~/features/livestream/utils/applyLivestreamMessage'
+import { CHAT_QUERY_KEY } from '~/features/chat/constants'
+import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
+import {
+  applyLivestreamMessage,
+  isLivestreamMessage,
+} from '~/features/livestream/socket/applyLivestreamMessage'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { applyTemplatePreview } from '~/features/slide-templates/utils/applyTemplatePreview'
@@ -44,7 +49,11 @@ export function handleServerMessage(
     messageCount: info.messageCount + 1,
     lastMessageAt: Date.now(),
   }))
-  applyLivestreamMessage(queryClient, message)
+  // OBS, YouTube and the stream (features/livestream).
+  if (isLivestreamMessage(message)) {
+    applyLivestreamMessage(queryClient, message)
+    return
+  }
   const windowEvent = WINDOW_EVENTS[message.type]
   if (windowEvent) {
     window.dispatchEvent(new CustomEvent(windowEvent, { detail: message }))
@@ -155,6 +164,20 @@ export function handleServerMessage(
       void queryClient.invalidateQueries({
         queryKey: ['schedule', data.payload.scheduleId],
       })
+      break
+    case 'proposals_changed':
+      // A proposal was sent, answered or withdrawn: read them again (the
+      // proposals feature's PROPOSALS_KEY), as this user may.
+      void queryClient.invalidateQueries({ queryKey: ['proposals'] })
+      break
+    case 'chat_changed':
+      // A message was sent (features/chat asks for the new ones), maybe
+      // while a room's first load, read before it, is on its way.
+      void reloadQueries(queryClient, CHAT_QUERY_KEY)
+      break
+    case 'chat_keys_changed':
+      // A new generation of the chat key (a device or user removed).
+      void reloadQueries(queryClient, CHAT_KEYS_QUERY_KEY)
       break
     case 'sidebar_navigation':
       window.dispatchEvent(

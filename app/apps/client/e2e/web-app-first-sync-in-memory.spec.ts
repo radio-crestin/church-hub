@@ -149,99 +149,103 @@ test.describe
       await s3.stop()
     })
 
-    test('a song saved while the library goes in is kept with it', async ({
+    test('what a phone saves while its first sync goes in is kept: a song, a language across a reload, a song across the tab closed', async ({
       browser,
     }) => {
-      google.account = MEMBER
-      const context = await browser.newContext({
-        ...devices['Pixel 7'],
-        locale: 'en-US',
-      })
-      const page = await context.newPage()
-      await page.goto(`${publicApp.url}/songs?signin`)
+      await test.step('a song saved while the library goes in is kept with it', async () => {
+        google.account = MEMBER
+        const context = await browser.newContext({
+          ...devices['Pixel 7'],
+          locale: 'en-US',
+        })
+        const page = await context.newPage()
+        await page.goto(`${publicApp.url}/songs?signin`)
 
-      // Part of the library is in, not all of it: a song saved now.
-      await expect
-        .poll(
-          async () => {
-            const total = await songTotal(page)
-            return total > 0 && total < church.songCount
+        // Part of the library is in, not all of it: a song saved now.
+        await expect
+          .poll(
+            async () => {
+              const total = await songTotal(page)
+              return total > 0 && total < church.songCount
+            },
+            { timeout: LIBRARY_TEST_TIMEOUT_MS, intervals: [100] },
+          )
+          .toBe(true)
+        const title = `E2E Saved Midway ${Date.now()}`
+        const saved = await pageApi(page, 'POST', '/api/songs', {
+          title,
+          slides: [{ content: '<p>Saved while it went in</p>', sortOrder: 0 }],
+        })
+        expect(saved.status, JSON.stringify(saved.json)).toBe(201)
+        await waitForLibrary(page)
+        expect(await songTotal(page)).toBe(church.songCount + 1)
+
+        // Started again, the phone has both, from its storage.
+        const readsBefore = s3.reads.length
+        await page.reload()
+        await waitForApp(page)
+        expect(await songTotal(page)).toBe(church.songCount + 1)
+        expect(await findSong(page, title)).toBeTruthy()
+        await s3.settled(5_000)
+        expect(
+          s3.reads
+            .slice(readsBefore)
+            .filter((read) => SNAPSHOTS.test(read.path))
+            .map((read) => read.path),
+        ).toEqual([])
+
+        // And the song reached the church.
+        await expect
+          .poll(() => sentToChurch(title), { timeout: 120_000 })
+          .toBe(true)
+        await context.close()
+      })
+      await test.step('a language saved midway survives a reload; a song saved midway survives the tab closed', async () => {
+        google.account = MEMBER
+        const context = await browser.newContext({
+          ...devices['Pixel 7'],
+          locale: 'en-US',
+        })
+        let page = await context.newPage()
+        await page.goto(`${publicApp.url}/songs?signin`)
+
+        // Saved while the library goes in, then the page reloads at once (as
+        // the language switch does).
+        await untilGoingIn(page)
+        const saved = await pageApi(
+          page,
+          'POST',
+          '/api/settings/app_settings',
+          {
+            key: 'language',
+            value: 'ro',
           },
-          { timeout: LIBRARY_TEST_TIMEOUT_MS, intervals: [100] },
         )
-        .toBe(true)
-      const title = `E2E Saved Midway ${Date.now()}`
-      const saved = await pageApi(page, 'POST', '/api/songs', {
-        title,
-        slides: [{ content: '<p>Saved while it went in</p>', sortOrder: 0 }],
+        expect(saved.status, JSON.stringify(saved.json)).toBe(200)
+        const before = await untilGoingIn(page)
+        await page.reload()
+        await waitForApp(page)
+        expect(await language(page)).toBe('ro')
+
+        // A song saved while it goes in again, then the tab closed at once.
+        await untilGoingIn(page, before)
+        const title = `E2E Saved Then Closed ${Date.now()}`
+        const song = await pageApi(page, 'POST', '/api/songs', {
+          title,
+          slides: [
+            { content: '<p>Saved, then the tab closed</p>', sortOrder: 0 },
+          ],
+        })
+        expect(song.status, JSON.stringify(song.json)).toBe(201)
+        await untilGoingIn(page)
+        await page.close()
+        page = await context.newPage()
+        await page.goto(`${publicApp.url}/songs`)
+        await waitForApp(page)
+        await waitForLibrary(page)
+        expect(await findSong(page, title)).toBeTruthy()
+        expect(await language(page)).toBe('ro')
+        await context.close()
       })
-      expect(saved.status, JSON.stringify(saved.json)).toBe(201)
-      await waitForLibrary(page)
-      expect(await songTotal(page)).toBe(church.songCount + 1)
-
-      // Started again, the phone has both, from its storage.
-      const readsBefore = s3.reads.length
-      await page.reload()
-      await waitForApp(page)
-      expect(await songTotal(page)).toBe(church.songCount + 1)
-      expect(await findSong(page, title)).toBeTruthy()
-      await s3.settled(5_000)
-      expect(
-        s3.reads
-          .slice(readsBefore)
-          .filter((read) => SNAPSHOTS.test(read.path))
-          .map((read) => read.path),
-      ).toEqual([])
-
-      // And the song reached the church.
-      await expect
-        .poll(() => sentToChurch(title), { timeout: 120_000 })
-        .toBe(true)
-      await context.close()
-    })
-
-    test('a language saved midway survives a reload; a song saved midway survives the tab closed', async ({
-      browser,
-    }) => {
-      google.account = MEMBER
-      const context = await browser.newContext({
-        ...devices['Pixel 7'],
-        locale: 'en-US',
-      })
-      let page = await context.newPage()
-      await page.goto(`${publicApp.url}/songs?signin`)
-
-      // Saved while the library goes in, then the page reloads at once (as
-      // the language switch does).
-      await untilGoingIn(page)
-      const saved = await pageApi(page, 'POST', '/api/settings/app_settings', {
-        key: 'language',
-        value: 'ro',
-      })
-      expect(saved.status, JSON.stringify(saved.json)).toBe(200)
-      const before = await untilGoingIn(page)
-      await page.reload()
-      await waitForApp(page)
-      expect(await language(page)).toBe('ro')
-
-      // A song saved while it goes in again, then the tab closed at once.
-      await untilGoingIn(page, before)
-      const title = `E2E Saved Then Closed ${Date.now()}`
-      const song = await pageApi(page, 'POST', '/api/songs', {
-        title,
-        slides: [
-          { content: '<p>Saved, then the tab closed</p>', sortOrder: 0 },
-        ],
-      })
-      expect(song.status, JSON.stringify(song.json)).toBe(201)
-      await untilGoingIn(page)
-      await page.close()
-      page = await context.newPage()
-      await page.goto(`${publicApp.url}/songs`)
-      await waitForApp(page)
-      await waitForLibrary(page)
-      expect(await findSong(page, title)).toBeTruthy()
-      expect(await language(page)).toBe('ro')
-      await context.close()
     })
   })

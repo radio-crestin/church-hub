@@ -1,9 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { open } from '@tauri-apps/plugin-dialog'
-import { readFile } from '@tauri-apps/plugin-fs'
 import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
+import { pickFile } from '~/utils/pickFile'
 import type { ExportedScheduleItem } from '../../schedule-export/types'
 import {
   addItemToSchedule,
@@ -14,48 +13,20 @@ import type { SlideInput } from '../../songs/types'
 import type { ImportScheduleResult } from '../types'
 import { parseChurchProgram } from '../utils/parseChurchProgram'
 
-const LAST_IMPORT_PATH_KEY = 'church-hub-last-schedule-import-path'
-
 export function useImportScheduleFromFile() {
   const [isPending, setIsPending] = useState(false)
   const queryClient = useQueryClient()
 
   const importSchedule =
     useCallback(async (): Promise<ImportScheduleResult> => {
-      const lastPath = localStorage.getItem(LAST_IMPORT_PATH_KEY)
-
-      const filePath = await open({
-        defaultPath: lastPath ?? undefined,
-        filters: [
-          {
-            name: i18n.t('schedules:export.formats.churchprogram.name'),
-            extensions: ['churchprogram'],
-          },
-        ],
-        multiple: false,
-      })
-
-      if (!filePath) {
+      const file = await pickFile(['churchprogram'])
+      if (file === null) {
         return { success: false, cancelled: true }
       }
 
       setIsPending(true)
       try {
-        // Store directory for next time
-        const pathStr = typeof filePath === 'string' ? filePath : filePath[0]
-        const lastSlashIndex = Math.max(
-          pathStr.lastIndexOf('/'),
-          pathStr.lastIndexOf('\\'),
-        )
-        if (lastSlashIndex > 0) {
-          const dirPath = pathStr.substring(0, lastSlashIndex)
-          localStorage.setItem(LAST_IMPORT_PATH_KEY, dirPath)
-        }
-
-        // Read and parse file
-        const content = await readFile(pathStr)
-        const decoder = new TextDecoder()
-        const jsonContent = decoder.decode(content)
+        const jsonContent = await file.text()
 
         const parseResult = parseChurchProgram(jsonContent)
         if (!parseResult.success || !parseResult.data) {

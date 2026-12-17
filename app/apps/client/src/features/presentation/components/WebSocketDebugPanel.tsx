@@ -22,7 +22,7 @@ export function WebSocketDebugPanel() {
 
   const statusColor = {
     connected: 'bg-ok',
-    connecting: 'bg-amber-500',
+    connecting: 'bg-warning',
     disconnected: 'bg-red-500',
     error: 'bg-red-700',
   }[debugInfo.status]
@@ -85,7 +85,7 @@ export function WebSocketDebugPanel() {
         <div className="flex justify-between gap-4">
           <span className="text-fg-hint">{t('diagnostics.blocked')}</span>
           <span
-            className={`text-right ${debugInfo.staleMessagesBlocked > 0 ? 'text-amber-400' : ''}`}
+            className={`text-right ${debugInfo.staleMessagesBlocked > 0 ? 'text-warning' : ''}`}
           >
             {debugInfo.staleMessagesBlocked}
           </span>

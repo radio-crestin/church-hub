@@ -10,7 +10,7 @@ export type NotificationTone = 'neutral' | 'attention'
 /** A plain line icon: grey, or amber when it needs attention. */
 const TONES: Record<NotificationTone, string> = {
   neutral: 'text-fg-label',
-  attention: 'text-amber-600 dark:text-amber-400',
+  attention: 'text-warning',
 }
 
 interface NotificationShellProps {

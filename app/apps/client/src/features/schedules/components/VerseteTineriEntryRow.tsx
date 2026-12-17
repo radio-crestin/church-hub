@@ -25,6 +25,8 @@ export interface LocalVerseteTineriEntry {
 interface VerseteTineriEntryRowProps {
   entry: LocalVerseteTineriEntry
   index: number
+  /** Puts the cursor in the name, for a reading just added. */
+  autoFocus?: boolean
   onPersonNameChange: (personName: string) => void
   onReferenceChange: (
     referenceInput: string,
@@ -36,6 +38,7 @@ interface VerseteTineriEntryRowProps {
 export function VerseteTineriEntryRow({
   entry,
   index,
+  autoFocus = false,
   onPersonNameChange,
   onReferenceChange,
   onDelete,
@@ -141,6 +144,7 @@ export function VerseteTineriEntryRow({
         <input
           type="text"
           value={entry.personName}
+          autoFocus={autoFocus}
           onChange={(e) => onPersonNameChange(e.target.value)}
           placeholder={t('verseteTineri.personNamePlaceholder')}
           className="w-full px-3 py-1.5 text-sm border border-line rounded bg-panel text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
@@ -155,7 +159,7 @@ export function VerseteTineriEntryRow({
             placeholder={t('biblePassage.referencePlaceholder')}
             className={`w-full px-3 py-1.5 text-sm border rounded-[10px] bg-field text-fg focus:outline-none focus:ring-1 focus:ring-inset ${
               hasError
-                ? 'border-red-300 dark:border-red-600 focus:ring-red-500'
+                ? 'border-live focus:ring-live'
                 : 'border-transparent focus:ring-focus'
             }`}
           />
@@ -174,10 +178,10 @@ export function VerseteTineriEntryRow({
                 <>
                   <AlertCircle
                     size={12}
-                    className="text-red-500"
+                    className="text-live"
                     strokeWidth={2}
                   />
-                  <span className="text-red-600 dark:text-red-400">
+                  <span className="text-live">
                     {t(entry.parsedResult.errorKey!)}
                   </span>
                 </>
@@ -191,11 +195,11 @@ export function VerseteTineriEntryRow({
       <button
         type="button"
         onClick={onDelete}
-        className="p-1.5 mt-1 hover:bg-red-100 dark:hover:bg-red-900/20 rounded transition-colors flex-shrink-0"
+        className="p-1.5 mt-1 hover:bg-hover rounded transition-colors flex-shrink-0"
         title={t('verseteTineri.removeEntry')}
       >
         <Trash2
-          className="w-4 h-4 text-fg-hint hover:text-red-500"
+          className="w-4 h-4 text-fg-hint hover:text-live"
           strokeWidth={1.5}
         />
       </button>

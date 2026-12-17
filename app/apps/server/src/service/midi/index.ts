@@ -13,7 +13,7 @@ import { warmUpCoreMidi } from './warmUpCoreMidi'
 import { midiLogger } from '../../utils/fileLogger'
 import { getMidiNativeModulePath } from '../../utils/paths'
 
-// Lazy-loaded easymidi module (may not be available in production builds)
+// The MIDI native module behind an easymidi-like API, loaded on first use
 let easymidi: typeof import('easymidi') | null = null
 let midiAvailable = true
 let midiLoadAttempted = false
@@ -40,30 +40,25 @@ export function whenMIDIReady(): Promise<void> {
 }
 
 /**
- * Attempts to load the MIDI native module from the bundled resources path.
- * This is needed because Bun's compiled binaries don't include native modules.
+ * Loads the MIDI native module from where getMidiNativeModulePath says (the
+ * bundle's resources in the app), and only from there: if it can't, MIDI is
+ * off and the log says why.
  */
-function tryLoadBundledMidi(): typeof import('easymidi') | null {
-  const bundledPath = getMidiNativeModulePath()
-  if (!bundledPath) return null
-
-  if (!existsSync(bundledPath)) {
-    midiLogger.debug(`Bundled MIDI native module not found at ${bundledPath}`)
+function loadMidiNativeModule(): typeof import('easymidi') | null {
+  const modulePath = getMidiNativeModulePath()
+  if (!modulePath || !existsSync(modulePath)) {
+    midiLogger.error(
+      `MIDI native module not found at ${modulePath}; MIDI is off`,
+    )
     return null
   }
-
   try {
-    // Load the native module directly
-    const nativeMidi = require(bundledPath)
-    midiLogger.info(
-      `Loaded MIDI native module from bundled path: ${bundledPath}`,
-    )
-
-    // Create a minimal easymidi-compatible wrapper
+    const nativeMidi = require(modulePath)
+    midiLogger.info(`Loaded MIDI native module from ${modulePath}`)
     return createEasymidiWrapper(nativeMidi)
   } catch (error) {
-    midiLogger.warn(
-      `Failed to load bundled MIDI module: ${error instanceof Error ? error.message : error}`,
+    midiLogger.error(
+      `Failed to load the MIDI native module from ${modulePath}; MIDI is off: ${error instanceof Error ? error.message : error}`,
     )
     return null
   }
@@ -275,27 +270,8 @@ function loadMidi(): boolean {
     return false
   }
 
-  // First try to load from bundled resources (production builds)
-  easymidi = tryLoadBundledMidi()
-  if (easymidi) {
-    midiAvailable = true
-    return true
-  }
-
-  // Fall back to standard require (development)
-  try {
-    // Dynamic require to avoid crash at import time
-    easymidi = require('easymidi')
-    midiAvailable = true
-    midiLogger.info('MIDI native module loaded successfully')
-  } catch (error) {
-    midiAvailable = false
-    easymidi = null
-    midiLogger.warn(
-      `MIDI native module not available: ${error instanceof Error ? error.message : error}`,
-    )
-    midiLogger.warn('MIDI features will be disabled')
-  }
+  easymidi = loadMidiNativeModule()
+  midiAvailable = easymidi !== null
   return midiAvailable
 }
 

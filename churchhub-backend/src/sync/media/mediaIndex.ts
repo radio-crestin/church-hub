@@ -7,6 +7,8 @@ export interface MediaEntry {
   type: string
   /** Unix seconds; absent on entries listed before it was kept. */
   createdAt?: number
+  /** The name it was uploaded with ("Botez 2026.jpg"); absent on older entries. */
+  name?: string
 }
 
 /** An id deleted from the gallery, kept so no device brings it back. */

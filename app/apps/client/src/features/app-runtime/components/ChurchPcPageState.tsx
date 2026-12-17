@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { getAppRuntime } from '../service/appRuntime'
+import { isGuestRuntime } from '../service/appRuntime'
 import { reconnectToChurchPc } from '../service/reconnectToChurchPc'
 
 type Attempt = 'idle' | 'connecting' | 'failed'
@@ -20,7 +20,7 @@ interface ChurchPcPageStateProps {
 export function ChurchPcPageState({ reason }: ChurchPcPageStateProps) {
   const { t } = useTranslation('common')
   const [attempt, setAttempt] = useState<Attempt>('idle')
-  const isGuest = getAppRuntime() === 'guest'
+  const isGuest = isGuestRuntime()
 
   const reconnect = async () => {
     setAttempt('connecting')

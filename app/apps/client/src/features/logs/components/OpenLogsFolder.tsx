@@ -53,7 +53,7 @@ export function OpenLogsFolder() {
             type="button"
             onClick={handleOpen}
             disabled={isPending}
-            className="mt-3 inline-flex h-8 items-center gap-2 px-3 bg-field text-fg rounded-lg hover:bg-hover disabled:opacity-50 text-sm font-medium"
+            className="mt-3 inline-flex h-8 touch:h-11 items-center gap-2 px-3 bg-field text-fg rounded-lg hover:bg-hover disabled:opacity-50 text-sm font-medium"
           >
             <FolderOpen strokeWidth={1.5} className="w-4 h-4" />
             {isPending

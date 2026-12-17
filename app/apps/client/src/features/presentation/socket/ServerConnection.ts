@@ -70,6 +70,22 @@ export class ServerConnection {
     socket?.close()
   }
 
+  /**
+   * Another account signed in here: a socket is who opened it (the server
+   * checks its commands against that account), so a new one opens now,
+   * without the old one's close scheduling a reconnect of its own.
+   */
+  reopen(): void {
+    if (this.stopped) return
+    this.clearReconnect()
+    this.stopPing()
+    const socket = this.socket
+    this.socket = null
+    socket?.close()
+    this.attempt = 0
+    this.connect()
+  }
+
   send(message: Record<string, unknown>): Promise<boolean> {
     return this.socket?.send(JSON.stringify(message)) ?? Promise.resolve(false)
   }

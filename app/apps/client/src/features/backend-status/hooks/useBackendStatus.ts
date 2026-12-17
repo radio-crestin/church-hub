@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { useSocketConnected } from '~/features/presentation/socket/socketStore'
+import { useHasPermission } from '~/provider/permissions-provider'
 import { type BackendStatus, getBackendStatus } from '../service/backendStatus'
 
 /** Set at once by the `backend_status` WebSocket event, too. */
@@ -18,6 +19,7 @@ const somethingDown = ({ sync, relay }: BackendStatus) =>
 
 export function useBackendStatus() {
   const socketConnected = useSocketConnected()
+  const canViewSettings = useHasPermission('settings.view')
   return useQuery({
     queryKey: backendStatusQueryKey,
     queryFn: getBackendStatus,
@@ -29,5 +31,6 @@ export function useBackendStatus() {
         ? false
         : POLL_MS,
     retry: false,
+    enabled: canViewSettings,
   })
 }

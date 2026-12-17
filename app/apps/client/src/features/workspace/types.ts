@@ -38,6 +38,8 @@ export interface WorkspacePanel {
    * above the tabs (the preview), instead of being a tab of its own.
    */
   pinned?: boolean
+  /** On a phone laid out as tabs, shown after the tab's title (a count). */
+  tabBadge?: ReactNode
 }
 
 /** One vertical stack of panels. Columns sit side by side, left to right. */

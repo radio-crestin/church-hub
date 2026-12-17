@@ -1,4 +1,5 @@
 import { hashToken } from './hashToken'
+import { readBearerToken } from './readBearerToken'
 import type { DeviceRecord, SyncStore } from './state/ChurchState'
 import type { ChurchVersion } from './state/readChurch'
 import { SyncError } from './SyncError'
@@ -18,9 +19,7 @@ export async function authenticate(
   authorization: string | undefined,
   isAdmin: (admin: NonNullable<DeviceRecord['admin']>) => boolean = () => false
 ): Promise<SyncCaller> {
-  const token = authorization?.match(/^Bearer\s+(\S+)$/i)?.[1]
-  if (!token) throw new SyncError(401, 'unauthorized', 'Missing token')
-  const tokenHash = await hashToken(token, store.secret)
+  const tokenHash = await hashToken(readBearerToken(authorization), store.secret)
   const device = church?.state.devices.find(
     (candidate) =>
       candidate.tokenHash === tokenHash && candidate.revokedAt === null

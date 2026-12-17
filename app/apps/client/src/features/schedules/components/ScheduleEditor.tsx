@@ -2,7 +2,8 @@ import { Loader2, Save } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BackButton } from '~/ui/button'
+import { BackButton, Button } from '~/ui/button'
+import { PageHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
 import { TodayProgramButton } from './TodayProgramButton'
 import { useCreateTodayProgram, useUpsertSchedule } from '../hooks'
@@ -71,29 +72,32 @@ export function ScheduleEditor({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <BackButton
-          destination={tSidebar('navigation.schedules')}
-          onClick={onBack}
-          testId="schedule-back"
-        />
-
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={upsertSchedule.isPending || !title.trim()}
-          className="flex items-center gap-2 px-2 py-1.5 lg:px-3 text-sm bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50"
-        >
-          {upsertSchedule.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
-          ) : (
-            <Save className="w-4 h-4" strokeWidth={1.5} />
-          )}
-          <span className="hidden sm:inline">{t('actions.save')}</span>
-        </button>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        back={
+          <BackButton
+            destination={tSidebar('navigation.schedules')}
+            onClick={onBack}
+            testId="schedule-back"
+          />
+        }
+        title={t('panel.newSchedule')}
+        actions={
+          <Button
+            size="sm"
+            aria-label={t('actions.save')}
+            onClick={handleSave}
+            disabled={upsertSchedule.isPending || !title.trim()}
+          >
+            {upsertSchedule.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+            ) : (
+              <Save className="w-4 h-4" strokeWidth={1.5} />
+            )}
+            <span className="hidden sm:inline">{t('actions.save')}</span>
+          </Button>
+        }
+      />
 
       {/* Title & Description */}
       <div className="space-y-4 p-4 bg-panel rounded-xl border border-line">
@@ -141,7 +145,7 @@ export function ScheduleEditor({
           />
         </div>
 
-        <p className="text-xs text-fg-hint">
+        <p className="text-xs text-fg-hint touch:hidden">
           {t('editor.hint', 'Press Ctrl+Enter to save')}
         </p>
       </div>

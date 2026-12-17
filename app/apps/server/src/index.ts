@@ -39,6 +39,8 @@ import {
   warmupSearchIndex as warmupBibleSearchIndex,
 } from './service/bible'
 import { clearHistory } from './service/bible-history'
+import { startChatCleanup } from './service/chat'
+import { startChatCloudBridge } from './service/chat-cloud'
 import { syncCloudMediaIfChanged } from './service/cloud-media/syncCloudMedia'
 import { startLiveEvents } from './service/live-events'
 import { openPcMesh } from './service/live-mesh/openPcMesh'
@@ -60,24 +62,12 @@ import {
   shutdownMIDI,
 } from './service/midi'
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
-import { onMixingEvent, startMixing } from './service/mixing'
-import { startFollowing } from './service/mixing/follow'
-import { getFileById } from './service/music/getFiles'
+import { startMixing } from './service/mixing'
 import {
-  addMultipleToNowPlaying,
-  applyQueueOrder,
-  clearNowPlayingQueue,
-  executeCommand,
-  getPlayerState,
   initializeMusicPlayer,
-  QUEUE_ORDERS,
-  type QueueOrder,
-  refreshQueueState,
-  removeFromNowPlaying,
-  setQueueOrder,
-  setStateCallback,
   shutdownMusicPlayer,
 } from './service/music-player'
+import { wireMusicPlayer } from './service/music-player/wireMusicPlayer'
 import { startNotificationCleanup } from './service/notifications'
 import {
   setOnScheduleStepPresentedCallback,
@@ -85,6 +75,7 @@ import {
   stopPresentation,
 } from './service/presentation'
 import { startVerseLoop } from './service/presentation/verse-loop'
+import { startProposalCleanup } from './service/proposals'
 import {
   applyRemoteAccess,
   closeRemoteAccess,
@@ -115,8 +106,10 @@ import {
   setBootReady,
   setBootStep,
 } from './utils/bootState'
+import { logToFile } from './utils/fileLogger'
 import { isPortFree } from './utils/isPortFree'
 import { getListenHost } from './utils/listenHost'
+import { setLogSink } from './utils/logger'
 import { getDatabasePath } from './utils/paths'
 import { registerStandInListener } from './utils/peerAddress'
 import { reportError } from './utils/reportError'
@@ -127,14 +120,10 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
-  broadcastMixingChanged,
-  broadcastMusicState,
   handleWebSocketClose,
   handleWebSocketMessage,
   handleWebSocketOpen,
   setMIDIMessageHandler,
-  setMusicCommandHandler,
-  setMusicStateProvider,
   type WebSocketData,
 } from './websocket'
 import {
@@ -271,6 +260,9 @@ function killProcessOnPort(port: number): void {
 async function main() {
   // biome-ignore lint/suspicious/noConsole: Startup timing logs
   console.log('[startup] === Server Starting ===')
+  setLogSink((namespace, level, message) =>
+    logToFile(namespace, level === 'warning' ? 'warn' : 'error', message),
+  )
 
   // Before anything else: the boot server holds the port from the start, and
   // a first boot (or a failed one, which stays up) can last a long time. A
@@ -387,6 +379,16 @@ async function main() {
 
   // Drop notifications older than 60 days, now and daily.
   startNotificationCleanup()
+
+  // Drop chat messages older than 30 days, now and daily.
+  startChatCleanup()
+
+  // Keep the chat and the church's encrypted cloud log the same (CH-246):
+  // members chat on with this computer off.
+  startChatCloudBridge()
+
+  // Drop proposals past their service day, now and hourly.
+  startProposalCleanup()
 }
 
 /**
@@ -556,12 +558,7 @@ async function startRealServer(): Promise<void> {
   void initializeMIDI()
   logTiming('init_midi', t)
 
-  // Mixing: pages hear that the mixer changed and read it again through the
-  // permission-checked API; the mix follows the service (default mix and
-  // overrides); this computer's console connects again (not awaited: it may
-  // not answer yet).
-  onMixingEvent(broadcastMixingChanged)
-  startFollowing()
+  // Mixing (not awaited: the console may not answer yet).
   void startMixing()
 
   // Load MIDI shortcuts configuration from database
@@ -604,10 +601,7 @@ async function startRealServer(): Promise<void> {
     }
   })
 
-  // Wire up music player state callback to WebSocket broadcast
-  setStateCallback((state) => {
-    broadcastMusicState(state)
-  })
+  wireMusicPlayer()
 
   // A presentation's music item starts as the step after it goes up
   setOnScheduleStepPresentedCallback((scheduleId, stepIndex) => {
@@ -619,91 +613,6 @@ async function startRealServer(): Promise<void> {
 
   // A presentation's steps show the background video set before them
   setScheduleBackgroundResolver(stepBackground)
-
-  // Register music state provider for new WebSocket clients
-  setMusicStateProvider(() => getPlayerState())
-
-  // Wire up music player WebSocket command handler (register before init so commands work immediately with default state)
-  setMusicCommandHandler(async (type, payload) => {
-    switch (type) {
-      case 'music_play':
-        await executeCommand({ type: 'play' })
-        break
-      case 'music_pause':
-        await executeCommand({ type: 'pause' })
-        break
-      case 'music_stop':
-        await executeCommand({ type: 'stop' })
-        break
-      case 'music_seek': {
-        const { time } = payload as { time: number }
-        await executeCommand({ type: 'seek', time })
-        break
-      }
-      case 'music_volume': {
-        const { level } = payload as { level: number }
-        await executeCommand({ type: 'volume', level })
-        break
-      }
-      case 'music_mute': {
-        const { muted } = payload as { muted: boolean }
-        await executeCommand({ type: 'mute', muted })
-        break
-      }
-      case 'music_next':
-        await executeCommand({ type: 'next' })
-        break
-      case 'music_previous':
-        await executeCommand({ type: 'previous' })
-        break
-      case 'music_play_index': {
-        const { index } = payload as { index: number }
-        await executeCommand({ type: 'play_index', index })
-        break
-      }
-      case 'music_play_file': {
-        const { fileId } = payload as { fileId: number }
-        if (getFileById(fileId)) {
-          await executeCommand({ type: 'play_file', fileId })
-          broadcastMusicState(getPlayerState())
-        }
-        break
-      }
-      case 'music_add_to_queue': {
-        const { fileIds } = payload as { fileIds: number[] }
-        addMultipleToNowPlaying(fileIds)
-        applyQueueOrder()
-        refreshQueueState()
-        broadcastMusicState(getPlayerState())
-        break
-      }
-      case 'music_remove_from_queue': {
-        const { itemId } = payload as { itemId: number }
-        removeFromNowPlaying(itemId)
-        refreshQueueState()
-        broadcastMusicState(getPlayerState())
-        break
-      }
-      case 'music_clear_queue':
-        clearNowPlayingQueue()
-        await executeCommand({ type: 'stop' })
-        refreshQueueState()
-        broadcastMusicState(getPlayerState())
-        break
-      case 'music_queue_order': {
-        const { order } = payload as { order: QueueOrder }
-        if (QUEUE_ORDERS.includes(order)) {
-          setQueueOrder(order)
-          broadcastMusicState(getPlayerState())
-        }
-        break
-      }
-      case 'music_get_state':
-        refreshQueueState()
-        broadcastMusicState(getPlayerState())
-        break
-    }
-  })
 
   // Initialize Music Player service in background (audio server may take time to become available)
   initializeMusicPlayer().then((available) => {

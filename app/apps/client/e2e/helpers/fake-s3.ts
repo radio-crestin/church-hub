@@ -42,9 +42,7 @@ const opKind = (method: string, query: string): S3OpKind => {
  * Like the church bucket's CORS rule, a page may PUT a presigned upload
  * (preflight answered); a sent sha256 checksum is checked (400 BadDigest),
  * each object keeps its Content-Type, GET answers a Range, and a PUT with
- * x-amz-copy-source copies. `writeStatus` takes the store down for writes,
- * `acceptedAccessKey` refuses writes signed with any other key; `writes`
- * keeps every stored PUT in order.
+ * x-amz-copy-source copies. `writes` keeps every stored PUT in order.
  */
 export class FakeS3 {
   readonly objects = new Map<string, Buffer>()
@@ -77,6 +75,12 @@ export class FakeS3 {
   private held: (() => void)[] = []
   /** Paths answered only after this many ms, like a slow server. */
   readonly delays = new Map<string, number>()
+  /**
+   * Unsigned GETs of the paths it matches answered from a copy this many ms
+   * old at most, like the CDN in front of production's bucket (s-maxage=5).
+   */
+  edgeCache: { match: RegExp; ms: number } | null = null
+  private readonly edgeCopies = new Map<string, { body: Buffer; at: number }>()
   /** Reads of every path under a prefix answered only after this many ms. */
   readonly readDelays = new Map<string, number>()
   /** Every request answered this much later, like a remote store (production's: ~150 ms). */
@@ -85,10 +89,8 @@ export class FakeS3 {
   readonly statuses = new Map<string, number>()
   /** Refuse PUT and DELETE unsigned (anonymous writes): no Authorization header, no presigned query. */
   signedWritesOnly = false
-  /** Every PUT and DELETE answered with this HTTP status: a store that is down. */
-  writeStatus: number | null = null
-  /** Writes signed with another access key id are refused (403), when set. */
-  acceptedAccessKey: string | null = null
+  /** Like AWS S3 (R2 answers 412): an If-Match PUT on a key with no object answers 404 NoSuchKey. */
+  missingIfMatchIs404 = false
   /** Every object a PUT stored, in order, with the body it stored then. */
   readonly writes: { path: string; body: Buffer }[] = []
   /** Multipart uploads in progress, by upload id: their key and parts. */
@@ -257,21 +259,6 @@ export class FakeS3 {
       res.writeHead(403).end()
       return
     }
-    if (write && this.writeStatus) {
-      res.writeHead(this.writeStatus).end()
-      return
-    }
-    if (write && this.acceptedAccessKey) {
-      // Presigned (X-Amz-Credential) or signed (Authorization: …Credential=).
-      const credential =
-        search.get('X-Amz-Credential') ??
-        req.headers.authorization?.match(/Credential=([^,\s]+)/)?.[1] ??
-        ''
-      if (credential.split('/')[0] !== this.acceptedAccessKey) {
-        res.writeHead(403).end()
-        return
-      }
-    }
     if (req.method === 'PUT') {
       const chunks: Buffer[] = []
       req.on('data', (chunk) => chunks.push(chunk))
@@ -279,6 +266,10 @@ export class FakeS3 {
         const existing = this.objects.get(path)
         const ifMatch = req.headers['if-match']
         const ifNoneMatch = req.headers['if-none-match']
+        if (ifMatch && !existing && this.missingIfMatchIs404) {
+          res.writeHead(404).end('<Error><Code>NoSuchKey</Code></Error>')
+          return
+        }
         if (
           (ifMatch && (!existing || etagOf(existing) !== ifMatch)) ||
           (ifNoneMatch === '*' && existing)
@@ -337,7 +328,7 @@ export class FakeS3 {
       return
     }
     const answer = () => {
-      const body = this.objects.get(path)
+      const body = this.readThroughEdge(path, signed, req.method)
       if (!body) {
         res.writeHead(404).end()
         return
@@ -394,6 +385,22 @@ export class FakeS3 {
       return
     }
     answerLater()
+  }
+
+  /** The object, or for a reader the edge's copy of it (edgeCache). */
+  private readThroughEdge(
+    path: string,
+    signed: boolean,
+    method: string | undefined,
+  ): Buffer | undefined {
+    const current = this.objects.get(path)
+    if (signed || method !== 'GET' || !this.edgeCache?.match.test(path)) {
+      return current
+    }
+    const copy = this.edgeCopies.get(path)
+    if (copy && Date.now() - copy.at < this.edgeCache.ms) return copy.body
+    if (current) this.edgeCopies.set(path, { body: current, at: Date.now() })
+    return current
   }
 
   /**

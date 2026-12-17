@@ -35,6 +35,14 @@ export interface Bindings {
   LIVE_REGISTRY?: LiveRegistry
   /** Abuse guard for the live state: writes and leases per device, streams per IP. */
   LIVE_RATE_LIMITER?: RateLimit
+  /** Abuse guard for the encrypted chat log (routes/chat.ts): calls per device. */
+  CHAT_RATE_LIMITER?: RateLimit
+  /** The chat log's messages per church, all its devices together. */
+  CHAT_CHURCH_RATE_LIMITER?: RateLimit
+  /** The chat log's messages per member a minute, all their devices together (the PC: its own). */
+  CHAT_USER_RATE_LIMITER?: RateLimit
+  /** The chat log's messages per member a day (not the PC's). */
+  CHAT_USER_DAILY_RATE_LIMITER?: RateLimit
   /**
    * Wakes a host's held request for offers when a phone leaves one
    * (signal/offerBell.ts). Only the Node runtime has one: without it the

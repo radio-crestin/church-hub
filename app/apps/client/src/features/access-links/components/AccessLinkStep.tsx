@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import type { DefaultAccountKey } from '~/features/users/types'
 import { useToast } from '~/ui/toast'
 import { createLogger } from '~/utils/logger'
 import { AccessLinkForm } from './AccessLinkForm'
@@ -21,10 +22,15 @@ function failureMessage(error: unknown) {
   return 'sections.sharing.access.createError'
 }
 
-/** The share dialog's access step: pick the user, make the link. */
+/**
+ * The share dialog's access step: pick the user (the default `account`
+ * picked at first, when the church still has it), make the link.
+ */
 export function AccessLinkStep({
+  account,
   onCreated,
 }: {
+  account?: DefaultAccountKey
   onCreated: (link: AccessLinkInfo) => void
 }) {
   const { t } = useTranslation('settings')
@@ -42,6 +48,7 @@ export function AccessLinkStep({
 
   return (
     <AccessLinkForm
+      account={account}
       creating={create.isPending}
       onCreate={(input) => void make(input)}
     />

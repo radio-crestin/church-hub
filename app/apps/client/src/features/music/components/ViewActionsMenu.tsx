@@ -2,6 +2,7 @@ import { ListPlus, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePermissions } from '~/provider/permissions-provider'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { NameModal } from './NameModal'
@@ -38,8 +39,10 @@ export function ViewActionsMenu({
   const removeFolder = useRemoveFolder()
   const syncFolder = useSyncFolder()
 
+  // The folders it reads on this computer are the settings'.
+  const mayChooseFolders = usePermissions().hasPermission('settings.edit')
   const isPlaylist = view.kind === 'playlist'
-  const isFolder = view.kind === 'folder'
+  const isFolder = view.kind === 'folder' && mayChooseFolders
 
   const items: ActionMenuItem[] = [
     {
@@ -60,7 +63,7 @@ export function ViewActionsMenu({
       testId: 'music-view-rename',
     })
   }
-  if (view.kind === 'folder') {
+  if (isFolder) {
     items.push({
       id: 'sync',
       label: t('folders.sync'),

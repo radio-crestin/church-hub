@@ -13,6 +13,7 @@ import {
   biblePaths,
   bibleTopicsPaths,
   categoriesPaths,
+  chatPaths,
   cloudBackupPaths,
   conversionPaths,
   databasePaths,
@@ -20,6 +21,7 @@ import {
   healthPaths,
   liveEventWebhooks,
   livestreamHlsPaths,
+  livestreamObsPaths,
   livestreamSourcePaths,
   livestreamYouTubePaths,
   liveTranslationPaths,
@@ -31,6 +33,7 @@ import {
   notificationsPaths,
   presentationHighlightsPaths,
   presentationPaths,
+  proposalsPaths,
   publicPagePaths,
   remoteAccessPaths,
   scheduleItemsPaths,
@@ -108,7 +111,7 @@ export const openApiSpec = {
     {
       name: 'Mixing',
       description:
-        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `changes`, `locks` or `mixes`) says when to read it again; the data itself comes only from these routes.',
+        'The sound console (X32/M32, X Air or the demo mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `changes`, `locks` or `mixes`) says when to read it again; the data itself comes only from these routes.',
     },
     { name: 'Database', description: 'Database management and backup' },
     {
@@ -171,7 +174,8 @@ export const openApiSpec = {
     { name: 'Presentation', description: 'Presentation state control' },
     {
       name: 'Music',
-      description: "The music library, playlists and the audio player's status",
+      description:
+        "The music library, playlists and the audio player's status, for `music.use` (choosing the folders it reads needs `settings.edit`). The player itself is driven over the WebSocket (`/ws`, signed in with the session cookie or `?token=`): `music_play`, `music_pause`, `music_stop`, `music_next`, `music_previous`, `music_seek`, `music_volume`, `music_mute`, `music_play_file`, `music_play_index`, `music_loop`, `music_start_at_zero_volume`, `music_get_state` and the queue's `music_add_to_queue`, `music_remove_from_queue`, `music_clear_queue`, `music_queue_order`, each refused without `music.use` with a `command_refused` message (`{ command, permissions }`; a command no one may send is refused with no permissions, and `ping` is answered for anyone); `music_state` tells every page what plays.",
     },
     { name: 'Conversion', description: 'File format conversion utilities' },
     {
@@ -194,6 +198,16 @@ export const openApiSpec = {
       description: 'The notifications history: song syncs and app updates',
     },
     {
+      name: 'Chat',
+      description:
+        'Messages between the worship team and the control room, kept 30 days on the church computer',
+    },
+    {
+      name: 'Proposals',
+      description:
+        'The worship team proposes songs, slides and Bible passages to the control room; the operator presents, adds or dismisses them. WebSocket: `proposals_changed` says when to read them again.',
+    },
+    {
       name: 'Secret Store',
       description:
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
@@ -210,6 +224,7 @@ export const openApiSpec = {
     ...livestreamYouTubePaths,
     ...livestreamHlsPaths,
     ...livestreamSourcePaths,
+    ...livestreamObsPaths,
     ...settingsPaths,
     ...databasePaths,
     ...backupPaths,
@@ -251,6 +266,8 @@ export const openApiSpec = {
     ...conversionPaths,
     ...analyticsPaths,
     ...notificationsPaths,
+    ...chatPaths,
+    ...proposalsPaths,
     ...secretStorePaths,
     ...webhooksPaths,
   },

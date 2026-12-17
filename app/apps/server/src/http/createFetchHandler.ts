@@ -29,6 +29,8 @@ import { authenticateLogin, type LoginBody } from '../routes/auth-login'
 import { handleUserLinkRoute } from '../routes/auth-user-link/handleUserLinkRoute'
 import { handleBackgroundMediaRoutes } from '../routes/background-media'
 import { handleBibleTopicRoutes } from '../routes/bible-topics'
+import { handleChatRoutes } from '../routes/chat'
+import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
@@ -41,6 +43,7 @@ import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
+import { handleProposalRoutes } from '../routes/proposals'
 import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
 import { handleScheduleItemRoutes } from '../routes/schedule-items'
@@ -146,6 +149,11 @@ import {
   clearHistory,
   getHistory,
 } from '../service/bible-history'
+import {
+  chatMemberIds,
+  rotateChatKey,
+  rotateChatKeyIfMemberLeft,
+} from '../service/chat-keys'
 import { parsePptFile } from '../service/conversion'
 import {
   checkpointAndExport,
@@ -341,6 +349,7 @@ import {
   upsertSyncConfig,
 } from '../service/sync'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
+import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
 import { authLogger, logToFile } from '../utils/fileLogger'
@@ -360,6 +369,7 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
+import { socketTokens } from '../websocket/socketAuth'
 
 /**
  * Sent as `ticket` in a successful login answer: phone apps released before
@@ -482,7 +492,11 @@ export function createFetchHandler(): (
     // WebSocket upgrade for /ws endpoint
     if (url.pathname === '/ws') {
       const success = server.upgrade(req, {
-        data: { clientId: '', local: isLocalhost(req) },
+        data: {
+          clientId: '',
+          local: isLocalhost(req),
+          tokens: socketTokens(req, url),
+        },
       })
 
       if (success) {
@@ -521,6 +535,11 @@ export function createFetchHandler(): (
     if (req.method === 'GET' && url.pathname === '/api/auth/local-users') {
       return handleCors(req, await handleLocalUsers(req))
     }
+
+    // A chat room's guest, signed in with its secret link alone (before
+    // the auth below, which refuses that link's token everywhere else)
+    const chatGuest = await handleChatGuestRoutes(req, url, handleCors)
+    if (chatGuest) return chatGuest
 
     // POST /api/screen-links/sign-in - a direct screen link's device (T-214)
     if (req.method === 'POST' && url.pathname === '/api/screen-links/sign-in') {
@@ -1028,6 +1047,9 @@ export function createFetchHandler(): (
         // Broadcast settings update via WebSocket
         broadcastSettingsUpdated(table, body.key)
         if (isReadingSpeed) rescaleVerseLoop()
+        if (table === 'app_settings' && body.key === 'language') {
+          nameDefaultAccounts()
+        }
 
         // Reload MIDI shortcuts if keyboard shortcuts or sidebar config were updated
         if (
@@ -2353,31 +2375,10 @@ export function createFetchHandler(): (
 
       const id = parseInt(updateUserMatch[1], 10)
 
-      try {
-        const body = (await req.json()) as UpdateUserInput
-        const result = updateUser(id, body)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-        // In the background: the sync service may take seconds (a first
-        // upload in progress), and the change stands either way.
-        if (body.isActive === false) void signOutUserDevices(id)
-
-        const updatedUser = getUserById(id)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: updatedUser }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
+      const body = (await req
+        .json()
+        .catch(() => null)) as UpdateUserInput | null
+      if (!body) {
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
@@ -2386,6 +2387,32 @@ export function createFetchHandler(): (
           }),
         )
       }
+      const chatMembers = chatMemberIds()
+      const result = updateUser(id, body)
+
+      if (!result.success) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: result.error }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      // In the background: the sync service may take seconds (a first
+      // upload in progress), and the change stands either way.
+      if (body.isActive === false) void signOutUserDevices(id)
+      // Deactivated, or a role without `chat.use`: a new chat key
+      // generation, which the user's devices never get
+      rotateChatKeyIfMemberLeft(chatMembers)
+
+      const updatedUser = getUserById(id)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: updatedUser }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
     }
 
     // DELETE /api/users/:id - Delete user
@@ -2408,6 +2435,7 @@ export function createFetchHandler(): (
       }
       // In the background, like a deactivation
       void signOutUserDevices(id)
+      rotateChatKey()
 
       return handleCors(
         req,
@@ -2427,39 +2455,10 @@ export function createFetchHandler(): (
 
       const id = parseInt(updatePermissionsMatch[1], 10)
 
-      try {
-        const body = (await req.json()) as { permissions: Permission[] }
-
-        if (!body.permissions) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing permissions' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const result = updateUserPermissions(id, body.permissions)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const updatedUser = getUserById(id)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: updatedUser }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
+      const body = (await req.json().catch(() => null)) as {
+        permissions?: Permission[]
+      } | null
+      if (!body) {
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
@@ -2468,6 +2467,39 @@ export function createFetchHandler(): (
           }),
         )
       }
+      if (!body.permissions) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: 'Missing permissions' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+
+      const chatMembers = chatMemberIds()
+      const result = updateUserPermissions(id, body.permissions)
+
+      if (!result.success) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: result.error }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      // `chat.use` taken away: a new chat key generation, which the user's
+      // devices never get
+      rotateChatKeyIfMemberLeft(chatMembers)
+
+      const updatedUser = getUserById(id)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: updatedUser }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
     }
 
     // PUT /api/users/:id/password - Set or clear a user's login password
@@ -2527,6 +2559,7 @@ export function createFetchHandler(): (
           clearCustomPermissions?: boolean
         }
 
+        const chatMembers = chatMemberIds()
         const result = setUserRole(
           id,
           body.roleId,
@@ -2542,6 +2575,9 @@ export function createFetchHandler(): (
             }),
           )
         }
+        // A role without `chat.use`: a new chat key generation, which the
+        // user's devices never get
+        rotateChatKeyIfMemberLeft(chatMembers)
 
         const updatedUser = getUserById(id)
         return handleCors(
@@ -2571,6 +2607,8 @@ export function createFetchHandler(): (
 
       const id = parseInt(regenerateTokenMatch[1], 10)
       const result = await regenerateUserToken(id)
+      // Phones paired with the old token never get the next chat key
+      if (result) rotateChatKey()
 
       if (!result) {
         return handleCors(
@@ -5507,6 +5545,8 @@ export function createFetchHandler(): (
 
       // Remove from search index
       removeFromSearchIndex(id)
+      // Every app drops it from its lists and its cached song.
+      broadcastSongUpdated(id)
 
       return handleCors(
         req,
@@ -7975,6 +8015,25 @@ export function createFetchHandler(): (
       _context,
     )
     if (notificationsResponse) return notificationsResponse
+
+    // The chat between the worship team and the control room
+    const chatResponse = await handleChatRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (chatResponse) return chatResponse
+
+    // What the worship team proposes to the control room
+    const proposalsResponse = await handleProposalRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (proposalsResponse) return proposalsResponse
 
     // Where the key sealing saved secrets is kept
     const secretStoreResponse = await handleSecretStoreRoutes(

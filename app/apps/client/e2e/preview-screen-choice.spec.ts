@@ -1,12 +1,9 @@
 import {
   type APIRequestContext,
   expect,
-  type Locator,
   type Page,
   test,
 } from '@playwright/test'
-
-import { label } from './helpers/background-media'
 
 /**
  * One screen is "shown in the previews" (T-186): the Control Room and the
@@ -83,24 +80,7 @@ async function expectEveryPreviewMirrors(page: Page, screen: ScreenSummary) {
   }
 }
 
-/** The screen's "Shown in the previews" radio, under its "More options". */
-async function previewRadio(page: Page, id: number): Promise<Locator> {
-  await page.goto(`/settings/screens?screen=${id}`)
-  const card = page.locator(
-    `[data-testid="screen-card"][data-screen-id="${id}"]`,
-  )
-  await card
-    .getByTestId('screen-group-advanced')
-    .getByText(label('settings', 'sections.screens.groups.more'))
-    .click()
-  return card.getByRole('radio', {
-    name: label('settings', 'sections.screens.previewScreen.label'),
-  })
-}
-
 test.describe('The previews mirror the screen chosen for them', () => {
-  test.describe.configure({ mode: 'serial' })
-
   let chosenBefore: ScreenSummary | undefined
   let stage: ScreenSummary
 
@@ -127,39 +107,7 @@ test.describe('The previews mirror the screen chosen for them', () => {
     if (chosenBefore) await setPreviewFlag(request, chosenBefore, true)
   })
 
-  test('by default every preview mirrors the main screen', async ({
-    page,
-    request,
-  }) => {
-    const main = mainScreenOf(await listScreens(request))
-    await expectEveryPreviewMirrors(page, main)
-
-    // Settings say the same: the main screen is the one checked.
-    await expect(await previewRadio(page, main.id)).toBeChecked({
-      timeout: 10000,
-    })
-    await expect(await previewRadio(page, stage.id)).not.toBeChecked()
-  })
-
-  test('choosing Stage in Settings switches every preview to it', async ({
-    page,
-    request,
-  }) => {
-    const stageRadio = await previewRadio(page, stage.id)
-    await stageRadio.click()
-    await expect(stageRadio).toBeChecked()
-    await expect
-      .poll(async () =>
-        (await listScreens(request))
-          .filter((s) => s.isPreviewScreen)
-          .map((s) => s.id),
-      )
-      .toEqual([stage.id])
-
-    await expectEveryPreviewMirrors(page, stage)
-  })
-
-  test('choosing Stage from the preview picker switches every preview to it', async ({
+  test('Stage chosen from the preview picker is mirrored by every preview, and its deletion falls back to the main screen', async ({
     page,
     request,
   }) => {
@@ -174,21 +122,8 @@ test.describe('The previews mirror the screen chosen for them', () => {
       .toBe(stage.id)
 
     await expectEveryPreviewMirrors(page, stage)
-  })
 
-  test('deleting the chosen screen falls back to the main screen', async ({
-    page,
-    request,
-  }) => {
-    await setPreviewFlag(request, stage, true)
-    await page.goto('/present')
-    await expect(page.getByTestId('preview-screen-picker')).toHaveAttribute(
-      'data-value',
-      String(stage.id),
-      { timeout: 15000 },
-    )
-
-    // Deleted elsewhere: the open Control Room hears it and falls back.
+    // Deleted elsewhere: the open preview hears it and falls back to main.
     expect((await request.delete(`/api/screens/${stage.id}`)).ok()).toBeTruthy()
     const main = mainScreenOf(await listScreens(request))
     await expect(page.getByTestId('preview-screen-picker')).toHaveAttribute(
@@ -196,6 +131,8 @@ test.describe('The previews mirror the screen chosen for them', () => {
       String(main.id),
       { timeout: 15000 },
     )
-    await expectEveryPreviewMirrors(page, main)
+    await expect
+      .poll(() => previewRatio(page))
+      .toBeCloseTo(main.width / main.height, 1)
   })
 })

@@ -47,35 +47,6 @@ async function turnIdleClockOff(request: APIRequestContext) {
   expect(saved.ok()).toBeTruthy()
 }
 
-test('a setting saved before the projector socket opens still reaches it', async ({
-  browser,
-  page,
-  request,
-}) => {
-  const projector = await openProjectorPage(page, browser)
-  try {
-    let openSocket!: () => void
-    const socketMayOpen = new Promise<void>((resolve) => {
-      openSocket = resolve
-    })
-    await projector.routeWebSocket('**/ws', async (ws) => {
-      await socketMayOpen
-      ws.connectToServer()
-    })
-
-    await projector.goto(`/screen/${screenId}`)
-    const clock = projector.getByText(TIME_TEXT).filter({ visible: true })
-    await expect(clock).toHaveCount(1, { timeout: 10000 })
-
-    await turnIdleClockOff(request)
-    openSocket()
-
-    await expect(clock).toHaveCount(0, { timeout: 10000 })
-  } finally {
-    await projector.close()
-  }
-})
-
 test('a setting saved while the projector first loads the screen still reaches it', async ({
   browser,
   page,

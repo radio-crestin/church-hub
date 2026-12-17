@@ -89,64 +89,64 @@ test.describe
       await s3.stop()
     })
 
-    for (const [id, target] of Object.entries(REDIRECTS)) {
-      test(`${target}: shown in no frame, its script never runs`, async ({
-        browser,
-      }) => {
-        const context = await browser.newContext()
-        await redirectToHub(context)
-        const page = await context.newPage()
-        await page.goto(hub.url)
-        await waitForApp(page)
-        await addRedirectingPages(page)
-        await page.reload()
-        await waitForApp(page)
-        const title = await page.title()
-
-        // Opened from the menu (on the hub, an address like /custom-page/…
-        // is a church's). The frame's navigation ends refused (or, for a
-        // stored file, as a download), never as a page.
-        const refused = context.waitForEvent('requestfailed', (request) =>
-          request.isNavigationRequest(),
-        )
-        await page
-          .getByTestId('main-sidebar')
-          .getByTestId(`sidebar-link-${id}`)
-          .click()
-        const frame = page.locator('iframe')
-        await expect(frame).toHaveAttribute('sandbox', /allow-same-origin/)
-        const sandbox = await frame.getAttribute('sandbox')
-        expect((await refused).failure()?.errorText).toMatch(
-          /ERR_BLOCKED_BY_RESPONSE|ERR_ABORTED/,
-        )
-        expect(page.frames().map((shown) => shown.url())).not.toContain(
-          `${hub.url}${target}`,
-        )
-
-        // What the hub answers there refuses every frame.
-        const answer = await context.request.get(`${hub.url}${target}`)
-        expect(answer.headers()['content-security-policy']).toContain(
-          "frame-ancestors 'none'",
-        )
-
-        // Nothing ran on the app's origin: its storage and the frame's
-        // sandbox are as they were.
-        await page.waitForTimeout(1000)
-        expect(
-          await page.evaluate(
-            (mark) => localStorage.getItem(mark),
-            SCRIPT_MARK,
-          ),
-        ).toBeNull()
-        await expect(frame).toHaveAttribute('sandbox', sandbox ?? '')
-        expect(await page.title()).toBe(title)
-        await context.close()
-      })
-    }
-
-    test('/cdn serves a stored file as a download in a sandbox', async ({
+    test('a custom page redirected to the hub’s pages, API or bucket is shown in no frame and its script never runs; /cdn serves a stored file as a download in a sandbox', async ({
+      browser,
       request,
     }) => {
+      const context = await browser.newContext()
+      await redirectToHub(context)
+      const page = await context.newPage()
+      await page.goto(hub.url)
+      await waitForApp(page)
+      await addRedirectingPages(page)
+      await page.reload()
+      await waitForApp(page)
+      const title = await page.title()
+
+      for (const [id, target] of Object.entries(REDIRECTS)) {
+        await test.step(`${target}: shown in no frame`, async () => {
+          // Opened from the menu (on the hub, an address like /custom-page/…
+          // is a church's). The frame's navigation ends refused (or, for a
+          // stored file, as a download), never as a page.
+          const refused = context.waitForEvent('requestfailed', (request) =>
+            request.isNavigationRequest(),
+          )
+          await page
+            .getByTestId('main-sidebar')
+            .getByTestId(`sidebar-link-${id}`)
+            .click()
+          const frame = page.locator('iframe')
+          await expect(frame).toHaveAttribute('sandbox', /allow-same-origin/)
+          const sandbox = await frame.getAttribute('sandbox')
+          expect((await refused).failure()?.errorText).toMatch(
+            /ERR_BLOCKED_BY_RESPONSE|ERR_ABORTED/,
+          )
+          expect(page.frames().map((shown) => shown.url())).not.toContain(
+            `${hub.url}${target}`,
+          )
+
+          // What the hub answers there refuses every frame.
+          const answer = await context.request.get(`${hub.url}${target}`)
+          expect(answer.headers()['content-security-policy']).toContain(
+            "frame-ancestors 'none'",
+          )
+
+          // Nothing ran on the app's origin: its storage and the frame's
+          // sandbox are as they were. (A script that ran would have done
+          // so by now: give it a moment, there is no event to wait for.)
+          await page.waitForTimeout(500)
+          expect(
+            await page.evaluate(
+              (mark) => localStorage.getItem(mark),
+              SCRIPT_MARK,
+            ),
+          ).toBeNull()
+          await expect(frame).toHaveAttribute('sandbox', sandbox ?? '')
+          expect(await page.title()).toBe(title)
+        })
+      }
+      await context.close()
+
       const response = await request.get(`${hub.url}/cdn/${STORED_FILE}`)
       expect(response.status()).toBe(200)
       expect(response.headers()['content-type']).toBe(

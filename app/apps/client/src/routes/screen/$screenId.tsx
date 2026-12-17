@@ -5,13 +5,21 @@ import { ScreenRenderer, WebSocketDebugPanel } from '~/features/presentation'
 import { useLiveProgramNavigation } from '~/features/schedules'
 import { useDebugMode } from '~/hooks/useDebugMode'
 
+interface ScreenSearch {
+  /** Opened on someone's own device to follow it (OpenScreenMenu): no controls. */
+  watch?: boolean
+}
+
 export const Route = createFileRoute('/screen/$screenId')({
+  validateSearch: (search: Record<string, unknown>): ScreenSearch =>
+    search.watch === true || search.watch === 'true' ? { watch: true } : {},
   component: ScreenPage,
 })
 
 function ScreenPage() {
   const { t } = useTranslation('presentation')
   const { screenId } = Route.useParams()
+  const { watch = false } = Route.useSearch()
   const id = Number.parseInt(screenId, 10)
   const { isDebugMode } = useDebugMode()
   // The projection window runs none of the control window's layout, so the
@@ -29,7 +37,11 @@ function ScreenPage() {
 
   return (
     <>
-      <ScreenRenderer screenId={id} liveProgram={liveProgram} />
+      <ScreenRenderer
+        screenId={id}
+        liveProgram={liveProgram}
+        watchOnly={watch}
+      />
       {isDebugMode && <WebSocketDebugPanel />}
     </>
   )

@@ -1,4 +1,5 @@
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
+import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import type { TemplateDesign } from '~/features/slide-templates/utils/applyTemplatePreview'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
 import type { PresentationState } from '../types'
@@ -101,6 +102,8 @@ interface MusicStateMessage {
     volume: number
     isMuted: boolean
     queueOrder: 'in_order' | 'random' | 'most_played' | 'least_played'
+    loop: boolean
+    startAtZeroVolume: boolean
     currentIndex: number
     queueLength: number
     currentTrack: {
@@ -200,8 +203,8 @@ export type ServerMessageData =
   | LoginPairingRequestMessage
   | { type: 'login_pairing_closed'; payload: { id: string } }
   | { type: 'pong' }
-  | { type: 'obs_scenes_changed'; payload: { updatedAt: number } }
   | { type: 'notifications_changed'; payload: { updatedAt: number } }
-  | { type: 'obs_current_scene'; payload: { sceneName: string } }
-  | { type: 'obs_connection_status' }
-  | { type: 'obs_streaming_status' }
+  | { type: 'chat_changed'; payload: { updatedAt: number } }
+  | { type: 'chat_keys_changed'; payload: { updatedAt: number } }
+  | { type: 'proposals_changed'; payload: { updatedAt: number } }
+  | LivestreamMessage

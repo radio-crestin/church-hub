@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
@@ -6,12 +6,23 @@ import {
   clearSectionLastVisited,
   getSongsLastVisited,
 } from '~/features/navigation'
+import { cacheQuery } from '~/features/navigation/service/cacheQuery'
 import { useLibraryLoadingKnown } from '~/features/sync'
-import { createLogger } from '~/utils/logger'
-import { getSongById } from '../service'
-import type { SongWithSlides } from '../types'
+import { songQuery } from './useSong'
 
-const logger = createLogger('app:songs')
+/**
+ * The song, from the cache when it is there (useWarmPagesWhenIdle keeps it
+ * warm), else from the server; also from the server once a change to it was
+ * announced (song_updated, a deletion too). Null when the song is gone,
+ * undefined when it failed to load (its page retries).
+ */
+function lastSong(queryClient: QueryClient, songId: number) {
+  const query = songQuery(songId)
+  if (!queryClient.getQueryState(query.queryKey)?.isInvalidated) {
+    return cacheQuery(query)
+  }
+  return queryClient.fetchQuery(query).catch(() => undefined)
+}
 
 const isSongsPath = (pathname: string) =>
   pathname === '/songs' || pathname.startsWith('/songs/')
@@ -30,25 +41,9 @@ export function useOpenSongsSection() {
   const queryClient = useQueryClient()
   const libraryLoading = useLibraryLoadingKnown()
 
-  /** Null when the song is gone; a failed load still opens it (its page retries). */
-  const loadSong = useCallback(
-    async (songId: number): Promise<SongWithSlides | null | undefined> => {
-      try {
-        return await queryClient.fetchQuery({
-          queryKey: ['song', songId],
-          queryFn: () => getSongById(songId),
-        })
-      } catch (error) {
-        logger.warn(`Loading the last song ${songId} failed`, error)
-        return undefined
-      }
-    },
-    [queryClient],
-  )
-
   const reopenSong = useCallback(
     async (songId: number, searchQuery?: string) => {
-      const song = await loadSong(songId)
+      const song = await lastSong(queryClient, songId)
       // A song still arriving with the church's library isn't gone yet.
       const isGone =
         song === null && libraryLoading !== null && !libraryLoading.church
@@ -63,7 +58,7 @@ export function useOpenSongsSection() {
         search: { q: searchQuery || undefined },
       })
     },
-    [loadSong, libraryLoading, navigate],
+    [libraryLoading, navigate, queryClient],
   )
 
   return useCallback(

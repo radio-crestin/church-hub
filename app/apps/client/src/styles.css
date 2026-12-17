@@ -2,6 +2,10 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
 
+/* A device used by touch (a phone, a tablet), as isTouchScreen() tells it:
+   no mouse that hovers and points finely. Keyboard hints hide there. */
+@custom-variant touch (@media not ((hover: hover) and (pointer: fine)));
+
 /* The app's font and its retuned palette classes. The colour tokens are in
    styles/tokens.css, shared with the landing page. */
 @theme {
@@ -83,11 +87,38 @@ body {
   }
 }
 
+/* The pairing camera (features/api-url-config) draws the camera behind the
+   webview: the page goes clear and the app hides, leaving its own screen. */
+html.camera-live,
+html.camera-live body {
+  background: transparent;
+}
+html.camera-live body > :not([data-camera-screen]) {
+  visibility: hidden;
+}
+
 #app {
   @apply h-full;
   /* Ensure app fills the entire viewport including safe areas */
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+/* A finger needs 44px: on a phone every control in a page's top bar or an
+   editor's toolbar (`.touch-targets`) takes taps up to 44px around it,
+   whatever size it is drawn. In the base layer, so a control's own utilities
+   (absolute, after:) still win. */
+@layer base {
+  @media (width < 48rem) {
+    :where(.touch-targets) :where(button, a[href]) {
+      position: relative;
+    }
+    :where(.touch-targets) :where(button, a[href])::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+    }
+  }
 }
 
 /* The top a page keeps clear: a phone's status bar, and the web app's

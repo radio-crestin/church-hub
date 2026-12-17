@@ -1,35 +1,36 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Iosif Nicolae. See LICENSE-MIT.
-import fs from 'node:fs';
-import path from 'node:path';
 import type { ConnectionConfig, ParameterValue, SetOptions } from '../../device/device-driver.js';
 import { assertWritable } from '../../device/write-guard.js';
 import { X32Driver } from '../x32/x32-driver.js';
 import { getX32MeterBanks } from '../x32/x32-meters.js';
-import { getWorkdir } from '../../device/workdir.js';
 import { getSceneSchema } from '../../scene/scene-schema.js';
 import { humanToScnToken, parseScene, sceneToLines, scnTokenToHuman } from '../../scene/scn-format.js';
 import { humanToWireValue, wireToHumanValue, formatDisplayValue } from '../shared/conversions.js';
 import { buildDemoScene } from './mock-scene.js';
-import { writeAtomic } from '../../playbooks/files.js';
+import type { SceneStore, SceneStores } from './scene-store.js';
 
 const METER_INTERVAL_MS = 100;
 
 /**
- * An offline X32 for development and demos. Its scene lives in `<workdir>/mock/<name>.scn`,
- * so every MCP server process (one per coding agent, plus the desktop app) sees the same mixer.
- * Connect with deviceType "mock" and any name as the IP, e.g. "demo".
+ * An offline X32 for development and demos, never on the network. Its scene is kept by `stores` under the name
+ * given as the IP (e.g. "demo"): in a file, every process opening it sees the same mixer (Church Hub's change
+ * tracking tests write it as "another app"); in memory, in a browser.
  */
 export class MockDriver extends X32Driver {
   override readonly deviceType: string = 'mock';
-  private stateFile = '';
+  private store: SceneStore | null = null;
   private meterTimer: ReturnType<typeof setInterval> | null = null;
   private lastScene: Map<string, string[]> | null = null;
 
+  constructor(private readonly stores: SceneStores) {
+    super();
+  }
+
   override async connect(config: ConnectionConfig): Promise<void> {
     const name = config.ip.replace(/[^a-zA-Z0-9_-]/g, '_') || 'demo';
-    this.stateFile = path.join(getWorkdir(), 'mock', `${name}.scn`);
-    if (!fs.existsSync(this.stateFile)) this.writeScene(buildDemoScene());
+    this.store = this.stores(name);
+    if (!this.store.read()) this.writeScene(buildDemoScene());
     else this.addMissingNodes();
     this.connected = true;
   }
@@ -44,7 +45,7 @@ export class MockDriver extends X32Driver {
   }
 
   override async getInfo(): Promise<Record<string, string>> {
-    return { serverVersion: 'mock', serverName: 'Mock X32', consoleModel: 'X32 (mock)', consoleVersion: '4.06' };
+    return { serverVersion: 'mock', serverName: 'Demo X32', consoleModel: 'X32 (demo)', consoleVersion: '4.06' };
   }
 
   override async getParameter(address: string): Promise<ParameterValue> {
@@ -100,7 +101,8 @@ export class MockDriver extends X32Driver {
     // Like a mixer, it reports every change from the moment it is subscribed to, not from its first tick.
     try { this.lastScene = this.readScene(); } catch { /* the first tick reads it */ }
     this.meterTimer = setInterval(() => this.tick(), METER_INTERVAL_MS);
-    this.meterTimer.unref();
+    // A browser's timers have no unref.
+    this.meterTimer.unref?.();
     return () => this.stopMonitoring();
   }
 
@@ -182,13 +184,14 @@ export class MockDriver extends X32Driver {
   }
 
   private readScene(): Map<string, string[]> {
-    return parseScene(fs.readFileSync(this.stateFile, 'utf-8').split('\n'));
+    const lines = this.store?.read();
+    if (!lines) throw new Error('The demo mixer has no scene yet');
+    return parseScene(lines);
   }
 
-  /** Atomic write, so other processes never read a half-written scene. */
   private writeScene(lines: string[]): void {
-    fs.mkdirSync(path.dirname(this.stateFile), { recursive: true });
-    writeAtomic(this.stateFile, lines.join('\n') + '\n');
+    if (!this.store) throw new Error('The demo mixer is not connected');
+    this.store.write(lines);
   }
 
   /** Plausible moving levels: named, unmuted strips carry signal scaled by their fader. */

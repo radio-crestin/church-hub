@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   ContentTypeButton,
   LivePreview,
+  useCanPresent,
   useClearTemporaryContent,
   usePresentationState,
 } from '~/features/presentation'
@@ -36,6 +37,8 @@ export function SchedulePreviewPanel({
   // Highlight management
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
+  // Who only follows the screens (Worship team) sees them without controls.
+  const canPresent = useCanPresent()
   const hasHighlights = highlights && highlights.length > 0
 
   // Check if we have active temporary content
@@ -66,7 +69,7 @@ export function SchedulePreviewPanel({
           {state?.temporaryContent && (
             <ContentTypeButton temporaryContent={state.temporaryContent} />
           )}
-          {hasHighlights && (
+          {hasHighlights && canPresent && (
             <button
               type="button"
               onClick={() => clearHighlights.mutate()}
@@ -101,7 +104,7 @@ export function SchedulePreviewPanel({
           </div>
 
           {/* Hide/Show Button */}
-          {isLive ? (
+          {!canPresent ? null : isLive ? (
             <button
               type="button"
               onClick={handleHide}

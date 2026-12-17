@@ -120,222 +120,214 @@ test.afterAll(async () => {
   await s3.stop()
 })
 
-test('the backend offers Apple first, then Google', async () => {
-  const response = await fetch(`${service.url}/sync/owner/providers`)
-  expect(await response.json()).toEqual({ providers: ['apple', 'google'] })
-})
-
-test('Apple’s authorization asks for the email only, answered by a form post to better-auth', async () => {
-  const start = await fetch(startUrl({ provider: 'apple' }), {
-    redirect: 'manual',
+test('an Apple sign-in, beside Google: the email only asked, an owner ticket for apple:<sub> that founds its church, Google with the same email owning it, never an admin ticket', async () => {
+  await test.step('the backend offers Apple first, then Google', async () => {
+    const response = await fetch(`${service.url}/sync/owner/providers`)
+    expect(await response.json()).toEqual({ providers: ['apple', 'google'] })
   })
-  const authorize = new URL(start.headers.get('location') ?? '')
-  expect(authorize.origin).toBe(apple.url)
-  expect(Object.fromEntries(authorize.searchParams)).toMatchObject({
-    client_id: apple.serviceEnv.APPLE_SERVICES_ID,
-    redirect_uri: `${service.url}/accounts/callback/apple`,
-    response_mode: 'form_post',
-    scope: 'email',
-  })
-  expect(authorize.searchParams.get('state')).not.toContain(RETURN)
-  const stateCookie = start.headers
-    .getSetCookie()
-    .find((cookie) => cookie.startsWith('church-hub.oauth_state='))
-  expect(stateCookie).toContain('HttpOnly')
-})
-
-test('an Apple sign-in hands back an owner ticket for apple:<sub>, which founds and lists its church', async () => {
-  apple.account = {
-    sub: '000123.e2eapple.found',
-    email: 'Apple.Founder@Example.com',
-  }
-  const answer = await appleSignIn()
-  expect(answer.get('nonce')).toBe(NONCE)
-  expect(answer.get('error')).toBeNull()
-  const ticket = answer.get('ticket') ?? ''
-  expect(ticket).toMatch(/^cho_/)
-  expect(ticketAccount(ticket)).toMatchObject({
-    sub: 'apple:000123.e2eapple.found',
-    email: 'apple.founder@example.com',
-  })
-
-  const founded = await fetch(`${service.url}/sync/member/churches`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${ticket}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      name: `Apple E2E ${Date.now()}`,
-      city: 'Iași',
-      country: 'RO',
-      userName: 'E2E Elder',
-    }),
-  })
-  expect(founded.status).toBe(201)
-  const listed = await fetch(`${service.url}/sync/member/churches`, {
-    headers: { Authorization: `Bearer ${ticket}` },
-  })
-  const { churches } = (await listed.json()) as {
-    churches: { isOwner: boolean }[]
-  }
-  expect(churches).toEqual([expect.objectContaining({ isOwner: true })])
-})
-
-test('Google with the same email is the same account: it owns the same church', async () => {
-  google.account = {
-    sub: 'google-same-email',
-    email: 'apple.founder@example.com',
-  }
-  const ticket = (await googleSignIn()).get('ticket') ?? ''
-  expect(ticketAccount(ticket).sub).toBe('google-same-email')
-  const listed = await fetch(`${service.url}/sync/member/churches`, {
-    headers: { Authorization: `Bearer ${ticket}` },
-  })
-  const { churches } = (await listed.json()) as {
-    churches: { isOwner: boolean }[]
-  }
-  expect(churches).toEqual([expect.objectContaining({ isOwner: true })])
-})
-
-test('a web page gets the answer in its fragment, and an Apple account never an admin ticket', async () => {
-  apple.account = {
-    sub: '000123.e2eapple.admin',
-    email: 'apple.member@example.com',
-  }
-  const answer = await appleSignIn('http://127.0.0.1:9/login')
-  expect(answer.get('ticket')).toMatch(/^cho_/)
-  expect(answer.get('adminTicket')).toBeNull()
-})
-
-test('an email Apple hasn’t verified is refused', async () => {
-  apple.fault = 'unverifiedEmail'
-  const answer = await appleSignIn()
-  expect(answer.get('error')).toBe('unverified_account')
-  expect(answer.get('ticket')).toBeNull()
-})
-
-test('an email Google hasn’t verified is refused, and never joins the account of that email', async () => {
-  google.account = {
-    sub: 'google-unverified',
-    email: 'apple.founder@example.com',
-    emailVerified: false,
-  }
-  const answer = await googleSignIn()
-  expect(answer.get('error')).toBe('unverified_account')
-  expect(answer.get('ticket')).toBeNull()
-})
-
-test('cancelling at Apple comes back as Google’s cancel', async () => {
-  const answer = await appleSignIn(
-    RETURN,
-    (fields) =>
-      new URLSearchParams({
-        state: fields.get('state') ?? '',
-        error: 'user_cancelled_authorize',
-      }),
-  )
-  expect(answer.get('error')).toBe('access_denied')
-  expect(answer.get('ticket')).toBeNull()
-})
-
-test('Apple’s answer in another browser (no state cookie) never reaches the client', async () => {
-  const browser = await newBrowser()
-  const start = await browser.get(startUrl({ provider: 'apple' }), {
-    maxRedirects: 0,
-  })
-  const { action, fields } = apple.answer(locationOf(start))
-  const elsewhere = await newBrowser()
-  const posted = await elsewhere.post(action, {
-    form: Object.fromEntries(fields),
-    headers: { Origin: apple.url },
-    maxRedirects: 0,
-  })
-  const ended = new URL(
-    locationOf(await elsewhere.get(locationOf(posted), { maxRedirects: 0 })),
-  )
-  expect(ended.origin).toBe(service.url)
-  expect(ended.pathname).toBe('/accounts/error')
-  await browser.dispose()
-  await elsewhere.dispose()
-})
-
-test('finishing in a browser that never signed in answers not_signed_in', async () => {
-  google.account = { sub: 'google-elsewhere', email: 'elsewhere@example.com' }
-  const browser = await newBrowser()
-  const start = await browser.get(startUrl({}), { maxRedirects: 0 })
-  const chooser = await browser.get(locationOf(start), { maxRedirects: 0 })
-  const callback = await browser.get(locationOf(chooser), { maxRedirects: 0 })
-  await browser.dispose()
-  const finish = new URL(locationOf(callback))
-  expect(finish.pathname).toBe('/sync/auth/finish')
-  const answer = await fetch(finish, { redirect: 'manual' })
-  expect(
-    new URL(answer.headers.get('location') ?? '').searchParams.get('error'),
-  ).toBe('not_signed_in')
-})
-
-test('an unknown provider, or an address outside the allowlist, is refused', async () => {
-  expect(
-    (await fetch(startUrl({ provider: 'github' }), { redirect: 'manual' }))
-      .status,
-  ).toBe(400)
-  const elsewhere = startUrl({
-    provider: 'apple',
-    returnUrl: 'https://evil.example.com/login',
-  })
-  expect((await fetch(elsewhere, { redirect: 'manual' })).status).toBe(400)
-  const forged = await fetch(`${service.url}/sync/auth/finish?flow=forged`, {
-    redirect: 'manual',
-  })
-  expect(forged.status).toBe(400)
-})
-
-test('better-auth’s other routes are closed', async () => {
-  for (const path of [
-    '/accounts/get-session',
-    '/accounts/list-accounts',
-    '/accounts/sign-in/social',
-    '/accounts/link-social',
-    '/accounts/delete-user',
-  ]) {
-    const response = await fetch(`${service.url}${path}`, {
-      method: path.endsWith('get-session') ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: service.url },
-      body: path.endsWith('get-session') ? undefined : '{}',
+  await test.step('Apple’s authorization asks for the email only, answered by a form post to better-auth', async () => {
+    const start = await fetch(startUrl({ provider: 'apple' }), {
+      redirect: 'manual',
     })
-    expect(response.status, path).toBe(404)
-  }
+    const authorize = new URL(start.headers.get('location') ?? '')
+    expect(authorize.origin).toBe(apple.url)
+    expect(Object.fromEntries(authorize.searchParams)).toMatchObject({
+      client_id: apple.serviceEnv.APPLE_SERVICES_ID,
+      redirect_uri: `${service.url}/accounts/callback/apple`,
+      response_mode: 'form_post',
+      scope: 'email',
+    })
+    expect(authorize.searchParams.get('state')).not.toContain(RETURN)
+    const stateCookie = start.headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith('church-hub.oauth_state='))
+    expect(stateCookie).toContain('HttpOnly')
+  })
+  await test.step('an Apple sign-in hands back an owner ticket for apple:<sub>, which founds and lists its church', async () => {
+    apple.account = {
+      sub: '000123.e2eapple.found',
+      email: 'Apple.Founder@Example.com',
+    }
+    const answer = await appleSignIn()
+    expect(answer.get('nonce')).toBe(NONCE)
+    expect(answer.get('error')).toBeNull()
+    const ticket = answer.get('ticket') ?? ''
+    expect(ticket).toMatch(/^cho_/)
+    expect(ticketAccount(ticket)).toMatchObject({
+      sub: 'apple:000123.e2eapple.found',
+      email: 'apple.founder@example.com',
+    })
+
+    const founded = await fetch(`${service.url}/sync/member/churches`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${ticket}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: `Apple E2E ${Date.now()}`,
+        city: 'Iași',
+        country: 'RO',
+        userName: 'E2E Elder',
+      }),
+    })
+    expect(founded.status).toBe(201)
+    const listed = await fetch(`${service.url}/sync/member/churches`, {
+      headers: { Authorization: `Bearer ${ticket}` },
+    })
+    const { churches } = (await listed.json()) as {
+      churches: { isOwner: boolean }[]
+    }
+    expect(churches).toEqual([expect.objectContaining({ isOwner: true })])
+  })
+  await test.step('Google with the same email is the same account: it owns the same church', async () => {
+    google.account = {
+      sub: 'google-same-email',
+      email: 'apple.founder@example.com',
+    }
+    const ticket = (await googleSignIn()).get('ticket') ?? ''
+    expect(ticketAccount(ticket).sub).toBe('google-same-email')
+    const listed = await fetch(`${service.url}/sync/member/churches`, {
+      headers: { Authorization: `Bearer ${ticket}` },
+    })
+    const { churches } = (await listed.json()) as {
+      churches: { isOwner: boolean }[]
+    }
+    expect(churches).toEqual([expect.objectContaining({ isOwner: true })])
+  })
+  await test.step('a web page gets the answer in its fragment, and an Apple account never an admin ticket', async () => {
+    apple.account = {
+      sub: '000123.e2eapple.admin',
+      email: 'apple.member@example.com',
+    }
+    const answer = await appleSignIn('http://127.0.0.1:9/login')
+    expect(answer.get('ticket')).toMatch(/^cho_/)
+    expect(answer.get('adminTicket')).toBeNull()
+  })
 })
 
-test('on https, better-auth’s state cookie is SameSite=None; Secure, so Apple’s form post carries it', async () => {
-  await service.dispose()
-  await startService({
-    ...apple.serviceEnv,
-    PUBLIC_BASE_URL: 'https://hub.e2e.test/api',
+test('refused: unverified emails, a cancel, an answer in another browser or one never signed in, unknown providers and addresses, better-auth’s other routes; on https the state cookie is SameSite=None; without Apple’s settings, Google alone', async () => {
+  await test.step('an email Apple hasn’t verified is refused', async () => {
+    apple.fault = 'unverifiedEmail'
+    const answer = await appleSignIn()
+    expect(answer.get('error')).toBe('unverified_account')
+    expect(answer.get('ticket')).toBeNull()
   })
-  const start = await fetch(startUrl({ provider: 'apple' }), {
-    redirect: 'manual',
+  await test.step('an email Google hasn’t verified is refused, and never joins the account of that email', async () => {
+    google.account = {
+      sub: 'google-unverified',
+      email: 'apple.founder@example.com',
+      emailVerified: false,
+    }
+    const answer = await googleSignIn()
+    expect(answer.get('error')).toBe('unverified_account')
+    expect(answer.get('ticket')).toBeNull()
   })
-  const authorize = new URL(start.headers.get('location') ?? '')
-  expect(authorize.searchParams.get('redirect_uri')).toBe(
-    'https://hub.e2e.test/api/accounts/callback/apple',
-  )
-  const stateCookie = start.headers
-    .getSetCookie()
-    .find((cookie) => cookie.startsWith('__Secure-church-hub.oauth_state='))
-  expect(stateCookie).toContain('Secure')
-  expect(stateCookie).toContain('SameSite=None')
-})
-
-test('without Apple’s settings the backend offers Google alone, and Apple answers 503', async () => {
-  await service.dispose()
-  await startService({})
-  const providers = await fetch(`${service.url}/sync/owner/providers`)
-  expect(await providers.json()).toEqual({ providers: ['google'] })
-  const start = await fetch(startUrl({ provider: 'apple' }), {
-    redirect: 'manual',
+  await test.step('cancelling at Apple comes back as Google’s cancel', async () => {
+    const answer = await appleSignIn(
+      RETURN,
+      (fields) =>
+        new URLSearchParams({
+          state: fields.get('state') ?? '',
+          error: 'user_cancelled_authorize',
+        }),
+    )
+    expect(answer.get('error')).toBe('access_denied')
+    expect(answer.get('ticket')).toBeNull()
   })
-  expect(start.status).toBe(503)
-  expect(await start.json()).toMatchObject({ code: 'not_configured' })
+  await test.step('Apple’s answer in another browser (no state cookie) never reaches the client', async () => {
+    const browser = await newBrowser()
+    const start = await browser.get(startUrl({ provider: 'apple' }), {
+      maxRedirects: 0,
+    })
+    const { action, fields } = apple.answer(locationOf(start))
+    const elsewhere = await newBrowser()
+    const posted = await elsewhere.post(action, {
+      form: Object.fromEntries(fields),
+      headers: { Origin: apple.url },
+      maxRedirects: 0,
+    })
+    const ended = new URL(
+      locationOf(await elsewhere.get(locationOf(posted), { maxRedirects: 0 })),
+    )
+    expect(ended.origin).toBe(service.url)
+    expect(ended.pathname).toBe('/accounts/error')
+    await browser.dispose()
+    await elsewhere.dispose()
+  })
+  await test.step('finishing in a browser that never signed in answers not_signed_in', async () => {
+    google.account = { sub: 'google-elsewhere', email: 'elsewhere@example.com' }
+    const browser = await newBrowser()
+    const start = await browser.get(startUrl({}), { maxRedirects: 0 })
+    const chooser = await browser.get(locationOf(start), { maxRedirects: 0 })
+    const callback = await browser.get(locationOf(chooser), { maxRedirects: 0 })
+    await browser.dispose()
+    const finish = new URL(locationOf(callback))
+    expect(finish.pathname).toBe('/sync/auth/finish')
+    const answer = await fetch(finish, { redirect: 'manual' })
+    expect(
+      new URL(answer.headers.get('location') ?? '').searchParams.get('error'),
+    ).toBe('not_signed_in')
+  })
+  await test.step('an unknown provider, or an address outside the allowlist, is refused', async () => {
+    expect(
+      (await fetch(startUrl({ provider: 'github' }), { redirect: 'manual' }))
+        .status,
+    ).toBe(400)
+    const elsewhere = startUrl({
+      provider: 'apple',
+      returnUrl: 'https://evil.example.com/login',
+    })
+    expect((await fetch(elsewhere, { redirect: 'manual' })).status).toBe(400)
+    const forged = await fetch(`${service.url}/sync/auth/finish?flow=forged`, {
+      redirect: 'manual',
+    })
+    expect(forged.status).toBe(400)
+  })
+  await test.step('better-auth’s other routes are closed', async () => {
+    for (const path of [
+      '/accounts/get-session',
+      '/accounts/list-accounts',
+      '/accounts/sign-in/social',
+      '/accounts/link-social',
+      '/accounts/delete-user',
+    ]) {
+      const response = await fetch(`${service.url}${path}`, {
+        method: path.endsWith('get-session') ? 'GET' : 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: service.url },
+        body: path.endsWith('get-session') ? undefined : '{}',
+      })
+      expect(response.status, path).toBe(404)
+    }
+  })
+  await test.step('on https, better-auth’s state cookie is SameSite=None; Secure, so Apple’s form post carries it', async () => {
+    await service.dispose()
+    await startService({
+      ...apple.serviceEnv,
+      PUBLIC_BASE_URL: 'https://hub.e2e.test/api',
+    })
+    const start = await fetch(startUrl({ provider: 'apple' }), {
+      redirect: 'manual',
+    })
+    const authorize = new URL(start.headers.get('location') ?? '')
+    expect(authorize.searchParams.get('redirect_uri')).toBe(
+      'https://hub.e2e.test/api/accounts/callback/apple',
+    )
+    const stateCookie = start.headers
+      .getSetCookie()
+      .find((cookie) => cookie.startsWith('__Secure-church-hub.oauth_state='))
+    expect(stateCookie).toContain('Secure')
+    expect(stateCookie).toContain('SameSite=None')
+  })
+  await test.step('without Apple’s settings the backend offers Google alone, and Apple answers 503', async () => {
+    await service.dispose()
+    await startService({})
+    const providers = await fetch(`${service.url}/sync/owner/providers`)
+    expect(await providers.json()).toEqual({ providers: ['google'] })
+    const start = await fetch(startUrl({ provider: 'apple' }), {
+      redirect: 'manual',
+    })
+    expect(start.status).toBe(503)
+    expect(await start.json()).toMatchObject({ code: 'not_configured' })
+  })
 })

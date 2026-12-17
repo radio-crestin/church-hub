@@ -1,8 +1,9 @@
 import TauriWebSocket from '@tauri-apps/plugin-websocket'
 
-import { getApiUrl, getWsUrl, isMobile } from '~/config'
+import { isMobile } from '~/config'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
-import { getStoredUserToken } from '~/service/api-url'
+import { withoutToken } from '~/service/api-url'
+import { buildWsUrl } from '~/service/api-url/buildWsUrl'
 import { createLogger } from '~/utils/logger'
 
 const logger = createLogger('WebSocket')
@@ -24,25 +25,16 @@ export interface ServerSocket {
 // open: then the browser's WebSocket, which the tunnel carries.
 const usesTauriWebSocket = () => isMobile() && !isTunnelOpen()
 
-/** The server's `/ws` address, or null when no server is configured. */
-function serverSocketUrl(): string | null {
-  const base = getWsUrl() || getApiUrl()?.replace(/^http/, 'ws')
-  if (!base) return null
-  const url = `${base}/ws`
-  // Tauri's socket carries no cookie: the phone signs in by its token.
-  const token = usesTauriWebSocket() ? getStoredUserToken() : null
-  return token ? `${url}?token=${encodeURIComponent(token)}` : url
-}
-
 /**
- * Opens a socket to the server: the browser's, or Tauri's on the phone app.
- * Both report through the same events, so the connection's logic is one.
- * Null when no server is configured.
+ * Opens a socket to the server, signed in as whoever is (buildWsUrl): the
+ * browser's, or Tauri's on the phone app. Both report through the same
+ * events, so the connection's logic is one. Null when no server is
+ * configured; its `url` is without the token, for the debug panel.
  */
 export function openServerSocket(
   events: ServerSocketEvents,
 ): { socket: ServerSocket; url: string } | null {
-  const url = serverSocketUrl()
+  const url = buildWsUrl()
   if (!url) return null
   let closed = false
   const closeOnce = () => {
@@ -53,7 +45,7 @@ export function openServerSocket(
   const socket = usesTauriWebSocket()
     ? openTauriSocket(url, events, closeOnce)
     : openBrowserSocket(url, events, closeOnce)
-  return { socket, url }
+  return { socket, url: withoutToken(url) }
 }
 
 function openBrowserSocket(

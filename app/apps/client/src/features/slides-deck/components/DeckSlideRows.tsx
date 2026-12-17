@@ -39,7 +39,7 @@ export function DeckSlideRows({
   const steps = deckSteps(deck)
   if (deck.slides.length === 0) {
     return (
-      <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+      <p className="px-3 py-2 text-sm text-warning">
         {t('slidesDeck.noSlides')}
       </p>
     )

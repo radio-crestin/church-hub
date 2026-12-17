@@ -75,6 +75,7 @@
     "next": "Next track",
     "play": "Play",
     "pause": "Pause",
+    "stop": "Stop",
     "resume": "Resume",
     "volume": "Volume",
     "position": "Position in track",
@@ -86,12 +87,23 @@
     "removeFromQueue": "Remove from queue",
     "addSongsToQueue": "Add tracks to the queue, then press “Play”.",
     "order": "Play order",
+    "loop": "Repeat the queue",
+    "startAtZeroVolume": "Start the music at volume 0",
+    "startAtZeroVolumeHint": "Each time Church Hub starts, instead of the last volume set.",
     "orders": {
       "in_order": "In order",
       "random": "Random",
       "most_played": "Most played",
       "least_played": "Least played"
     }
+  },
+  "bar": {
+    "openMusic": "{{title}}, open in Music"
+  },
+  "controls": {
+    "playTrack": "Play {{title}}",
+    "pauseTrack": "Pause {{title}}",
+    "volume": "Music volume"
   },
   "playlist": {
     "title": "Playlists",
@@ -121,5 +133,8 @@
     "search": "Search playlists…",
     "noMatch": "No matching playlists",
     "close": "Close"
+  },
+  "demo": {
+    "playlist": "Before the service"
   }
 }

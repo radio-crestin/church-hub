@@ -1,0 +1,1 @@
+export { SegmentedTabs } from './SegmentedTabs'

@@ -22,7 +22,7 @@ interface ChangesDrawerProps {
  */
 export function ChangesDrawer({ onClose }: ChangesDrawerProps) {
   const { t } = useTranslation('mixing')
-  const { mix, canControl } = useMixingConsole()
+  const { mix } = useMixingConsole()
   const changes = useMixChanges(true)
   const locks = useMixLocks(true)
   const isWide = useMediaQuery('(min-width: 1024px)')
@@ -51,11 +51,7 @@ export function ChangesDrawer({ onClose }: ChangesDrawerProps) {
         </HeaderIconButton>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 scrollbar-thin">
-        <LocksSection
-          locks={locks.data ?? []}
-          mix={mix}
-          canResume={canControl}
-        />
+        <LocksSection locks={locks.data ?? []} mix={mix} />
         {groups.length === 0 ? (
           <p
             data-testid="mixing-changes-empty"
@@ -70,7 +66,6 @@ export function ChangesDrawer({ onClose }: ChangesDrawerProps) {
                 key={`${group.groupId}-${group.changes[0]?.id}`}
                 group={group}
                 mix={mix}
-                canUndo={canControl}
               />
             ))}
           </ul>

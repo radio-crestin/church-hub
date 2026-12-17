@@ -1,7 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
-import { hasChurchPc } from '~/features/app-runtime'
 import { useSocketConnected } from '~/features/presentation/socket/socketStore'
+import { useHasPermission } from '~/provider/permissions-provider'
 import type { ContentType } from '../constants/content-types'
 import {
   createOBSScene,
@@ -13,19 +18,25 @@ import {
   updateOBSScene,
 } from '../service'
 import type { OBSScene } from '../types'
+import { canReadStreamSetup } from '../utils/canReadStreamSetup'
+
+export const obsScenesQuery = (visibleOnly: boolean) =>
+  queryOptions({
+    queryKey: ['livestream', 'obs', 'scenes', visibleOnly],
+    queryFn: () => getOBSScenes(visibleOnly),
+    staleTime: 10 * 1000,
+  })
 
 export function useOBSScenes(visibleOnly = false) {
+  const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
   const socketConnected = useSocketConnected()
 
   const query = useQuery({
-    queryKey: ['livestream', 'obs', 'scenes', visibleOnly],
-    queryFn: () => getOBSScenes(visibleOnly),
-    staleTime: 10 * 1000,
+    ...obsScenesQuery(visibleOnly),
     // Pushed while the socket is open (obs_current_scene, obs_scenes_changed)
     refetchInterval: socketConnected ? false : 30 * 1000,
-    // OBS runs on the church PC: nothing to read with the PC off
-    enabled: hasChurchPc(),
+    enabled: canReadStreamSetup(canViewSettings),
   })
 
   const updateMutation = useMutation({

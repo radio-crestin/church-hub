@@ -35,63 +35,63 @@ async function selectAllInEditor(page: Page) {
 }
 
 test.describe('Auto-correct the selected lyrics', () => {
-  test('the endpoint refuses an empty passage', async ({ request }) => {
-    const response = await request.post('/api/songs/correct-lyrics', {
-      data: { text: '   ' },
-    })
-    expect(response.status()).toBe(400)
-    expect((await response.json()).error).toContain('required')
-  })
-
-  test('the endpoint says so when no AI provider is configured', async ({
-    request,
-  }) => {
-    const response = await request.post('/api/songs/correct-lyrics', {
-      data: { text: 'E o noua zi, soarele rasare' },
-    })
-    expect(response.status()).toBe(500)
-    expect((await response.json()).error).toContain('AI is not configured')
-  })
-
-  test('the button waits for a selection, then reports what went wrong', async ({
+  test('auto-correct refuses an empty passage, and says so when no AI provider is configured', async ({
     page,
     request,
   }) => {
-    const created = await request.post('/api/songs', {
-      data: {
-        title: `E2E Correct ${Date.now()}`,
-        slides: [{ content: 'E o noua zi, soarele rasare', sortOrder: 0 }],
-      },
-    })
-    expect(created.status()).toBe(201)
-    const songId = (await created.json()).data.id as number
-
-    try {
-      await openStage(page, songId, 'E o noua zi')
-
-      // Correcting is a selection action, like the case menu beside it.
-      const correct = page.getByTestId('slide-style-correct')
-      await expect(correct).toBeDisabled()
-
-      await selectAllInEditor(page)
-      await expect(correct).toBeEnabled()
-      await correct.click()
-
-      // No provider is configured here, and the operator is told rather than
-      // left watching a button that did nothing.
-      await expect(page.getByText('AI is not configured')).toBeVisible({
-        timeout: 10000,
+    await test.step('the endpoint refuses an empty passage', async () => {
+      const response = await request.post('/api/songs/correct-lyrics', {
+        data: { text: '   ' },
       })
-      // The verses are untouched by a correction that could not run.
-      await expect
-        .poll(async () => {
-          const response = await request.get(`/api/songs/${songId}`)
-          const { data } = await response.json()
-          return data.slides[0].content as string
+      expect(response.status()).toBe(400)
+      expect((await response.json()).error).toContain('required')
+    })
+
+    await test.step('the endpoint says so when no AI provider is configured', async () => {
+      const response = await request.post('/api/songs/correct-lyrics', {
+        data: { text: 'E o noua zi, soarele rasare' },
+      })
+      expect(response.status()).toBe(500)
+      expect((await response.json()).error).toContain('AI is not configured')
+    })
+
+    await test.step('the button waits for a selection, then reports what went wrong', async () => {
+      const created = await request.post('/api/songs', {
+        data: {
+          title: `E2E Correct ${Date.now()}`,
+          slides: [{ content: 'E o noua zi, soarele rasare', sortOrder: 0 }],
+        },
+      })
+      expect(created.status()).toBe(201)
+      const songId = (await created.json()).data.id as number
+
+      try {
+        await openStage(page, songId, 'E o noua zi')
+
+        // Correcting is a selection action, like the case menu beside it.
+        const correct = page.getByTestId('slide-style-correct')
+        await expect(correct).toBeDisabled()
+
+        await selectAllInEditor(page)
+        await expect(correct).toBeEnabled()
+        await correct.click()
+
+        // No provider is configured here, and the operator is told rather than
+        // left watching a button that did nothing.
+        await expect(page.getByText('AI is not configured')).toBeVisible({
+          timeout: 10000,
         })
-        .toContain('E o noua zi, soarele rasare')
-    } finally {
-      await request.delete(`/api/songs/${songId}`)
-    }
+        // The verses are untouched by a correction that could not run.
+        await expect
+          .poll(async () => {
+            const response = await request.get(`/api/songs/${songId}`)
+            const { data } = await response.json()
+            return data.slides[0].content as string
+          })
+          .toContain('E o noua zi, soarele rasare')
+      } finally {
+        await request.delete(`/api/songs/${songId}`)
+      }
+    })
   })
 })

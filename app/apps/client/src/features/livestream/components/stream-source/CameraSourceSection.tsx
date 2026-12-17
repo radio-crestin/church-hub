@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { HeaderIconButton } from '~/ui/button'
 import { Input } from '~/ui/input'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { DevicePickers } from './DevicePickers'
 import { EncoderInUse } from './EncoderInUse'
 import { FieldError } from './FieldError'
@@ -101,7 +101,7 @@ export function CameraSourceSection({
       <SettingFieldRow>
         <SettingField label={t('sourceSettings.camera.resolution')}>
           {(id) => (
-            <NativeSelect
+            <Select
               id={id}
               testId="camera-resolution"
               disabled={locked}
@@ -113,7 +113,7 @@ export function CameraSourceSection({
         </SettingField>
         <SettingField label={t('sourceSettings.camera.fps')}>
           {(id) => (
-            <NativeSelect
+            <Select
               id={id}
               testId="camera-fps"
               disabled={locked}
@@ -153,7 +153,7 @@ export function CameraSourceSection({
         </SettingField>
         <SettingField label={t('sourceSettings.camera.audioBitrate')}>
           {(id) => (
-            <NativeSelect
+            <Select
               id={id}
               testId="camera-audio-bitrate"
               disabled={locked}

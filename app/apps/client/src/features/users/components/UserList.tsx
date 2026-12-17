@@ -173,7 +173,7 @@ export function UserList() {
           <button
             type="button"
             onClick={() => setModal({ type: 'create' })}
-            className="flex items-center gap-2 h-8 px-3 font-medium bg-primary hover:bg-primary/90
+            className="flex items-center gap-2 h-8 touch:h-11 px-3 font-medium bg-primary hover:bg-primary/90
             text-white rounded-lg transition-colors text-sm"
           >
             <Plus strokeWidth={1.5} size={16} />
@@ -197,7 +197,7 @@ export function UserList() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('sections.users.searchPlaceholder')}
-            className={`h-9 w-full rounded-[10px] bg-field pl-9 text-sm text-fg placeholder:text-fg-hint outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
+            className={`h-9 touch:h-11 w-full rounded-[10px] bg-field pl-9 text-sm text-fg placeholder:text-fg-hint outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
               search ? 'pr-9' : 'pr-3'
             }`}
           />
@@ -267,6 +267,7 @@ export function UserList() {
           isOpen={true}
           userName={modal.user.name}
           token={modal.user.token}
+          userId={modal.user.id}
           onClose={() => setModal({ type: 'none' })}
         />
       )}

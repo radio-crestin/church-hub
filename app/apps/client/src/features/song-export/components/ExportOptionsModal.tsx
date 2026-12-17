@@ -139,11 +139,7 @@ export function ExportOptionsModal({
 
           {exportScope === 'category' && (
             <div className="ml-7">
-              <CategoryPicker
-                value={categoryId}
-                onChange={setCategoryId}
-                portalContainer={dialogRef.current}
-              />
+              <CategoryPicker value={categoryId} onChange={setCategoryId} />
             </div>
           )}
         </div>
