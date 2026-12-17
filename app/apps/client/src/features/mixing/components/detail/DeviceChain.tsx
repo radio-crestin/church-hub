@@ -5,6 +5,8 @@ import { InputDevice } from './InputDevice'
 import { InsertDevice } from './InsertDevice'
 import type { ParamWrite } from './paramWrite'
 import { SendsDevice } from './SendsDevice'
+import { AnalyserPanel } from '../../meters/components/AnalyserPanel'
+import { useMeterStrip } from '../../meters/context/MeterStripContext'
 import type { Device } from '../../utils/deviceChain'
 
 interface DeviceChainProps {
@@ -25,9 +27,10 @@ const DEVICES = {
 /**
  * The block's devices left to right in signal order, scrolling sideways when
  * they don't fit; on a phone one device fills the width and the next is a
- * swipe away.
+ * swipe away. The live analyser closes the chain.
  */
 export function DeviceChain({ devices, disabled, onWrite }: DeviceChainProps) {
+  const stripId = useMeterStrip()
   return (
     <div
       data-testid="mixing-device-chain"
@@ -44,6 +47,7 @@ export function DeviceChain({ devices, disabled, onWrite }: DeviceChainProps) {
           />
         )
       })}
+      {stripId && <AnalyserPanel />}
     </div>
   )
 }

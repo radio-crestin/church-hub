@@ -14,6 +14,9 @@ import { getApiUrl, getWsUrl, isMobile } from '~/config'
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
+import { receiveMeterFrame } from '~/features/mixing/meters/service/meterStore'
+import { setMeterSocket } from '~/features/mixing/meters/service/meterWatch'
+import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import { refreshMixingQueries } from '~/features/mixing/utils/refreshMixingQueries'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
@@ -238,6 +241,8 @@ type MessageData =
       type: 'mixing_changed'
       payload: { what: string; targets?: string[]; updatedAt: number }
     }
+  | { type: 'mixing_meters'; payload: LevelsFrame }
+  | { type: 'mixing_rta'; payload: RtaFrame }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
@@ -314,6 +319,13 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
             clearTimeout(pongTimeoutRef.current)
             pongTimeoutRef.current = null
           }
+          return
+        }
+
+        // Meter frames come 20 times a second: they go to the meter store,
+        // outside React, and never render the app.
+        if (data.type === 'mixing_meters' || data.type === 'mixing_rta') {
+          receiveMeterFrame(data)
           return
         }
 
@@ -1022,6 +1034,12 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
 
     return false
   }, [])
+
+  // Each socket must show a new ticket to watch meters: hand the meter
+  // watcher a fresh sender per connection, and none while it is down.
+  useEffect(() => {
+    setMeterSocket(status === 'connected' ? (message) => send(message) : null)
+  }, [status, send])
 
   // Use refs for connect/disconnect to avoid dependency array issues
   const connectRef = useRef(connect)

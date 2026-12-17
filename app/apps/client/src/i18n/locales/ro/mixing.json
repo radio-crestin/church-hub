@@ -563,5 +563,24 @@
         "par": "Parametru de efect: rolul lui depinde de efect."
       }
     }
+  },
+  "meters": {
+    "levelInfo": "Nivelul pe {{name}}: bara arată cât de tare e acum, liniuța, vârful din ultimele clipe. Canalele se măsoară înainte de fader, busurile și principalul după.",
+    "reductionInfo": "Cât reduc acum poarta și compresorul nivelul pe {{name}}.",
+    "deviceReductionInfo": "{{device}}: cât reduce acum nivelul.",
+    "clipInfo": "Indicatorul de saturație pentru {{name}}: se aprinde când semnalul atinge maximul și rămâne aprins până îl apeși.",
+    "clippedInfo": "{{name}} a saturat: semnalul a atins maximul. Apasă ca să stingi indicatorul.",
+    "clearClip": "Stinge indicatorul de saturație pentru {{name}}",
+    "noClip": "{{name}} nu a saturat"
+  },
+  "analyser": {
+    "title": "Analizor",
+    "view": "Afișarea analizorului",
+    "spectrum": "Spectru",
+    "spectrogram": "Spectrogramă",
+    "waiting": "Se așteaptă analizorul mixerului…",
+    "consoleSource": "Măsoară sursa aleasă pe mixer",
+    "source": "Măsoară {{name}}",
+    "info": "Analizorul în timp real: cât de tare e fiecare frecvență, de la grave în stânga la acute în dreapta. Spectrograma arată ultimele 16 secunde; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
   }
 }

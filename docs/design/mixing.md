@@ -129,9 +129,12 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 - **Meters are thin and greyscale:**
   - The level is `text-label`, rising to `text` above -6 dBFS.
   - The peak-hold tick is `text`.
-  - Clipping is the one exception: a dedicated `clip` token, added to `DESIGN.md` by the meters task. It must read differently from `live` red in both themes, and it holds until clicked.
+  - Clipping is the one exception: the `clip` token (magenta), so it never reads as `live` red in either theme. A clipped strip's cap above its meter fills in `clip` and holds until clicked.
+  - Gain reduction is a second thin bar that grows down from the top, in `text-label`.
 - **The RTA and spectrograms** use a single-hue grey ramp, and the spectrogram uses luminance only. No rainbow.
 - **Updates:** everything is pushed over `/ws` only while visible (epic CH-259), and drawn in the browser at the display's frame rate.
+  - A page watches a meter set (`levels`, `rta`) while it is on screen and the window has focus; it stops on hide, blur or unmount, and the console stops streaming once nobody watches.
+  - The RTA draws under the EQ curve, and in the Analyser panel at the end of the Detail pane's chain, as a spectrum or a spectrogram that scrolls left.
 
 ## Undo, history and safety
 - **Undo instead of confirming:** nothing asks "are you sure?" when it can be undone. `Cmd/Ctrl+Z` undoes the last mixing change, whoever made it: the operator, an agent or a macro.

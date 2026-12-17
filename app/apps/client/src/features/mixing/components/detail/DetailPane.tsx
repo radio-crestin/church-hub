@@ -8,9 +8,13 @@ import { MIX_PARAMS_QUERY_KEY } from '../../constants'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import { useTargetParams } from '../../hooks/useTargetParams'
+import { MeterStripContext } from '../../meters/context/MeterStripContext'
+import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixParamInfo, StripTarget } from '../../types'
+import { allStrips } from '../../utils/allStrips'
 import { deviceChain } from '../../utils/deviceChain'
 import { mixTargetKey } from '../../utils/mixValueKey'
+import { stripTarget } from '../../utils/stripTarget'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface DetailPaneProps {
@@ -19,6 +23,8 @@ interface DetailPaneProps {
   /** Controls are frozen: no control permission, or the mixer isn't answering. */
   disabled?: boolean
 }
+
+const METER_SETS = ['levels', 'rta'] as const
 
 function Message({ children, testId }: { children: string; testId: string }) {
   return (
@@ -40,6 +46,16 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
   const params = useTargetParams(target)
   const write = useMixWriter()
   const blockKey = target ? mixTargetKey(target) : ''
+  // The selected strip's meters: its levels, and the analyser on it. A DCA has none.
+  const meterStrip =
+    mix && target
+      ? (allStrips(mix).find(
+          (strip) =>
+            strip.kind !== 'dca' &&
+            mixTargetKey(stripTarget(strip)) === blockKey,
+        )?.id ?? null)
+      : null
+  useMeterWatch(METER_SETS, meterStrip, meterStrip !== null)
 
   const onWrite = useCallback<ParamWrite>(
     (info, value, end) => {
@@ -86,7 +102,13 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
           {t('detail.noProcessing', { name })}
         </Message>
       ) : (
-        <DeviceChain devices={devices} disabled={disabled} onWrite={onWrite} />
+        <MeterStripContext.Provider value={meterStrip}>
+          <DeviceChain
+            devices={devices}
+            disabled={disabled}
+            onWrite={onWrite}
+          />
+        </MeterStripContext.Provider>
       )}
     </div>
   )

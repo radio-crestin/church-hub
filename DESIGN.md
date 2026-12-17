@@ -8,12 +8,13 @@ Open this before building or restyling any UI. The reference screens are on the 
 This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, built for an operator running a live service, often in a dim room.
 
 - **Restyle only.** The layout and features stay as they are: songs on the left, the preview in the middle, Bookmarks / History / Programs on the right, and the Bible search flow. A new screen follows the same structure.
-- **Colour has a job, or it isn't there.** There are only five hues:
+- **Colour has a job, or it isn't there.** There are only six hues:
   - blue for the primary action and focus
   - red for what is on the projector now
   - gold for the musical key (gamă)
   - yellow for a bookmark
   - green for a healthy connection
+  - magenta for a meter that clipped (Mixing only), so it never reads as the projector's red
 
   Everything else is grey.
 - **No decoration:**
@@ -50,6 +51,7 @@ Both themes use the same names. The light values are darker so that every text r
 | `key` | `#f0c040` | `#7d5c00` | Musical key text ("Do major") |
 | `bookmark` | `#f5c041` | `#a67c00` | Filled bookmark icon |
 | `ok` | `#30d158` | `#1f9d55` | Connected or active status dot |
+| `clip` | `#ff5fd2` | `#c0179a` | A meter that reached full scale, held until clicked (Mixing). Magenta, not red, so it never reads as `live`; 5.4:1 on `bg-panel` in light, 6.7:1 in dark |
 | `keycap-bg` | `rgba(255,255,255,0.06)` | `rgba(0,0,0,0.05)` | Shortcut keycaps |
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |

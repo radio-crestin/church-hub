@@ -6,6 +6,8 @@ import { EqCurve } from './EqCurve'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
+import { RtaSpectrum } from '../../meters/components/RtaSpectrum'
+import { useMeterStrip } from '../../meters/context/MeterStripContext'
 import type { MixParamInfo } from '../../types'
 import { type Device, findParam } from '../../utils/deviceChain'
 import { bandHasGain, bandHasQ, type EqBand } from '../../utils/eqResponse'
@@ -30,6 +32,7 @@ const numberOf = (info: MixParamInfo | undefined, fallback: number) =>
 export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
   const { t } = useTranslation('mixing')
   const [selected, setSelected] = useState(0)
+  const stripId = useMeterStrip()
   const bandParams: BandParams[] = []
   for (let n = 1; findParam(device.params, `eq/${n}/type`); n++) {
     const at = (what: string) => findParam(device.params, `eq/${n}/${what}`)
@@ -75,6 +78,16 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
               onSelect={setSelected}
               onDrag={onDrag}
               label={t('detail.eq.curve')}
+              underlay={
+                stripId && (
+                  <RtaSpectrum
+                    variant="underlay"
+                    source={stripId}
+                    testId="mixing-eq-rta"
+                    className="absolute inset-0 h-full w-full"
+                  />
+                )
+              }
             />
             <div
               role="group"

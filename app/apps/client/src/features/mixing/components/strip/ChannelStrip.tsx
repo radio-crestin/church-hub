@@ -7,6 +7,7 @@ import { HeldMark } from './HeldMark'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
 import { StripChain } from './StripChain'
+import { StripMeters } from '../../meters/components/StripMeters'
 import type { MixStrip, MixValue, StripTarget } from '../../types'
 import { formatDb } from '../../utils/formatDb'
 import { stripNumberLabel } from '../../utils/stripNumberLabel'
@@ -127,8 +128,16 @@ export const ChannelStrip = memo(function ChannelStrip({
       </p>
       <HeldMark strip={strip} name={name} canResume={!disabled} />
       <div
-        className={`flex flex-1 justify-center ${size === 'tall' ? 'min-h-72' : 'min-h-0'}`}
+        className={`flex flex-1 justify-center gap-1.5 ${size === 'tall' ? 'min-h-72' : 'min-h-0'}`}
       >
+        {strip.kind !== 'dca' && (
+          <StripMeters
+            stripId={strip.id}
+            name={name}
+            stereo={strip.kind === 'main'}
+            showsReduction={size !== 'compact' && strip.kind === 'channel'}
+          />
+        )}
         <Fader
           level={strip.level}
           label={t('strip.faderLabel', { name })}

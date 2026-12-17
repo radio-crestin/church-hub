@@ -5,6 +5,7 @@ import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
 import { TransferCurve } from './TransferCurve'
+import { DeviceReductionMeter } from '../../meters/components/DeviceReductionMeter'
 import { type Device, findParam } from '../../utils/deviceChain'
 import { gateOutput } from '../../utils/dynamicsCurve'
 
@@ -34,16 +35,22 @@ export function GateDevice({ device, disabled, onWrite }: GateDeviceProps) {
   return (
     <DevicePanel device={device} disabled={disabled} onWrite={onWrite}>
       <div className="flex flex-wrap gap-3 sm:flex-nowrap">
-        <div className="flex w-28 shrink-0 flex-col gap-2">
-          <TransferCurve
-            output={(input) =>
-              gateOutput(input, { threshold, range, mode: modeValue })
-            }
-            floor={-80}
-            threshold={threshold}
-            label={t('detail.gate.curve')}
-            testId="mixing-gate-curve"
-          />
+        <div className="flex shrink-0 flex-col gap-2">
+          <div className="flex gap-1.5">
+            <TransferCurve
+              output={(input) =>
+                gateOutput(input, { threshold, range, mode: modeValue })
+              }
+              floor={-80}
+              threshold={threshold}
+              label={t('detail.gate.curve')}
+              testId="mixing-gate-curve"
+            />
+            <DeviceReductionMeter
+              device="gate"
+              name={t('detail.device.gate')}
+            />
+          </div>
           {mode && (
             <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
           )}

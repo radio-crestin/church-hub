@@ -557,5 +557,24 @@
         "par": "Effect parameter: its meaning depends on the effect."
       }
     }
+  },
+  "meters": {
+    "levelInfo": "{{name}}'s level: the bar is how loud it is now, the tick the loudest of the last moment. Channels are measured before the fader, buses and the main after it.",
+    "reductionInfo": "How far the gate and the compressor turn {{name}} down now.",
+    "deviceReductionInfo": "{{device}}: how far it turns the sound down now.",
+    "clipInfo": "{{name}}'s clip light: it lights when the signal reaches full scale and stays on until you click it.",
+    "clippedInfo": "{{name}} clipped: the signal reached full scale. Click to clear the light.",
+    "clearClip": "Clear the clip light on {{name}}",
+    "noClip": "{{name}} has not clipped"
+  },
+  "analyser": {
+    "title": "Analyser",
+    "view": "Analyser view",
+    "spectrum": "Spectrum",
+    "spectrogram": "Spectrogram",
+    "waiting": "Waiting for the mixer's analyser…",
+    "consoleSource": "Measuring the source chosen on the mixer",
+    "source": "Measuring {{name}}",
+    "info": "The live analyser: how loud each frequency is, from the lows on the left to the highs on the right. The spectrogram shows the last 16 seconds; the stronger the shade, the louder."
   }
 }
