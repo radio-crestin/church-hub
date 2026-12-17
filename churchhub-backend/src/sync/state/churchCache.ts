@@ -1,8 +1,12 @@
 import type { SyncStore } from './ChurchState'
 import { type ChurchVersion, readChurch } from './readChurch'
 
-/** How long a read church state answers for the routes that use the cache. */
-export const CHURCH_CACHE_TTL_MS = 15_000
+/**
+ * How long a read church state answers for the routes that use the cache:
+ * every write here replaces it at once, so this bounds only what reaches
+ * the bucket otherwise.
+ */
+export const CHURCH_CACHE_TTL_MS = 60_000
 /** Past this many churches, the expired ones are dropped, then the oldest. */
 const MAX_CHURCHES = 1_000
 
@@ -20,7 +24,7 @@ function makeRoom(now: number): void {
 }
 
 /**
- * readChurch, answered from this process's memory for up to 15 s: for the
+ * readChurch, answered from this process's memory for up to a minute: for the
  * routes called many times a minute (/live), which can't wait on the
  * bucket for each call. Every write through writeChurch replaces the
  * church at once (rememberCachedChurch), or drops it when it failed
