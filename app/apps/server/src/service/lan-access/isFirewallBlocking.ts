@@ -9,13 +9,16 @@ const run = promisify(execFile)
 /**
  * Whether an enabled inbound Block rule of Windows' firewall covers this
  * program on the network it is on now: what "Cancel" in its "allow on
- * networks" dialog leaves behind. Property values (Block, Inbound, Private)
- * are the same in every Windows language.
+ * networks" dialog leaves behind. The rule's program is compared as a full
+ * path, ignoring case and expanding %ProgramFiles%-style variables, as Windows
+ * does. Property values (Block, Inbound, Private) are the same in every
+ * Windows language.
  */
 const SCRIPT = `
 $ErrorActionPreference = 'Stop'
 $categories = @(Get-NetConnectionProfile | ForEach-Object { ([string]$_.NetworkCategory) -replace 'DomainAuthenticated', 'Domain' })
-$rules = @(Get-NetFirewallApplicationFilter -Program $env:CHURCH_HUB_PROGRAM -ErrorAction SilentlyContinue | Get-NetFirewallRule | Where-Object { [string]$_.Enabled -eq 'True' -and [string]$_.Direction -eq 'Inbound' -and [string]$_.Action -eq 'Block' })
+$program = [IO.Path]::GetFullPath($env:CHURCH_HUB_PROGRAM)
+$rules = @(Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True -ErrorAction SilentlyContinue | Where-Object { $ruleProgram = [string]($_ | Get-NetFirewallApplicationFilter).Program; try { $ruleProgram -and $ruleProgram -ne 'Any' -and [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($ruleProgram)) -ieq $program } catch { $false } })
 $blocking = @($rules | Where-Object { $ruleProfile = [string]$_.Profile; $ruleProfile -eq 'Any' -or @($categories | Where-Object { $ruleProfile -match $_ }).Count -gt 0 })
 if ($blocking.Count -gt 0) { 'blocked' } else { 'allowed' }
 `

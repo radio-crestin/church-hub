@@ -30,13 +30,24 @@ function broadcastAddresses(): string[] {
  * when it went out on every network (or there is none).
  */
 export async function probeLocalNetwork(): Promise<boolean> {
-  const targets = broadcastAddresses()
-  if (targets.length === 0) return true
+  try {
+    const targets = broadcastAddresses()
+    return targets.length === 0 || (await sendToEach(targets))
+  } catch (error) {
+    logger.warning(`LAN probe not sent: ${error}`)
+    return true
+  }
+}
+
+async function sendToEach(targets: string[]): Promise<boolean> {
   const socket = createSocket('udp4')
   try {
     await new Promise<void>((resolve, reject) => {
       socket.once('error', reject)
-      socket.bind(0, resolve)
+      socket.bind(0, () => {
+        socket.off('error', reject)
+        resolve()
+      })
     })
     socket.setBroadcast(true)
     const sent = await Promise.all(
@@ -53,9 +64,6 @@ export async function probeLocalNetwork(): Promise<boolean> {
       ),
     )
     return sent.every(Boolean)
-  } catch (error) {
-    logger.warning(`LAN probe not sent: ${error}`)
-    return true
   } finally {
     socket.close()
   }
