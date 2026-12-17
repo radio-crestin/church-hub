@@ -8,11 +8,11 @@ import type { LibraryFile } from '../types'
  * row and deletion the bucket changed since this server's seq, and the local
  * deletions. Any other row is the same on both sides, so the round leaves it
  * out rather than serialize the whole library (T-218). A first read's
- * snapshot rows are left out too (`firstRead`): it is the whole church, so
- * a row not edited here is taken as the church has it (silently, as a
- * first read's rows are), never read here to compare: a phone's server
- * that read part of the church before (a tab reloaded midway) read all of
- * it again in one step and stopped answering for seconds.
+ * rows are left out too (`firstRead`): it read the whole church (its
+ * snapshot or every segment), so a row not edited here is taken as the
+ * church has it (silently, as a first read's rows are), never read here to
+ * compare: a phone's server that read part of the church before (a tab
+ * reloaded midway) read all of it again in one step, stopping for seconds.
  */
 export function keysToMerge(
   dirtyKeys: ReadonlySet<string>,
