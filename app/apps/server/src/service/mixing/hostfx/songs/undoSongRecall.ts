@@ -11,9 +11,9 @@ import { readSlots } from '../store/readSlots'
  * each in the slot's turn; slots gone since are listed as missing.
  */
 export async function undoSongRecall(undoId: string) {
-  const undo = takeRecallUndo(undoId)
   const consoleId = activeConsoleId()
-  if (!undo || undo.consoleId !== consoleId) {
+  const undo = takeRecallUndo(undoId, consoleId)
+  if (!undo) {
     throw new MixingInputError(
       `No song recall "${undoId}" to undo on this console: it was undone already, or the server restarted since.`,
     )

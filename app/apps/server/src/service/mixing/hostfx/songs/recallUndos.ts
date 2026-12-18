@@ -25,9 +25,16 @@ export function keepRecallUndo(undo: RecallUndo): string {
   return id
 }
 
-/** Takes what a recall replaced, once: null when unknown or undone already. */
-export function takeRecallUndo(id: string): RecallUndo | null {
-  const undo = undos.get(id) ?? null
+/**
+ * Takes what a recall on `consoleId` replaced, once: null when unknown, undone
+ * already or another console's (kept then, for when that console is back).
+ */
+export function takeRecallUndo(
+  id: string,
+  consoleId: string,
+): RecallUndo | null {
+  const undo = undos.get(id)
+  if (!undo || undo.consoleId !== consoleId) return null
   undos.delete(id)
   return undo
 }
