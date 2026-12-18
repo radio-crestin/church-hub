@@ -96,7 +96,12 @@ export async function restoreLocalBackup(
     )
   } else {
     logger.info('Local restore completed')
-    await restoreRecordingAudio(dirname(resolved.path))
+    // The database is restored either way: audio that didn't come back is logged, not a failed restore.
+    try {
+      await restoreRecordingAudio(dirname(resolved.path))
+    } catch (error) {
+      logger.error(`Recordings audio not restored: ${String(error)}`)
+    }
   }
 
   return {

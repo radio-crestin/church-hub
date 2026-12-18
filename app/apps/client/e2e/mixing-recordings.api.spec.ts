@@ -1,5 +1,6 @@
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   renameSync,
@@ -9,6 +10,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -304,6 +306,113 @@ test.describe('Mixing: recordings on the practice mixer', () => {
         data: { localBackupPath: null },
       })
       rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
+  test('an audio copy that fails keeps the database backup, its time and the pruning', async ({
+    request,
+  }) => {
+    const folder = mkdtempSync(join(tmpdir(), 'ch-rec-backup-'))
+    // A file where the audio folder goes: copying the audio fails.
+    writeFileSync(join(folder, 'church-hub-recordings'), 'not a folder')
+    const startedAt = Date.now()
+    try {
+      await request.put('/api/backup/config', {
+        data: { localBackupPath: folder, maxBackups: 1 },
+      })
+      await tool(request, 'recording_settings', { audioInBackups: true })
+      for (let i = 0; i < 2; i++) {
+        const res = await request.post('/api/backup/local/now')
+        expect(res.status()).toBe(200)
+        const { data } = await res.json()
+        expect(data.success).toBe(true)
+        expect(data.audioError).toBeTruthy()
+      }
+      const status = (await (await request.get('/api/backup/status')).json())
+        .data as { lastLocalBackupAt: number | null }
+      expect(status.lastLocalBackupAt).toBeGreaterThanOrEqual(startedAt)
+      expect(readdirSync(folder).filter((f) => f.endsWith('.db'))).toHaveLength(
+        1,
+      )
+    } finally {
+      await tool(request, 'recording_settings', { audioInBackups: false })
+      await request.put('/api/backup/config', {
+        data: { localBackupPath: null, maxBackups: 5 },
+      })
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
+  test('a restored backup brings back missing tracks, never a file outside the recordings', async ({
+    request,
+  }) => {
+    const folder = mkdtempSync(join(tmpdir(), 'ch-rec-restore-'))
+    const outside = mkdtempSync(join(tmpdir(), 'ch-rec-outside-'))
+    const escaped = join(outside, 'escaped.wav')
+    const crafted = 'crafted-recording'
+    try {
+      await request.put('/api/backup/config', {
+        data: { localBackupPath: folder },
+      })
+      await tool(request, 'recording_settings', { audioInBackups: true })
+      const made = await request.post('/api/backup/local/now')
+      const { data } = await made.json()
+      expect(data.audioError).toBeUndefined()
+
+      // The backup's database gets a recording whose track points outside the recordings, with its "copy" beside.
+      const db = new DatabaseSync(data.path)
+      db.exec(
+        'CREATE TEMP TABLE copied AS SELECT * FROM mixing_recordings WHERE id = ' +
+          `'${id}'`,
+      )
+      db.prepare('UPDATE copied SET id = ?, tracks = ?').run(
+        crafted,
+        JSON.stringify([
+          {
+            index: 1,
+            input: 'In 1',
+            channels: [1],
+            channel: 1,
+            name: 'Escaped',
+            file: escaped,
+          },
+        ]),
+      )
+      db.exec('INSERT INTO mixing_recordings SELECT * FROM copied')
+      db.close()
+      mkdirSync(join(folder, 'church-hub-recordings', crafted), {
+        recursive: true,
+      })
+      writeFileSync(
+        join(folder, 'church-hub-recordings', crafted, 'escaped.wav'),
+        'RIFF',
+      )
+
+      // A real track missing on this computer comes back from the backup.
+      const files = await tool<{ tracks: { index: number; file: string }[] }>(
+        request,
+        'recording_files',
+        { recordingId: id },
+      )
+      const lost = files.tracks.find((t) => t.index === 4)?.file as string
+      rmSync(lost)
+
+      const restored = await request.post('/api/backup/local/restore', {
+        data: { fileName: data.fileName },
+      })
+      expect((await restored.json()).data.success).toBe(true)
+      expect(existsSync(lost)).toBe(true)
+      expect(existsSync(escaped)).toBe(false)
+    } finally {
+      await request.post('/api/mixing/tools/recording_delete', {
+        data: { recordingId: crafted },
+      })
+      await tool(request, 'recording_settings', { audioInBackups: false })
+      await request.put('/api/backup/config', {
+        data: { localBackupPath: null },
+      })
+      rmSync(folder, { recursive: true, force: true })
+      rmSync(outside, { recursive: true, force: true })
     }
   })
 

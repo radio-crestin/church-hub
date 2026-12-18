@@ -26,6 +26,8 @@ export interface LocalBackupResult {
   fileName?: string
   path?: string
   error?: string
+  /** The database was backed up, but copying the recordings' audio failed: why. */
+  audioError?: string
 }
 
 /**
@@ -136,14 +138,28 @@ export async function runLocalBackup(): Promise<LocalBackupResult> {
     // yet; a no-op when it does.
     await mkdir(dir, { recursive: true })
     await checkpointAndExport(destination)
-    // The recordings' notes and analyses are in the database; their audio
-    // only when the operator chose it (Mixing › Recordings › Settings).
-    if (getBackupAudio()) await backupRecordingAudio(dir)
-
     await upsertBackupConfig({ lastLocalBackupAt: Date.now() })
     await pruneLocalBackups()
-
     logger.info(`Local backup written: ${destination}`)
+
+    // The recordings' notes and analyses are in the database; their audio
+    // only when the operator chose it (Mixing › Recordings › Settings). The
+    // database backup stands even when copying the audio fails: that is
+    // logged and reported, and the next backup copies what is missing.
+    if (getBackupAudio()) {
+      try {
+        await backupRecordingAudio(dir)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        logger.error(`Recordings audio not backed up: ${message}`)
+        return {
+          success: true,
+          fileName,
+          path: destination,
+          audioError: message,
+        }
+      }
+    }
     return { success: true, fileName, path: destination }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error'
