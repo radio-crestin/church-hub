@@ -10,7 +10,6 @@ import {
 } from './levels/phoneLevels'
 import { type SimulatedPhone, simulatedLevels } from './levels/simulatedLevels'
 import type { ChannelLevels, InputCheck } from './levels/types'
-import { findMicProfile } from './micProfiles/findMicProfile'
 import { getSignalSession } from './sessions/getSignalSession'
 import { reportPhoneState } from './sessions/reportPhoneState'
 import { signalPageUrls } from './sessions/signalPageUrls'
@@ -28,6 +27,7 @@ import type {
 import { updateSignalSession } from './sessions/updateSignalSession'
 import { waitForPhone } from './sessions/waitForPhone'
 import { MixingInputError } from '../console/mixingErrors'
+import { findMicProfile } from '../equipment/findMicProfile'
 
 export interface PhoneMicCheck {
   sessionId: string
@@ -129,7 +129,7 @@ async function runCheck(
     }
   }
 
-  const mic = findMicProfile(current.model)
+  const mic = (current.model && findMicProfile(current.model)) || undefined
   const gainDb =
     input.gainDb ?? (simulate ? undefined : await channelGainDb(channel))
   const trimDb =

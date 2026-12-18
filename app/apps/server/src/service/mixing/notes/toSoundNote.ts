@@ -19,6 +19,7 @@ export function toSoundNote(
     songId: row.songId,
     performerId: row.performerId,
     bandId: row.bandId,
+    bandSongId: row.bandSongId,
     roomId: row.roomId,
     createdAt: row.createdAt.getTime(),
     editedAt: row.editedAt?.getTime() ?? null,

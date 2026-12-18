@@ -3,6 +3,8 @@ import { analysisTools } from '../tools/analysis'
 import { appDataTools } from '../tools/appData'
 import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
+import { consoleSetupTools } from '../tools/console-setup'
+import { equipmentTools } from '../tools/equipment'
 import { listenTools } from '../tools/listen'
 import { mapTools } from '../tools/map'
 import { memoryTools } from '../tools/memory'
@@ -10,6 +12,7 @@ import { monitorTools } from '../tools/monitor'
 import { notesTools } from '../tools/notes'
 import { obsTools } from '../tools/obs'
 import { pagesTools } from '../tools/pages'
+import { performersTools } from '../tools/performers'
 import { playbooksTools } from '../tools/playbooks'
 import { recordingAnalysisTools } from '../tools/recordingAnalysis'
 import { recordingImportTools } from '../tools/recordingImport'
@@ -18,10 +21,12 @@ import { recordingTimelineTools } from '../tools/recordingTimeline'
 import { routingTools } from '../tools/routing'
 import { scenesTools } from '../tools/scenes'
 import { signalTools } from '../tools/signal'
+import { stageTools } from '../tools/stage'
 
 /** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
+  ...consoleSetupTools,
   ...routingTools,
   ...listenTools,
   ...monitorTools,
@@ -34,6 +39,9 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...notesTools,
   ...pagesTools,
   ...analysisTools,
+  ...performersTools,
+  ...stageTools,
+  ...equipmentTools,
   ...obsTools,
   ...recordingsTools,
   ...recordingImportTools,

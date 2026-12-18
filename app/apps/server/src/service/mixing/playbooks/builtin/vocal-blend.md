@@ -22,10 +22,10 @@ Rules for the whole run:
 ## Steps
 
 ### 1. Read what is known
-**Agent:** `get_active_device`, then `agent_memory_get` (the user's taste: "vocals dry", "no gates"), `device_memory_get` (the vocal bus, which effect is the plate and the delay, noisy preamps, which bus feeds whose wedge). Ask which songs and which service this is. Read the sound notes about each singer and each song (`sound_notes_get`), and `osc_get_state` for the vocal channels as they are now. Say back, in a few lines: who sings what on which channel, the aim ("lead on top, upfront; backing 6 dB under"), and for each singer the last thing the user said and the last change ("Ana: 'too much 3k when she pushes' — last time -3 dB at 3 kHz").
+**Agent:** `get_active_device`, then `agent_memory_get` (the user's taste: "vocals dry", "no gates") and `device_memory_get` (the vocal bus, which effect is the plate and the delay, noisy preamps, which bus feeds whose wedge). Ask which band, songs and service this is, then `vocal_blend_context` with the band and the song: who sings on which mic and channel for that song (stand-ins included), each voice's starting point (high-pass, EQ, compression, de-ess), each mic's profile, the band's and the song's target, the instruments to carve space against, the sound notes and the settings saved last time. `osc_get_state` for the vocal channels as they are now. Say back, in a few lines: who sings what on which channel, the aim ("lead on top, upfront; backing 6 dB under"), and for each singer the last thing the user said and the last change ("Ana: 'too much 3k when she pushes' — last time -3 dB at 3 kHz").
 
 ### 2. Agree who sings where
-**Agent:** Fill the gaps with the user: a singer with no known mic or channel, an unknown voice type (soprano, alto, tenor, baritone: ask, don't guess), problem areas ("gets harsh when she pushes", "pops on P"), monitor wishes. Save what is about the console (which channel is whose mic) with `device_memory_add_observation` (topic `channel`), and what is about the voices with `sound_note_add`. When someone else sings on a mic for this service, note it the same way.
+**Agent:** Fill the gaps `warnings` names with the user: a singer not in Church Hub yet (`performer_set` with their voice type, problems and monitor wishes, then `room_link_performer` to their mic), a mic with no channel (`room_set_mic` with its input), an unknown voice type (soprano, alto, tenor, baritone: ask, don't guess), problem areas ("gets harsh when she pushes", "pops on P"). A channel in `guessedSingers` is named like a voice but nobody is linked to it: ask who sings there. When someone else sings on a mic for this song or service, `room_set_singer`. What the user says about a voice goes in with `sound_note_add`.
 **User:** Confirm who sings on each mic, their parts (lead, backing, harmony), and anything new about their voices.
 
 ### 3. Each voice on its own
@@ -56,7 +56,7 @@ Write a "changed" note per voice with what you set and why.
 **User:** Listen and say what to change, in your own words.
 
 ### 8. Save each song
-**Agent:** When the user is happy with a song, list the values that are this song's own (a lead's level and EQ for this song, the delay time, the backing level in the last chorus) and ask the user to save them as the song's override in Mixing, so they come back whenever the song is on screen; the rest stays in the default mix. Add a "changed" note about the song with what it holds. For the next song, change only what that song needs, then save again.
+**Agent:** When the user is happy with a song, list the values that are this song's own (a lead's level and EQ for this song, the delay time, the backing level in the last chorus) and ask the user to save them as the song's override in Mixing, so they come back whenever the song is on screen; the rest stays in the default mix. Add a "changed" note about the song with what it holds. For each singer whose channel is now right, `performer_save_settings` with the band and the song, so it is their starting point next time. For the next song, change only what that song needs, then save again.
 **User:** Say when a song sounds right, and save its override in Mixing.
 
 ### 9. Monitors from each singer's wishes

@@ -7,7 +7,7 @@ import {
   WEAK_AGAINST_EXPECTED_DB,
 } from './phoneLevels'
 import type { ChannelLevels, InputCheck, InputVerdict } from './types'
-import type { MicProfile } from '../micProfiles/types'
+import type { MicLookup } from '../../equipment/types'
 
 const TARGET_PEAK_DBFS = -18
 /** A target this far under a louder channel and at its own floor is plugged in somewhere else. */
@@ -19,7 +19,7 @@ const SILENT_DBFS = -60
 
 export interface JudgeOptions {
   /** The mic on this channel, for the expected level and for naming its own switches. */
-  mic?: MicProfile
+  mic?: MicLookup
   /** The channel's preamp gain, read at the time. */
   gainDb?: number
   /** The channel's digital trim (X32 preamp/trim): counted with the gain. */
@@ -144,7 +144,7 @@ function atItsOwnFloor(levels: ChannelLevels): boolean {
 
 function advise(
   check: InputCheck,
-  mic: MicProfile | undefined,
+  mic: MicLookup | undefined,
   expected: ExpectedLevel | undefined,
 ): string {
   if (check.louderOn !== undefined) {
@@ -173,7 +173,7 @@ function advise(
 /** Why a mic is quiet, in the order an engineer checks: its own switches and pickup side, the cable, the input, then "come closer". */
 export function weakAdvice(
   check: InputCheck,
-  mic: MicProfile | undefined,
+  mic: MicLookup | undefined,
   expected: ExpectedLevel | undefined,
 ): string {
   const below = check.level.versusExpectedDb
