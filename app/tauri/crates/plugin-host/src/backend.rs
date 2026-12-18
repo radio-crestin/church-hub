@@ -111,4 +111,8 @@ pub trait AudioProcess: Send {
     /// left and right). Applies the `ParamChange`s queued since the last block first.
     /// Real-time: no allocation, locks or system calls of its own.
     fn process(&mut self, inputs: &[&[f32]], outputs: &mut [&mut [f32]], frames: usize);
+
+    /// Stops processing, on the thread that processed (CLAP's audio-thread `stop_processing`),
+    /// before the audio side goes back to `Backend::deactivate`. A block after it is silent.
+    fn stop(&mut self) {}
 }

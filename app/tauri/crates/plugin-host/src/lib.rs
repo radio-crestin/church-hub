@@ -10,13 +10,16 @@
 pub mod backend;
 pub mod clap;
 pub mod editor;
+pub mod lifetime;
 pub mod mainloop;
 pub mod rt;
 pub mod run;
+pub mod stdout;
 pub mod vst3;
 
 use plugin_protocol::protocol::{Format, PluginDescription};
 use backend::Backend;
+use std::io::Write;
 
 /// The plugins in a bundle (or single file), with `path` set to it.
 pub fn scan(path: &std::path::Path) -> Result<Vec<PluginDescription>, String> {
@@ -44,15 +47,24 @@ pub fn load(format: Format, path: &std::path::Path, uid: &str, channels: usize) 
 }
 
 /// The plugin host's command line (without the program): `run …` or `scan <bundle>`. Returns the
-/// exit code (`run` never returns: it exits when the engine is done with it).
+/// exit code (`run` never returns: it exits when the engine is done with it). Either way only the
+/// host writes to the engine's pipe (see `stdout`), and a panic ends the process (see `lifetime`).
 pub fn main(args: &[String]) -> i32 {
     use plugin_protocol::protocol::{ScanOutput, RUN, SCAN};
+    lifetime::abort_on_panic();
+    let mut out = stdout::claim();
     match args.first().map(String::as_str) {
-        Some(RUN) => run::run(&args[1..]),
+        Some(RUN) => run::run(&args[1..], out),
         Some(SCAN) if args.len() == 2 => match scan(std::path::Path::new(&args[1])) {
             Ok(plugins) => {
-                println!("{}", serde_json::to_string(&ScanOutput { plugins }).unwrap_or_default());
-                0
+                let line = serde_json::to_string(&ScanOutput { plugins }).unwrap_or_default();
+                match writeln!(out, "{line}").and_then(|_| out.flush()) {
+                    Ok(()) => 0,
+                    Err(e) => {
+                        eprintln!("couldn't write the scan: {e}");
+                        1
+                    }
+                }
             }
             Err(e) => {
                 eprintln!("{e}");

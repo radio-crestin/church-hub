@@ -589,6 +589,8 @@ pub struct Vst3Audio {
     output_buses: Vec<AudioBusBuffers>,
     main_in: Option<usize>,
     main_out: usize,
+    /// Frames each buffer holds (the activated maximum block).
+    capacity: usize,
 }
 
 // The COM objects inside are only used on the thread that holds the audio side.
@@ -621,6 +623,7 @@ impl Vst3Audio {
             outputs,
             main_in: buses.main_in,
             main_out: buses.main_out,
+            capacity: frames,
         };
         audio.input_buses = audio.inputs.iter_mut().map(bus_buffers).collect();
         audio.output_buses = audio.outputs.iter_mut().map(bus_buffers).collect();
@@ -638,6 +641,8 @@ fn bus_buffers(bus: &mut BusBuffers) -> AudioBusBuffers {
 
 impl AudioProcess for Vst3Audio {
     fn process(&mut self, inputs: &[&[f32]], outputs: &mut [&mut [f32]], frames: usize) {
+        // Never more than the buffers hold (the host splits longer blocks).
+        let frames = frames.min(self.capacity);
         self.input_changes.clear();
         self.output_changes.clear();
         while let Ok(change) = self.from_main.pop() {

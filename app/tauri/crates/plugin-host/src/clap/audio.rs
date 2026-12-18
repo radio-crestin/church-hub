@@ -113,17 +113,22 @@ impl AudioProcess for ClapAudio {
             _ => outputs.iter_mut().for_each(|c| c[..frames].fill(0.0)),
         }
     }
-}
 
-impl Drop for ClapAudio {
-    /// Hands the processor back (stopped) for the backend to deactivate on the main thread. The
-    /// host drops the audio side only once the audio thread is done with it.
-    fn drop(&mut self) {
+    /// Stops processing here (the plugin started on this thread's first block, see `run`) and
+    /// hands the processor back for the backend to deactivate on the main thread.
+    fn stop(&mut self) {
         if let Some(processor) = self.processor.take() {
             let stopped = processor.into_stopped();
             if let Ok(mut home) = self.home.lock() {
                 *home = Some(stopped.into());
             }
         }
+    }
+}
+
+impl Drop for ClapAudio {
+    /// Hands the processor back if `stop` didn't (it then stops on the dropping thread).
+    fn drop(&mut self) {
+        self.stop();
     }
 }

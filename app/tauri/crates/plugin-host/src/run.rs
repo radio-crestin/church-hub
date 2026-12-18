@@ -1,23 +1,27 @@
 //! `run`: hosts one plugin for the engine. Three threads:
 //! - the main thread owns the plugin (`Backend`) and runs every request from the engine;
 //! - a reader turns the engine's request lines on stdin into jobs for the main thread;
-//! - the audio thread waits for the doorbell and processes each block in the shared memory.
+//! - the audio thread waits for the doorbell and processes each block in the shared memory. It also
+//!   stops the plugin's processing before the main thread deactivates it (CLAP's audio-thread
+//!   `stop_processing`); the test run before going live has an audio thread of its own.
 //!
 //! The protocol is in `plugin_protocol::protocol`; the engine spawns this as
 //! `church-hub-plugin-host run --shm <file> --doorbell <name>`.
 
 use crate::backend::{AudioProcess, Backend, Notice};
 use crate::editor::EditorWindow;
+use crate::lifetime;
 use crate::mainloop::{self, MainHandle};
 use crate::rt::{self, Counter};
 use plugin_protocol::doorbell::{Bell, Listener};
+use plugin_protocol::lines::{self, Line};
 use plugin_protocol::protocol::{Command, Event, Format, Loaded, ParamDesc, ParamSet, Probe, Request, State};
 use plugin_protocol::shm::Shm;
 use base64::Engine as _;
 use serde::Serialize;
 use serde_json::Value;
 use std::cell::RefCell;
-use std::io::{BufRead, Write};
+use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -30,6 +34,10 @@ const TICK: Duration = Duration::from_millis(100);
 /// A second of audio on the test run before going live, after a few blocks of warm-up.
 const PROBE_SECONDS: f64 = 1.0;
 const PROBE_WARMUP_BLOCKS: u32 = 8;
+/// How long the main thread waits for the audio thread to stop the plugin's processing.
+const STOP_TIMEOUT: Duration = Duration::from_millis(500);
+/// How long the host may take to quit cleanly once the engine closed its stdin.
+const QUIT_TIMEOUT: Duration = Duration::from_secs(2);
 
 type AudioSlot = Arc<Mutex<Option<Box<dyn AudioProcess>>>>;
 
@@ -44,6 +52,8 @@ struct Idle {
     flush: AtomicBool,
     /// Frames per block now.
     max_block: AtomicU32,
+    /// The main thread asks the audio thread to stop the plugin's processing; cleared when done.
+    stop: AtomicBool,
     started: Instant,
     /// Rings our own audio thread.
     bell: Option<Bell>,
@@ -72,6 +82,27 @@ impl Idle {
             std::thread::sleep(Duration::from_millis(1));
         }
     }
+
+    /// Has the audio thread stop the live audio side's processing (on that thread, as CLAP wants),
+    /// before the main thread takes it to deactivate. If the audio thread doesn't come (a plugin
+    /// stuck in a block holds it), it is stopped here instead.
+    fn stop_processing(&self, audio: &AudioSlot) {
+        if let Some(bell) = &self.bell {
+            self.stop.store(true, Ordering::Release);
+            bell.ring();
+            let deadline = Instant::now() + STOP_TIMEOUT;
+            while self.stop.load(Ordering::Acquire) && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            if !self.stop.swap(false, Ordering::AcqRel) {
+                return;
+            }
+            eprintln!("plugin host: the audio thread didn't stop the plugin; stopping it from the main thread");
+        }
+        if let Some(process) = lock(audio).as_mut() {
+            process.stop();
+        }
+    }
 }
 
 /// The engine counts as idle when it sent no block for this long.
@@ -82,7 +113,7 @@ fn lock(audio: &AudioSlot) -> MutexGuard<'_, Option<Box<dyn AudioProcess>>> {
 }
 
 /// What goes to the engine: answers and events, one JSON line each. The plugin's own prints go to
-/// stderr (see `claim_stdout`).
+/// stderr (see `crate::stdout`).
 struct Out(Mutex<Box<dyn Write + Send>>);
 
 impl Out {
@@ -103,20 +134,6 @@ impl Out {
     fn event(&self, event: Event) {
         self.line(&event);
     }
-}
-
-/// Keeps the real stdout for the protocol and points fd 1 at stderr, so a plugin printing
-/// can't break the engine's reading.
-fn claim_stdout() -> Box<dyn Write + Send> {
-    #[cfg(unix)]
-    unsafe {
-        use std::os::fd::FromRawFd;
-        let protocol = libc::dup(1);
-        if protocol >= 0 && libc::dup2(2, 1) >= 0 {
-            return Box::new(std::fs::File::from_raw_fd(protocol));
-        }
-    }
-    Box::new(std::io::stdout())
 }
 
 /// The plugin and what goes with it, on the main thread.
@@ -142,7 +159,8 @@ fn with_host<T>(f: impl FnOnce(&mut Host) -> T) -> Option<T> {
     HOST.with(|host| host.borrow_mut().as_mut().map(f))
 }
 
-pub fn run(args: &[String]) -> i32 {
+/// Hosts the plugin, answering the engine on `out` (the protocol's channel, see `crate::stdout`).
+pub fn run(args: &[String], out: Box<dyn Write + Send>) -> i32 {
     let flag = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
     let (Some(shm), Some(doorbell)) = (flag("--shm"), flag("--doorbell")) else {
         eprintln!("usage: run --shm <file> --doorbell <name>");
@@ -166,13 +184,15 @@ pub fn run(args: &[String]) -> i32 {
             return 1;
         }
     };
-    let out = Arc::new(Out(Mutex::new(claim_stdout())));
+    lifetime::exit_with_parent();
+    let out = Arc::new(Out(Mutex::new(out)));
     let audio: AudioSlot = Arc::new(Mutex::new(None));
     let idle = Arc::new(Idle {
         last_block: AtomicU64::new(0),
         blocks: AtomicU64::new(0),
         flush: AtomicBool::new(false),
         max_block: AtomicU32::new(64),
+        stop: AtomicBool::new(false),
         started: Instant::now(),
         bell: Bell::open(&doorbell).ok(),
     });
@@ -192,19 +212,26 @@ pub fn run(args: &[String]) -> i32 {
     })
 }
 
-/// Requests from the engine, each run on the main thread. The engine closing stdin ends the host.
+/// Requests from the engine, each run on the main thread. The engine closing stdin ends the host:
+/// cleanly on the main thread, or regardless after `QUIT_TIMEOUT` (a plugin holding the main thread).
 fn start_reader(main: MainHandle) {
     std::thread::Builder::new()
         .name("plugin-requests".into())
         .spawn(move || {
-            for line in std::io::stdin().lock().lines() {
-                let Ok(line) = line else { break };
-                match serde_json::from_str::<Request>(&line) {
-                    Ok(request) => main.post(Box::new(move || handle(request))),
-                    Err(e) => eprintln!("plugin host: unreadable request ({e}): {line}"),
+            lines::read_lines(std::io::stdin().lock(), lines::MAX_LINE, |line| {
+                match line {
+                    Line::Text(line) => match serde_json::from_str::<Request>(&line) {
+                        Ok(request) => main.post(Box::new(move || handle(request))),
+                        Err(e) => eprintln!("plugin host: unreadable request ({e}): {}", line.chars().take(200).collect::<String>()),
+                    },
+                    Line::TooLong => eprintln!("plugin host: a request longer than {} MiB, skipped", lines::MAX_LINE >> 20),
+                    Line::NotUtf8 => eprintln!("plugin host: a request that isn't UTF-8, skipped"),
                 }
-            }
+                true
+            });
             main.post(Box::new(quit));
+            std::thread::sleep(QUIT_TIMEOUT);
+            lifetime::exit_now();
         })
         .expect("request thread");
 }
@@ -224,13 +251,13 @@ fn start_ticker(main: MainHandle) {
 fn quit() {
     with_host(|host| {
         host.close_editor();
-        if let Some(mut backend) = host.backend.take() {
-            if let Some(process) = lock(&host.audio).take() {
+        if let Some(process) = host.take_live() {
+            if let Some(backend) = host.backend.as_mut() {
                 backend.deactivate(process);
             }
-            // Plugins may crash on unload; the process ends either way.
-            drop(backend);
         }
+        // Plugins may crash on unload; the process ends either way.
+        drop(host.backend.take());
     });
     std::process::exit(0);
 }
@@ -256,6 +283,12 @@ fn json<T: Serialize>(value: T) -> Result<Value, String> {
 impl Host {
     fn backend(&mut self) -> Result<&mut Box<dyn Backend>, String> {
         self.backend.as_mut().ok_or_else(|| "No plugin is loaded".to_string())
+    }
+
+    /// The live audio side, its processing stopped on the audio thread, for `deactivate`.
+    fn take_live(&self) -> Option<Box<dyn AudioProcess>> {
+        self.idle.stop_processing(&self.audio);
+        lock(&self.audio).take()
     }
 
     fn run(&mut self, command: Command) -> Result<Value, String> {
@@ -292,7 +325,7 @@ impl Host {
                 self.close_editor();
                 Ok(Value::Null)
             }
-            Command::Quit => Ok(Value::Null),
+            Command::Ping | Command::Quit => Ok(Value::Null),
         }
     }
 
@@ -328,14 +361,29 @@ impl Host {
 
     /// (Re)activates at this rate and block size: a test run first, then live from a clean start.
     fn prepare(&mut self, sample_rate: f64, max_block: u32, generation: u32) -> Result<Probe, String> {
+        let stopped = self.take_live();
         let audio = self.audio.clone();
         let mut live = lock(&audio);
+        let channels = self.shm.channels();
         let backend = self.backend.as_mut().ok_or("No plugin is loaded")?;
-        if let Some(process) = live.take() {
+        if let Some(process) = stopped {
             backend.deactivate(process);
         }
         let mut process = backend.activate(sample_rate, max_block)?;
-        let probe = probe(process.as_mut(), self.shm.channels(), sample_rate, max_block);
+        // On a thread of its own, the test run's audio thread: the plugin starts and stops processing there.
+        let probe = std::thread::scope(|scope| {
+            let process = process.as_mut();
+            std::thread::Builder::new()
+                .name("plugin-probe".into())
+                .spawn_scoped(scope, move || {
+                    let probe = probe(process, channels, sample_rate, max_block);
+                    process.stop();
+                    probe
+                })
+                .map_err(|e| format!("Couldn't start the test run: {e}"))?
+                .join()
+                .map_err(|_| "The test run failed".to_string())
+        })?;
         // Back to a clean start: the test noise mustn't ring on in a reverb's tail.
         backend.deactivate(process);
         let process = backend.activate(sample_rate, max_block)?;
@@ -359,10 +407,10 @@ impl Host {
     fn reactivate(&mut self) {
         // What changed must reach the audio side first: it may be what changed the latency.
         self.idle.flush();
+        let Some(process) = self.take_live() else { return };
         let audio = self.audio.clone();
         let mut live = lock(&audio);
         let Some(backend) = self.backend.as_mut() else { return };
-        let Some(process) = live.take() else { return };
         backend.deactivate(process);
         match backend.activate(self.sample_rate, self.max_block) {
             Ok(process) => *live = Some(process),
@@ -578,14 +626,25 @@ fn probe(process: &mut dyn AudioProcess, channels: usize, sample_rate: f64, max_
     }
 }
 
-/// Waits for the doorbell and processes every block the engine hands over.
+/// Waits for the doorbell and processes every block the engine hands over, in parts of the
+/// prepared block size at most (a block the engine sent before it re-prepared may be longer).
+/// Stops the plugin's processing when the main thread asks (see `Idle::stop_processing`).
 fn audio_thread(listener: Listener, shm: Arc<Shm>, audio: AudioSlot, idle: Arc<Idle>) {
     rt::make_realtime();
     rt::count_this_thread(Counter::Audio);
     let header = shm.header();
     let channels = shm.channels();
+    let stop_if_asked = || {
+        if idle.stop.load(Ordering::Acquire) {
+            if let Some(process) = lock(&audio).as_mut() {
+                process.stop();
+            }
+            idle.stop.store(false, Ordering::Release);
+        }
+    };
     while listener.wait() {
         loop {
+            stop_if_asked();
             let request = header.request.load(Ordering::Acquire);
             if request == header.done.load(Ordering::Acquire) {
                 break;
@@ -594,18 +653,24 @@ fn audio_thread(listener: Listener, shm: Arc<Shm>, audio: AudioSlot, idle: Arc<I
             // Not processing (loading, restarting): `prepare` catches up with the engine after.
             let Some(process) = live.as_mut() else { break };
             let frames = (header.frames.load(Ordering::Relaxed) as usize).min(plugin_protocol::protocol::SHM_CAPACITY as usize);
-            let empty: &[f32] = &[];
-            let mut ins: [&[f32]; MAX_CHANNELS] = [empty; MAX_CHANNELS];
-            let mut outs: [&mut [f32]; MAX_CHANNELS] = Default::default();
-            for c in 0..channels {
-                // Safe: the engine waits for `done` before touching these again.
-                unsafe {
-                    ins[c] = &shm.input(c)[..frames];
-                    outs[c] = &mut shm.output(c)[..frames];
-                }
-            }
+            let part = (idle.max_block.load(Ordering::Relaxed) as usize).max(1);
             let started = Instant::now();
-            process.process(&ins[..channels], &mut outs[..channels], frames);
+            let mut offset = 0;
+            while offset < frames {
+                let n = part.min(frames - offset);
+                let empty: &[f32] = &[];
+                let mut ins: [&[f32]; MAX_CHANNELS] = [empty; MAX_CHANNELS];
+                let mut outs: [&mut [f32]; MAX_CHANNELS] = Default::default();
+                for c in 0..channels {
+                    // Safe: the engine waits for `done` before touching these again.
+                    unsafe {
+                        ins[c] = &shm.input(c)[offset..offset + n];
+                        outs[c] = &mut shm.output(c)[offset..offset + n];
+                    }
+                }
+                process.process(&ins[..channels], &mut outs[..channels], n);
+                offset += n;
+            }
             let nanos = started.elapsed().as_nanos().min(u32::MAX as u128) as u32;
             drop(live);
             header.process_ns.store(nanos, Ordering::Relaxed);

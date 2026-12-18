@@ -4,6 +4,11 @@
 //! delay; changing it asks the host for a restart) and Crash (1: the next block aborts the process,
 //! for crash-isolation tests). Its state is the values but Crash (a restored plugin shouldn't
 //! crash again).
+//!
+//! Like many real plug-ins it prints on stdout (when its factory is read and when it is created),
+//! which must never reach the host's protocol. With `CHURCH_HUB_TEST_STRICT_THREADS` set it aborts
+//! when processing starts on the thread that activated it (the main thread) or stops on another
+//! thread than it started on: CLAP has both on the audio thread.
 
 use clack_extensions::audio_ports::{AudioPortFlags, AudioPortInfo, AudioPortInfoWriter, AudioPortType, PluginAudioPorts, PluginAudioPortsImpl};
 use clack_extensions::latency::{PluginLatency, PluginLatencyImpl};
@@ -18,6 +23,7 @@ use std::ffi::CStr;
 use std::fmt::Write as _;
 use std::io::{Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread::ThreadId;
 
 pub const ID: &str = "com.church-hub.test.gain";
 pub const NAME: &str = "Church Hub Test Gain (CLAP)";
@@ -70,6 +76,7 @@ impl Plugin for GainPlugin {
 
 impl DefaultPluginFactory for GainPlugin {
     fn get_descriptor() -> PluginDescriptor {
+        println!("{NAME}: a banner on stdout");
         PluginDescriptor::new(ID, NAME)
             .with_vendor("Church Hub")
             .with_version("1.0.0")
@@ -77,6 +84,7 @@ impl DefaultPluginFactory for GainPlugin {
     }
 
     fn new_shared(host: HostSharedHandle<'_>) -> Result<GainShared<'_>, PluginError> {
+        println!("{NAME}: created");
         Ok(GainShared { host, values: PARAMS.map(|p| AtomicU64::new(p.default.to_bits())) })
     }
 
@@ -257,12 +265,45 @@ pub struct GainProcessor<'a> {
     /// One delay line per channel, as long as the latency was at activation.
     delays: [Vec<f32>; 2],
     positions: [usize; 2],
+    /// Only with strict checks (`strict_thread`).
+    activated_on: Option<ThreadId>,
+    started_on: Option<ThreadId>,
+}
+
+/// This thread, when the test asks for strict threading checks. Only then: the thread handle is a
+/// thread-local whose destructor would run after a test unloads the library.
+fn strict_thread() -> Option<ThreadId> {
+    static STRICT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    STRICT.get_or_init(|| std::env::var_os("CHURCH_HUB_TEST_STRICT_THREADS").is_some()).then(|| std::thread::current().id())
+}
+
+/// Aborts on a broken threading rule.
+fn check_thread(broken: bool, what: &str) {
+    if broken {
+        eprintln!("{NAME}: {what}");
+        std::process::abort();
+    }
 }
 
 impl<'a> PluginAudioProcessor<'a, GainShared<'a>, GainMainThread<'a>> for GainProcessor<'a> {
     fn activate(_host: HostAudioProcessorHandle<'a>, _main_thread: &GainMainThread<'a>, shared: &'a GainShared<'a>, _config: PluginAudioConfiguration) -> Result<Self, PluginError> {
         let latency = shared.latency();
-        Ok(Self { shared, delays: [vec![0.0; latency], vec![0.0; latency]], positions: [0; 2] })
+        Ok(Self { shared, delays: [vec![0.0; latency], vec![0.0; latency]], positions: [0; 2], activated_on: strict_thread(), started_on: None })
+    }
+
+    fn start_processing(&mut self) -> Result<(), PluginError> {
+        if let Some(here) = strict_thread() {
+            check_thread(Some(here) == self.activated_on, "start_processing on the main thread");
+            self.started_on = Some(here);
+        }
+        Ok(())
+    }
+
+    fn stop_processing(&mut self) {
+        if let Some(here) = strict_thread() {
+            check_thread(self.started_on != Some(here), "stop_processing off the audio thread");
+        }
+        self.started_on = None;
     }
 
     fn process(&mut self, _process: Process, mut audio: Audio, events: Events) -> Result<ProcessStatus, PluginError> {
