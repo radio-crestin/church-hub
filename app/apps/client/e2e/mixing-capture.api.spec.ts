@@ -9,6 +9,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { waitForAgentWriteWindow } from './helpers/agent-write-window'
 import { startFakeObsSync } from './helpers/fake-obs-sync'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -400,6 +401,7 @@ test.describe('Mixing: measurement-mic capture setups', () => {
       })
       expect(unasked).toContain('phantom power on')
       expect(unasked).toContain('userAgreed')
+      await waitForAgentWriteWindow(request)
       expect(
         await tool<Configured>(agent, 'capture_configure_mixer_input', {
           setupId,
