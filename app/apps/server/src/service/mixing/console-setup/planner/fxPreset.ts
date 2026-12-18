@@ -1,8 +1,11 @@
 // The effects rack's starting effects, each parameter at its place and scale
 // in /fx/N/par/NN (the X32 OSC protocol's effects parameters for Hall, Plate,
 // Ambience and Stereo Delay; X Air runs the same effects). An X32 parameter is
-// a 0-100 % position on its scale, linear or logarithmic.
-import type { EqBandPlan, FxParamPlan, FxUse } from '../types'
+// a 0-100 % position on its scale, linear or logarithmic; an X Air one a
+// position on the effect's own scale, in its own steps (xair-fx-table.ts).
+import { fxFromWire, fxParam, fxToWire } from '@church-hub/mixer-osc'
+
+import type { ConsoleModel, EqBandPlan, FxParamPlan, FxUse } from '../types'
 
 interface ParamScale {
   par: number
@@ -52,20 +55,29 @@ function fromPercent(scale: ParamScale, percent: number): number {
   return v >= 100 ? Math.round(v) : Number(v.toFixed(v >= 10 ? 0 : 2))
 }
 
-function params(type: string, values: Record<string, number>): FxParamPlan[] {
+/** Each value where the console lands it: X32 on whole percent, X Air on its effect's own steps. */
+function params(
+  model: ConsoleModel,
+  type: string,
+  values: Record<string, number>,
+): FxParamPlan[] {
   return (SCALES[type] ?? []).flatMap((scale) => {
     const given = values[scale.name]
     if (given === undefined) return []
+    const named = { par: scale.par, name: scale.name, unit: scale.unit }
+    const xair = model === 'xair' ? fxParam(type, scale.par) : undefined
+    if (xair) {
+      const wire = fxToWire(xair, given)
+      return [
+        {
+          ...named,
+          percent: Math.round(wire * 100),
+          value: fxFromWire(xair, wire),
+        },
+      ]
+    }
     const percent = toPercent(scale, given)
-    return [
-      {
-        par: scale.par,
-        name: scale.name,
-        unit: scale.unit,
-        percent,
-        value: fromPercent(scale, percent),
-      },
-    ]
+    return [{ ...named, percent, value: fromPercent(scale, percent) }]
   })
 }
 
@@ -103,14 +115,18 @@ const delayMs = (tempoBpm?: number) =>
   tempoBpm ? Math.round(60000 / tempoBpm) : 375
 
 /** The effect a send slot starts with, for what it carries. */
-export function fxPreset(use: FxUse, tempoBpm?: number): FxPreset {
+export function fxPreset(
+  model: ConsoleModel,
+  use: FxUse,
+  tempoBpm?: number,
+): FxPreset {
   switch (use) {
     case 'vocal-plate':
       return {
         use,
         type: 'PLAT',
         name: 'Vox Plate',
-        params: params('PLAT', {
+        params: params(model, 'PLAT', {
           'Pre-delay': 40,
           Decay: 1.6,
           'Lo cut': 150,
@@ -124,7 +140,7 @@ export function fxPreset(use: FxUse, tempoBpm?: number): FxPreset {
         use,
         type: 'AMBI',
         name: 'Drum Room',
-        params: params('AMBI', {
+        params: params(model, 'AMBI', {
           'Pre-delay': 5,
           Decay: 0.8,
           'Lo cut': 120,
@@ -134,7 +150,7 @@ export function fxPreset(use: FxUse, tempoBpm?: number): FxPreset {
         why: 'a short ambience gives the snare and toms a room without washing out the groove',
       }
     case 'vocal-delay': {
-      const plan = params('DLY', {
+      const plan = params(model, 'DLY', {
         Mix: 100,
         Time: delayMs(tempoBpm),
         'Lo cut': 200,
@@ -149,7 +165,7 @@ export function fxPreset(use: FxUse, tempoBpm?: number): FxPreset {
         name: 'Vox Delay',
         params: plan,
         returnEq: returnEq(200, 6000),
-        why: `a quarter-note delay (${ms} ms${tempoBpm ? ` at ${tempoBpm} BPM` : ''}, as close as the console's 1 % steps allow; tap it per song) thickens the vocal; filtered repeats stay behind the words; 100 % wet because it is on a send`,
+        why: `a quarter-note delay (${ms} ms${tempoBpm ? ` at ${tempoBpm} BPM` : ''}, as close as the console's steps allow; tap it per song) thickens the vocal; filtered repeats stay behind the words; 100 % wet because it is on a send`,
       }
     }
     case 'hall':
@@ -157,7 +173,7 @@ export function fxPreset(use: FxUse, tempoBpm?: number): FxPreset {
         use,
         type: 'HALL',
         name: 'Hall',
-        params: params('HALL', {
+        params: params(model, 'HALL', {
           'Pre-delay': 25,
           Decay: 2.2,
           'Lo cut': 200,
