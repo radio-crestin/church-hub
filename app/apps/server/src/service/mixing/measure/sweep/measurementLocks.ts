@@ -1,4 +1,5 @@
 import { MixingConflictError } from '../../console/mixingErrors'
+import { emitMixingEvent } from '../../mixingEvents'
 
 /** A measurement running now, on a console (its speakers' routing) or on an audio interface alone. */
 export interface RunningMeasurement {
@@ -15,7 +16,8 @@ const running = new Map<string, RunningMeasurement>()
 
 /**
  * Holds the console for a measurement until `release` is called; refuses
- * while another measurement holds it.
+ * while another measurement holds it. The Rooms pages hear both (`rooms`),
+ * so the Measurement tab shows it running.
  */
 export function holdMeasurement(
   measurement: Omit<RunningMeasurement, 'since'>,
@@ -28,9 +30,11 @@ export function holdMeasurement(
   }
   const held = { ...measurement, since: new Date().toISOString() }
   running.set(measurement.consoleId, held)
+  emitMixingEvent({ type: 'rooms' })
   return () => {
     if (running.get(measurement.consoleId) === held) {
       running.delete(measurement.consoleId)
+      emitMixingEvent({ type: 'rooms' })
     }
   }
 }

@@ -213,4 +213,81 @@ test.describe('Mixing: measuring a room', () => {
     )
     await expect(page.getByTestId('room-response-chart')).toBeVisible()
   })
+
+  test('a measurement running elsewhere shows on the tab and holds Measure until it ends', async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    await removeSetups(request)
+    const { setup } = await tool<{ setup: { id: string } }>(
+      request,
+      'capture_save_setup',
+      {
+        name: 'Practice card mic',
+        mic: { name: 'Behringer ECM8000', needsPhantom: true },
+        route: 'mixer',
+        mixer: { input: 25 },
+        computer: { inputDevice: 'practice' },
+      },
+    )
+    const mic = await tool<{ id: string }>(request, 'room_set_mic_position', {
+      roomId: ROOM,
+      name: 'Pulpit',
+      position: { x: 4, y: 2, z: 1.2 },
+    })
+    const speaker = await tool<{ id: string }>(request, 'room_set_speaker', {
+      roomId: ROOM,
+      name: 'Side fill',
+      role: 'fill',
+      position: { x: 7, y: 0.5, z: 2 },
+      output: { kind: 'bus', number: 5 },
+    })
+
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId(`room-list-${ROOM}`).click()
+    await page.getByTestId('room-tab-measurement').click()
+    const step = page.getByTestId('room-measure-speakers')
+    await step.getByLabel('Everyone nearby has been warned').check()
+    await page.getByTestId('room-sweep-channel').fill('20')
+    await page.getByTestId('room-sweep-channel').press('Enter')
+    await page.getByTestId('room-sweep-playback').fill('20')
+    await page.getByTestId('room-sweep-playback').press('Enter')
+    const measure = page.getByTestId('room-sweep-measure')
+    await expect(measure).toBeEnabled()
+
+    // An agent's long sweep, cancelled as a stopped agent does.
+    const cookie = (await request.storageState()).cookies
+      .map((c) => `${c.name}=${c.value}`)
+      .join('; ')
+    const cancel = new AbortController()
+    const sweep = fetch(`${baseURL}/api/mixing/tools/measure_speakers`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        roomId: ROOM,
+        setupId: setup.id,
+        micPositionId: mic.id,
+        speakerIds: [speaker.id],
+        stimulus: { channel: 20, playbackChannel: 20 },
+        sweep: { durationS: 30 },
+        muteOtherSources: true,
+        userAgreed: true,
+      }),
+      signal: cancel.signal,
+    }).catch((error: Error) => error.name)
+
+    await expect(page.getByTestId('room-measure-running')).toContainText(
+      'A measurement has been running on this console',
+    )
+    await expect(measure).toBeDisabled()
+
+    cancel.abort()
+    expect(await sweep).toBe('AbortError')
+    await expect(page.getByTestId('room-measure-running')).toHaveCount(0, {
+      timeout: 10_000,
+    })
+    await expect(measure).toBeEnabled()
+  })
 })

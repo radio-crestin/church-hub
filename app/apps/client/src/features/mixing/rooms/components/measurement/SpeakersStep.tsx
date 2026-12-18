@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { Checkbox } from '~/ui/checkbox'
+import { MeasurementStateNotices } from './MeasurementStateNotices'
 import { StepCard } from './StepCard'
 import { type SweepChoice, SweepFields } from './SweepFields'
 import { SweepOutcomes } from './SweepOutcomes'
 import { MixingNotice } from '../../../components/MixingNotice'
 import type { CaptureSetup } from '../../capture/types'
+import { useMeasurementState } from '../../hooks/useMeasurementState'
 import { useRoomAction } from '../../hooks/useRoomAction'
 import { sweepsOnConsole } from '../../measure/sweepsOnConsole'
 import type { SweepRequest, SweepRun } from '../../measure/types'
@@ -59,6 +61,9 @@ export function SpeakersStep({
     { timeoutMs: ANALYSIS_MS },
   )
   const run = measure.data
+  const state = useMeasurementState(setup?.id)
+  // This page's own sweeps say so on their button.
+  const elsewhere = state && !measure.isPending ? state : undefined
   const missing = !setup
     ? 'noSetup'
     : room.micPositions.length === 0
@@ -81,6 +86,7 @@ export function SpeakersStep({
       hint={t('rooms.measure.speakers.hint')}
       testId="room-measure-speakers"
     >
+      {elsewhere && <MeasurementStateNotices state={elsewhere} />}
       {missing ? (
         <p className="text-sm text-fg-hint">
           {t(`rooms.measure.speakers.${missing}`)}
@@ -104,7 +110,7 @@ export function SpeakersStep({
                 size="sm"
                 variant={run ? 'secondary' : 'primary'}
                 className="max-md:h-11"
-                disabled={!agreed || !ready || busy}
+                disabled={!agreed || !ready || busy || !!state?.running}
                 onClick={() =>
                   measure.mutate({
                     ...choice,
