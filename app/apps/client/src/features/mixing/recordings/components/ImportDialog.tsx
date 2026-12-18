@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { FolderBrowser } from './FolderBrowser'
 import { ImportPlanView, type ImportRequest } from './ImportPlanView'
-import { InlinePanel } from './InlinePanel'
+import { RecordingsDialog } from './RecordingsDialog'
 import { ToolError } from './ToolError'
 import { useImportBrowse } from '../hooks/useImportBrowse'
 import { useRecordingAction } from '../hooks/useRecordingAction'
@@ -16,11 +16,11 @@ interface ScanInput {
 }
 
 /**
- * Import: browse the computer for a session or a folder of stems, read it,
+ * Import, in a modal: browse the computer for a session or a folder of stems, read it,
  * check the channel each track plays into, then import it. Its progress
  * shows in the list's row.
  */
-export function ImportPanel({ onClose }: { onClose: () => void }) {
+export function ImportDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('mixing')
   const [folder, setFolder] = useState<string | undefined>()
   const [scanned, setScanned] = useState<ScanInput | null>(null)
@@ -37,7 +37,7 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
   const plan = scanned && scan.data && !scan.isPending ? scan.data : null
 
   return (
-    <InlinePanel
+    <RecordingsDialog
       title={t('recordings.import.title')}
       onClose={onClose}
       testId="mixing-recordings-import-panel"
@@ -83,6 +83,6 @@ export function ImportPanel({ onClose }: { onClose: () => void }) {
           )}
         </>
       )}
-    </InlinePanel>
+    </RecordingsDialog>
   )
 }

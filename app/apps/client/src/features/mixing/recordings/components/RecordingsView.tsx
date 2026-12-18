@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ImportPanel } from './ImportPanel'
+import { ImportDialog } from './ImportDialog'
 import { LiveRecordingStrip } from './LiveRecordingStrip'
 import { PendingRestoreNotice } from './PendingRestoreNotice'
 import { PlayerPanel } from './PlayerPanel'
@@ -78,7 +78,7 @@ export function RecordingsView() {
       {panel === 'record' && recordBlocked === null && (
         <RecordPanel disk={list.data?.disk} onClose={() => setPanel(null)} />
       )}
-      {panel === 'import' && <ImportPanel onClose={() => setPanel(null)} />}
+      {panel === 'import' && <ImportDialog onClose={() => setPanel(null)} />}
       {panel === 'settings' && (
         <SettingsPanel
           isConnected={isConnected}

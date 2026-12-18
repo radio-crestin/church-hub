@@ -185,20 +185,27 @@ test.describe('Mixing: the Recordings view', () => {
     expect(await recordingNamed(request, renamed)).toBeUndefined()
   })
 
-  test('the import browser goes up to the top of the disk', async ({
+  test('Import opens in a modal whose browser goes up to the top of the disk', async ({
     page,
   }) => {
     test.skip(process.platform === 'win32', 'Windows paths start at a drive')
     await setAppLanguage(page, 'en')
     await page.goto('/mixing/?view=recordings')
-    await page.getByTestId('mixing-recordings-import').click()
-    const crumbs = page
-      .getByTestId('mixing-recordings-import-panel')
-      .getByRole('navigation', { name: 'Folder' })
+    const open = page.getByTestId('mixing-recordings-import')
+    await open.click()
+    const dialog = page.getByRole('dialog', { name: 'Import' })
+    await expect(dialog).toBeVisible()
+    // Modal: the page behind it is inert.
+    expect(await dialog.evaluate((d) => d.matches(':modal'))).toBe(true)
+    const crumbs = dialog.getByRole('navigation', { name: 'Folder' })
     await crumbs.getByRole('button', { name: '/', exact: true }).click()
     await expect(crumbs.getByRole('button')).toHaveCount(1)
     await expect(
       page.getByTestId('mixing-recordings-import-entries'),
     ).toContainText(process.platform === 'darwin' ? 'Users' : 'home')
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(open).toBeFocused()
   })
 })

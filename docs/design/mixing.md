@@ -27,7 +27,7 @@ Colour still has a job or it isn't there, the type stays at 12px or larger, and 
 
 ## The workspace
 
-One window, built from a control bar on top and four panes (Browser, Detail, Changes, Agent) that show and hide around the current view, arranged like the Bible and Songs pages. Nothing about mixing opens in a modal: a sheet or a dialog is only for something destructive (forgetting a console) or a first-time setup.
+One window, built from a control bar on top and four panes (Browser, Detail, Changes, Agent) that show and hide around the current view, arranged like the Bible and Songs pages. Nothing about mixing opens in a modal: a sheet or a dialog is only for something destructive (forgetting a console), a first-time setup, or importing a recording (Recordings › Import, a modal over the list).
 
 ### Control bar
 The control bar is the top row, always visible. It holds, left to right:

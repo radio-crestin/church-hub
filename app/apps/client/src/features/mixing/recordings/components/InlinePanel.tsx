@@ -14,9 +14,9 @@ interface InlinePanelProps {
 }
 
 /**
- * Record, Import and Settings: a panel that opens under the header, never a
- * modal (docs/design/mixing.md); on a phone a bottom sheet, closed with
- * Escape or a tap outside.
+ * Record and Settings: a panel that opens under the header, not a modal
+ * (docs/design/mixing.md); on a phone a bottom sheet, closed with Escape or a tap
+ * outside. Import is the one modal (RecordingsDialog).
  */
 export function InlinePanel({
   title,

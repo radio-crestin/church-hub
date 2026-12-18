@@ -55,10 +55,10 @@ export function RecordingsHeader({
           size="sm"
           variant="secondary"
           data-testid="mixing-recordings-import"
-          aria-expanded={open === 'import'}
+          aria-haspopup="dialog"
           disabled={!canImport}
           onClick={() => onOpen('import')}
-          className="aria-expanded:bg-selected max-md:h-11"
+          className="max-md:h-11"
         >
           <FolderInput strokeWidth={1.75} className="h-3.5 w-3.5" />
           {t('recordings.import.open')}
