@@ -10,7 +10,10 @@ import { applyTracked } from '../../changes/applyTracked'
 import type { MixChange } from '../../changes/types'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
+import { readMonitorRoutings } from '../../monitor/store/readMonitorRoutings'
+import { upsertMonitorRouting } from '../../monitor/store/upsertMonitorRouting'
 import { type PlanText, text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { syncEngineSlot } from '../chain/syncEngineSlot'
 import { fxReturnTarget } from '../plan/fxReturnTarget'
 import { holderText } from '../plan/holderText'
@@ -39,13 +42,12 @@ export interface RemovedSlot {
  * can be undone too), after a latency ping it left; the engine stops its
  * effects once the slot is forgotten. Keeps the slot, with
  * what is still to restore, when the console or the guard refuses some.
- * `heirs`: other holders (monitors) that may still need some values; the
- * console's other slots always are.
+ * A value the console's other slots or monitors (CH-293) still need stays,
+ * handed over to them.
  */
 export async function removeHostFxSlot(
   slotId: string,
   caller: ToolCaller,
-  heirs: RestoreHeir[] = [],
 ): Promise<RemovedSlot> {
   const consoleId = activeConsoleId()
   const pinged = savedSlot(consoleId, slotId)
@@ -61,10 +63,17 @@ export async function removeHostFxSlot(
       save: (restore) =>
         upsertSlot({ ...other, restore, updatedAt: Date.now() }),
     }))
+  const monitors: RestoreHeir[] = readMonitorRoutings(consoleId).map((m) => ({
+    holder: text('label.monitorHolder', { what: rawText(m.label) }),
+    requires: m.requires,
+    restore: m.restore,
+    save: (restore) =>
+      upsertMonitorRouting({ ...m, restore, updatedAt: Date.now() }),
+  }))
   const handedOver: RemovedSlot['handedOver'] = []
   const steps: RestoreValue[] = []
   for (const step of [...slot.restore].reverse()) {
-    const heir = [...others, ...heirs].find(
+    const heir = [...others, ...monitors].find(
       (other) => step.address in other.requires,
     )
     if (!heir) {

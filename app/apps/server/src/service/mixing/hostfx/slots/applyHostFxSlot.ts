@@ -13,12 +13,7 @@ import { usbSendCandidatesText } from '../../routing/usbSendCandidatesText'
 import { syncEngineSlot } from '../chain/syncEngineSlot'
 import { readSlots } from '../store/readSlots'
 import { upsertSlot } from '../store/upsertSlot'
-import type {
-  EngineMapping,
-  HostFxRequest,
-  RestoreValue,
-  SlotClaim,
-} from '../types'
+import type { EngineMapping, HostFxRequest, RestoreValue } from '../types'
 
 export interface AppliedSlot {
   slotId: string
@@ -43,16 +38,14 @@ export interface AppliedSlot {
  * break another slot, when no USB send or pair is free (the person picks
  * one), and, unless `confirmed`, when the return lands on a channel in use.
  * Applying a saved slot again keeps the values it first overwrote.
- * `claims`: what other holders (monitors) hold on the console.
  */
 export async function applyHostFxSlot(
   request: HostFxRequest,
   slotId: string | undefined,
   confirmed: boolean,
   caller: ToolCaller,
-  claims: SlotClaim[] = [],
 ): Promise<AppliedSlot> {
-  const plan = await planHostFxSlot(request, slotId, claims)
+  const plan = await planHostFxSlot(request, slotId)
   if (plan.conflicts.length) {
     throw new MixingInputError(
       'Not applied: it would break other routing (plan it to see the conflicts).',

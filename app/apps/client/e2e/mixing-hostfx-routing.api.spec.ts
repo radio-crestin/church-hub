@@ -364,4 +364,37 @@ test.describe('Mixing: Host FX routing on an X Air (XR18 emulator)', () => {
     expect(back['/ch/15/preamp/rtnsw']).toBe(false)
     expect(back['/ch/16/preamp/rtnsw']).toBe(false)
   })
+  test("a send plans around a monitor's USB send, never taking it", async ({
+    request,
+  }) => {
+    const monitor = await tool<{ usbChannels: number[] }>(
+      request,
+      'monitor_routing_apply',
+      { mix: { kind: 'bus', number: 2 } },
+    )
+    const held = monitor.usbChannels[0] as number
+    try {
+      const send = {
+        kind: 'send',
+        bus: 1,
+        returnTo: 15,
+        stereo: true,
+        name: 'Host Plate',
+      }
+      const plan = await tool<Plan>(request, 'host_fx_routing_plan', send)
+      expect(plan.engine.inputs).toHaveLength(1)
+      expect(plan.engine.inputs[0]).not.toBe(held)
+      expect(plan.conflicts).toEqual([])
+
+      // Naming the monitor's send is refused.
+      const res = await request.post('/api/mixing/tools/host_fx_routing_plan', {
+        data: { ...send, usbSend: held },
+      })
+      expect(res.status()).toBe(400)
+    } finally {
+      await tool(request, 'monitor_routing_release', {
+        mix: { kind: 'bus', number: 2 },
+      })
+    }
+  })
 })
