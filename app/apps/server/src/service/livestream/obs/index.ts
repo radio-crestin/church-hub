@@ -8,6 +8,7 @@ import {
 } from '../../../websocket'
 import { followObsScene } from '../../mixing/follow'
 import { mixingLogger } from '../../mixing/logger'
+import { emitMixingEvent } from '../../mixing/mixingEvents'
 import { obsRequester } from '../../mixing/obs/obsRequester'
 import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
 import { recoverSyncTest } from '../../mixing/obs/run/recoverSyncTest'
@@ -48,6 +49,8 @@ export function initializeOBSCallbacks() {
     // A camera sync test's own scene, and the switch back: nothing to follow.
     if (isSyncTestRunning()) return
     broadcastOBSCurrentScene(sceneName)
+    // The Cameras place shows which scene is on program.
+    emitMixingEvent({ type: 'obs_sync' })
     onSceneSelected(sceneName)
     followObsScene(sceneName)
   })
@@ -57,6 +60,8 @@ export function initializeOBSCallbacks() {
       ...status,
       updatedAt: Date.now(),
     })
+    // The Cameras place shows whether OBS is there.
+    emitMixingEvent({ type: 'obs_sync' })
     // A camera sync test cut short by a restart: OBS goes back as it was.
     if (status.connected) {
       void recoverSyncTest(obsRequester()).catch((error: unknown) =>

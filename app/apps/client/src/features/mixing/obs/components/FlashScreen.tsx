@@ -1,0 +1,140 @@
+import { X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
+
+import { callMixingTool } from '../../agents/service/callMixingTool'
+import type { SyncPattern } from '../types'
+import {
+  createAudioContext,
+  playSignal,
+  type SignalFrame,
+} from '../utils/syncSignal'
+
+type Phase = 'intro' | 'starting' | 'playing' | 'error'
+
+const signal = <T,>(event: 'ready' | 'done' | 'cancel') =>
+  callMixingTool<T>('obs_sync_signal', { event })
+
+/**
+ * This screen as the test signal: black, a white flash with each beep.
+ * Starting it tells OBS to record (obs_sync_signal); closing it mid-test
+ * cancels the test. Always dark, whatever the app's theme.
+ */
+export function FlashScreen({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('mixing')
+  const [phase, setPhase] = useState<Phase>('intro')
+  const [error, setError] = useState('')
+  const [frame, setFrame] = useState<SignalFrame>({
+    lit: false,
+    countdown: null,
+  })
+  const abort = useRef(new AbortController())
+  const playing = phase === 'playing' || phase === 'starting'
+  const playingRef = useRef(false)
+  playingRef.current = playing
+
+  const close = () => {
+    abort.current.abort()
+    // Stopped mid-test: the recording is no use.
+    if (playingRef.current) void signal('cancel').catch(() => undefined)
+    if (document.fullscreenElement)
+      void document.exitFullscreen().catch(() => undefined)
+    onClose()
+  }
+  const closeRef = useRef(close)
+  closeRef.current = close
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current()
+    }
+    window.addEventListener('keydown', onKey)
+    const controller = abort.current
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      controller.abort()
+    }
+  }, [])
+
+  const start = async () => {
+    setPhase('starting')
+    try {
+      const ctx = createAudioContext()
+      await ctx.resume()
+      await document.documentElement
+        .requestFullscreen?.()
+        .catch(() => undefined)
+      const { pattern } = await signal<{ pattern: SyncPattern }>('ready')
+      setPhase('playing')
+      await playSignal(ctx, pattern, setFrame, abort.current.signal)
+      void ctx.close()
+      if (abort.current.signal.aborted) return
+      await signal('done')
+      if (document.fullscreenElement)
+        void document.exitFullscreen().catch(() => undefined)
+      onClose()
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem))
+      setPhase('error')
+    }
+  }
+
+  return createPortal(
+    <div
+      className={`dark fixed inset-0 z-[60] flex items-center justify-center ${frame.lit ? 'bg-flash' : 'bg-slide'}`}
+      data-testid="obs-flash-screen"
+      data-lit={frame.lit || undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('cameras.flash.title')}
+    >
+      {!frame.lit && (
+        <button
+          type="button"
+          onClick={close}
+          aria-label={t('cameras.flash.close')}
+          className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] grid h-11 w-11 place-items-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+        >
+          <X className="h-5 w-5" strokeWidth={1.5} />
+        </button>
+      )}
+      {(phase === 'intro' || phase === 'error') && (
+        <div className="flex max-w-md flex-col gap-3 px-6 text-center text-sm text-fg-label">
+          <h2 className="text-lg font-semibold text-fg">
+            {t('cameras.flash.title')}
+          </h2>
+          <p>{t('cameras.flash.aim')}</p>
+          <p>{t('cameras.flash.count')}</p>
+          {phase === 'error' && (
+            <p role="alert" className="text-fg-body">
+              {error}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void start()}
+            data-testid="obs-flash-start"
+            className="mt-3 h-12 w-full rounded-lg bg-primary text-base font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            {phase === 'error'
+              ? t('cameras.flash.retry')
+              : t('cameras.flash.start')}
+          </button>
+        </div>
+      )}
+      {phase === 'starting' && (
+        <p className="text-sm text-fg-label">{t('cameras.flash.starting')}</p>
+      )}
+      {phase === 'playing' && frame.countdown !== null && (
+        <p
+          className="text-8xl font-light tabular-nums text-fg-hint"
+          aria-live="polite"
+        >
+          {frame.countdown}
+        </p>
+      )}
+    </div>,
+    document.body,
+  )
+}

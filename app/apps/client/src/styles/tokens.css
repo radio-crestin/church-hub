@@ -39,6 +39,8 @@
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.12);
   --ch-apple: #000000;
   --ch-on-apple: #ffffff;
+  --ch-slide: #000000;
+  --ch-flash: #ffffff;
 }
 
 .dark {
@@ -103,4 +105,6 @@
   --shadow-popover: var(--ch-shadow-popover);
   --color-apple: var(--ch-apple);
   --color-on-apple: var(--ch-on-apple);
+  --color-slide: var(--ch-slide);
+  --color-flash: var(--ch-flash);
 }

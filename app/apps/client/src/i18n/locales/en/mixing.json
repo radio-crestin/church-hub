@@ -864,5 +864,75 @@
         "Play test tones from where you stand"
       ]
     }
+  },
+  "cameras": {
+    "title": "Cameras",
+    "description": "Line every OBS camera’s picture up with the mixer’s sound. A flash and beep test measures how late each camera is.",
+    "loading": "Reading OBS…",
+    "notConnected": "OBS isn’t connected. Church Hub reaches it at {{address}}.",
+    "connect": "Connect to OBS",
+    "obsSettings": "OBS settings",
+    "mixerAudio": "Mixer audio in OBS: {{name}}, offset {{offset}}",
+    "scene": "Scene",
+    "onAir": "On air",
+    "measure": "Measure",
+    "measureScene": "Measure the cameras in {{scene}}",
+    "measureAll": "Measure all cameras",
+    "undo": "Undo last change",
+    "notInScene": "Not in this scene",
+    "notMeasured": "Not measured",
+    "renderDelay": "Delay {{ms}} ms",
+    "profileNamed": "Saved: {{name}}",
+    "noScenes": "No OBS scene shows a camera yet.",
+    "allCameras": "All cameras",
+    "run": {
+      "waiting": "Waiting for the flash screen",
+      "waitingHint": "Hold a screen where every camera sees it, next to a microphone that feeds the stream. OBS shows the test scene until the test is done.",
+      "flashHere": "Flash on this screen",
+      "phone": "Or open this on a phone on the same network:",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "recording": "Recording in OBS…",
+      "analyzing": "Measuring each camera…",
+      "measured": "Measured",
+      "failed": "The test didn’t work",
+      "cancelled": "The test was cancelled",
+      "cancel": "Cancel test",
+      "leftOut": "Left out: {{list}}",
+      "restoreProblems": "OBS wasn’t put back fully: {{list}}"
+    },
+    "result": {
+      "lastTest": "Last test",
+      "none": "Not measured yet. Press the play button on a scene, or measure all cameras.",
+      "camera": "Camera",
+      "measured": "Picture after sound",
+      "delay": "Delay before → after",
+      "audioOffset": "{{name}} offset: {{from}} → {{to}}",
+      "confidence_high": "High confidence",
+      "confidence_medium": "Medium confidence",
+      "confidence_low": "Low confidence",
+      "apply": "Apply to OBS",
+      "applyAndSave": "Apply and save as “{{name}}”",
+      "applied": "Applied to OBS"
+    },
+    "profile": {
+      "title": "Saved settings",
+      "none": "Nothing saved for this scene.",
+      "summary_one": "Audio offset {{offset}} ms, {{count}} camera",
+      "summary_other": "Audio offset {{offset}} ms, {{count}} cameras",
+      "savedAt": "Saved {{date}}",
+      "apply": "Apply to OBS",
+      "delete": "Delete",
+      "saveCurrent": "Save what OBS has now"
+    },
+    "flash": {
+      "title": "Flash on this screen",
+      "aim": "Turn this screen so every camera sees it, and hold the speaker next to a microphone that feeds the stream (or send this computer’s sound into the mixer).",
+      "count": "It counts down from 3, then flashes white and beeps 8 times. Hold still until it is done.",
+      "start": "Start",
+      "retry": "Try again",
+      "starting": "OBS is starting the recording…",
+      "close": "Close"
+    }
   }
 }
