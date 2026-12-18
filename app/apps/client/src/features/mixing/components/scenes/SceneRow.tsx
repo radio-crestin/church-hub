@@ -152,11 +152,14 @@ export function SceneRow({ scene, canControl, isConnected }: SceneRowProps) {
             {name}
             {sceneA === scene.id && <span className="text-fg-hint"> · A</span>}
           </span>
-          {(scene.name || scene.missing > 0) && (
+          {scene.name && (
             <span className="w-full truncate text-xs tabular-nums text-fg-hint">
-              {[scene.name && when, scene.missing > 0 && t('scenes.partial')]
-                .filter(Boolean)
-                .join(' · ')}
+              {when}
+            </span>
+          )}
+          {scene.missing > 0 && (
+            <span className="w-full text-xs text-fg-hint">
+              {t('scenes.partial')}
             </span>
           )}
         </button>
