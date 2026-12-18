@@ -1,6 +1,7 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AlignPanel } from './AlignPanel'
 import { LaneHeader } from './LaneHeader'
 import { LaneWaveform } from './LaneWaveform'
 import { LoopBand } from './LoopBand'
@@ -51,6 +52,8 @@ export function PlayerPanel({
   const anySolo = Object.values(player.lanes).some((lane) => lane.solo)
   const durationMs = Math.max(1, recording.durationMs)
   const blocked = finished ? playBlocked : t('recordings.player.notFinished')
+  const [aligning, setAligning] = useState(false)
+  const canAlign = finished && recording.tracks.length > 1
   useViewKey(
     ' ',
     blocked === null && !player.busy
@@ -73,7 +76,20 @@ export function PlayerPanel({
         title={recordingName(recording, t)}
         durationMs={recording.durationMs}
         blocked={blocked}
+        align={
+          canAlign
+            ? { open: aligning, onToggle: () => setAligning(!aligning) }
+            : undefined
+        }
       />
+      {canAlign && aligning && (
+        <AlignPanel
+          recording={recording}
+          player={player}
+          canControl={canControl}
+          onClose={() => setAligning(false)}
+        />
+      )}
       <div className="px-3 empty:hidden">
         <ToolError error={player.error ?? peaks.error} />
       </div>

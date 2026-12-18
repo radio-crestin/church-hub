@@ -2118,6 +2118,28 @@
       "loop": "Loop is on: the chosen part repeats; click to turn it off",
       "note": "Note: {{note}}. Click to go to it",
       "loopEdge": "Loop edge: the arrow keys move it 1 s, with Shift 10 s; Delete clears the loop"
+    },
+    "align": {
+      "open": "Line up two mics",
+      "title": "Line up two mics",
+      "hint": "Two mics on one source (kick in and out, snare top and bottom): loop a part where only that source plays.",
+      "trackA": "Mic A",
+      "trackB": "Mic B",
+      "measure": "Measure",
+      "measuring": "Measuring…",
+      "overLoop": "Over the loop",
+      "overPlayhead": "Over 5 s from the playhead (or loop a part)",
+      "measured": "measured {{from}}–{{to}}",
+      "later": "{{late}} arrives {{ms, number}} ms after {{early}} (about {{cm}} cm)",
+      "together": "They arrive together",
+      "inverted": "Opposite polarity",
+      "samePolarity": "Same polarity",
+      "match": "Match {{percent}}%",
+      "onConsole": "On the console",
+      "nothing": "Nothing to set on the console.",
+      "apply": "Apply",
+      "applied": "Applied as one change.",
+      "undo": "Undo"
     }
   },
   "plan": {
@@ -2529,6 +2551,17 @@
         "liftDip": "gently lift a wide dip around {{freq}} Hz",
         "withMode": "{{reason}} ({{mode}}, {{modeFreq}} Hz)"
       }
+    },
+    "align": {
+      "unsure": "Too unsure to set anything: loop a part where only this source plays.",
+      "notConnected": "Connect {{console}} to set it from here.",
+      "otherConsole": "It was recorded on {{console}}, not on the console connected now: set it there.",
+      "oneChannel": "Each track must feed exactly one channel to set it from here: flip and delay the channels by hand.",
+      "noDelay": "This console has no channel delay: move {{early}}'s mic about {{cm}} cm further from the source, or {{late}}'s closer.",
+      "tooShort": "{{ms, number}} ms is under the console's shortest delay ({{min}} ms): leave it.",
+      "invert": "{{name}}: polarity opposite {{other}}",
+      "delayOn": "{{name}}: delay on",
+      "delayTime": "{{name}}: delayed {{ms, number}} ms, to arrive with {{other}}"
     }
   },
   "listen": {

@@ -36,8 +36,9 @@ function meterStrip(label: string): string {
  * fader (inputs: by their trim, so a trim pushed up clips), and its gate and
  * compressor turn it down a little on each beat.
  */
-function simulatedLevel(scene: Scene, label: string, category: string, t: number): number {
+function simulatedLevel(scene: Scene, label: string, category: string, t: number, ringing: Map<string, number>): number {
   const strip = meterStrip(label);
+  const ring = ringing.get(strip);
   const hasName = (scene.get(`/${strip}/config`)?.[0] ?? '""') !== '""';
   const on = sceneValue(scene, `/${strip}/mix/on`) === 'ON';
   const reduces = category === 'gate' || category === 'compressor';
@@ -47,17 +48,21 @@ function simulatedLevel(scene: Scene, label: string, category: string, t: number
   const trim = Number(sceneValue(scene, `/${strip}/preamp/trim`)) || 0;
   const fader = Math.max(-60, Number(sceneValue(scene, `/${strip}/mix/fader`)) || -60);
   const gain = category === 'input' ? trim : Math.min(0, fader) * 0.6;
-  return Math.min(0, Math.max(-90, -30 + beat * 22 + gain));
+  const level = -30 + beat * 22 + gain;
+  const heard = ring === undefined ? level : 10 * Math.log10(10 ** (level / 10) + 10 ** (ring / 10));
+  return Math.min(0, Math.max(-90, heard));
 }
 
-/** Every bank of the practice console at time `t`, like an X32 would send them. */
-export function simulateBanks(scene: Scene, banks: MeterBankDef[], t: number): Array<[string, MeterBankData]> {
+/** Every bank of the practice console at time `t`, like an X32 would send them; `ringing`: strips carrying feedback, its level in dBFS. */
+export function simulateBanks(
+  scene: Scene, banks: MeterBankDef[], t: number, ringing: Map<string, number> = new Map(),
+): Array<[string, MeterBankData]> {
   return banks.map((bank) => [
     bank.address,
     {
       name: bank.name,
       channels: bank.channels.map(({ label, category }, i) => {
-        const db = simulatedLevel(scene, label, category, t + i * 0.37);
+        const db = simulatedLevel(scene, label, category, t + i * 0.37, ringing);
         return { label, category, sample: { db, linear: Math.pow(10, db / 20) } };
       }),
     },

@@ -1,4 +1,4 @@
-import { Pause, Play, Repeat, Square } from 'lucide-react'
+import { AlignStartVertical, Pause, Play, Repeat, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { HeaderIconButton } from '~/ui/button'
@@ -14,6 +14,8 @@ interface TransportProps {
   durationMs: number
   /** Why it can't play now; null: it can. */
   blocked: string | null
+  /** Line up two mics: open, and how to open or close it; absent while it can't be read. */
+  align?: { open: boolean; onToggle: () => void }
 }
 
 const button =
@@ -25,6 +27,7 @@ export function Transport({
   title,
   durationMs,
   blocked,
+  align,
 }: TransportProps) {
   const { t } = useTranslation('mixing')
   const playing = player.status === 'playing'
@@ -97,6 +100,17 @@ export function Transport({
       >
         <Repeat strokeWidth={1.5} className="h-4 w-4" />
       </HeaderIconButton>
+      {align && (
+        <HeaderIconButton
+          label={t('recordings.align.open')}
+          tooltip={t('recordings.align.open')}
+          pressed={align.open}
+          onClick={align.onToggle}
+          data-testid="mixing-recordings-align-open"
+        >
+          <AlignStartVertical strokeWidth={1.5} className="h-4 w-4" />
+        </HeaderIconButton>
+      )}
       <h3 className="ml-auto min-w-0 truncate text-sm font-medium text-fg max-sm:basis-full max-sm:ml-0">
         {title}
       </h3>
