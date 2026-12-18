@@ -129,6 +129,7 @@ async function recordingNamed(request: APIRequestContext, id: string) {
 test.describe('Mixing: recordings on the practice mixer', () => {
   let id = ''
   let pauseNote: Note | undefined
+  let resumedAtMs = Number.NaN
   let note: Note | undefined
 
   test.beforeAll(async ({ request }) => {
@@ -198,6 +199,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     await wait(400)
     const resumed = await tool<Recording>(request, 'recording_resume')
     expect(resumed.pausedAt).toBeNull()
+    resumedAtMs = resumed.durationMs
     pauseNote = resumed.notes.find((n) => n.by === 'auto')
     expect(pauseNote?.text).toBe('Paused')
     expect(pauseNote?.pausedForMs).toBeGreaterThanOrEqual(300)
@@ -257,9 +259,9 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     )
     const held = timeline.changes.find((c) => c.address === '/ch/03/mix/fader')
     expect(held?.paused).toBe(true)
-    const pausedAt = pauseNote?.atMs ?? Number.NaN
-    expect(held?.t).toBeGreaterThanOrEqual(pausedAt - 50)
-    expect(held?.t).toBeLessThan(pausedAt + 400)
+    // At the frame the audio went on from (the length when it resumed), whenever the server got round to it.
+    expect(Math.abs((held?.t ?? Number.NaN) - resumedAtMs)).toBeLessThan(2)
+    expect(resumedAtMs).toBeGreaterThanOrEqual((pauseNote?.atMs ?? 0) - 1)
     const withNote = timeline.changes.find(
       (c) => c.address === '/ch/04/mix/fader',
     )

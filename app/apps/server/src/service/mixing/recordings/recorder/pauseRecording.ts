@@ -4,6 +4,7 @@ import { audioRequest } from '../../audio/audioSidecarClient'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { emitMixingEvent } from '../../mixingEvents'
 import { getRecording } from '../getRecording'
+import { runningTimelines } from '../timeline/runningTimelines'
 import type { Recording } from '../types'
 import { upsertRecording } from '../upsertRecording'
 import { upsertRecordingNote } from '../upsertRecordingNote'
@@ -46,6 +47,7 @@ export async function pauseRecording(
     closePauseNote(id, now - active.pausedAt)
     active.pausedMs += now - active.pausedAt
     active.pausedAt = null
+    runningTimelines.get(id)?.resumed((frames / active.sampleRate) * 1000)
   }
   upsertRecording({
     ...recording,

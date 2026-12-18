@@ -24,7 +24,7 @@ import { mixingLogger } from '../../logger'
 /** Ms into the recording at a moment; null while paused or before audio comes in. */
 export type PositionMs = (epochMs: number) => number | null
 
-/** How often the recording's clock is looked at, for changes made while it was paused. */
+/** How often the recording's clock is looked at: where changes made while paused go if it stops paused. */
 const TICK_MS = 250
 
 type Observation = {
@@ -149,11 +149,18 @@ export class TimelineCapture {
     this.throttle.push({ ...change, t })
   }
 
-  private tick(): void {
-    const t = this.positionMs(Date.now())
-    if (t === null) return
+  /**
+   * The recording went on at `t` (ms of audio): the changes made while it was paused are filed there, at that frame,
+   * not at whenever the next tick comes (up to 250 ms later, more on a busy server).
+   */
+  resumed(t: number): void {
     this.lastT = t
     if (this.held.length) this.fileHeld(t)
+  }
+
+  private tick(): void {
+    const t = this.positionMs(Date.now())
+    if (t !== null) this.lastT = t
   }
 
   /** Files the changes made while paused where the recording resumed. */
