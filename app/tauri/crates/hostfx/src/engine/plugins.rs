@@ -1,15 +1,20 @@
 //! Installed plug-ins: the catalog (scanned only when asked), each effect's plug-in host (its parameters,
-//! presets, editor and state), and keeping them running: restarting crashed hosts, starting effects a scan
-//! found, and telling the server their newest states and their crashes.
+//! presets, editor and state), and keeping them running: restarting crashed and hung hosts, starting effects a
+//! scan found, and telling the server their newest states and their crashes.
+//!
+//! What asks a plug-in's host something comes back as a `PluginCall`: checked here, on the caller's thread,
+//! and run where waiting for the host is fine (`PluginCall::run_off`: the host's own request thread), so a slow
+//! or hung plug-in never holds up the audio daemon's requests. The watchdog's round (`tick_hosted`) never waits.
 
 use super::Engine;
 use crate::hosted::catalog::CatalogView;
 use crate::hosted::instance::Status;
-use crate::hosted::presets::{self, PresetFile};
-use crate::hosted::protocol::{ParamDesc, ParamSet};
-use crate::hosted::{self, Instance};
+use crate::hosted::presets;
+use crate::hosted::protocol::{ParamSet, PluginDescription};
+use crate::hosted::{self, Instance, PluginCall};
 use crate::processor::{ChainChange, Command, Slot};
 use serde_json::{json, Value};
+use std::path::Path;
 use std::sync::Arc;
 
 /// A VST3 processor applies parameter changes only while it processes audio: what it says of its state while
@@ -57,71 +62,65 @@ impl Engine {
         Ok(instance)
     }
 
-    pub fn plugin_params(&self, slot: &str, effect: &str) -> Result<Vec<ParamDesc>, String> {
-        self.instance(slot, effect)?.params()
+    pub fn plugin_params(&self, slot: &str, effect: &str) -> Result<PluginCall, String> {
+        Ok(PluginCall::new(self.instance(slot, effect)?, Instance::params))
     }
 
-    /// Sets parameters by id or name, as numbers in their units or as text the plug-in reads.
-    pub fn set_plugin_params(&self, slot: &str, effect: &str, values: Vec<ParamSet>) -> Result<Vec<ParamDesc>, String> {
-        self.instance(slot, effect)?.set_params(values)
+    /// Sets parameters by id or name, as numbers in their units or as text the plug-in reads; answers them as they are.
+    pub fn set_plugin_params(&self, slot: &str, effect: &str, values: Vec<ParamSet>) -> Result<PluginCall, String> {
+        Ok(PluginCall::new(self.instance(slot, effect)?, move |instance| instance.set_params(values)))
     }
 
-    /// The plug-in's own state now (`{ "data": base64 }`), as a song's saved FX keeps it.
-    pub fn plugin_state(&mut self, slot: &str, effect: &str) -> Result<Value, String> {
-        let data = self.playing_instance(slot, effect)?.current_state().ok_or("The plug-in didn't give its state")?;
-        let state = json!({ "data": data });
-        self.keep_state(slot, effect, state.clone());
-        Ok(state)
+    /// The plug-in's own state now (`{ "data": base64 }`), as a song's saved FX keeps it; the slot keeps it too (on
+    /// the next tick).
+    pub fn plugin_state(&self, slot: &str, effect: &str) -> Result<PluginCall, String> {
+        Ok(PluginCall::new(self.playing_instance(slot, effect)?, |instance| {
+            let data = instance.current_state().ok_or("The plug-in didn't give its state")?;
+            Ok(json!({ "data": data }))
+        }))
     }
 
     /// The plug-in's factory presets and its preset files.
-    pub fn plugin_presets(&self, slot: &str, effect: &str) -> Result<Value, String> {
+    pub fn plugin_presets(&self, slot: &str, effect: &str) -> Result<PluginCall, String> {
         let instance = self.instance(slot, effect)?;
         let description = instance.loaded().map(|l| l.description).ok_or("The plug-in isn't running")?;
-        let factory = instance.programs().unwrap_or_default();
-        Ok(json!({ "factory": factory, "files": presets::list(&description, &self.plugin_presets) }))
+        let folder = self.plugin_presets.clone();
+        Ok(PluginCall::new(instance, move |instance| {
+            let factory = instance.programs().unwrap_or_default();
+            Ok(json!({ "factory": factory, "files": presets::list(&description, &folder) }))
+        }))
     }
 
-    /// Loads a preset by name: a preset file first, else a factory preset.
-    pub fn load_plugin_preset(&self, slot: &str, effect: &str, name: &str) -> Result<Value, String> {
+    /// Loads a preset by name: a preset file first, else a factory preset. Answers what loaded.
+    pub fn load_plugin_preset(&self, slot: &str, effect: &str, name: &str) -> Result<PluginCall, String> {
         let instance = self.instance(slot, effect)?;
         let description = instance.loaded().map(|l| l.description).ok_or("The plug-in isn't running")?;
-        if let Some(file) = presets::find(&description, &self.plugin_presets, name) {
-            let bytes = std::fs::read(&file.path).map_err(|e| format!("Couldn't read {}: {e}", file.path))?;
-            instance.set_state(base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes))?;
-            return Ok(json!({ "name": file.name, "source": "file", "path": file.path }));
-        }
-        let programs = instance.programs()?;
-        let index = programs.iter().position(|p| p.trim().eq_ignore_ascii_case(name.trim())).ok_or_else(|| {
-            let files: Vec<String> = presets::list(&description, &self.plugin_presets).into_iter().map(|f| f.name).collect();
-            let all: Vec<&str> = files.iter().map(String::as_str).chain(programs.iter().map(String::as_str)).take(30).collect();
-            if all.is_empty() {
-                format!("{} has no presets yet", description.name)
-            } else {
-                format!("{} has no preset \"{name}\" (it has: {})", description.name, all.join(", "))
-            }
-        })?;
-        instance.load_program(index as u32)?;
-        Ok(json!({ "name": programs[index], "source": "factory" }))
+        let (folder, name) = (self.plugin_presets.clone(), name.to_owned());
+        Ok(PluginCall::new(instance, move |instance| load_preset(instance, &description, &folder, &name)))
     }
 
-    /// Saves the plug-in's current state as the user's preset `name`, in the plug-in's own format.
-    pub fn save_plugin_preset(&self, slot: &str, effect: &str, name: &str) -> Result<PresetFile, String> {
+    /// Saves the plug-in's current state as the user's preset `name`, in the plug-in's own format. Answers the file.
+    pub fn save_plugin_preset(&self, slot: &str, effect: &str, name: &str) -> Result<PluginCall, String> {
         let instance = self.playing_instance(slot, effect)?;
         let description = instance.loaded().map(|l| l.description).ok_or("The plug-in isn't running")?;
-        let data = instance.current_state().ok_or("The plug-in didn't give its state")?;
-        let bytes = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, data).map_err(|e| e.to_string())?;
-        presets::save(&description, &self.plugin_presets, name, &bytes)
+        let (folder, name) = (self.plugin_presets.clone(), name.to_owned());
+        Ok(PluginCall::new(instance, move |instance| {
+            let data = instance.current_state().ok_or("The plug-in didn't give its state")?;
+            let bytes = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, data).map_err(|e| e.to_string())?;
+            presets::save(&description, &folder, &name, &bytes)
+        }))
     }
 
-    /// Opens (or closes) the plug-in's own window on the desktop.
-    pub fn plugin_editor(&self, slot: &str, effect: &str, open: bool) -> Result<(), String> {
-        let instance = self.instance(slot, effect)?;
-        if open {
-            instance.open_editor()
-        } else {
-            instance.close_editor()
-        }
+    /// Opens (or closes) the plug-in's own window on the desktop. Answers `{}`.
+    pub fn plugin_editor(&self, slot: &str, effect: &str, open: bool) -> Result<PluginCall, String> {
+        Ok(PluginCall::new(self.instance(slot, effect)?, move |instance| {
+            if open {
+                instance.open_editor()?;
+            } else {
+                instance.close_editor()?;
+            }
+            Ok(json!({}))
+        }))
     }
 
     /// Starts a plug-in again that crashed too often or didn't load.
@@ -130,8 +129,9 @@ impl Engine {
         Ok(())
     }
 
-    /// Restarts crashed plug-in hosts, starts effects a scan found since, says when a plug-in crashed, and
-    /// sends the newest state of plug-ins that changed (read only while their slot plays).
+    /// Restarts crashed plug-in hosts (and kills hung ones), starts effects a scan found since, says when a plug-in's
+    /// status changed (`fx.pluginStatus`) and when it crashed, and sends the newest state of plug-ins that changed (asked for in the background, only while their
+    /// slot plays). Never waits for a host.
     pub(super) fn tick_hosted(&mut self) {
         self.start_found_plugins();
         let mut events = Vec::new();
@@ -139,6 +139,9 @@ impl Engine {
             for effect in slot.effects.iter_mut() {
                 let Some(instance) = &effect.hosted else { continue };
                 instance.tick();
+                if let Some(status) = instance.take_status_change() {
+                    events.push(("fx.pluginStatus", json!({ "slot": slot.config.id, "effect": effect.config.id, "status": status })));
+                }
                 let status = instance.status();
                 let failed = match &status {
                     Status::Crashed { message, .. } | Status::Failed { message } => Some(message.clone()),
@@ -148,9 +151,12 @@ impl Engine {
                     events.push(("fx.pluginCrashed", json!({ "slot": slot.config.id, "effect": effect.config.id, "status": status })));
                 }
                 effect.failed = failed;
-                if slot.running && matches!(status, Status::Running { .. }) && instance.state_changed() {
-                    if let Some(data) = instance.current_state() {
-                        effect.config.state = json!({ "data": data });
+                if slot.running && matches!(status, Status::Running { .. }) {
+                    instance.refresh_state();
+                }
+                if let Some((data, announce)) = instance.take_fresh_state() {
+                    effect.config.state = json!({ "data": data });
+                    if announce {
                         events.push(("fx.pluginState", json!({ "slot": slot.config.id, "effect": effect.config.id, "state": effect.config.state })));
                     }
                 }
@@ -160,15 +166,6 @@ impl Engine {
         for (name, fields) in events {
             (self.emit)(name, fields);
         }
-    }
-
-    fn keep_state(&mut self, slot: &str, effect: &str, state: Value) {
-        let Ok(i) = self.slot_index(slot) else { return };
-        let slot = &mut self.slots[i];
-        if let Some(entry) = slot.effects.iter_mut().find(|e| e.config.id == effect) {
-            entry.config.state = state;
-        }
-        slot.sync_chain();
     }
 
     /// Effects waiting for an installed plug-in a scan has found since: their hosts start, and a running slot
@@ -204,6 +201,27 @@ impl Engine {
             }
         }
     }
+}
+
+/// A preset file named `name` (any case), else the factory preset; the error names the presets there are.
+fn load_preset(instance: &Instance, description: &PluginDescription, folder: &Path, name: &str) -> Result<Value, String> {
+    if let Some(file) = presets::find(description, folder, name) {
+        let bytes = std::fs::read(&file.path).map_err(|e| format!("Couldn't read {}: {e}", file.path))?;
+        instance.set_state(base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes))?;
+        return Ok(json!({ "name": file.name, "source": "file", "path": file.path }));
+    }
+    let programs = instance.programs()?;
+    let index = programs.iter().position(|p| p.trim().eq_ignore_ascii_case(name.trim())).ok_or_else(|| {
+        let files: Vec<String> = presets::list(description, folder).into_iter().map(|f| f.name).collect();
+        let all: Vec<&str> = files.iter().map(String::as_str).chain(programs.iter().map(String::as_str)).take(30).collect();
+        if all.is_empty() {
+            format!("{} has no presets yet", description.name)
+        } else {
+            format!("{} has no preset \"{name}\" (it has: {})", description.name, all.join(", "))
+        }
+    })?;
+    instance.load_program(index as u32)?;
+    Ok(json!({ "name": programs[index], "source": "factory" }))
 }
 
 pub(super) fn not_installed(effect: &str) -> String {

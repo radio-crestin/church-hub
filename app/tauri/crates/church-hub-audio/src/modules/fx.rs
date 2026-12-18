@@ -1,7 +1,9 @@
 //! `fx.*`: Host FX, effects on the console's USB audio (church-hub-hostfx, its `commands` list the actions). The
 //! engine is made on the first fx action and runs its processor as one node on the device's stream only while a
 //! slot is active; its events (`fx.state`, `fx.meters`…) go out as id-less lines. `fx.ping` answers later
-//! (`Ctx::defer`): its capture takes half a second, and the requests after it are answered meanwhile.
+//! (`Ctx::defer`): its capture takes half a second, and the requests after it are answered meanwhile. So do the
+//! actions that ask an installed plug-in's host (`fx.pluginParams`, `fx.pluginState`…): they run on that host's
+//! own request thread, so a slow or hung plug-in never holds up recordings, Listen or the monitors.
 //!
 //! The plug-in scan's cache and saved plug-in presets are kept in `$CHURCH_HUB_AUDIO_DATA_DIR/fx` (none: in
 //! memory and a temporary folder).
@@ -20,6 +22,9 @@ use std::time::Duration;
 
 /// The capture's half second and the engine's own two-second limit, with a tick to spare.
 const PING_TIMEOUT: Duration = Duration::from_secs(4);
+/// A plug-in call asks its host once or twice (10 s each at most) and may wait behind another: answered `timeout`
+/// before the server's own 30 s give up.
+const PLUGIN_TIMEOUT: Duration = Duration::from_secs(25);
 
 #[derive(Default)]
 pub struct Fx {
@@ -58,6 +63,12 @@ impl Module for Fx {
                 done
             })
             .map_err(Failure::bad_request)?;
+            return Ok(Value::Null);
+        }
+        if let Some(call) = commands::plugin_call(engine, action, &args) {
+            let call = call?;
+            let responder = ctx.defer(PLUGIN_TIMEOUT);
+            call.run_off(move |outcome| responder.reply(outcome.map_err(Failure::failed)));
             return Ok(Value::Null);
         }
         Ok(commands::handle(engine, ctx.engine, action, args)?)

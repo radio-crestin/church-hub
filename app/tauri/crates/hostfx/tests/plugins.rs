@@ -1,17 +1,18 @@
 //! The whole chain with installed plug-ins: the engine finds one, runs it in a slot's chain through its own plug-in
 //! host process (`church-hub-plugin-host`, built here on first use), sets it, keeps and restores its state, saves
-//! presets, and survives it crashing. The test plug-ins come from `plugin-host/test-plugins`.
+//! presets, and survives it crashing or hanging. The test plug-ins come from `plugin-host/test-plugins`; the CLAP one
+//! checks here that its processing starts and stops on the audio thread (`CHURCH_HUB_TEST_STRICT_THREADS`).
 
 #[path = "../../plugin-host/tests/support/mod.rs"]
 mod support;
 
 use church_hub_hostfx::engine::{Emit, Engine};
 use church_hub_hostfx::hosted::instance::Status;
-use church_hub_hostfx::hosted::{self, Format, Instance};
+use church_hub_hostfx::hosted::{self, Format, Instance, PluginCall};
 use church_hub_hostfx::io::null::{NullStreams, NULL_DEVICE_ID};
 use church_hub_hostfx::plugin::{AudioBlock, Params, Plugin};
 use church_hub_hostfx::{Settings, SlotConfig, SlotKind};
-use plugin_protocol::protocol::ParamSet;
+use plugin_protocol::protocol::{ParamDesc, ParamSet};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -34,6 +35,8 @@ fn use_the_plugin_host() {
         assert!(status.success(), "building church-hub-plugin-host failed: run `cargo build -p plugin-host` to see why");
         let host = target.join("debug").join(format!("church-hub-plugin-host{}", std::env::consts::EXE_SUFFIX));
         assert!(host.is_file(), "no {}: run `cargo build -p plugin-host` first", host.display());
+        // Set once, before the first host starts (they inherit it).
+        std::env::set_var("CHURCH_HUB_TEST_STRICT_THREADS", "1");
         host
     });
     hosted::set_host_command(host.clone(), vec![]);
@@ -95,8 +98,17 @@ fn hosted_state(engine: &mut Engine, streams: &NullStreams) -> String {
     plugin.and_then(|e| e["hosted"]["state"].as_str()).unwrap_or("none").to_owned()
 }
 
+/// Runs a plug-in call here, waiting for its host.
+fn run(call: Result<PluginCall, String>) -> Result<Value, String> {
+    call.and_then(PluginCall::run)
+}
+
+fn params_of(value: Value) -> Vec<ParamDesc> {
+    serde_json::from_value(value).unwrap()
+}
+
 fn gain(engine: &Engine) -> f64 {
-    engine.plugin_params("verb", "p").unwrap().into_iter().find(|p| p.name == "Gain").unwrap().value
+    params_of(run(engine.plugin_params("verb", "p")).unwrap()).into_iter().find(|p| p.name == "Gain").unwrap().value
 }
 
 #[test]
@@ -109,20 +121,21 @@ fn the_engine_finds_runs_sets_and_restores_an_installed_plugin() {
 
     engine.upsert_slot(&mut streams, slot(&clap_id(), Value::Null)).unwrap();
     wait_until("it runs", || hosted_state(&mut engine, &streams) == "running");
-    let set = engine
-        .set_plugin_params(
+    let set = params_of(
+        run(engine.set_plugin_params(
             "verb",
             "p",
             vec![
                 ParamSet { param: "gain".into(), value: None, text: Some("-6 dB".into()) },
                 ParamSet { param: "Mode".into(), value: None, text: Some("warm".into()) },
             ],
-        )
-        .unwrap();
+        ))
+        .unwrap(),
+    );
     assert_eq!(set.len(), 2);
     assert!((set[0].value + 6.0).abs() < 0.01, "{:?}", set[0]);
     assert_eq!(set[1].text, "Warm");
-    let error = engine.set_plugin_params("verb", "p", vec![ParamSet { param: "gian".into(), value: Some(1.0), text: None }]).unwrap_err();
+    let error = run(engine.set_plugin_params("verb", "p", vec![ParamSet { param: "gian".into(), value: Some(1.0), text: None }])).unwrap_err();
     assert!(error.contains("No parameter"), "{error}");
 
     // The new state goes to the server as an event while the slot plays, and stays with the slot.
@@ -132,6 +145,9 @@ fn the_engine_finds_runs_sets_and_restores_an_installed_plugin() {
     });
     let saved = engine.slot_config("verb").unwrap();
     assert!(saved.chain[0].state["data"].is_string());
+    let statuses: Vec<Value> = events.lock().unwrap().iter().filter(|(name, _)| name == "fx.pluginStatus").map(|(_, fields)| fields.clone()).collect();
+    assert_eq!(statuses.len(), 1, "one status, until it changes: {statuses:?}");
+    assert_eq!((&statuses[0]["slot"], &statuses[0]["effect"], &statuses[0]["status"]["state"]), (&json!("verb"), &json!("p"), &json!("running")));
     engine.shutdown(&mut streams);
     drop(engine);
 
@@ -139,7 +155,7 @@ fn the_engine_finds_runs_sets_and_restores_an_installed_plugin() {
     let (mut again, mut streams, _) = engine_with_the_test_plugin(&dir);
     again.upsert_slot(&mut streams, saved).unwrap();
     wait_until("it runs again", || hosted_state(&mut again, &streams) == "running");
-    let params = again.plugin_params("verb", "p").unwrap();
+    let params = params_of(run(again.plugin_params("verb", "p")).unwrap());
     assert!((params.iter().find(|p| p.name == "Gain").unwrap().value + 6.0).abs() < 0.01, "restored");
     assert_eq!(params.iter().find(|p| p.name == "Mode").unwrap().text, "Warm");
     again.shutdown(&mut streams);
@@ -158,7 +174,7 @@ fn a_plugin_state_is_read_only_while_its_slot_plays() {
     assert!(engine.plugin_state("verb", "p").unwrap_err().contains("isn't running"));
     assert!(engine.save_plugin_preset("verb", "p", "x").unwrap_err().contains("isn't running"));
     engine.configure(&mut streams, Settings { device_id: Some(NULL_DEVICE_ID.into()), ..Default::default() }).unwrap();
-    let state = engine.plugin_state("verb", "p").unwrap();
+    let state = run(engine.plugin_state("verb", "p")).unwrap();
     assert!(state["data"].as_str().is_some_and(|d| !d.is_empty()));
     engine.shutdown(&mut streams);
     let _ = std::fs::remove_dir_all(dir);
@@ -170,8 +186,8 @@ fn a_plugin_the_scan_hasnt_found_never_loads_from_a_path_and_waits_with_its_sett
     let (mut engine, mut streams, _) = engine_with_the_test_plugin(&dir);
     engine.upsert_slot(&mut streams, slot(&clap_id(), Value::Null)).unwrap();
     wait_until("it runs", || hosted_state(&mut engine, &streams) == "running");
-    engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Gain".into(), value: Some(-9.0), text: None }]).unwrap();
-    let data = engine.plugin_state("verb", "p").unwrap()["data"].clone();
+    run(engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Gain".into(), value: Some(-9.0), text: None }])).unwrap();
+    let data = run(engine.plugin_state("verb", "p")).unwrap()["data"].clone();
     engine.shutdown(&mut streams);
     drop(engine);
 
@@ -206,17 +222,18 @@ fn presets_are_saved_and_loaded_by_name() {
     let (mut engine, mut streams, _) = engine_with_the_test_plugin(&dir);
     engine.upsert_slot(&mut streams, slot(&clap_id(), Value::Null)).unwrap();
     wait_until("it runs", || hosted_state(&mut engine, &streams) == "running");
-    engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Gain".into(), value: Some(-12.0), text: None }]).unwrap();
-    let saved = engine.save_plugin_preset("verb", "p", "Quiet vocal").unwrap();
-    assert!(saved.path.ends_with("Quiet vocal.clappreset"), "{}", saved.path);
-    engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Gain".into(), value: Some(3.0), text: None }]).unwrap();
+    run(engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Gain".into(), value: Some(-12.0), text: None }])).unwrap();
+    let saved = run(engine.save_plugin_preset("verb", "p", "Quiet vocal")).unwrap();
+    let path = saved["path"].as_str().unwrap();
+    assert!(path.ends_with("Quiet vocal.clappreset"), "{path}");
+    run(engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Gain".into(), value: Some(3.0), text: None }])).unwrap();
 
-    let listed = engine.plugin_presets("verb", "p").unwrap();
+    let listed = run(engine.plugin_presets("verb", "p")).unwrap();
     assert_eq!(listed["files"][0]["name"], "Quiet vocal");
-    let loaded = engine.load_plugin_preset("verb", "p", "quiet VOCAL").unwrap();
+    let loaded = run(engine.load_plugin_preset("verb", "p", "quiet VOCAL")).unwrap();
     assert_eq!(loaded["source"], "file");
     assert!((gain(&engine) + 12.0).abs() < 0.01);
-    assert!(engine.load_plugin_preset("verb", "p", "nope").unwrap_err().contains("Quiet vocal"), "names the presets there are");
+    assert!(run(engine.load_plugin_preset("verb", "p", "nope")).unwrap_err().contains("Quiet vocal"), "names the presets there are");
     engine.shutdown(&mut streams);
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -272,7 +289,10 @@ fn a_plugin_that_crashes_costs_its_slot_a_block_not_the_engine() {
     let (out, _) = run_blocks(&mut proxy, 50);
     assert!((out - 0.25).abs() < 0.01, "-6 dB applied: {out}");
     // Let the state with this gain reach the instance, so the restart brings it back.
-    wait_until("the state is reported", || instance.take_changed_state().is_some());
+    wait_until("the state is taken", || {
+        instance.refresh_state();
+        instance.take_fresh_state().is_some()
+    });
 
     // It may crash before it even answers.
     let _ = instance.set_params(vec![ParamSet { param: "Crash".into(), value: Some(1.0), text: None }]);
@@ -296,7 +316,7 @@ fn a_crash_in_a_running_slot_is_reported_once() {
     let (mut engine, mut streams, events) = engine_with_the_test_plugin(&dir);
     engine.upsert_slot(&mut streams, slot(&clap_id(), Value::Null)).unwrap();
     wait_until("it runs", || hosted_state(&mut engine, &streams) == "running");
-    let _ = engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Crash".into(), value: Some(1.0), text: None }]);
+    let _ = run(engine.set_plugin_params("verb", "p", vec![ParamSet { param: "Crash".into(), value: Some(1.0), text: None }]));
     wait_until("the crash is reported", || {
         engine.tick(&mut streams);
         events.lock().unwrap().iter().any(|(name, _)| name == "fx.pluginCrashed")
@@ -304,6 +324,7 @@ fn a_crash_in_a_running_slot_is_reported_once() {
     engine.tick(&mut streams);
     let crashes = events.lock().unwrap().iter().filter(|(name, _)| name == "fx.pluginCrashed").count();
     assert_eq!(crashes, 1);
+    assert!(events.lock().unwrap().iter().any(|(name, fields)| name == "fx.pluginStatus" && fields["status"]["state"] == "crashed"), "the crash is a status too");
     engine.shutdown(&mut streams);
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -376,4 +397,86 @@ fn a_bundle_that_fails_its_scan_is_blocked_until_unblocked() {
     let view = engine.unblock_plugin(&blocked.path).unwrap();
     assert!(view.blocked.is_empty());
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_rate_or_block_change_while_it_loads_reaches_the_plugin() {
+    use_the_plugin_host();
+    let path = support::vst3_gain();
+    let id = Format::Vst3.effect_id(support::VST3_GAIN_ID);
+    let instance = Instance::start(&id, &path.to_string_lossy(), 1, 48_000.0, 64, None).unwrap();
+    let mut proxy = instance.proxy(SlotKind::Insert);
+    // The engine moved to 256-frame blocks before the host answered its Load (at 64).
+    proxy.prepare(48_000.0, 256, 1);
+    wait_until("it runs", || matches!(instance.status(), Status::Running { .. }));
+    instance.set_params(vec![ParamSet { param: "Gain".into(), value: None, text: Some("-6 dB".into()) }]).unwrap();
+    wait_until("it's prepared for 256", || instance.shared().ready());
+    let params = Params::new(&[]);
+    let mut data = vec![0.5f32; 256];
+    for _ in 0..20 {
+        data.fill(0.5);
+        let mut audio = AudioBlock::new(&mut data, 256, 256, 1);
+        proxy.start(&audio);
+        proxy.process(&mut audio, &params);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!((data[255] - 0.25).abs() < 0.01, "the whole 256-frame block went through the plug-in: {}", data[255]);
+    assert!(matches!(instance.status(), Status::Running { .. }), "its host is alive: {:?}", instance.status());
+}
+
+/// A host that stops (SIGSTOP: its main and audio threads both hang) is noticed by the heartbeat, killed and
+/// restarted, and a call to it meanwhile waits on the instance's own thread, never its caller's.
+#[cfg(unix)]
+#[test]
+fn a_hung_plugin_host_is_killed_and_restarted_without_holding_up_its_callers() {
+    use_the_plugin_host();
+    let path = support::clap_gain();
+    let instance = Instance::start(&clap_id(), &path.to_string_lossy(), 2, 48_000.0, 64, None).unwrap();
+    wait_until("it runs", || matches!(instance.status(), Status::Running { .. }));
+    let pid = instance.host_pid().unwrap();
+    unsafe { libc::kill(pid as i32, libc::SIGSTOP) };
+
+    let asked = Instant::now();
+    let (answered, answer) = std::sync::mpsc::channel();
+    let hung = instance.clone();
+    instance.run_off(move || answered.send(hung.params()).unwrap());
+    assert!(asked.elapsed() < Duration::from_millis(100), "run_off returned at once");
+
+    let deadline = Instant::now() + Duration::from_secs(40);
+    loop {
+        instance.tick();
+        if let Status::Crashed { message, restarting, .. } = instance.status() {
+            assert!(message.contains("stopped responding"), "{message}");
+            assert!(restarting);
+            break;
+        }
+        assert!(Instant::now() < deadline, "the hung host was never killed: {:?}", instance.status());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(answer.recv_timeout(Duration::from_secs(5)).unwrap().is_err(), "the call to the hung host failed");
+    wait_until("it restarts", || {
+        instance.tick();
+        matches!(instance.status(), Status::Running { .. }) && instance.host_pid().is_some_and(|p| p != pid)
+    });
+    assert!(instance.params().is_ok(), "the new host answers");
+}
+
+/// CLAP has processing start and stop on the audio thread: a restart for a new latency (deactivate, activate) and the
+/// test run keep to that, or the strict test plug-in aborts its host.
+#[test]
+fn a_clap_plugin_starts_and_stops_processing_on_the_audio_thread() {
+    use_the_plugin_host();
+    let path = support::clap_gain();
+    let instance = Instance::start(&clap_id(), &path.to_string_lossy(), 2, 48_000.0, 64, None).unwrap();
+    wait_until("it runs", || matches!(instance.status(), Status::Running { .. }));
+    let pid = instance.host_pid();
+    let mut proxy = instance.proxy(SlotKind::Insert);
+    proxy.prepare(48_000.0, 64, 2);
+    wait_until("it's prepared", || instance.shared().ready());
+    run_blocks(&mut proxy, 20);
+    instance.set_params(vec![ParamSet { param: "Latency".into(), value: Some(32.0), text: None }]).unwrap();
+    wait_until("the restart for its latency", || instance.latency() == 32);
+    let (out, _) = run_blocks(&mut proxy, 50);
+    assert!(matches!(instance.status(), Status::Running { .. }) && instance.host_pid() == pid, "the same host runs on: {:?}", instance.status());
+    assert!((out - 0.5).abs() < 0.01, "processing again: {out}");
 }

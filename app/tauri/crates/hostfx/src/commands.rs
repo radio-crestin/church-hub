@@ -30,10 +30,15 @@
 //! | `fx.restartPlugin` | `{slot, effect}` | `{}` |
 //!
 //! Events: `fx.state` (`{state, device, message}`), `fx.meters` (`{slots}`), `fx.pluginState`
-//! (`{slot, effect, state}`), `fx.pluginCrashed` (`{slot, effect, status}`), `fx.scanDone`.
+//! (`{slot, effect, state}`), `fx.pluginStatus` (`{slot, effect, status}`, when an installed plug-in starts, runs,
+//! crashes or fails), `fx.pluginCrashed` (`{slot, effect, status}`), `fx.scanDone`.
+//!
+//! The `fx.plugin*` actions but `fx.plugins` and `fx.restartPlugin` wait for the plug-in's host: `plugin_call`
+//! checks them and hands back the call, for the daemon to answer later from the host's own request thread.
 
 use crate::config::{EffectConfig, SlotConfig};
 use crate::engine::{Engine, PingDone};
+use crate::hosted::PluginCall;
 use crate::hosted::protocol::ParamSet;
 use crate::io::Streams;
 use serde::de::DeserializeOwned;
@@ -48,8 +53,12 @@ struct Target {
     effect: String,
 }
 
-/// Runs one `fx.*` action (with or without its `fx.` prefix) on the engine; `fx.ping` goes to `ping`.
+/// Runs one `fx.*` action (with or without its `fx.` prefix) on the engine, a plug-in call here and now (waiting
+/// for its host); `fx.ping` goes to `ping`.
 pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args: Value) -> Result<Value, String> {
+    if let Some(call) = plugin_call(engine, action, &args) {
+        return call?.run();
+    }
     let action = action.strip_prefix("fx.").unwrap_or(action);
     let args = if args.is_null() { json!({}) } else { args };
     let done = |_: ()| json!({});
@@ -136,10 +145,22 @@ pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args
             }
             value(Ok(engine.set_plugin_folders(parse::<A>(args)?.folders)))
         }
-        "pluginParams" => {
+        "restartPlugin" => {
             let t: Target = parse(args)?;
-            value(engine.plugin_params(&t.slot, &t.effect))
+            engine.restart_plugin(&t.slot, &t.effect).map(done)
         }
+        other => Err(format!("Unknown action fx.{other}")),
+    }
+}
+
+/// An action that waits for an installed plug-in's host, checked (its args, its slot and effect) but not run; None:
+/// not one of those.
+pub fn plugin_call(engine: &Engine, action: &str, args: &Value) -> Option<Result<PluginCall, String>> {
+    let action = action.strip_prefix("fx.").unwrap_or(action);
+    let args = || if args.is_null() { json!({}) } else { args.clone() };
+    let target = || parse::<Target>(args());
+    Some(match action {
+        "pluginParams" => target().and_then(|t| engine.plugin_params(&t.slot, &t.effect)),
         "setPluginParams" => {
             #[derive(Deserialize)]
             struct A {
@@ -147,17 +168,10 @@ pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args
                 effect: String,
                 values: Vec<ParamSet>,
             }
-            let a: A = parse(args)?;
-            value(engine.set_plugin_params(&a.slot, &a.effect, a.values))
+            parse::<A>(args()).and_then(|a| engine.set_plugin_params(&a.slot, &a.effect, a.values))
         }
-        "pluginState" => {
-            let t: Target = parse(args)?;
-            engine.plugin_state(&t.slot, &t.effect)
-        }
-        "pluginPresets" => {
-            let t: Target = parse(args)?;
-            engine.plugin_presets(&t.slot, &t.effect)
-        }
+        "pluginState" => target().and_then(|t| engine.plugin_state(&t.slot, &t.effect)),
+        "pluginPresets" => target().and_then(|t| engine.plugin_presets(&t.slot, &t.effect)),
         "loadPluginPreset" | "savePluginPreset" => {
             #[derive(Deserialize)]
             struct A {
@@ -165,11 +179,10 @@ pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args
                 effect: String,
                 name: String,
             }
-            let a: A = parse(args)?;
-            match action {
+            parse::<A>(args()).and_then(|a| match action {
                 "loadPluginPreset" => engine.load_plugin_preset(&a.slot, &a.effect, &a.name),
-                _ => value(engine.save_plugin_preset(&a.slot, &a.effect, &a.name)),
-            }
+                _ => engine.save_plugin_preset(&a.slot, &a.effect, &a.name),
+            })
         }
         "pluginEditor" => {
             #[derive(Deserialize)]
@@ -178,15 +191,10 @@ pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args
                 effect: String,
                 open: bool,
             }
-            let a: A = parse(args)?;
-            engine.plugin_editor(&a.slot, &a.effect, a.open).map(done)
+            parse::<A>(args()).and_then(|a| engine.plugin_editor(&a.slot, &a.effect, a.open))
         }
-        "restartPlugin" => {
-            let t: Target = parse(args)?;
-            engine.restart_plugin(&t.slot, &t.effect).map(done)
-        }
-        other => Err(format!("Unknown action fx.{other}")),
-    }
+        _ => return None,
+    })
 }
 
 /// `fx.ping`: reads its args, then starts the measurement with the `done` that `answer_later` gives (the daemon's

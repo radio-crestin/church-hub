@@ -1,23 +1,28 @@
 //! The user's own installed plug-ins (VST3, CLAP) in Host FX chains, each in its own plug-in host
 //! process (`church-hub-plugin-host`), so a crash or a hang costs that effect a block, never the engine.
 //!
+//! - `call`: a request to a host, run off the caller's thread.
 //! - `instance`: one plug-in host process for an effect (start, requests, crashes and restarts).
 //! - `proxy`: the `Plugin` on the audio thread that hands blocks to the host.
 //! - `catalog`: finding installed plug-ins (scanned out of process, on request only) and the blocklist.
 //! - `presets`: the plug-ins' own preset files, and saving new ones.
+//! - `job_object`: Windows ends the hosts with the engine.
 //!
 //! What the engine and the host process share (the protocol, the shared audio block, the doorbell)
 //! is the `plugin-protocol` crate.
 
+pub mod call;
 pub mod catalog;
 pub mod instance;
+mod job_object;
 pub mod presets;
 pub mod proxy;
 
+pub use call::PluginCall;
 pub use catalog::Catalog;
 pub use instance::{HostedStatus, Instance};
 pub use plugin_protocol::protocol::Format;
-pub(crate) use plugin_protocol::{doorbell, protocol, shm};
+pub(crate) use plugin_protocol::{doorbell, lines, protocol, shm};
 
 use crate::plugin::PluginInfo;
 use std::path::PathBuf;

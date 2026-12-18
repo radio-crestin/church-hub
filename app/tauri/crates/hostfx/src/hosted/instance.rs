@@ -1,8 +1,15 @@
 //! One installed plugin running for a slot, in its own plugin host process: starting it, talking
-//! to it, and noticing when it dies. The audio thread reaches it only through `Shared` (the shared
-//! audio block, the doorbell and atomics), via `Proxy`.
+//! to it, and noticing when it dies or hangs. The audio thread reaches it only through `Shared` (the
+//! shared audio block, the doorbell and atomics), via `Proxy`.
+//!
+//! A request waits for the host (up to `REQUEST_TIMEOUT`), so callers that mustn't wait (the audio
+//! daemon's request loop) hand it to the instance's own request thread (`run_off`); the watchdog
+//! (`tick`) never waits: it sends the heartbeat, kills a host that stopped answering it or stopped
+//! finishing blocks (restarted like a crash), and asks for a changed state in the background.
 
 use super::doorbell::Bell;
+use super::job_object;
+use super::lines::{self, Line};
 use super::protocol::{Command, Event, Format, Loaded, ParamDesc, ParamSet, Request, State, NOT_COUNTED};
 use super::proxy::Proxy;
 use super::shm::Shm;
@@ -12,7 +19,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufReader, Write};
 use std::process::{Child, ChildStdin, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, Weak};
@@ -25,6 +32,15 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const CRASH_WINDOW: Duration = Duration::from_secs(600);
 const MAX_RESTARTS: usize = 3;
 const RESTART_DELAY: Duration = Duration::from_secs(1);
+/// How often a running host is asked for a sign of life (`Command::Ping`, answered by its main thread).
+const HEARTBEAT_EVERY: Duration = Duration::from_secs(2);
+/// A host whose main thread doesn't answer within this hangs (a plug-in stuck in a call): it is killed and
+/// restarted like a crash.
+const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(10);
+/// While the plug-in's own window is open, a dialog of its (a licence, a file picker) may hold the main thread.
+const HEARTBEAT_TIMEOUT_EDITOR: Duration = Duration::from_secs(60);
+/// A host whose audio thread finishes no block for this long while blocks wait hangs too.
+const AUDIO_STALL: Duration = Duration::from_secs(10);
 
 /// What the audio thread shares with the control side about a hosted plugin: atomics only.
 pub struct Shared {
@@ -96,6 +112,7 @@ struct Process {
 }
 
 type Reply = mpsc::Sender<Result<Value, String>>;
+type Job = Box<dyn FnOnce() + Send>;
 
 struct Control {
     process: Option<Process>,
@@ -106,8 +123,22 @@ struct Control {
     max_block: u32,
     /// The latest state the host reported or was given (base64), restored after a crash.
     state: Option<String>,
-    /// A state newer than the slot's saved one.
+    /// The plug-in changed since its state was last taken: ask it again (while its slot plays).
     state_changed: bool,
+    /// A `GetState` for `refresh_state` is on its way.
+    fetching_state: bool,
+    /// A state the engine's copy of the slot doesn't have yet, and whether the server hears of it
+    /// (`fx.pluginState`; not for a state it asked for itself).
+    fresh_state: Option<(String, bool)>,
+    /// The heartbeat on its way: when it went, and where its answer comes.
+    heartbeat: Option<(Instant, mpsc::Receiver<Result<Value, String>>)>,
+    last_heartbeat: Instant,
+    /// The host's last finished block (`done`) and when it was last seen to move.
+    audio_progress: (u32, Instant),
+    /// Why the watchdog killed the host, for its crash message.
+    killed: Option<String>,
+    /// The kind of status last given out by `take_status_change`.
+    reported: Option<std::mem::Discriminant<Status>>,
     crashes: Vec<Instant>,
     crashed_at: Option<Instant>,
     /// Which start of the host this is: a reader thread only reports its own process's exit.
@@ -123,6 +154,8 @@ pub struct Instance {
     control: Mutex<Control>,
     next_id: AtomicU64,
     editor_open: AtomicBool,
+    /// The instance's own request thread (`run_off`), started on first use.
+    worker: Mutex<Option<mpsc::Sender<Job>>>,
     // So a reader thread can reach its instance without keeping it alive.
     this: Weak<Instance>,
 }
@@ -158,12 +191,20 @@ impl Instance {
                 max_block,
                 state,
                 state_changed: false,
+                fetching_state: false,
+                fresh_state: None,
+                heartbeat: None,
+                last_heartbeat: Instant::now(),
+                audio_progress: (0, Instant::now()),
+                killed: None,
+                reported: None,
                 crashes: Vec::new(),
                 crashed_at: None,
                 launch: 0,
             }),
             next_id: AtomicU64::new(1),
             editor_open: AtomicBool::new(false),
+            worker: Mutex::new(None),
             this: this.clone(),
         });
         instance.launch_in_background();
@@ -187,11 +228,26 @@ impl Instance {
         self.lock().status.clone()
     }
 
+    /// The status, when it became another kind (starting, running, crashed, failed) since the last call.
+    pub fn take_status_change(&self) -> Option<Status> {
+        let mut control = self.lock();
+        let kind = std::mem::discriminant(&control.status);
+        (control.reported != Some(kind)).then(|| {
+            control.reported = Some(kind);
+            control.status.clone()
+        })
+    }
+
     pub fn loaded(&self) -> Option<Loaded> {
         match &self.lock().status {
             Status::Running { loaded } => Some((**loaded).clone()),
             _ => None,
         }
+    }
+
+    /// The host process's id while it runs.
+    pub fn host_pid(&self) -> Option<u32> {
+        self.lock().process.as_ref().map(|p| p.child.id())
     }
 
     pub fn latency(&self) -> u32 {
@@ -235,28 +291,69 @@ impl Instance {
         }
     }
 
-    /// The plug-in's state changed (it said so, or was set) since the state was last taken.
-    pub fn state_changed(&self) -> bool {
-        self.lock().state_changed
+    /// Runs `job` on this plug-in's own request thread, after the ones before it: whatever it asks the host
+    /// waits there, never on the caller's thread.
+    pub fn run_off(&self, job: impl FnOnce() + Send + 'static) {
+        let mut worker = self.worker.lock().unwrap_or_else(|p| p.into_inner());
+        let job: Job = Box::new(job);
+        // A thread that ended (a job panicked) gets a successor.
+        let job = match worker.as_ref() {
+            Some(jobs) => match jobs.send(job) {
+                Ok(()) => return,
+                Err(mpsc::SendError(job)) => job,
+            },
+            None => job,
+        };
+        let (jobs, inbox) = mpsc::channel::<Job>();
+        std::thread::Builder::new()
+            .name("plugin-host-requests".into())
+            .spawn(move || inbox.into_iter().for_each(|job| job()))
+            .expect("plug-in request thread");
+        jobs.send(job).expect("the request thread was just started");
+        *worker = Some(jobs);
     }
 
-    /// The newest state, if it changed since the last call (to save with the slot).
-    pub fn take_changed_state(&self) -> Option<String> {
-        let mut control = self.lock();
-        if !control.state_changed {
-            return None;
+    /// Asks the host for its state in the background when it changed, one ask at a time; `take_fresh_state`
+    /// has it once it came. A failed ask is logged and forgotten: the next change asks again.
+    pub fn refresh_state(&self) {
+        let Some(this) = self.this.upgrade() else { return };
+        {
+            let mut control = self.lock();
+            if !control.state_changed || control.fetching_state {
+                return;
+            }
+            control.state_changed = false;
+            control.fetching_state = true;
         }
-        control.state_changed = false;
-        control.state.clone()
+        self.run_off(move || {
+            let fetched = this.request::<State>(Command::GetState);
+            let mut control = this.lock();
+            control.fetching_state = false;
+            match fetched {
+                Ok(state) => {
+                    control.state = Some(state.data.clone());
+                    control.fresh_state = Some((state.data, true));
+                }
+                Err(e) => eprintln!("hostfx: {} didn't give its state: {e}", this.effect_id),
+            }
+        });
     }
 
-    /// The state to save now, asking the host for it (falls back to the last one known).
+    /// A state the engine's copy of the slot doesn't have yet, and whether to tell the server
+    /// (`fx.pluginState`).
+    pub fn take_fresh_state(&self) -> Option<(String, bool)> {
+        self.lock().fresh_state.take()
+    }
+
+    /// The state to save now, asking the host for it (falls back to the last one known). Waits for the host.
     pub fn current_state(&self) -> Option<String> {
         match self.request::<State>(Command::GetState) {
             Ok(state) => {
                 let mut control = self.lock();
                 control.state = Some(state.data.clone());
                 control.state_changed = false;
+                let announce = control.fresh_state.take().is_some_and(|(_, announce)| announce);
+                control.fresh_state = Some((state.data.clone(), announce));
                 Some(state.data)
             }
             Err(_) => self.lock().state.clone(),
@@ -304,8 +401,10 @@ impl Instance {
         Ok(())
     }
 
-    /// The watchdog's round: restarts a crashed host after a moment, unless it crashed too often.
+    /// The watchdog's round, never waiting for the host: kills a hung one (`watch`), and restarts a crashed
+    /// host after a moment, unless it crashed too often.
     pub fn tick(&self) {
+        self.watch();
         let due = {
             let control = self.lock();
             matches!(control.status, Status::Crashed { restarting: true, .. }) && control.crashed_at.is_some_and(|t| t.elapsed() >= RESTART_DELAY)
@@ -313,6 +412,50 @@ impl Instance {
         if due {
             self.lock().crashed_at = None;
             self.launch_in_background();
+        }
+    }
+
+    /// Kills a host that hangs: its main thread stopped answering the heartbeat, or its audio thread stopped
+    /// finishing blocks. Its reader then sees it gone (`on_exit`) and it restarts like a crash.
+    fn watch(&self) {
+        let mut control = self.lock();
+        let now = Instant::now();
+        if !matches!(control.status, Status::Running { .. }) || control.process.is_none() {
+            control.heartbeat = None;
+            return;
+        }
+        let limit = if self.editor_open.load(Ordering::Relaxed) { HEARTBEAT_TIMEOUT_EDITOR } else { HEARTBEAT_TIMEOUT };
+        let mut hung = None;
+        match control.heartbeat.take() {
+            Some((sent, answer)) => match answer.try_recv() {
+                Err(mpsc::TryRecvError::Empty) if now - sent > limit => hung = Some(format!("The plug-in stopped responding (no answer for {} s)", limit.as_secs())),
+                Err(mpsc::TryRecvError::Empty) => control.heartbeat = Some((sent, answer)),
+                // Answered, or the host is gone (`on_exit` has it).
+                _ => {}
+            },
+            None if now - control.last_heartbeat >= HEARTBEAT_EVERY => {
+                let (reply, answer) = mpsc::channel();
+                if self.send(&mut control, Command::Ping, Some(reply)).is_ok() {
+                    control.heartbeat = Some((now, answer));
+                }
+                control.last_heartbeat = now;
+            }
+            None => {}
+        }
+        let header = self.shared.shm.header();
+        let done = header.done.load(Ordering::Acquire);
+        let waiting = self.shared.ready() && header.request.load(Ordering::Acquire) != done;
+        if done != control.audio_progress.0 || !waiting {
+            control.audio_progress = (done, now);
+        } else if now - control.audio_progress.1 > AUDIO_STALL {
+            hung = hung.or(Some(format!("The plug-in's audio stopped (no block finished for {} s)", AUDIO_STALL.as_secs())));
+        }
+        if let Some(why) = hung {
+            eprintln!("hostfx: {}: {why}; killing its host", self.effect_id);
+            control.killed = Some(why);
+            if let Some(process) = control.process.as_mut() {
+                let _ = process.child.kill();
+            }
         }
     }
 
@@ -367,6 +510,7 @@ impl Instance {
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
         let mut child = command.spawn().map_err(|e| format!("Couldn't start the plugin host ({}): {e}", program.display()))?;
+        job_object::kill_with_engine(&child);
         let stdin = child.stdin.take().expect("piped stdin");
         let stdout = child.stdout.take().expect("piped stdout");
         let (sample_rate, max_block, state, launch) = {
@@ -393,17 +537,36 @@ impl Instance {
             state,
         };
         let loaded: Loaded = self.request_with(load, LOAD_TIMEOUT)?;
-        self.shared.shm.header().latency.store(loaded.latency, Ordering::Relaxed);
-        self.shared.alive.store(true, Ordering::Release);
         eprintln!(
-            "hostfx: loaded {} ({}, {}) for a slot: {}, {} parameters, CPU {:.1}% peak {:.1}% on a test run",
-            loaded.description.name, loaded.description.vendor, self.format.as_str(), loaded.layout, loaded.param_count, loaded.probe.average_percent, loaded.probe.peak_percent
+            "hostfx: loaded {} ({}, {}) for a slot in host {}: {}, {} parameters, CPU {:.1}% peak {:.1}% on a test run",
+            loaded.description.name,
+            loaded.description.vendor,
+            self.format.as_str(),
+            self.host_pid().unwrap_or(0),
+            loaded.layout,
+            loaded.param_count,
+            loaded.probe.average_percent,
+            loaded.probe.peak_percent
         );
-        self.lock().status = Status::Running { loaded: Box::new(loaded) };
+        let header = self.shared.shm.header();
+        header.latency.store(loaded.latency, Ordering::Relaxed);
+        let mut control = self.lock();
+        if (control.sample_rate, control.max_block) != (sample_rate, max_block) {
+            // The engine moved to another rate or block size while it loaded: prepare it again (the slot plays dry or
+            // silent until it has).
+            let generation = self.shared.generation.fetch_add(1, Ordering::AcqRel) + 1;
+            let prepare = Command::Prepare { sample_rate: control.sample_rate, max_block: control.max_block, generation };
+            self.send(&mut control, prepare, None)?;
+        }
+        self.shared.alive.store(true, Ordering::Release);
+        control.audio_progress = (header.done.load(Ordering::Acquire), Instant::now());
+        control.last_heartbeat = Instant::now();
+        control.status = Status::Running { loaded: Box::new(loaded) };
         Ok(())
     }
 
-    fn send(&self, control: &mut Control, command: Command, reply: Option<Reply>) -> Result<(), String> {
+    /// Writes `command` to the host; its answer goes to `reply`. Returns the request's id.
+    fn send(&self, control: &mut Control, command: Command, reply: Option<Reply>) -> Result<u64, String> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let process = control.process.as_mut().ok_or("The plugin isn't running")?;
         let mut line = serde_json::to_string(&Request { id, command }).map_err(|e| e.to_string())?;
@@ -412,7 +575,7 @@ impl Instance {
         if let Some(reply) = reply {
             control.pending.insert(id, reply);
         }
-        Ok(())
+        Ok(id)
     }
 
     fn request<T: DeserializeOwned>(&self, command: Command) -> Result<T, String> {
@@ -429,13 +592,16 @@ impl Instance {
 
     fn request_with<T: DeserializeOwned>(&self, command: Command, timeout: Duration) -> Result<T, String> {
         let (reply, answer) = mpsc::channel();
-        {
+        let id = {
             let mut control = self.lock();
-            self.send(&mut control, command, Some(reply))?;
-        }
+            self.send(&mut control, command, Some(reply))?
+        };
         let value = match answer.recv_timeout(timeout) {
             Ok(result) => result?,
-            Err(mpsc::RecvTimeoutError::Timeout) => return Err(format!("The plugin didn't answer within {} s", timeout.as_secs())),
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                self.lock().pending.remove(&id);
+                return Err(format!("The plugin didn't answer within {} s", timeout.as_secs()));
+            }
             Err(mpsc::RecvTimeoutError::Disconnected) => return Err("The plugin host stopped".into()),
         };
         serde_json::from_value(value).map_err(|e| format!("Unexpected answer from the plugin host: {e}"))
@@ -467,8 +633,10 @@ impl Instance {
         for (_, reply) in control.pending.drain() {
             let _ = reply.send(Err("The plugin host stopped".into()));
         }
+        control.heartbeat = None;
         let Some(mut process) = control.process.take() else { return };
         let exit = wait_briefly(&mut process.child);
+        let exit = control.killed.take().unwrap_or(exit);
         if matches!(control.status, Status::Failed { .. }) {
             return;
         }
@@ -505,13 +673,25 @@ impl Drop for Instance {
     }
 }
 
+/// The host's answers and events, one line each (at most `lines::MAX_LINE`: a longer one is skipped, and its
+/// request times out), until its stdout closes.
 fn read_messages(instance: Weak<Instance>, stdout: std::process::ChildStdout, launch: u64) {
-    let mut lines = BufReader::new(stdout).lines();
-    while let Some(Ok(line)) = lines.next() {
-        let Some(instance) = instance.upgrade() else { return };
+    lines::read_lines(BufReader::new(stdout), lines::MAX_LINE, |line| {
+        let Some(instance) = instance.upgrade() else { return false };
+        let line = match line {
+            Line::Text(line) => line,
+            Line::TooLong => {
+                eprintln!("plugin {}: a line longer than {} MiB from its host, skipped", instance.effect_id, lines::MAX_LINE >> 20);
+                return true;
+            }
+            Line::NotUtf8 => {
+                eprintln!("plugin {}: a line from its host that isn't UTF-8, skipped", instance.effect_id);
+                return true;
+            }
+        };
         let Ok(message) = serde_json::from_str::<Value>(&line) else {
             eprintln!("plugin {}: {line}", instance.effect_id);
-            continue;
+            return true;
         };
         if let Some(id) = message.get("id").and_then(Value::as_u64) {
             let reply = instance.lock().pending.remove(&id);
@@ -525,7 +705,8 @@ fn read_messages(instance: Weak<Instance>, stdout: std::process::ChildStdout, la
         } else if let Ok(event) = serde_json::from_value::<Event>(message) {
             instance.on_event(event);
         }
-    }
+        true
+    });
     if let Some(instance) = instance.upgrade() {
         instance.on_exit(launch);
     }
