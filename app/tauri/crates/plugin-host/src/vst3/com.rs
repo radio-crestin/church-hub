@@ -1,7 +1,7 @@
 //! The host's side of the VST3 COM interfaces a plugin calls: the host application (and the
 //! messages it creates), the component handler (edits from the plugin's window, restart
 //! requests), memory streams for state, the parameter changes and event list handed to `process`,
-//! and the frame around the editor.
+//! and the frame around the editor (on Linux also the run loop, `super::runloop`).
 
 use crate::backend::{Notice, ParamChange};
 use std::cell::{Cell, RefCell, UnsafeCell};
@@ -48,9 +48,19 @@ unsafe fn query<T: Class>(object: ComWrapper<T>, iid: *const TUID, out: *mut *mu
 
 pub struct HostApplication;
 
+#[cfg(not(target_os = "linux"))]
 impl Class for HostApplication {
     type Interfaces = (IHostApplication,);
 }
+
+/// On Linux the host context is also the run loop (`super::runloop`).
+#[cfg(target_os = "linux")]
+impl Class for HostApplication {
+    type Interfaces = (IHostApplication, Linux::IRunLoop);
+}
+
+#[cfg(target_os = "linux")]
+super::runloop::impl_run_loop!(HostApplication);
 
 impl IHostApplicationTrait for HostApplication {
     unsafe fn getName(&self, name: *mut String128) -> tresult {
@@ -306,9 +316,19 @@ pub struct PlugFrame {
     pub feedback: Arc<Feedback>,
 }
 
+#[cfg(not(target_os = "linux"))]
 impl Class for PlugFrame {
     type Interfaces = (IPlugFrame,);
 }
+
+/// On Linux the frame is also the run loop the editor draws from (`super::runloop`).
+#[cfg(target_os = "linux")]
+impl Class for PlugFrame {
+    type Interfaces = (IPlugFrame, Linux::IRunLoop);
+}
+
+#[cfg(target_os = "linux")]
+super::runloop::impl_run_loop!(PlugFrame);
 
 impl IPlugFrameTrait for PlugFrame {
     unsafe fn resizeView(&self, view: *mut IPlugView, new_size: *mut ViewRect) -> tresult {

@@ -9,7 +9,7 @@ publish = false
 plugin-protocol = { path = "../plugin-protocol" }
 vst3 = "0.3"
 clack-host = "0.2"
-clack-extensions = { version = "0.2", features = ["clack-host", "audio-ports", "gui", "latency", "params", "state", "timer", "log"] }
+clack-extensions = { version = "0.2", features = ["clack-host", "audio-ports", "gui", "latency", "params", "state", "timer", "log", "posix-fd"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
@@ -25,6 +25,10 @@ objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSResponder", "
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 libloading = "0.8"
+
+# Plugin windows on Linux: X11 (XWayland too), pure Rust (no libX11 to link).
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
 
 [target."cfg(windows)".dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }

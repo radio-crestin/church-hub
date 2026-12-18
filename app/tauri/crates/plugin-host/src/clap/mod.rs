@@ -6,6 +6,8 @@
 
 mod audio;
 mod entry;
+#[cfg(target_os = "linux")]
+mod fds;
 mod host;
 mod params;
 mod ports;
@@ -70,6 +72,8 @@ struct Extensions {
     gui: Option<PluginGui>,
     timer: Option<PluginTimer>,
     audio_ports: Option<PluginAudioPorts>,
+    #[cfg(target_os = "linux")]
+    posix_fd: Option<clack_extensions::posix_fd::PluginPosixFd>,
 }
 
 /// The main thread's ends of the parameter rings, while active.
@@ -122,6 +126,8 @@ impl ClapBackend {
             gui: plugin.get_extension(),
             timer: plugin.get_extension(),
             audio_ports: plugin.get_extension(),
+            #[cfg(target_os = "linux")]
+            posix_fd: plugin.get_extension(),
         };
         let ports = Ports::read(ext.audio_ports, &instance.plugin_handle());
         Ok(ClapBackend {
@@ -191,6 +197,17 @@ impl ClapBackend {
         let plugin = self.instance.plugin_handle();
         for id in due {
             timer.on_timer(&plugin, id);
+        }
+    }
+
+    /// Hands the plugin the file descriptors of its that are ready (posix-fd-support).
+    #[cfg(target_os = "linux")]
+    fn fire_fds(&mut self) {
+        let Some(posix_fd) = self.ext.posix_fd else { return };
+        let ready = self.instance.access_handler(|main: &MainThread| main.fds.borrow().ready());
+        let plugin = self.instance.plugin_handle();
+        for (fd, flags) in ready {
+            posix_fd.on_fd(&plugin, fd, flags);
         }
     }
 }
@@ -369,6 +386,8 @@ impl Backend for ClapBackend {
             self.flush(&[]);
         }
         self.fire_timers();
+        #[cfg(target_os = "linux")]
+        self.fire_fds();
     }
 
     fn take_notices(&mut self) -> Vec<Notice> {

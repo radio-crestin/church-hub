@@ -4,11 +4,14 @@
 //! - `com`: the host's COM objects the plugin calls.
 //! - `plugin`: a loaded plugin as a `Backend`, and its audio side.
 //! - `preset`: the .vstpreset format (a slot's saved state and preset files alike).
+//! - `runloop`: the timers and file descriptors a plugin's window runs on, on Linux.
 
 pub mod com;
 pub mod module;
 pub mod plugin;
 pub mod preset;
+#[cfg(target_os = "linux")]
+pub mod runloop;
 
 use crate::backend::Backend;
 use plugin_protocol::protocol::{category_of, Format, PluginDescription};

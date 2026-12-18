@@ -513,6 +513,8 @@ impl Backend for Vst3Plugin {
     }
 
     fn idle(&mut self) {
+        #[cfg(target_os = "linux")]
+        super::runloop::dispatch();
         // What the processor changed by itself goes to the controller (and the plugin's window).
         while let Ok(change) = self.from_audio.pop() {
             if let Some(c) = &self.controller {
@@ -546,6 +548,8 @@ impl Drop for Vst3Plugin {
             }
             self.component.terminate();
         }
+        #[cfg(target_os = "linux")]
+        super::runloop::clear();
     }
 }
 

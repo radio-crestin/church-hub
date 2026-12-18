@@ -1,5 +1,6 @@
 //! The desktop window a plugin's own editor opens in: an NSWindow on macOS, a plain Win32 window on
-//! Windows. Linux has none: Church Hub shows its own parameter controls there.
+//! Windows, an X11 window on Linux (`linux`). Other systems have none: Church Hub shows its own
+//! parameter controls there.
 
 use crate::backend::ParentWindow;
 
@@ -178,7 +179,12 @@ mod imp {
     }
 }
 
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux as imp;
+
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 mod imp {
     use super::*;
 
@@ -186,7 +192,7 @@ mod imp {
 
     impl EditorWindow {
         pub fn open(_title: &str, _width: u32, _height: u32) -> Result<(Self, ParentWindow), String> {
-            Err("Plug-in windows open on macOS and Windows; here Church Hub shows the parameters".into())
+            Err("Plug-in windows open on macOS, Windows and Linux; here Church Hub shows the parameters".into())
         }
         pub fn show(&self) {}
         pub fn front(&self) {}

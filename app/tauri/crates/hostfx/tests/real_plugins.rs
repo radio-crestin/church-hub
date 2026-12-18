@@ -1,7 +1,9 @@
 //! The whole chain on a real third-party plug-in installed for testing (never in CI): the engine scans it, starts
-//! its plug-in host, and blocks go through the shared memory. Skipped unless `CHURCH_HUB_TEST_VST3` names one:
+//! its plug-in host, and blocks go through the shared memory. Skipped unless `CHURCH_HUB_TEST_VST3` or
+//! `CHURCH_HUB_TEST_CLAP` names one:
 //!
 //!   CHURCH_HUB_TEST_VST3="…/Some.vst3" cargo test -p church-hub-hostfx --test real_plugins -- --ignored --nocapture
+//!   CHURCH_HUB_TEST_CLAP="…/Some.clap" cargo test -p church-hub-hostfx --test real_plugins -- --ignored --nocapture
 //!
 //! `CHURCH_HUB_TEST_EDITOR=1` opens its window for a few seconds too.
 
@@ -43,8 +45,19 @@ fn wait_running(instance: &Instance) {
 #[test]
 #[ignore = "needs a real plug-in: CHURCH_HUB_TEST_VST3"]
 fn a_real_vst3_loads_processes_and_takes_parameters() {
-    let Ok(path) = std::env::var("CHURCH_HUB_TEST_VST3") else {
-        eprintln!("skipped: CHURCH_HUB_TEST_VST3 names no plug-in");
+    a_real_plugin_loads_processes_and_takes_parameters("CHURCH_HUB_TEST_VST3");
+}
+
+#[test]
+#[ignore = "needs a real plug-in: CHURCH_HUB_TEST_CLAP"]
+fn a_real_clap_loads_processes_and_takes_parameters() {
+    a_real_plugin_loads_processes_and_takes_parameters("CHURCH_HUB_TEST_CLAP");
+}
+
+/// The plug-in the environment variable `var` names.
+fn a_real_plugin_loads_processes_and_takes_parameters(var: &str) {
+    let Ok(path) = std::env::var(var) else {
+        eprintln!("skipped: {var} names no plug-in");
         return;
     };
     use_the_plugin_host();

@@ -31,6 +31,12 @@ const MAX_CHANNELS: usize = 16;
 /// How long after the last change the state is reported, so a knob turn saves once.
 const STATE_SETTLE: Duration = Duration::from_secs(1);
 const TICK: Duration = Duration::from_millis(100);
+/// How often the main thread runs a plugin's window while it's open on Linux: its editor draws
+/// from the host's timers and file descriptors (VST3 IRunLoop, CLAP timer and posix-fd), all run
+/// from `Backend::idle`. macOS and Windows run them from their own event loops.
+const EDITOR_TICK: Duration = Duration::from_millis(10);
+/// An editor window is open that needs `EDITOR_TICK` (Linux).
+static EDITOR_PUMPING: AtomicBool = AtomicBool::new(false);
 /// A second of audio on the test run before going live, after a few blocks of warm-up.
 const PROBE_SECONDS: f64 = 1.0;
 const PROBE_WARMUP_BLOCKS: u32 = 8;
@@ -236,14 +242,25 @@ fn start_reader(main: MainHandle) {
         .expect("request thread");
 }
 
+/// `Host::tick` every `TICK`, and `Host::pump` in between while an editor needs `EDITOR_TICK`.
 fn start_ticker(main: MainHandle) {
     std::thread::Builder::new()
         .name("plugin-ticker".into())
-        .spawn(move || loop {
-            std::thread::sleep(TICK);
-            main.post(Box::new(|| {
-                with_host(Host::tick);
-            }));
+        .spawn(move || {
+            let mut next_tick = Instant::now() + TICK;
+            loop {
+                std::thread::sleep(if EDITOR_PUMPING.load(Ordering::Relaxed) { EDITOR_TICK } else { TICK });
+                if Instant::now() >= next_tick {
+                    next_tick = Instant::now() + TICK;
+                    main.post(Box::new(|| {
+                        with_host(Host::tick);
+                    }));
+                } else {
+                    main.post(Box::new(|| {
+                        with_host(Host::pump);
+                    }));
+                }
+            }
         })
         .expect("ticker thread");
 }
@@ -354,7 +371,7 @@ impl Host {
         let probe = self.prepare(sample_rate, max_block, generation)?;
         let backend = self.backend()?;
         let latency = backend.latency();
-        let has_editor = cfg!(any(target_os = "macos", windows)) && backend.has_editor();
+        let has_editor = cfg!(any(target_os = "macos", windows, target_os = "linux")) && backend.has_editor();
         let param_count = backend.params().len() as u32;
         Ok(Loaded { description, latency, has_editor, param_count, layout: backend.layout(), probe })
     }
@@ -462,6 +479,7 @@ impl Host {
                 window.resize(width, height);
                 window.show();
                 self.editor = Some(window);
+                EDITOR_PUMPING.store(cfg!(target_os = "linux"), Ordering::Relaxed);
                 self.out.event(Event::EditorOpened);
                 Ok(())
             }
@@ -474,6 +492,7 @@ impl Host {
 
     fn close_editor(&mut self) {
         if let Some(window) = self.editor.take() {
+            EDITOR_PUMPING.store(false, Ordering::Relaxed);
             if let Some(backend) = self.backend.as_mut() {
                 backend.close_editor();
             }
@@ -482,13 +501,18 @@ impl Host {
         }
     }
 
-    fn tick(&mut self) {
+    /// The plugin's main-thread work and the editor window's events.
+    fn pump(&mut self) {
         if let Some(backend) = self.backend.as_mut() {
             backend.idle();
         }
         if self.editor.as_ref().is_some_and(|w| !w.is_open()) {
             self.close_editor();
         }
+    }
+
+    fn tick(&mut self) {
+        self.pump();
         self.forward_notices();
         if self.changed.is_some_and(|t| t.elapsed() >= STATE_SETTLE) {
             self.changed = None;

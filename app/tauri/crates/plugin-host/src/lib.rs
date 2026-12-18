@@ -10,6 +10,8 @@
 pub mod backend;
 pub mod clap;
 pub mod editor;
+#[cfg(target_os = "linux")]
+pub mod fdpoll;
 pub mod lifetime;
 pub mod mainloop;
 pub mod rt;

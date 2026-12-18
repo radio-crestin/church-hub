@@ -1,10 +1,13 @@
 //! What a CLAP plugin can call on us. Its requests can come from any thread, so they only raise
-//! flags in an `Inbox` that the backend turns into notices on the main thread.
+//! flags in an `Inbox` that the backend turns into notices on the main thread. Its timers (and, on
+//! Linux, the file descriptors it watches) run from `Backend::idle`.
 
 use clack_extensions::audio_ports::{AudioPortRescanFlags, HostAudioPorts, HostAudioPortsImpl};
 use clack_extensions::gui::{GuiSize, HostGui, HostGuiImpl};
 use clack_extensions::latency::{HostLatency, HostLatencyImpl};
 use clack_extensions::log::{HostLog, HostLogImpl, LogSeverity};
+#[cfg(target_os = "linux")]
+use clack_extensions::posix_fd::{FdFlags, HostPosixFd, HostPosixFdImpl};
 use clack_extensions::params::{HostParams, HostParamsImplMainThread, HostParamsImplShared, ParamClearFlags, ParamRescanFlags};
 use clack_extensions::state::{HostState, HostStateImpl};
 use clack_extensions::timer::{HostTimer, HostTimerImpl, TimerId};
@@ -31,6 +34,8 @@ impl HostHandlers for Host {
             .register::<HostGui>()
             .register::<HostAudioPorts>()
             .register::<HostTimer>();
+        #[cfg(target_os = "linux")]
+        builder.register::<HostPosixFd>();
     }
 }
 
@@ -115,11 +120,18 @@ impl HostGuiImpl for Shared {
 pub struct MainThread {
     inbox: Arc<Inbox>,
     pub timers: RefCell<Timers>,
+    #[cfg(target_os = "linux")]
+    pub fds: RefCell<super::fds::Fds>,
 }
 
 impl MainThread {
     pub fn new(inbox: Arc<Inbox>) -> Self {
-        Self { inbox, timers: RefCell::default() }
+        Self {
+            inbox,
+            timers: RefCell::default(),
+            #[cfg(target_os = "linux")]
+            fds: RefCell::default(),
+        }
     }
 }
 
@@ -167,6 +179,30 @@ impl HostTimerImpl for MainThread {
         match self.timers.borrow_mut().remove(timer_id) {
             true => Ok(()),
             false => Err(HostError::Message("No such timer")),
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl HostPosixFdImpl for MainThread {
+    fn register_fd(&self, fd: i32, flags: FdFlags) -> Result<(), HostError> {
+        match self.fds.borrow_mut().add(fd, flags) {
+            true => Ok(()),
+            false => Err(HostError::Message("That file descriptor is already watched")),
+        }
+    }
+
+    fn modify_fd(&self, fd: i32, flags: FdFlags) -> Result<(), HostError> {
+        match self.fds.borrow_mut().modify(fd, flags) {
+            true => Ok(()),
+            false => Err(HostError::Message("No such file descriptor")),
+        }
+    }
+
+    fn unregister_fd(&self, fd: i32) -> Result<(), HostError> {
+        match self.fds.borrow_mut().remove(fd) {
+            true => Ok(()),
+            false => Err(HostError::Message("No such file descriptor")),
         }
     }
 }
