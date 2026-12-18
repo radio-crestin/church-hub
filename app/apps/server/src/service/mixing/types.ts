@@ -137,6 +137,8 @@ export type MixingEvent =
   | { type: 'listen' }
   /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
   | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
+  /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
+  | { type: 'hostfx' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
   /** A phone test-signal page changed: its step, message, results or the phone's last action. */
