@@ -104,6 +104,7 @@ export async function planAndRecord(
       routing: { before: plan.before, changed: plan.changes },
       channelNames: channelNamesNow(),
       imported: null,
+      listen: null,
       error: null,
       startedAt: null,
       pausedAt: null,

@@ -15,6 +15,7 @@ import { useRecordingPeaks } from '../hooks/useRecordingPeaks'
 import { useViewKey } from '../hooks/useViewKey'
 import type { PlaybackState, Recording } from '../types'
 import { isLaneDimmed } from '../utils/isLaneDimmed'
+import { recordingName } from '../utils/recordingName'
 import { TIMELINE_HEAD_HEIGHT } from '../utils/timelineHeadHeight'
 
 interface PlayerPanelProps {
@@ -61,13 +62,15 @@ export function PlayerPanel({
 
   return (
     <section
-      aria-label={t('recordings.player.title', { name: recording.name })}
+      aria-label={t('recordings.player.title', {
+        name: recordingName(recording, t),
+      })}
       data-testid="mixing-recordings-player"
       className="flex min-h-[24rem] min-w-0 flex-1 flex-col rounded-xl border border-line bg-panel lg:min-h-0"
     >
       <Transport
         player={player}
-        title={recording.name}
+        title={recordingName(recording, t)}
         durationMs={recording.durationMs}
         blocked={blocked}
       />

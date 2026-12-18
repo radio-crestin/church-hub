@@ -11,6 +11,23 @@ export interface TrackLink {
   detail?: string
 }
 
+/** What a listen recorded (the listen tool): kept so a later listen can be compared with it. */
+export interface ListenTake {
+  /** The strip soloed: kind "ch", number 5, label "Ch 5", the solo switch it was soloed on. */
+  target: {
+    kind: string
+    number: number | null
+    label: string
+    soloSwitch: number
+  }
+  /** The solo settings, in words: "PFL", "AFL", "the console's setting". */
+  soloSettings: string
+  /** The loop: the console channels the phones come back on, the USB sends carrying them, its level offset. */
+  loop: { channels: number[]; usbSends: number[]; offsetDb?: number }
+  /** False when it has Church Hub's own name ("Listen: Ch 5"), which the app says in the person's language. */
+  named: boolean
+}
+
 export interface RecordingTrack {
   /** The USB channel, 1-based: track N is USB channel N (an import numbers its tracks the same way). */
   index: number
@@ -87,6 +104,8 @@ export interface Recording {
   /** Channel number → name on the console when recording started. */
   channelNames: Record<string, string>
   imported: ImportedFrom | null
+  /** A listen's take (the listen tool): the strip it soloed and the loop it heard it through. */
+  listen: ListenTake | null
   /** Why it was interrupted, said by the app in the person's language. */
   error: PlanText | null
   /** When audio started coming in; null while the sound card opens. */

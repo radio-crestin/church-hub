@@ -11,6 +11,8 @@ export function renameRecording(id: string, name: string): Recording {
   upsertRecording({
     ...recording,
     name: clean.slice(0, 200),
+    // A listen's take renamed has the person's name now, not Church Hub's own.
+    listen: recording.listen && { ...recording.listen, named: true },
     updatedAt: new Date().toISOString(),
   })
   emitMixingEvent({ type: 'recordings' })

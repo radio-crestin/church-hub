@@ -1970,6 +1970,7 @@
   },
   "recordings": {
     "title": "Înregistrări",
+    "listenName": "Ascultare: {{label}}",
     "record": "Înregistrează",
     "close": "Închide {{panel}}",
     "loading": "Se încarcă…",
@@ -2030,6 +2031,8 @@
       "interruptedWhy": "Întreruptă. {{why}}"
     },
     "row": {
+      "listen": "Ascultare",
+      "listenHint": "Cum se auzea {{label}} în căști, prin bucla de solo",
       "tracks_one": "{{count}} pistă",
       "tracks_few": "{{count}} piste",
       "tracks_other": "{{count}} de piste",

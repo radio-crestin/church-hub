@@ -1938,6 +1938,7 @@
   },
   "recordings": {
     "title": "Recordings",
+    "listenName": "Listen: {{label}}",
     "record": "Record",
     "close": "Close {{panel}}",
     "loading": "Loading…",
@@ -1996,6 +1997,8 @@
       "interruptedWhy": "Interrupted. {{why}}"
     },
     "row": {
+      "listen": "Listen",
+      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop",
       "tracks_one": "{{count}} track",
       "tracks_other": "{{count}} tracks",
       "notes_one": "{{count}} note",

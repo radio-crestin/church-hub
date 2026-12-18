@@ -136,6 +136,7 @@ export function importScanned(
     missing: null,
     routing: { before: null, changed: [] },
     channelNames: context.channelNames,
+    listen: null,
     imported: {
       format: session.format,
       from: session.path,
