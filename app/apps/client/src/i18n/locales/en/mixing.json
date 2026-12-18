@@ -1182,7 +1182,18 @@
       "clipping": "Too loud, it distorts. Turn the phone down a step or move it further away.",
       "patching": "Nothing comes in here, but the channel for {{mic}} hears it: this mic is plugged in somewhere else.",
       "patchingElsewhere": "Nothing comes in here, but another channel hears it: this mic is plugged in somewhere else.",
-      "outlier": "This mic is about {{db}} dB quieter than the other {{model}} mics. Check the mic, then the cable, then the input."
+      "outlier": "This mic is about {{db}} dB quieter than the other {{model}} mics. Check the mic, then the cable, then the input.",
+      "listenDone": "Done, thank you.",
+      "listenSkipped": "Skipped.",
+      "listenMissed": "Nobody tapped in time: the sound desk will ask again."
+    },
+    "prompt": {
+      "start": "Start",
+      "skip": "Skip",
+      "countdown_one": "Starting in {{count}}…",
+      "countdown_other": "Starting in {{count}}…",
+      "listening_one": "Listening… {{count}} s left",
+      "listening_other": "Listening… {{count}} s left"
     }
   },
   "lineCheck": {
@@ -2187,6 +2198,28 @@
       "loop": "Loop is on: the chosen part repeats; click to turn it off",
       "note": "Note: {{note}}. Click to go to it",
       "loopEdge": "Loop edge: the arrow keys move it 1 s, with Shift 10 s; Delete clears the loop"
+    },
+    "align": {
+      "open": "Line up two mics",
+      "title": "Line up two mics",
+      "hint": "Two mics on one source (kick in and out, snare top and bottom): loop a part where only that source plays.",
+      "trackA": "Mic A",
+      "trackB": "Mic B",
+      "measure": "Measure",
+      "measuring": "Measuring…",
+      "overLoop": "Over the loop",
+      "overPlayhead": "Over 5 s from the playhead (or loop a part)",
+      "measured": "measured {{from}}–{{to}}",
+      "later": "{{late}} arrives {{ms, number}} ms after {{early}} (about {{cm}} cm)",
+      "together": "They arrive together",
+      "inverted": "Opposite polarity",
+      "samePolarity": "Same polarity",
+      "match": "Match {{percent}}%",
+      "onConsole": "On the console",
+      "nothing": "Nothing to set on the console.",
+      "apply": "Apply",
+      "applied": "Applied as one change.",
+      "undo": "Undo"
     }
   },
   "plan": {
@@ -2596,6 +2629,17 @@
         "liftDip": "gently lift a wide dip around {{freq}} Hz",
         "withMode": "{{reason}} ({{mode}}, {{modeFreq}} Hz)"
       }
+    },
+    "align": {
+      "unsure": "Too unsure to set anything: loop a part where only this source plays.",
+      "notConnected": "Connect {{console}} to set it from here.",
+      "otherConsole": "It was recorded on {{console}}, not on the console connected now: set it there.",
+      "oneChannel": "Each track must feed exactly one channel to set it from here: flip and delay the channels by hand.",
+      "noDelay": "This console has no channel delay: move {{early}}'s mic about {{cm}} cm further from the source, or {{late}}'s closer.",
+      "tooShort": "{{ms, number}} ms is under the console's shortest delay ({{min}} ms): leave it.",
+      "invert": "{{name}}: polarity opposite {{other}}",
+      "delayOn": "{{name}}: delay on",
+      "delayTime": "{{name}}: delayed {{ms, number}} ms, to arrive with {{other}}"
     }
   },
   "listen": {

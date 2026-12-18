@@ -264,3 +264,24 @@ export interface LaneSettings {
   mute: boolean
   solo: boolean
 }
+
+/** A console value align_tracks plans, with what it is for. */
+export interface AlignChange {
+  target: { kind: 'channel'; number: number }
+  param: string
+  value: boolean | number
+  purpose: PlanText
+}
+
+/** Two tracks of one source lined up (align_tracks). */
+export interface AlignResult {
+  a: { track: number; name: string }
+  b: { track: number; name: string }
+  /** How much later B arrives than A, ms (negative: B is earlier). */
+  delayMs: number
+  inverted: boolean
+  /** How alike they are once lined up, 0..1. */
+  correlation: number
+  plan: { changes: AlignChange[]; manual: PlanText[] }
+  applied?: { groupId: string }
+}
