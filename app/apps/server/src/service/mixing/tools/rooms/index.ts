@@ -1,3 +1,4 @@
+import { roomAcousticsMapTool } from './roomAcousticsMap'
 import { roomAttachPictureTool } from './roomAttachPicture'
 import { roomCreateTool } from './roomCreate'
 import { roomDeleteTool } from './roomDelete'
@@ -5,6 +6,7 @@ import { roomGetTool } from './roomGet'
 import { roomLinkMeasurementTool } from './roomLinkMeasurement'
 import { roomListTool } from './roomList'
 import { roomListOutputsTool } from './roomListOutputs'
+import { roomPredictAcousticsTool } from './roomPredictAcoustics'
 import { roomReadImageTool } from './roomReadImage'
 import { roomRemoveMicPositionTool } from './roomRemoveMicPosition'
 import { roomRemovePictureTool } from './roomRemovePicture'
@@ -39,4 +41,6 @@ export const roomsTools = [
   roomSetMicPositionTool,
   roomRemoveMicPositionTool,
   roomLinkMeasurementTool,
+  roomPredictAcousticsTool,
+  roomAcousticsMapTool,
 ] as const
