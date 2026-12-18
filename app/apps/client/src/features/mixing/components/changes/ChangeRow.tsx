@@ -4,6 +4,7 @@ import { Button } from '~/ui/button'
 import { ParamName } from './ParamName'
 import { useFxParamInfo } from '../../hooks/useFxParamInfo'
 import type { MixChange, MixState } from '../../types'
+import { consoleValueText } from '../../utils/consoleValueText'
 import { formatParamNumber } from '../../utils/formatParamNumber'
 import { isUndoable } from '../../utils/isUndoable'
 import { mixValueText } from '../../utils/mixValueText'
@@ -37,7 +38,8 @@ export function ChangeRow({
   const valueText = (value: MixChange['after']) =>
     fx && typeof value === 'number' && fx.type.kind !== 'enum'
       ? formatParamNumber(value, fx.unit)
-      : mixValueText(param, value, t)
+      : (consoleValueText(param, value, mix, t) ??
+        mixValueText(param, value, t))
   const details = (
     <>
       <p className="truncate text-sm text-fg">

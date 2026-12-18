@@ -89,6 +89,11 @@ test.describe('Mixing: the Detail pane on an X Air', () => {
     await expect(
       detail.getByTestId('mixing-detail-channel:1-grp-mute-1'),
     ).toHaveAttribute('aria-pressed', 'true')
+    // Changes says the groups by number, as the chips do.
+    const changes = page.getByTestId('mixing-pane-changes')
+    await expect(changes).toContainText('Mute groups')
+    await expect(changes).toContainText('None → 1')
+    await expect(changes).toContainText('None → 2')
 
     await detail
       .getByTestId('mixing-detail-channel:1-automix-group')

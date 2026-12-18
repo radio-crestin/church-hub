@@ -134,6 +134,9 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     await expect(changes).toContainText('USB 3 source')
     await expect(changes).toContainText('Phones source')
     await expect(changes).not.toContainText('/routing/')
+    // Its values too: the tap and the source in words.
+    await expect(changes).toContainText('→ Before EQ')
+    await expect(changes).toContainText('→ Bus 1')
   })
 
   test('Preferences switch a link and a solo setting and read them back; the network is only shown', async ({
