@@ -16,7 +16,7 @@ export async function readySyncTest(
   token: string,
 ): Promise<{ go: true; pattern: SyncPattern }> {
   const run = liveRun()
-  if (!run || run.id !== token) {
+  if (!run || run.token !== token) {
     throw new MixingConflictError('This sync test is over: start a new one.')
   }
   if (run.status !== 'waiting') {
@@ -35,6 +35,7 @@ export async function readySyncTest(
   )
   try {
     await obs.request('StartRecord')
+    if (run.restore) run.restore.recording = true
     await started
   } catch (error) {
     started.catch(() => undefined)

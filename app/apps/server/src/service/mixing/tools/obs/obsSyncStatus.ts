@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { canControl } from './canControl'
 import { defineTool } from '../../mcp/defineTool'
 import { summarizeRun } from '../../obs/run/summarizeRun'
 import { syncTestStatus } from '../../obs/run/syncTestStatus'
@@ -15,6 +16,6 @@ export const obsSyncStatusTool = defineTool({
   }),
   permission: 'mixing.view',
   readOnly: true,
-  run: async ({ waitSeconds }) =>
-    summarizeRun(await syncTestStatus(waitSeconds)),
+  run: async ({ waitSeconds }, caller) =>
+    summarizeRun(await syncTestStatus(waitSeconds), canControl(caller)),
 })

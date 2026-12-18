@@ -132,6 +132,7 @@ export class OBSWebSocketClient {
   private maxReconnectAttempts = 10
   private reconnectDelay = 3000
   private autoReconnectEnabled = false
+  private sceneHeld: (sceneName: string) => boolean = () => false
 
   enableAutoReconnect(enabled = true) {
     this.autoReconnectEnabled = enabled
@@ -468,6 +469,7 @@ export class OBSWebSocketClient {
 
     switch (eventType) {
       case 'CurrentProgramSceneChanged':
+        if (this.sceneHeld(eventData?.sceneName as string)) break
         this.currentScene = eventData?.sceneName as string
         if (this.currentSceneCallback) {
           this.currentSceneCallback(this.currentScene)
@@ -676,6 +678,14 @@ export class OBSWebSocketClient {
       isRecording: this.isRecording,
       updatedAt: Date.now(),
     }
+  }
+
+  /**
+   * OBS program changes `held` says no to (a camera sync test's) are not
+   * Church Hub's scene: it keeps the one it had.
+   */
+  holdScenes(held: (sceneName: string) => boolean): void {
+    this.sceneHeld = held
   }
 
   getCurrentScene(): string | null {

@@ -10,5 +10,5 @@ export const obsSyncCancelTool = defineTool({
     'Cancel the running camera sync test; OBS is put back as it was (program scene, mutes, the test scene removed).',
   input: z.object({}),
   permission: 'mixing.control',
-  run: async () => summarizeRun(await cancelSyncTest()),
+  run: async () => summarizeRun(await cancelSyncTest(), true),
 })

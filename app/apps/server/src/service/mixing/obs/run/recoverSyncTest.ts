@@ -1,17 +1,19 @@
 import { putBackObs } from './putBackObs'
-import { patchRun, staleRun } from './syncState'
+import { liveRun, patchRun, staleRun, syncState } from './syncState'
 import type { ObsRequester } from '../obsRequester'
 
-/** A test cut short by a restart: stop its recording and put OBS back from what it saved. */
+/**
+ * OBS is there again: a test cut short by a restart, or one that ended while
+ * OBS was gone, puts OBS back from what it saved (its recording too).
+ */
 export async function recoverSyncTest(obs: ObsRequester): Promise<void> {
-  const run = staleRun()
-  if (!run) return
-  if (run.status === 'recording') {
-    await obs.request('StopRecord').catch(() => undefined)
+  const { run } = syncState()
+  if (!run || liveRun() === run) return
+  if (staleRun() === run) {
+    patchRun({
+      status: 'cancelled',
+      error: 'Church Hub stopped during this test; OBS was put back.',
+    })
   }
   await putBackObs(obs, run)
-  patchRun({
-    status: 'cancelled',
-    error: 'Church Hub stopped during this test; OBS was put back.',
-  })
 }

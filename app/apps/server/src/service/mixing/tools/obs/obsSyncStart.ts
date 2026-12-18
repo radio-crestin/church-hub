@@ -33,7 +33,7 @@ export const obsSyncStartTool = defineTool({
   run: async (input) => {
     const run = await startSyncTest(input)
     return {
-      ...summarizeRun(run),
+      ...summarizeRun(run, true),
       next:
         'Send the user the flash page link (a phone on the same network: page.network), or have them press "Flash on this screen" in Mixing › Stream › Cameras. ' +
         'Then call obs_sync_status with waitSeconds: 60.' +

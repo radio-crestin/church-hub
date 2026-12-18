@@ -1,6 +1,7 @@
 import { gridFor } from './gridFor'
 import { restoreScene } from './restoreScene'
 import { SYNC_SCENE } from './syncScene'
+import { mixingLogger } from '../../logger'
 import type { ObsRequester } from '../obsRequester'
 import type { SceneRestore } from '../types'
 
@@ -50,7 +51,13 @@ async function buildScene(
         sceneName: SYNC_SCENE,
         sourceName: mixerAudio,
       })
-      .catch(() => undefined)
+      .catch((error: unknown) =>
+        // A global audio source (Settings › Audio) is heard without a scene.
+        mixingLogger.debug('The mixer audio stays out of the test scene', {
+          input: mixerAudio,
+          error: String(error),
+        }),
+      )
   }
 
   const { inputs } = await obs.request<{ inputs: { inputName: string }[] }>(
@@ -59,6 +66,7 @@ async function buildScene(
   for (const { inputName } of inputs) {
     const mute = await obs
       .request<{ inputMuted: boolean }>('GetInputMute', { inputName })
+      // 604: an input without audio, nothing to mute.
       .catch(() => null)
     if (!mute) continue
     const isMixer = inputName === mixerAudio
@@ -104,7 +112,11 @@ export async function prepareTestScene(
   // A scene left from a test that was cut short.
   await obs
     .request('RemoveScene', { sceneName: SYNC_SCENE })
-    .catch(() => undefined)
+    .catch((error: unknown) =>
+      mixingLogger.debug('No test scene left over to remove', {
+        error: String(error),
+      }),
+    )
   try {
     await buildScene(obs, cameras, mixerAudio, canvas, restore)
   } catch (error) {

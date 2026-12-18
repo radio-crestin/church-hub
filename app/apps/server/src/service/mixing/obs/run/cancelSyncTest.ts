@@ -1,12 +1,10 @@
 import { endSyncTest } from './endSyncTest'
 import { liveRun, syncState } from './syncState'
-import { clearSyncTimer } from './syncTimer'
-import { obsRequester } from '../obsRequester'
 import type { SyncRun } from '../types'
 
 /**
- * Cancels the running test (only the one with this token, when given): its
- * recording is stopped and thrown away, and OBS is put back as it was.
+ * Cancels the running test (only the one with this page token, when given):
+ * OBS is put back as it was, its recording stopped and its clip deleted.
  * Returns the test as it ends, or the last one when none runs.
  */
 export async function cancelSyncTest(
@@ -14,13 +12,7 @@ export async function cancelSyncTest(
   reason = 'Cancelled; OBS is back as it was.',
 ): Promise<SyncRun | null> {
   const run = liveRun()
-  if (!run || (token && run.id !== token)) return syncState().run
-  clearSyncTimer()
-  if (run.status === 'recording') {
-    await obsRequester()
-      .request('StopRecord')
-      .catch(() => undefined)
-  }
+  if (!run || (token && run.token !== token)) return syncState().run
   await endSyncTest(run, 'cancelled', reason)
   return syncState().run
 }

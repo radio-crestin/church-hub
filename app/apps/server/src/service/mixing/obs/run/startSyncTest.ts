@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto'
 
+import { announceProgramScene } from './announceProgramScene'
 import { cancelSyncTest } from './cancelSyncTest'
+import { whileStarting } from './isSyncTestRunning'
 import { recoverSyncTest } from './recoverSyncTest'
 import { signalPageUrls } from './signalPageUrls'
 import { liveRun, setLiveRun } from './syncState'
@@ -28,19 +30,8 @@ export interface StartOptions {
 
 const WAIT_FOR_PAGE_MS = 5 * 60_000
 
-/**
- * Starts a camera sync test: every camera side by side in a test scene on
- * program, only the mixer audio unmuted, then it waits for a flash screen.
- */
-export async function startSyncTest(
-  options: StartOptions = {},
-): Promise<SyncRun> {
-  const running = liveRun()
-  if (running) {
-    throw new MixingConflictError(
-      `A sync test is already ${running.status === 'waiting' ? 'waiting for its flash screen' : 'running'}: wait for it, or cancel it (obs_sync_cancel).`,
-    )
-  }
+/** Sets the test up on OBS while holding it: its scene, its mutes, then it goes live. */
+async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
   const obs = obsRequester()
   await recoverSyncTest(obs)
   const inventory = await readInventory(obs)
@@ -62,7 +53,6 @@ export async function startSyncTest(
     scene,
   )
   const audio = await pickMixerAudio(obs, inventory, options.audioInput)
-  const id = randomBytes(12).toString('base64url')
   const restore = await prepareTestScene(
     obs,
     cameras.map((c) => c.name),
@@ -70,8 +60,10 @@ export async function startSyncTest(
     inventory.video,
   )
   const now = new Date().toISOString()
+  const token = randomBytes(12).toString('base64url')
   const run: SyncRun = {
-    id,
+    id: randomBytes(9).toString('base64url'),
+    token,
     status: 'waiting',
     createdAt: now,
     updatedAt: now,
@@ -84,15 +76,40 @@ export async function startSyncTest(
     audio: { name: audio.name, syncOffsetMs: audio.syncOffsetMs },
     micDistanceM: options.micDistanceM ?? 0,
     pattern: SYNC_PATTERN,
-    page: signalPageUrls(id),
+    page: signalPageUrls(token),
     restore,
   }
   setLiveRun(run)
+  return run
+}
+
+/**
+ * Starts a camera sync test: every camera side by side in a test scene on
+ * program, only the mixer audio unmuted, then it waits for a flash screen.
+ * OBS is held from the first change, so nothing follows the test scene.
+ */
+export async function startSyncTest(
+  options: StartOptions = {},
+): Promise<SyncRun> {
+  const running = liveRun()
+  if (running) {
+    throw new MixingConflictError(
+      `A sync test is already ${running.status === 'waiting' ? 'waiting for its flash screen' : 'running'}: wait for it, or cancel it (obs_sync_cancel).`,
+    )
+  }
+  let run: SyncRun
+  try {
+    run = await whileStarting(() => setUpSyncTest(options))
+  } catch (error) {
+    // Whatever it changed is back: follow the scene OBS is on.
+    await announceProgramScene()
+    throw error
+  }
   scheduleSync(
     WAIT_FOR_PAGE_MS,
     () =>
       void cancelSyncTest(
-        id,
+        run.token,
         'Nobody started the flash screen within 5 minutes; OBS is back as it was.',
       ),
   )

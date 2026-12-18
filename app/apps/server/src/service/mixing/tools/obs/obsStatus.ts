@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { canControl } from './canControl'
 import { obsConnectionInfo } from './obsConnectionInfo'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { defineTool } from '../../mcp/defineTool'
@@ -19,10 +20,10 @@ export const obsStatusTool = defineTool({
   input: z.object({}),
   permission: 'mixing.view',
   readOnly: true,
-  run: async () => {
+  run: async (_input, caller) => {
     const { run, applied } = syncState()
     const shared = {
-      lastTest: summarizeRun(run),
+      lastTest: summarizeRun(run, canControl(caller)),
       lastApplied: applied,
       profiles: listSyncProfiles(),
     }

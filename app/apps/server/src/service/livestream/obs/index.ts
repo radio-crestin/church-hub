@@ -10,8 +10,10 @@ import { followObsScene } from '../../mixing/follow'
 import { mixingLogger } from '../../mixing/logger'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
 import { obsRequester } from '../../mixing/obs/obsRequester'
+import { abandonSyncTest } from '../../mixing/obs/run/abandonSyncTest'
 import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
 import { recoverSyncTest } from '../../mixing/obs/run/recoverSyncTest'
+import { SYNC_SCENE } from '../../mixing/obs/sync/syncScene'
 import {
   onOutputsChanged,
   onSceneSelected,
@@ -45,9 +47,13 @@ export {
 export { broadcastOBSCurrentScene, obsConnection }
 
 export function initializeOBSCallbacks() {
+  // A camera sync test's own scene is never Church Hub's, even when OBS tells
+  // of it late: once the test puts OBS back, the scene it went back to is
+  // followed (announceProgramScene).
+  obsConnection.holdScenes(
+    (sceneName) => sceneName === SYNC_SCENE || isSyncTestRunning(),
+  )
   obsConnection.setCurrentSceneCallback((sceneName) => {
-    // A camera sync test's own scene, and the switch back: nothing to follow.
-    if (isSyncTestRunning()) return
     broadcastOBSCurrentScene(sceneName)
     // The Cameras place shows which scene is on program.
     emitMixingEvent({ type: 'obs_sync' })
@@ -62,7 +68,9 @@ export function initializeOBSCallbacks() {
     })
     // The Cameras place shows whether OBS is there.
     emitMixingEvent({ type: 'obs_sync' })
-    // A camera sync test cut short by a restart: OBS goes back as it was.
+    // A test can't go on without OBS; when OBS is back, it goes back as the
+    // test found it (also after a restart).
+    if (!status.connected) abandonSyncTest('OBS disconnected during the test.')
     if (status.connected) {
       void recoverSyncTest(obsRequester()).catch((error: unknown) =>
         mixingLogger.warn('Could not put OBS back after a sync test', {

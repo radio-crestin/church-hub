@@ -12,14 +12,14 @@ export async function signalSyncTest(
   token?: string,
 ): Promise<unknown> {
   const run = liveRun()
-  if (!run || (token && run.id !== token)) {
+  if (!run || (token && run.token !== token)) {
     throw new MixingConflictError(
       token
         ? 'This sync test is over: start a new one.'
         : 'No sync test is waiting: start one first (obs_sync_start).',
     )
   }
-  if (event === 'ready') return readySyncTest(run.id)
-  if (event === 'done') return doneSyncTest(run.id)
-  return cancelSyncTest(run.id)
+  if (event === 'ready') return readySyncTest(run.token)
+  if (event === 'done') return doneSyncTest(run.token)
+  return cancelSyncTest(run.token)
 }

@@ -130,6 +130,8 @@ export interface SceneRestore {
   muted: string[]
   /** The mixer audio, when it was muted. */
   unmuted: string[]
+  /** The test's own recording is on: putting OBS back stops it and deletes its clip. */
+  recording?: boolean
 }
 
 export type RunStatus =
@@ -153,7 +155,9 @@ export interface SyncRun {
   audio: { name: string; syncOffsetMs: number }
   micDistanceM: number
   pattern: SyncPattern
-  /** The flash page's path on Church Hub's server, and its addresses for phones on the network. */
+  /** The flash page's key: anyone with it can start or cancel this test, so only mixing.control callers see it. */
+  token: string
+  /** The flash page's path on Church Hub's server (with the token), and its addresses for phones on the network. */
   page: { path: string; network: string[] }
   restore?: SceneRestore
   restoreProblems?: string[]
