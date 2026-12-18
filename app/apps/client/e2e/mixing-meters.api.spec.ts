@@ -28,7 +28,27 @@ function listen(baseURL: string) {
   })
   const watch = (payload: Record<string, unknown>) =>
     socket.send(JSON.stringify({ type: 'mixing_meters', payload }))
-  return { socket, frames, opened, watch }
+  /** The newest analyser frame: a levels frame, ticking on the same timer, may come after it. */
+  const lastRta = () =>
+    frames.filter((frame) => frame.type === 'mixing_rta').at(-1)?.payload
+  return { socket, frames, opened, watch, lastRta }
+}
+
+type LevelsPayload = {
+  levels: Record<string, number | number[]>
+  gr: Record<string, { gate?: number; comp?: number }>
+}
+
+/** The levels frames merged strip by strip, as the page's meter store does: a frame holds the banks that came since the last. */
+function mergedLevels(frames: Frame[]): LevelsPayload {
+  const merged: LevelsPayload = { levels: {}, gr: {} }
+  for (const { type, payload } of frames) {
+    if (type !== 'mixing_meters') continue
+    const { levels, gr } = payload as LevelsPayload
+    Object.assign(merged.levels, levels)
+    Object.assign(merged.gr, gr)
+  }
+  return merged
 }
 
 async function ticket(request: APIRequestContext): Promise<string> {
@@ -53,15 +73,30 @@ async function write(
   expect(res.ok()).toBe(true)
 }
 
-/** The average of each band over the last `count` analyser frames, so the beat evens out. */
-function averageBins(frames: Frame[], count: number): number[] {
-  const last = frames
+/** The last `count` analyser frames. */
+const lastBins = (frames: Frame[], count: number) =>
+  frames
     .filter((frame) => frame.type === 'mixing_rta')
     .slice(-count)
     .map((frame) => frame.payload.bins as number[])
-  return last[0]!.map(
-    (_, i) => last.reduce((sum, bins) => sum + bins[i]!, 0) / last.length,
-  )
+
+/** The average of each band over the frames, so the beat evens out. */
+const averageBins = (bins: number[][]) =>
+  bins[0]!.map((_, i) => bins.reduce((sum, b) => sum + b[i]!, 0) / bins.length)
+
+/**
+ * The mean power from `low` to `high` Hz over the frames, in dB: wide enough
+ * to hold a harmonic of any note, so the melody evens out as the beat does.
+ */
+function energy(bins: number[][], low: number, high: number): number {
+  let sum = 0
+  let count = 0
+  for (const frame of bins) {
+    for (let i = bandAt(low); i <= bandAt(high); i++, count++) {
+      sum += 10 ** (frame[i]! / 10)
+    }
+  }
+  return 10 * Math.log10(sum / count)
 }
 
 /** The band nearest a frequency on the analyser's log scale (20 Hz to 18.66 kHz, 100 bands). */
@@ -93,12 +128,16 @@ test.describe('Mixing meters', () => {
       expect((await streaming(request)).levels).toBe(false)
 
       page.watch({ sets: ['levels'], ticket: await ticket(request) })
-      await expect.poll(() => page.frames.length).toBeGreaterThan(5)
+      await expect
+        .poll(() => {
+          const { levels } = mergedLevels(page.frames)
+          return ['ch/01', 'main/st', 'bus/01'].every(
+            (strip) => strip in levels,
+          )
+        })
+        .toBe(true)
       expect((await streaming(request)).levels).toBe(true)
-      const frame = page.frames.at(-1)!.payload as {
-        levels: Record<string, number | number[]>
-        gr: Record<string, { gate?: number; comp?: number }>
-      }
+      const frame = mergedLevels(page.frames)
       expect(frame.levels['ch/01']).toEqual(expect.any(Number))
       expect(frame.levels['main/st']).toEqual([
         expect.any(Number),
@@ -163,8 +202,8 @@ test.describe('Mixing meters', () => {
         rtaSource: 'ch/13',
         ticket: await ticket(request),
       })
-      await expect.poll(() => page.frames.length).toBeGreaterThan(20)
-      const rta = page.frames.at(-1)!.payload as {
+      await expect.poll(() => page.frames.length).toBeGreaterThan(40)
+      const rta = page.lastRta() as {
         bins: number[]
         source: string
       }
@@ -172,16 +211,19 @@ test.describe('Mixing meters', () => {
       expect(rta.source).toBe('ch/13')
       expect((await streaming(request)).rta).toBe(true)
 
-      // A voice: its body (300 Hz) is far above the rumble (30 Hz).
-      const flat = averageBins(page.frames, 20)
-      expect(flat[bandAt(300)]! - flat[bandAt(30)]!).toBeGreaterThan(10)
+      // A voice: at the foot of its melody (300 Hz) it is far above the rumble (30 Hz).
+      // Two seconds: four notes of the practice console's melody.
+      const flat = lastBins(page.frames, 40)
+      const average = averageBins(flat)
+      expect(average[bandAt(300)]! - average[bandAt(30)]!).toBeGreaterThan(10)
 
-      // Boosting the 2.5 kHz band lifts the analyser there, not at 300 Hz.
+      // Boosting the 2.5 kHz band lifts the analyser there, against the melody's notes (200 Hz – 1.2 kHz).
       await write(request, 'eq/3/g', 12)
       const before = page.frames.length
-      await expect.poll(() => page.frames.length).toBeGreaterThan(before + 20)
-      const boosted = averageBins(page.frames, 20)
-      const lift = (bins: number[]) => bins[bandAt(2500)]! - bins[bandAt(300)]!
+      await expect.poll(() => page.frames.length).toBeGreaterThan(before + 40)
+      const boosted = lastBins(page.frames, 40)
+      const lift = (bins: number[][]) =>
+        energy(bins, 2200, 2800) - energy(bins, 200, 1200)
       expect(lift(boosted) - lift(flat)).toBeGreaterThan(6)
     } finally {
       page.socket.close()
@@ -279,7 +321,7 @@ test.describe('Mixing meters', () => {
       // Two strips picked one after the other: one stream, of the second.
       page.watch({ sets: ['rta'], rtaSource: 'ch/01' })
       page.watch({ sets: ['rta'], rtaSource: 'ch/02' })
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/02')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/02')
       await new Promise((resolve) => setTimeout(resolve, 300))
       const from = page.frames.length
       await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -293,7 +335,7 @@ test.describe('Mixing meters', () => {
       // A strip the console doesn't have points nothing.
       page.watch({ sets: ['rta'], rtaSource: 'ch/99' })
       await new Promise((resolve) => setTimeout(resolve, 400))
-      expect(page.frames.at(-1)!.payload.source).not.toBe('ch/99')
+      expect(page.lastRta()!.source).not.toBe('ch/99')
     } finally {
       page.socket.close()
     }
@@ -312,14 +354,15 @@ test.describe('Mixing meters', () => {
         rtaSource: 'ch/13',
         ticket: await ticket(request),
       })
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/13')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/13')
       const from = page.frames.length
       await new Promise((resolve) => setTimeout(resolve, 2000))
       const count = (type: string) =>
         page.frames.slice(from).filter((frame) => frame.type === type).length
-      // The console sends every 50 ms; a frame held a whole period behind the one before halved this.
+      // The console sends every 50 ms, 40 frames in 2 s; a frame held a whole period behind the one
+      // before halved this to about 20. 30 sits between the two, leaving room for a busy machine's timers.
       for (const type of ['mixing_meters', 'mixing_rta']) {
-        expect(count(type), type).toBeGreaterThanOrEqual(34)
+        expect(count(type), type).toBeGreaterThanOrEqual(30)
         expect(count(type), type).toBeLessThanOrEqual(44)
       }
     } finally {
@@ -347,7 +390,7 @@ test.describe('Mixing meters', () => {
         rtaSource: 'ch/02',
         ticket: await ticket(request),
       })
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/02')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/02')
 
       const started = await request.post('/api/mixing/rta/recording', {
         data: { intervalMs: 50, source: 'ch/13' },
@@ -357,7 +400,7 @@ test.describe('Mixing meters', () => {
       page.watch({ sets: ['rta'], rtaSource: 'ch/03' })
       // Long enough (the analyser's frames: 20 a second) that the biggest cells pass 4 megapixels.
       await new Promise((resolve) => setTimeout(resolve, 7500))
-      expect(page.frames.at(-1)!.payload.source).toBe('ch/13')
+      expect(page.lastRta()!.source).toBe('ch/13')
       const stopped = (
         await (await request.delete('/api/mixing/rta/recording')).json()
       ).data
@@ -368,7 +411,7 @@ test.describe('Mixing meters', () => {
       ).data.text as string
       expect(summary).toContain('Analyser (ch/13)')
       // Once it ends, the page's choice points it.
-      await expect.poll(() => page.frames.at(-1)?.payload.source).toBe('ch/03')
+      await expect.poll(() => page.lastRta()?.source).toBe('ch/03')
     } finally {
       page.socket.close()
     }

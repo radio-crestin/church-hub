@@ -176,7 +176,10 @@ export function EqCurve({
             x={toX(f) + 3}
             y={HEIGHT - 4}
             fontSize="12"
-            className="fill-fg-hint tabular-nums"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            // A halo of the field under each label: it keeps its contrast over the analyser.
+            className="fill-fg-hint stroke-field tabular-nums [paint-order:stroke]"
           >
             {text}
           </text>

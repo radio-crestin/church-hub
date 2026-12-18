@@ -12,6 +12,7 @@ import { readPythonState } from '../../analysis/readPythonState'
 import type { Library } from '../../analysis/types'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
+import { requirePermission } from '../../mcp/requirePermission'
 
 function nextStep(status: string, allowed: boolean): string {
   if (status === 'installing')
@@ -44,7 +45,10 @@ export const pythonEnvTool = defineTool({
       .describe('Also measure what it takes on disk (a second or two)'),
   }),
   permission: 'mixing.view',
-  run: async ({ install, reinstall, size }) => {
+  run: async ({ install, reinstall, size }, caller) => {
+    if (install || reinstall) {
+      requirePermission(caller, 'mixing.setup', 'Installing Python')
+    }
     if (reinstall || (install && readPythonState().status !== 'ready')) {
       // Runs in the background; its outcome goes to state.json and the log.
       ensurePythonEnv(reinstall).catch((error) =>

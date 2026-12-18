@@ -32,7 +32,7 @@ export const oscStartRtaRecordingTool = defineTool({
         'The strip the analyser measures during the recording, as the console names it ("ch/01", "main/st"), where the console allows; omitted: what it measures now',
       ),
   }),
-  permission: 'mixing.view',
+  permission: 'mixing.control',
   run: ({ deviceId, ...options }) => {
     checkDeviceId(deviceId)
     return startRtaRecording(options)

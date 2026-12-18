@@ -2,6 +2,8 @@
 export interface AnalysisSettings {
   allowed: boolean
   autoInstall: boolean
+  /** Whether this person may turn installs on: administrators only. */
+  canAllow?: boolean
 }
 
 export type EnvStatus = 'missing' | 'installing' | 'ready' | 'failed'

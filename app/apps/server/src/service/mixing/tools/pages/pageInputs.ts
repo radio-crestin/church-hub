@@ -16,12 +16,14 @@ export const pageSourceFields = {
     .describe("Shown above the page and as the frame's title"),
   jsx: z
     .string()
+    .max(1_000_000)
     .optional()
     .describe(
       'A component (JSX/TSX) exported as default, or a function named App',
     ),
   html: z
     .string()
+    .max(12_000_000)
     .optional()
     .describe('An HTML page or fragment, instead of jsx'),
   data: z

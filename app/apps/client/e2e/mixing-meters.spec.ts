@@ -36,6 +36,101 @@ async function streaming(request: APIRequestContext) {
 }
 
 /** How many of a canvas's pixels are drawn in more than its background: 0 for a blank meter. */
+/** How many of a canvas's pixels are clearly green: the `meter` colour. */
+/** How many pixels of a canvas are clearly green or clearly red. */
+async function hueInk(
+  page: Page,
+  testId: string,
+  hue: 'green' | 'red',
+): Promise<number> {
+  return page.getByTestId(testId).evaluate((node, hue) => {
+    const canvas = node as HTMLCanvasElement
+    const { data } = canvas
+      .getContext('2d')!
+      .getImageData(0, 0, canvas.width, canvas.height)
+    let count = 0
+    for (let at = 0; at < data.length; at += 4) {
+      const [r, g, b] = [data[at]!, data[at + 1]!, data[at + 2]!]
+      if (hue === 'green' ? g > r + 40 && g > b + 20 : r > g + 80 && r > b + 80)
+        count++
+    }
+    return count
+  }, hue)
+}
+
+/**
+ * A spectrogram's shape about a second after its first frame: how much of its top
+ * and bottom rows hold a picture (the newest frame is at the top), how far
+ * down its oldest row has moved since a moment after that frame, and how
+ * green its painted rows are at the lows (20–25 Hz) and at a voice's notes
+ * (360–720 Hz) on the EQ curve's 20 Hz – 20 kHz axis.
+ */
+async function spectrogramShape(page: Page, testId: string) {
+  return page.getByTestId(testId).evaluate(async (node) => {
+    const canvas = node as HTMLCanvasElement
+    const { width, height } = canvas
+    const ctx = canvas.getContext('2d')!
+    const read = () => ctx.getImageData(0, 0, width, height).data
+    const rows = (from: number, to: number) => [
+      Math.floor(from * height),
+      Math.floor(to * height),
+    ]
+    const painted = (data: Uint8ClampedArray, from: number, to: number) => {
+      const [y0, y1] = rows(from, to)
+      let count = 0
+      for (let y = y0!; y < y1!; y++) {
+        for (let x = 0; x < width; x++) {
+          if (data[(y * width + x) * 4 + 3]! > 0) count++
+        }
+      }
+      return count / ((y1! - y0!) * width)
+    }
+    /** The lowest painted row, as a part of the height: where the oldest frame is. */
+    const edge = (data: Uint8ClampedArray) => {
+      for (let y = height - 1; y >= 0; y--) {
+        if (data[(y * width + Math.floor(width / 2)) * 4 + 3]! > 0) {
+          return (y + 1) / height
+        }
+      }
+      return 0
+    }
+    const green = (data: Uint8ClampedArray, from: number, to: number) => {
+      const [y0, y1] = rows(0, 0.15)
+      let sum = 0
+      let count = 0
+      for (let y = y0!; y < y1!; y++) {
+        for (let x = Math.floor(from * width); x < to * width; x++, count++) {
+          const at = (y * width + x) * 4
+          sum += data[at + 1]! - data[at]!
+        }
+      }
+      return sum / count
+    }
+    const started = performance.now()
+    while (
+      painted(read(), 0, 0.05) < 0.9 &&
+      performance.now() - started < 5000
+    ) {
+      await new Promise((done) => requestAnimationFrame(done))
+    }
+    await new Promise((done) => setTimeout(done, 200))
+    const early = edge(read())
+    // Until the oldest row has gone down a twelfth (10 rows, 0.5 s), or 2 s at most.
+    const moving = performance.now()
+    while (edge(read()) - early < 1 / 12 && performance.now() - moving < 2000) {
+      await new Promise((done) => requestAnimationFrame(done))
+    }
+    const data = read()
+    return {
+      moved: edge(data) - early,
+      top: painted(data, 0, 0.1),
+      bottom: painted(data, 0.7, 1),
+      lows: green(data, 0, 0.03),
+      notes: green(data, 0.42, 0.52),
+    }
+  })
+}
+
 async function ink(page: Page, testId: string): Promise<number> {
   return page.getByTestId(testId).evaluate((node) => {
     const canvas = node as HTMLCanvasElement
@@ -93,6 +188,9 @@ test.describe('Mixing meters', () => {
     await page.goto('/mixing?view=mixer')
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
     await expect.poll(() => ink(page, 'mixing-meter-ch/13')).toBeGreaterThan(0)
+    await expect
+      .poll(() => hueInk(page, 'mixing-meter-ch/13', 'green'))
+      .toBeGreaterThan(0)
     // The main LR is stereo; DCAs have no meter.
     await expect(page.getByTestId('mixing-meter-main/st')).toBeVisible()
     await expect(page.getByTestId('mixing-meter-dca/1')).toHaveCount(0)
@@ -185,7 +283,7 @@ test.describe('Mixing meters', () => {
     expect((await streaming(request)).rta).toBe(false)
   })
 
-  test('a clip lights in magenta and holds until clicked', async ({
+  test('a clip lights in red and holds until clicked', async ({
     page,
     request,
   }) => {
@@ -204,16 +302,15 @@ test.describe('Mixing meters', () => {
     // It holds after the level falls back, until the operator clears it.
     await page.waitForTimeout(500)
     await expect(light).toHaveAttribute('data-clipped', 'true')
-    const color = await light.evaluate(
-      (node) => getComputedStyle(node).backgroundColor,
+    const [r, g, b] = (
+      await light.evaluate((node) => getComputedStyle(node).backgroundColor)
     )
-    const clip = await light.evaluate(() =>
-      getComputedStyle(document.documentElement)
-        .getPropertyValue('--ch-clip')
-        .trim(),
-    )
-    expect(clip).not.toBe('')
-    expect(color).not.toBe('rgba(0, 0, 0, 0)')
+      .match(/\d+/g)!
+      .map(Number)
+    // Red in either theme: #e01e25 light, #ff3b3b dark.
+    expect(r).toBeGreaterThan(200)
+    expect(g).toBeLessThan(80)
+    expect(b).toBeLessThan(80)
     await light.click()
     await expect(light).toHaveAttribute('data-clipped', 'false')
   })
@@ -228,6 +325,10 @@ test.describe('Mixing meters', () => {
 
     await expect(page.getByTestId('mixing-gate-gr')).toBeVisible()
     await expect(page.getByTestId('mixing-comp-gr')).toBeVisible()
+    // Gain reduction is drawn in red, as a console shows it.
+    await expect
+      .poll(() => hueInk(page, 'mixing-comp-gr', 'red'), { timeout: 10_000 })
+      .toBeGreaterThan(0)
     await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
 
     const analyser = page.getByTestId('mixing-analyser')
@@ -255,6 +356,39 @@ test.describe('Mixing meters', () => {
     // A DCA has no meters: the analyser stops.
     await page.getByTestId('mixing-strip-dca/1-select').click()
     await expect.poll(async () => (await streaming(request)).rta).toBe(false)
+  })
+  test('the EQ switches its analyser between a spectrum and a spectrogram that scrolls down from the top, and remembers it', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=mixer')
+    await page.getByTestId('mixing-strip-ch/13-select').click()
+    await expect(page.getByTestId('mixing-eq-view-spectrum')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
+
+    await page.getByTestId('mixing-eq-view-spectrogram').click()
+    await expect(page.getByTestId('mixing-eq-rta')).toHaveCount(0)
+    const shape = await spectrogramShape(page, 'mixing-eq-spectrogram')
+    // A second of frames fills the top; the bottom waits for the older ones.
+    expect(shape.top).toBeGreaterThan(0.9)
+    expect(shape.bottom).toBe(0)
+    // It scrolls down: the oldest row went down 10 of its 120 rows within 2 s.
+    expect(shape.moved).toBeGreaterThanOrEqual(1 / 12)
+    // On the curve's axis: the voice's notes are green, the rumble left of 25 Hz is not.
+    expect(shape.notes - shape.lows).toBeGreaterThan(10)
+
+    await page.reload()
+    await page.getByTestId('mixing-strip-ch/13-select').click()
+    await expect(
+      page.getByTestId('mixing-eq-view-spectrogram'),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect
+      .poll(() => ink(page, 'mixing-eq-spectrogram'))
+      .toBeGreaterThan(100)
+    await page.getByTestId('mixing-eq-view-spectrum').click()
+    await expect.poll(() => ink(page, 'mixing-eq-rta')).toBeGreaterThan(100)
   })
 })
 
@@ -290,6 +424,25 @@ test.describe('Mixing meters on a phone', () => {
       .getByTestId('mixing-analyser-spectrogram')
       .boundingBox()
     expect(toggle?.height).toBeGreaterThanOrEqual(44)
+    // The EQ's own switch, in its title row: 44px too, and the row fits the sheet.
+    const eq = page.getByTestId('mixing-device-eq')
+    await eq.scrollIntoViewIfNeeded()
+    const eqBox = await eq.boundingBox()
+    expect(eqBox?.width).toBeLessThanOrEqual(390)
+    for (const view of ['spectrum', 'spectrogram']) {
+      const button = await page
+        .getByTestId(`mixing-eq-view-${view}`)
+        .boundingBox()
+      expect(button?.height).toBeGreaterThanOrEqual(44)
+      expect(button!.x + button!.width).toBeLessThanOrEqual(
+        eqBox!.x + eqBox!.width,
+      )
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
     const clip = await page
       .getByTestId('mixing-clip-ch/13')
       .evaluate((node) => {

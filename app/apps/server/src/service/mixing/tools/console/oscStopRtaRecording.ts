@@ -10,7 +10,7 @@ export const oscStopRtaRecordingTool = defineTool({
   description:
     "Stop the analyser recording and say what it holds (its length, how many samples, the bands' frequencies); null when none was running. Then look at it with osc_generate_spectrogram_png or read it with osc_generate_spectrogram.",
   input: z.object({ deviceId: deviceIdArg }),
-  permission: 'mixing.view',
+  permission: 'mixing.control',
   run: ({ deviceId }) => {
     checkDeviceId(deviceId)
     return stopRtaRecording()

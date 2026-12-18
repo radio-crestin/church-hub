@@ -27,7 +27,7 @@ export const workspaceOpenTool = defineTool({
       .optional()
       .describe('A history folder name from workspace_get, to open that one'),
   }),
-  permission: 'mixing.view',
+  permission: 'mixing.setup',
   run: async ({ kind, deviceId, roomId, entry }) => {
     const workspace = resolveWorkspace(
       kind,

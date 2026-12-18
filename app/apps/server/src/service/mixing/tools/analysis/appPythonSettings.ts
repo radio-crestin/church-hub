@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { ensurePythonEnv } from '../../analysis/ensurePythonEnv'
 import { readAnalysisSettings } from '../../analysis/readAnalysisSettings'
 import { upsertAnalysisSettings } from '../../analysis/upsertAnalysisSettings'
-import { MixingInputError } from '../../console/mixingErrors'
+import { MixingPermissionError } from '../../console/mixingErrors'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
 
@@ -12,7 +12,7 @@ export const appPythonSettingsTool = defineTool({
   description:
     'The analysis setting in the app (Mixing › Setup › AI agents): allowed (whether agents may install Python and Rust on this computer at all; ' +
     'off until a person turns it on) and autoInstall (once allowed, the app installs Python by itself, now and at start). ' +
-    'Omit both to read them. Only a person can turn either on; an agent may turn them off.',
+    'Omit both to read them (canAllow: whether this caller may turn them on). Only an administrator can turn either on; an agent may turn them off.',
   input: z.object({
     allowed: z
       .boolean()
@@ -27,11 +27,13 @@ export const appPythonSettingsTool = defineTool({
   }),
   permission: 'mixing.setup',
   run: ({ allowed, autoInstall }, caller) => {
+    // Turning installs on runs code from PyPI on this computer: an administrator's call.
+    const canAllow = caller.kind === 'user' && caller.admin
     if (allowed === undefined && autoInstall === undefined)
-      return readAnalysisSettings()
-    if (caller.kind === 'agent' && (allowed || autoInstall)) {
-      throw new MixingInputError(
-        'Only a person can allow installs: ask them to turn it on in Mixing › Setup › AI agents.',
+      return { ...readAnalysisSettings(), canAllow }
+    if ((allowed || autoInstall) && !canAllow) {
+      throw new MixingPermissionError(
+        'Only an administrator can allow installs: ask them to turn it on in Mixing › Setup › AI agents.',
       )
     }
     const settings = upsertAnalysisSettings({
@@ -45,6 +47,6 @@ export const appPythonSettingsTool = defineTool({
         }),
       )
     }
-    return settings
+    return { ...settings, canAllow }
   },
 })

@@ -146,6 +146,45 @@ test.describe('Mixing: AI agents over MCP', () => {
     }
   })
 
+  test("an agent can't apply its own Map mode proposal: only the person decides", async ({
+    request,
+  }) => {
+    const { url, token } = await connection(request)
+    const client = new Client({ name: 'e2e-agent', version: '1.0.0' })
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(url), {
+        requestInit: { headers: { Authorization: `Bearer ${token}` } },
+      }),
+    )
+    try {
+      const before = await level(request, 12)
+      const proposal = json(
+        await client.callTool({
+          name: 'map_highlight',
+          arguments: {
+            reason: 'E2E: a proposal only the person may apply',
+            changes: [
+              { target: 'channel:12', param: 'level', value: before - 3 },
+            ],
+          },
+        }),
+      ) as { id: string }
+
+      const decided = await client.callTool({
+        name: 'app_map_decide',
+        arguments: { id: proposal.id, decision: 'apply' },
+      })
+      expect(decided.isError).toBe(true)
+      expect(JSON.stringify(decided.content)).toContain(
+        'Only the person at Church Hub',
+      )
+      expect(await level(request, 12)).toBe(before)
+      json(await client.callTool({ name: 'map_clear', arguments: {} }))
+    } finally {
+      await client.close()
+    }
+  })
+
   test('without the agent token an agent on this computer may only read', async ({
     request,
   }) => {

@@ -83,6 +83,36 @@ const LIVE_PAGE = `
   )
 </script>`
 
+/**
+ * A page that skips churchHub.read and posts its own read requests to the
+ * app, with paths the browser folds into the agent connection (which holds
+ * the agent token): each must be refused, while a plain mixing read answers.
+ */
+const PROBE_PAGE = `
+<ul id="probes"></ul>
+<script>
+  const paths = {
+    dot: '/api/mixing/./agents/connection',
+    encoded: '/api/mixing/%2e/agents/connection',
+    back: '/api/mixing/state/../agents/connection',
+    mcp: '/api/mixing/./mcp',
+    state: '/api/mixing/state',
+  }
+  const ids = Object.keys(paths)
+  window.addEventListener('message', (event) => {
+    const m = event.data
+    if (!m || m.type !== 'church-hub-host' || m.action !== 'read-result') return
+    if (!ids.includes(m.id)) return
+    const li = document.createElement('li')
+    li.id = m.id
+    li.textContent = m.error ? 'refused' : 'answered'
+    document.getElementById('probes').appendChild(li)
+  })
+  for (const id of ids) {
+    parent.postMessage({ type: 'church-hub-page', action: 'read', id, path: paths[id] }, '*')
+  }
+</script>`
+
 const frames = async (page: Page) =>
   Number(
     await page
@@ -139,8 +169,10 @@ test.describe('Mixing: AI agents in the app', () => {
           data: { allowed: true },
         },
       )
-      expect(refused.status()).toBe(400)
-      expect(await refused.text()).toContain('Only a person can allow installs')
+      expect(refused.status()).toBe(403)
+      expect(await refused.text()).toContain(
+        'Only an administrator can allow installs',
+      )
       const install = await agent.post('/api/mixing/tools/python_install', {
         data: { packages: ['madmom'], use: 'beat tracking' },
       })
@@ -208,6 +240,36 @@ test.describe('Mixing: AI agents in the app', () => {
       const stopped = await frames(page)
       await page.waitForTimeout(1000)
       expect(await frames(page)).toBe(stopped)
+
+      await page.getByTestId('mixing-page-delete').click()
+      await expect(page.getByTestId(`mixing-page-row-${shown.id}`)).toHaveCount(
+        0,
+      )
+    } finally {
+      await agent.dispose()
+    }
+  })
+
+  test("a page can't read the agent connection, however it spells the path", async ({
+    page,
+    request,
+  }) => {
+    const agent = await asAgent(request)
+    try {
+      const shown = await tool<{ id: string }>(agent, 'page_show', {
+        title: 'Path probes',
+        html: PROBE_PAGE,
+      })
+      await page.goto('/mixing')
+      await page.getByTestId('mixing-pane-toggle-agent').click()
+      await page.getByTestId('mixing-agent-tab-pages').click()
+      await page.getByTestId(`mixing-page-row-${shown.id}`).click()
+
+      const inside = page.frameLocator('[data-testid="mixing-page-frame"]')
+      for (const id of ['dot', 'encoded', 'back', 'mcp']) {
+        await expect(inside.locator(`#${id}`), id).toHaveText('refused')
+      }
+      await expect(inside.locator('#state')).toHaveText('answered')
 
       await page.getByTestId('mixing-page-delete').click()
       await expect(page.getByTestId(`mixing-page-row-${shown.id}`)).toHaveCount(

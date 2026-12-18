@@ -51,7 +51,11 @@ function emit(event: Parameters<FrameListener>[0]): void {
 const toLevel = ({ left, right }: HeldLevel): StripLevel =>
   right === undefined ? left : [left, right]
 
-/** Holds the loudest level and deepest reduction of each strip between frames, and sends them as banks arrive, at most every FRAME_MS. */
+/**
+ * Holds the loudest level and deepest reduction of each strip between frames, and sends them as banks arrive, at most
+ * every FRAME_MS. A frame is partial by design (the banks that came since the last one): the page merges each into its
+ * strips (meterStore).
+ */
 function followLevels(driver: X32Driver): () => void {
   const levels = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()

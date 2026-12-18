@@ -8,7 +8,7 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { onLevelsFrame } from '../../meters/service/meterStore'
 import type { AgentPageSource, LiveSource } from '../types'
-import { isPageReadPath } from '../utils/isPageReadPath'
+import { pageReadPath } from '../utils/pageReadPath'
 
 type HostMessage =
   | { action: 'event'; name: string; value: unknown }
@@ -46,8 +46,9 @@ export function usePageBridge(
   )
 
   useEffect(() => {
-    const read = async (id: unknown, path: unknown) => {
-      if (!isPageReadPath(path)) {
+    const read = async (id: unknown, asked: unknown) => {
+      const path = pageReadPath(asked)
+      if (!path) {
         post({
           action: 'read-result',
           id,

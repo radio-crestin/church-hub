@@ -29,7 +29,9 @@
   --ch-key: #7d5c00;
   --ch-bookmark: #a67c00;
   --ch-ok: #1f9d55;
-  --ch-clip: #c0179a;
+  --ch-meter: #1a8a45;
+  --ch-meter-hot: #a86d00;
+  --ch-clip: #e01e25;
   --ch-keycap: rgba(0, 0, 0, 0.05);
   --ch-keycap-ring: rgba(0, 0, 0, 0.12);
   --ch-scrollbar: #c4c4c4;
@@ -79,7 +81,9 @@
   --ch-key: #f0c040;
   --ch-bookmark: #f5c041;
   --ch-ok: #30d158;
-  --ch-clip: #ff5fd2;
+  --ch-meter: #3ccf6e;
+  --ch-meter-hot: #f2b233;
+  --ch-clip: #ff3b3b;
   --ch-keycap: rgba(255, 255, 255, 0.06);
   --ch-keycap-ring: rgba(255, 255, 255, 0.08);
   --ch-scrollbar: #333333;
@@ -127,6 +131,8 @@
   --color-key: var(--ch-key);
   --color-bookmark: var(--ch-bookmark);
   --color-ok: var(--ch-ok);
+  --color-meter: var(--ch-meter);
+  --color-meter-hot: var(--ch-meter-hot);
   --color-clip: var(--ch-clip);
   --color-keycap: var(--ch-keycap);
   --color-keycap-ring: var(--ch-keycap-ring);

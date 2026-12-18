@@ -272,20 +272,8 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Service",
     "mixer": "Mixer",
-    "timeline": "Timeline",
-    "room": "Room",
     "stream": "Stream",
     "setup": "Setup",
-    "later": {
-      "room": {
-        "title": "Room tools come next",
-        "hint": "Measuring the room, ringing out feedback, the line check and test tones will be here."
-      },
-      "stream": {
-        "title": "The stream mix comes next",
-        "hint": "The broadcast mix, its loudness and the effects on the stream will be here."
-      }
-    },
     "changes": "Changes",
     "recordings": "Recordings",
     "rooms": "Rooms"
@@ -304,7 +292,6 @@
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
-    "infoLine": "Info line",
     "backTo": "{{what}}, back to {{value}}"
   },
   "panes": {
@@ -324,9 +311,6 @@
     "fader": "{{name}}: how loud it is in the mix",
     "faderHint": "Drag, arrows for 1 dB, Shift for fine steps, double-click for 0 dB.",
     "typeLabel": "Type a value for {{name}}"
-  },
-  "timeline": {
-    "hint": "Every change to the mixer, whoever made it. The selected strip’s changes are highlighted."
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -592,7 +576,7 @@
     "info": "The live analyser: how loud each frequency is, from the lows on the left to the highs on the right.",
     "past": "−{{seconds}} s",
     "now": "now",
-    "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest on the right, the lows at the bottom and the highs at the top; the stronger the shade, the louder."
+    "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest at the top, the lows on the left and the highs on the right; the stronger the shade, the louder."
   },
   "agents": {
     "connect": {
@@ -655,6 +639,7 @@
       "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Nothing is installed until you allow it.",
       "allow": "Let agents install Python and Rust",
       "allowHint": "Only on this computer. Agents can't turn this on themselves.",
+      "allowAdminOnly": "Only an administrator can turn this on. Agents can't turn it on themselves.",
       "autoInstall": "Install Python by itself",
       "autoInstallHint": "Now, and again when Church Hub starts if it is missing or its libraries changed.",
       "python": "Python",

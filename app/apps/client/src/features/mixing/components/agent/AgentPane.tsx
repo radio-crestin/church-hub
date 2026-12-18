@@ -15,8 +15,8 @@ type AgentTab = (typeof TABS)[number]
 
 /**
  * The agent pane: the playbook running now, with its steps, then what
- * agents changed (each with Undo, from the same change log the Timeline
- * shows) and the pages they made.
+ * agents changed (each with Undo, from the same change log the Changes
+ * view shows) and the pages they made.
  */
 export function AgentPane() {
   const { t } = useTranslation('mixing')
