@@ -1115,7 +1115,20 @@
       "clipping": "Prea tare, distorsionează. Dă telefonul mai încet cu o treaptă sau îndepărtează-l.",
       "patching": "Aici nu vine nimic, dar îl aude canalul pentru {{mic}}: microfonul e conectat în altă parte.",
       "patchingElsewhere": "Aici nu vine nimic, dar îl aude alt canal: microfonul e conectat în altă parte.",
-      "outlier": "Microfonul acesta e cu aproximativ {{db}} dB mai încet decât celelalte {{model}}. Verifică microfonul, apoi cablul, apoi intrarea."
+      "outlier": "Microfonul acesta e cu aproximativ {{db}} dB mai încet decât celelalte {{model}}. Verifică microfonul, apoi cablul, apoi intrarea.",
+      "listenDone": "Gata, mulțumim.",
+      "listenSkipped": "Am sărit peste.",
+      "listenMissed": "Nu ai atins butonul la timp: masa de sunet te va ruga din nou."
+    },
+    "prompt": {
+      "start": "Începe",
+      "skip": "Sari peste",
+      "countdown_one": "Începe în {{count}}…",
+      "countdown_few": "Începe în {{count}}…",
+      "countdown_other": "Începe în {{count}}…",
+      "listening_one": "Se ascultă… mai e {{count}} s",
+      "listening_few": "Se ascultă… mai sunt {{count}} s",
+      "listening_other": "Se ascultă… mai sunt {{count}} s"
     }
   },
   "lineCheck": {

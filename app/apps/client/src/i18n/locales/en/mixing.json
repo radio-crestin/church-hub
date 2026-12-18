@@ -1099,7 +1099,18 @@
       "clipping": "Too loud, it distorts. Turn the phone down a step or move it further away.",
       "patching": "Nothing comes in here, but the channel for {{mic}} hears it: this mic is plugged in somewhere else.",
       "patchingElsewhere": "Nothing comes in here, but another channel hears it: this mic is plugged in somewhere else.",
-      "outlier": "This mic is about {{db}} dB quieter than the other {{model}} mics. Check the mic, then the cable, then the input."
+      "outlier": "This mic is about {{db}} dB quieter than the other {{model}} mics. Check the mic, then the cable, then the input.",
+      "listenDone": "Done, thank you.",
+      "listenSkipped": "Skipped.",
+      "listenMissed": "Nobody tapped in time: the sound desk will ask again."
+    },
+    "prompt": {
+      "start": "Start",
+      "skip": "Skip",
+      "countdown_one": "Starting in {{count}}…",
+      "countdown_other": "Starting in {{count}}…",
+      "listening_one": "Listening… {{count}} s left",
+      "listening_other": "Listening… {{count}} s left"
     }
   },
   "lineCheck": {

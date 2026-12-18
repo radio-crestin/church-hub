@@ -7,6 +7,7 @@ import { SignalLevel } from './SignalLevel'
 import { SignalMessageCard } from './SignalMessageCard'
 import { SignalOwnFile } from './SignalOwnFile'
 import { SignalPlayButton } from './SignalPlayButton'
+import { SignalPromptCard } from './SignalPromptCard'
 import { SignalSteps } from './SignalSteps'
 import { useSignalPlayer } from '../hooks/useSignalPlayer'
 import { reportPhone } from '../service/reportPhone'
@@ -33,7 +34,9 @@ export function SignalLive({ id, view, levelDb, onExpired }: SignalLiveProps) {
   const upcoming = view.steps[view.step + 1]
   useWakeLock(true)
 
-  const report = (state: 'playing' | 'stopped' | 'at-mic') =>
+  const report = (
+    state: 'playing' | 'stopped' | 'at-mic' | 'tapped' | 'skipped',
+  ) =>
     reportPhone(
       id,
       {
@@ -93,6 +96,14 @@ export function SignalLive({ id, view, levelDb, onExpired }: SignalLiveProps) {
   return (
     <div className="flex flex-1 flex-col gap-5">
       <SignalSteps view={view} />
+      {view.prompt && (
+        <SignalPromptCard
+          key={JSON.stringify(view.prompt)}
+          prompt={view.prompt}
+          onStart={() => report('tapped')}
+          onSkip={() => report('skipped')}
+        />
+      )}
       <section>
         <p className="text-sm text-fg-hint">{t('signal.goTo')}</p>
         <h1
