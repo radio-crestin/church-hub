@@ -186,6 +186,8 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         if (args.length === 0) send(from, address, [status.get(address) ?? 0]);
         else status.set(address, args[0]!);
         if (args.length === 0) return;
+        // The scene's own (/-stat/solosw): its /node read answers what was written.
+        mixer.send(address, ...args);
         for (const [key, remote] of remotes) if (key !== who && remote.until >= Date.now()) send(remote, address, args);
         return;
       }
