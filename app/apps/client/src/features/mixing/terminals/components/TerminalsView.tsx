@@ -17,7 +17,7 @@ import { useTerminals } from '../hooks/useTerminals'
 import type { TerminalInfo } from '../types'
 
 /**
- * Mixing's Terminals view: Claude Code, Codex or a shell running on this
+ * Mixing's Agents view: Claude Code, Codex or a shell running on this
  * computer, already connected to Mixing. Sessions keep running when this
  * closes and come back when it opens, here or on another screen; the list
  * of sessions runs along the terminal's edge. The workspace's right pane

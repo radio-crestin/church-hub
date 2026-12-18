@@ -160,7 +160,7 @@ function MixingWorkspace({
             {view === 'rooms' && <RoomsView />}
             {view === 'stream' && <StreamView />}
             {view === 'setup' && <SetupView section={section} />}
-            {view === 'terminals' && <TerminalsView />}
+            {view === 'agents' && <TerminalsView />}
           </div>
           {layout.detail && (
             <WorkspacePane

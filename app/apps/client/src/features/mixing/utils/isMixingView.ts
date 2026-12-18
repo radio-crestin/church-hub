@@ -9,7 +9,7 @@ export const MIXING_VIEWS: MixingView[] = [
   'rooms',
   'stream',
   'setup',
-  'terminals',
+  'agents',
 ]
 
 export function isMixingView(value: unknown): value is MixingView {

@@ -7,6 +7,7 @@ import { TerminalExitBar } from './TerminalExitBar'
 import { TerminalKeyBar } from './TerminalKeyBar'
 import { TerminalSearch } from './TerminalSearch'
 import { useInfo } from '../../hooks/useInfoLine'
+import { useDroppedFiles } from '../hooks/useDroppedFiles'
 import { useFontSize } from '../hooks/useFontSize'
 import { usePageVisible } from '../hooks/usePageVisible'
 import { useTerminalViewer } from '../hooks/useTerminalViewer'
@@ -56,6 +57,12 @@ export function TerminalPane({
   const viewer = useTerminalViewer(terminal.id, xterm, visible)
   const { state } = viewer
   const mod = isMac() ? '⌘' : 'Ctrl'
+  const dropped = useDroppedFiles(
+    terminal.id,
+    state.canInput && state.running,
+    Boolean(xterm?.term.options.windowsPty?.backend),
+    viewer.send,
+  )
   const screenInfo = useInfo(
     t('terminals.info.screen', {
       find: isMac() ? '⌘F' : 'Ctrl+Shift+F',
@@ -114,7 +121,18 @@ export function TerminalPane({
       data-can-input={state.canInput}
       className="flex min-h-0 flex-1 flex-col bg-panel"
     >
-      <div className="relative min-h-0 flex-1">
+      <div
+        className="relative min-h-0 flex-1"
+        {...dropped.handlers}
+        // A pasted screenshot or file goes the way a dropped one does.
+        onPasteCapture={(event) => {
+          const files = Array.from(event.clipboardData.files)
+          if (files.length === 0 || !state.canInput) return
+          event.preventDefault()
+          event.stopPropagation()
+          dropped.give(files)
+        }}
+      >
         <div
           ref={container}
           data-testid="mixing-terminal-screen"
@@ -135,6 +153,23 @@ export function TerminalPane({
             }}
           />
         )}
+        {dropped.dragging && (
+          <div
+            data-testid="mixing-terminal-drop"
+            className="pointer-events-none absolute inset-2 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-panel/90 text-sm font-medium text-fg"
+          >
+            {t('terminals.drop.hint')}
+          </div>
+        )}
+        {dropped.uploading > 0 && (
+          <p
+            role="status"
+            data-testid="mixing-terminal-uploading"
+            className="absolute bottom-3 left-3 rounded-lg bg-field px-3 py-1.5 text-sm text-fg-label shadow-popover"
+          >
+            {t('terminals.drop.uploading', { count: dropped.uploading })}
+          </p>
+        )}
         {state.canInput && !state.yours && state.connected && (
           <button
             type="button"
@@ -150,6 +185,15 @@ export function TerminalPane({
           </button>
         )}
       </div>
+      {dropped.failed && (
+        <p
+          role="alert"
+          data-testid="mixing-terminal-drop-failed"
+          className="border-t border-line px-3 py-2 text-sm text-fg-hint"
+        >
+          {t('terminals.drop.failed', { name: dropped.failed })}
+        </p>
+      )}
       {state.gone === 'refused' && (
         <p className="border-t border-line px-3 py-2 text-sm text-fg-hint">
           {t('terminals.refused')}
@@ -171,6 +215,7 @@ export function TerminalPane({
           onSend={viewer.send}
           appCursor={() => xterm?.term.modes.applicationCursorKeysMode ?? false}
           onPaste={() => void paste()}
+          onAttach={dropped.give}
           onZoom={font.zoom}
         />
       )}

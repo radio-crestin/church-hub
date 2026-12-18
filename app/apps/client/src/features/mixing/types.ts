@@ -139,7 +139,7 @@ export type MixingView =
   | 'rooms'
   | 'stream'
   | 'setup'
-  | 'terminals'
+  | 'agents'
 
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
 export type { SetupSection } from './components/setup/setupSections'

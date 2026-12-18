@@ -8,7 +8,7 @@ export const TERMINAL_AGENTS_QUERY_KEY = [
 
 /** This device's terminal text size, and the one it has at first. */
 export const FONT_SIZE_KEY = 'church-hub-terminal-font-size'
-export const DEFAULT_FONT_SIZE = 13
+export const DEFAULT_FONT_SIZE = 14
 export const MIN_FONT_SIZE = 9
 export const MAX_FONT_SIZE = 24
 

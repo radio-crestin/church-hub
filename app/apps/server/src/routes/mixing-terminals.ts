@@ -23,6 +23,7 @@ import {
   requireShellRunner,
   requireWatcher,
   restartTerminal,
+  saveDroppedFile,
   spawnTerminal,
   TERMINAL_AGENTS,
   type TerminalAgent,
@@ -34,7 +35,8 @@ import {
 
 type HandleCors = (req: Request, res: Response) => Response
 
-const ID = /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart))?$/
+const ID =
+  /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart|files))?$/
 
 async function readBody(req: Request): Promise<Record<string, unknown>> {
   const body = await req.json().catch(() => null)
@@ -131,6 +133,15 @@ async function answer(
       data: { ticket: issueTerminalTicket(id, canInput), canInput },
     })
   }
+  if (req.method === 'POST' && action === 'files') {
+    const name = url.searchParams.get('name')
+    if (!name) throw new TerminalError("name is the dropped file's name")
+    const bytes = new Uint8Array(await req.arrayBuffer())
+    return Response.json(
+      { data: { path: saveDroppedFile(id, name, bytes, caller) } },
+      { status: 201 },
+    )
+  }
   if (req.method === 'POST' && action === 'restart') {
     return Response.json({ data: restartTerminal(id, caller) })
   }
@@ -144,7 +155,7 @@ async function answer(
 /**
  * Terminals in Mixing (AI Mixing's terminal commands): the list, starting
  * an agent or a shell, a viewer's ticket for /ws/terminal, restarting,
- * closing, and opening a path a terminal printed. What a terminal prints or
+ * closing, saving a file dropped on one, and opening a path a terminal printed. What a terminal prints or
  * is sent is never logged.
  */
 export async function handleMixingTerminalRoutes(

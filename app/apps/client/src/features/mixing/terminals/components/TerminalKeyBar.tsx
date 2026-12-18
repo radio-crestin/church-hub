@@ -8,7 +8,9 @@ import {
   ClipboardPaste,
   CornerDownLeft,
   type LucideIcon,
+  Paperclip,
 } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** The keys a phone's keyboard lacks; arrows follow the program's cursor mode. */
@@ -32,13 +34,15 @@ interface TerminalKeyBarProps {
   /** The program asked for application cursor keys (`ESC O A`). */
   appCursor: () => boolean
   onPaste: () => void
+  /** Files chosen from the phone, given to the terminal as dropped ones. */
+  onAttach: (files: File[]) => void
   onZoom: (delta: number) => void
 }
 
 /**
  * Under the terminal on a phone (AI Mixing's TerminalKeyBar): Ctrl as a
  * one-shot modifier, Esc, Tab, the arrows and Enter first, then Shift Tab,
- * Paste and the text size, wrapping onto a second row rather than hiding
+ * Paste, Attach a file and the text size, wrapping onto a second row rather than hiding
  * any; each a 44px target that never takes focus from the terminal.
  */
 export function TerminalKeyBar({
@@ -47,9 +51,11 @@ export function TerminalKeyBar({
   onSend,
   appCursor,
   onPaste,
+  onAttach,
   onZoom,
 }: TerminalKeyBarProps) {
   const { t } = useTranslation('mixing')
+  const picker = useRef<HTMLInputElement>(null)
   return (
     <div
       role="toolbar"
@@ -76,6 +82,22 @@ export function TerminalKeyBar({
         label={t('terminals.keys.paste')}
         icon={ClipboardPaste}
         onPress={onPaste}
+      />
+      <Key
+        label={t('terminals.keys.attach')}
+        icon={Paperclip}
+        onPress={() => picker.current?.click()}
+      />
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        data-testid="mixing-terminal-attach"
+        onChange={(event) => {
+          onAttach(Array.from(event.target.files ?? []))
+          event.target.value = ''
+        }}
       />
       <Key
         label={t('terminals.keys.smaller')}

@@ -202,6 +202,48 @@ export const mixingTerminalsPaths = {
       },
     },
   },
+  '/api/mixing/terminals/{id}/files': {
+    post: {
+      tags,
+      summary: 'Drop a file on a terminal',
+      description:
+        "Saves the body, a file dropped or pasted on the terminal, in its session's folder (`<session>/files/`), never over another (`name (2).ext`), and returns its full path, which the client types into the terminal quoted. At most 50 MB. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.",
+      security,
+      parameters: [
+        idParam,
+        {
+          name: 'name',
+          in: 'query',
+          required: true,
+          description:
+            "The file's name; path parts and characters no system allows are dropped.",
+          schema: { type: 'string' },
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/octet-stream': {
+            schema: { type: 'string', format: 'binary' },
+          },
+        },
+      },
+      responses: {
+        '201': {
+          description: 'Saved',
+          content: data({
+            type: 'object',
+            required: ['path'],
+            properties: { path: { type: 'string' } },
+          }),
+        },
+        '400': error('No name'),
+        '403': error('Not an administrator holding `mixing.terminals_run`'),
+        '404': error('No such terminal'),
+        '413': error('Bigger than 50 MB'),
+      },
+    },
+  },
   '/api/mixing/terminals/{id}': {
     delete: {
       tags,

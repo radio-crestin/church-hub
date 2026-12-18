@@ -9,6 +9,7 @@ export {
   canChangeTerminalSettings,
   upsertTerminalSettings,
 } from './access/upsertTerminalSettings'
+export { saveDroppedFile } from './dropped-files/saveDroppedFile'
 export { killAllTerminals } from './killAllTerminals'
 export { killTerminal } from './killTerminal'
 export { agentAvailability } from './launch/agentAvailability'

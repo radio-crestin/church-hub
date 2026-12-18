@@ -106,7 +106,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     await closeAll(request)
     await setModes(request, { claudeCode: 'plan', codex: 'ask' })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing?view=setup&section=terminals')
+    await page.goto('/mixing?view=agents')
     await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
     await page.getByTestId('mixing-terminal-agent-claude-code').click()
     await expect(page.getByTestId('mixing-terminal-mode-label')).toHaveText(

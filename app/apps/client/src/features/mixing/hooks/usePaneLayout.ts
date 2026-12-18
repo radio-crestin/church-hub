@@ -16,7 +16,7 @@ export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
   stream: { browser: false, detail: false, agent: false },
   setup: { browser: false, detail: false, agent: false },
   // The right side is kept for the Changes pane (CH-280).
-  terminals: { browser: false, detail: false, agent: false },
+  agents: { browser: false, detail: false, agent: false },
 }
 
 /** On a phone or a narrow window a pane is a sheet over the view: none opens by itself. */

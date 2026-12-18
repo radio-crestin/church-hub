@@ -14,14 +14,14 @@ interface ViewSwitcherProps {
 /**
  * The views as a segmented control (arrow keys move along it, 1-8 open one
  * from anywhere); on a phone, a row of its own that scrolls sideways, each
- * view one tap away. Terminals shows only to who may watch them.
+ * view one tap away. Agents shows only to who may watch the terminals.
  */
 export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
   const { t } = useTranslation('mixing')
   const { hasAnyPermission } = usePermissions()
   const views = MIXING_VIEWS.filter(
     (view) =>
-      view !== 'terminals' ||
+      view !== 'agents' ||
       view === value ||
       hasAnyPermission(TERMINAL_VIEW_PERMISSIONS),
   )

@@ -6,9 +6,10 @@ import {
 } from '@playwright/test'
 
 /**
- * Setup › Terminals (CH-282): start a shell, type in it, leave and come
- * back to the same session, close it; on a phone, the key bar types what
- * a phone's keyboard can't. The socket itself is covered by
+ * Mixing › Agents (CH-282): a view of its own in the top bar. Start a
+ * shell, type in it, leave and come back to the same session, close it;
+ * drop a file on it; on a phone, the key bar types what a phone's keyboard
+ * can't. The socket itself is covered by
  * mixing-terminals.api.spec.ts.
  */
 
@@ -50,7 +51,7 @@ async function printed(
 }
 
 async function startShell(page: Page): Promise<string> {
-  await page.goto('/mixing?view=setup&section=terminals')
+  await page.goto('/mixing?view=agents')
   const card = page.getByTestId('mixing-terminal-new-card')
   await expect(card).toBeVisible()
   await page.getByTestId('mixing-terminal-agent-shell').click()
@@ -63,7 +64,7 @@ async function startShell(page: Page): Promise<string> {
   return (await terminal.getAttribute('data-terminal-id')) as string
 }
 
-test.describe('Setup › Terminals', () => {
+test.describe('Mixing › Agents', () => {
   test.beforeEach(async ({ request }) => closeAll(request))
   test.afterEach(async ({ request }) => closeAll(request))
 
@@ -81,7 +82,7 @@ test.describe('Setup › Terminals', () => {
     await expect(page.getByTestId('mixing-terminal-fit')).toHaveCount(0)
 
     // Started here, so typing goes straight to the shell: no click first,
-    // and no digit reaches Mixing's view keys (1-7).
+    // and no digit reaches Mixing's view keys (1-8).
     await expect
       .poll(async () => printed(request, baseURL as string, id), {
         timeout: 15_000,
@@ -92,7 +93,7 @@ test.describe('Setup › Terminals', () => {
     await expect
       .poll(async () => printed(request, baseURL as string, id))
       .toContain('church-42-hub')
-    await expect(page).toHaveURL(/view=setup/)
+    await expect(page).toHaveURL(/view=agents/)
 
     // Find opens from the status bar and closes with Escape.
     await page.getByTestId('mixing-terminal-search-open').click()
@@ -101,9 +102,9 @@ test.describe('Setup › Terminals', () => {
     await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Away and back: the same session, still running.
-    await page.getByTestId('mixing-setup-section-playbooks').click()
+    await page.getByTestId('mixing-view-service').click()
     await expect(page.getByTestId('mixing-terminal')).toHaveCount(0)
-    await page.getByTestId('mixing-setup-section-terminals').click()
+    await page.getByTestId('mixing-view-agents').click()
     const terminal = page.getByTestId('mixing-terminal')
     await expect(terminal).toHaveAttribute('data-terminal-id', id)
     await expect(terminal).toHaveAttribute('data-connected', 'true')
@@ -116,6 +117,72 @@ test.describe('Setup › Terminals', () => {
       .click()
     await expect(page.getByTestId(`mixing-terminal-tab-${id}`)).toHaveCount(0)
     await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
+  })
+
+  test('Agents sits in the top bar, and Setup no longer lists terminals', async ({
+    page,
+  }) => {
+    await page.goto('/mixing')
+    await page.getByTestId('mixing-view-agents').click()
+    await expect(page).toHaveURL(/view=agents/)
+    await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
+    await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
+    await page.getByTestId('mixing-view-setup').click()
+    await expect(page.getByTestId('mixing-setup-section-devices')).toBeVisible()
+    await expect(
+      page.getByTestId('mixing-setup-section-terminals'),
+    ).toHaveCount(0)
+    // The number keys reach it too.
+    await page.keyboard.press('8')
+    await expect(page).toHaveURL(/view=agents/)
+  })
+
+  test('a file dropped on the terminal is saved in its session and its path typed in', async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(page)
+    await expect
+      .poll(async () => printed(request, baseURL as string, id), {
+        timeout: 15_000,
+      })
+      .toMatch(/\$|#|%|>/)
+    await page.keyboard.type('cat ')
+    const drop = await page.evaluateHandle(() => {
+      const data = new DataTransfer()
+      data.items.add(
+        new File(['hymn 42 notes'], "Psalm's notes.txt", {
+          type: 'text/plain',
+        }),
+      )
+      return data
+    })
+    const screen = page.getByTestId('mixing-terminal-screen')
+    await screen.dispatchEvent('dragenter', { dataTransfer: drop })
+    await expect(page.getByTestId('mixing-terminal-drop')).toBeVisible()
+    await screen.dispatchEvent('drop', { dataTransfer: drop })
+    await expect(page.getByTestId('mixing-terminal-drop')).toHaveCount(0)
+    // The path arrives quoted (it has a space and a quote), then runs.
+    await expect
+      .poll(async () => printed(request, baseURL as string, id))
+      .toContain("Psalm'\\''s notes.txt")
+    await page.keyboard.press('Enter')
+    await expect
+      .poll(async () => printed(request, baseURL as string, id))
+      .toContain('hymn 42 notes')
+
+    // A second file of the same name is kept beside it, not over it.
+    const res = await request.post(
+      `/api/mixing/terminals/${id}/files?name=${encodeURIComponent("../Psalm's notes.txt")}`,
+      {
+        data: Buffer.from('second'),
+        headers: { 'Content-Type': 'application/octet-stream' },
+      },
+    )
+    expect(res.status()).toBe(201)
+    const { path } = (await res.json()).data
+    expect(path).toMatch(/[\\/]files[\\/]Psalm's notes \(2\)\.txt$/)
   })
 
   test('the shell ending shows its exit and a restart', async ({ page }) => {
@@ -210,10 +277,9 @@ test.describe('Setup › Terminals', () => {
       await page.keyboard.type('c')
       await expect(screen.locator('.xterm-rows')).toContainText('^C')
 
-      // Away and back (a phone's Setup shows one section, with a way back
-      // to the list): the scrollback is still on screen.
-      await page.getByTestId('mixing-setup-back').tap()
-      await page.getByTestId('mixing-setup-section-terminals').tap()
+      // Away and back through the views' row: the scrollback is still on screen.
+      await page.getByTestId('mixing-view-mixer').tap()
+      await page.getByTestId('mixing-view-agents').tap()
       await expect(
         page.getByTestId('mixing-terminal-screen').locator('.xterm-rows'),
       ).toContainText('phone-42')

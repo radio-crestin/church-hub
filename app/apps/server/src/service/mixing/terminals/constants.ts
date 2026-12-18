@@ -38,3 +38,9 @@ export const TOKEN_ENV = 'CHURCH_HUB_AGENT_TOKEN'
 
 /** The Claude Code MCP config's file in a session folder (`--mcp-config`). */
 export const CLAUDE_MCP_FILE = 'church-hub.mcp.json'
+
+/** Files dropped on a terminal go in this folder of its session's. */
+export const DROPPED_FILES_DIR = 'files'
+
+/** A dropped file is at most this big: under the remote tunnel's 64 MB body. */
+export const DROPPED_FILE_MAX_BYTES = 50 * 1024 * 1024

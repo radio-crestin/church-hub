@@ -39,7 +39,7 @@
   --ch-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.12);
   --ch-apple: #000000;
   --ch-on-apple: #ffffff;
-  /* A terminal's ANSI colours (Mixing › Terminals): what a program prints,
+  /* A terminal's ANSI colours (Mixing › Agents): what a program prints,
      each 4.5:1 or more on bg-panel except black, a background colour. */
   --ch-term-black: #111111;
   --ch-term-red: #b4232b;
