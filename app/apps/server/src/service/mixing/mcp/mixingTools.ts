@@ -13,6 +13,7 @@ import { pagesTools } from '../tools/pages'
 import { performersTools } from '../tools/performers'
 import { playbooksTools } from '../tools/playbooks'
 import { recordingsTools } from '../tools/recordings'
+import { routingTools } from '../tools/routing'
 import { scenesTools } from '../tools/scenes'
 import { signalTools } from '../tools/signal'
 import { stageTools } from '../tools/stage'
@@ -21,6 +22,7 @@ import { stageTools } from '../tools/stage'
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
   ...consoleSetupTools,
+  ...routingTools,
   ...changesTools,
   ...scenesTools,
   ...appDataTools,

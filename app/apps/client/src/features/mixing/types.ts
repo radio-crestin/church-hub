@@ -310,3 +310,11 @@ export interface ChangeFilter {
   since?: number
   until?: number
 }
+
+/** A text in a plan: a message key under the `plan.` keys of the mixing namespace, and its params (said by utils/planText): a Host FX or monitor routing plan's purposes, notes and warnings. */
+export interface PlanText {
+  key: string
+  params?: Record<string, PlanParam>
+}
+
+export type PlanParam = string | number | PlanText | PlanText[]

@@ -151,6 +151,8 @@ export type MixingEvent =
         | 'setup'
         | 'obs_sync'
     }
+  /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
+  | { type: 'hostfx' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
   /** A terminal started, exited, closed, or a viewer came or went (service/mixing/terminals). */
