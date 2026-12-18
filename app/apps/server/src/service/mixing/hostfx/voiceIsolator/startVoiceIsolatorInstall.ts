@@ -2,6 +2,7 @@ import { downloadVoiceIsolator } from './downloadVoiceIsolator'
 import { installState } from './installState'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
+import { saidOf } from '../../planText/saidOf'
 import { configureEngine } from '../engine/configureEngine'
 
 async function install(): Promise<void> {
@@ -15,10 +16,12 @@ async function install(): Promise<void> {
 export function startVoiceIsolatorInstall(): void {
   if (installState.running) return
   installState.error = null
+  installState.said = null
   installState.running = install()
     .catch((error) => {
       installState.error =
         error instanceof Error ? error.message : String(error)
+      installState.said = saidOf(error) ?? null
       mixingLogger.error('Host FX: installing the voice isolator failed', {
         error: installState.error,
       })

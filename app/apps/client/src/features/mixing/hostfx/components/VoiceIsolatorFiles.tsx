@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { callMixingTool } from '../../agents/service/callMixingTool'
+import type { PlanText } from '../../types'
+import { planText } from '../../utils/planText'
 import { hostFxKey } from '../constants'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxSettings } from '../hooks/useHostFxSettings'
@@ -13,6 +15,8 @@ interface VoiceIsolatorStatus {
   installed: boolean
   installing: boolean
   error: string | null
+  /** Why the download failed, for a person (`error` is the agents' English). */
+  said: PlanText | null
 }
 
 /**
@@ -39,7 +43,9 @@ export function VoiceIsolatorFiles() {
       : t('hostFx.voiceIsolator.needsFiles')
   const error = install.error
     ? hostFxErrorText(install.error, t)
-    : files.error && t('hostFx.voiceIsolator.failed', { error: files.error })
+    : files.said
+      ? planText(files.said, t)
+      : files.error && t('hostFx.voiceIsolator.failed', { error: files.error })
 
   return (
     <div className="px-2 pt-1 pb-2" data-testid="hostfx-voice-isolator-files">

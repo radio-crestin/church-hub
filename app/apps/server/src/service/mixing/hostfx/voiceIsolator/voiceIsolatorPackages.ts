@@ -1,3 +1,5 @@
+import ORT_LIBRARY_SHA256 from '../../../../../../../tauri/crates/hostfx/models/onnxruntime.json'
+
 /** A download pinned by its SHA-256. */
 export interface PinnedDownload {
   url: string
@@ -41,13 +43,34 @@ export interface RuntimeFile {
   /** Its path in the package. */
   entry: string
   name: string
+  /** The extracted file's SHA-256, pinned per platform in the engine's own models/onnxruntime.json: the engine checks it too before it loads the library. */
+  sha256: string
 }
 
-/** The ONNX Runtime files this computer needs (none on an Intel Mac: no build), the library first. */
+/** The ONNX Runtime files this computer needs, the library first: none where none is pinned (an Intel Mac: no build). */
 export function onnxRuntimeFiles(
   platform: NodeJS.Platform = process.platform,
   arch: string = process.arch,
 ): RuntimeFile[] {
+  const pinned = (ORT_LIBRARY_SHA256 as Record<string, Record<string, string>>)[
+    `${platform}-${arch}`
+  ]
+  if (!pinned) return []
+  return runtimeFilesOf(platform, arch).map((file) => {
+    const sha256 = pinned[file.name]
+    if (!sha256) {
+      throw new Error(
+        `models/onnxruntime.json pins no ${file.name} for ${platform}-${arch}`,
+      )
+    }
+    return { ...file, sha256 }
+  })
+}
+
+function runtimeFilesOf(
+  platform: NodeJS.Platform,
+  arch: string,
+): Omit<RuntimeFile, 'sha256'>[] {
   const arm64 = arch === 'arm64'
   if (platform === 'win32') {
     return [
