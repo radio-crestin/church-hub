@@ -33,12 +33,3 @@ setup:
 # bun.lock: its typecheck and tests need them), then every browser the Playwright projects use
 # (app/apps/client/playwright.config.ts: chromium, webkit), into the shared per-user cache (a no-op when present).
 install: cd app && bun install --frozen-lockfile && (cd ../churchhub-backend && bun install --frozen-lockfile) && cd apps/client && bunx playwright install chromium chromium-headless-shell webkit
-# How agents test (`sf test --affected` in a task, `sf test --full` in a release), from app/: Superfactory queues
-# each run machine-wide and passes SF_TEST_BASE (the merge-base with the task's base), SF_CHANGED_FILES (a file
-# of the changed paths) and SF_TEST_WORKERS (the workers its slot allows). test:affected runs the specs and kept
-# unit tests the change touches, the @smoke set when nothing maps (apps/client/scripts/test-affected.ts).
-tests:
-  cwd: app
-  affected: bun run test:affected --base "$SF_TEST_BASE"
-  full: bun run test:full
-  junit: apps/client/e2e-junit.xml

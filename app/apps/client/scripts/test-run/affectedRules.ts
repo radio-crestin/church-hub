@@ -110,7 +110,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files:
-      /^app\/apps\/client\/scripts\/(test-run\/|test-affected|test-full|test-smoke|ensure-client-build)/,
+      /^package\.json$|^app\/apps\/client\/scripts\/(test-run\/|test-affected|test-full|test-smoke|ensure-client-build)/,
     specs: /test-affected/,
   },
   {
