@@ -3,6 +3,7 @@ import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { dirname, join } from 'node:path'
 import { blankScene, MockDriver, setWorkdir } from '@church-hub/mixer-osc'
+import { startXr18Emulator } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { lanBaseUrl, lanLookup } from './helpers/lan-address'
@@ -960,6 +961,54 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
         )
       ).leases.map((lease) => lease.holder),
     ).toContain('e2e-timeline')
+  })
+
+  test('a console left just as it answered holds up no catching up after', async ({
+    request,
+  }) => {
+    await expect
+      .poll(async () => (await watch(request, 0)).watched, { timeout: 10_000 })
+      .toBe(false)
+    // Another console, left at once: its scene read must end with it, not
+    // keep the next console's baseline waiting.
+    const emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
+    try {
+      await data(
+        request.post('/api/mixing/connect', {
+          data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
+        }),
+      )
+      const back = await data<{ state: string }>(
+        request.post('/api/mixing/connect', { data: { kind: 'practice' } }),
+      )
+      expect(back.state).toBe('connected')
+    } finally {
+      await emulator.close()
+    }
+    const away = (await level(request, 16)) > -20 ? -25 : -12
+    const start = Date.now()
+    await moveOnConsole('/ch/16/mix/fader', away)
+    await expect
+      .poll(
+        async () =>
+          (await data<{ key: string }[]>(request.get('/api/mixing/locks')))
+            .map((lock) => lock.key)
+            .includes('channel:16:level'),
+        { timeout: 5000 },
+      )
+      .toBe(true)
+
+    expect((await watch(request, 60)).watched).toBe(true)
+    await expect
+      .poll(
+        async () =>
+          (await changes(request, `&source=console&since=${start}`)).map(
+            (c) => [c.change.target.number, c.reason, c.after],
+          ),
+        { timeout: 5000 },
+      )
+      .toEqual([[16, 'while_away', away]])
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('Back to a moment holds +48V phantom power changed since, until asked', async ({
