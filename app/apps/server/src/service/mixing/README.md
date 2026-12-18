@@ -211,9 +211,9 @@ For `automation` and `ai` only:
 
 `mixing_changed` also carries `what: 'changes'` and `what: 'locks'`.
 
-## Host FX routing (`hostfx/`, CH-295)
+## Host FX (`hostfx/`, CH-295)
 
-Host FX are effects this computer runs on the console's USB audio. A **slot** holds a chain of effects (filled in a later step) and the console routing that carries its audio out a USB send and back on a USB return.
+Host FX are effects this computer runs on the console's USB audio. A **slot** holds a chain of up to 8 effects and the console routing that carries its audio out a USB send and back on a USB return.
 
 - **Send:** a bus (X Air also an FX send) → a USB send → the effect → a USB return → a channel (X Air also the aux return or an FX return, stereo), which mixes it like any return. **Insert:** a channel's raw input → a USB send → the effect → the channel plays it instead of its input, before its EQ and fader.
 - **X Air:** the USB send comes from the picker (`routing/pickUsbSend.ts`: one already carrying it, else an unnamed, silent one, never a named channel's or the preacher's unasked; `needsChoice` when none is free). The return strip's `rtnsrc` points at its USB return and `rtnsw` goes ON. **X32/M32:** the card's outputs and the input channels move in blocks of 8: the engine copies the block's other channels through (`engine.passthrough`), and a bus reaches the card through an output set (P16, XLR or aux outputs) patched to it, borrowing an output (with a warning) when none is free.
@@ -222,7 +222,13 @@ Host FX are effects this computer runs on the console's USB audio. A **slot** ho
 - **Status** reads every `requires` address: `ok`, `lost` (with `differs` and `problems` in words: a scene load, a reboot) or `unknown` (not connected). "Review and re-apply" is plan, then apply.
 - **Latency ping:** the return is muted and the slot's USB return looped back into its USB send (X Air: the send taps the return channel at IN; X32: the send's card block carries the card's own inputs) as one group, kept on the slot (`pingGroupId`) until it is undone, which always happens after the engine's `fx.ping`, even on an error.
 - **Storage:** `mixing_hostfx_slots` (db/schema/mixing.ts), per saved console: request, requires, engine, restore, notes, groupId, pingGroupId, chain. `mixing_changed` with `what: 'hostfx'` goes to the Mixing pages on screen only.
-- **The audio engine** (`hostfx/engine/callEngine.ts`): the `fx.*` actions of the audio process's `fx` module (`church-hub-audio`, docs/audio-process.md), through the shared client (`audio/audioSidecarClient.ts`), which starts it on demand and closes it once no stream is open and no slot waits; its `fx.*` events come through `onAudioEvent` (`hostfx/engine/watchEngineEvents.ts`). `fx.ping` answers when its capture is back, without holding up other requests. e2e servers (`CHURCH_HUB_TEST_FAKE_AUDIO=true`) use an in-process fake whose ping answers 4.1 ms. Actions used so far: `fx.upsertSlot { slot: { id, name, kind, inputs, outputs, passthrough, chain } }`, `fx.removeSlot { id }`, `fx.ping { slot, input, output }`.
+- **The audio engine** (`hostfx/engine/callEngine.ts`): the `fx.*` actions of the audio process's `fx` module (`church-hub-audio`, docs/audio-process.md), through the shared client (`audio/audioSidecarClient.ts`), which starts it on demand and closes it once no stream is open and no slot waits; its `fx.*` events come through `onAudioEvent` (`hostfx/engine/watchEngineEvents.ts`). `fx.ping` answers when its capture is back, without holding up other requests. e2e servers (`CHURCH_HUB_TEST_FAKE_AUDIO=true`) use an in-process fake whose ping answers 4.1 ms. The engine's actions and events are listed in `app/tauri/crates/hostfx/src/commands.rs`.
+- **Effects** (`hostfx/chain/`): a routed slot's chain, `[{ id, effect, bypass, params, state }]`, stored in its row and sent whole with `fx.upsertSlot` whenever it changes (the engine changes what changed in place, smoothed); a slot with no effects is removed from the engine, so the engine runs only while a slot has effects. Applying a slot again re-sends its chain on its new USB channels; removing its routing stops it. At start-up the chosen console's chains run again (`startSavedEngineSlots`). Built-in effects' values (a preset is its values plus the defaults) are computed and kept here; an installed plug-in's settings live in the plug-in, and its state comes back through `fx.pluginState` events into the chain (`keepPluginState`). Effect changes are not console values, so they stay out of the change log: `applyTracked` writes through `applyMix` to the console and undo writes the console's `before` value back, neither of which reaches the engine.
+- **Catalog** (`hostfx/catalog/effects.json`): `fx.effects` generated from the Rust effects (`HOSTFX_CATALOG_UPDATE=1 cargo test -p church-hub-hostfx --lib the_servers_catalog_json_is_current`, which fails while it is stale; biome leaves it alone). Listing and finding effects never starts the engine.
+- **Installed plug-ins** (`hostfx/plugins/`): VST3/CLAP, each in its own `church-hub-plugin-host` process. Off until an administrator allows them (`host_fx_settings`, app_settings `mixing_hostfx`); scanned only when an administrator asks (`host_fx_plugins rescan`, which waits for `fx.scanDone`), never at start.
+- **Voice isolator** (`hostfx/voiceIsolator/`): Inworld's model and ONNX Runtime are not bundled: an administrator downloads them (`host_fx_voice_isolator install`) into `<data>/mixing/hostfx/voice-isolator`, each checked against its pinned SHA-256; the engine gets their paths with `fx.configure` as it starts. e2e servers write empty stand-ins instead.
+- **Songs** (`hostfx/songs/`): `mixing_song_hostfx`, keyed by the library song's id (`String(songId)`), keeps each chosen slot's chain; recalling it sets the chains back. The current song is the service moment's (`follow/serviceMoment.ts`).
+- **Meters**: a page watching the `hostfx` meter set gets the slots' `hostfx:<slot>:in` / `:out` levels and `hostfx:<slot>:<effect>` gain reduction in `mixing_meters`; the engine sends them (`fx.meters`) only while someone watches and a slot runs.
 
 | Tool (REST: `POST /api/mixing/tools/{name}`) | Permission |
 | --- | --- |
@@ -231,3 +237,9 @@ Host FX are effects this computer runs on the console's USB audio. A **slot** ho
 | `host_fx_routing_apply` (`confirm` is an agent's: a person picks the channel themselves) | `mixing.setup` |
 | `host_fx_routing_remove` | `mixing.setup` |
 | `host_fx_ping_routing` (`plan`, `run`, `restore`) | `mixing.setup` |
+| `host_fx_effects`, `host_fx_find`, `host_fx_slots`, `host_fx_params`, `host_fx_presets` | `mixing.view` |
+| `host_fx_add`, `host_fx_set`, `host_fx_remove`, `host_fx_preset_save`, `host_fx_editor` | `mixing.control` |
+| `song_save_host_fx`, `song_recall_host_fx` | `mixing.control` |
+| `host_fx_plugins` (`rescan`, `force`, `unblock`: an administrator's, once plug-ins are allowed) | `mixing.view` |
+| `host_fx_settings` (turning `pluginsAllowed` on: an administrator; off: `mixing.setup`) | `mixing.view` |
+| `host_fx_voice_isolator` (`install`: an administrator) | `mixing.view` |
