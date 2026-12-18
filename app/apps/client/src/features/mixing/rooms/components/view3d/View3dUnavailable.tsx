@@ -32,7 +32,7 @@ export function View3dUnavailable({
       </div>
       <Button
         size="sm"
-        variant="secondary"
+        variant="outline"
         className="max-md:h-11"
         onClick={onShowPlan}
         data-testid="room-3d-show-plan"
