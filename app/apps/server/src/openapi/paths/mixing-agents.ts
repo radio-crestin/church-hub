@@ -45,9 +45,17 @@ const errors = {
     description: 'No such tool, or nothing by the id it was given',
     content: errorBody,
   },
-  '409': { description: 'No console connected', content: errorBody },
+  '409': {
+    description:
+      'No console connected, a change that conflicts with the current state, or the audio process refused it',
+    content: errorBody,
+  },
   '413': {
     description: 'A file over its limit (a scene file: 1 MB)',
+    content: errorBody,
+  },
+  '503': {
+    description: 'The audio process is missing, stopped or did not answer',
     content: errorBody,
   },
 }
