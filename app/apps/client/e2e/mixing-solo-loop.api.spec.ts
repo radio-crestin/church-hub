@@ -67,6 +67,10 @@ test.describe('Mixing: the solo loop guard (practice mixer)', () => {
       deviceId: consoleId,
       soloLoop: null,
     })
+    // The name other specs expect back.
+    await request.put(`/api/mixing/consoles/${consoleId}`, {
+      data: { kind: 'practice', name: 'Practice mixer' },
+    })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -105,6 +109,8 @@ test.describe('Mixing: the solo loop guard (practice mixer)', () => {
       'Ch 31 is the solo loop: assigning it to the main',
     )
 
+    // Ch 1's send moves from wherever an earlier run left it (an unchanged value is no write).
+    await set(request, [{ address: '/ch/01/mix/05/level', value: -20 }])
     const send = await set(request, [
       { address: '/ch/32/mix/05/level', value: -10 },
       { address: '/ch/01/mix/05/level', value: -10 },

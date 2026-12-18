@@ -500,6 +500,12 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       solo: (await onConsole('/config/solo/level')) as number,
       phantom: (await onConsole('/headamp/005/phantom')) as string,
     }
+    // The console's state (`/-stat/solosw`: the mock keeps its solos there).
+    const stateLines = () =>
+      readFileSync(practiceScene(), 'utf8')
+        .split('\n')
+        .filter((line) => line.startsWith('/-'))
+    const stateBefore = stateLines()
     const scene = await data<Scene>(
       request.post('/api/mixing/scenes', { data: { name: 'Sound only' } }),
       201,
@@ -549,7 +555,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     expect(await onConsole('/headamp/005/phantom')).not.toBe(before.phantom)
     // The console's state and preferences are never part of a restore.
     expect(sound.planned.some((e) => e.address?.startsWith('/-'))).toBe(false)
-    expect(readFileSync(practiceScene(), 'utf8')).not.toMatch(/^\/-/m)
+    expect(stateLines()).toEqual(stateBefore)
 
     // Asked for by name, the setup comes back too, as one change to undo.
     const setup = await data<RestoreResult>(
