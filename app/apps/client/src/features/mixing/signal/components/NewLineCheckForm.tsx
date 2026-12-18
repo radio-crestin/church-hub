@@ -24,9 +24,9 @@ export function NewLineCheckForm({
 }: NewLineCheckFormProps) {
   const { t } = useTranslation('mixing')
   const named = channels.filter((strip) => strip.name.trim())
-  const [chosen, setChosen] = useState<Set<number>>(
-    () => new Set(named.map((strip) => strip.number)),
-  )
+  // Every named channel until the user picks: the channels may load after the form opens.
+  const [picked, setPicked] = useState<Set<number> | null>(null)
+  const chosen = picked ?? new Set(named.map((strip) => strip.number))
   const [kind, setKind] = useState<SignalKind>('voice')
   const start = useMixingToolAction('signal', 'signal_phone_start')
   const label = (strip: MixStrip) =>
@@ -36,8 +36,8 @@ export function NewLineCheckForm({
     return <p className="text-sm text-fg-hint">{t('lineCheck.connectFirst')}</p>
 
   const toggle = (number: number) =>
-    setChosen((now) => {
-      const next = new Set(now)
+    setPicked(() => {
+      const next = new Set(chosen)
       if (next.has(number)) next.delete(number)
       else next.add(number)
       return next
