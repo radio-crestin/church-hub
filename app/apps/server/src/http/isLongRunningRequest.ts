@@ -1,7 +1,7 @@
 /**
  * Requests whose answer legitimately waits on long work the user is
  * waiting for (a backup, a restore, a database import or export, a cloud
- * sync, a big import or download): Bun closes a connection that sends
+ * sync, a big import or download, an agent's tool that waits for a person): Bun closes a connection that sends
  * nothing for its `idleTimeout` (10 s), so these get no idle limit. Work
  * that can finish on its own (publishing a share or a category) runs in the
  * background instead and answers at once (createJobRunner).
@@ -22,6 +22,11 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['GET', /^\/api\/song-sources\/export$/],
   ['GET', /^\/api\/song-sources\/[\w-]+\/archive$/],
   ['DELETE', /^\/api\/song-sources\/(shares|publications)\/\d+$/],
+  // The phone line check waits for the person at the mic, then listens (minutes).
+  ['POST', /^\/api\/mixing\/tools\/signal_phone_check$/],
+  ['POST', /^\/api\/mixing\/mcp$/],
+  // An open phone test-signal page's live stream.
+  ['GET', /^\/api\/mixing\/signal\/[0-9a-f]{24}\/events$/],
 ]
 
 export function isLongRunningRequest(req: Request): boolean {

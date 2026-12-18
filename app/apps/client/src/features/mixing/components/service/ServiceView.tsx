@@ -50,6 +50,7 @@ export function ServiceView({
                       variant="secondary"
                       size="sm"
                       onClick={() => onOpenSetup('safety')}
+                      className="pointer-coarse:h-11"
                     >
                       {t('notice.choosePreacher')}
                     </Button>

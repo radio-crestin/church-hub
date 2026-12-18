@@ -9,7 +9,6 @@ export type PlaceKey =
   | 'broadcast'
   | 'hostFx'
   | 'terminals'
-  | 'phones'
 
 interface PlaceProps {
   place: PlaceKey

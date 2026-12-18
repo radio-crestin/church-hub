@@ -6,6 +6,7 @@ import { PicturesTab } from './pictures/PicturesTab'
 import { PlanTab } from './plan/PlanTab'
 import { RoomTabPlaceholder } from './RoomTabPlaceholder'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
+import { PhoneLineCheckCard } from '../../signal/components/PhoneLineCheckCard'
 import { MixingNotice } from '../../components/MixingNotice'
 import { ROOM_TABS, type RoomTab } from '../constants'
 import type { Room, RoomItem } from '../types'
@@ -67,7 +68,13 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
         />
       )}
       {tab === 'pictures' && <PicturesTab room={room} canSetup={canSetup} />}
-      {(tab === 'view3d' || tab === 'acoustics' || tab === 'measurement') && (
+      {tab === 'measurement' && (
+        <>
+          <RoomTabPlaceholder tab={tab} />
+          <PhoneLineCheckCard />
+        </>
+      )}
+      {(tab === 'view3d' || tab === 'acoustics') && (
         <RoomTabPlaceholder tab={tab} />
       )}
     </section>

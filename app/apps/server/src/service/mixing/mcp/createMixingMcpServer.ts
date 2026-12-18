@@ -30,7 +30,8 @@ export function createMixingMcpServer(
         inputSchema: tool.input,
         annotations: { readOnlyHint: tool.readOnly ?? false },
       },
-      (input: unknown) => callTool(tool, input, caller),
+      (input: unknown, ctx) =>
+        callTool(tool, input, { ...caller, signal: ctx.mcpReq.signal }),
     )
   }
   for (const prompt of KNOW_HOW_PROMPTS) registerKnowHowPrompt(server, prompt)
