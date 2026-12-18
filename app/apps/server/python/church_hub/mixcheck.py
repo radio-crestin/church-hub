@@ -421,19 +421,15 @@ def _num(v: str) -> float | None:
 
 
 def _desk(rec: Any) -> dict[int, dict]:
-    """Each channel's high-pass, gate, compressor and EQ as the mixer had them when the recording started (its scene,
-    mixer-start.scn), by channel number; {} when there is none."""
-    scn = rec.dir / "mixer-start.scn"
-    if not scn.exists():
+    """Each channel's high-pass, gate, compressor and EQ as the mixer had them when the recording started (its mixer
+    timeline's start scene), by channel number; {} when there is none."""
+    start = rec.mixer_start()
+    if not start:
         return {}
-    meta = {}
-    try:
-        meta = json.loads((rec.dir / "mixer-start.json").read_text())
-    except FileNotFoundError:
-        pass  # an older recording: no console metadata, the scene alone
-    x32 = "x32" in str(meta.get("deviceType", "")).lower()
+    lines, family = start
+    x32 = family == "x32"
     desk: dict[int, dict] = {}
-    for line in scn.read_text(errors="replace").splitlines():
+    for line in lines:
         m = re.match(r"^/ch/(\d\d)/(preamp|gate|dyn|eq/\d|eq|mix) (.*)$", line)
         if not m:
             continue
@@ -463,16 +459,9 @@ def _desk(rec: Any) -> dict[int, dict]:
 
 def _mix_timeline(rec: Any, desk: dict[int, dict]) -> dict[int, list[tuple[float, bool, float]]]:
     """Each channel's (seconds into the recording, on in the main mix, fader dB) from the start scene and every mute or
-    fader move logged while recording (changes.jsonl)."""
+    fader move made while recording (its mixer timeline)."""
     timeline = {ch: [(0.0, d.get("mix", {}).get("on", True), d.get("mix", {}).get("faderDb", 0.0) or 0.0)] for ch, d in desk.items()}
-    log = rec.dir / "changes.jsonl"
-    if not log.exists():
-        return timeline
-    for line in log.read_text(errors="replace").splitlines():
-        try:
-            c = json.loads(line)
-        except ValueError:
-            continue
+    for c in rec.mixer_changes():
         m = re.match(r"^/ch/(\d\d)/mix/(on|fader)$", c.get("address", ""))
         if not m or c.get("t") is None:
             continue
@@ -599,11 +588,10 @@ def check(recording: str = "latest", tracks: list[str] | None = None, seconds: f
 
     desk = _desk(rec)
     timeline = _mix_timeline(rec, desk) if desk else {}
-    routing = ((rec.manifest.get("routing") or {}).get("before") or {}).get("values") or {}
     for r in results:
-        # Tracks taken from the inputs (before the channel's processing) go through the desk's filter and EQ for masking.
-        pos = routing.get(f"/routing/usb/{int(r.get('index') or 0):02d}/pos")
-        r["_pre"] = pos in ("AIN", "IN", "PRE", None) and r.get("channel") in desk
+        # Church Hub records each track before the channel's processing (X32 local inputs, X Air tap IN): for masking,
+        # tracks go through the desk's filter and EQ.
+        r["_pre"] = r.get("channel") in desk
     pairs = []
     if masking:
         voices = [r for r in results if r.get("role") in ("speech", "vocal") and not r.get("empty") and "error" not in r]

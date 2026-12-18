@@ -52,6 +52,7 @@ export function recordingStateAt(
   const atMs = scene.atMs
   return {
     recordingId,
+    family,
     at: atMs === null ? 'end' : formatClock(atMs),
     atMs,
     changesApplied: scene.applied,

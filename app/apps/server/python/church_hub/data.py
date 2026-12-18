@@ -116,6 +116,19 @@ class Recording:
     def files(self) -> list[Path]:
         return sorted(p for p in self.dir.rglob("*") if p.is_file())
 
+    def mixer_start(self, mixing: Any = None) -> tuple[list[str], str] | None:
+        """The console's scene when it started (its .scn lines) and its family ("x32" or "xair"), from the mixer
+        timeline (recording_mixer_state); None when there is none (an import, or the console couldn't be read)."""
+        if not _call("recording_mixer_timeline", "mixer timelines", mixing, recordingId=self.id, format="data").get("captured"):
+            return None
+        state = _call("recording_mixer_state", "mixer timelines", mixing, recordingId=self.id, at="start", saveScn=True)
+        return Path(state["scnFile"]).read_text(errors="replace").splitlines(), state["family"]
+
+    def mixer_changes(self, mixing: Any = None) -> list[dict]:
+        """Every console change while it ran (recording_mixer_timeline): t (ms into the audio), address, name, old,
+        new, newDisplay, source (console = the desk or an editor app; operator, automation, undo or ai = Church Hub)."""
+        return _call("recording_mixer_timeline", "mixer timelines", mixing, recordingId=self.id, format="data").get("changes", [])
+
     def analyze(self, mixing: Any = None, **args: Any) -> dict:
         """Church Hub's own analysis (recording_analyze): levels, clipping, tone and sections per track, and the
         console's changes over the range. Arguments as the tool's: fromMs, toMs, tracks, points."""
