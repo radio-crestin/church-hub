@@ -792,11 +792,21 @@
       "skipped_one": "{{count}} value was held back by the safety rules. See Changes.",
       "skipped_other": "{{count}} values were held back by the safety rules. See Changes."
     },
-    "tabs": {
-      "label": "Agent",
-      "changes": "Changes",
-      "playbooks": "Playbooks",
-      "pages": "Pages"
+    "pane": {
+      "sections": {
+        "playbooks": "Sunday",
+        "changes": "Agent changes",
+        "pages": "Pages"
+      },
+      "menu": "Arrange {{section}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "toBottom": "Move to the bottom half",
+      "toTop": "Move to the top half",
+      "hide": "Hide",
+      "reset": "Default layout",
+      "hidden": "Hidden:",
+      "show": "Show {{section}}"
     },
     "pages": {
       "hint": "Views an agent made for you: charts, tables, a check it ran. They can’t reach the internet.",
@@ -887,7 +897,6 @@
       "cancel": "Cancel",
       "save": "Save",
       "sunday": {
-        "title": "Sunday",
         "label": "The Sunday’s playbooks, in order",
         "count": "{{done}} / {{total}}",
         "others": "Running now"

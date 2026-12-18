@@ -805,11 +805,21 @@
       "skipped_few": "{{count}} valori au fost oprite de regulile de siguranță. Vezi Modificări.",
       "skipped_other": "{{count}} de valori au fost oprite de regulile de siguranță. Vezi Modificări."
     },
-    "tabs": {
-      "label": "Agent",
-      "changes": "Modificări",
-      "playbooks": "Ghiduri",
-      "pages": "Pagini"
+    "pane": {
+      "sections": {
+        "playbooks": "Duminică",
+        "changes": "Modificările agenților",
+        "pages": "Pagini"
+      },
+      "menu": "Aranjează {{section}}",
+      "moveUp": "Mută mai sus",
+      "moveDown": "Mută mai jos",
+      "toBottom": "Mută în jumătatea de jos",
+      "toTop": "Mută în jumătatea de sus",
+      "hide": "Ascunde",
+      "reset": "Aranjarea inițială",
+      "hidden": "Ascunse:",
+      "show": "Arată {{section}}"
     },
     "pages": {
       "hint": "Ce ți-a pregătit un agent: grafice, tabele, o verificare făcută. Nu pot accesa internetul.",
@@ -902,7 +912,6 @@
       "cancel": "Anulează",
       "save": "Salvează",
       "sunday": {
-        "title": "Duminica",
         "label": "Ghidurile duminicii, în ordine",
         "count": "{{done}} / {{total}}",
         "others": "În lucru acum"

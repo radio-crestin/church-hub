@@ -1,4 +1,5 @@
 import type { MixingTool } from './types'
+import { agentPaneTools } from '../tools/agentPane'
 import { analysisTools } from '../tools/analysis'
 import { appDataTools } from '../tools/appData'
 import { captureTools } from '../tools/capture'
@@ -41,6 +42,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...memoryTools,
   ...notesTools,
   ...pagesTools,
+  ...agentPaneTools,
   ...analysisTools,
   ...roomsTools,
   ...captureTools,

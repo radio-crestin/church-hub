@@ -8,20 +8,11 @@ import { SundayPlaybookRow } from './SundayPlaybookRow'
 import { useMixingConsole } from '../../../hooks/useMixingConsole'
 import { useMixingTool } from '../../hooks/useMixingTool'
 import { useSundayStatus } from '../../hooks/usePlaybookStatus'
-import type { PlaybookDetail, PlaybookStatus } from '../../playbookTypes'
-
-/** The playbook to show first: one someone runs now, else the first with steps still to do. */
-function firstToShow(playbooks: PlaybookStatus[]): string | undefined {
-  return (
-    playbooks.find((playbook) => playbook.run)?.id ??
-    playbooks.find((playbook) => playbook.doneCount < playbook.steps.length)
-      ?.id ??
-    playbooks.at(-1)?.id
-  )
-}
+import type { PlaybookDetail } from '../../playbookTypes'
+import { firstPlaybookToShow } from '../../utils/firstPlaybookToShow'
 
 /**
- * The agent pane's Sunday: its six playbooks in order with how far each is
+ * The agent pane's Sunday section: its six playbooks in order with how far each is
  * today, and the open one as a checklist (ticked by Church Hub, the agent or
  * by hand, each step's mixer, where it is done), with Guide me to have an
  * agent run it, or its chat while one does.
@@ -37,7 +28,7 @@ export function SundayPanel() {
   const openId =
     (chosen && all.some((playbook) => playbook.id === chosen)
       ? chosen
-      : null) ?? firstToShow(all)
+      : null) ?? firstPlaybookToShow(all)
   const open = all.find((playbook) => playbook.id === openId)
   const detail = useMixingTool<PlaybookDetail>(
     'playbooks',
@@ -47,14 +38,7 @@ export function SundayPanel() {
   )
   if (playbooks.length === 0) return null
   return (
-    <section
-      aria-labelledby="mixing-sunday-title"
-      data-testid="mixing-sunday"
-      className="flex shrink-0 flex-col gap-3 border-b border-line pb-3"
-    >
-      <h3 id="mixing-sunday-title" className="text-sm font-semibold text-fg">
-        {t('agents.playbooks.sunday.title')}
-      </h3>
+    <div data-testid="mixing-sunday" className="flex flex-col gap-3">
       <ol
         aria-label={t('agents.playbooks.sunday.label')}
         className="-mx-2 flex flex-col"
@@ -106,6 +90,6 @@ export function SundayPanel() {
           />
         </div>
       )}
-    </section>
+    </div>
   )
 }

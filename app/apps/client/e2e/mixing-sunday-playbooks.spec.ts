@@ -7,6 +7,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { openAgentSection } from './helpers/agent-pane'
 import { setAppLanguage } from './helpers/app-language'
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -63,10 +64,7 @@ async function freshPowerUp(request: APIRequestContext) {
 /** The Mixing desk with the agent pane open, power-up's checklist shown. */
 async function openPowerUp(page: Page) {
   await page.goto('/mixing?view=mixer')
-  const toggle = page.getByTestId('mixing-pane-toggle-agent')
-  if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
-    await toggle.click()
-  }
+  await openAgentSection(page, 'playbooks')
   const sunday = page.getByTestId('mixing-sunday')
   await expect(sunday).toBeVisible()
   await sunday.getByTestId('mixing-sunday-power-up').click()

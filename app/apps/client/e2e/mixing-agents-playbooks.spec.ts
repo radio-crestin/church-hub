@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { openAgentSection } from './helpers/agent-pane'
 import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -120,10 +121,7 @@ test.describe('Mixing: playbooks', () => {
     const desk = await page.context().newPage()
     await setAppLanguage(desk, 'en')
     await desk.goto('/mixing?view=mixer')
-    const toggle = desk.getByTestId('mixing-pane-toggle-agent')
-    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
-      await toggle.click()
-    }
+    await openAgentSection(desk, 'playbooks')
     const running = desk.getByTestId('mixing-sunday-open')
     await expect(running).toHaveAttribute('data-playbook', 'line-check')
     await expect(running).toContainText('Line check')
