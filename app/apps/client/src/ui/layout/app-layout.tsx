@@ -163,10 +163,11 @@ export function AppLayout({ children }: AppLayoutProps) {
             the sidebar from `md`. */}
         <div className="group lg:hidden shrink-0 pb-(--bottom-inset) has-[[data-testid=mobile-tab-bar],[data-phone-bottom-bar]]:bg-panel">
           {/* While a message is typed, the page's controls and the live strip
-              step aside for it; the tab bar stays. */}
+              step aside for it; while the on-screen keyboard shows, the tab
+              bar steps aside too (followKeyboard). */}
           <div ref={setPhoneBottomBarSlot} className={TYPING_HIDES} />
           {isPhone && (
-            <div className="group-has-[[data-replaces-tab-bar]]:hidden">
+            <div className="group-has-[[data-replaces-tab-bar]]:hidden [:root[data-keyboard-open]_&]:hidden">
               {/* The control room is all about what is live already. */}
               {location.pathname !== '/present' && (
                 <div
