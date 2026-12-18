@@ -4,6 +4,7 @@ import { roomDeleteTool } from './roomDelete'
 import { roomGetTool } from './roomGet'
 import { roomLinkMeasurementTool } from './roomLinkMeasurement'
 import { roomListTool } from './roomList'
+import { roomListOutputsTool } from './roomListOutputs'
 import { roomReadImageTool } from './roomReadImage'
 import { roomRemoveMicPositionTool } from './roomRemoveMicPosition'
 import { roomRemovePictureTool } from './roomRemovePicture'
@@ -32,6 +33,7 @@ export const roomsTools = [
   roomUpdatePictureTool,
   roomRemovePictureTool,
   roomReadImageTool,
+  roomListOutputsTool,
   roomSetSpeakerTool,
   roomRemoveSpeakerTool,
   roomSetMicPositionTool,

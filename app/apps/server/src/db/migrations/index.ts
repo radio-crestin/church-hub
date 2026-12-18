@@ -10,6 +10,7 @@ import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
+import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingMemory } from './add-mixing-memory'
@@ -582,6 +583,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Rooms, the first one "main" (CH-294).
   runStep('add_mixing_rooms', 'Running add mixing rooms migration', () =>
     addMixingRooms(rawDb),
+  )
+  // Measurement mics' capture setups (CH-294).
+  runStep(
+    'add_mixing_capture_setups',
+    'Running add mixing capture setups migration',
+    () => addMixingCaptureSetups(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and
