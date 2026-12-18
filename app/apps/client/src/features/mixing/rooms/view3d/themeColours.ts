@@ -14,6 +14,5 @@ export function themeColours() {
     edge: token('fg-hint'),
     item: token('fg'),
     hint: token('line-strong'),
-    selected: token('focus'),
   }
 }
