@@ -190,7 +190,14 @@ for (const phone of PHONES) {
           'C',
           'D',
         ])
+        // One picker at a time: a word on another slide takes it over.
+        await chordWord(page, 'cântă').tap()
         await chordWord(page, 'privesc').tap()
+        await expect(page.getByTestId('slide-chord-picker')).toHaveCount(1)
+        await expect(page.getByTestId('slide-chord-filter')).toHaveAttribute(
+          'placeholder',
+          /privesc/,
+        )
         await page.getByTestId('slide-chord-remove').tap()
         await expect(page.getByTestId('slide-chord')).toHaveText(['G', 'D'])
       })

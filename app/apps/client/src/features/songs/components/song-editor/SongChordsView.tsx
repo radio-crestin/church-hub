@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SlideChordEditor } from './SlideChordEditor'
@@ -23,6 +23,19 @@ export function SongChordsView({
 }: SongChordsViewProps) {
   const { t } = useTranslation('songs')
   const songChords = useMemo(() => songChordNames(slides), [slides])
+  // One picker open at a time, across all the slides.
+  const [open, setOpen] = useState<{ slide: number; word: number } | null>(null)
+
+  if (slides.length === 0) {
+    return (
+      <p
+        data-testid="song-chords-view"
+        className="px-4 py-6 text-sm text-fg-hint"
+      >
+        {t('songEditor.chords.empty')}
+      </p>
+    )
+  }
 
   return (
     <div data-testid="song-chords-view" className="divide-y divide-line">
@@ -40,6 +53,10 @@ export function SongChordsView({
               chords={chordsForSlide(slide)}
               songChords={songChords}
               allowClearAll={false}
+              selectedWord={open?.slide === index ? open.word : null}
+              onSelectWord={(word) =>
+                setOpen(word === null ? null : { slide: index, word })
+              }
               onChordsChange={(chords) =>
                 onSlidesChange(
                   slides.map((s, i) =>

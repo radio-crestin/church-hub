@@ -337,7 +337,8 @@
     "piano": "Piano",
     "noChordData": "No diagram available",
     "chordFor": "Chord for “{{word}}”",
-    "inThisSong": "In this song"
+    "inThisSong": "In this song",
+    "allChords": "All chords"
   },
   "resetCountDialog": {
     "title": "Reset display count",
@@ -442,7 +443,8 @@
       "label": "Slide label"
     },
     "toolbar": "Text style and chords",
-    "chordsHint": "Tap a word to add or change its chord"
+    "chordsHint": "Tap a word to set its chord",
+    "inputLabel": "Song text"
   },
   "contextMenu": {
     "open": "Open",

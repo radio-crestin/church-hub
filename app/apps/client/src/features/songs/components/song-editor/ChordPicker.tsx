@@ -39,8 +39,23 @@ export function ChordPicker({
     () => window.matchMedia('(pointer: fine)').matches,
   )
 
+  // Opened low on the screen, the list would run under the toolbar: the
+  // word moves to the top, with the list right under it.
+  // The word and its list in sight, under the header and above the toolbar;
+  // after the frame, so a picker just closed above has stopped moving the page.
   useEffect(() => {
-    rootRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    const frame = requestAnimationFrame(() => {
+      const root = rootRef.current
+      if (!root) return
+      const word = root.parentElement?.parentElement?.querySelector(
+        '[data-selected-word]',
+      )
+      const top = (word ?? root).getBoundingClientRect().top
+      const bottom = root.getBoundingClientRect().bottom
+      if (top >= 64 && bottom <= window.innerHeight - 140) return
+      ;(word ?? root).scrollIntoView({ block: 'start' })
+    })
+    return () => cancelAnimationFrame(frame)
   }, [])
 
   const matching = useMemo(() => {
@@ -68,7 +83,9 @@ export function ChordPicker({
       aria-pressed={chord === current}
       data-testid="slide-chord-option"
       className={`min-h-11 rounded-md px-1 text-sm font-semibold transition-colors sm:min-h-8 ${
-        chord === current ? 'bg-selected text-key' : 'text-fg hover:bg-hover'
+        chord === current
+          ? 'bg-panel text-key ring-2 ring-inset ring-key'
+          : 'text-fg hover:bg-hover'
       }`}
     >
       {localizeChordName(chord, language)}
@@ -79,7 +96,7 @@ export function ChordPicker({
     <div
       ref={rootRef}
       data-testid="slide-chord-picker"
-      className="scroll-mb-20 rounded-lg border border-line bg-field p-2"
+      className="rounded-lg border border-line bg-field p-2"
     >
       <div className="mb-2 flex items-center gap-2">
         <input
@@ -125,6 +142,11 @@ export function ChordPicker({
             {matching.slice(0, ownCount).map(chordButton)}
           </div>
         </>
+      )}
+      {ownCount > 0 && (
+        <p className="mb-1 px-1 text-xs text-fg-hint">
+          {t('chords.allChords')}
+        </p>
       )}
       <div className="grid max-h-48 grid-cols-5 gap-1 overflow-y-auto overscroll-contain sm:max-h-36 sm:grid-cols-10">
         {matching.slice(ownCount).map(chordButton)}

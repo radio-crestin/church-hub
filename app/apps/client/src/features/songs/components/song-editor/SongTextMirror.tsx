@@ -7,6 +7,8 @@ interface SongTextMirrorProps {
   lines: SongTextLine[]
   marks: SongTextSegment[][]
   activeSlide: number | null
+  /** The line the caret is on, kept in sight above the toolbar. */
+  caretLine: number
   className: string
 }
 
@@ -23,12 +25,17 @@ export const SongTextMirror = memo(function SongTextMirror({
   lines,
   marks,
   activeSlide,
+  caretLine,
   className,
 }: SongTextMirrorProps) {
   return (
     <div aria-hidden className={`pointer-events-none ${className}`}>
       {lines.map((line, index) => (
-        <div key={index} className="relative min-h-6">
+        <div
+          key={index}
+          data-caret={index === caretLine || undefined}
+          className="relative min-h-6 scroll-mb-20 scroll-mt-4"
+        >
           {line.isFirst && line.slide !== null && (
             <span
               data-testid="song-text-slide-number"

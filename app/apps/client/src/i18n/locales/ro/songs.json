@@ -338,7 +338,8 @@
     "piano": "Pian",
     "noChordData": "Nu există diagramă",
     "chordFor": "Acord pentru „{{word}}”",
-    "inThisSong": "Din această cântare"
+    "inThisSong": "Din această cântare",
+    "allChords": "Toate acordurile"
   },
   "resetCountDialog": {
     "title": "Resetează numărul de afișări",
@@ -445,7 +446,8 @@
       "label": "Etichetă slide"
     },
     "toolbar": "Stilul textului și acordurile",
-    "chordsHint": "Atinge un cuvânt ca să-i pui sau să-i schimbi acordul"
+    "chordsHint": "Atinge un cuvânt pentru acord",
+    "inputLabel": "Textul cântării"
   },
   "contextMenu": {
     "open": "Deschide",

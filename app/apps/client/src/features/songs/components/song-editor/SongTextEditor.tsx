@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
@@ -22,6 +29,13 @@ import { toggleSlideMark } from '../../utils/toggleSlideMark'
 
 /** Pause in typing after which the text is turned back into slides. */
 const PARSE_DELAY_MS = 200
+
+/** Ctrl/Cmd + B, I, U, as in any text editor. */
+const SHORTCUTS: Record<string, SongTextMark> = {
+  b: 'bold',
+  i: 'italic',
+  u: 'underline',
+}
 
 /** Shared by the textarea and the text drawn under it, so both wrap alike. */
 const TEXT_BOX =
@@ -95,6 +109,7 @@ export function SongTextEditor({
   const layout = useMemo(() => songTextLayout(text), [text])
   const marks = useMemo(() => songTextMarks(layout, slides), [layout, slides])
   const caretLine = songTextLineAt(layout, selection.start)
+  const caretLineIndex = layout.lines.indexOf(caretLine)
   const activeSlide =
     caretLine.slide ??
     // On a blank line between slides: the slide it is about to start.
@@ -139,6 +154,24 @@ export function SongTextEditor({
     timerRef.current = setTimeout(flush, PARSE_DELAY_MS)
   }, [flush, trackSelection])
 
+  // While typing, the caret's line stays in sight above the sticky toolbar
+  // (and the phone's keyboard under it).
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (document.activeElement !== textareaRef.current) return
+    rootRef.current
+      ?.querySelector('[data-caret]')
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [text])
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey) return
+    const mark = SHORTCUTS[event.key.toLowerCase()]
+    if (!mark) return
+    event.preventDefault()
+    handleMark(mark)
+  }
+
   const handleMark = (mark: SongTextMark) => {
     const textarea = textareaRef.current
     if (!textarea) return
@@ -175,6 +208,7 @@ export function SongTextEditor({
 
   return (
     <div
+      ref={rootRef}
       data-testid="song-text-editor"
       className="flex h-full min-h-[60vh] flex-col gap-2 lg:min-h-0"
     >
@@ -194,6 +228,7 @@ export function SongTextEditor({
               lines={layout.lines}
               marks={marks}
               activeSlide={activeSlide}
+              caretLine={caretLineIndex}
               className={`${TEXT_BOX} text-fg`}
             />
             <textarea
@@ -202,9 +237,10 @@ export function SongTextEditor({
               defaultValue={initialText}
               onInput={handleInput}
               onSelect={trackSelection}
+              onKeyDown={handleKeyDown}
               onBlur={flush}
               placeholder={t('textEditor.placeholder')}
-              aria-label={t('songEditor.mode.text')}
+              aria-label={t('textEditor.inputLabel')}
               spellCheck={false}
               autoFocus={autoFocus}
               rows={1}
