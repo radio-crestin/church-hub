@@ -317,6 +317,8 @@ fn discard(garbage: &mut rtrb::Producer<Garbage>, item: Garbage) {
 
 impl Node for Processor {
     fn process(&mut self, block: &mut Block) {
+        // One deadline for every hosted plug-in in this callback (see hosted::proxy).
+        crate::hosted::proxy::start_block(block.frames, block.sample_rate);
         let mut done = 0;
         while done < block.frames {
             let n = (block.frames - done).min(self.max_block);

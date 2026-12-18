@@ -1,17 +1,40 @@
 //! The audio thread's side of a hosted plugin: hands each block to the plugin host process through
 //! the shared audio block and waits for it until a deadline. A plugin that is late, loading or
 //! crashed costs the slot that block (dry for an insert, silent for a send), never the engine.
+//!
+//! The deadline is the callback's, not each plugin's: the processor marks when a callback starts
+//! (`start_block`) and every hosted plugin in it waits until the same moment, so however many
+//! there are, together they never take more than `DEADLINE_SHARE` of the block.
 
 use super::instance::{Instance, Shared};
 use super::HOSTED_INFO;
 use crate::plugin::{AudioBlock, Params, Plugin, PluginInfo};
 use crate::processor::SlotKind;
+use std::cell::Cell;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// The share of a block's time the engine waits for a hosted plugin: the rest is for everything else.
 pub const DEADLINE_SHARE: f64 = 0.5;
+
+thread_local! {
+    /// The current callback's deadline for its hosted plugins (`start_block`), on the audio thread.
+    static BLOCK_DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
+}
+
+/// The audio thread starts a callback of `frames` at `sample_rate`: its hosted plugins all wait until
+/// `DEADLINE_SHARE` of its time from now. The processor calls it first thing in each callback.
+pub fn start_block(frames: usize, sample_rate: u32) {
+    let deadline = Instant::now() + Duration::from_secs_f64(frames as f64 / sample_rate.max(1) as f64 * DEADLINE_SHARE);
+    BLOCK_DEADLINE.with(|block| block.set(Some(deadline)));
+}
+
+/// When a plugin handed `frames` must be done: the callback's deadline, or (a proxy run outside a
+/// processor) its own share of the block from now.
+fn deadline(frames: usize, sample_rate: f64) -> Instant {
+    BLOCK_DEADLINE.with(Cell::get).unwrap_or_else(|| Instant::now() + Duration::from_secs_f64(frames as f64 / sample_rate * DEADLINE_SHARE))
+}
 
 pub struct Proxy {
     // Holds the plugin host process for as long as the slot may still be on the audio thread.
@@ -107,7 +130,7 @@ impl Plugin for Proxy {
         };
         let header = self.shared.shm.header();
         let frames = audio.frames();
-        let deadline = Instant::now() + Duration::from_secs_f64(frames as f64 / self.sample_rate * DEADLINE_SHARE);
+        let deadline = deadline(frames, self.sample_rate);
         let mut spins = 0u32;
         while header.done.load(Ordering::Acquire) != seq {
             std::hint::spin_loop();
@@ -130,5 +153,25 @@ impl Plugin for Proxy {
 
     fn own_time(&self) -> Option<Duration> {
         self.own_time
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_plugin_in_a_callback_shares_its_deadline() {
+        std::thread::spawn(|| {
+            let own = deadline(480, 48_000.0);
+            assert!(own > Instant::now() + Duration::from_millis(4), "outside a processor: its own half block");
+            start_block(480, 48_000);
+            let first = deadline(480, 48_000.0);
+            std::thread::sleep(Duration::from_millis(3));
+            assert_eq!(deadline(480, 48_000.0), first, "a later plugin in the same callback waits no longer");
+            assert!(first <= Instant::now() + Duration::from_millis(3), "half of the 10 ms block, from its start");
+        })
+        .join()
+        .unwrap();
     }
 }
