@@ -74,7 +74,9 @@ impl Module for Measure {
     fn stream_lost(&mut self, device: &str, _ctx: &mut Ctx) {
         // The node went with the stream: only the worker is left to stop.
         if let Some(running) = self.running.take_if(|r| r.device == device) {
-            let _ = running.stopped.set("The sound card's stream was lost during the sweep");
+            let _ = running
+                .stopped
+                .set("The sound card's stream was lost during the sweep");
         }
     }
 
@@ -112,10 +114,16 @@ impl Measure {
     fn outside(&self, ctx: &Ctx, a: &SweepArgs) -> Option<Failure> {
         let info = &ctx.engine.stream(&a.device)?.info;
         if a.output > usize::from(info.output_channels) {
-            return Some(Failure::bad_request(format!("{} has outputs 1-{}", info.device_name, info.output_channels)));
+            return Some(Failure::bad_request(format!(
+                "{} has outputs 1-{}",
+                info.device_name, info.output_channels
+            )));
         }
         if a.input > usize::from(info.input_channels) {
-            return Some(Failure::bad_request(format!("{} has inputs 1-{}", info.device_name, info.input_channels)));
+            return Some(Failure::bad_request(format!(
+                "{} has inputs 1-{}",
+                info.device_name, info.input_channels
+            )));
         }
         None
     }
@@ -138,7 +146,10 @@ impl Measure {
         };
         let spec = SweepSpec::from_config(a.sweep.as_ref(), sample_rate)
             .map_err(|e| Failure::bad_request(e.to_string()))?;
-        let played: Vec<f32> = stimulus(&spec, sample_rate).iter().map(|&v| v as f32).collect();
+        let played: Vec<f32> = stimulus(&spec, sample_rate)
+            .iter()
+            .map(|&v| v as f32)
+            .collect();
         let frames = played.len() + (ROUND_TRIP_S * f64::from(sample_rate)) as usize;
 
         let (feed, mut writer) = Feed::new(vec![a.output - 1], played.len());
@@ -156,7 +167,9 @@ impl Measure {
             .add_node(&a.device, &options, Box::new(SweepNode { tap, feed }))
             .map_err(Failure::failed)?;
         if let Some(refused) = self.outside(ctx, &a) {
-            ctx.engine.remove_node(&a.device, node).map_err(Failure::failed)?;
+            ctx.engine
+                .remove_node(&a.device, node)
+                .map_err(Failure::failed)?;
             return Err(refused);
         }
         let done = Arc::new(AtomicBool::new(false));
@@ -168,7 +181,9 @@ impl Measure {
             stopped: stopped.clone(),
         });
         let seconds = frames as f64 / f64::from(sample_rate);
-        let timeout = a.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS.max((seconds * 2000.0) as u64));
+        let timeout = a
+            .timeout_ms
+            .unwrap_or(DEFAULT_TIMEOUT_MS.max((seconds * 2000.0) as u64));
         let responder = ctx.defer(Duration::from_millis(timeout));
         let capture = Capture {
             reader,

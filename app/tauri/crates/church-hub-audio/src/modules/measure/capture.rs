@@ -48,11 +48,14 @@ impl Capture {
             self.reader.read_into(&mut samples);
         }
         samples.truncate(self.frames);
-        let mut wav = WavWriter::create(&self.path, 1, self.sample_rate)
-            .map_err(|e| Failure::failed(format!("Could not write {}: {e}", self.path.display())))?;
+        let mut wav = WavWriter::create(&self.path, 1, self.sample_rate).map_err(|e| {
+            Failure::failed(format!("Could not write {}: {e}", self.path.display()))
+        })?;
         wav.write(&samples)
             .and_then(|_| wav.finish())
-            .map_err(|e| Failure::failed(format!("Could not write {}: {e}", self.path.display())))?;
+            .map_err(|e| {
+                Failure::failed(format!("Could not write {}: {e}", self.path.display()))
+            })?;
         let floor = &samples[..self.pre_silence.min(samples.len())];
         Ok(json!({
             "path": self.path,
