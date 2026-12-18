@@ -39,6 +39,38 @@ async function startAgent(page: Page, agent: 'claude-code' | 'codex') {
   return conversation
 }
 
+interface LoggedChange {
+  id: number
+  source: string
+  agent: string | null
+  status: string
+  after: unknown
+}
+
+async function loggedChanges(request: APIRequestContext) {
+  const res = await request.get('/api/mixing/changes?limit=50')
+  return (await res.json()).data.changes as LoggedChange[]
+}
+
+async function newestChangeId(request: APIRequestContext) {
+  const [newest] = await loggedChanges(request)
+  return newest?.id ?? 0
+}
+
+/** The change Claude Code made over MCP after `since`; the mixer's own echoes may come after it. */
+async function agentChangeSince(request: APIRequestContext, since: number) {
+  let found: LoggedChange | undefined
+  await expect
+    .poll(async () => {
+      found = (await loggedChanges(request)).find(
+        (c) => c.id > since && c.source === 'ai' && c.agent === 'Claude Code',
+      )
+      return found
+    })
+    .toBeTruthy()
+  return found as LoggedChange
+}
+
 async function write(page: Page, text: string) {
   await page.getByTestId('mixing-conversation-input').fill(text)
   await page.getByTestId('mixing-conversation-send').click()
@@ -115,17 +147,24 @@ test.describe('Mixing › Agents: a conversation', () => {
 
     // A mixing tool reads as Mixing; its change, the agent's own, is in the
     // Changes pane on the right, which See what it changed brings back.
+    // Channel 5 starts centred with nobody's hand on it, whatever ran before
+    // on this practice mixer, so the agent's pan is a change it may make.
     const changes = page.getByTestId('mixing-pane-changes')
     await expect(changes).toBeVisible()
+    const centred = await request.post('/api/mixing/tools/mixing_channels', {
+      data: { channels: [{ target: 'channel:5', pan: 0 }] },
+    })
+    expect(centred.ok(), await centred.text()).toBe(true)
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    const since = await newestChangeId(request)
     await write(page, 'mix it')
     const mixing = page.getByTestId('mixing-conversation-tool').last()
     await expect(mixing).toContainText('Mixing · mixing channels')
     await expect(mixing).toHaveAttribute('data-status', 'done')
-    const newest = await request.get('/api/mixing/changes?limit=1')
-    const [change] = (await newest.json()).data.changes
-    expect(change).toMatchObject({ source: 'ai', agent: 'Claude Code' })
+    const agentChange = await agentChangeSince(request, since)
+    expect(agentChange).toMatchObject({ status: 'applied', after: -20 })
     await expect(
-      changes.getByTestId(`mixing-change-${change.id}`),
+      changes.getByTestId(`mixing-change-${agentChange.id}`),
     ).toBeVisible()
     await changes.getByRole('button', { name: 'Close Changes' }).click()
     await expect(changes).toBeHidden()
