@@ -342,8 +342,9 @@ function layOutForCompile(workDir: string) {
   )
   // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
   const exe = process.platform === 'win32' ? '.exe' : ''
-  copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
-  return { binaryPath: join(binDir, `sidecar${exe}`), resourcesDir }
+  const ffmpegPath = join(binDir, `${FFMPEG_BINARY}${exe}`)
+  copyFileSync(FETCHED_FFMPEG, ffmpegPath)
+  return { binaryPath: join(binDir, `sidecar${exe}`), resourcesDir, ffmpegPath }
 }
 
 /** A copy of the built bundle; ditto keeps its signatures. */
@@ -353,12 +354,18 @@ function copyBuiltApp(app: string, workDir: string) {
     timeout: 120_000,
   })
   const { binDir, resourcesDir } = bundleLayout(workDir)
-  return { binaryPath: join(binDir, 'church-hub-sidecar'), resourcesDir }
+  return {
+    binaryPath: join(binDir, 'church-hub-sidecar'),
+    resourcesDir,
+    // The bundle's own FFmpeg, built for the bundle's arch (an x64 build
+    // checked on an arm64 Mac runs it under Rosetta).
+    ffmpegPath: join(binDir, FFMPEG_BINARY),
+  }
 }
 
 async function main() {
   const workDir = mkdtempSync(join(tmpdir(), 'church-hub-smoke-'))
-  const { binaryPath, resourcesDir } = BUILT_APP
+  const { binaryPath, resourcesDir, ffmpegPath } = BUILT_APP
     ? copyBuiltApp(BUILT_APP, workDir)
     : layOutForCompile(workDir)
   let proc: Subprocess<'ignore', 'pipe', 'pipe'> | undefined
@@ -581,7 +588,7 @@ async function main() {
     )
     await check('the bundled FFmpeg speaks SRT and RTMPS', () => {
       const protocols = Bun.spawnSync([
-        FETCHED_FFMPEG,
+        ffmpegPath,
         '-hide_banner',
         '-protocols',
       ])
