@@ -7,6 +7,10 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
 
 /**
  * The Mixing page (features/mixing) against the practice mixer: the menu
@@ -43,9 +47,7 @@ async function clearMixes(request: APIRequestContext) {
 }
 
 async function usePracticeMixer(request: APIRequestContext) {
-  const res = await request.post('/api/mixing/connect', {
-    data: { kind: 'practice' },
-  })
+  const res = await connectFreshPracticeMixer(request)
   expect((await res.json()).data.state).toBe('connected')
 }
 
@@ -124,7 +126,7 @@ test.describe('Mixing page', () => {
     page,
     request,
   }) => {
-    await request.post('/api/mixing/disconnect')
+    await resetPracticeMixer(request)
     await page.goto('/mixing')
     const badge = page.getByTestId('mixing-console-badge')
     await expect(badge).toHaveAttribute('data-state', 'disconnected')

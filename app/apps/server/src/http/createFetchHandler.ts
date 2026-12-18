@@ -43,6 +43,7 @@ import { handleSignalPageRoutes } from '../routes/mixing-signal'
 import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
+import { handleObsSyncPageRoute } from '../routes/obs-sync-page'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
 import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
@@ -539,6 +540,10 @@ export function createFetchHandler(): (
     // A user's sign-in link (public: it carries the user's token)
     const userLink = await handleUserLinkRoute(req, url, handleCors)
     if (userLink) return userLink
+
+    // The camera sync's flash page for phones (public: the test's token is its key)
+    const obsSyncPage = await handleObsSyncPageRoute(req, url, handleCors)
+    if (obsSyncPage) return obsSyncPage
 
     // OpenAPI documentation endpoints (public)
     if (url.pathname === '/api/docs') {

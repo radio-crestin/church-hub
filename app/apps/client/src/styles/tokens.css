@@ -58,6 +58,8 @@
   --ch-term-bright-cyan: #137a85;
   --ch-term-bright-white: #222222;
   --ch-term-selection: rgba(0, 112, 221, 0.2);
+  --ch-slide: #000000;
+  --ch-flash: #ffffff;
 }
 
 .dark {
@@ -139,4 +141,6 @@
   --shadow-popover: var(--ch-shadow-popover);
   --color-apple: var(--ch-apple);
   --color-on-apple: var(--ch-on-apple);
+  --color-slide: var(--ch-slide);
+  --color-flash: var(--ch-flash);
 }

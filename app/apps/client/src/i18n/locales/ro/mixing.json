@@ -1326,6 +1326,77 @@
       "stop": "Oprește"
     }
   },
+  "cameras": {
+    "title": "Camere",
+    "description": "Potrivește imaginea fiecărei camere din OBS cu sunetul de la mixer. Un test cu blitz și bip măsoară cât întârzie fiecare cameră.",
+    "loading": "Se citește OBS…",
+    "notConnected": "OBS nu este conectat. Church Hub îl caută la {{address}}.",
+    "connect": "Conectează OBS",
+    "obsSettings": "Setări OBS",
+    "mixerAudio": "Sunetul mixerului în OBS: {{name}}, decalaj {{offset}}",
+    "scene": "Scenă",
+    "onAir": "În emisie",
+    "measure": "Măsoară",
+    "measureScene": "Măsoară camerele din {{scene}}",
+    "measureAll": "Măsoară toate camerele",
+    "undo": "Anulează ultima schimbare",
+    "notInScene": "Nu e în scena aceasta",
+    "notMeasured": "Nemăsurată",
+    "renderDelay": "Întârziere {{ms}} ms",
+    "profileNamed": "Salvat: {{name}}",
+    "noScenes": "Nicio scenă din OBS nu arată încă o cameră.",
+    "allCameras": "Toate camerele",
+    "run": {
+      "waiting": "Se așteaptă ecranul cu blitz",
+      "waitingHint": "Ține un ecran unde îl văd toate camerele, lângă un microfon care intră în transmisie. OBS arată scena de test până se termină testul.",
+      "flashHere": "Blitz pe ecranul acesta",
+      "phone": "Sau deschide linkul pe un telefon din aceeași rețea:",
+      "copy": "Copiază linkul",
+      "copied": "Copiat",
+      "recording": "OBS înregistrează…",
+      "analyzing": "Se măsoară fiecare cameră…",
+      "measured": "Măsurat",
+      "failed": "Testul nu a reușit",
+      "cancelled": "Testul a fost anulat",
+      "cancel": "Anulează testul",
+      "leftOut": "Lăsate deoparte: {{list}}",
+      "restoreProblems": "OBS nu a revenit complet: {{list}}"
+    },
+    "result": {
+      "lastTest": "Ultimul test",
+      "none": "Încă nemăsurat. Apasă butonul de redare al unei scene sau măsoară toate camerele.",
+      "camera": "Cameră",
+      "measured": "Imaginea după sunet",
+      "delay": "Întârziere înainte → după",
+      "audioOffset": "Decalaj {{name}}: {{from}} → {{to}}",
+      "confidence_high": "Încredere mare",
+      "confidence_medium": "Încredere medie",
+      "confidence_low": "Încredere mică",
+      "apply": "Aplică în OBS",
+      "applyAndSave": "Aplică și salvează ca „{{name}}”",
+      "applied": "Aplicat în OBS"
+    },
+    "profile": {
+      "title": "Setări salvate",
+      "none": "Nimic salvat pentru scena aceasta.",
+      "summary_one": "Decalaj audio {{offset}} ms, {{count}} cameră",
+      "summary_few": "Decalaj audio {{offset}} ms, {{count}} camere",
+      "summary_other": "Decalaj audio {{offset}} ms, {{count}} de camere",
+      "savedAt": "Salvat {{date}}",
+      "apply": "Aplică în OBS",
+      "delete": "Șterge",
+      "saveCurrent": "Salvează setările din OBS"
+    },
+    "flash": {
+      "title": "Blitz pe ecranul acesta",
+      "aim": "Întoarce ecranul ca să-l vadă toate camerele și ține difuzorul lângă un microfon care intră în transmisie (sau trimite sunetul calculatorului în mixer).",
+      "count": "Numără de la 3, apoi clipește alb și face bip de 8 ori. Stai nemișcat până se termină.",
+      "start": "Pornește",
+      "retry": "Încearcă din nou",
+      "starting": "OBS pornește înregistrarea…",
+      "close": "Închide"
+    }
+  },
   "settingsPages": {
     "rail": {
       "layout": "Afișare",

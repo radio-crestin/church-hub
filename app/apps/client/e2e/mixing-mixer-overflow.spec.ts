@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The mixer scrolls its strips inside its own row: the page never scrolls
  * sideways. A compact knob's hidden label (`sr-only`, so absolutely placed)
@@ -10,9 +12,7 @@ test.describe('Mixing: the mixer fits the window', () => {
   test.use({ viewport: { width: 1920, height: 1080 } })
 
   test.beforeEach(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
   })
 

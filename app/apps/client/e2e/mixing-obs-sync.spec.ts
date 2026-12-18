@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { type FakeObsSync, startFakeObsSync } from './helpers/fake-obs-sync'
+
+/**
+ * What a person sees of the OBS camera sync (CH-296): Settings › Livestream
+ * › OBS leads to Mixing › Stream › Cameras, where the scenes and their
+ * cameras sit in a grid; "Flash on this screen" runs the whole test in the
+ * app (OBS records while it flashes and beeps), the result shows each
+ * camera's delay, Apply sets OBS and Undo puts it back.
+ *
+ * The default `page` is the super admin's (auth.setup.ts).
+ */
+
+let obs: FakeObsSync
+let savedObsConfig: { host: string; port: number }
+
+const offset = () =>
+  obs.inputs.find((i) => i.inputName === 'Mixer (X32 USB)')?.syncOffsetMs
+
+test.describe.configure({ mode: 'serial' })
+
+test.describe('OBS camera sync page', () => {
+  test.beforeAll(async ({ request }) => {
+    obs = await startFakeObsSync()
+    savedObsConfig = (
+      await (await request.get('/api/livestream/obs/config')).json()
+    ).data
+    await request.put('/api/livestream/obs/scene-automation', {
+      data: { enabled: false },
+    })
+    const connected = await request.post('/api/mixing/tools/obs_connect', {
+      data: { host: '127.0.0.1', port: obs.port, password: '' },
+    })
+    expect(connected.ok(), await connected.text()).toBe(true)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/tools/obs_sync_cancel', { data: {} })
+    await request.post('/api/livestream/obs/disconnect')
+    await obs?.close()
+    await request.put('/api/livestream/obs/config', {
+      data: { host: savedObsConfig.host, port: savedObsConfig.port },
+    })
+    await request.put('/api/livestream/obs/scene-automation', {
+      data: { enabled: true },
+    })
+  })
+
+  test('Settings › Livestream › OBS opens the camera sync in Mixing', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/settings/livestream/obs')
+    await page.getByTestId('obs-settings-open-camera-sync').click()
+    await expect(page).toHaveURL(/\/mixing\?view=stream/)
+    const place = page.getByTestId('mixing-place-cameras')
+    await expect(place).toBeVisible()
+    // Scenes down, cameras across; the scene on air is marked.
+    const grid = place.getByTestId('obs-sync-grid')
+    await expect(
+      grid.getByRole('columnheader', { name: 'Stage wide' }),
+    ).toBeVisible()
+    await expect(
+      grid.getByRole('columnheader', { name: 'Phone (NDI)' }),
+    ).toBeVisible()
+    await expect(place.getByTestId('obs-sync-scene-Live')).toContainText(
+      'On air',
+    )
+    await expect(place.getByTestId('obs-sync-scene-Intro')).not.toContainText(
+      'On air',
+    )
+    await expect(place).toContainText('Mixer (X32 USB), offset 0 ms')
+  })
+
+  test('the flash screen runs the test, Apply sets OBS and Undo puts it back', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing?view=stream')
+    const place = page.getByTestId('mixing-place-cameras')
+    await place.getByTestId('obs-sync-measure-all').click()
+
+    const run = place.getByTestId('obs-sync-run')
+    await expect(run).toHaveAttribute('data-status', 'waiting')
+    await expect(run).toContainText('Waiting for the flash screen')
+    await run.getByTestId('obs-sync-flash-here').click()
+
+    const flash = page.getByTestId('obs-flash-screen')
+    await expect(flash).toBeVisible()
+    await flash.getByTestId('obs-flash-start').click()
+    // It flashes white with the beeps, then closes by itself. A flash lasts
+    // 100 ms, shorter than expect's polling gaps: check on every frame.
+    await page.waitForFunction(
+      () =>
+        document.querySelector<HTMLElement>('[data-testid="obs-flash-screen"]')
+          ?.dataset.lit === 'true',
+      undefined,
+      { polling: 'raf', timeout: 15_000 },
+    )
+    await expect(flash).toBeHidden({ timeout: 20_000 })
+
+    const result = place.getByTestId('obs-sync-result')
+    await expect(result).toBeVisible({ timeout: 30_000 })
+    await expect(result.getByRole('row', { name: /Stage wide/ })).toContainText(
+      /\+1[0-4]\d ms/,
+    )
+    await expect(place.getByTestId('obs-sync-scene-Live')).toContainText(
+      /\+\d+ ms/,
+    )
+
+    await result.getByTestId('obs-sync-apply').click()
+    await expect(result).toContainText('Applied to OBS')
+    await expect.poll(offset).toBeGreaterThan(150)
+
+    await place.getByTestId('obs-sync-undo').click()
+    await expect.poll(offset).toBe(0)
+  })
+
+  test('a scene’s settings are saved and shown in its row', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'ro')
+    await page.goto('/mixing?view=stream')
+    const place = page.getByTestId('mixing-place-cameras')
+    await place
+      .getByTestId('obs-sync-scene-Intro')
+      .getByRole('button')
+      .first()
+      .click()
+    const detail = place.getByTestId('obs-sync-detail')
+    await expect(detail).toContainText('Nimic salvat pentru scena aceasta.')
+    await detail.getByTestId('obs-sync-save-profile').click()
+    await expect(detail.getByTestId('obs-sync-profile')).toContainText(
+      'Decalaj audio 0 ms, 1 cameră',
+    )
+    await expect(place.getByTestId('obs-sync-scene-Intro')).toContainText(
+      'Salvat: Intro',
+    )
+    await detail.getByRole('button', { name: 'Șterge' }).click()
+    await expect(detail).toContainText('Nimic salvat pentru scena aceasta.')
+  })
+})
