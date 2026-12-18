@@ -1,3 +1,4 @@
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { startXr18Emulator } from '@church-hub/mixer-osc/testing'
 import {
   type APIRequestContext,
@@ -7,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { presetKey } from '../src/features/mixing/hostfx/utils/presetKey'
 
 /**
  * Host FX effects (CH-295): the chain of effects a routed slot runs, on the
@@ -17,8 +19,9 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * host_fx_slots shows the chain. Installed plug-ins are off until an
  * administrator allows them, and only an administrator scans (none are
  * installed on an e2e server). The voice isolator's download is the
- * administrator's too (stubbed: nothing is downloaded). A viewer reads but
- * never changes.
+ * administrator's too (stubbed: nothing is downloaded), installed only with
+ * every file there and whole. The catalog's texts are in English and
+ * Romanian. A viewer reads but never changes.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
@@ -381,19 +384,80 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
     } finally {
       await view.dispose()
     }
-    await tool(request, 'host_fx_voice_isolator', { install: true })
-    await expect
-      .poll(
-        async () =>
-          (
-            await tool<{ installed: boolean }>(
-              request,
-              'host_fx_voice_isolator',
-              {},
+    const installed = async () =>
+      await tool<{
+        installed: boolean
+        modelPath?: string
+        ortLibPath?: string
+      }>(request, 'host_fx_voice_isolator', {})
+    const install = async () => {
+      await tool(request, 'host_fx_voice_isolator', { install: true })
+      await expect.poll(async () => (await installed()).installed).toBe(true)
+      return installed()
+    }
+    const files = await install()
+    if (!files.modelPath || !files.ortLibPath) throw new Error('No paths')
+
+    // Installed needs every file whole: a damaged ONNX Runtime library (its pinned SHA-256 no longer matches) is not, and installing again puts it right.
+    writeFileSync(files.ortLibPath, 'half a library')
+    expect((await installed()).installed).toBe(false)
+    expect((await install()).installed).toBe(true)
+    // Nor is a missing model.
+    rmSync(files.modelPath)
+    expect((await installed()).installed).toBe(false)
+    expect((await install()).installed).toBe(true)
+  })
+
+  test("the catalog's texts are in English and Romanian, the English as the engine writes it", () => {
+    const read = (path: string) =>
+      JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf-8'))
+    const catalog: {
+      id: string
+      category: string
+      description: string
+      params: { id: string; name: string; help?: string; choices?: string[] }[]
+      presets: { name: string; description: string }[]
+    }[] = read(
+      '../../server/src/service/mixing/hostfx/catalog/effects.json',
+    ).filter((e: { category: string }) => e.category !== 'utility')
+    const en = read('../src/i18n/locales/en/hostFxCatalog.json')
+    const ro = read('../src/i18n/locales/ro/hostFxCatalog.json')
+    const expected = Object.fromEntries(
+      catalog.map((effect) => [
+        effect.id,
+        {
+          description: effect.description,
+          params: Object.fromEntries(
+            effect.params.map((p) => [
+              p.id,
+              {
+                name: p.name,
+                ...(p.help && { help: p.help }),
+                ...(p.choices?.length && { choices: p.choices }),
+              },
+            ]),
+          ),
+          presets: Object.fromEntries(
+            effect.presets.map((p) => [
+              presetKey(p.name),
+              { name: p.name, description: p.description },
+            ]),
+          ),
+        },
+      ]),
+    )
+    expect(en).toEqual(expected)
+    // Romanian says every one of them, with ș and ț (never ş, ţ).
+    const shape = (value: unknown): unknown =>
+      typeof value === 'string'
+        ? value.trim() !== ''
+        : Array.isArray(value)
+          ? value.map(shape)
+          : Object.fromEntries(
+              Object.entries(value as object).map(([k, v]) => [k, shape(v)]),
             )
-          ).installed,
-      )
-      .toBe(true)
+    expect(shape(ro)).toEqual(shape(en))
+    expect(JSON.stringify(ro)).not.toMatch(/[şţŞŢ]/)
   })
 
   test('a song keeps its chains and gets them back', async ({ request }) => {

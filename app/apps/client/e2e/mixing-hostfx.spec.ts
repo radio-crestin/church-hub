@@ -15,7 +15,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * before they apply), its chain, an effect added from the browser, a knob
  * set by typing a value, bypass, measuring latency (and the engine's reason
  * when the ping fails), the lost-routing banner and re-applying,
- * and a viewer who sees it all but changes nothing.
+ * the Romanian UI saying the catalog, a refused apply and the engine's
+ * messages in Romanian, and a viewer who sees it all but changes nothing.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -158,6 +159,104 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await expect(changes).not.toContainText(/plan\.|is named|carries/)
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
+  })
+
+  test('in Romanian, an effect, a refused apply and the engine say it all in Romanian', async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'ro')
+    await page.goto('/mixing?view=stream')
+    // The catalog's description and a knob's help, from the app's texts: the server keeps English for agents.
+    const info = page.getByTestId('mixing-info-line')
+    await page.getByTestId('hostfx-browser-plate').hover()
+    await expect(info).toContainText('Reverb plate Dattorro: dens, lin')
+    await expect(info).not.toContainText('smooth')
+    await page
+      .getByTestId(`hostfx-effect-${SLOT}-plate-decay`)
+      .getByRole('slider')
+      .hover()
+    await expect(info).toContainText('Durata reverbului')
+
+    // The plan the person reviewed goes stale (another slot takes its return meanwhile): the server refuses, in Romanian.
+    let reviewed: unknown
+    await page.route(
+      '**/api/mixing/tools/host_fx_routing_plan',
+      async (route) => {
+        if (reviewed) return route.fulfill({ json: reviewed })
+        const response = await route.fetch()
+        reviewed = await response.json()
+        return route.fulfill({ response })
+      },
+    )
+    await page.getByTestId('hostfx-add-slot').click()
+    const dialog = page.getByTestId('hostfx-add-dialog')
+    await dialog.getByTestId('hostfx-add-source').selectOption('bus:6')
+    await dialog.getByTestId('hostfx-add-return').selectOption('29')
+    await dialog.getByTestId('hostfx-add-name').fill('Plate')
+    await dialog.getByTestId('hostfx-add-review').click()
+    await expect(
+      dialog.getByTestId('hostfx-routing-change').first(),
+    ).toBeVisible()
+    await tool(request, 'host_fx_routing_apply', {
+      kind: 'send',
+      bus: 4,
+      returnTo: 29,
+      stereo: true,
+      name: 'Other',
+    })
+    await dialog.getByTestId('hostfx-add-apply').click()
+    await expect(dialog.getByTestId('hostfx-add-error')).toHaveText(
+      'Nu s-a aplicat: ar strica altă rutare. Verifică din nou modificările ca să vezi ce.',
+    )
+    await page.unroute('**/api/mixing/tools/host_fx_routing_plan')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await tool(request, 'host_fx_routing_remove', { slotId: 'other' })
+
+    // The audio engine's own words (English, from the audio process), said in Romanian.
+    await page.route('**/api/mixing/tools/host_fx_slots', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      body.data.engine = {
+        ...body.data.engine,
+        state: 'error',
+        message: 'No audio device X32 USB',
+      }
+      body.data.slots = body.data.slots.map((slot: object) => ({
+        ...slot,
+        problem: 'Uses USB 40 but the device has 32 in / 32 out',
+      }))
+      return route.fulfill({ response, json: body })
+    })
+    await page.reload()
+    await expect(page.getByTestId('hostfx-engine-message')).toHaveText(
+      'Interfața audio X32 USB nu e conectată.',
+    )
+    await expect(page.getByTestId(`hostfx-problem-${SLOT}`)).toHaveText(
+      'Slotul folosește USB 40, dar interfața audio are 32 intrări și 32 ieșiri.',
+    )
+    await page.unroute('**/api/mixing/tools/host_fx_slots')
+    await page.route('**/api/mixing/tools/host_fx_ping_routing', (route) =>
+      route.request().postDataJSON().action === 'run'
+        ? route.fulfill({
+            status: 409,
+            json: {
+              error:
+                "The ping didn't come back: loop the slot's USB return back to its USB send on the console and try again",
+              source: 'audio',
+            },
+          })
+        : route.fallback(),
+    )
+    await page.reload()
+    await page.getByTestId(`hostfx-measure-${SLOT}`).click()
+    const measure = page.getByTestId('hostfx-measure-dialog')
+    await measure.getByTestId('hostfx-measure-run').click()
+    await expect(measure.getByRole('alert')).toHaveText(
+      'Pingul nu s-a întors: buclează pe mixer returul USB al slotului înapoi în sendul lui USB și încearcă din nou.',
+    )
+    await page.unroute('**/api/mixing/tools/host_fx_ping_routing')
   })
 
   test('a knob takes a typed value, and the effect bypasses', async ({
