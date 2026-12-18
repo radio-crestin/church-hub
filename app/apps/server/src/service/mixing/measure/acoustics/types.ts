@@ -1,4 +1,4 @@
-import type { MeasurementResults } from '../store/types'
+import type { IrSnr, MeasurementResults } from '../store/types'
 
 /** How measure_analyze reads the captures. */
 export interface AnalyzeOptions {
@@ -29,6 +29,8 @@ export type AnalysisResults = MeasurementResults & {
       name?: string
       polarity?: { confidence?: number }
       problems?: { kind?: string }[]
+      /** Per mic position; irSnrDb as the analysis read it from the IR when the capture had none. */
+      positions?: Record<string, { irSnrDb?: IrSnr }>
     }
   >
   problems?: AnalysisProblem[]

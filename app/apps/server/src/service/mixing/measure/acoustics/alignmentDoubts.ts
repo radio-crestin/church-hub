@@ -18,9 +18,15 @@ export function alignmentDoubts(
     const speaker = results.speakers[id]
     const name = speaker?.name ?? id
     const doubts: string[] = []
+    // A capture without its peak-to-noise (a sweep's recording) takes the one the analysis read from its IR.
     const noise = timingDoubt(
       name,
-      captures.filter((c) => c.speakerId === id),
+      captures
+        .filter((c) => c.speakerId === id)
+        .map((c) => ({
+          ...c,
+          irSnrDb: c.irSnrDb ?? speaker?.positions?.[c.micPositionId]?.irSnrDb,
+        })),
     )
     if (noise) doubts.push(noise)
     const confidence = speaker?.polarity?.confidence

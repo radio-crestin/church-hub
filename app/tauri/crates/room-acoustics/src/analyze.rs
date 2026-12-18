@@ -17,13 +17,14 @@ use crate::placement::{aim_check, listener_checks, sbir_moves, seat_search, ster
 use crate::predicted_rt60::eyring_rt60;
 use crate::profiles::{crossover_from_profiles, profile_problems};
 use crate::py;
+use crate::signals::SweepSpec;
 use crate::reflections::early_reflections;
-use crate::reverb::{assess as assess_rt60, band_rt60, combine as combine_rt60, mid_rt60, BandRt60, DecayMetrics, IrSnr};
+use crate::reverb::{assess as assess_rt60, band_rt60, combine as combine_rt60, ir_snr, mid_rt60, BandRt60, DecayMetrics, IrSnr};
 use crate::roommodes::{predict_modes, Modes};
 use crate::sbir::speaker_sbir;
 use crate::spectrum::{band_mean_db, gated_response_db, log_grid, power_average_db, smoothed_db, smoothing_fraction, transfer_function, variable_smoothing_db};
 use crate::timing::{arrival, relative_polarity, Arrival, Polarity};
-use crate::util::{log, power_to_db, round, rounded, user_error, Result, SPEED_OF_SOUND};
+use crate::util::{cancelled, log, power_to_db, round, rounded, user_error, Result, SPEED_OF_SOUND};
 use crate::value::truthy;
 use crate::vec3::Vec3;
 use serde_json::{json, Map, Value};
@@ -114,7 +115,8 @@ pub struct Capture {
     calibration_magnitude_only: Option<Calibration>,
     pub rt: BandRt60,
     pub dynamic_range_db: f64,
-    /// The capture's peak-to-noise per band (manifest `irSnrDb`, from capture.json): how deep a dip it can show.
+    /// The capture's peak-to-noise per band (manifest `irSnrDb`, from capture.json, else read here from a recorded
+    /// sweep's IR): how deep a dip it can show.
     pub ir_snr: Option<IrSnr>,
 }
 
@@ -136,6 +138,10 @@ impl Capture {
         let (freqs, spectrum) = transfer_function(&ir, fs, 0.5);
         let rt = band_rt60(&ir, fs, timing.peak_index);
         let dynamic_range_db = dynamic_range(&ir);
+        let ir_snr = match IrSnr::from_json(entry.get("irSnrDb")) {
+            Some(given) => Some(given),
+            None => recorded_ir_snr(entry, &ir, fs, &timing)?,
+        };
         Ok(Self {
             speaker_id: text(entry, "speakerId").to_string(),
             mic_id: text(entry, "micPositionId").to_string(),
@@ -155,7 +161,7 @@ impl Capture {
             calibration_magnitude_only: calibration.filter(|c| !c.has_phase()).cloned(),
             rt,
             dynamic_range_db,
-            ir_snr: IrSnr::from_json(entry.get("irSnrDb")),
+            ir_snr,
         })
     }
 
@@ -186,6 +192,19 @@ impl Capture {
         let levels = smoothed_db(&self.freqs, &self.spectrum, &centers, 1.0);
         OCTAVE_BANDS.iter().map(|c| c.to_string()).zip(levels).collect()
     }
+}
+
+/// The peak-to-noise of an IR deconvolved here from a sweep's recording, over the sweep's band (a measurement sends
+/// the recording, not the figure); None for an impulse response given as is, whose noise was trimmed or is unknown.
+fn recorded_ir_snr(entry: &Value, ir: &[f64], fs: u32, timing: &Arrival) -> Result<Option<IrSnr>> {
+    let recorded = ["irPath", "ir"].iter().all(|k| entry.get(*k).is_none())
+        && ["recordingPath", "recording"].iter().any(|k| entry.get(*k).is_some());
+    if !recorded {
+        return Ok(None);
+    }
+    let sweep = SweepSpec::from_config(entry.get("sweep").filter(|s| !s.is_null()), fs)?;
+    let onset_index = (timing.onset_ms / 1000.0 * fs as f64).round() as usize;
+    Ok(Some(ir_snr(ir, fs, timing.peak_index, onset_index, sweep.f1, sweep.f2)))
 }
 
 /// True when what the capture recorded about the signal chain inverts the measured sign: the stimulus
@@ -383,6 +402,7 @@ impl Analysis {
             if !self.mics.contains_key(&mic_id) {
                 self.mics.insert(mic_id.clone(), json!({"id": mic_id, "name": mic_id, "position": null}));
             }
+            cancelled()?;
             log(format!("analyse: {speaker_id} @ {mic_id}"));
             let capture = Capture::new(entry, &self.speakers[&speaker_id], self.calibration.as_ref())?;
             self.captures.push(capture);
@@ -518,6 +538,9 @@ impl Analysis {
             entry.insert("levelDb".into(), rounded(band_mean_db(grid, curve, level_band.0, level_band.1) - c.level_offset_db, 2));
             entry.insert("synchronized".into(), json!(c.synchronized));
             entry.insert("dynamicRangeDb".into(), rounded(c.dynamic_range_db, 1));
+            if let Some(snr) = &c.ir_snr {
+                entry.insert("irSnrDb".into(), snr.to_json());
+            }
             entry.insert("magnitudeDb".into(), r2(curve, 2));
             if let (Some(sp), Some(mp)) = (position(Some(speaker)), self.mic_position(&c.mic_id)) {
                 entry.insert("distanceM".into(), rounded(distance(sp, mp)?, 2));
@@ -617,7 +640,7 @@ impl Analysis {
 
     /// Delays per system: the main system at the primary position (with sub alignment), and every other
     /// group of speakers (e.g. stage monitors) at the position it serves.
-    fn alignment(&mut self, results: &mut Results, primary_id: &str) -> Value {
+    fn alignment(&mut self, results: &mut Results, primary_id: &str) -> Result<Value> {
         let mut systems: Vec<(String, Vec<String>)> = vec![];
         for (sid, _) in results.iter() {
             let at = self.reference_mic_id(sid, primary_id);
@@ -631,7 +654,7 @@ impl Analysis {
             None => vec![],
         };
         let (mut delays, reference) = system_delays(results, &main, primary_id);
-        let crossover = self.crossover(results, &main, primary_id);
+        let crossover = self.crossover(results, &main, primary_id)?;
         if let Some(c) = &crossover {
             let main_delay = delays.iter().find(|(s, _)| s == text(c, "mainSpeakerId")).map_or(0.0, |(_, d)| *d);
             insert_ordered(&mut delays, text(c, "subSpeakerId"), main_delay + num(c, "subDelayMs"));
@@ -650,8 +673,8 @@ impl Analysis {
         let synchronized = self.captures.iter().all(|c| c.synchronized);
         let latency = self.latency_check(results, primary_id);
         let delays_json: Map<String, Value> = delays.iter().map(|(s, d)| (s.clone(), json!(round(*d, 2)))).collect();
-        json!({"referenceSpeakerId": reference, "micPositionId": primary_id, "delays": delays_json,
-               "crossover": crossover, "otherSystems": others, "reliable": synchronized, "estimatedLatencyMs": latency})
+        Ok(json!({"referenceSpeakerId": reference, "micPositionId": primary_id, "delays": delays_json,
+                  "crossover": crossover, "otherSystems": others, "reliable": synchronized, "estimatedLatencyMs": latency}))
     }
 
     /// Arrival minus geometric flight time per speaker: the common part is latency, outliers are suspicious.
@@ -705,10 +728,10 @@ impl Analysis {
         None
     }
 
-    fn crossover(&self, results: &Results, members: &[String], primary_id: &str) -> Option<Value> {
+    fn crossover(&self, results: &Results, members: &[String], primary_id: &str) -> Result<Option<Value>> {
         let subs: Vec<String> = members.iter().filter(|s| result(results, s).role() == "sub").cloned().collect();
-        let sub_id = subs.first()?.clone();
-        let main_id = Self::pick_main(results, members, &subs)?;
+        let Some(sub_id) = subs.first().cloned() else { return Ok(None) };
+        let Some(main_id) = Self::pick_main(results, members, &subs) else { return Ok(None) };
         let by_mic = |sid: &str| {
             let mut caps: Vec<(String, usize)> = vec![];
             for i in self.speaker_captures(sid) {
@@ -720,7 +743,7 @@ impl Analysis {
         let cap = |caps: &[(String, usize)], m: &str| caps.iter().find(|(k, _)| k == m).map(|(_, i)| *i);
         let shared: Vec<String> = sub_caps.iter().map(|(m, _)| m.clone()).filter(|m| cap(&main_caps, m).is_some()).collect();
         if shared.is_empty() {
-            return None;
+            return Ok(None);
         }
         let floats_of = |sid: &str| -> Vec<f64> {
             result(results, sid).get("average")["fineMagnitudeDb"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap_or(f64::NAN)).collect()
@@ -738,7 +761,7 @@ impl Analysis {
             .iter()
             .map(|m| (self.captures[cap(&main_caps, m).unwrap()].ir.as_slice(), self.captures[cap(&sub_caps, m).unwrap()].ir.as_slice()))
             .collect();
-        let aligned = xover::align(&pairs, self.fs, freq);
+        let aligned = xover::align(&pairs, self.fs, freq)?;
         let from_profiles = crossover_from_profiles(self.speaker(&main_id), self.speaker(&sub_id));
         let sub_level = band_mean_db(&self.grid, &sub_avg, SUB_REF_BAND.0, SUB_REF_BAND.1);
         let main_level = result(results, &main_id).get("refLevelDb").as_f64().unwrap_or(f64::NAN);
@@ -771,7 +794,7 @@ impl Analysis {
         out.insert("subGainDb".into(), rounded((main_level - sub_level).clamp(-12.0, 12.0), 1));
         out.insert("reliable".into(), json!(reliable));
         out.insert("message".into(), json!(message));
-        Some(Value::Object(out))
+        Ok(Some(Value::Object(out)))
     }
 
     fn gain_matching(results: &mut Results) {
@@ -1158,12 +1181,13 @@ impl Analysis {
         }
         let mut results: Results = vec![];
         for sid in &speaker_ids {
+            cancelled()?;
             let reference = self.reference_mic_id(sid, &primary_id);
             results.push((sid.clone(), self.analyse_speaker(sid, &self.speaker_captures(sid), transition, &reference)?));
         }
         let per_speaker: Vec<(String, Vec<Extremum>)> = results.iter().map(|(s, r)| (s.clone(), r.extrema.clone())).collect();
         let measured_modes = merge_room_modes(&per_speaker, &self.predicted);
-        let alignment = self.alignment(&mut results, &primary_id);
+        let alignment = self.alignment(&mut results, &primary_id)?;
         Self::gain_matching(&mut results);
         self.polarity_suggestions(&mut results, &alignment);
         for (sid, r) in results.iter_mut() {

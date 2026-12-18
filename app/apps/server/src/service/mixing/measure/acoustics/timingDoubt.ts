@@ -12,14 +12,17 @@ export function timingDoubt(
   captures: CaptureRecord[],
 ): string | undefined {
   const figures = captures.map(captureSnr).filter((s) => s !== undefined)
-  const worst = (scale: 'ir' | 'recording') =>
-    Math.min(...figures.filter((s) => s.scale === scale).map((s) => s.db))
+  // undefined when no capture has a figure on that scale
+  const worst = (scale: 'ir' | 'recording') => {
+    const db = figures.filter((s) => s.scale === scale).map((s) => s.db)
+    return db.length ? Math.min(...db) : undefined
+  }
   const ir = worst('ir')
-  if (ir < TIMING_THRESHOLDS.irSnrDb) {
+  if (ir !== undefined && ir < TIMING_THRESHOLDS.irSnrDb) {
     return `${name} was captured at ${Math.round(ir)} dB IR peak-to-noise (under the ${TIMING_THRESHOLDS.irSnrDb} dB its direct sound needs)`
   }
   const recording = worst('recording')
-  if (recording < TIMING_THRESHOLDS.recordingSnrDb) {
+  if (recording !== undefined && recording < TIMING_THRESHOLDS.recordingSnrDb) {
     return `${name} was captured at ${Math.round(recording)} dB SNR (under ${TIMING_THRESHOLDS.recordingSnrDb} dB)`
   }
   return undefined

@@ -142,6 +142,13 @@ fn captures_given_as_samples_or_sweep_recordings() {
     assert_eq!(from_samples["calibration"]["applied"], calibration["applied"]);
 
     let from_recordings = strip(room_acoustics::analyze(&as_recordings).unwrap());
+    // A recording's peak-to-noise is read from the IR deconvolved here; an IR given as is keeps none.
+    let snr = |r: &Value, sid: &str| r["speakers"][sid]["positions"].as_object().unwrap().values().next().unwrap().get("irSnrDb").cloned();
+    for sid in from_samples["speakers"].as_object().unwrap().keys() {
+        assert_eq!(snr(&from_samples, sid), None, "{sid}");
+        let broadband = snr(&from_recordings, sid).and_then(|s| s["broadband"].as_f64());
+        assert!(broadband.is_some_and(|db| db > 20.0), "{sid}: {broadband:?}");
+    }
     for (sid, speaker) in from_samples["speakers"].as_object().unwrap() {
         let arrival = |r: &Value| r["speakers"][sid]["positions"].as_object().unwrap().values().next().unwrap()["arrivalMs"].as_f64().unwrap();
         let (a, b) = (arrival(&from_samples), arrival(&from_recordings));

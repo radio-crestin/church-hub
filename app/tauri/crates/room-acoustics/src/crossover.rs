@@ -3,7 +3,7 @@
 use crate::dsp::fft::{next_pow2, rfft, rfftfreq};
 use crate::dsp::{stats, Complex64};
 use crate::signals::half_hann_fades;
-use crate::util::round;
+use crate::util::{round, user_error, Result};
 use serde_json::{json, Value};
 
 pub const DELAY_RANGE_MS: f64 = 10.0;
@@ -64,11 +64,15 @@ fn weighted_power(weights: &[f64], h: &[Complex64]) -> f64 {
 }
 
 /// The best sub delay and polarity for main/sub IR pairs measured at the same mic positions:
-/// {subDelayMs, invertSub, sumGainDb, phaseDiffDeg, curve}.
-pub fn align(pairs: &[(&[f64], &[f64])], fs: u32, crossover_hz: f64) -> Value {
+/// {subDelayMs, invertSub, sumGainDb, phaseDiffDeg, curve}. A UserError when the octave around the crossover holds
+/// no FFT bin (a crossover under ~1.5 Hz, or not a number).
+pub fn align(pairs: &[(&[f64], &[f64])], fs: u32, crossover_hz: f64) -> Result<Value> {
     let nfft = next_pow2(fs as f64);
     let freqs = rfftfreq(nfft, 1.0 / fs as f64);
     let band: Vec<usize> = (0..freqs.len()).filter(|&i| freqs[i] >= crossover_hz / 2.0 && freqs[i] <= crossover_hz * 2.0).collect();
+    if band.is_empty() || pairs.is_empty() {
+        return user_error(format!("crossoverHz {crossover_hz} leaves no band to align the sub in: give the crossover in Hz (30-500)"));
+    }
     let omega: Vec<f64> = band.iter().map(|&i| 2.0 * std::f64::consts::PI * freqs[i]).collect();
     let weights: Vec<f64> = band.iter().map(|&i| 1.0 / freqs[i]).collect();
     let delays_ms = arange(-DELAY_RANGE_MS, DELAY_RANGE_MS + DELAY_STEP_MS / 2.0, DELAY_STEP_MS);
@@ -118,7 +122,7 @@ pub fn align(pairs: &[(&[f64], &[f64])], fs: u32, crossover_hz: f64) -> Value {
     let curve_db = |totals: &[f64]| -> Vec<f64> {
         totals.iter().step_by(10).map(|t| np_round(10.0 * (t / pairs.len() as f64).log10(), 2)).collect()
     };
-    json!({
+    Ok(json!({
         "subDelayMs": round(best_delay, 2),
         "invertSub": best_rank == 1,
         "sumGainDb": round(10.0 * (best_energy / reference.max(1e-30)).log10(), 2),
@@ -126,5 +130,5 @@ pub fn align(pairs: &[(&[f64], &[f64])], fs: u32, crossover_hz: f64) -> Value {
         "curve": {"delayMs": delays_ms.iter().step_by(10).map(|d| np_round(*d, 2)).collect::<Vec<_>>(),
                   "normalDb": curve_db(&normal),
                   "invertedDb": curve_db(&inverted)},
-    })
+    }))
 }

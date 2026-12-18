@@ -188,20 +188,24 @@ impl<'a> PeqDesigner<'a> {
         stats::max(&eq_db.iter().zip(&db).map(|(a, b)| a + b).collect::<Vec<_>>()) > MAX_BOOST_DB + 0.05
     }
 
-    fn rejected(&self, band: &BandSpec) -> bool {
-        self.raises_null(band) || self.unsafe_boost(band)
-    }
-
-    fn raises_null(&self, band: &BandSpec) -> bool {
+    /// A boost that, with the EQ already chosen (`eq_db`), lifts a null by more than NULL_PROTECT_DB: two boosts
+    /// beside one null can each stay under it and still fill it together.
+    fn raises_null(&self, band: &BandSpec, eq_db: &[f64]) -> bool {
         if band.gain_db <= 0.0 || self.nulls.is_empty() {
             return false;
         }
         let db = biquad_db(&band.kind, band.freq_hz, band.gain_db, band.q, &self.nulls, self.fs).expect("known filter type");
-        db.iter().any(|&v| v > NULL_PROTECT_DB)
+        db.iter().zip(&self.nulls).any(|(&v, &f)| v + self.eq_at(eq_db, f) > NULL_PROTECT_DB)
+    }
+
+    /// The EQ so far at a frequency: its value at the nearest grid point at or above it.
+    fn eq_at(&self, eq_db: &[f64], freq: f64) -> f64 {
+        let i = self.grid.partition_point(|&g| g < freq).min(self.grid.len().saturating_sub(1));
+        eq_db.get(i).copied().unwrap_or(0.0)
     }
 
     fn unacceptable(&self, candidate: &BandSpec, eq_db: &[f64], boost: bool) -> bool {
-        self.rejected(candidate) || (boost && self.stacked_boost(eq_db, candidate))
+        self.raises_null(candidate, eq_db) || self.unsafe_boost(candidate) || (boost && self.stacked_boost(eq_db, candidate))
     }
 
     /// Nelder-Mead on (log2 f, gain, log2 Q) inside the limits for this band's kind.

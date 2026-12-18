@@ -136,8 +136,8 @@ fn crossover_alignment_matches_python() {
     let sub2: Vec<f64> = linkwitz_riley(&impulse(6.3, 1.0, 0.5), 90.0, "lowpass", fs).unwrap().iter().map(|v| -v).collect();
     let main2 = linkwitz_riley(&impulse(6.0, 1.0, 0.5), 90.0, "highpass", fs).unwrap();
     let cases = GOLDEN["crossover"].as_array().unwrap();
-    assert_json_close(&align(&[(&main, &sub)], FS, 90.0), &cases[0]["result"], 1e-9, "one pair");
-    assert_json_close(&align(&[(&main, &sub2), (&main2, &sub)], FS, 80.0), &cases[1]["result"], 1e-9, "two pairs");
+    assert_json_close(&align(&[(&main, &sub)], FS, 90.0).unwrap(), &cases[0]["result"], 1e-9, "one pair");
+    assert_json_close(&align(&[(&main, &sub2), (&main2, &sub)], FS, 80.0).unwrap(), &cases[1]["result"], 1e-9, "two pairs");
 }
 
 #[test]

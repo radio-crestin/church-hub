@@ -119,10 +119,21 @@ fn crossover_alignment_recovers_an_injected_sub_delay() {
     let fs = FS as f64;
     let main = linkwitz_riley(&impulse(5.0, 1.0, 0.5), 90.0, "highpass", fs).unwrap();
     let sub = linkwitz_riley(&impulse(9.0, 1.0, 0.5), 90.0, "lowpass", fs).unwrap();
-    let result = align(&[(&main, &sub)], FS, 90.0);
+    let result = align(&[(&main, &sub)], FS, 90.0).unwrap();
     assert_eq!(result["invertSub"], json!(false));
     assert!(approx(result["subDelayMs"].as_f64().unwrap(), -4.0, 0.5));
     assert!(result["sumGainDb"].as_f64().unwrap() > 0.0);
+}
+
+#[test]
+fn a_crossover_with_no_band_around_it_is_a_user_error() {
+    let fs = FS as f64;
+    let main = linkwitz_riley(&impulse(5.0, 1.0, 0.5), 90.0, "highpass", fs).unwrap();
+    let sub = linkwitz_riley(&impulse(9.0, 1.0, 0.5), 90.0, "lowpass", fs).unwrap();
+    for crossover in [0.1, f64::NAN] {
+        let error = align(&[(&main, &sub)], FS, crossover).unwrap_err();
+        assert!(error.downcast_ref::<room_acoustics::UserError>().is_some(), "{error}");
+    }
 }
 
 #[test]

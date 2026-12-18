@@ -35,9 +35,10 @@ export const measureAnalyzeTool = defineTool({
       .describe('flat, or house: falling 1 dB per octave above 1 kHz'),
     crossoverHz: z
       .number()
-      .positive()
+      .min(30)
+      .max(500)
       .optional()
-      .describe('The sub/main crossover, when known'),
+      .describe('The sub/main crossover in Hz (30-500), when known'),
     transitionHz: z
       .number()
       .positive()
