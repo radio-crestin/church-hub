@@ -105,11 +105,17 @@ impl WavWriter {
         self.sync()
     }
 
-    /// Flushes and brings the header's sizes up to date, so the file plays as far as it was written.
-    pub fn sync(&mut self) -> std::io::Result<()> {
+    /// Flushes and brings the header's sizes up to date, so the file reads as far as it was written; the system may
+    /// still hold it in memory (`sync` puts it on the disk).
+    pub fn flush(&mut self) -> std::io::Result<()> {
         self.file.flush()?;
         self.write_header()?;
-        self.file.flush()?;
+        self.file.flush()
+    }
+
+    /// Flushes (`flush`) and waits until the disk has it: slow on a busy disk.
+    pub fn sync(&mut self) -> std::io::Result<()> {
+        self.flush()?;
         self.file.get_ref().sync_data()
     }
 
