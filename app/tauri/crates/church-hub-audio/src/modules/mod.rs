@@ -1,9 +1,15 @@
 //! Every module this build serves, one namespace each.
 
 mod devices;
+mod listen;
+mod monitor;
 
 use crate::registry::Module;
 
 pub fn all() -> Vec<Box<dyn Module>> {
-    vec![Box::new(devices::Devices)]
+    vec![
+        Box::new(devices::Devices),
+        Box::new(listen::Listen::default()),
+        Box::new(monitor::Monitor::default()),
+    ]
 }

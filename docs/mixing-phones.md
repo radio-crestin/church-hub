@@ -9,7 +9,7 @@ A phone mixes through the Church Hub computer the way it does everything else:
 - **On the church Wi-Fi**: the phone's browser (or the phone app) opens the computer's LAN address, `http://<computer>:<port>/mixing`.
 - **From anywhere**: Settings › Phones › remote access, over WebRTC ([mobile-apps.md](mobile-apps.md)).
 
-On a phone the workspace shows compact strips, the views as a row of tabs and panes as sheets; every control is at least 44 px (`pointer-coarse:` sizes in the strip, the control bar and the follow bar). Setup › Devices › Phones and tablets links to the pairing and to the line check.
+On a phone the workspace shows compact strips, the views as a row of tabs and panes as sheets; every control is at least 44 px (`pointer-coarse:` sizes in the strip, the control bar and the follow bar). Settings › Devices › Phones and tablets links to the pairing and to the line check.
 
 Neither a native mixing app nor a separate remote server is needed: the PWA and the phone app already reach the computer, on the LAN and remotely, with Church Hub's accounts and permissions.
 

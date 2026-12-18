@@ -29,7 +29,7 @@ const LINK =
   'inline-flex min-h-11 items-center gap-1 self-start rounded-lg px-3 text-sm font-medium text-fg hover:bg-hover sm:min-h-8 sm:self-auto'
 
 /**
- * Setup › Devices › Phones and tablets: a phone mixes through this computer
+ * Settings › Devices › Phones and tablets: a phone mixes through this computer
  * once it is paired (Settings › Phones, Church Hub's own pairing and remote
  * access), and plays test tones from a link with no pairing at all.
  */

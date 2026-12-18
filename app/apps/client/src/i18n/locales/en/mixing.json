@@ -39,7 +39,10 @@
       "eq": "EQ",
       "dyn": "Comp",
       "insert": "Insert"
-    }
+    },
+    "listen": "Listen",
+    "listenLabel": "Listen to {{name}} on the phones",
+    "listenInfo": "Listen: solos this strip alone on the console's phones. Press again to put every solo back."
   },
   "errors": {
     "noPermission": "You don’t have permission to change the mixer.",
@@ -53,15 +56,15 @@
     "notAnsweringTitle": "The mixer isn’t answering",
     "notAnsweringHint": "Check that it’s on and its network cable is in. Church Hub keeps trying.",
     "disconnectedTitle": "No mixer connected",
-    "disconnectedHint": "Connect the church’s mixer in Setup, or try the practice mixer.",
+    "disconnectedHint": "Connect the church’s mixer in Settings, or try the practice mixer.",
     "askToConnect": "Ask whoever looks after the sound to connect the mixer.",
-    "openSetup": "Open Setup"
+    "openSetup": "Open Settings"
   },
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
     "setupLocked": "Only someone with the right to set up the mixer can change it here.",
-    "noPreacher": "Choose the preacher’s channel in Setup, so automation never turns it down.",
+    "noPreacher": "Choose the preacher’s channel in Settings, so automation never turns it down.",
     "choosePreacher": "Choose"
   },
   "service": {
@@ -144,7 +147,7 @@
       "forgetActive": "This is the mixer in use: it is disconnected and leaves the list."
     },
     "sections": {
-      "label": "Setup sections",
+      "label": "Settings sections",
       "devices": "Devices",
       "safety": "Safety",
       "playbooks": "Playbooks",
@@ -153,17 +156,35 @@
       "equipment": "Equipment",
       "console-setup": "Console setup"
     },
-    "title": "Setup",
+    "title": "Settings",
     "groups": {
       "band": "Band and stage",
       "console": "Console",
       "agents": "Agents",
-      "settings": "Settings"
+      "settings": "App settings"
     },
-    "settingsLink": "Mixing settings",
+    "settingsLink": "Layout and AI agents",
     "descriptions": {
       "devices": "The mixer this computer uses, the others it knows, and how to add one.",
       "safety": "What automation and agents may never turn down."
+    },
+    "soloLoop": {
+      "title": "Solo loop",
+      "description": "Cable the console's Phones output back into one or two of its inputs and choose them here: Listen then hears whatever is soloed. These channels stay muted and in no mix, so the phones never feed back.",
+      "left": "Phones left comes back on",
+      "right": "Phones right comes back on",
+      "none": "Not cabled",
+      "connectFirst": "Connect a console first.",
+      "safe": "Safe. Listen hears it on USB {{usb}}.",
+      "deaf": "No USB send carries these channels, so Listen can't hear them. Point a USB send at them.",
+      "fix": "Make it safe",
+      "problem": {
+        "unmuted": "Ch {{channel}} is unmuted: the loop is heard wherever it goes.",
+        "main": "Ch {{channel}} is on the main mix: the phones feed back into themselves.",
+        "send": "Ch {{channel}} sends {{db}} dB to {{what}}: the phones feed back round.",
+        "usbReturn": "Ch {{channel}} plays USB instead of its input: it doesn't hear the phones.",
+        "dca": "Ch {{channel}} is in DCA {{dcas}}: unmuting that DCA unmutes the loop."
+      }
     }
   },
   "changes": {
@@ -195,7 +216,8 @@
       "locked": "Not made: held by hand",
       "protected": "Not made: protected",
       "step_too_large": "Not made: too big a jump",
-      "rate_limited": "Not made: too many at once"
+      "rate_limited": "Not made: too many at once",
+      "solo_loop": "Not made: would break the solo loop"
     },
     "locks": {
       "hint": "Automation leaves these alone until you resume them.",
@@ -292,19 +314,19 @@
     "service": "Service",
     "mixer": "Mixer",
     "stream": "Stream",
-    "setup": "Setup",
+    "settings": "Settings",
     "recordings": "Recordings",
     "rooms": "Rooms",
     "agents": "Agents"
   },
   "bar": {
     "noConsole": "No mixer",
-    "consoleLabel": "{{name}}, {{state}}. Open Setup",
+    "consoleLabel": "{{name}}, {{state}}. Open Settings",
     "practice": "practice",
     "protected": "Preacher protected",
     "notProtected": "Preacher not protected",
-    "protectedInfo": "Automation and agents never mute or lower the preacher’s channel or the main mix. Change it in Setup.",
-    "notProtectedInfo": "No preacher’s channel is chosen, so nothing keeps it from being muted. Choose it in Setup.",
+    "protectedInfo": "Automation and agents never mute or lower the preacher’s channel or the main mix. Change it in Settings.",
+    "notProtectedInfo": "No preacher’s channel is chosen, so nothing keeps it from being muted. Choose it in Settings.",
     "agentMixing": "AI is mixing",
     "undo": "Undo {{what}} ({{key}})",
     "redo": "Redo {{what}} ({{key}})",
@@ -1105,7 +1127,7 @@
     "description": "Someone walks the stage with a phone that plays a test signal. Church Hub listens to each mic and tells them on the phone how it sounds.",
     "new": "New line check",
     "none": "No line check is running.",
-    "connectFirst": "Connect a console first (Setup › Devices).",
+    "connectFirst": "Connect a console first (Settings › Devices).",
     "pageTitle": "Line check",
     "mics": "Mics to walk to",
     "channel": "Channel {{number}}",
@@ -1872,6 +1894,49 @@
       "none": "Not connected"
     }
   },
+  "listen": {
+    "refused": "Not soloed: it would feed the phones back into the solo loop."
+  },
+  "monitor": {
+    "title": "Monitor audio",
+    "open": "Monitor audio: hear a mix on this device",
+    "intro": "Hear a mix from the console on this phone or computer, in headphones.",
+    "back": "Back to Mixing",
+    "idle": "Pick a mix below to hear it here.",
+    "connecting": "Connecting…",
+    "listening": "Listening",
+    "listen": "Listen",
+    "listenLabel": "Hear {{name}} on this device",
+    "stop": "Stop",
+    "stopLabel": "Stop hearing {{name}}",
+    "volume": "Volume",
+    "level": "Level",
+    "clipLabel": "Reached full scale. Tap to clear.",
+    "delay": "Delay {{ms}} ms",
+    "dropouts_zero": "no dropouts",
+    "dropouts_one": "{{count}} dropout",
+    "dropouts_other": "{{count}} dropouts",
+    "mixes": "Mixes",
+    "usb": "USB {{channels}}",
+    "notOnUsb": "Not on USB",
+    "listeners_one": "{{count}} listening",
+    "listeners_other": "{{count}} listening",
+    "soloHint": "Whatever the console solos",
+    "route": "Route to USB",
+    "routeLabel": "Put {{name}} on the console's USB",
+    "routeTitle": "What changes on the console",
+    "routeNothing": "Nothing changes: it is on USB already.",
+    "routeChange": "{{from}} → {{to}}",
+    "routeNeedsChoice": "No USB send is free. Ask the sound team which one this mix may take.",
+    "routeConflicts": "This would break other routing:",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "release": "Release",
+    "releaseLabel": "Take {{name}} off USB and put the console back",
+    "connectFirst": "Connect a console first (Settings › Devices).",
+    "failed": "Can't play it: {{message}}",
+    "lost": "The console lost this routing (a scene load?). Route it again."
+  },
   "plan": {
     "raw": "{{value}}",
     "label": {
@@ -1926,7 +1991,10 @@
       "unknownUsbReturn": "an unknown USB return",
       "noAnswer": "nothing (no answer)",
       "withUsb": "{{what}}, {{usb}}",
-      "monitorHolder": "the monitor on {{what}}"
+      "monitorHolder": "the monitor on {{what}}",
+      "mainLR": "Main L/R",
+      "theMonitor": "the monitor",
+      "soloLoop": "the solo loop"
     },
     "value": {
       "tap": {
@@ -1965,7 +2033,10 @@
       "sendSource": "USB {{usb}} carries {{source}} to the host effect",
       "sendTap": "USB {{usb}} taps {{source}} post-fader (its master sets the send level)",
       "cardToComputer": "Card {{block}} carries {{original}} to the computer (for the effect and the passthrough)",
-      "blockPlaysCard": "Channels {{block}} play card {{block}}"
+      "blockPlaysCard": "Channels {{block}} play card {{block}}",
+      "monitorCarries": "{{usb}} carries {{what}} to this computer (monitor)",
+      "monitorTap": "{{usb}} takes {{what}} post-fader, as the listener hears it",
+      "monitorSetAgain": "{{what}} on {{usb}} (monitor, set again)"
     },
     "note": {
       "cardBlockMovedUnknown": "Card {{block}} carried an unknown source; the whole block now carries {{outputs}}, so USB {{block}} no longer records it.",
@@ -1987,7 +2058,8 @@
       "x32Insert": "The effect sits before Ch {{channel}}'s EQ, dynamics and fader; a recording on USB {{channel}} still gets the dry input.",
       "playRouting": "The console uses its PLAY input routing (routswitch), so that set is changed.",
       "passthrough": "The X32 moves inputs in blocks of 8: channels {{list}} also come back through the card. The engine copies them through unchanged (passthrough), which adds its latency to them; a recording still gets them raw.",
-      "fxBack": "FX return {{n}} plays the console's FX {{n}} again."
+      "fxBack": "FX return {{n}} plays the console's FX {{n}} again.",
+      "monitorOnUsb": "{{what}} is already on {{usb}}: nothing changes."
     },
     "warning": {
       "cardBlockLosesTracks": "{{line}} A multitrack recording loses tracks {{block}} (inputs {{inputs}}) until {{undoBy}} puts the block back.",
@@ -2002,7 +2074,8 @@
       "alsoPlays": "{{strip}} also plays {{usb}}: it would get {{what}} too.",
       "insertPatchGuessed": "The console did not report its input patch: Ch {{channel}} is taken to be on In {{channel}} (the factory patch).",
       "noFreeReturnPair": "No free USB pair for FX return {{n}}: every one is played by a strip or written by another slot. Choose which one it may play.",
-      "blockOnCard": "Channels {{block}} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries {{original}}."
+      "blockOnCard": "Channels {{block}} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries {{original}}.",
+      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",

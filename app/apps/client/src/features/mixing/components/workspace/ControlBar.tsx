@@ -1,4 +1,9 @@
+import { useNavigate } from '@tanstack/react-router'
+import { AudioLines } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
 import { AgentActivity } from './AgentActivity'
+import { BarIconButton } from './BarIconButton'
 import { ConsoleBadge } from './ConsoleBadge'
 import { EditLayoutButton } from './EditLayoutButton'
 import { PaneToggles } from './PaneToggles'
@@ -20,7 +25,7 @@ interface ControlBarProps {
   isWide: boolean
 }
 
-/** The top row, always in view: the console, the views, safety, agent activity, the panes and Edit layout (wide), undo and redo. */
+/** The top row, always in view: the console, the views, safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
 export function ControlBar({
   view,
   onView,
@@ -30,6 +35,8 @@ export function ControlBar({
   history,
   isWide,
 }: ControlBarProps) {
+  const { t } = useTranslation('mixing')
+  const navigate = useNavigate()
   return (
     <div
       data-testid="mixing-control-bar"
@@ -40,6 +47,17 @@ export function ControlBar({
       <div className="flex grow items-center justify-end gap-1">
         <AgentActivity onOpen={() => onTogglePane('agent', true)} />
         <SafetyBadge onOpenSetup={() => onOpenSetup('safety')} />
+        <BarIconButton
+          label={t('monitor.open')}
+          onClick={() => void navigate({ to: '/mixing/monitor' })}
+          testId="mixing-open-monitor"
+        >
+          <AudioLines
+            aria-hidden="true"
+            strokeWidth={1.5}
+            className="h-4 w-4"
+          />
+        </BarIconButton>
         <span
           aria-hidden="true"
           className="mx-1 h-5 w-px bg-line max-md:hidden"

@@ -16,6 +16,7 @@ import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
 import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingMemory } from './add-mixing-memory'
+import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
@@ -605,6 +606,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_console_setups',
     'Running add mixing console setups migration',
     () => addMixingConsoleSetups(rawDb),
+  )
+  // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
+  runStep(
+    'add_mixing_monitor_routings',
+    'Running add mixing monitor routings migration',
+    () => addMixingMonitorRoutings(rawDb),
   )
   // OBS camera sync profiles (CH-296).
   runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>

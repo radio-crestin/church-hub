@@ -3,7 +3,7 @@ name: line-check
 title: Line check
 description: Check that every input reaches the console at a healthy level before the soundcheck, one source at a time.
 equipment:
-  - The console, connected in Church Hub (Mixing › Setup › Consoles)
+  - The console, connected in Church Hub (Mixing › Settings › Consoles)
   - Every mic, DI and line source cabled to its input
   - Someone at the stage to make sound into each source
 estimated-time: 10–20 min
