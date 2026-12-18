@@ -21,6 +21,11 @@ interface SpeakersStepProps {
   onOpenResults: (measurementId: string) => void
 }
 
+/** Each speaker's sweep takes 5 s, a quiet one 20 s, plus its probe: a church's speakers in well under ten minutes. */
+const SWEEPS_MS = 10 * 60_000
+/** Deconvolving every recording of a measurement. */
+const ANALYSIS_MS = 2 * 60_000
+
 function firstChoice(room: Room): SweepChoice {
   const position =
     room.micPositions.find((p) => p.primary) ?? room.micPositions[0]
@@ -46,9 +51,13 @@ export function SpeakersStep({
   const { t } = useTranslation('mixing')
   const [choice, setChoice] = useState(() => firstChoice(room))
   const [agreed, setAgreed] = useState(false)
-  const measure = useRoomAction<SweepRequest, SweepRun>('measure_speakers')
+  const measure = useRoomAction<SweepRequest, SweepRun>(
+    'measure_speakers',
+    SWEEPS_MS,
+  )
   const analyze = useRoomAction<{ roomId: string; measurementId: string }>(
     'measure_analyze',
+    ANALYSIS_MS,
   )
   const run = measure.data
   const missing = !setup
