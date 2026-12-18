@@ -4,15 +4,19 @@
 // and answers each turn from a word in it:
 // - "ask": a command that needs approval (item/commandExecution/requestApproval);
 // - anything else: an agent message, streamed in two deltas.
-import { appendFileSync } from 'node:fs'
+// Each thread/resume's params go in `codex-resumes.jsonl`; with a
+// `codex-signed-out` file beside it, a thread can't start, as when Codex
+// isn't signed in.
+import { appendFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 
-const log = join(
-  process.env.FAKE_AGENTS_BIN ?? dirname(fileURLToPath(import.meta.url)),
-  'codex-threads.jsonl',
-)
+const dir =
+  process.env.FAKE_AGENTS_BIN ?? dirname(fileURLToPath(import.meta.url))
+const log = join(dir, 'codex-threads.jsonl')
+const resumes = join(dir, 'codex-resumes.jsonl')
+const signedOut = () => existsSync(join(dir, 'codex-signed-out'))
 const out = (message) => process.stdout.write(`${JSON.stringify(message)}\n`)
 const notify = (method, params) => out({ method, params })
 
@@ -91,10 +95,18 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       out({ id: message.id, result: { userAgent: 'fake-codex' } })
       return
     case 'thread/start':
+      if (signedOut()) {
+        out({
+          id: message.id,
+          error: { code: -32000, message: 'Not signed in: run codex login' },
+        })
+        return
+      }
       appendFileSync(log, `${JSON.stringify(message.params)}\n`)
       out({ id: message.id, result: { thread: { id: threadId } } })
       return
     case 'thread/resume':
+      appendFileSync(resumes, `${JSON.stringify(message.params)}\n`)
       out({
         id: message.id,
         result: { thread: { id: message.params.threadId } },

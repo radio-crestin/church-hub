@@ -358,6 +358,39 @@ test.describe('Mixing terminals', () => {
     ).toBe(true)
   })
 
+  test('a dropped file is refused before it is read: by who sends it, then by its declared size', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    const id = await startShell(request)
+    started.push(id)
+    const path = `/api/mixing/terminals/${id}/files?name=big.wav`
+    // Declares 60 MB and sends none of it: only an answer from the headers
+    // alone comes back, as the server never gets a body to read. Each on a
+    // socket of its own, as this one still owes the server its body.
+    const upload = (headers: Record<string, string>) =>
+      rawRequest(base, path, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(60 * 1024 * 1024),
+          connection: 'close',
+          ...headers,
+        },
+      })
+    const token = await signedInUser(request, base, [
+      'mixing.view',
+      'mixing.terminals_watch',
+      'mixing.terminals_run',
+    ])
+    expect((await upload({ Cookie: `user_auth=${token}` })).status).toBe(403)
+    expect((await upload({})).status).toBe(403)
+    const admin = await request.storageState()
+    const cookie = admin.cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+    expect((await upload(cookie ? { Cookie: cookie } : {})).status).toBe(413)
+  })
+
   test('a watch-only viewer types nothing, binary or not, and a ticket opens only its own terminal', async ({
     request,
     baseURL,

@@ -31,6 +31,8 @@ const CLAUDE_STREAM = join(HELPERS, 'fake-claude-stream.mjs')
 const CODEX_APP_SERVER = join(HELPERS, 'fake-codex-app-server.mjs')
 /** Each Codex thread/start's params, as the stand-in got them. */
 const CODEX_THREADS = join(BIN, 'codex-threads.jsonl')
+const CODEX_RESUMES = join(BIN, 'codex-resumes.jsonl')
+const CODEX_SIGNED_OUT = join(BIN, 'codex-signed-out')
 const isWindows = process.platform === 'win32'
 
 /** The config `mcp add` writes, relative to its folder variable. */
@@ -120,6 +122,21 @@ export function fakeCodexThreads(): Record<string, unknown>[] {
     .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => JSON.parse(line))
+}
+
+/** The params of each thread the stand-in Codex app server was asked to resume. */
+export function fakeCodexResumes(): Record<string, unknown>[] {
+  if (!existsSync(CODEX_RESUMES)) return []
+  return readFileSync(CODEX_RESUMES, 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+}
+
+/** The stand-in Codex can't start a thread (not signed in) while `out`. */
+export function signOutFakeCodex(out: boolean) {
+  if (out) writeFileSync(CODEX_SIGNED_OUT, '')
+  else rmSync(CODEX_SIGNED_OUT, { force: true })
 }
 
 /** Writes an agent's config as if Church Hub were registered in it by hand. */

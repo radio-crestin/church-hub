@@ -8,8 +8,11 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import {
   fakeAgentCalls,
+  fakeCodexResumes,
+  fakeCodexThreads,
   installFakeAgent,
   removeFakeAgents,
+  signOutFakeCodex,
 } from './helpers/fake-agents'
 
 /**
@@ -283,6 +286,98 @@ test.describe('Mixing › Agents: a conversation', () => {
     const end = page.getByTestId('mixing-conversation-end').last()
     await expect(end).toHaveAttribute('data-ok', 'true')
     await expect(end).toHaveText(/^Done in \d+ seconds?$/)
+  })
+
+  test('Codex resumes in its permission mode, and one not signed in ends its turn instead of working on', async ({
+    page,
+    request,
+  }) => {
+    await startAgent(page, 'codex')
+    await write(page, 'hello codex')
+    await expect(page.getByText('Codex heard: hello codex')).toBeVisible()
+    const started = fakeCodexThreads().at(-1)
+
+    // Its terminal and back: the thread resumes in today's mode.
+    const resumes = fakeCodexResumes().length
+    await page.getByTestId('mixing-session-mode-terminal').click()
+    await expect(page.getByTestId('mixing-terminal')).toBeVisible()
+    await page.getByTestId('mixing-session-mode-conversation').click()
+    await expect(page.getByTestId('mixing-conversation')).toHaveAttribute(
+      'data-connected',
+      'true',
+    )
+    await expect.poll(() => fakeCodexResumes().length).toBe(resumes + 1)
+    expect(fakeCodexResumes().at(-1)).toMatchObject({
+      approvalPolicy: started?.approvalPolicy,
+      sandbox: started?.sandbox,
+    })
+
+    // Not signed in: its words, the turn ends, and nothing keeps working.
+    await closeAll(request)
+    signOutFakeCodex(true)
+    try {
+      await startAgent(page, 'codex')
+      await write(page, 'hello again')
+      await expect(
+        page.getByTestId('mixing-conversation-notice'),
+      ).toContainText('Not signed in: run codex login')
+      await expect(page.getByTestId('mixing-conversation-end')).toHaveText(
+        "It couldn't start this turn",
+      )
+      await expect(page.getByTestId('mixing-conversation-working')).toHaveCount(
+        0,
+      )
+      await write(page, 'and once more')
+      await expect(page.getByTestId('mixing-conversation-end')).toHaveCount(2)
+      await expect(page.getByTestId('mixing-conversation-working')).toHaveCount(
+        0,
+      )
+    } finally {
+      signOutFakeCodex(false)
+    }
+  })
+
+  test('two switches at once start one program; a restart and a close together start none', async ({
+    page,
+    request,
+  }) => {
+    await startAgent(page, 'claude-code')
+    const list = await request.get('/api/mixing/terminals')
+    const [{ id }] = (await list.json()).data.terminals as { id: string }[]
+    const before = fakeAgentCalls('claude').length
+
+    // A double tap, or two administrators: one switch runs, the other waits its turn.
+    const toTerminal = () =>
+      request.post(`/api/mixing/terminals/${id}/mode`, {
+        data: { mode: 'terminal' },
+      })
+    const switches = await Promise.all([toTerminal(), toTerminal()])
+    for (const res of switches) {
+      expect(res.status()).toBe(200)
+      expect((await res.json()).data.mode).toBe('terminal')
+    }
+    await expect.poll(() => fakeAgentCalls('claude').length).toBe(before + 1)
+
+    // Closed while it restarts: the new program never starts. A live
+    // conversation's restart waits out its grace (about 2 s) for the old
+    // program, and the close comes in that time.
+    const live = await request.post('/api/mixing/terminals', {
+      data: { agent: 'claude-code' },
+    })
+    const other = (await live.json()).data.id as string
+    await expect.poll(() => fakeAgentCalls('claude').length).toBe(before + 2)
+    const restart = request.post(`/api/mixing/terminals/${other}/restart`)
+    await page.waitForTimeout(500)
+    const close = await request.delete(`/api/mixing/terminals/${other}`)
+    expect(close.status()).toBe(204)
+    expect((await restart).status()).toBe(409)
+    const after = await request.get('/api/mixing/terminals')
+    const ids = (await after.json()).data.terminals.map(
+      (t: { id: string }) => t.id,
+    )
+    expect(ids).not.toContain(other)
+    await page.waitForTimeout(2500)
+    expect(fakeAgentCalls('claude').length).toBe(before + 2)
   })
 
   test.describe('on a phone', () => {
