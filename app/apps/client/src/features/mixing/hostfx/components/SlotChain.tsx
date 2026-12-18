@@ -68,6 +68,7 @@ export function SlotChain({
       <SlotNotices
         slot={slot}
         problem={live?.problem ?? null}
+        pluginsOff={live?.pluginsOff.length ?? 0}
         canSetup={canSetup}
         onReapply={actions.onReapply}
         onRestorePing={actions.onRestorePing}
