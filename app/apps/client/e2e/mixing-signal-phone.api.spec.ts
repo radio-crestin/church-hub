@@ -5,6 +5,7 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -69,9 +70,7 @@ test.describe('Mixing: the phone line check', () => {
   test.describe.configure({ mode: 'serial' })
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
   })
 
