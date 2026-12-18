@@ -387,6 +387,8 @@ test.describe('Mixing: measurement-mic capture setups', () => {
     const { token } = (
       await (await request.get('/api/mixing/agents/connection')).json()
     ).data as { token: string }
+    // The earlier tests' moves hold the strip against an agent: let it go.
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     const agent = await playwrightRequest.newContext({
       baseURL,
       storageState: { cookies: [], origins: [] },
@@ -453,6 +455,46 @@ test.describe('Mixing: measurement-mic capture setups', () => {
       await request.put('/api/livestream/obs/scene-automation', {
         data: { enabled: true },
       })
+    }
+  })
+
+  test("the mic's USB card block is refused while a monitor's routing holds it", async ({
+    request,
+  }) => {
+    const monitor = await tool<{ usbChannels: number[] }>(
+      request,
+      'monitor_routing_apply',
+      { mix: { kind: 'main' } },
+    )
+    const usb = monitor.usbChannels[0] as number
+    const { setup } = await tool<{ setup: Setup }>(
+      request,
+      'capture_save_setup',
+      {
+        name: "ECM8000 on the monitor's block",
+        mic: ECM8000,
+        route: 'mixer',
+        mixer: { input: usb },
+        computer: { inputDevice: 'X-USB' },
+      },
+    )
+    try {
+      const block = `${Math.floor((usb - 1) / 8) * 8 + 1}-${Math.floor((usb - 1) / 8) * 8 + 8}`
+      const before = await read(request, [`/config/routing/CARD/${block}`])
+      const error = await refused(
+        request,
+        'capture_configure_mixer_input',
+        { setupId: setup.id },
+        409,
+      )
+      expect(error).toContain(`/config/routing/CARD/${block}`)
+      expect(error).toContain('monitor')
+      expect(await read(request, [`/config/routing/CARD/${block}`])).toEqual(
+        before,
+      )
+    } finally {
+      await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })
+      await tool(request, 'capture_remove_setup', { setupId: setup.id })
     }
   })
 

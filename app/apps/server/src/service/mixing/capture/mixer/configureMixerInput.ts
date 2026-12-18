@@ -7,6 +7,7 @@ import { sameMixValue } from '../../changes/undo/sameMixValue'
 import { MixingInputError } from '../../console/mixingErrors'
 import { readMixValues } from '../../console/readMixValues'
 import { refuseDuringService } from '../../measure/live/refuseDuringService'
+import { refuseClaimedRouting } from '../../measure/routing/refuseClaimedRouting'
 import type { MixWriter } from '../../tools/types'
 import type { MixParamValue, MixValue } from '../../types'
 import { getCaptureSetup } from '../getCaptureSetup'
@@ -53,7 +54,8 @@ async function notInPlace(steps: MicInputStep[]): Promise<MicInputStep[]> {
  * written. The setup is the user's saved setting, so the protected and step
  * checks don't apply (an X Air send goes to -∞ at once); the operator's
  * locks and the rate limit do, and the preacher's channel is never taken.
- * Never during a live service unless the user allows it; an agent writes
+ * Never over a Host FX slot's or a monitor's routing (refuseClaimedRouting),
+ * nor during a live service unless the user allows it; an agent writes
  * phantom power and gain only once the user agreed.
  * Read back afterwards: verified when the console holds every value.
  */
@@ -93,6 +95,7 @@ export async function configureMixerInput(
     'Setting up the measurement mic',
     options.allowWhileLive,
   )
+  refuseClaimedRouting(mixer.consoleId, steps)
   const headamp = steps.filter(isHeadamp)
   if (writer.source === 'ai' && headamp.length > 0 && !options.userAgreed) {
     throw new MixingInputError(

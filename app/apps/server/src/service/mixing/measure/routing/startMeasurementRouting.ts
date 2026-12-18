@@ -4,6 +4,7 @@ import { deletePendingRestore } from './pending/deletePendingRestore'
 import { readPendingRestore } from './pending/readPendingRestore'
 import { upsertPendingRestore } from './pending/upsertPendingRestore'
 import { planMeasurementRouting } from './planMeasurementRouting'
+import { refuseClaimedRouting } from './refuseClaimedRouting'
 import { refuseRaisesPastGuard } from './refuseRaisesPastGuard'
 import { restoreMeasurementRouting } from './restoreMeasurementRouting'
 import { restorePendingRouting } from './restorePendingRouting'
@@ -43,7 +44,8 @@ function routedSpeaker(roomId: string | undefined, speakerId: string) {
  * Before a sweep: only the speaker under test plays (planMeasurementRouting),
  * written as ONE change set through the change log, as the user's rule so
  * its mutes pass the safety guard (an agent's level raises never do:
- * refuseRaisesPastGuard). The change set is recorded as pending first, so a
+ * refuseRaisesPastGuard), and never over a Host FX slot's or a monitor's
+ * routing (refuseClaimedRouting). The change set is recorded as pending first, so a
  * measurement interrupted (server stopped, console lost) is put back when
  * the console next connects; a routing
  * an earlier measurement left is put back before. Anything skipped or
@@ -76,6 +78,10 @@ export async function startMeasurementRouting(
     sameMixValue(now[i] as MixParamValue, step.value)
       ? []
       : [{ step, current: now[i] as MixParamValue }],
+  )
+  refuseClaimedRouting(
+    on.consoleId,
+    changed.map((c) => c.step),
   )
   refuseRaisesPastGuard(
     writer,
