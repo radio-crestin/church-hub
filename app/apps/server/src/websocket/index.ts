@@ -2,6 +2,10 @@ import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import {
+  countTimelinesWith,
+  timelinesChanged,
+} from '../service/mixing/changes/watch/watchers'
 import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
 import { isMeterStrip } from '../service/mixing/meters/meterStrip'
 import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
@@ -54,6 +58,8 @@ export interface WebSocketData {
   screenShareVideo?: boolean
   /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
   terminal?: TerminalSocketData
+  /** Opened by the app's own windows or someone with `mixing.view`: it may follow the mixer and watch it (`mixing_subscribe`, `mixing_watch`), like /api/mixing. */
+  mixingView?: boolean
 }
 
 export type PresentationMessage = {
@@ -141,10 +147,15 @@ interface ClientConnection {
   lastActivity: number
   /** A Mixing page on screen asked for every console parameter move (`mixing_subscribe`). */
   mixing?: boolean
+  /** It has the Changes view open (`mixing_watch`): the console's own moves are logged while one does. */
+  timeline?: boolean
   /** Showed a meter ticket (issued behind `mixing.view`): it may watch meters. */
   meters?: boolean
 }
 const clients = new Map<string, ClientConnection>()
+countTimelinesWith(
+  () => [...clients.values()].filter((client) => client.timeline).length,
+)
 
 /**
  * Sends a message only to the sockets opened from this machine, for what a
@@ -207,6 +218,7 @@ function cleanupStaleConnections() {
       cleanedCount++
     }
   }
+  if (cleanedCount > 0) timelinesChanged()
 
   if (cleanedCount > 0) {
     wsLogger.info(
@@ -423,7 +435,19 @@ export function handleWebSocketMessage(
     // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
     // A Mixing page came on screen (or left it): only it gets every console move.
     if (data.type === 'mixing_subscribe') {
-      if (client) client.mixing = data.payload?.on === true
+      if (client)
+        client.mixing = ws.data.mixingView === true && data.payload?.on === true
+      return
+    }
+
+    // The Changes view came on screen (or left it): the console's own moves are logged while one is.
+    // Watching needs mixing.view, as POST /api/mixing/watch does.
+    if (data.type === 'mixing_watch') {
+      if (client) {
+        client.timeline =
+          ws.data.mixingView === true && data.payload?.on === true
+      }
+      timelinesChanged()
       return
     }
 
@@ -507,6 +531,7 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)
+    timelinesChanged()
     clearMeterWatch(clientId)
     void syncConsoleMeters()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
@@ -1523,15 +1548,23 @@ export type MixingChangedMessage = {
   payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
+/** What only the Mixing pages on screen hear: knob turns, snapshots and backups, locators. */
+const MIXING_ONLY = new Set<MixingEvent['type']>([
+  'params',
+  'scenes',
+  'locators',
+  'pages',
+  'signal',
+])
+
 /**
  * Tells the pages the mixer changed (service/mixing); see
- * MixingChangedMessage. A console knob turn (`params`), an agent page and
- * a phone line check's progress go only to the Mixing pages on screen,
- * never to projector screens (CH-259).
+ * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
+ * locator, an agent page and a phone line check's progress go only to the
+ * Mixing pages on screen, never to projector screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {
-  const onlyMixing =
-    event.type === 'params' || event.type === 'pages' || event.type === 'signal'
+  const onlyMixing = MIXING_ONLY.has(event.type)
   const message = JSON.stringify({
     type: 'mixing_changed',
     payload: {

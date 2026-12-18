@@ -1,3 +1,4 @@
+import { changeFilterParameters } from './mixing-moments'
 import {
   errorBody,
   json,
@@ -143,6 +144,7 @@ export const mixingChangesPaths = {
             'A change id: the page of changes older than it (`nextBefore`).',
           schema: { type: 'integer' },
         },
+        ...changeFilterParameters,
       ],
       responses: {
         '200': {

@@ -4,8 +4,8 @@ import type { MixParamValue } from '../types'
 const GESTURE_IDLE_MS = 1500
 
 interface GestureRow {
-  /** The logged change the gesture keeps rewriting. */
-  id: number
+  /** The logged change the gesture keeps rewriting; null while it sits where it began. */
+  id: number | null
   groupId: string
   /** What the console had when the gesture began: what its undo writes back. */
   before: MixParamValue | null
