@@ -26,11 +26,14 @@ import {
 // clip maps its beats to the file's seconds through its warp markers, an unwarped one plays at its own speed from
 // LoopStart (seconds).
 
+/** The largest set unpacked: real ones are a few MB; a gzip bomb stops here instead of filling the memory. */
+const MAX_SET_BYTES = 256 * 1024 * 1024
+
 function readSet(file: string): XmlNode {
   const raw = readFileSync(file)
   const text =
     raw[0] === 0x1f && raw[1] === 0x8b
-      ? gunzipSync(raw).toString('utf8')
+      ? gunzipSync(raw, { maxOutputLength: MAX_SET_BYTES }).toString('utf8')
       : raw.toString('utf8')
   const root = parseXml(text)
   if (root.name !== 'Ableton' || !child(root, 'LiveSet')) {

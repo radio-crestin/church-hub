@@ -632,6 +632,37 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(await pendingCount(request)).toBe(0)
   })
 
+  test('exports stems only to a full path, and never over a file already there', async ({
+    request,
+  }) => {
+    const relative = await refused(request, 'recording_export_stems', {
+      recordingId: id,
+      folder: 'stems',
+    })
+    expect(relative.status).toBe(400)
+    const folder = mkdtempSync(join(tmpdir(), 'ch-rec-stems-'))
+    try {
+      const first = await tool<{ files: string[] }>(
+        request,
+        'recording_export_stems',
+        { recordingId: id, folder },
+      )
+      expect(new Set(first.files).size).toBe(first.files.length)
+      const kept = first.files[0] as string
+      writeFileSync(kept, 'mine')
+      const second = await tool<{ files: string[] }>(
+        request,
+        'recording_export_stems',
+        { recordingId: id, folder },
+      )
+      expect(second.files[0]).toBe(kept.replace(/\.wav$/, ' (2).wav'))
+      expect(statSync(kept).size).toBe(4)
+      expect(readdirSync(folder)).toHaveLength(first.files.length * 2)
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
   test('renames and deletes it with its files', async ({ request }) => {
     const renamed = await tool<Recording>(request, 'recording_update', {
       recordingId: id,
