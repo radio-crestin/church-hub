@@ -184,4 +184,37 @@ mod tests {
             "no slot, no stream: {seen:?}"
         );
     }
+
+    #[test]
+    fn a_slot_on_the_practice_card_hears_its_band_and_runs_a_chain() {
+        let lines = Lines::default();
+        let mut server = Server::new(lines.out(), modules::all());
+        server.line(r#"{"id":1,"action":"fx.configure","args":{"deviceId":"practice","bufferFrames":128}}"#);
+        // Input 1 is the kick, input 4 the bass: a compressor and a plate, as a stereo send.
+        server.line(r#"{"id":2,"action":"fx.upsertSlot","args":{"slot":{"id":"band","name":"Band","kind":"send","inputs":[1,4],"outputs":[1,2],"chain":[{"id":"c","effect":"bus-comp"},{"id":"p","effect":"plate"}]}}}"#);
+        let seen = lines.take();
+        assert_eq!(find(&seen, 1).unwrap()["result"], json!({}), "{seen:?}");
+        assert_eq!(find(&seen, 2).unwrap()["result"], json!({}), "{seen:?}");
+
+        let started = Instant::now();
+        let status = loop {
+            assert!(started.elapsed() < Duration::from_secs(3), "the band never reached the slot");
+            std::thread::sleep(Duration::from_millis(100));
+            server.tick();
+            server.line(r#"{"id":3,"action":"fx.status"}"#);
+            let status = find(&lines.take(), 3).unwrap()["result"].clone();
+            if status["slots"][0]["peakIn"].as_f64().unwrap_or(0.0) > 0.0 {
+                break status;
+            }
+        };
+        assert_eq!(status["state"], "running", "{status}");
+        assert_eq!(status["device"]["id"], "practice", "{status}");
+        let slot = &status["slots"][0];
+        assert_eq!(slot["active"], true, "{status}");
+        assert_eq!(slot["problem"], Value::Null, "{status}");
+        assert_eq!(slot["effects"].as_array().unwrap().len(), 2, "{status}");
+
+        server.line(r#"{"id":4,"action":"fx.removeSlot","args":{"id":"band"}}"#);
+        assert_eq!(find(&lines.take(), 4).unwrap()["result"], json!({}));
+    }
 }
