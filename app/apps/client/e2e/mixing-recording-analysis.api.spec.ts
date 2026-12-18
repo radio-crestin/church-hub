@@ -235,6 +235,13 @@ test.describe("Mixing: a recording's mixer timeline and analysis", () => {
     expect(res.headers()['content-type']).toBe('image/png')
     const png = await res.body()
     expect(png.subarray(1, 4).toString('ascii')).toBe('PNG')
+
+    const spec = await (await request.get('/api/openapi.json')).json()
+    const answers =
+      spec.paths['/api/mixing/tools/recording_spectrogram'].post.responses[
+        '200'
+      ].content
+    expect(Object.keys(answers)).toContain('image/png')
   })
 
   test("suggests gains against the ones it was recorded at and today's", async ({

@@ -60,6 +60,12 @@ const errors = {
   },
 }
 
+/** The tools whose REST twin answers a PNG image instead of JSON. */
+const IMAGE_TOOLS = new Set([
+  'osc_generate_spectrogram_png',
+  'recording_spectrogram',
+])
+
 /** One tool's REST twin, documented from its own input schema. */
 const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
   `/api/mixing/tools/${tool.name}`,
@@ -81,7 +87,7 @@ const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
             'application/json': {
               schema: { type: 'object', properties: { data: {} } },
             },
-            ...(tool.name === 'osc_generate_spectrogram_png' && {
+            ...(IMAGE_TOOLS.has(tool.name) && {
               'image/png': { schema: { type: 'string', format: 'binary' } },
             }),
           },

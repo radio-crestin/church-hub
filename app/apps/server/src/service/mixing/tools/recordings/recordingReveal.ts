@@ -9,7 +9,7 @@ export const recordingRevealTool = defineTool({
   description:
     "Open the recording's folder in Finder, Explorer or the file manager on the computer running Church Hub.",
   input: z.object({ recordingId: recordingIdArg }),
-  permission: 'mixing.view',
+  permission: 'mixing.control',
   run: async ({ recordingId }) => ({
     opened: await revealRecording(recordingId),
   }),
