@@ -118,7 +118,14 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   driver's clock. `scripts/asioSdk.ts` fetches Steinberg's ASIO SDK at build time (pinned version and SHA-256, cached in
   `%LOCALAPPDATA%\church-hub\asio-sdk` or `~/.cache/church-hub/asio-sdk`, never committed); `CPAL_ASIO_DIR` names an
   SDK already on the machine instead. bindgen needs LLVM's libclang (GitHub's Windows runners have it). A release fails
-  without the SDK; `--if-cargo` (install, e2e) warns and builds without ASIO.
+  without the SDK; `--if-cargo` (install, e2e) warns and builds without ASIO. The pin is SDK 2.3.4 (the first under
+  GPLv3): asio-sys 0.4.0 can't compile 2.3.5's headers, which cpal fixed after that release.
+- Checking the Windows build from Linux, with no Windows machine: cross-compile it with
+  [cargo-xwin](https://github.com/rust-cross/cargo-xwin) (it fetches Microsoft's CRT and SDK headers) and the
+  toolchain's `x86_64-pc-windows-msvc` target. lld-link can be the toolchain's `rust-lld` under that name. Set
+  `VCINSTALLDIR` to any folder, so asio-sys doesn't look for Visual Studio's `vcvarsall.bat`:
+  `CPAL_ASIO_DIR=<sdk> VCINSTALLDIR=<xwin cache> LIBCLANG_PATH=<llvm lib> cargo xwin build --manifest-path
+  app/tauri/crates/Cargo.toml -p church-hub-audio --release --target x86_64-pc-windows-msvc --features asio`.
 - **Licence**: the SDK is used under its GPLv3 option, so the audio process and the crates it is built from
   (`church-hub-audio`, `audio-io`, `room-acoustics`) are GPL-3.0-or-later (`church-hub-audio/LICENSE` and `NOTICE.md`,
   shipped in the bundle's `licenses/church-hub-audio/`, and named in Settings › About › Credits). It is a separate

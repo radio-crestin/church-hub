@@ -16,10 +16,14 @@ import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
-const VERSION = '2.3.5_2026-12-10'
+/**
+ * 2.3.4, the first under GPLv3: asio-sys 0.4.0 can't compile 2.3.5, whose host headers include from the SDK's root
+ * (cpal fixed it in 8472a714b, not released yet). Move to 2.3.5 with the asio-sys release that carries that fix.
+ */
+const VERSION = '2.3.4_2025-10-15'
 const URL = `https://download.steinberg.net/sdk_downloads/ASIO-SDK_${VERSION}.zip`
 const SHA256 =
-  'ef5c3d2d6ce0ee83adfd90dad9fc1c77a7e0e82e46218312ff610919503d8da6'
+  'd5ebf0c20dd2c5f43771fd0c1418f4b361bf52434ee670097cfa6b3a335e2eca'
 const EXTRACT_TIMEOUT_MS = 2 * 60_000
 
 /** Where the SDK is cached per user: %LOCALAPPDATA% on Windows, ~/.cache elsewhere. */
