@@ -8,6 +8,7 @@
 
 use super::host_command;
 use super::job_object;
+use super::low_priority::low_priority;
 use super::protocol::{Format, PluginDescription, ScanOutput, SCAN};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -308,7 +309,7 @@ impl Catalog {
 /// Runs the plugin host's `scan` on one bundle, in its own process.
 fn probe(path: &Path) -> Result<Vec<PluginDescription>, String> {
     let (program, prefix) = host_command().ok_or("no plugin host")?;
-    let mut child = Command::new(program)
+    let mut child = low_priority(&mut Command::new(program))
         .args(prefix)
         .arg(SCAN)
         .arg(path)

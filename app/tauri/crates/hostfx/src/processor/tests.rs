@@ -381,3 +381,25 @@ fn a_nan_on_a_device_input_never_reaches_the_outputs() {
     let (peak_in, _) = slot_shared.take_peaks();
     assert_eq!(peak_in, level::NON_FINITE_PEAK, "the meter shows a broken input as over, not as silence");
 }
+
+#[test]
+fn a_panicking_block_stays_in_the_processor_and_it_adds_nothing_after() {
+    let (mut processor, handle) = Processor::new(2, 2, 64, RATE);
+    // A block claiming more frames than its channels hold panics while it is read.
+    let short = [0.5f32; 8];
+    let ins: Vec<&[f32]> = vec![&short, &short];
+    let (mut left, mut right) = (vec![0.0f32; 64], vec![0.0f32; 64]);
+    let mut outs: Vec<&mut [f32]> = vec![&mut left, &mut right];
+    let mut block = Block { input: &ins, output: &mut outs, frames: 64, sample_rate: RATE as u32, position: 0 };
+    Node::process(&mut processor, &mut block);
+    assert!(handle.failed(), "the panic is reported to the engine");
+
+    // From then on it leaves the stream's output as it found it.
+    let full = [0.5f32; 64];
+    let ins: Vec<&[f32]> = vec![&full, &full];
+    let (mut left, mut right) = (vec![0.25f32; 64], vec![0.25f32; 64]);
+    let mut outs: Vec<&mut [f32]> = vec![&mut left, &mut right];
+    let mut block = Block { input: &ins, output: &mut outs, frames: 64, sample_rate: RATE as u32, position: 0 };
+    Node::process(&mut processor, &mut block);
+    assert!(left.iter().chain(right.iter()).all(|&s| s == 0.25));
+}

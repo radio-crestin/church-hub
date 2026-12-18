@@ -117,10 +117,12 @@ pub fn make_realtime() {
         let policy = TimeConstraint { period: ticks(2_666_666.0), computation: ticks(500_000.0), constraint: ticks(2_666_666.0), preemptible: 1 };
         thread_policy_set(mach_thread_self(), THREAD_TIME_CONSTRAINT_POLICY, &policy, 4);
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
+    // Never a realtime policy on Linux: the device callback runs at FIFO 10 at most (cpal's), and a plug-in thread
+    // above it that runs away would keep that callback, and the recorder sharing it, off its core. A lower nice
+    // value instead, when RLIMIT_NICE allows it (as the engine's own workers take).
+    #[cfg(target_os = "linux")]
     unsafe {
-        let param = libc::sched_param { sched_priority: 70 };
-        libc::pthread_setschedparam(libc::pthread_self(), libc::SCHED_FIFO, &param);
+        libc::setpriority(libc::PRIO_PROCESS, libc::gettid() as libc::id_t, -10);
     }
     #[cfg(windows)]
     unsafe {

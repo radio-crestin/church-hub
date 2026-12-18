@@ -259,6 +259,7 @@ impl Engine {
     /// joins the device again when due, keeps installed plug-ins running and their states with the server, and sends meters
     /// while they're on screen.
     pub fn tick(&mut self, streams: &mut dyn Streams) {
+        self.replace_failed(streams);
         self.collect();
         self.ping_stalled(false);
         if self.wanted() && self.attached.is_none() && self.last_attempt.is_none_or(|t| t.elapsed() >= RETRY_INTERVAL) {
@@ -271,6 +272,19 @@ impl Engine {
         if self.metering && self.attached.is_some() {
             self.say_meters();
         }
+    }
+
+    /// A processor whose block panicked adds nothing to the stream any more: it leaves the stream (which plays on
+    /// for whoever else is on it) and a new one joins on the next retry, its slots built again from their configs.
+    fn replace_failed(&mut self, streams: &mut dyn Streams) {
+        if !self.attached.as_ref().is_some_and(|a| a.handle.failed()) {
+            return;
+        }
+        eprintln!("hostfx: an effect failed on the audio thread; the effects start again");
+        self.detach(streams);
+        self.problem = Some("An effect failed; the effects start again".into());
+        self.last_attempt = Some(Instant::now());
+        self.say_state();
     }
 
     /// Takes back what the audio thread returned: frees slots and effects, answers a finished ping.

@@ -15,6 +15,7 @@ pub mod call;
 pub mod catalog;
 pub mod instance;
 mod job_object;
+mod low_priority;
 pub mod presets;
 pub mod proxy;
 

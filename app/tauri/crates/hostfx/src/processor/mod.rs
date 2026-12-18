@@ -24,6 +24,9 @@ pub use slot::{Slot, SlotKind, SlotShared, MAX_CHAIN};
 pub use tap::{Tap, TapShared};
 
 use crate::io::{Block, Node};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use planar::Planar;
 use slot::CHAIN_CAPACITY;
 
@@ -94,12 +97,15 @@ pub struct Processor {
     output: Planar,
     commands: rtrb::Consumer<Command>,
     garbage: rtrb::Producer<Garbage>,
+    /// Set once a block panicked: it adds nothing to the stream from then on.
+    failed: Arc<AtomicBool>,
 }
 
 /// The control side's end of a processor's queues.
 pub struct ProcessorHandle {
     commands: rtrb::Producer<Command>,
     garbage: rtrb::Consumer<Garbage>,
+    failed: Arc<AtomicBool>,
     pub sample_rate: f32,
     pub max_block: usize,
 }
@@ -110,6 +116,7 @@ impl Processor {
     pub fn new(in_channels: usize, out_channels: usize, max_block: usize, sample_rate: f32) -> (Self, ProcessorHandle) {
         let (command_tx, command_rx) = rtrb::RingBuffer::new(COMMAND_CAPACITY);
         let (garbage_tx, garbage_rx) = rtrb::RingBuffer::new(GARBAGE_CAPACITY);
+        let failed = Arc::new(AtomicBool::new(false));
         let processor = Self {
             in_channels,
             out_channels,
@@ -122,8 +129,9 @@ impl Processor {
             output: Planar::new(out_channels, max_block),
             commands: command_rx,
             garbage: garbage_tx,
+            failed: failed.clone(),
         };
-        (processor, ProcessorHandle { commands: command_tx, garbage: garbage_rx, sample_rate, max_block })
+        (processor, ProcessorHandle { commands: command_tx, garbage: garbage_rx, failed, sample_rate, max_block })
     }
 
     /// Runs one part of a block: `frames` from `offset`. Audio thread: no allocation, locks or system calls.
@@ -316,19 +324,34 @@ fn discard(garbage: &mut rtrb::Producer<Garbage>, item: Garbage) {
 }
 
 impl Node for Processor {
+    /// A panic in an effect stays here: the stream it shares with the recorder, Listen and the rest plays on, and
+    /// this processor adds nothing more (the engine puts a new one on the stream, `ProcessorHandle::failed`).
     fn process(&mut self, block: &mut Block) {
-        // One deadline for every hosted plug-in in this callback (see hosted::proxy).
-        crate::hosted::proxy::start_block(block.frames, block.sample_rate);
-        let mut done = 0;
-        while done < block.frames {
-            let n = (block.frames - done).min(self.max_block);
-            self.process_part(block, done, n);
-            done += n;
+        if self.failed.load(Ordering::Relaxed) {
+            return;
+        }
+        let run = catch_unwind(AssertUnwindSafe(|| {
+            // One deadline for every hosted plug-in in this callback (see hosted::proxy).
+            crate::hosted::proxy::start_block(block.frames, block.sample_rate);
+            let mut done = 0;
+            while done < block.frames {
+                let n = (block.frames - done).min(self.max_block);
+                self.process_part(block, done, n);
+                done += n;
+            }
+        }));
+        if run.is_err() {
+            self.failed.store(true, Ordering::Relaxed);
         }
     }
 }
 
 impl ProcessorHandle {
+    /// True once a block panicked: the processor stopped adding to the stream.
+    pub fn failed(&self) -> bool {
+        self.failed.load(Ordering::Relaxed)
+    }
+
     /// Sends a command to the audio thread; fails when its queue is full (the audio thread stalled).
     pub fn send(&mut self, command: Command) -> Result<(), String> {
         self.commands.push(command).map_err(|_| "The audio engine isn't taking changes (its queue is full)".to_string())
