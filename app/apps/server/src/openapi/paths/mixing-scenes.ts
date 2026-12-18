@@ -4,6 +4,7 @@ import {
   id,
   nameBody,
   notConnected,
+  restoreResult,
 } from './mixing-scene-schemas'
 import { errorBody, json, security } from './mixing-schemas'
 
@@ -30,48 +31,13 @@ const scene = {
       description: 'Empty: the app names it by when and how it was made.',
     },
     nodeCount: { type: 'integer' },
+    missing: {
+      type: 'integer',
+      description:
+        'Nodes the console never answered for when it was read (0: a whole scene)',
+    },
     createdAt: { type: 'integer', description: 'Unix time in ms.' },
     updatedAt: { type: 'integer', description: 'Unix time in ms.' },
-  },
-}
-
-const restoreResult = {
-  type: 'object',
-  properties: {
-    planned: {
-      type: 'array',
-      items: diffEntry,
-      description: 'What differs from now, as it is (or would be) written.',
-    },
-    groupId: {
-      type: ['string', 'null'],
-      description:
-        'The change group it was written as: undo it as one. Null on a dry run or with nothing to write.',
-    },
-    applied: { type: 'integer' },
-    skipped: { type: 'integer' },
-    failed: {
-      type: ['object', 'null'],
-      description:
-        'The write the console did not take (it stopped answering): what came before it is on the console and in `groupId`, so Undo still takes it back.',
-      properties: { address: { type: 'string' }, error: { type: 'string' } },
-    },
-    partial: {
-      type: 'boolean',
-      description: 'True when `failed`: only part of it was written.',
-    },
-    held: {
-      type: 'array',
-      description:
-        'Setup that differs and was left as it is, by kind; restore again with `withSetup` to write it too.',
-      items: {
-        type: 'object',
-        properties: {
-          setup: { type: 'string', enum: ['routing', 'phantom', 'console'] },
-          count: { type: 'integer' },
-        },
-      },
-    },
   },
 }
 
@@ -108,7 +74,7 @@ export const mixingScenesPaths = {
       tags: ['Mixing'],
       summary: 'Take a snapshot or a backup',
       description:
-        'Reads every node of the console and keeps it, only when it answered for all of them. `capture`: from Capture in the Changes view. Needs `mixing.control`.',
+        'Reads every node of the console and keeps it; nodes it never answers for, even asked again, are kept as `missing` (unknown in diffs, left as they are by a restore). `capture`: from Capture in the Changes view. Needs `mixing.control`.',
       security,
       requestBody: nameBody(false, {
         kind: { type: 'string', enum: ['snapshot', 'backup'] },
@@ -118,11 +84,6 @@ export const mixingScenesPaths = {
         '201': { description: 'Taken', content: dataOf(scene) },
         '400': { description: 'A bad `kind` or `name`', content: errorBody },
         '409': notConnected,
-        '503': {
-          description:
-            'The mixer answered for only part of its scene: nothing is kept',
-          content: errorBody,
-        },
       },
     },
   },

@@ -13,12 +13,3 @@ export class MixingNotFoundError extends Error {}
 
 /** A file bigger than a scene ever is: 413, refused before it is read. */
 export class MixingTooLargeError extends Error {}
-
-/** The console answered for only part of its scene (a busy network): nothing is kept from it. */
-export class MixingIncompleteError extends Error {
-  constructor(missing: number) {
-    super(
-      `The mixer didn't answer for ${missing} parts of its scene. Try again.`,
-    )
-  }
-}

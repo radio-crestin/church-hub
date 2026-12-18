@@ -15,11 +15,19 @@ export function addMixingScenes(db: Database): void {
       name TEXT NOT NULL,
       scn TEXT NOT NULL,
       node_count INTEGER NOT NULL,
+      missing TEXT,
       hash TEXT NOT NULL,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     )
   `)
+  // Databases made before scenes kept what the console never answered for.
+  const columns = db
+    .query<{ name: string }, []>('PRAGMA table_info(mixing_scenes)')
+    .all()
+  if (!columns.some((column) => column.name === 'missing')) {
+    db.run('ALTER TABLE mixing_scenes ADD COLUMN missing TEXT')
+  }
   db.run(
     'CREATE INDEX IF NOT EXISTS idx_mixing_scenes_kind ON mixing_scenes (kind, console_id)',
   )

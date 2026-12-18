@@ -144,15 +144,19 @@ export function SceneRow({ scene, canControl, isConnected }: SceneRowProps) {
           onClick={isConnected ? onCompare : undefined}
           disabled={!isConnected}
           aria-label={t('scenes.compareLabel', { name })}
+          title={scene.missing > 0 ? t('scenes.partialHint') : undefined}
+          data-partial={scene.missing > 0 || undefined}
           className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center rounded-md px-2 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-default max-md:min-h-11"
         >
           <span className="w-full truncate text-sm text-fg">
             {name}
             {sceneA === scene.id && <span className="text-fg-hint"> · A</span>}
           </span>
-          {scene.name && (
+          {(scene.name || scene.missing > 0) && (
             <span className="w-full truncate text-xs tabular-nums text-fg-hint">
-              {when}
+              {[scene.name && when, scene.missing > 0 && t('scenes.partial')]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           )}
         </button>

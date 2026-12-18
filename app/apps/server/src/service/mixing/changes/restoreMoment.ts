@@ -1,38 +1,46 @@
-import { applyTracked } from './applyTracked'
 import { inConsoleTurn } from './consoleTurn'
 import { netChanges } from './log/netChanges'
-import type { TrackedResult } from './types'
+import { withSetupTags } from './withSetupTags'
+import { writeDiff } from './writeDiff'
+import { connectedSession } from '../console/consoleConnection'
+import type { RestoreResult } from '../scenes/types'
 import type { MixWriter } from '../tools/types'
-import type { MixValue } from '../types'
 
 /** The reason a return to a moment is logged with: the app shows "Back to <time>". */
 export const MOMENT_REASON = 'moment:'
 
+export interface MomentOptions {
+  /** Also puts back routing, +48V and the console's settings changed since, which are otherwise held. */
+  withSetup?: boolean
+}
+
 /**
  * Puts every parameter changed since `at` back where it was then, as one
- * change group (undo it as one); a locator's "Back to here". Changes whose
- * value before wasn't known stay. Null when nothing changed since, or nothing logged (every value already back).
+ * change group (undo it as one); a locator's "Back to here". Setup changed
+ * since is held unless `withSetup`, as a scene restore holds it, by the
+ * same rule. Changes whose value before wasn't known stay. Null when
+ * nothing changed since, or nothing logged and nothing held.
  */
 export async function restoreMoment(
   at: number,
   writer: MixWriter,
-): Promise<TrackedResult | null> {
+  options: MomentOptions = {},
+): Promise<RestoreResult | null> {
   return inConsoleTurn(async () => {
-    const changes: MixValue[] = netChanges({ since: at })
+    const kind = connectedSession().address.kind
+    const back = netChanges({ since: at })
       .filter((entry) => entry.before !== null)
-      .map((entry) => ({
-        target: entry.target,
-        param: entry.param,
-        value: entry.before!,
-      }))
-    if (changes.length === 0) return null
-    const result = await applyTracked({
-      changes,
-      source: writer.source,
+      // What is written is the value it had then.
+      .map((entry) => ({ ...entry, before: entry.after, after: entry.before }))
+    if (back.length === 0) return null
+    const result = await writeDiff({
+      kind,
+      entries: withSetupTags(back, kind),
+      withSetup: options.withSetup,
       reason: `${MOMENT_REASON}${at}`,
-      userId: writer.userId,
+      writer,
     })
-    const logged = result.applied.length + result.skipped.length > 0
-    return logged || result.failed ? result : null
+    const written = result.groupId !== null || result.failed !== null
+    return written || result.held.length > 0 ? result : null
   })
 }

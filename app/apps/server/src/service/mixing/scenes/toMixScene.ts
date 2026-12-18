@@ -12,6 +12,7 @@ export function toMixScene(row: SceneRow): MixScene {
     family: row.family as SceneFamily,
     name: row.name,
     nodeCount: row.nodeCount,
+    missing: row.missing ? (JSON.parse(row.missing) as string[]).length : 0,
     createdAt: row.createdAt.getTime(),
     updatedAt: row.updatedAt.getTime(),
   }

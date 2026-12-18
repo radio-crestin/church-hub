@@ -38,6 +38,8 @@ export interface MixScene {
   family: SceneFamily
   name: string
   nodeCount: number
+  /** How many nodes the console never answered for when it was read (0: whole); a restore leaves those as they are. */
+  missing: number
   /** Unix ms. */
   createdAt: number
   updatedAt: number
@@ -73,8 +75,10 @@ export interface RestoreResult {
   skipped: number
   /** The write that failed (the console stopped answering): what came before it is on the console and in `groupId`, so Undo still takes it back. */
   failed: { address: string; error: string } | null
-  /** True when `failed`: only part of it was written. */
+  /** True when `failed`, or when some nodes were never read (`unread`): only part of it was written. */
   partial: boolean
+  /** Scene nodes the console didn't answer for, even asked again: left as they are. */
+  unread: string[]
   /** Setup that differs and was left as it is, by kind; restore again with `withSetup` to write it too. */
   held: { setup: SceneSetup; count: number }[]
 }

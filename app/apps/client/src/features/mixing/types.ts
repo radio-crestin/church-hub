@@ -249,6 +249,8 @@ export interface MixScene {
   /** Empty: named by when and how it was made. */
   name: string
   nodeCount: number
+  /** Nodes the mixer never answered for when it was read (0: whole). */
+  missing: number
   createdAt: number
   updatedAt: number
 }
@@ -274,8 +276,10 @@ export interface RestoreResult {
   skipped: number
   /** The write the mixer didn't take: what came before it is in `groupId`. */
   failed: { address: string; error: string } | null
-  /** Only part of it was written (`failed`). */
+  /** Only part of it was written (`failed`, or `unread` nodes). */
   partial: boolean
+  /** Scene nodes the mixer didn't answer for: left as they are. */
+  unread: string[]
   /** Setup that differs and was left as it is. */
   held: { setup: SceneSetup; count: number }[]
 }

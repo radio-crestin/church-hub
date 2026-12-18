@@ -22,7 +22,6 @@ export {
 } from './console/consoleConnection'
 export { discoverConsoles } from './console/discoverConsoles'
 export {
-  MixingIncompleteError,
   MixingInputError,
   MixingNotConnectedError,
   MixingNotFoundError,

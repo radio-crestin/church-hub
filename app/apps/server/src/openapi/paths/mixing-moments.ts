@@ -1,5 +1,10 @@
-import { dataOf, diffEntry, notConnected } from './mixing-scene-schemas'
-import { errorBody, json, security, trackedResult } from './mixing-schemas'
+import {
+  dataOf,
+  diffEntry,
+  notConnected,
+  restoreResult,
+} from './mixing-scene-schemas'
+import { errorBody, json, security } from './mixing-schemas'
 
 export const changeFilterParameters = [
   {
@@ -66,20 +71,27 @@ export const mixingMomentsPaths = {
       tags: ['Mixing'],
       summary: 'Go back to a moment',
       description:
-        'Puts every parameter changed since `at` back where it was then, as one change group the operator can undo (a locator\'s "Back to here"). `data` is null when nothing changed since. Needs `mixing.control`.',
+        'Puts every sound parameter changed since `at` back where it was then, as one change group the operator can undo (a locator\'s "Back to here"). Routing, +48V and the console\'s own settings changed since are held, counted in `held`, unless `withSetup` (the app asks first, naming them), as a scene restore does. When the console stops answering midway it answers 200 with `partial` and `failed`; what was written is in `groupId`. `data` is null when nothing changed since. Needs `mixing.control`.',
       security,
       requestBody: {
         required: true,
         content: json({
           type: 'object',
           required: ['at'],
-          properties: { at: { type: 'integer', description: 'Unix ms.' } },
+          properties: {
+            at: { type: 'integer', description: 'Unix ms.' },
+            withSetup: {
+              type: 'boolean',
+              description:
+                "Also put back routing, +48V and the console's settings changed since.",
+            },
+          },
         }),
       },
       responses: {
         '200': {
           description: 'Written',
-          content: dataOf({ oneOf: [trackedResult, { type: 'null' }] }),
+          content: dataOf({ oneOf: [restoreResult, { type: 'null' }] }),
         },
         '400': { description: 'No `at`', content: errorBody },
         '409': notConnected,

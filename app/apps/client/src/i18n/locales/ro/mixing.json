@@ -374,7 +374,12 @@
     "differencesLabel": "Ce diferă",
     "compareFailed": "Nu s-au putut compara.",
     "backPartly": "Înapoi la {{time}} doar în parte: mixerul n-a mai răspuns. Anulezi ce s-a scris?",
-    "backFailed": "Mixerul n-a răspuns. Nu s-a schimbat nimic."
+    "backFailed": "Mixerul n-a răspuns. Nu s-a schimbat nimic.",
+    "onlySetupSince": "De atunci s-au schimbat doar {{kinds}}; rămân cum sunt.",
+    "backSetup": "Readu și configurarea…",
+    "backSetupTitle": "Readuci și configurarea?",
+    "backSetupMessage": "Din ce s-a schimbat de la {{time}} se readuc și: {{kinds}}. Asta poate schimba ce merge unde sau poate porni ori opri alimentarea microfoanelor. O singură modificare, se poate anula.",
+    "backSetupConfirm": "Înapoi cu configurarea"
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
@@ -681,7 +686,12 @@
     "restoreSetup": "Restaurează și configurarea…",
     "restoreSetupTitle": "Restaurezi și configurarea?",
     "restoreSetupMessage": "Din {{name}} se scriu și: {{kinds}}. Asta poate schimba ce merge unde sau poate porni ori opri alimentarea microfoanelor. O singură modificare, se poate anula.",
-    "restoreSetupConfirm": "Restaurează cu configurarea"
+    "restoreSetupConfirm": "Restaurează cu configurarea",
+    "unreadKept_one": "Mixerul n-a răspuns pentru o setare; rămâne cum este.",
+    "unreadKept_few": "Mixerul n-a răspuns pentru {{count}} setări; rămân cum sunt.",
+    "unreadKept_other": "Mixerul n-a răspuns pentru {{count}} de setări; rămân cum sunt.",
+    "partial": "Unele setări nu s-au citit",
+    "partialHint": "Mixerul n-a răspuns pentru unele setări când s-a salvat. Restaurarea le lasă cum sunt."
   },
   "settings": {
     "strips": {

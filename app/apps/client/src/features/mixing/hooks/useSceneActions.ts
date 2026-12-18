@@ -15,8 +15,8 @@ import {
   undeleteMixScene,
 } from '../service/mixScenes'
 import type { MixScene, SceneKind } from '../types'
+import { restoreToast } from '../utils/restoreToast'
 import { sceneName } from '../utils/sceneName'
-import { setupKinds } from '../utils/setupKinds'
 
 /** The scene as a .scn file, to save it. */
 async function sceneText(id: number): Promise<string> {
@@ -46,40 +46,31 @@ export function useSceneActions() {
     async ({ scene, withSetup }: { scene: MixScene; withSetup?: boolean }) => {
       const result = await restoreMixScene(scene.id, withSetup)
       const name = sceneName(scene, t, i18n.language)
-      const kept = setupKinds(
-        result.held.map((held) => held.setup),
+      const toast = restoreToast(
+        result,
+        {
+          failed: (address) => t('scenes.restoreFailed', { address }),
+          partly: (address) => t('scenes.restoredPartly', { name, address }),
+          done: (count) => t('scenes.restored', { name, count }),
+          nothing: () => t('scenes.nothingToRestore', { name }),
+          onlySetup: (kinds) => t('scenes.onlySetupDiffers', { name, kinds }),
+        },
         t,
         i18n.language,
       )
-      const { groupId } = result
-      if (!groupId) {
-        showToast(
-          result.partial
-            ? t('scenes.restoreFailed', { address: result.failed?.address })
-            : kept
-              ? t('scenes.onlySetupDiffers', { name, kinds: kept })
-              : t('scenes.nothingToRestore', { name }),
-          result.partial ? 'error' : 'info',
-        )
-        return result
-      }
-      const message = result.partial
-        ? t('scenes.restoredPartly', {
-            name,
-            address: result.failed?.address,
-          })
-        : [
-            t('scenes.restored', { name, count: result.applied }),
-            kept && t('scenes.setupKept', { kinds: kept }),
-          ]
-            .filter(Boolean)
-            .join(' ')
-      showToast(message, result.partial ? 'error' : 'success', {
-        action: {
-          label: t('changes.undo'),
-          onClick: () => undo.mutate({ target: { groupId } }),
-        },
-      })
+      const { groupId } = toast
+      showToast(
+        toast.message,
+        toast.kind,
+        groupId
+          ? {
+              action: {
+                label: t('changes.undo'),
+                onClick: () => undo.mutate({ target: { groupId } }),
+              },
+            }
+          : undefined,
+      )
       return result
     },
     'mixing-write',
