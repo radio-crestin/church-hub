@@ -17,7 +17,7 @@ literature each effect's `source` names.
 | speech-denoise | DeepFilterNet 3 (Schröter et al.), model compiled in, run by `tract` | MIT or Apache-2.0 | git, pinned rev `d375b2d` |
 | loudness-leveler | `ebur128` (EBU R128) | MIT | crates.io |
 | ai-analyzer, voice-isolator | `realfft` | MIT or Apache-2.0 | crates.io |
-| voice-isolator | its streaming step as ONNX (`models/voice-isolator-{cpu,gpu}.onnx`, graphs only, no weights) | Apache-2.0 (Inworld's model) | `models/` |
+| voice-isolator | its streaming step as ONNX (`models/voice-isolator-{cpu,gpu}.onnx`, graphs only, no weights; exported by `models/export.py`, see `models/README.md`) | Apache-2.0 (Inworld's model) | `models/` |
 
 ## Installed on request, never bundled
 | Effect | What | Licence | How |
