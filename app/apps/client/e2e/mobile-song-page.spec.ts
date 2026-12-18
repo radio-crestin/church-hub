@@ -12,8 +12,8 @@ import { setAppLanguage } from './helpers/app-language'
  * with the live one marked, and the tab bar under them, always. No big
  * preview: while anything is live, a low bar docked above the tab bar holds a
  * small picture of it, its kind's icon and hide / previous / next as icons, on the song, the
- * songs list and the Bible, whichever tab is open. The header's actions
- * are big enough for a thumb, and the versions open from its ⋯ menu in a
+ * songs list and the Bible, whichever tab is open. The header is one line
+ * (menu, Back, title, actions), and the versions open from its ⋯ menu in a
  * sheet. A computer keeps its preview. The phone's menu opens from the button at the left of every top
  * bar, or with a swipe from the left edge.
  */
@@ -91,25 +91,38 @@ test.describe('A song on a phone', () => {
         'aria-current',
         'page',
       )
-      // The header's actions are a row of 48px targets under the title, Edit
-      // taking the rest with its word where it fits.
+      // One line: the menu, Back, the title, then the actions as 40px icons
+      // (44px to a tap), Edit a filled square with its word spoken.
+      const titleBox = await page.getByTestId('page-title').boundingBox()
+      const titleMiddle = (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2
       for (const id of [
+        'phone-menu-button',
+        'song-back',
         'song-bookmark-toggle',
-        'song-add-to-schedule',
-        'song-set-key-line',
         'song-actions-menu',
         'song-edit',
       ]) {
         const box = await page.getByTestId(id).boundingBox()
-        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(48)
-        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(48)
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(40)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(32)
         expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(
           phone.width,
         )
+        const middle = (box?.y ?? 0) + (box?.height ?? 0) / 2
+        expect(Math.abs(middle - titleMiddle), id).toBeLessThanOrEqual(12)
       }
+      const edit = await page.getByTestId('song-edit').boundingBox()
+      expect(edit?.width ?? 0).toBeLessThanOrEqual(44)
       await expect(page.getByTestId('song-edit')).toHaveAccessibleName(
         /Editează|Edit/,
       )
+      // Adding to a presentation and setting the key open from the ⋯ menu.
+      await expect(page.getByTestId('song-add-to-schedule')).toHaveCount(0)
+      await page.getByTestId('song-actions-menu').click()
+      await expect(page.getByTestId('song-add-to-schedule')).toBeVisible()
+      await expect(page.getByTestId('song-set-key-line')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('song-add-to-schedule')).toHaveCount(0)
       // Nothing else: no preview, no tabs of side panels, no versions tab.
       await expect(
         page.locator('[data-testid^="song-phone-tab-"]'),

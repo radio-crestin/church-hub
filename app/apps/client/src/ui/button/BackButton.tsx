@@ -1,6 +1,7 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { useIsPhone } from '~/hooks/useIsPhone'
 import { KeyboardShortcutBadge } from '../kbd'
 import { Tooltip } from '../tooltip'
 
@@ -10,6 +11,12 @@ interface BackButtonProps {
   onClick: () => void
   /** Shows the Esc keycap: only where Esc goes back too. */
   escapeGoesBack?: boolean
+  /**
+   * On a phone, a bare chevron at the title's start, read as "Back": for a
+   * page whose Back goes where the user came from (`usePhoneBack`), which may
+   * not be `destination`.
+   */
+  compactOnPhone?: boolean
   testId?: string
   className?: string
 }
@@ -22,10 +29,25 @@ export function BackButton({
   destination,
   onClick,
   escapeGoesBack,
+  compactOnPhone,
   testId,
   className = '',
 }: BackButtonProps) {
   const { t } = useTranslation('common')
+  const isPhone = useIsPhone()
+  if (compactOnPhone && isPhone) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={t('backButton.back')}
+        data-testid={testId}
+        className={`inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-lg text-fg transition-colors active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${className}`}
+      >
+        <ChevronLeft size={24} strokeWidth={1.75} />
+      </button>
+    )
+  }
   const name = t('backButton.to', { name: destination })
   return (
     <Tooltip content={name} position="bottom" className="min-w-0 shrink-0">

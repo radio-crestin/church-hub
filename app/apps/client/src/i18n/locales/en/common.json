@@ -104,6 +104,7 @@
     "trigger": "Show more actions"
   },
   "backButton": {
+    "back": "Back",
     "to": "Back to {{name}}"
   },
   "churchPc": {

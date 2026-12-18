@@ -139,7 +139,7 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 
 - **Wide screens:** on screens 1360px and wider, the window never scrolls. Panels fill the height, and their lists scroll inside.
 - **Narrower screens:** panels wrap.
-- **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet. The page title row stays at the top and the bars at the bottom; only the content between them scrolls, never the page itself. The window is the screen the browser shows (`dvh`), ends above the on-screen keyboard, keeps clear of the status bar, and the bottom bars paint behind the home indicator.
+- **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet. The page title row stays at the top and the bars at the bottom; only the content between them scrolls, never the page itself. On the song and the Bible that row is one line: the menu, a bare Back chevron (`fg`, back where the user came from, else to the parent), the title at 16px cut short with an ellipsis over its facts at 12px, then the actions as 40px icons (44px to a tap), Edit or Propose a filled `primary` square; what doesn't fit goes in ⋯. The window is the screen the browser shows (`dvh`), ends above the on-screen keyboard, keeps clear of the status bar, and the bottom bars paint behind the home indicator.
 
 ## Light and dark
 
