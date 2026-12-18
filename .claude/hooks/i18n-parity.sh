@@ -4,13 +4,12 @@
 # CLAUDE.md mandates en + ro parity for every namespace.
 #
 # Exit codes:
-#   0 — nothing to flag (or warning printed; doesn't block)
-# Output: structured JSON on stderr understood by Claude Code as a soft warning.
+#   0 — nothing to flag; 2 — out of sync: stderr goes to Claude (PostToolUse: the edit already happened, nothing is blocked).
 
 set -u
 
 payload="$(cat)"
-file_path="$(printf '%s' "$payload" | /usr/bin/python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print(d.get("tool_input",{}).get("file_path",""))' 2>/dev/null)"
+file_path="$(printf '%s' "$payload" | bun -e 'const d=JSON.parse(await Bun.stdin.text());console.log(d.tool_input?.file_path??"")' 2>/dev/null)"
 
 [ -z "$file_path" ] && exit 0
 [ -z "${CLAUDE_PROJECT_DIR:-}" ] && exit 0
@@ -34,36 +33,23 @@ ro_file="$locales_root/ro/$ns_file"
 [ ! -f "$en_file" ] && exit 0
 [ ! -f "$ro_file" ] && exit 0
 
-# Compare top-level key sets via python — simple, no jq dep
-diff_out="$(/usr/bin/python3 - "$en_file" "$ro_file" <<'PY' 2>/dev/null
-import json, sys
-
-def flat_keys(obj, prefix=""):
-    out = set()
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            out |= flat_keys(v, f"{prefix}{k}." if not prefix else f"{prefix}{k}.")
-            out.add(f"{prefix}{k}")
-    return out
-
-with open(sys.argv[1]) as f: en = json.load(f)
-with open(sys.argv[2]) as f: ro = json.load(f)
-
-en_keys = flat_keys(en)
-ro_keys = flat_keys(ro)
-missing_in_ro = sorted(en_keys - ro_keys)
-missing_in_en = sorted(ro_keys - en_keys)
-
-if missing_in_ro or missing_in_en:
-    if missing_in_ro:
-        print("missing in ro: " + ", ".join(missing_in_ro[:8]) + (f" (+{len(missing_in_ro)-8} more)" if len(missing_in_ro)>8 else ""))
-    if missing_in_en:
-        print("missing in en: " + ", ".join(missing_in_en[:8]) + (f" (+{len(missing_in_en)-8} more)" if len(missing_in_en)>8 else ""))
-PY
-)"
+# Compare the flattened key sets with bun (python3 is missing in Git Bash on Windows)
+diff_out="$(EN_FILE="$en_file" RO_FILE="$ro_file" bun -e '
+const keys = (o, p = "") =>
+  o && typeof o === "object" && !Array.isArray(o) ? Object.entries(o).flatMap(([k, v]) => [p + k, ...keys(v, `${p}${k}.`)]) : []
+const read = async (f) => new Set(keys(await Bun.file(f).json()))
+const en = await read(process.env.EN_FILE)
+const ro = await read(process.env.RO_FILE)
+const line = (label, list) => {
+  if (list.length) console.log(`${label}: ${list.slice(0, 8).join(", ")}${list.length > 8 ? ` (+${list.length - 8} more)` : ""}`)
+}
+line("missing in ro", [...en].filter((k) => !ro.has(k)).sort())
+line("missing in en", [...ro].filter((k) => !en.has(k)).sort())
+' 2>/dev/null)"
 
 if [ -n "$diff_out" ]; then
   echo "[i18n-parity] $ns_file out of sync between en/ and ro/:" >&2
   printf '  %s\n' "$diff_out" >&2
+  exit 2
 fi
 exit 0

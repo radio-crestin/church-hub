@@ -6,7 +6,7 @@
 set -u
 
 payload="$(cat)"
-file_path="$(printf '%s' "$payload" | /usr/bin/python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print(d.get("tool_input",{}).get("file_path",""))' 2>/dev/null)"
+file_path="$(printf '%s' "$payload" | bun -e 'const d=JSON.parse(await Bun.stdin.text());console.log(d.tool_input?.file_path??"")' 2>/dev/null)"
 
 [ -z "$file_path" ] && exit 0
 [ -z "${CLAUDE_PROJECT_DIR:-}" ] && exit 0
