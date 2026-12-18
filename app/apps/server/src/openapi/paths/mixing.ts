@@ -386,7 +386,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "A target's parameters",
       description:
-        "Every parameter of a strip (a channel's with its sends and its preamp's gain and phantom power), an effect, a send or a preamp, with its type, range, unit and what the console has now: what the Detail pane's device chain shows (gate, EQ, compressor, insert, sends). Values the console reported are known; the rest are read in one scene read. When some change, pages receive `mixing_changed` (`what: params`, `targets`: their keys) and read again the one they show. Needs `mixing.view`.",
+        "Every parameter of a strip (a channel's with its sends and its preamp's gain and phantom power), an effect, a send or a preamp, with its type, range, unit and what the console has now: what the Detail pane's device chain shows (gate, EQ, compressor, insert, sends). Values the console reported are known; the rest are read in one scene read. When some change, pages receive `mixing_changed` (`what: params`, `targets`: their keys) and read again the one they show. `target=console` reads the console's own parameters instead (routing, links, mute groups, preferences, snapshot slots), by `section`. Needs `mixing.view`.",
       security,
       parameters: [
         {
@@ -394,8 +394,18 @@ export const mixingPaths = {
           in: 'query',
           required: true,
           description:
-            'The target key: `channel:3`, `bus:2`, `main`, `dca:1`, `fx:1`, `send:1:5`, `headamp:0`.',
+            'The target key: `channel:3`, `bus:2`, `main`, `dca:1`, `fx:1`, `send:1:5`, `headamp:0`, or `console` with `section`.',
           schema: { type: 'string' },
+        },
+        {
+          name: 'section',
+          in: 'query',
+          required: false,
+          description:
+            'With `target=console`, one or more address prefixes to read, repeated: `routing`, `config/mute`, `-prefs`, `-snap`. Each parameter comes as a `console` target whose `param` is its address.',
+          schema: { type: 'array', items: { type: 'string' } },
+          style: 'form',
+          explode: true,
         },
       ],
       responses: {

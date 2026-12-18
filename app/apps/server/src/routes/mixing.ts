@@ -28,6 +28,7 @@ import {
   type TrackedApply,
 } from '../service/mixing'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
+import { readConsoleSection } from '../service/mixing/console/readConsoleSection'
 import { mixingLogger } from '../service/mixing/logger'
 import {
   connectMixer,
@@ -74,7 +75,13 @@ async function answer(
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
     case 'GET /api/mixing/params':
-      return Response.json({ data: await readTargetParams(targetOf(url)) })
+      // The console's own parameters are read by section (routing, -prefs).
+      return Response.json({
+        data:
+          url.searchParams.get('target') === 'console'
+            ? await readConsoleSection(url.searchParams.getAll('section'))
+            : await readTargetParams(targetOf(url)),
+      })
     case 'GET /api/mixing/parameters':
       return Response.json({
         data: listParameters(url.searchParams.get('section') ?? undefined),
