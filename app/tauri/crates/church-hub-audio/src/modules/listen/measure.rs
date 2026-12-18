@@ -18,8 +18,9 @@ fn db(power: f64) -> f32 {
     }
 }
 
-fn round1(v: f32) -> f32 {
-    (v * 10.0).round() / 10.0
+/// One decimal, as f64 so the JSON says 0.9 and not 0.8999999761581421.
+fn round1(v: f32) -> f64 {
+    (f64::from(v) * 10.0).round() / 10.0
 }
 
 /// An RBJ band-pass (0 dB peak), one octave wide.
@@ -76,16 +77,16 @@ struct Channel {
 #[serde(rename_all = "camelCase")]
 pub struct Band {
     pub hz: f32,
-    pub db: f32,
+    pub db: f64,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChannelLevels {
-    pub peak_dbfs: f32,
-    pub rms_dbfs: f32,
-    pub crest_db: f32,
-    pub noise_floor_dbfs: f32,
+    pub peak_dbfs: f64,
+    pub rms_dbfs: f64,
+    pub crest_db: f64,
+    pub noise_floor_dbfs: f64,
     /// Each octave's level against the whole channel's (dB): the shape, not the loudness.
     pub bands: Vec<Band>,
 }
@@ -94,15 +95,15 @@ pub struct ChannelLevels {
 #[serde(rename_all = "camelCase")]
 pub struct Stereo {
     /// +1 the same on both sides (mono), 0 unrelated, -1 out of phase.
-    pub correlation: f32,
+    pub correlation: f64,
     /// Left's RMS against right's (dB): positive leans left.
-    pub balance_db: f32,
+    pub balance_db: f64,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Levels {
-    pub seconds: f32,
+    pub seconds: f64,
     pub channels: Vec<ChannelLevels>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stereo: Option<Stereo>,
@@ -208,7 +209,7 @@ impl Measure {
             let denominator = (l * r).sqrt();
             Stereo {
                 correlation: if denominator > 0.0 {
-                    ((self.cross / denominator) as f32 * 100.0).round() / 100.0
+                    (self.cross / denominator * 100.0).round() / 100.0
                 } else {
                     0.0
                 },
@@ -264,6 +265,6 @@ mod tests {
 
         let mut quiet = Measure::new(1, 48_000);
         quiet.feed(&vec![0.0; 4800]);
-        assert_eq!(quiet.levels().channels[0].peak_dbfs, FLOOR_DB);
+        assert_eq!(quiet.levels().channels[0].peak_dbfs, f64::from(FLOOR_DB));
     }
 }

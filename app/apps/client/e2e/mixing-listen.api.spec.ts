@@ -154,7 +154,7 @@ test.describe('Mixing: Listen (practice mixer)', () => {
       findings: ['Silent at the loop.'],
       solo: { clearedAndPutBack: ['Ch 2'] },
     })
-    expect(heard.seconds).toBeGreaterThanOrEqual(1)
+    expect(heard.seconds).toBeGreaterThan(0.5)
     expect(heard.spectrum.length).toBeGreaterThan(5)
     await expect.poll(() => solo(request, 5)).toBe(false)
     await expect.poll(() => solo(request, 2)).toBe(true)

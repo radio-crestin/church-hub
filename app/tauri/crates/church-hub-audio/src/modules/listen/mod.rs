@@ -26,6 +26,8 @@ const READ_EVERY: Duration = Duration::from_millis(20);
 const RING_SECONDS: usize = 2;
 /// A listen nobody stopped (the server went away mid-listen) ends by itself.
 const MAX_SECONDS: u64 = 120;
+/// How long a stop may take to read the last frames and answer.
+const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 
 struct Running {
     device: String,
@@ -122,6 +124,8 @@ impl Listen {
         Ok(json!({ "id": id, "sampleRate": sample_rate }))
     }
 
+    /// Answers once the worker has read the last frames (up to READ_EVERY later): deferred, so other requests
+    /// don't wait on it.
     fn stop(&mut self, id: u64, ctx: &mut Ctx) -> Result<Value, Failure> {
         let run = self
             .running
@@ -130,13 +134,24 @@ impl Listen {
         // The stream may be gone already (stream_lost): its node went with it.
         let _ = ctx.engine.remove_node(&run.device, run.node);
         run.stop.store(true, Ordering::Relaxed);
-        let (measure, dropped) = run
-            .worker
-            .join()
-            .map_err(|_| Failure::failed("The listen thread failed"))?;
-        let mut heard = serde_json::to_value(measure.levels()).expect("levels are JSON");
-        heard["droppedFrames"] = json!(dropped);
-        Ok(heard)
+        let responder = ctx.defer(STOP_TIMEOUT);
+        let worker = run.worker;
+        std::thread::Builder::new()
+            .name("listen-stop".into())
+            .spawn(move || {
+                let outcome = worker
+                    .join()
+                    .map_err(|_| Failure::failed("The listen thread failed"))
+                    .map(|(measure, dropped)| {
+                        let mut heard =
+                            serde_json::to_value(measure.levels()).expect("levels are JSON");
+                        heard["droppedFrames"] = json!(dropped);
+                        heard
+                    });
+                responder.reply(outcome);
+            })
+            .map_err(|e| Failure::failed(format!("No listen thread: {e}")))?;
+        Ok(Value::Null)
     }
 }
 
@@ -172,19 +187,24 @@ mod tests {
     use crate::engine::Engine;
     use crate::out::capture::Lines;
 
-    fn ctx_parts() -> (Engine, Lines) {
-        (Engine::default(), Lines::default())
+    /// The deferred answer to request `id`, once it is written.
+    fn answer(lines: &Lines, id: u64) -> Value {
+        let until = std::time::Instant::now() + Duration::from_secs(3);
+        loop {
+            if let Some(line) = lines.take().into_iter().find(|l| l["id"] == json!(id)) {
+                return line;
+            }
+            assert!(std::time::Instant::now() < until, "no answer to {id}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 
     #[test]
     fn a_listen_on_the_null_device_hears_silence_and_closes_its_stream() {
-        let (mut engine, lines) = ctx_parts();
+        let (mut engine, lines) = (Engine::default(), Lines::default());
         let out = lines.out();
         let mut listen = Listen::default();
-        let mut ctx = Ctx {
-            engine: &mut engine,
-            out: &out,
-        };
+        let mut ctx = Ctx::for_request(&mut engine, &out, json!(1));
         let started = listen
             .handle(
                 "start",
@@ -193,13 +213,22 @@ mod tests {
             )
             .unwrap();
         std::thread::sleep(Duration::from_millis(150));
-        let heard = listen
+        let mut ctx = Ctx::for_request(&mut engine, &out, json!(2));
+        let now = listen
             .handle("stop", json!({ "id": started["id"] }), &mut ctx)
             .unwrap();
+        assert_eq!(now, Value::Null);
+        let deferred = ctx.take_deferred();
+        assert!(deferred.is_some());
+        let heard = &answer(&lines, 2)["result"];
         assert_eq!(heard["channels"].as_array().unwrap().len(), 2);
-        assert_eq!(heard["channels"][0]["peakDbfs"], json!(measure::FLOOR_DB));
+        assert_eq!(
+            heard["channels"][0]["peakDbfs"],
+            json!(f64::from(measure::FLOOR_DB))
+        );
         assert!(heard["stereo"].is_object());
-        assert!(ctx.engine.is_idle());
+        assert!(engine.is_idle());
+        let mut ctx = Ctx::for_request(&mut engine, &out, json!(3));
         assert!(listen
             .handle("stop", json!({ "id": started["id"] }), &mut ctx)
             .is_err());
@@ -207,13 +236,10 @@ mod tests {
 
     #[test]
     fn refuses_channels_it_cannot_tap() {
-        let (mut engine, lines) = ctx_parts();
+        let (mut engine, lines) = (Engine::default(), Lines::default());
         let out = lines.out();
         let mut listen = Listen::default();
-        let mut ctx = Ctx {
-            engine: &mut engine,
-            out: &out,
-        };
+        let mut ctx = Ctx::for_request(&mut engine, &out, json!(1));
         let none = listen.handle(
             "start",
             json!({ "deviceId": "null", "channels": [] }),
