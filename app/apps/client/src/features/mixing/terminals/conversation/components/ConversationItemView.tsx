@@ -84,7 +84,10 @@ export function ConversationItemView({
         >
           {item.ok
             ? t('terminals.conversation.done', { count: item.seconds })
-            : item.error || t('terminals.conversation.stopped')}
+            : item.error ||
+              t(
+                `terminals.conversation.endErrors.${item.errorKey ?? 'stopped'}`,
+              )}
         </p>
       )
     case 'notice':
@@ -93,7 +96,9 @@ export function ConversationItemView({
           data-testid="mixing-conversation-notice"
           className="max-w-[min(100%,48rem)] rounded-lg bg-field px-3 py-2 text-sm whitespace-pre-wrap text-fg-label"
         >
-          {item.text}
+          {item.key
+            ? t(`terminals.conversation.notices.${item.key}`)
+            : item.text}
         </p>
       )
   }

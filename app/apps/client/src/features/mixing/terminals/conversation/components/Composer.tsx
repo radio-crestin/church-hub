@@ -74,7 +74,7 @@ export function Composer({
                   name: fileName(path),
                 })}
                 onClick={() => onRemoveFile(path)}
-                className="flex size-6 items-center justify-center rounded text-fg-hint hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:size-9"
+                className="flex size-6 items-center justify-center rounded text-fg-hint hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:size-11"
               >
                 <X size={12} strokeWidth={1.75} aria-hidden />
               </button>

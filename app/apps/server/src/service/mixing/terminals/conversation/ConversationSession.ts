@@ -5,7 +5,12 @@ import type {
   ConversationItem,
 } from './types'
 import { mixingLogger } from '../../logger'
-import { KILL_GRACE_MS, STDERR_TAIL_BYTES } from '../constants'
+import {
+  CONVERSATION_LINE_MAX_BYTES,
+  KILL_GRACE_MS,
+  STDERR_TAIL_BYTES,
+  VIEWER_MAX_PENDING,
+} from '../constants'
 import { isDroppedFile } from '../dropped-files/isDroppedFile'
 import { endProcessTree } from '../stream/endProcessTree'
 import type {
@@ -84,6 +89,7 @@ export class ConversationSession {
     this.items.forEach((item, i) => this.index.set(item.id, i))
     this.protocol = init.protocol({
       upsert: (item) => this.upsert(item),
+      append: (id, text) => this.append(id, text),
       item: (id) => {
         const i = this.index.get(id)
         return i === undefined ? undefined : this.items[i]
@@ -211,7 +217,9 @@ export class ConversationSession {
     }
     this.viewers.clear()
     const proc = this.proc
-    if (!proc || this.exited) return Promise.resolve()
+    if (!proc) return Promise.resolve()
+    // Even once the agent has exited: a program it started may still run
+    // in its group.
     return endProcessTree(proc, () => {}, graceMs)
   }
 
@@ -230,6 +238,18 @@ export class ConversationSession {
     this.broadcast({ t: 'item', item })
   }
 
+  /** More words of a text item: kept whole here, only the words sent. */
+  private append(id: string, text: string): void {
+    const i = this.index.get(id)
+    const item = i === undefined ? undefined : this.items[i]
+    if (i === undefined || item?.kind !== 'text') {
+      this.upsert({ id, kind: 'text', text })
+      return
+    }
+    this.items[i] = { ...item, text: item.text + text }
+    this.broadcast({ t: 'delta', id, text })
+  }
+
   private setBusy(busy: boolean): void {
     if (this.busy === busy) return
     this.busy = busy
@@ -244,7 +264,14 @@ export class ConversationSession {
   }
 
   private broadcast(message: ConversationControl): void {
-    for (const viewer of this.viewers.values()) this.send(viewer.sink, message)
+    for (const [id, viewer] of this.viewers) {
+      // Too far behind (a slow phone): it reconnects and gets it all again.
+      if (viewer.sink.pending() > VIEWER_MAX_PENDING) {
+        this.viewers.delete(id)
+        viewer.sink.close()
+        this.onChange()
+      } else this.send(viewer.sink, message)
+    }
   }
 
   private send(sink: ViewerSink, message: ConversationControl): void {
@@ -269,6 +296,14 @@ export class ConversationSession {
         if (line) this.readLine(onLine, line)
         end = pending.indexOf('\n')
       }
+      // A line with no end in sight (a runaway program): dropped, not held.
+      if (pending.length > CONVERSATION_LINE_MAX_BYTES) {
+        mixingLogger.warn('A conversation line was too long and was dropped', {
+          id: this.id,
+          length: pending.length,
+        })
+        pending = ''
+      }
     }
     if (pending.trim()) this.readLine(onLine, pending.trim())
   }
@@ -277,9 +312,10 @@ export class ConversationSession {
     try {
       onLine(line)
     } catch (error) {
+      // Never its text, nor a parse error quoting it: it may be what was said.
       mixingLogger.warn('A conversation line could not be read', {
         id: this.id,
-        error: String(error),
+        error: error instanceof Error ? error.name : typeof error,
       })
     }
   }

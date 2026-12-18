@@ -41,10 +41,19 @@ export type ConversationItem =
       id: string
       kind: 'end'
       ok: boolean
+      /** The agent's own words for why it ended badly. */
       error: string | null
+      /** Church Hub's reason (`terminals.conversation.endErrors.*`), when the agent gave no words. */
+      errorKey?: 'maxTurns' | 'maxBudget' | 'stopped' | 'notStarted'
       seconds: number
     }
-  | { id: string; kind: 'notice'; text: string }
+  | {
+      id: string
+      kind: 'notice'
+      text: string
+      /** Church Hub's own line (`terminals.conversation.notices.*`), in place of `text`. */
+      key?: 'terminalWork' | 'codexRefused' | 'codexNoThread' | 'codexFailed'
+    }
 
 export type ConversationControl =
   | {
@@ -55,6 +64,7 @@ export type ConversationControl =
       running: boolean
     }
   | { t: 'item'; item: ConversationItem }
+  | { t: 'delta'; id: string; text: string }
   | { t: 'busy'; busy: boolean }
   | { t: 'exit'; code: number | null }
   | { t: 'closed' }

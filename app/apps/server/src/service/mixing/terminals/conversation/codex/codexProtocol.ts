@@ -1,7 +1,7 @@
 import { codexItem } from './codexItem'
 import type { CodexMode } from '../../../agents/permissions/agentPermissionModes'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
-import type { ConversationAnswer } from '../types'
+import type { ConversationAnswer, EndErrorKey, NoticeKey } from '../types'
 
 /** Codex's own approval policy and sandbox for each permission mode (as agentPermissionArgs' flags). */
 const POLICY: Record<CodexMode, { approvalPolicy: string; sandbox: string }> = {
@@ -61,21 +61,66 @@ export function codexProtocol(options: CodexProtocolOptions) {
       host.write({ id, method, params })
     }
 
-    const notice = (text: string) =>
-      host.upsert({ id: `notice-${Date.now()}`, kind: 'notice', text })
+    /** Codex's own words when it gave some, else Church Hub's line by its key. */
+    const notice = (text: string | undefined, key: NoticeKey) =>
+      host.upsert({
+        id: `notice-${Date.now()}`,
+        kind: 'notice',
+        ...(text ? { text } : { text: '', key }),
+      })
+
+    /** turn/start was sent and its reply (the turn's id) hasn't come yet. */
+    let starting = false
+    /** Stop came before that reply: the turn is interrupted once it has an id. */
+    let stopWhenStarted = false
+
+    /** The thread couldn't start (not logged in, …): each message after it ends at once, its reason shown once as a notice. */
+    let threadFailed = false
+
+    /** The turn is over, as Codex reported it or because it never began. */
+    const endTurn = (
+      id: string,
+      ok: boolean,
+      error: string | null,
+      errorKey?: EndErrorKey,
+    ) => {
+      host.upsert({
+        id: `end-${id}`,
+        kind: 'end',
+        ok,
+        error,
+        ...(errorKey && { errorKey }),
+        seconds: turnStartedAt
+          ? Math.round((Date.now() - turnStartedAt) / 1000)
+          : 0,
+      })
+      turnId = null
+      cancelAll()
+      host.setBusy(false)
+    }
 
     const startTurn = (input: unknown[]) => {
+      turnStartedAt = Date.now()
+      if (threadFailed) {
+        endTurn(String(Date.now()), false, null, 'notStarted')
+        return
+      }
       if (!threadId) {
         queued.push(input)
         return
       }
-      turnStartedAt = Date.now()
+      starting = true
       request('turn/start', { threadId, input }, (line) => {
+        starting = false
         const turn = line.result?.turn as { id?: string } | undefined
         turnId = turn?.id ?? null
+        if (turnId && stopWhenStarted) {
+          request('turn/interrupt', { threadId, turnId })
+        }
+        stopWhenStarted = false
         if (line.error) {
-          notice(line.error.message ?? 'Codex refused the message')
-          host.setBusy(false)
+          notice(line.error.message, 'codexRefused')
+          endTurn(String(Date.now()), false, null, 'notStarted')
         }
       })
     }
@@ -83,7 +128,12 @@ export function codexProtocol(options: CodexProtocolOptions) {
     const onThread = (line: RpcLine) => {
       const thread = line.result?.thread as { id?: string } | undefined
       if (line.error || !thread?.id) {
-        notice(line.error?.message ?? 'Codex could not start its thread')
+        threadFailed = true
+        notice(line.error?.message, 'codexNoThread')
+        // What was waiting for the thread ends now, so busy clears.
+        if (queued.splice(0).length > 0) {
+          endTurn(String(Date.now()), false, null, 'notStarted')
+        }
         return
       }
       threadId = thread.id
@@ -135,17 +185,9 @@ export function codexProtocol(options: CodexProtocolOptions) {
           if (item) host.upsert(item)
           return
         }
-        case 'item/agentMessage/delta': {
-          const id = String(params.itemId ?? '')
-          const item = host.item(id)
-          const delta = String(params.delta ?? '')
-          host.upsert(
-            item?.kind === 'text'
-              ? { ...item, text: item.text + delta }
-              : { id, kind: 'text', text: delta },
-          )
+        case 'item/agentMessage/delta':
+          host.append(String(params.itemId ?? ''), String(params.delta ?? ''))
           return
-        }
         case 'turn/completed': {
           const turn = (params.turn ?? {}) as {
             id?: string
@@ -153,21 +195,22 @@ export function codexProtocol(options: CodexProtocolOptions) {
             error?: { message?: string } | null
           }
           const ok = turn.status === 'completed'
-          host.upsert({
-            id: `end-${turn.id ?? Date.now()}`,
-            kind: 'end',
+          const said = ok ? null : (turn.error?.message ?? null)
+          endTurn(
+            turn.id ?? String(Date.now()),
             ok,
-            error: ok ? null : (turn.error?.message ?? 'It stopped'),
-            seconds: Math.round((Date.now() - turnStartedAt) / 1000),
-          })
-          turnId = null
-          cancelAll()
-          host.setBusy(false)
+            said,
+            ok || said ? undefined : 'stopped',
+          )
           return
         }
         case 'error': {
           const error = params.error as { message?: string } | undefined
-          notice(error?.message ?? String(params.message ?? 'Codex failed'))
+          notice(
+            error?.message ??
+              (typeof params.message === 'string' ? params.message : undefined),
+            'codexFailed',
+          )
           return
         }
       }
@@ -186,14 +229,11 @@ export function codexProtocol(options: CodexProtocolOptions) {
           },
           () => {
             host.write({ method: 'initialized' })
-            if (threadId) request('thread/resume', { threadId }, onThread)
-            else {
-              request(
-                'thread/start',
-                { cwd: options.cwd, ...POLICY[options.mode] },
-                onThread,
-              )
-            }
+            // Resumed or new, the thread runs in today's permission mode.
+            const policy = { cwd: options.cwd, ...POLICY[options.mode] }
+            if (threadId) {
+              request('thread/resume', { threadId, ...policy }, onThread)
+            } else request('thread/start', policy, onThread)
           },
         )
       },
@@ -210,6 +250,10 @@ export function codexProtocol(options: CodexProtocolOptions) {
         }
       },
       say: (text, files) => {
+        // The message and busy first: a turn that can't start ends at once,
+        // after it.
+        host.upsert({ id: `say-${Date.now()}`, kind: 'user', text, files })
+        host.setBusy(true)
         startTurn([
           { type: 'text', text },
           ...files
@@ -224,8 +268,6 @@ export function codexProtocol(options: CodexProtocolOptions) {
               ]
             : []),
         ])
-        host.upsert({ id: `say-${Date.now()}`, kind: 'user', text, files })
-        host.setBusy(true)
         return true
       },
       answer: (answer: ConversationAnswer) => {
@@ -249,7 +291,17 @@ export function codexProtocol(options: CodexProtocolOptions) {
         return true
       },
       stop: () => {
-        if (threadId && turnId) request('turn/interrupt', { threadId, turnId })
+        if (threadId && turnId) {
+          request('turn/interrupt', { threadId, turnId })
+          return
+        }
+        if (starting) {
+          stopWhenStarted = true
+          return
+        }
+        // Still waiting for its thread: nothing ran yet, so it ends here.
+        queued.splice(0)
+        endTurn(String(Date.now()), false, null, 'stopped')
       },
       ended: cancelAll,
     }

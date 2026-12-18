@@ -36,7 +36,8 @@ export interface SessionSpec {
 const terminalNotice = (): ConversationItem => ({
   id: `notice-terminal-${Date.now()}`,
   kind: 'notice',
-  text: 'What was done in the terminal shows there.',
+  text: '',
+  key: 'terminalWork',
 })
 
 /**

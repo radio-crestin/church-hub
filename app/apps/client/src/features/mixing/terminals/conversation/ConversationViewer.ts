@@ -1,3 +1,4 @@
+import { createLogger } from '~/utils/logger'
 import type { ConversationControl, ConversationRequest } from './types'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { mixingRequest } from '../../service/mixingRequest'
@@ -6,6 +7,8 @@ import {
   type TerminalSocket,
   terminalSocketUrl,
 } from '../service/openTerminalSocket'
+
+const logger = createLogger('mixing:terminals')
 
 const RETRY_MS = [250, 500, 1000, 2000, 4000]
 
@@ -70,7 +73,8 @@ export class ConversationViewer {
         let message: ConversationControl
         try {
           message = JSON.parse(text)
-        } catch {
+        } catch (error) {
+          logger.warn('A conversation message could not be read', error)
           return
         }
         if (message.t === 'closed') this.gone('closed')

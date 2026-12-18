@@ -184,7 +184,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: "A ticket to attach to a terminal's socket",
       description:
-        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` the viewer may type; anyone else with a terminal permission watches read-only. A session shown as a conversation sends `{t:"conversation",items,busy,canInput,running}` instead of `hello` and output, then `{t:"item",item}` (an item added, or replaced whole by its `id`: `user`, `text`, `thinking`, `tool` with its result, `ask` (a permission prompt), `question`, `end` of a turn, `notice`), `{t:"busy",busy}`, `exit`, `closed` and `replaced`; its viewer sends `{t:"say",text,files}` (`files`: paths from `POST /api/mixing/terminals/{id}/files`; any other path is dropped), `{t:"answer",requestId,allow,always}` or `{t:"answer",requestId,answers}` (a question: its text → the chosen labels) and `{t:"stop"}`. What is said is never logged. From another device only with other devices allowed; turning them off lets every such viewer go. A socket without a valid ticket, for another terminal, or from another device while they are off is refused (403).',
+        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` the viewer may type; anyone else with a terminal permission watches read-only. A session shown as a conversation sends `{t:"conversation",items,busy,canInput,running}` instead of `hello` and output, then `{t:"item",item}` (an item added, or replaced whole by its `id`: `user`, `text`, `thinking`, `tool` with its result, `ask` (a permission prompt), `question`, `end` of a turn, `notice`; an `end` or `notice` Church Hub wrote itself carries `errorKey` or `key`, shown in the language of the viewer), `{t:"delta",id,text}` (more words of a `text` item, appended), `{t:"busy",busy}`, `exit`, `closed` and `replaced`; its viewer sends `{t:"say",text,files}` (`files`: paths from `POST /api/mixing/terminals/{id}/files`; any other path is dropped), `{t:"answer",requestId,allow,always}` or `{t:"answer",requestId,answers}` (a question: its text → the chosen labels) and `{t:"stop"}`. What is said is never logged. From another device only with other devices allowed; turning them off lets every such viewer go. A socket without a valid ticket, for another terminal, or from another device while they are off is refused (403).',
       security,
       parameters: [idParam],
       responses: {
@@ -208,7 +208,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Run a terminal again',
       description:
-        'Ends its program and runs it again in its place, with the same folder and label; its viewers get `replaced` and attach again. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.',
+        'Ends its program and runs it again in its place, with the same folder and label; its viewers get `replaced` and attach again. A second restart or switch of the same session waits for the one running; one closed meanwhile is not started (409). Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.',
       security,
       parameters: [idParam],
       responses: {
@@ -224,7 +224,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: "Show an agent's session as a conversation or its terminal",
       description:
-        "Continues the same session the other way: its conversation in its own terminal (`claude --resume`, `codex resume`), or its terminal session as a conversation (Claude Code's from its transcript, so turns taken in the terminal show too). The program ends and the other starts in its place, same id; its viewers get `replaced` and attach again. A turn still running is refused (409): stop it first. A shell is always a terminal (400). Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed; never the agent token.",
+        "Continues the same session the other way: its conversation in its own terminal (`claude --resume`, `codex resume`), or its terminal session as a conversation (Claude Code's from its transcript, so turns taken in the terminal show too). The program ends and the other starts in its place, same id; its viewers get `replaced` and attach again. A turn still running is refused (409): stop it first. A second switch or restart of the same session waits for the one running, then finds it as that one left it. A shell is always a terminal (400). Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed; never the agent token.",
       security,
       parameters: [idParam],
       requestBody: {
@@ -251,7 +251,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Drop a file on a terminal',
       description:
-        "Saves the body, a file dropped or pasted on the terminal, in its session's folder (`<session>/files/`), never over another (`name (2).ext`), and returns its full path, which the client types into the terminal quoted. At most 50 MB. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.",
+        "Saves the body, a file dropped or pasted on the terminal, in its session's folder (`<session>/files/`), never over another (`name (2).ext`), and returns its full path, which the client types into the terminal quoted. At most 50 MB (by Content-Length before anything is read, else while reading), and at most 200 files per session. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.",
       security,
       parameters: [
         idParam,
@@ -284,7 +284,9 @@ export const mixingTerminalsPaths = {
         '400': error('No name'),
         '403': error('Not an administrator holding `mixing.terminals_run`'),
         '404': error('No such terminal'),
-        '413': error('Bigger than 50 MB'),
+        '413': error(
+          'Bigger than 50 MB, or the session already holds 200 files',
+        ),
       },
     },
   },

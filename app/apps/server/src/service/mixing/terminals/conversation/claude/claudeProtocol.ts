@@ -2,7 +2,7 @@ import { type ClaudeMessageLine, claudeItems } from './claudeItems'
 import { userContent } from './userContent'
 import type { AgentProtocol, ConversationHost } from '../AgentProtocol'
 import { toolDetail } from '../toolDetail'
-import type { AgentQuestion, ConversationAnswer } from '../types'
+import type { AgentQuestion, ConversationAnswer, EndErrorKey } from '../types'
 
 interface ClaudeLine extends ClaudeMessageLine {
   subtype?: string
@@ -28,12 +28,24 @@ interface Pending {
   toolUseId: string | undefined
 }
 
-/** Why a turn ended badly, from its result's subtype. */
-const END_ERRORS: Record<string, string> = {
-  error_max_turns: 'It reached its turn limit',
-  error_max_budget_usd: 'It reached its budget',
-  error_during_execution: 'It stopped',
+/** Why a turn ended badly, from its result's subtype, when Claude gave no words. */
+const END_ERRORS: Record<string, EndErrorKey> = {
+  error_max_turns: 'maxTurns',
+  error_max_budget_usd: 'maxBudget',
+  error_during_execution: 'stopped',
 }
+
+/**
+ * Claude Code's suggested rules for "Allow always", kept to this session:
+ * its suggestions usually name `localSettings`, which would write a lasting
+ * rule into the session folder's `.claude/settings.local.json`.
+ */
+const forThisSession = (suggestions: unknown[]) =>
+  suggestions.map((suggestion) =>
+    suggestion && typeof suggestion === 'object'
+      ? { ...suggestion, destination: 'session' }
+      : suggestion,
+  )
 
 /**
  * Claude Code headless, as the Agent SDK runs it: stream-json both ways and
@@ -115,16 +127,17 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
           return
         case 'result': {
           const ok = line.subtype === 'success' && !line.is_error
+          const said = line.errors?.join('\n') || null
+          const errorKey =
+            ok || said ? undefined : END_ERRORS[line.subtype ?? '']
           host.upsert({
             id: `end-${line.uuid ?? Date.now()}`,
             kind: 'end',
             ok,
             error: ok
               ? null
-              : ((line.errors?.join('\n') ||
-                  END_ERRORS[line.subtype ?? ''] ||
-                  line.result) ??
-                null),
+              : (said ?? (errorKey ? null : (line.result ?? null))),
+            ...(errorKey && { errorKey }),
             seconds: Math.round((line.duration_ms ?? 0) / 1000),
           })
           cancelAll()
@@ -163,25 +176,29 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
       const waiting = pending.get(answer.requestId)
       const item = waiting && host.item(waiting.itemId)
       if (!waiting || !item) return false
-      pending.delete(answer.requestId)
+      // Choices answer a question; Allow and Deny a permission prompt.
       if ('answers' in answer) {
+        if (item.kind !== 'question') return false
+        pending.delete(answer.requestId)
         respond(answer.requestId, {
           behavior: 'allow',
           updatedInput: { ...waiting.input, answers: answer.answers },
           toolUseID: waiting.toolUseId,
         })
-        if (item.kind === 'question') {
-          host.upsert({ ...item, answers: answer.answers, status: 'answered' })
-        }
+        host.upsert({ ...item, answers: answer.answers, status: 'answered' })
         return true
       }
+      if (item.kind !== 'ask') return false
+      pending.delete(answer.requestId)
       respond(
         answer.requestId,
         answer.allow
           ? {
               behavior: 'allow',
               updatedInput: waiting.input,
-              ...(answer.always && { updatedPermissions: waiting.suggestions }),
+              ...(answer.always && {
+                updatedPermissions: forThisSession(waiting.suggestions),
+              }),
               toolUseID: waiting.toolUseId,
             }
           : {
@@ -190,9 +207,7 @@ export function claudeProtocol(host: ConversationHost): AgentProtocol {
               toolUseID: waiting.toolUseId,
             },
       )
-      if (item.kind === 'ask') {
-        host.upsert({ ...item, status: answer.allow ? 'allowed' : 'denied' })
-      }
+      host.upsert({ ...item, status: answer.allow ? 'allowed' : 'denied' })
       return true
     },
     stop: () => {

@@ -51,6 +51,21 @@ function reduce(
           : state.items.map((item, i) => (i === at ? message.item : item))
       return { ...state, items }
     }
+    case 'delta': {
+      const at = state.items.findIndex((item) => item.id === message.id)
+      const item = state.items[at]
+      if (item?.kind !== 'text') {
+        const added = {
+          id: message.id,
+          kind: 'text' as const,
+          text: message.text,
+        }
+        return { ...state, items: [...state.items, added] }
+      }
+      const items = [...state.items]
+      items[at] = { ...item, text: item.text + message.text }
+      return { ...state, items }
+    }
     case 'busy':
       return { ...state, busy: message.busy }
     case 'exit':

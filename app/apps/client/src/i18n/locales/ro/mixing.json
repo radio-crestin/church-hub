@@ -1303,7 +1303,18 @@
       "done_one": "Gata în {{count}} secundă",
       "done_few": "Gata în {{count}} secunde",
       "done_other": "Gata în {{count}} de secunde",
-      "stopped": "Oprit",
+      "endErrors": {
+        "maxTurns": "A ajuns la limita de pași",
+        "maxBudget": "A ajuns la limita de cost",
+        "stopped": "Oprit",
+        "notStarted": "Nu a putut începe"
+      },
+      "notices": {
+        "terminalWork": "Ce s-a făcut în terminal se vede acolo.",
+        "codexRefused": "Codex a refuzat mesajul.",
+        "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
+        "codexFailed": "Codex a întâmpinat o eroare."
+      },
       "emptyTitle": "Scrieți-i lui {{agent}}",
       "emptyHint": "Lucrează pe acest calculator, conectat la Mixaj. Trageți sau lipiți fișiere ca să i le dați.",
       "working": "{{agent}} lucrează…",

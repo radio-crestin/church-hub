@@ -58,11 +58,30 @@ export type ConversationItem =
       id: string
       kind: 'end'
       ok: boolean
-      /** Why it ended badly (an error, stopped); null when it went well. */
+      /** The agent's own words for why it ended badly; null when it gave none. */
       error: string | null
+      /** Church Hub's reason, shown in the viewer's language, when the agent gave no words. */
+      errorKey?: EndErrorKey
       seconds: number
     }
-  | { id: string; kind: 'notice'; text: string }
+  | {
+      id: string
+      kind: 'notice'
+      /** The agent's or the program's own words ('' when `key` says it). */
+      text: string
+      /** Church Hub's own line, shown in the viewer's language. */
+      key?: NoticeKey
+    }
+
+/** Church Hub's reasons a turn ended badly (`terminals.conversation.endErrors.*`). */
+export type EndErrorKey = 'maxTurns' | 'maxBudget' | 'stopped' | 'notStarted'
+
+/** Church Hub's own notices (`terminals.conversation.notices.*`). */
+export type NoticeKey =
+  | 'terminalWork'
+  | 'codexRefused'
+  | 'codexNoThread'
+  | 'codexFailed'
 
 /** What a viewer answers to an `ask` or `question` item. */
 export type ConversationAnswer =
@@ -79,4 +98,6 @@ export type ConversationControl =
       running: boolean
     }
   | { t: 'item'; item: ConversationItem }
+  /** More words of a text item, appended to what the viewer has. */
+  | { t: 'delta'; id: string; text: string }
   | { t: 'busy'; busy: boolean }

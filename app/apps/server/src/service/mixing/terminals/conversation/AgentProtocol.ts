@@ -4,6 +4,8 @@ import type { ConversationAnswer, ConversationItem } from './types'
 export interface ConversationHost {
   /** Adds an item, or replaces the one with its id. */
   upsert: (item: ConversationItem) => void
+  /** More words of a text item (created when new): only the words go to viewers. */
+  append: (id: string, text: string) => void
   item: (id: string) => ConversationItem | undefined
   /** A turn runs (true) or ended (false). */
   setBusy: (busy: boolean) => void

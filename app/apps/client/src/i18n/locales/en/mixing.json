@@ -1283,7 +1283,18 @@
       "done_zero": "Done",
       "done_one": "Done in {{count}} second",
       "done_other": "Done in {{count}} seconds",
-      "stopped": "Stopped",
+      "endErrors": {
+        "maxTurns": "It reached its turn limit",
+        "maxBudget": "It reached its budget",
+        "stopped": "Stopped",
+        "notStarted": "It couldn't start this turn"
+      },
+      "notices": {
+        "terminalWork": "What was done in the terminal shows there.",
+        "codexRefused": "Codex refused the message.",
+        "codexNoThread": "Codex couldn't start. Is it signed in on this computer?",
+        "codexFailed": "Codex ran into an error."
+      },
       "emptyTitle": "Write to {{agent}}",
       "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",
       "working": "{{agent}} is working…",
