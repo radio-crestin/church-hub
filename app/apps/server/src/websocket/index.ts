@@ -15,6 +15,7 @@ import type {
   MeterSet,
   RtaFrame,
 } from '../service/mixing/meters/types'
+import type { RecordingLiveFrame } from '../service/mixing/recordings/live/recordingLive'
 import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
@@ -1519,7 +1520,10 @@ export type MixingChangedMessage = {
  */
 export function broadcastMixingChanged(event: MixingEvent) {
   const onlyMixing =
-    event.type === 'params' || event.type === 'pages' || event.type === 'signal'
+    event.type === 'params' ||
+    event.type === 'pages' ||
+    event.type === 'signal' ||
+    event.type === 'recordings'
   const message = JSON.stringify({
     type: 'mixing_changed',
     payload: {
@@ -1532,6 +1536,31 @@ export function broadcastMixingChanged(event: MixingEvent) {
   } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
     if (onlyMixing && !conn.mixing) continue
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+export interface MixingRecordingLiveMessage {
+  type: 'mixing_recording_live'
+  payload: RecordingLiveFrame
+}
+
+/**
+ * A recording's input levels and time, or a playback's position, about ten
+ * times a second: only to the Mixing pages on screen (`mixing_subscribe`).
+ */
+export function broadcastRecordingLive(frame: RecordingLiveFrame) {
+  const message = JSON.stringify({
+    type: 'mixing_recording_live',
+    payload: frame,
+  } satisfies MixingRecordingLiveMessage)
+  for (const [clientId, conn] of clients) {
+    if (!conn.mixing) continue
     try {
       conn.ws.send(message)
     } catch (error) {

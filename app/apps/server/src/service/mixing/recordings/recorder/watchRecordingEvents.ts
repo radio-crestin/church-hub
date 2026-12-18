@@ -1,0 +1,54 @@
+import { activeRecordings, recordingPositionAt } from './activeRecordings'
+import { finishRecording } from './finishRecording'
+import { systemWriter } from './systemWriter'
+import { onAudioEvent } from '../../audio/audioSidecarClient'
+import { mixingLogger } from '../../logger'
+import { emitRecordingLive } from '../live/recordingLive'
+
+/**
+ * Follows the audio process for the recordings it runs: input levels to the pages on screen, and a recording it
+ * ended on its own (a write failed, the sound card went away, the process stopped) finished as interrupted.
+ */
+export function watchRecordingEvents(): void {
+  onAudioEvent((event) => {
+    if (event.event === 'record.levels') {
+      const active = activeRecordings.get(String(event.id))
+      if (!active) return
+      active.levels = event.peaks as number[]
+      active.frames = Number(event.frames)
+      emitRecordingLive({
+        kind: 'recording',
+        id: active.id,
+        levels: active.levels,
+        positionMs:
+          recordingPositionAt(active.id, Date.now()) ??
+          (active.frames / active.sampleRate) * 1000,
+        paused: active.pausedAt !== null,
+      })
+      return
+    }
+    if (event.event === 'record.ended') {
+      const id = String(event.id)
+      if (!activeRecordings.has(id)) return
+      const why = String(event.error ?? event.reason ?? 'The recording stopped')
+      void finishRecording(
+        id,
+        { frames: Number(event.frames), error: why },
+        systemWriter('A recording ended'),
+      )
+      return
+    }
+    if (event.event === 'process.exited') {
+      for (const active of [...activeRecordings.values()]) {
+        mixingLogger.warn('The audio process stopped while recording', {
+          id: active.id,
+        })
+        void finishRecording(
+          active.id,
+          { frames: active.frames, error: 'The audio process stopped' },
+          systemWriter('A recording ended'),
+        )
+      }
+    }
+  })
+}

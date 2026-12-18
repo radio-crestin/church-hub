@@ -1,11 +1,13 @@
 """Church Hub's mixing data, read through its tools (the change log, memory and pages live in the app's database):
-the consoles, the change log, memory, pages, the console's and room's workspaces, and recordings once Church Hub has
-them. Where everything is on disk: the data_paths tool.
+the consoles, the change log, memory, pages, the console's and room's workspaces, and the multitrack recordings.
+Where everything is on disk: the data_paths tool.
 
     from church_hub import data
     data.changes(limit=200, frame=True)          # the change log as a pandas DataFrame
     data.memory("device")                        # the chosen console's memory
     folder = data.new_history("vocal eq")        # a dated folder in the console's workspace for this analysis
+    rec = data.recording()                       # the newest multitrack recording
+    samples, rate = rec.track("Pastor").read((60, 90))
 
 Reading never changes anything; to change the console or the data, call the tools (church_hub.connect()).
 """
@@ -38,7 +40,7 @@ def _call(tool: str, what: str, mixing: Any = None, **args: Any) -> Any:
     return mx.call(tool, {k: v for k, v in args.items() if v is not None})
 
 
-# ---------- recordings (once Church Hub records multitrack) ----------
+# ---------- multitrack recordings ----------
 
 @dataclass
 class Track:
@@ -101,8 +103,23 @@ class Recording:
             raise KeyError(f"No track {which!r} in {self.name}: {', '.join(t.name for t in tracks)}")
         return found[0]
 
+    @property
+    def status(self) -> str:
+        """recording, importing, done or interrupted."""
+        return self.manifest.get("status", "done")
+
+    @property
+    def notes(self) -> list[dict]:
+        """Its notes: text, track (None: all), atMs (None: the whole take), by (user, agent or auto: a pause)."""
+        return self.manifest.get("notes", [])
+
     def files(self) -> list[Path]:
         return sorted(p for p in self.dir.rglob("*") if p.is_file())
+
+    def analyze(self, mixing: Any = None, **args: Any) -> dict:
+        """Church Hub's own analysis (recording_analyze): levels, clipping, tone and sections per track, and the
+        console's changes over the range. Arguments as the tool's: fromMs, toMs, tracks, points."""
+        return _call("recording_analyze", "recording analysis", mixing, recordingId=self.id, **args)
 
 
 def recordings(mixing: Any = None) -> list[dict]:

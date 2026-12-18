@@ -1,0 +1,57 @@
+import { activeRecordings } from './activeRecordings'
+import { closePauseNote } from './closePauseNote'
+import { mixingLogger } from '../../logger'
+import { emitMixingEvent } from '../../mixingEvents'
+import { restoreRouting } from '../../routing/restoreRouting'
+import type { MixWriter } from '../../tools/types'
+import { getRecording } from '../getRecording'
+import { endTimeline } from '../timeline/endTimeline'
+import type { Recording } from '../types'
+import { upsertRecording } from '../upsertRecording'
+
+/**
+ * Ends a recording the audio process has stopped: its length from the frames written, done (or interrupted, with
+ * why), and the USB routing it changed put back. A restore that fails stays pending, for the banner.
+ */
+export async function finishRecording(
+  id: string,
+  end: { frames: number; error?: string },
+  writer: MixWriter,
+): Promise<Recording> {
+  const active = activeRecordings.get(id)
+  activeRecordings.delete(id)
+  endTimeline(id)
+  const recording = getRecording(id)
+  const now = Date.now()
+  if (active?.pausedAt != null) closePauseNote(id, now - active.pausedAt)
+  upsertRecording({
+    ...recording,
+    status: end.error ? 'interrupted' : 'done',
+    error: end.error ?? null,
+    durationMs: active
+      ? (end.frames / active.sampleRate) * 1000
+      : recording.durationMs,
+    pausedAt: null,
+    updatedAt: new Date(now).toISOString(),
+  })
+  if (recording.routing.changed.length) {
+    try {
+      await restoreRouting(writer)
+    } catch (error) {
+      mixingLogger.warn(
+        'The routing a recording changed could not be put back',
+        {
+          id,
+          error: String(error),
+        },
+      )
+    }
+  }
+  mixingLogger.info('Recording finished', {
+    id,
+    frames: end.frames,
+    error: end.error,
+  })
+  emitMixingEvent({ type: 'recordings' })
+  return getRecording(id)
+}
