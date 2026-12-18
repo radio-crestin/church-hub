@@ -87,7 +87,7 @@ test.describe('Mixing: Listen on the strips', () => {
     await expect(page.getByTestId('mixing-strip-ch/01-mute')).toBeVisible()
     await expect(page.getByTestId('mixing-strip-ch/01-listen')).toHaveCount(0)
   })
-  test("the listen tool's take shows in Recordings named after its strip in the person's language, tagged Listen", async ({
+  test("the listen tool's take shows in Recordings named after its strip in the person's language, a named one tagged Listen", async ({
     page,
     request,
   }) => {
@@ -108,24 +108,35 @@ test.describe('Mixing: Listen on the strips', () => {
         soloLoop: { channels: [31, 32] },
       },
     })
-    const res = await request.post('/api/mixing/tools/listen', {
-      data: { strip: 'ch/13', seconds: 1 },
-    })
-    expect(res.status(), await res.text()).toBe(200)
-    const { recordingId } = (await res.json()).data as { recordingId: string }
+    const take = async (name?: string) => {
+      const res = await request.post('/api/mixing/tools/listen', {
+        data: { strip: 'ch/13', seconds: 1, name },
+      })
+      expect(res.status(), await res.text()).toBe(200)
+      return (await res.json()).data.recordingId as string
+    }
+    const unnamed = await take()
+    const named = await take('Vocea înainte de EQ')
 
     await setAppLanguage(page, 'ro')
     await page.goto('/mixing/?view=recordings')
-    const row = page.getByTestId(`mixing-recordings-row-${recordingId}`)
-    await expect(row).toContainText('Ascultare: Canalul 13')
-    const tag = row.getByText('Ascultare', { exact: true })
+    // In Church Hub's own name, said in Romanian: the name already says Listen, so no tag.
+    const own = page.getByTestId(`mixing-recordings-row-${unnamed}`)
+    await expect(own).toContainText('Ascultare: Canalul 13')
+    await expect(own.getByText('Ascultare', { exact: true })).toHaveCount(0)
+    // A name of the person's own: tagged Listen, saying which strip it heard.
+    const mine = page.getByTestId(`mixing-recordings-row-${named}`)
+    await expect(mine).toContainText('Vocea înainte de EQ')
+    const tag = mine.getByText('Ascultare', { exact: true })
     await expect(tag).toBeVisible()
     await expect(tag).toHaveAttribute(
       'title',
       'Cum se auzea Canalul 13 în căști, prin bucla de solo',
     )
-    await request.post('/api/mixing/tools/recording_delete', {
-      data: { recordingId },
-    })
+    for (const recordingId of [unnamed, named]) {
+      await request.post('/api/mixing/tools/recording_delete', {
+        data: { recordingId },
+      })
+    }
   })
 })

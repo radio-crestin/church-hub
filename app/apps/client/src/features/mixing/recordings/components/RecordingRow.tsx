@@ -51,7 +51,8 @@ export function RecordingRow({
             >
               {recordingName(recording, t)}
             </span>
-            {recording.listen && (
+            {/* A take in Church Hub's own name already says Listen: only a named one is tagged. */}
+            {recording.listen?.named && (
               <span
                 title={t('recordings.row.listenHint', {
                   label: listenTargetLabel(recording.listen.target, t),
