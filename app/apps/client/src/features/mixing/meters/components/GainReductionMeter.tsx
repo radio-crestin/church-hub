@@ -2,13 +2,14 @@ import { useRef } from 'react'
 
 import { useMeterCanvas } from '../hooks/useMeterCanvas'
 import { levelsAge, readGainReduction } from '../service/meterStore'
+import type { GainReduction } from '../types'
 import { follow, restingBallistics } from '../utils/ballistics'
 import { meterColors } from '../utils/meterColors'
 
 interface GainReductionMeterProps {
   stripId: string
-  /** One device's reduction, or the deeper of the gate's and the compressor's. */
-  device?: 'gate' | 'comp'
+  /** One device's reduction (the automixer's too), or the deeper of the gate's and the compressor's. */
+  device?: keyof GainReduction
   className?: string
   testId?: string
 }
