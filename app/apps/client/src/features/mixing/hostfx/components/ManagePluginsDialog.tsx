@@ -28,6 +28,9 @@ export function ManagePluginsDialog({ onClose }: ManagePluginsDialogProps) {
   const [confirming, setConfirming] = useState<string | null>(null)
   const fail = (error: unknown) => showToast(hostFxErrorText(error, t), 'error')
   const ours = catalog.data?.plugins.filter((plugin) => plugin.removable) ?? []
+  // A standard folder that isn't on this computer says nothing: only the ones there, Church Hub's and those added.
+  const shownFolders =
+    catalog.data?.folders.filter((f) => f.exists || f.own || !f.standard) ?? []
 
   return (
     <HostFxDialog
@@ -115,7 +118,7 @@ export function ManagePluginsDialog({ onClose }: ManagePluginsDialogProps) {
         {t('hostFx.plugins.folders')}
       </h3>
       <ul className="mt-1">
-        {catalog.data?.folders.map((folder) => (
+        {shownFolders.map((folder) => (
           <li
             key={folder.path}
             className="flex min-h-9 items-center gap-2 border-b border-line py-1 last:border-b-0"
@@ -131,23 +134,28 @@ export function ManagePluginsDialog({ onClose }: ManagePluginsDialogProps) {
               <span className="shrink-0 text-xs text-fg-hint">
                 {folder.own
                   ? t('hostFx.plugins.ownFolder')
-                  : folder.exists
-                    ? t('hostFx.plugins.standardFolder')
-                    : t('hostFx.plugins.missingFolder')}
+                  : t('hostFx.plugins.standardFolder')}
               </span>
             ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={folders.isPending}
-                data-testid="hostfx-remove-folder"
-                onClick={() =>
-                  folders.mutate({ remove: folder.path }, { onError: fail })
-                }
-                className="max-md:h-11"
-              >
-                {t('hostFx.plugins.remove')}
-              </Button>
+              <>
+                {!folder.exists && (
+                  <span className="shrink-0 text-xs text-fg-hint">
+                    {t('hostFx.plugins.missingFolder')}
+                  </span>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={folders.isPending}
+                  data-testid="hostfx-remove-folder"
+                  onClick={() =>
+                    folders.mutate({ remove: folder.path }, { onError: fail })
+                  }
+                  className="max-md:h-11"
+                >
+                  {t('hostFx.plugins.remove')}
+                </Button>
+              </>
             )}
           </li>
         ))}
