@@ -24,7 +24,11 @@ export function MicSources({ report, profile }: MicSourcesProps) {
         <p className="break-words text-fg-label">
           {t('equipment.sources.curve', { source: report.response.source })}
           {report.response.note && (
-            <span className="text-fg-hint"> · {report.response.note}</span>
+            // The library's own note, in English as its datasheets are.
+            <span className="text-fg-hint" lang="en">
+              {' '}
+              · {report.response.note}
+            </span>
           )}
         </p>
       )}

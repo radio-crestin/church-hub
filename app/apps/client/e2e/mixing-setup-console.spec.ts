@@ -128,4 +128,25 @@ test.describe('Mixing setup: the console setup review', () => {
     )
     expect(undone.status).toBe('undone')
   })
+  test('on a phone the plan and its review fit the screen, with 44 px targets', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/mixing?view=settings&section=console-setup')
+    const plan = page.getByTestId('mixing-console-setup-plan')
+    expect((await plan.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    await plan.click()
+    const status = page.getByTestId('mixing-console-setup-status')
+    await expect(status).toHaveAttribute('data-status', 'proposed')
+    const apply = page.getByTestId('mixing-console-setup-apply')
+    expect((await apply.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    const strip = page.getByTestId('mixing-console-setup-strip-ch/21')
+    await strip.locator('summary').click()
+    for (const box of [
+      await strip.boundingBox(),
+      await page.getByTestId('mixing-console-setup').boundingBox(),
+    ])
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390)
+  })
 })

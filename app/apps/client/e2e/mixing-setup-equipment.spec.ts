@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { englishWordsIn } from './helpers/english-words'
 
 /**
  * Settings › Equipment (CH-291): a library mic opens with its response chart,
@@ -90,5 +91,47 @@ test.describe('Mixing setup: equipment', () => {
     await confirm.getByRole('button', { name: 'Remove' }).click()
     await expect(row).toHaveCount(0)
     await expect(detail).toHaveCount(0)
+  })
+  test("on a phone the open mic takes the list's place, with 44 px targets", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/mixing?view=settings&section=equipment')
+    const header = page
+      .getByTestId('mixing-setup-equipment')
+      .getByTestId('page-header')
+    const line = await header.locator('p').boundingBox()
+    const add = await page.getByTestId('mixing-equipment-add').boundingBox()
+    if (!line || !add) throw new Error('nothing drawn')
+    expect(add.y).toBeGreaterThanOrEqual(line.y + line.height)
+    expect(add.height).toBeGreaterThanOrEqual(44)
+
+    await page.getByTestId('mixing-equipment-filter-stage').click()
+    const list = page.getByTestId('mixing-equipment-list')
+    const row = list.getByTestId('mixing-equipment-list-row-shure-sm58')
+    expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    await row.click()
+    const detail = page.getByTestId('mixing-equipment-detail')
+    await expect(detail.getByTestId('mixing-equipment-response')).toBeVisible()
+    await expect(list).toBeHidden()
+    const box = await detail.boundingBox()
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390)
+    await page.getByRole('button', { name: 'Back to the list' }).click()
+    await expect(list).toBeVisible()
+  })
+
+  test('in Romanian the equipment shows no English', async ({ page }) => {
+    await setAppLanguage(page, 'ro')
+    await page.goto('/mixing?view=settings&section=equipment')
+    const section = page.getByTestId('mixing-setup-equipment')
+    await expect(section).toContainText('Echipament')
+    expect(await englishWordsIn(section)).toEqual([])
+    await page.getByTestId('mixing-equipment-filter-stage').click()
+    await page.getByTestId('mixing-equipment-list-row-shure-sm58').click()
+    await expect(section.getByTestId('mixing-equipment-response')).toBeVisible()
+    expect(await englishWordsIn(section)).toEqual([])
+    await page.getByTestId('mixing-equipment-add').click()
+    await expect(section.getByTestId('mixing-equipment-add-form')).toBeVisible()
+    expect(await englishWordsIn(section)).toEqual([])
   })
 })

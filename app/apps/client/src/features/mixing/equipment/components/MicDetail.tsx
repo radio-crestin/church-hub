@@ -97,7 +97,10 @@ export function MicDetail({ mic, canSetup, onRemove }: MicDetailProps) {
                     </p>
                   )}
                   {data.polar.note && (
-                    <p className="text-xs text-fg-hint">{data.polar.note}</p>
+                    // The library's own note, in English as its datasheets are.
+                    <p className="text-xs text-fg-hint" lang="en">
+                      {data.polar.note}
+                    </p>
                   )}
                 </div>
               </div>
