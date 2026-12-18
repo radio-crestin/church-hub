@@ -17,6 +17,7 @@ export { X32_PORT } from './drivers/x32/x32-constants.js'
 export { X32Driver } from './drivers/x32/x32-driver.js'
 export { XAIR_PORT } from './drivers/xair/xair-constants.js'
 export { XairDriver } from './drivers/xair/xair-driver.js'
+export { fxParam, fxToken } from './drivers/xair/xair-fx.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
 export {
   decodeOscMessage,
@@ -24,14 +25,23 @@ export {
   OscClient,
 } from './osc/osc-client.js'
 export type { OscArg, OscMessage } from './osc/osc-types.js'
-export { diffScenes, type FieldChange } from './scene/scene-diff.js'
+export {
+  type DiffGroup,
+  describeSceneDiff,
+  diffScenes,
+  type FieldChange,
+  mergeScene,
+} from './scene/scene-diff.js'
 export {
   formatValue,
   getSceneSchema,
   type SceneSchema,
 } from './scene/scene-schema.js'
 export {
+  formatScnLine,
+  humanToScnToken,
   parseScene,
   sceneToLines,
   scnTokenToHuman,
+  unquote,
 } from './scene/scn-format.js'

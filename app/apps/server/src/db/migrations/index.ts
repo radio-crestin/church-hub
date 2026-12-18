@@ -12,6 +12,7 @@ import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
+import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingPages } from './add-mixing-pages'
@@ -595,6 +596,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   )
   runStep('add_mixing_stage', 'Running add mixing stage migration', () =>
     addMixingStage(rawDb),
+  )
+  // Console setups: each proposed layout of the whole console, applied and undone (CH-291).
+  runStep(
+    'add_mixing_console_setups',
+    'Running add mixing console setups migration',
+    () => addMixingConsoleSetups(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

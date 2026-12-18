@@ -144,6 +144,7 @@ export type MixingEvent =
         | 'performers'
         | 'stage'
         | 'equipment'
+        | 'setup'
     }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
