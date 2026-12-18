@@ -29,9 +29,11 @@ impl Shm {
         let dir = crate::scratch_dir()?;
         let path = dir.join(format!("{}-{}.shm", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         let mut options = OpenOptions::new();
-        options.read(true).write(true).create(true).truncate(true);
+        // A new file only (O_EXCL): never one planted under the name, nor a link's target.
+        options.read(true).write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        no_follow(&mut options);
         let file = options.open(&path)?;
         file.set_len(ShmHeader::size(channels as u32) as u64)?;
         let mut map = unsafe { MmapMut::map_mut(&file)? };
@@ -58,7 +60,10 @@ impl Shm {
 
     /// The engine's block, from the plugin host's side.
     pub fn open(path: &Path) -> io::Result<Self> {
-        let file = OpenOptions::new().read(true).write(true).open(path)?;
+        let mut options = OpenOptions::new();
+        options.read(true).write(true);
+        no_follow(&mut options);
+        let file = options.open(path)?;
         let mut map = unsafe { MmapMut::map_mut(&file)? };
         if map.len() < std::mem::size_of::<ShmHeader>() {
             return Err(io::Error::other("shared audio block too small"));
@@ -113,6 +118,15 @@ impl Shm {
     }
 }
 
+/// Opens the file itself, never what a link in its place points to (unix: O_NOFOLLOW; Windows has no such links
+/// in the user's own temporary folder).
+fn no_follow(options: &mut OpenOptions) {
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(options, libc::O_NOFOLLOW);
+    #[cfg(windows)]
+    let _ = options;
+}
+
 impl Drop for Shm {
     fn drop(&mut self) {
         if self.owner {
@@ -138,5 +152,16 @@ mod tests {
         drop(host);
         drop(engine);
         assert!(!path.exists(), "the engine's side removes the file");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_in_the_blocks_place_is_never_opened() {
+        let engine = Shm::create(1).unwrap();
+        let link = engine.path().with_extension("link");
+        std::os::unix::fs::symlink(engine.path(), &link).unwrap();
+        let opened = Shm::open(&link);
+        let _ = std::fs::remove_file(&link);
+        assert!(opened.is_err());
     }
 }

@@ -49,14 +49,14 @@ mod imp {
         pub fn create() -> io::Result<Self> {
             let dir = crate::scratch_dir()?;
             let path = dir.join(format!("{}-{}.bell", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
-            let _ = std::fs::remove_file(&path);
             let c = CString::new(path.to_string_lossy().as_bytes()).map_err(io::Error::other)?;
+            // Fails if anything has the name already (the scratch folder's first use cleared ours).
             if unsafe { libc::mkfifo(c.as_ptr(), 0o600) } != 0 {
                 return Err(io::Error::last_os_error());
             }
             // Read-write keeps the pipe open whether or not a host is reading, so opening never
             // blocks and writes never fail with "no reader".
-            let fd = unsafe { libc::open(c.as_ptr(), libc::O_RDWR | libc::O_NONBLOCK | libc::O_CLOEXEC) };
+            let fd = unsafe { libc::open(c.as_ptr(), libc::O_RDWR | libc::O_NONBLOCK | libc::O_CLOEXEC | libc::O_NOFOLLOW) };
             if fd < 0 {
                 let error = io::Error::last_os_error();
                 let _ = std::fs::remove_file(&path);
@@ -68,7 +68,7 @@ mod imp {
         /// The engine's bell, from the plugin host (to wake its own audio thread).
         pub fn open(name: &str) -> io::Result<Self> {
             let c = CString::new(name).map_err(io::Error::other)?;
-            let fd = unsafe { libc::open(c.as_ptr(), libc::O_WRONLY | libc::O_NONBLOCK | libc::O_CLOEXEC) };
+            let fd = unsafe { libc::open(c.as_ptr(), libc::O_WRONLY | libc::O_NONBLOCK | libc::O_CLOEXEC | libc::O_NOFOLLOW) };
             if fd < 0 {
                 return Err(io::Error::last_os_error());
             }
@@ -95,7 +95,7 @@ mod imp {
     impl Listener {
         pub fn open(name: &str) -> io::Result<Self> {
             let c = CString::new(name).map_err(io::Error::other)?;
-            let fd = unsafe { libc::open(c.as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC) };
+            let fd = unsafe { libc::open(c.as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC | libc::O_NOFOLLOW) };
             if fd < 0 {
                 return Err(io::Error::last_os_error());
             }
