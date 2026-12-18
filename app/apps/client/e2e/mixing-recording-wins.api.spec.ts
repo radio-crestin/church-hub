@@ -173,11 +173,14 @@ test.describe('Mixing: a recording always wins over Monitor audio (practice mixe
     }
     // The recording put the outputs back as they were before the monitor.
     expect(await values(request, outputs)).toEqual(before)
-    const { pending } = await tool<{ pending: unknown[] }>(
+    // Nothing of this take is left to put back (a run that failed earlier may have left its own).
+    const { pending } = await tool<{ pending: { ownerId: string }[] }>(
       request,
       'usb_routing_pending',
     )
-    expect(pending).toEqual([])
+    expect(pending.filter((p) => p.ownerId === started.recording.id)).toEqual(
+      [],
+    )
   })
 
   test('a monitor set again where a recording now holds the console is refused, and the track keeps what it records', async ({
