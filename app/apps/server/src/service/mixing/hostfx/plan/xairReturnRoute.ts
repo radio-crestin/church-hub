@@ -1,6 +1,6 @@
 import type { PlanBuilder } from './PlanBuilder'
-import { capitalized, nameAddress, userNamed } from './stripNames'
 import { planXairUsbReturn } from './planXairUsbReturn'
+import { capitalized, nameAddress, userNamed } from './stripNames'
 import { xairStripLabel } from '../../routing/xairStripLabel'
 
 /**

@@ -239,6 +239,9 @@ export default defineConfig({
       // Mixing specs write as automation or the assistant
       // (POST /api/mixing/test/apply-tracked).
       CHURCH_HUB_TEST_MIXING_HOOKS: 'true',
+      // Host FX runs on an in-process fake audio engine: slots kept, a fixed
+      // latency ping, no daemon binary or sound card.
+      CHURCH_HUB_TEST_FAKE_AUDIO: 'true',
       // AI agents' programs are looked for only here, their configs kept
       // beside them (the agents' own variables).
       CHURCH_HUB_TEST_AGENT_BIN_DIR: join(server.agentsDir, 'bin'),

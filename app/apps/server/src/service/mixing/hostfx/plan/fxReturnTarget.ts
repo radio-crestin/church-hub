@@ -5,5 +5,7 @@ export function fxReturnTarget(
   request?: Pick<HostFxRequest, 'returnTo'>,
 ): number | undefined {
   const to = request?.returnTo
-  return typeof to === 'object' && to?.kind === 'fxreturn' ? to.number : undefined
+  return typeof to === 'object' && to?.kind === 'fxreturn'
+    ? to.number
+    : undefined
 }

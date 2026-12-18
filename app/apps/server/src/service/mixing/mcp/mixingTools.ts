@@ -1,6 +1,7 @@
 import type { MixingTool } from './types'
 import { analysisTools } from '../tools/analysis'
 import { consoleTools } from '../tools/console'
+import { hostFxTools } from '../tools/hostFx'
 import { mapTools } from '../tools/map'
 import { memoryTools } from '../tools/memory'
 import { notesTools } from '../tools/notes'
@@ -12,6 +13,7 @@ import { routingTools } from '../tools/routing'
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
   ...routingTools,
+  ...hostFxTools,
   ...mapTools,
   ...playbooksTools,
   ...memoryTools,

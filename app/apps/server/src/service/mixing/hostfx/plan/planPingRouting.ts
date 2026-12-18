@@ -1,3 +1,7 @@
+import { PlanBuilder } from './PlanBuilder'
+import { pingChannels } from './pingChannels'
+import { capitalized, channelLabel, muteAddress } from './stripNames'
+import { xairReturnStrip } from './xairReturnStrip'
 import { MixingInputError } from '../../console/mixingErrors'
 import { blockOf } from '../../routing/blockOf'
 import { compactList } from '../../routing/compactList'
@@ -10,10 +14,6 @@ import { xairPlaysUsb } from '../../routing/xairPlaysUsb'
 import { xairSendOf } from '../../routing/xairSendOf'
 import { xairStripLabel } from '../../routing/xairStripLabel'
 import type { EngineMapping, HostFxRequest, PingPlan } from '../types'
-import { pingChannels } from './pingChannels'
-import { PlanBuilder } from './PlanBuilder'
-import { capitalized, channelLabel, muteAddress } from './stripNames'
-import { xairReturnStrip } from './xairReturnStrip'
 
 /**
  * The temporary change that loops a slot's USB return straight back into its
@@ -51,7 +51,11 @@ export function planPingRouting(
           : `${capitalized(label)} plays USB ${plays.join('-')}, the slot writes USB ${back}: re-apply the slot (host_fx_routing_apply) before timing it.`,
       )
     }
-    plan.want(muteAddress(kind, strip), 'OFF', `Ping: ${label} muted so the ping isn't heard`)
+    plan.want(
+      muteAddress(kind, strip),
+      'OFF',
+      `Ping: ${label} muted so the ping isn't heard`,
+    )
     const source = strip <= 16 ? strip - 1 : 16
     plan.want(
       xairAddress.sendSource(usb),
@@ -59,17 +63,29 @@ export function planPingRouting(
       `Ping: USB ${usb} carries ${label} (what it plays from USB ${back})`,
       true,
       {
-        from: describeSendCarries(xairSendOf(snapshot, usb), xairNamesOf(snapshot)),
+        from: describeSendCarries(
+          xairSendOf(snapshot, usb),
+          xairNamesOf(snapshot),
+        ),
         value: `${capitalized(label)}, input`,
       },
     )
     const tap = xairAddress.sendTap(usb)
-    if (tap in snapshot.values) plan.want(tap, 'IN', `Ping: USB ${usb} taps ${label} after its USB switch`)
+    if (tap in snapshot.values)
+      plan.want(
+        tap,
+        'IN',
+        `Ping: USB ${usb} taps ${label} after its USB switch`,
+      )
     plan.notes.push(
       `USB ${usb} carries what the engine plays on USB ${back} (${label} plays it; tap IN follows the USB return switch).`,
     )
   } else {
-    plan.want(muteAddress(kind, back), 'OFF', `Ping: ${channelLabel(kind, back)} muted so the ping isn't heard`)
+    plan.want(
+      muteAddress(kind, back),
+      'OFF',
+      `Ping: ${channelLabel(kind, back)} muted so the ping isn't heard`,
+    )
     const sendBlock = blockOf(usb)
     const backBlock = blockOf(back)
     plan.want(

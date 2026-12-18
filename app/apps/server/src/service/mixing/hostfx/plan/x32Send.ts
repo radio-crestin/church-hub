@@ -25,7 +25,10 @@ export function x32Send(
   const first = request.returnTo as number | undefined
   check(inRange(first, 32), 'A send slot needs returnTo: a channel, 1-32.')
   const returns = request.stereo ? [first, first + 1] : [first]
-  check(returns.every((c) => c <= 32), 'A stereo return needs the next channel too: pick 1-31.')
+  check(
+    returns.every((c) => c <= 32),
+    'A stereo return needs the next channel too: pick 1-31.',
+  )
 
   const usb = x32SourceToCard(
     plan,

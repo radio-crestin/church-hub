@@ -57,11 +57,14 @@ export function planHostFxRouting(
     nameReturns(plan, snapshot.kind, returns, label, request.rename === true)
   }
   if (label !== request.name.trim()) {
-    plan.notes.push(`Channel names hold ${NAME_LIMIT} characters: the console shows "${label}".`)
+    plan.notes.push(
+      `Channel names hold ${NAME_LIMIT} characters: the console shows "${label}".`,
+    )
   }
   // An FX return whose own effect the slot replaces (fed by the same FX send) is the slot's to take: no question.
   const takenOver = (strip: number) =>
-    xairFxReturnOf(strip) !== undefined && xairFxReturnOf(strip) === request.fxSend
+    xairFxReturnOf(strip) !== undefined &&
+    xairFxReturnOf(strip) === request.fxSend
   const occupied =
     request.kind === 'send'
       ? [

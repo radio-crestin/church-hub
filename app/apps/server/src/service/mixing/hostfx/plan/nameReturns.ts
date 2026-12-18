@@ -1,10 +1,5 @@
 import type { PlanBuilder } from './PlanBuilder'
-import {
-  capitalized,
-  channelLabel,
-  nameAddress,
-  userNamed,
-} from './stripNames'
+import { capitalized, channelLabel, nameAddress, userNamed } from './stripNames'
 import type { RoutingKind } from '../../routing/types'
 
 /**
@@ -24,7 +19,10 @@ export function nameReturns(
     const before = plan.value(address)
     const what = channelLabel(kind, channel)
     if (userNamed(before) && before !== label) {
-      if (rename && plan.want(address, label, `${what} is named "${label}"`, false)) {
+      if (
+        rename &&
+        plan.want(address, label, `${what} is named "${label}"`, false)
+      ) {
         plan.warnings.push(
           `${capitalized(what)} "${before}" is renamed "${label}"; removing the slot names it back.`,
         )
@@ -34,7 +32,12 @@ export function nameReturns(
         )
       }
     } else {
-      plan.want(address, label, `${capitalized(what)} is named "${label}"`, false)
+      plan.want(
+        address,
+        label,
+        `${capitalized(what)} is named "${label}"`,
+        false,
+      )
     }
     if (kind === 'xair' && channel > 16) break // one name for the aux or FX return pair
   }

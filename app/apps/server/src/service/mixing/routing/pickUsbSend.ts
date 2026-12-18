@@ -1,9 +1,9 @@
-import { pickUsbSendPatch } from './pickUsbSendPatch'
-import { pickUsbSendRank } from './pickUsbSendRank'
-import type { UsbSendCandidate } from './usbSendCandidate'
 import type { ChannelLink } from './channelLink'
 import { compactList } from './compactList'
+import { pickUsbSendPatch } from './pickUsbSendPatch'
+import { pickUsbSendRank } from './pickUsbSendRank'
 import type { RoutingSnapshot, SendCarries } from './types'
+import type { UsbSendCandidate } from './usbSendCandidate'
 import { xairNamesOf } from './xairNamesOf'
 import { xairSendOf } from './xairSendOf'
 import { MixingInputError } from '../console/mixingErrors'
@@ -59,7 +59,8 @@ export function pickUsbSend(
 
   if (request.usbSend !== undefined) {
     const c = ranked[request.usbSend - 1]
-    if (!c) throw new MixingInputError(`X Air USB sends are 1-${XAIR_USB_SENDS}.`)
+    if (!c)
+      throw new MixingInputError(`X Air USB sends are 1-${XAIR_USB_SENDS}.`)
     if (request.claimed?.has(c.usb) && c.rank !== 1) {
       throw new MixingInputError(
         `USB ${c.usb} is held by ${request.claimed.get(c.usb)}: pick another USB send.`,

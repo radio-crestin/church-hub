@@ -75,10 +75,16 @@ export function x32SourceToCard(
   // Blocks that must keep carrying their inputs: ours and other slots' returns, and blocks playing the card.
   const usable = (block: string) => {
     if (returns.some((c) => blockOf(c) === block)) return false
-    if (String(plan.value(`/config/routing/${set}/${block}`) ?? '').startsWith('CARD'))
+    if (
+      String(plan.value(`/config/routing/${set}/${block}`) ?? '').startsWith(
+        'CARD',
+      )
+    )
       return false
     const claimed = claimedValue(`/config/routing/CARD/${block}`)
-    return claimed === undefined || X32_OUTPUT_SETS.some((s) => s.source === claimed)
+    return (
+      claimed === undefined || X32_OUTPUT_SETS.some((s) => s.source === claimed)
+    )
   }
 
   let choice: { block: string; set: X32OutputSet; index: number } | undefined
@@ -96,11 +102,14 @@ export function x32SourceToCard(
     const fits = X32_OUTPUT_SETS.filter(
       (s) => reaches(s) && free(x32OutputAddress(s, index)),
     )
-    const borrow = (current ? [current, ...X32_BORROW_SETS] : X32_BORROW_SETS).filter(
-      (s) => reaches(s) && borrowable(x32OutputAddress(s, index)),
-    )
+    const borrow = (
+      current ? [current, ...X32_BORROW_SETS] : X32_BORROW_SETS
+    ).filter((s) => reaches(s) && borrowable(x32OutputAddress(s, index)))
     const pick =
-      fits.find((s) => s === current) ?? fits.find(allOff) ?? fits[0] ?? borrow[0]
+      fits.find((s) => s === current) ??
+      fits.find(allOff) ??
+      fits[0] ??
+      borrow[0]
     check(
       pick !== undefined,
       `No output can reach USB ${usbSend}: other slots use them, or the console didn't say what they play. Pick another USB channel.`,
@@ -122,7 +131,9 @@ export function x32SourceToCard(
     }
     if (!choice) {
       for (const { block, set: s } of onCard) {
-        const index = x32OutputIndexes(s).find((i) => free(x32OutputAddress(s, i)))
+        const index = x32OutputIndexes(s).find((i) =>
+          free(x32OutputAddress(s, i)),
+        )
         if (index !== undefined) {
           choice = { block, set: s, index }
           break
@@ -130,7 +141,8 @@ export function x32SourceToCard(
       }
     }
     const newBlock = CARD_ORDER.find(
-      (b) => usable(b) && claimedValue(`/config/routing/CARD/${b}`) === undefined,
+      (b) =>
+        usable(b) && claimedValue(`/config/routing/CARD/${b}`) === undefined,
     )
     if (!choice && newBlock) {
       const sets = X32_OUTPUT_SETS.filter(
@@ -142,7 +154,8 @@ export function x32SourceToCard(
       const index = pick
         ? x32OutputIndexes(pick).find((i) => free(x32OutputAddress(pick, i)))
         : undefined
-      if (pick && index !== undefined) choice = { block: newBlock, set: pick, index }
+      if (pick && index !== undefined)
+        choice = { block: newBlock, set: pick, index }
     }
     if (!choice) {
       for (const { set: s, index } of X32_BORROW_ORDER) {
@@ -170,10 +183,20 @@ export function x32SourceToCard(
   const range = `${outputs.first}-${outputs.first + outputs.count - 1}`
   const outputAddress = x32OutputAddress(outputs, index)
   const played = outputSource(outputAddress) ?? 0
-  plan.want(outputAddress, source, `${outputs.label} ${output} carries ${what} (to USB ${usb})`)
+  plan.want(
+    outputAddress,
+    source,
+    `${outputs.label} ${output} carries ${what} (to USB ${usb})`,
+  )
   const cardAddress = `/config/routing/CARD/${block}`
   const before = plan.value(cardAddress)
-  if (plan.want(cardAddress, outputs.source, `Card ${block} carries ${outputs.label}s ${range}`)) {
+  if (
+    plan.want(
+      cardAddress,
+      outputs.source,
+      `Card ${block} carries ${outputs.label}s ${range}`,
+    )
+  ) {
     const line = `Card ${block} carried ${before ?? 'unknown'}; the whole block now carries ${outputs.label}s ${range}, so USB ${block} no longer record${before ? ` ${before}` : ''}.`
     // A block that carried inputs: a multitrack recording loses every one of those tracks.
     if (before !== undefined && /^(AN|A|B)\d/.test(String(before))) {

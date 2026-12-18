@@ -6,7 +6,10 @@ export function check(condition: unknown, message: string): asserts condition {
 }
 
 /** An integer 1-`max`. */
-export function inRange(value: number | undefined, max: number): value is number {
+export function inRange(
+  value: number | undefined,
+  max: number,
+): value is number {
   return (
     value !== undefined && Number.isInteger(value) && value >= 1 && value <= max
   )

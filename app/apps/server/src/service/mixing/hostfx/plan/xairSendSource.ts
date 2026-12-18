@@ -19,6 +19,9 @@ export function xairSendSource(
   const patch = xairPatchOf(snapshot)
   plan.want(xairAddress.sendSource(usb), src, purpose, true, {
     from: describeSendCarries(xairSendOf(snapshot, usb, patch), names),
-    value: describeSendCarries(xairSendCarries(src, tap, patch, snapshot), names),
+    value: describeSendCarries(
+      xairSendCarries(src, tap, patch, snapshot),
+      names,
+    ),
   })
 }

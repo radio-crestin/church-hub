@@ -8,7 +8,8 @@ export function xairReturnStrip(slot: {
   request: HostFxRequest
 }): number {
   const request = slot.request
-  if (request.kind === 'insert' && request.channel !== undefined) return request.channel
+  if (request.kind === 'insert' && request.channel !== undefined)
+    return request.channel
   const fx = fxReturnTarget(request)
   if (fx !== undefined) return xairFxReturnStrip(fx)
   if (request.returnTo === 'aux') return 17

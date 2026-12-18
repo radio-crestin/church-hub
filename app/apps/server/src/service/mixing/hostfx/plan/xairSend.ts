@@ -4,8 +4,8 @@ import { claimedXairSends } from './claimedXairSends'
 import { compactChannels } from './compactChannels'
 import { fxReturnTakeover } from './fxReturnTakeover'
 import { fxReturnTarget } from './fxReturnTarget'
-import { pickReturnPair } from './pickReturnPair'
 import type { PlanBuilder } from './PlanBuilder'
+import { pickReturnPair } from './pickReturnPair'
 import { xairFxReturnStrip } from './xairFxReturnStrip'
 import { xairReturnRoute } from './xairReturnRoute'
 import type { XairRouted } from './xairRouted'
@@ -32,7 +32,10 @@ export function xairSend(
     (request.bus === undefined) !== (request.fxSend === undefined),
     'A send slot takes a bus or an fxSend (one of them).',
   )
-  check(request.bus === undefined || inRange(request.bus, 6), 'X Air buses are 1-6.')
+  check(
+    request.bus === undefined || inRange(request.bus, 6),
+    'X Air buses are 1-6.',
+  )
   check(
     request.fxSend === undefined || inRange(request.fxSend, 4),
     'X Air FX sends are 1-4.',
@@ -42,7 +45,9 @@ export function xairSend(
       ? xairBusSource(request.bus)
       : xairFxSendSource(request.fxSend as number)
   const sourceLabel =
-    request.bus !== undefined ? `Bus ${request.bus}` : `FX send ${request.fxSend}`
+    request.bus !== undefined
+      ? `Bus ${request.bus}`
+      : `FX send ${request.fxSend}`
 
   check(
     request.returnTo !== undefined,
@@ -55,7 +60,8 @@ export function xairSend(
     request.usbReturn === undefined || fxReturn !== undefined,
     'usbReturn picks the USB pair of an FX return: give returnTo an FX return.',
   )
-  const returnChannel = typeof request.returnTo === 'number' ? request.returnTo : 0
+  const returnChannel =
+    typeof request.returnTo === 'number' ? request.returnTo : 0
   const returns =
     fxReturn !== undefined
       ? [xairFxReturnStrip(fxReturn)]
@@ -68,7 +74,10 @@ export function xairSend(
       'On X Air the effect returns on channel 1-16, "aux" or an FX return.',
     )
     if (request.stereo) {
-      check(returnChannel < 16, 'A stereo return needs the next channel too: pick 1-15.')
+      check(
+        returnChannel < 16,
+        'A stereo return needs the next channel too: pick 1-15.',
+      )
       returns.push(returnChannel + 1)
     }
   }
@@ -107,10 +116,20 @@ export function xairSend(
   const usb = pick.usb
   plan.notes.push(...pick.notes)
   plan.warnings.push(...pick.warnings)
-  xairSendSource(plan, usb, source, 'POST', `USB ${usb} carries ${sourceLabel} to the host effect`)
+  xairSendSource(
+    plan,
+    usb,
+    source,
+    'POST',
+    `USB ${usb} carries ${sourceLabel} to the host effect`,
+  )
   const tap = xairAddress.sendTap(usb)
   if (tap in plan.snapshot.values) {
-    plan.want(tap, 'POST', `USB ${usb} taps ${sourceLabel} post-fader (its master sets the send level)`)
+    plan.want(
+      tap,
+      'POST',
+      `USB ${usb} taps ${sourceLabel} post-fader (its master sets the send level)`,
+    )
   }
 
   if (fxReturn !== undefined) {
@@ -136,5 +155,9 @@ export function xairSend(
       `${compactChannels(returns)} ${many ? 'stop' : 'stops'} hearing ${many ? 'their inputs' : 'its input'}: ${many ? 'they mix' : 'it mixes'} the effect like an FX return.`,
     )
   }
-  return { engine: { inputs: [usb], outputs, passthrough: [] }, returns, occupied }
+  return {
+    engine: { inputs: [usb], outputs, passthrough: [] },
+    returns,
+    occupied,
+  }
 }

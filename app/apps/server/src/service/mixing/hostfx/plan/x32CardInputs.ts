@@ -23,20 +23,30 @@ export function x32CardInputs(
     const feeding = String(plan.value(inAddress) ?? `AN${block}`)
     let original = feeding
     if (feeding.startsWith('CARD')) {
-      const claimed = others.find((s) => cardAddress in s.requires)?.requires[cardAddress]
+      const claimed = others.find((s) => cardAddress in s.requires)?.requires[
+        cardAddress
+      ]
       const onCard = String(plan.value(cardAddress) ?? '')
-      original = String(claimed ?? (/^(AN|A|B)\d/.test(onCard) ? onCard : `AN${block}`))
+      original = String(
+        claimed ?? (/^(AN|A|B)\d/.test(onCard) ? onCard : `AN${block}`),
+      )
       if (!others.some((s) => inAddress in s.requires)) {
         plan.warnings.push(
           `Channels ${block} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries ${original}.`,
         )
       }
     }
-    plan.want(cardAddress, original, `Card ${block} carries ${original} to the computer (for the effect and the passthrough)`)
+    plan.want(
+      cardAddress,
+      original,
+      `Card ${block} carries ${original} to the computer (for the effect and the passthrough)`,
+    )
     plan.want(inAddress, `CARD${block}`, `Channels ${block} play card ${block}`)
   }
   if (set === 'PLAY') {
-    plan.notes.push('The console uses its PLAY input routing (routswitch), so that set is changed.')
+    plan.notes.push(
+      'The console uses its PLAY input routing (routswitch), so that set is changed.',
+    )
   }
   const passthrough = blocks
     .flatMap(blockChannels)

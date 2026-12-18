@@ -2,11 +2,29 @@ import { pad2 } from '@church-hub/mixer-osc'
 
 /** X32 output sets a card block can carry, each a run of outputs whose source can be any bus. Preferred first. */
 export const X32_OUTPUT_SETS = [
-  { source: 'P161-8', port: 'p16', first: 1, count: 8, label: 'P16 (Ultranet) output' },
-  { source: 'P169-16', port: 'p16', first: 9, count: 8, label: 'P16 (Ultranet) output' },
+  {
+    source: 'P161-8',
+    port: 'p16',
+    first: 1,
+    count: 8,
+    label: 'P16 (Ultranet) output',
+  },
+  {
+    source: 'P169-16',
+    port: 'p16',
+    first: 9,
+    count: 8,
+    label: 'P16 (Ultranet) output',
+  },
   { source: 'OUT9-16', port: 'main', first: 9, count: 8, label: 'XLR output' },
   { source: 'OUT1-8', port: 'main', first: 1, count: 8, label: 'XLR output' },
-  { source: 'AUX1-6/Mon', port: 'aux', first: 1, count: 6, label: 'Aux output' },
+  {
+    source: 'AUX1-6/Mon',
+    port: 'aux',
+    first: 1,
+    count: 6,
+    label: 'Aux output',
+  },
 ] as const
 
 export type X32OutputSet = (typeof X32_OUTPUT_SETS)[number]

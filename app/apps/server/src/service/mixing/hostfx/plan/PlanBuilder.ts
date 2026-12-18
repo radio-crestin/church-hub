@@ -33,7 +33,9 @@ export class PlanBuilder {
     if (this.changes.some((c) => c.address === address)) return false
     const kind = this.snapshot.kind
     const fromText =
-      from === undefined ? undefined : (texts.from ?? valueText(kind, address, from))
+      from === undefined
+        ? undefined
+        : (texts.from ?? valueText(kind, address, from))
     const wantedText = texts.value ?? valueText(kind, address, value)
     this.changes.push({
       address,

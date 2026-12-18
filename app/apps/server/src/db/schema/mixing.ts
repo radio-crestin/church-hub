@@ -1,4 +1,10 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from 'drizzle-orm/sqlite-core'
 
 /**
  * Every change made to the sound console, whoever made it: a person in
@@ -53,3 +59,44 @@ export const mixingLocks = sqliteTable('mixing_locks', {
   param: text('param').notNull(),
   lockedAt: integer('locked_at', { mode: 'timestamp_ms' }).notNull(),
 })
+
+/**
+ * Host FX slots: effects this computer runs on the console's USB audio, with
+ * the console routing each needs, per saved console. Local to this computer
+ * (not synced). Created by the add-mixing-hostfx-slots migration.
+ */
+export const mixingHostFxSlots = sqliteTable(
+  'mixing_hostfx_slots',
+  {
+    // The saved console's id (mixing_consoles).
+    consoleId: text('console_id').notNull(),
+    // The slot's name in lowercase-with-dashes: `vocal-plate`.
+    slotId: text('slot_id').notNull(),
+    name: text('name').notNull(),
+    // The return channel's name on the console (12 characters at most).
+    label: text('label').notNull(),
+    // 'send' | 'insert'
+    kind: text('kind').notNull(),
+    // 'x32' | 'xair'
+    mixerKind: text('mixer_kind').notNull(),
+    // JSON HostFxRequest: what was asked (bus, return, channel, USB send).
+    request: text('request').notNull(),
+    // JSON { [address]: value }: every routing value the slot needs.
+    requires: text('requires').notNull(),
+    // JSON EngineMapping: the USB channels the engine reads, writes and copies through.
+    engine: text('engine').notNull(),
+    // JSON RestoreValue[]: what the slot overwrote, written back on remove.
+    restore: text('restore').notNull(),
+    // JSON string[]: the plan's notes, kept for status.
+    notes: text('notes').notNull(),
+    // The change-log group of the last apply (undoGroup undoes it).
+    groupId: text('group_id'),
+    // A latency ping's change-log group while its loop is on the console.
+    pingGroupId: text('ping_group_id'),
+    // JSON: the effects in order (filled once effects can be added).
+    chain: text('chain').notNull().default('[]'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.consoleId, table.slotId] })],
+)

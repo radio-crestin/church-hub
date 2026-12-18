@@ -12,12 +12,18 @@ export function conflictsWith(
     for (const [address, value] of Object.entries(requires)) {
       const theirs = other.requires[address]
       if (theirs !== undefined && String(theirs) !== String(value)) {
-        conflicts.push(`${address}: slot "${other.name}" needs ${theirs}, this one ${value}.`)
+        conflicts.push(
+          `${address}: slot "${other.name}" needs ${theirs}, this one ${value}.`,
+        )
       }
     }
-    const shared = engine.outputs.filter((c) => other.engine.outputs.includes(c))
+    const shared = engine.outputs.filter((c) =>
+      other.engine.outputs.includes(c),
+    )
     if (shared.length) {
-      conflicts.push(`Slot "${other.name}" already plays into USB return ${compactList(shared)}.`)
+      conflicts.push(
+        `Slot "${other.name}" already plays into USB return ${compactList(shared)}.`,
+      )
     }
   }
   return conflicts

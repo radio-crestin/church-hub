@@ -1,12 +1,15 @@
-import { XAIR_CH_RTNSRC_VALUES, XAIR_RTN_RTNSRC_VALUES } from '@church-hub/mixer-osc'
+import {
+  XAIR_CH_RTNSRC_VALUES,
+  XAIR_RTN_RTNSRC_VALUES,
+} from '@church-hub/mixer-osc'
 
 import { MixingInputError } from '../../console/mixingErrors'
 import type { RoutingSnapshot } from '../../routing/types'
+import { usbOfReturnSource } from '../../routing/usbOfReturnSource'
 import {
   type UsbReturnListener,
   usbReturnListeners,
 } from '../../routing/usbReturnListeners'
-import { usbOfReturnSource } from '../../routing/usbOfReturnSource'
 import { xairAddress } from '../../routing/xairAddresses'
 import { xairFxReturnOf } from '../../routing/xairFxReturnOf'
 import { xairStripLabel } from '../../routing/xairStripLabel'

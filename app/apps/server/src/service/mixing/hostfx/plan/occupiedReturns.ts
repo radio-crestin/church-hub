@@ -1,9 +1,4 @@
-import {
-  capitalized,
-  channelLabel,
-  nameAddress,
-  userNamed,
-} from './stripNames'
+import { capitalized, channelLabel, nameAddress, userNamed } from './stripNames'
 import type { ChannelLink } from '../../routing/channelLink'
 import type { RoutingSnapshot } from '../../routing/types'
 

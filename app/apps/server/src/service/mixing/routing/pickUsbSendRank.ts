@@ -1,8 +1,8 @@
-import type { UsbSendPickRequest } from './pickUsbSend'
-import type { PickRank, UsbSendCandidate } from './usbSendCandidate'
 import { channelsCarried } from './channelsCarried'
 import { describeSendCarries } from './describeSendCarries'
+import type { UsbSendPickRequest } from './pickUsbSend'
 import type { ChannelNames, SendCarries } from './types'
+import type { PickRank, UsbSendCandidate } from './usbSendCandidate'
 
 /** An input meter at or below this is silent. */
 const SILENT_DB = -60
@@ -38,7 +38,9 @@ export function pickUsbSendRank(
   if (carries.kind === 'aux-return' || carries.kind === 'aux-socket')
     return candidate(4, ['the aux in'])
   if (carries.kind === 'channel' && carries.usbReturn !== undefined)
-    return candidate(4, [`Ch ${carries.channel} plays USB ${carries.usbReturn}`])
+    return candidate(4, [
+      `Ch ${carries.channel} plays USB ${carries.usbReturn}`,
+    ])
   const channels = channelsCarried(carries)
   const why: string[] = []
   const loses: string[] = []
@@ -64,7 +66,9 @@ export function pickUsbSendRank(
   if (channels.length && levels.length < channels.length)
     return candidate(3, ['level not read'])
   if (levels.some((db) => db > SILENT_DB)) {
-    return candidate(3, [`signal now (${Math.round(Math.max(...levels))} dBFS)`])
+    return candidate(3, [
+      `signal now (${Math.round(Math.max(...levels))} dBFS)`,
+    ])
   }
   return candidate(2, channels.length ? ['unnamed, not linked, silent'] : [])
 }

@@ -56,17 +56,32 @@ export function xairInsert(
     claimed: claimedXairSends(context),
     use: 'the slot',
   })
-  if (pick.usb === undefined) return choiceNeeded(plan, pick.needsChoice ?? [], [])
+  if (pick.usb === undefined)
+    return choiceNeeded(plan, pick.needsChoice ?? [], [])
   const usb = pick.usb
   plan.notes.push(...pick.notes)
   plan.warnings.push(...pick.warnings)
-  xairSendSource(plan, usb, socket, 'AIN', `USB ${usb} carries In ${input} (Ch ${channel}'s input) to the effect`)
+  xairSendSource(
+    plan,
+    usb,
+    socket,
+    'AIN',
+    `USB ${usb} carries In ${input} (Ch ${channel}'s input) to the effect`,
+  )
   const tap = xairAddress.sendTap(usb)
   if (tap in snapshot.values) {
-    plan.want(tap, 'AIN', `USB ${usb} taps In ${input} itself (before Ch ${channel}'s USB switch, EQ and fader)`)
+    plan.want(
+      tap,
+      'AIN',
+      `USB ${usb} taps In ${input} itself (before Ch ${channel}'s USB switch, EQ and fader)`,
+    )
   }
 
-  const route = xairReturnRoute(plan, channel, 'the effect, instead of its input')
+  const route = xairReturnRoute(
+    plan,
+    channel,
+    'the effect, instead of its input',
+  )
   plan.notes.push(
     `USB ${usb} carries In ${input} (Ch ${channel}'s input) to the effect. The effect sits before Ch ${channel}'s EQ, dynamics and fader; a recording on USB ${usb} still gets the dry input.`,
   )

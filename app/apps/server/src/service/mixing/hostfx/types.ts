@@ -139,3 +139,48 @@ export interface HostFxSlot {
   createdAt: number
   updatedAt: number
 }
+
+/** A value a slot needs that the console has differently now. */
+export interface RoutingDiffer {
+  address: string
+  wanted: string | number
+  /** null when the console didn't answer. */
+  now: string | number | null
+}
+
+export interface SlotStatus {
+  slotId: string
+  name: string
+  label: string
+  kind: HostFxKind
+  /** Where the effect comes back, and on which USB channels: "FX return 2, USB 13-14". */
+  returnsOn: string
+  request: HostFxRequest
+  engine: EngineMapping
+  chain: unknown[]
+  /** The change-log group of the last apply. */
+  groupId: string | null
+  updatedAt: number
+  /**
+   * `ok`: the console has every value the slot needs; `lost`: some differ
+   * (a scene load or a reboot): plan and apply it again; `unknown`: the
+   * console isn't connected.
+   */
+  state: 'ok' | 'lost' | 'unknown'
+  differs: RoutingDiffer[]
+  /** `differs` in words: "Ch 10 plays USB 12, the slot writes USB 10". */
+  problems: string[]
+  /** A latency ping's loop is still on the console (host_fx_ping_routing restore puts it back). */
+  pingLeft: boolean
+}
+
+export interface HostFxStatus {
+  consoleId: string
+  slots: SlotStatus[]
+  /** USB channels the slots use: inputs console → computer, outputs computer → console, passthrough copied through. */
+  usb: {
+    inputs: { usb: number; slotId: string }[]
+    outputs: { usb: number; slotId: string }[]
+    passthrough: { usb: number; slotId: string }[]
+  }
+}

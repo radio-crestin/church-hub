@@ -42,7 +42,8 @@ export function fxReturnTakeover(
       (ch) => level(`/ch/${pad2(ch)}/mix/${pad2(6 + n)}/level`) > -90,
     )
     const why = [
-      ...(value(`/rtn/${n}/mix/on`) === 'ON' && level(`/rtn/${n}/mix/fader`) > -90
+      ...(value(`/rtn/${n}/mix/on`) === 'ON' &&
+      level(`/rtn/${n}/mix/fader`) > -90
         ? ['unmuted with its fader up']
         : []),
       ...(fed.length ? [`ch ${compactList(fed)} send to FX ${n}`] : []),
