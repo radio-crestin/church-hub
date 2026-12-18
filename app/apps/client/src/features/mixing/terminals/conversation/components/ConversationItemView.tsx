@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AskCard } from './AskCard'
 import { Markdown } from './Markdown'
+import { PlaybookStepLine } from './PlaybookStepLine'
 import { QuestionCard } from './QuestionCard'
 import { ToolRow } from './ToolRow'
 import type { ConversationItem, ConversationRequest } from '../types'
@@ -75,6 +76,8 @@ export function ConversationItemView({
       return (
         <QuestionCard item={item} canInput={canInput} onAnswer={onAnswer} />
       )
+    case 'playbook':
+      return <PlaybookStepLine item={item} />
     case 'end':
       return (
         <p
