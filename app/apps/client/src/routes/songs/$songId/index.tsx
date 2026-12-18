@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ChordVersionPicker } from '~/features/chord-versions'
 import { usePageShortcutEvent } from '~/features/keyboard-shortcuts/utils'
 import {
   clearSectionLastVisited,
@@ -1110,6 +1111,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                     />
                   )
                 }
+                toolbar={<ChordVersionPicker songId={numericId} />}
                 previewContent={stagedPreviewContent}
                 hideBackground={hidePreviewBackground}
               />

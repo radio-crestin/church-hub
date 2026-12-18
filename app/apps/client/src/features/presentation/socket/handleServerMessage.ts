@@ -4,6 +4,7 @@ import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBacken
 import { BIBLE_TOPICS_QUERY_KEY } from '~/features/bible/topics/hooks/useBibleTopics'
 import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { CHAT_KEYS_QUERY_KEY } from '~/features/chat-keys/constants'
+import { chordVersionsQueryKey } from '~/features/chord-versions/hooks/useChordVersions'
 import {
   applyLivestreamMessage,
   isLivestreamMessage,
@@ -111,6 +112,15 @@ export function handleServerMessage(
     case 'song_updated':
       updateSocketInfo({ songUpdatedAt: data.payload.updatedAt })
       void applySongUpdated(queryClient, data.payload.songId)
+      // Versions lay their chords on the song's slides as they are now.
+      void queryClient.invalidateQueries({
+        queryKey: chordVersionsQueryKey(data.payload.songId),
+      })
+      break
+    case 'chord_versions_updated':
+      void queryClient.invalidateQueries({
+        queryKey: chordVersionsQueryKey(data.payload.songId),
+      })
       break
     case 'slide_highlights_updated':
       queryClient.setQueryData(slideHighlightsQueryKey, data.payload.highlights)
@@ -134,6 +144,7 @@ export function handleServerMessage(
       for (const queryKey of [
         ['songs'],
         ['song'],
+        ['chord-versions'],
         ['schedules'],
         ['schedule'],
         ['sync'],

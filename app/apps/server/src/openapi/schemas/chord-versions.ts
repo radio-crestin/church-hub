@@ -42,6 +42,15 @@ export const chordVersionSchemas = {
         nullable: true,
         description: "The caller's pick; null is the song's default chords",
       },
+      defaultChordsBySlideId: {
+        type: 'object',
+        description: "The song's own chords, by slide id",
+        additionalProperties: {
+          type: 'array',
+          nullable: true,
+          items: { $ref: '#/components/schemas/ChordMapping' },
+        },
+      },
     },
   },
 }

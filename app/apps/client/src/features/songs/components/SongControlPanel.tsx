@@ -1,6 +1,7 @@
 import { Eraser, EyeOff, Loader2, MonitorUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { ChordVersionPicker } from '~/features/chord-versions'
 import {
   ContentTypeButton,
   LiveBadge,
@@ -207,6 +208,11 @@ export function SongControlPanel({
             </div>
           </>
         )}
+      </div>
+
+      {/* The chords this user sees (their own version, or the song's). */}
+      <div className="flex px-2 pt-2 lg:px-3 lg:pt-3">
+        <ChordVersionPicker songId={songId} />
       </div>
 
       <PreviewStage

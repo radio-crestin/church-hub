@@ -2,8 +2,8 @@ import { holdsPermission, requirePermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
 import {
   deleteChordVersion,
-  getChordChoice,
   getChordVersionOwner,
+  getSongChordVersions,
   listChordVersions,
   makeChordVersionDefault,
   upsertChordChoice,
@@ -93,12 +93,7 @@ export async function handleChordVersionRoutes(
 
   if (songVersions?.[1] && req.method === 'GET') {
     const songId = Number(songVersions[1])
-    return respond(200, {
-      data: {
-        versions: listChordVersions(songId),
-        chordVersionId: userId ? getChordChoice(userId, songId) : null,
-      },
-    })
+    return respond(200, { data: getSongChordVersions(songId, userId) })
   }
 
   if (!userId) {

@@ -163,6 +163,10 @@ export interface TemporarySongContent {
   /** The slide template screens that follow presentations draw it with. */
   templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
+  /** Who presented it: the screens show their chord version pick. */
+  presenterUserId?: number
+  /** The chord version on screen; null/absent = the song's default chords. */
+  chordVersionId?: number | null
 }
 
 /**

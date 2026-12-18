@@ -23,4 +23,6 @@ export interface ChordVersion {
 export interface SongChordVersions {
   versions: ChordVersion[]
   chordVersionId: number | null
+  /** The song's own chords, by slide id. */
+  defaultChordsBySlideId: Record<string, ChordMapping[] | null>
 }
