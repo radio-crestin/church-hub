@@ -1114,7 +1114,6 @@
       "pictures": "Pictures",
       "acoustics": "Acoustics",
       "measurement": "Measurement",
-      "acousticsHint": "The predicted sound and the speaker corrections show here.",
       "measurementHint": "Measuring the room with a microphone starts here."
     },
     "plan": {
@@ -1208,6 +1207,55 @@
       "label": "{{room}} in 3D",
       "fromModel": "Drawn from the room's 3D model. Drag to turn it, scroll or pinch to zoom.",
       "fromSize": "A box of the room's size until an agent models its shape. Drag to turn it, scroll or pinch to zoom."
+    },
+    "acoustics": {
+      "measurement": "Measurement",
+      "speaker": "Speaker",
+      "chart": "Frequency response",
+      "point": "EQ point {{n}}: {{freq}}, {{gain}} dB",
+      "type": "Shape",
+      "types": {
+        "PEQ": "Bell",
+        "LShv": "Low shelf",
+        "HShv": "High shelf"
+      },
+      "freq": "Frequency",
+      "gain": "Gain",
+      "legend": {
+        "measured": "Measured",
+        "target": "Target",
+        "correction": "Correction",
+        "after": "After"
+      },
+      "rt60": "Reverb time (RT60)",
+      "seconds": "{{n}} s",
+      "rt60Hint": "How long a sound takes to fade away in each octave.",
+      "rt60Target": "About {{n}} s suits a room this size.",
+      "modes": "Peaks and dips",
+      "mode": {
+        "peak": "{{freq}} peak, {{gain}} dB",
+        "dip": "{{freq}} dip, {{gain}} dB"
+      },
+      "alignment": "Speaker alignment",
+      "delay": "{{ms}} ms",
+      "unreliable": "Not reliable yet: {{why}}",
+      "apply": "Apply to the console",
+      "undo": "Undo corrections",
+      "reset": "Back to the suggestions",
+      "appliedAt": "Corrections from this measurement are on the console since {{time}}.",
+      "undone": "The console has its earlier values back.",
+      "skipped_one": "1 value was not written: the operator holds it or a safety limit stopped it.",
+      "skipped_other": "{{count}} values were not written: the operator holds them or a safety limit stopped them.",
+      "manual": "Set the delay and polarity by hand, in the speaker, amp or processor: this console's output can't.",
+      "extra": {
+        "label": "Apply also sets: {{list}}.",
+        "gain": "level {{db}} dB",
+        "delay": "delay {{ms}} ms",
+        "polarity": "polarity inverted"
+      },
+      "noMeasurement": "No measurement yet. Measure the room in the Measurement tab and the results show here.",
+      "notAnalysed": "This measurement hasn't been analysed yet.",
+      "noBands": "No EQ suggested for this speaker."
     }
   }
 }

@@ -1127,7 +1127,6 @@
       "pictures": "Poze",
       "acoustics": "Acustică",
       "measurement": "Măsurare",
-      "acousticsHint": "Aici apar sunetul estimat și corecțiile boxelor.",
       "measurementHint": "De aici începe măsurarea sălii cu un microfon."
     },
     "plan": {
@@ -1221,6 +1220,56 @@
       "label": "Sala {{room}} în 3D",
       "fromModel": "Desenată din modelul 3D al sălii. Trage ca s-o rotești, derulează sau ciupește ca să mărești.",
       "fromSize": "O cutie cu dimensiunile sălii, până când un agent îi modelează forma. Trage ca s-o rotești, derulează sau ciupește ca să mărești."
+    },
+    "acoustics": {
+      "measurement": "Măsurătoare",
+      "speaker": "Boxă",
+      "chart": "Răspuns în frecvență",
+      "point": "Punctul de egalizare {{n}}: {{freq}}, {{gain}} dB",
+      "type": "Formă",
+      "types": {
+        "PEQ": "Clopot",
+        "LShv": "Low shelf",
+        "HShv": "High shelf"
+      },
+      "freq": "Frecvență",
+      "gain": "Câștig",
+      "legend": {
+        "measured": "Măsurat",
+        "target": "Țintă",
+        "correction": "Corecție",
+        "after": "După"
+      },
+      "rt60": "Timp de reverberație (RT60)",
+      "seconds": "{{n}} s",
+      "rt60Hint": "Cât durează până se stinge un sunet, pe fiecare octavă.",
+      "rt60Target": "Pentru o sală de mărimea aceasta se potrivesc cam {{n}} s.",
+      "modes": "Vârfuri și goluri",
+      "mode": {
+        "peak": "{{freq}} vârf, {{gain}} dB",
+        "dip": "{{freq}} gol, {{gain}} dB"
+      },
+      "alignment": "Alinierea boxelor",
+      "delay": "{{ms}} ms",
+      "unreliable": "Încă nesigur: {{why}}",
+      "apply": "Aplică pe consolă",
+      "undo": "Anulează corecțiile",
+      "reset": "Înapoi la sugestii",
+      "appliedAt": "Corecțiile din această măsurătoare sunt pe consolă din {{time}}.",
+      "undone": "Consola are din nou valorile de dinainte.",
+      "skipped_one": "O valoare nu a fost scrisă: o ține operatorul sau a oprit-o o limită de siguranță.",
+      "skipped_few": "{{count}} valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
+      "skipped_other": "{{count}} de valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
+      "manual": "Setați manual întârzierea și polaritatea, în boxă, amplificator sau procesor: ieșirea acestei console nu le are.",
+      "extra": {
+        "label": "Aplicarea setează și: {{list}}.",
+        "gain": "nivel {{db}} dB",
+        "delay": "întârziere {{ms}} ms",
+        "polarity": "polaritate inversată"
+      },
+      "noMeasurement": "Încă nu există nicio măsurătoare. Măsurați sala în fila Măsurătoare și rezultatele apar aici.",
+      "notAnalysed": "Măsurătoarea aceasta nu a fost analizată încă.",
+      "noBands": "Nicio egalizare sugerată pentru această boxă."
     }
   }
 }

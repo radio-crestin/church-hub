@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AcousticsTab } from './acoustics/AcousticsTab'
 import { RoomHeader } from './header/RoomHeader'
 import { PicturesTab } from './pictures/PicturesTab'
 import { PlanTab } from './plan/PlanTab'
@@ -82,7 +83,7 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
           canSetup={canSetup}
         />
       )}
-      {tab === 'acoustics' && <RoomTabPlaceholder tab={tab} />}
+      {tab === 'acoustics' && <AcousticsTab room={room} />}
     </section>
   )
 }
