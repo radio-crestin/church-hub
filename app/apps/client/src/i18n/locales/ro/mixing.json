@@ -1011,7 +1011,7 @@
       "screen": "Scrieți în sesiune. {{find}} caută; {{zoom}} schimbă mărimea textului."
     },
     "drop": {
-      "hint": "Lasă fișierele aici ca să ajungă în terminal",
+      "hint": "Lăsați fișierele aici ca să ajungă în terminal",
       "uploading_one": "Se trimite 1 fișier…",
       "uploading_few": "Se trimit {{count}} fișiere…",
       "uploading_other": "Se trimit {{count}} de fișiere…",
@@ -1056,7 +1056,7 @@
       "placeholder": "Scrieți-i lui {{agent}}…",
       "messageLabel": "Mesaj pentru {{agent}}",
       "watching": "Puteți urmări sesiunea; un administrator scrie în ea.",
-      "removeFile": "Eliminați {{name}}",
+      "removeFile": "Elimină {{name}}",
       "send": "Trimite",
       "stop": "Oprește"
     }
