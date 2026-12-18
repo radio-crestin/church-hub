@@ -7,7 +7,7 @@ import { PerformerEditor } from './PerformerEditor'
 import { SubjectList } from './SubjectList'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
-import { SetupCard } from '../../components/setup/SetupCard'
+import { SetupToolbar } from '../../components/setup/SetupToolbar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { usePerformerNames } from '../../stage/hooks/usePerformerNames'
 import { useBands } from '../hooks/useBands'
@@ -51,9 +51,7 @@ export function PeopleSection() {
 
   return (
     <div className="flex flex-col gap-3" data-testid="mixing-people">
-      <SetupCard
-        title={t('people.title')}
-        description={t('people.description')}
+      <SetupToolbar
         actions={
           <Button
             variant="secondary"
@@ -79,7 +77,7 @@ export function PeopleSection() {
           optionLabel={(option) => t(`people.tabs.${option}`)}
           testId="mixing-people-tab"
         />
-      </SetupCard>
+      </SetupToolbar>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <section
           aria-label={t(`people.tabs.${tab}`)}

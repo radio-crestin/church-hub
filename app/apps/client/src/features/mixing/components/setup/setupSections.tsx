@@ -1,12 +1,9 @@
 import {
   AudioLines,
   BookOpenCheck,
-  Bot,
-  Brain,
   type LucideIcon,
   Mic,
   MonitorSmartphone,
-  Settings2,
   ShieldCheck,
   SlidersHorizontal,
   SquareTerminal,
@@ -15,10 +12,7 @@ import {
 import type { ComponentType } from 'react'
 
 import { DevicesSection } from './DevicesSection'
-import { MixingSettings } from './MixingSettings'
 import { PreacherChannelCard } from './PreacherChannelCard'
-import { AgentsSection } from '../../agents/components/AgentsSection'
-import { MemorySection } from '../../agents/components/memory/MemorySection'
 import { PlaybooksSection } from '../../agents/components/playbooks/PlaybooksSection'
 import { ConsoleSetupSection } from '../../console-setup/components/ConsoleSetupSection'
 import { EquipmentSection } from '../../equipment/components/EquipmentSection'
@@ -27,16 +21,21 @@ import { PeopleSection } from '../../people/components/PeopleSection'
 import { StageSection } from '../../stage/components/StageSection'
 import { Place } from '../places/Place'
 
+/** The rail's groups of sections, in order. */
+export const SETUP_GROUPS = ['console', 'band', 'agents'] as const
+
 interface SetupSectionEntry {
   /** Its `?section=` in the URL; its name is `mixing:setup.sections.<key>`. */
   key: string
   icon: LucideIcon
+  /** Its group in the rail, named `mixing:setup.groups.<group>`. */
+  group: (typeof SETUP_GROUPS)[number]
+  /** The line under its title (`mixing` namespace). */
+  descriptionKey: string
   /** What the section shows; it reads what it needs itself. */
   Panel: ComponentType
   /** It changes the mixer's setup: who may not gets the "ask someone who may" notice above it. */
   needsSetup?: boolean
-  /** A list with an editor beside it: the section takes the page's width. */
-  wide?: boolean
 }
 
 function SafetySection() {
@@ -44,65 +43,79 @@ function SafetySection() {
   return <PreacherChannelCard canSetup={canSetup} />
 }
 
+function TerminalsSection() {
+  return <Place place="terminals" icon={SquareTerminal} titled={false} />
+}
+
 /**
- * Setup's sections, in the order its list shows them. A later area adds its
- * section as one entry here (plus its `setup.sections.<key>` string), and the
- * list, the route and the panel follow.
+ * Setup's sections, the workspace's own tools, in the order its rail shows
+ * them; settings live in Settings › Mixing. A later area adds its section
+ * as one entry here (plus its `setup.sections.<key>` string), and the rail,
+ * the route and the panel follow.
  */
 export const SETUP_SECTIONS = [
   {
     key: 'devices',
     icon: MonitorSmartphone,
+    group: 'console',
+    descriptionKey: 'setup.descriptions.devices',
     Panel: DevicesSection,
+    needsSetup: true,
+  },
+  {
+    key: 'console-setup',
+    icon: SlidersHorizontal,
+    group: 'console',
+    descriptionKey: 'consoleSetup.description',
+    Panel: ConsoleSetupSection,
+    needsSetup: true,
+  },
+  {
+    key: 'safety',
+    icon: ShieldCheck,
+    group: 'console',
+    descriptionKey: 'setup.descriptions.safety',
+    Panel: SafetySection,
     needsSetup: true,
   },
   {
     key: 'stage',
     icon: Mic,
+    group: 'band',
+    descriptionKey: 'stage.description',
     Panel: StageSection,
     needsSetup: true,
-    wide: true,
   },
   {
     key: 'people',
     icon: Users,
+    group: 'band',
+    descriptionKey: 'people.description',
     Panel: PeopleSection,
     needsSetup: true,
-    wide: true,
   },
   {
     key: 'equipment',
     icon: AudioLines,
+    group: 'band',
+    descriptionKey: 'equipment.description',
     Panel: EquipmentSection,
     needsSetup: true,
-    wide: true,
   },
-  {
-    key: 'console-setup',
-    icon: SlidersHorizontal,
-    Panel: ConsoleSetupSection,
-    needsSetup: true,
-    wide: true,
-  },
-  {
-    key: 'safety',
-    icon: ShieldCheck,
-    Panel: SafetySection,
-    needsSetup: true,
-  },
-  { key: 'agents', icon: Bot, Panel: AgentsSection, needsSetup: true },
   {
     key: 'playbooks',
     icon: BookOpenCheck,
+    group: 'agents',
+    descriptionKey: 'agents.playbooks.description',
     Panel: PlaybooksSection,
   },
-  { key: 'memory', icon: Brain, Panel: MemorySection },
   {
     key: 'terminals',
     icon: SquareTerminal,
-    Panel: () => <Place place="terminals" icon={SquareTerminal} />,
+    group: 'agents',
+    descriptionKey: 'places.terminals.description',
+    Panel: TerminalsSection,
   },
-  { key: 'settings', icon: Settings2, Panel: MixingSettings },
 ] as const satisfies readonly SetupSectionEntry[]
 
 export type SetupSection = (typeof SETUP_SECTIONS)[number]['key']

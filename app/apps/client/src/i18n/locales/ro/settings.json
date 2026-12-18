@@ -7,7 +7,8 @@
       "content": "Conținut",
       "presentation": "Prezentare",
       "controls": "Comenzi",
-      "advanced": "Avansat"
+      "advanced": "Avansat",
+      "sound": "Sunet"
     },
     "items": {
       "profile": "Profil",
@@ -22,7 +23,8 @@
       "logs": "Jurnale",
       "shortcuts": "Scurtături",
       "privacy": "Confidențialitate",
-      "webhooks": "Webhook-uri"
+      "webhooks": "Webhook-uri",
+      "mixing": "Mixaj"
     },
     "subpages": {
       "label": "Setări pentru {{page}}",

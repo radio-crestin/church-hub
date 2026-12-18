@@ -8,7 +8,7 @@ import { MicDetail } from './MicDetail'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { useMixingToolAction } from '../../agents/hooks/useMixingToolAction'
 import { MixingNotice } from '../../components/MixingNotice'
-import { SetupCard } from '../../components/setup/SetupCard'
+import { SetupToolbar } from '../../components/setup/SetupToolbar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { SubjectList } from '../../people/components/SubjectList'
 import { useEquipmentMics } from '../hooks/useEquipmentMics'
@@ -44,9 +44,7 @@ export function EquipmentSection() {
 
   return (
     <div className="flex flex-col gap-3" data-testid="mixing-equipment">
-      <SetupCard
-        title={t('equipment.title')}
-        description={t('equipment.description')}
+      <SetupToolbar
         actions={
           <Button
             variant="secondary"
@@ -67,7 +65,7 @@ export function EquipmentSection() {
           optionLabel={(f) => t(`equipment.filters.${f}`)}
           testId="mixing-equipment-filter"
         />
-      </SetupCard>
+      </SetupToolbar>
       {remove.error && (
         <MixingNotice testId="mixing-equipment-remove-failed">
           {remove.error.message}

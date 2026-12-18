@@ -149,13 +149,22 @@
       "safety": "Siguranță",
       "playbooks": "Ghiduri",
       "terminals": "Terminale",
-      "settings": "Setări",
-      "agents": "Agenți AI",
-      "memory": "Memorie",
       "stage": "Scena",
       "people": "Oameni și formații",
       "equipment": "Echipament",
       "console-setup": "Configurare mixer"
+    },
+    "title": "Configurare",
+    "groups": {
+      "band": "Formație și scenă",
+      "console": "Mixer",
+      "agents": "Agenți",
+      "settings": "Setări"
+    },
+    "settingsLink": "Setările de mixaj",
+    "descriptions": {
+      "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
+      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
     }
   },
   "changes": {
@@ -591,8 +600,7 @@
   "agents": {
     "connect": {
       "title": "Conectează un agent",
-      "description": "Lasă un agent AI să mixeze cu tine: Claude Code, Claude Desktop sau Codex. Tot ce schimbă apare în Modificări și poate fi anulat.",
-      "client": "Agent",
+      "description": "Cu Conectează, Church Hub configurează agentul pe acest calculator. Sau copiază configurarea și pune-o tu.",
       "clients": {
         "claude-code": "Claude Code",
         "claude-desktop": "Claude Desktop",
@@ -609,8 +617,21 @@
       "tokenHint": "Tokenul merge doar pe acest calculator și doar în Mixaj.",
       "rotated": "Am făcut un token nou. Configurează din nou agenții cu el.",
       "failed": "Nu am putut încărca datele de conectare. Încearcă din nou.",
-      "locked": "Doar cine poate configura mixerul poate conecta un agent.",
-      "temporaryPath": "Această copie Church Hub pornește din alt dosar la fiecare deschidere, așa că copiază din nou textul după ce o repornești."
+      "temporaryPath": "Această copie Church Hub pornește din alt dosar la fiecare deschidere, așa că copiază din nou textul după ce o repornești.",
+      "state": {
+        "installed": "Instalat",
+        "notInstalled": "Neinstalat",
+        "connected": "Conectat",
+        "notConnected": "Neconectat",
+        "active": "Lucrează acum",
+        "byHand": "Copiază configurarea în Claude Desktop"
+      },
+      "connect": "Conectează",
+      "connectAgain": "Conectează din nou",
+      "connecting": "Se conectează…",
+      "connectFailed": "{{agent}} nu a putut fi conectat: {{detail}}",
+      "adminOnly": "Doar un administrator, de la calculatorul cu Church Hub, poate conecta un agent de aici. Poți totuși copia configurarea de mână.",
+      "byHand": "Configurează de mână"
     },
     "map": {
       "anAgent": "Un agent",
@@ -802,6 +823,42 @@
       "addPlaceholder": "Cum se aude?",
       "add": "Adaugă",
       "empty": "Nicio notă încă. Scrie cum se aude, pentru tine și pentru agenți."
+    },
+    "permissions": {
+      "title": "Permisiuni",
+      "description": "Cât are voie fiecare agent să facă fără să te întrebe, când Church Hub îl pornește în Terminale.",
+      "adminOnly": "Doar un administrator le poate schimba.",
+      "failed": "Nu s-a putut salva. Încearcă din nou.",
+      "modes": {
+        "claudeCode": {
+          "bypass": {
+            "label": "Fără întrebări",
+            "description": "Rulează orice unealtă și orice comandă fără să te întrebe."
+          },
+          "accept-edits": {
+            "label": "Acceptă modificările",
+            "description": "Modifică fișierele din dosarul lui fără să întrebe și te întreabă înainte de comenzi și alte unelte. Implicit."
+          },
+          "ask": {
+            "label": "Întreabă de fiecare dată",
+            "description": "Te întreabă înainte de orice modificare, comandă sau unealtă care cere permisiune."
+          },
+          "plan": {
+            "label": "Doar plan",
+            "description": "Doar citește și face un plan; nu schimbă nimic până nu aprobi planul."
+          }
+        },
+        "codex": {
+          "full-access": {
+            "label": "Acces complet",
+            "description": "Rulează orice comandă fără să întrebe, în afara mediului izolat."
+          },
+          "ask": {
+            "label": "Cere aprobare",
+            "description": "Lucrează într-un mediu izolat, limitat la dosarul lui, și te întreabă înainte de orice altceva. Implicit."
+          }
+        }
+      }
     }
   },
   "settings": {
@@ -880,7 +937,6 @@
     }
   },
   "stage": {
-    "title": "Scena · {{room}}",
     "description": "Ce e conectat la fiecare intrare a mixerului, cine stă acolo și la ce să fii atent. Nimic de aici nu schimbă mixerul.",
     "loading": "Se citește scena…",
     "failed": "Scena nu a putut fi citită. Încearcă din nou.",
@@ -969,7 +1025,6 @@
       "sharedInput": "Împarte intrarea cu Can. {{channels}}: câștigul și 48V se schimbă pe toate.",
       "twoOnOne": "Două lucruri sunt legate la aceeași intrare. Verifică numerele canalelor."
     },
-    "mainRoom": "Sala principală",
     "consoles": {
       "x32": "X32",
       "xair": "X Air",
@@ -977,7 +1032,6 @@
     }
   },
   "people": {
-    "title": "Oameni și formații",
     "description": "Cine cântă, cântă la instrument și predică, cum se poartă vocea lor și ce vor să audă; formațiile, cu sunetul spre care țintesc și cântările lor. Agenții le citesc înainte să umble la o voce.",
     "loading": "Se citește…",
     "failed": "Oamenii și formațiile nu s-au putut citi. Încearcă din nou.",
@@ -1131,7 +1185,6 @@
     }
   },
   "equipment": {
-    "title": "Echipament",
     "description": "Microfoanele de pe scenă și cele de măsurare: cum colorează fiecare sunetul, cum captează și ce EQ îl echilibrează, cu sursa fiecărei valori.",
     "loading": "Se citește…",
     "failed": "Echipamentul nu s-a putut citi. Încearcă din nou.",
@@ -1240,7 +1293,6 @@
     }
   },
   "consoleSetup": {
-    "title": "Configurarea mixerului",
     "description": "Planifică tot mixerul pornind de la scenă: nume, culori, mixuri de monitor, efecte și grupuri. Verifică fiecare modificare, apoi aplic-o dintr-un singur pas, pe care îl poți anula.",
     "plan": "Planifică după scenă",
     "planAgain": "Planifică din nou",
@@ -1339,5 +1391,41 @@
       "outside-the-inputs-freed": "eliberat, nu e pe lista de intrări"
     },
     "needsLook": "De verificat înainte să aplici"
+  },
+  "settingsPages": {
+    "rail": {
+      "layout": "Afișare",
+      "agents": "Agenți AI",
+      "memory": "Memoria agenților",
+      "python": "Python"
+    },
+    "overview": {
+      "description": "Cum arată mixajul pe acest dispozitiv și agenții AI care mixează cu tine.",
+      "layout": "Canalele, linia de ajutor și panourile, pe acest dispozitiv",
+      "agents": "Conectează Claude Code, Codex sau Claude Desktop și alege ce au voie să facă",
+      "memory": "Ce rețin agenții despre mixer, sală și felul în care mixezi",
+      "python": "Python și Rust, cu care agenții analizează sunetul"
+    },
+    "layout": {
+      "description": "Fiecare calculator, telefon și tabletă le păstrează pe ale lui."
+    },
+    "agents": {
+      "description": "Agenții mixează cu tine prin Church Hub. Tot ce schimbă apare în Modificări și poate fi anulat."
+    },
+    "memory": {
+      "description": "Agenții o citesc la începutul fiecărei sesiuni și o completează pe măsură ce învață."
+    },
+    "python": {
+      "description": "Se păstrează în dosarul de date Church Hub și se instalează doar după ce un administrator permite."
+    },
+    "status": {
+      "active_one": "{{count}} lucrează acum",
+      "active_few": "{{count}} lucrează acum",
+      "active_other": "{{count}} lucrează acum",
+      "connected_one": "{{count}} conectat",
+      "connected_few": "{{count}} conectați",
+      "connected_other": "{{count}} de conectați",
+      "none": "Neconectat"
+    }
   }
 }

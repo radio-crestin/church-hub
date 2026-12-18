@@ -1,4 +1,4 @@
-/** Whether agents may install Python and Rust on this computer (Setup › AI agents). */
+/** Whether agents may install Python and Rust on this computer (Settings › Mixing › Python). */
 export interface AnalysisSettings {
   allowed: boolean
   autoInstall: boolean

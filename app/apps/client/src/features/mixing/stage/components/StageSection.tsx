@@ -9,7 +9,7 @@ import { SourceEditor } from './SourceEditor'
 import { StageRowItem } from './StageRowItem'
 import { agentQueryKey } from '../../agents/constants'
 import { MixingNotice } from '../../components/MixingNotice'
-import { SetupCard } from '../../components/setup/SetupCard'
+import { SetupToolbar } from '../../components/setup/SetupToolbar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useLiveInputs } from '../hooks/useLiveInputs'
 import { useMicLibrary } from '../hooks/useMicLibrary'
@@ -78,13 +78,9 @@ export function StageSection() {
 
   return (
     <div className="flex flex-col gap-3" data-testid="mixing-stage">
-      <SetupCard
-        title={t('stage.title', {
-          room: data.room.id === 'main' ? t('stage.mainRoom') : data.room.name,
-        })}
-        description={t('stage.description')}
+      <SetupToolbar
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             <Button
               variant="secondary"
               className="h-11 md:h-9"
@@ -103,7 +99,7 @@ export function StageSection() {
             >
               {t('stage.addSource')}
             </Button>
-          </div>
+          </>
         }
       />
       {removal.removed && (

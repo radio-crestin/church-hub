@@ -10,8 +10,28 @@ export interface AgentConnection {
   }
 }
 
-/** The agents Setup shows a snippet for. */
-export type AgentClient = 'claude-code' | 'claude-desktop' | 'codex'
+/** The agents Settings › Mixing › AI agents lists, each with its setup. */
+export type AgentClient = 'claude-code' | 'codex' | 'claude-desktop'
+
+/** The agents Church Hub finds and connects itself: command-line programs. */
+export type CliAgent = Exclude<AgentClient, 'claude-desktop'>
+
+/** One agent's state (GET /api/mixing/agents/status). */
+export interface AgentStatus {
+  id: AgentClient
+  /** null: an app Church Hub doesn't look for (Claude Desktop). */
+  installed: boolean | null
+  connected: boolean | null
+  /** It changed the mix in the last two minutes. */
+  active: boolean
+  lastChangeAt: number | null
+}
+
+export interface AgentStatuses {
+  agents: AgentStatus[]
+  /** An administrator at the Church Hub computer: Connect works. */
+  canConnect: boolean
+}
 
 /** One control an agent highlights in Map mode. */
 export interface MappedControl {

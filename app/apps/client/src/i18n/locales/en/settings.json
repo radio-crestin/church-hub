@@ -7,7 +7,8 @@
       "content": "Content",
       "presentation": "Presentation",
       "controls": "Controls",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "sound": "Sound"
     },
     "items": {
       "profile": "Profile",
@@ -22,7 +23,8 @@
       "logs": "Logs",
       "shortcuts": "Shortcuts",
       "privacy": "Privacy",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "mixing": "Mixing"
     },
     "subpages": {
       "label": "{{page}} settings",

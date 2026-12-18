@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { PlanOptions } from './PlanOptions'
 import { SetupChanges } from './SetupChanges'
@@ -8,7 +9,6 @@ import { SetupLayout } from './SetupLayout'
 import { SetupNotes } from './SetupNotes'
 import { SetupStatusLine } from './SetupStatusLine'
 import { MixingNotice } from '../../components/MixingNotice'
-import { SetupCard } from '../../components/setup/SetupCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useConsoleSetup } from '../hooks/useConsoleSetup'
 import { useSetupActions } from '../hooks/useSetupActions'
@@ -51,9 +51,8 @@ export function ConsoleSetupSection() {
 
   return (
     <div className="flex flex-col gap-3" data-testid="mixing-console-setup">
-      <SetupCard
-        title={t('consoleSetup.title')}
-        description={t('consoleSetup.description')}
+      <SettingsSection
+        title={t('consoleSetup.options.title')}
         actions={
           <Button
             variant={current ? 'secondary' : 'primary'}
@@ -76,7 +75,7 @@ export function ConsoleSetupSection() {
           disabled={!canSetup || busy}
           onChange={setChoices}
         />
-      </SetupCard>
+      </SettingsSection>
       {!isConnected && (
         <MixingNotice testId="mixing-console-setup-offline">
           {t('consoleSetup.offline')}
