@@ -34,6 +34,7 @@ export {
 export { X32Driver } from './drivers/x32/x32-driver.js'
 export {
   XAIR_CH_RTNSRC_VALUES,
+  XAIR_INSERT_SLOT,
   XAIR_INSRC_VALUES,
   XAIR_PORT,
   XAIR_RTN_RTNSRC_VALUES,

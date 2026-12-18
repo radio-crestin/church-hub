@@ -1,4 +1,5 @@
 import { stripFields } from './stripFields'
+import { insertSlotField } from '../console-setup/planner/stripPaths'
 
 /**
  * A channel's settings in a few readable lines (low cut, EQ moves,
@@ -52,7 +53,7 @@ export function summarizeStrip(
     on('gate/on')
       ? `Gate: ${show('gate/mode')} ${show('gate/thr')}, range ${show('gate/range')}`
       : 'Gate off',
-    ...(on('insert/on') ? [`Insert: ${show('insert/sel')}`] : []),
+    ...(on('insert/on') ? [`Insert: ${show(insertSlotField(kind))}`] : []),
     sends.length ? `Sends: ${sends.join(', ')}` : 'No sends',
   ]
 }

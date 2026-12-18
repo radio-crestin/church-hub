@@ -1,6 +1,9 @@
 import type { MixWriter } from './types'
 import { fieldChanges, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
+import { connectedSession } from '../console/consoleConnection'
+import { consoleModelOf } from '../console-setup/planner/modelLimits'
+import { insertSlotField } from '../console-setup/planner/stripPaths'
 import type { MixValue, StripTarget } from '../types'
 
 export interface FxInput {
@@ -39,7 +42,7 @@ export function setFx(
     changes.push(
       ...fieldChanges(target, {
         'insert/on': on,
-        'insert/sel': sel,
+        [insertSlotField(consoleModelOf(connectedSession().address.kind))]: sel,
         'insert/pos': pos,
       }),
     )

@@ -1,3 +1,5 @@
+import { XAIR_INSERT_SLOT } from '@church-hub/mixer-osc'
+
 import { LIMITS } from './modelLimits'
 import type { ConsoleModel } from '../types'
 
@@ -9,6 +11,10 @@ export const busStrip = (model: ConsoleModel, bus: number) =>
   model === 'x32' ? `bus/${pad2(bus)}` : `bus/${bus}`
 export const mainStrip = (model: ConsoleModel) =>
   model === 'x32' ? 'main/st' : 'lr'
+
+/** The insert's slot under a strip: X32 `insert/sel`, X Air `insert/fxslot`. */
+export const insertSlotField = (model: ConsoleModel) =>
+  model === 'x32' ? 'insert/sel' : XAIR_INSERT_SLOT
 
 /** The send number on a channel (`/ch/NN/mix/<send>`) that feeds a bus, or FX n (X32 its FX bus, X Air its FX send). */
 export function sendIndex(

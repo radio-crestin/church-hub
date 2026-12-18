@@ -32,8 +32,8 @@ export const XAIR_RTA_SOURCES = [
   'Ch01', 'Ch02', 'Ch03', 'Ch04', 'Ch05', 'Ch06', 'Ch07', 'Ch08', 'Ch09', 'Ch10', 'Ch11', 'Ch12', 'Ch13', 'Ch14', 'Ch15', 'Ch16',
   'Aux', 'Fx1', 'Fx2', 'Fx3', 'Fx4', 'Bus1', 'Bus2', 'Bus3', 'Bus4', 'Bus5', 'Bus6', 'Send1', 'Send2', 'Send3', 'Send4', 'LR', 'MON',
 ] as const;
-/** USB recorder transport, /-stat/tape/state. */
-export const XAIR_TAPE_STATES = ['STOP', 'PPAUSE', 'PLAY', 'RPAUSE', 'REC'] as const;
+/** USB recorder transport, /-stat/tape/state (XR12 and XR16; the XR18 has no recorder). */
+export const XAIR_TAPE_STATES = ['STOP', 'PPAUSE', 'PLAY', 'RPAUSE', 'REC', 'FF', 'REW'] as const;
 
 export function buildXairGlobalParameters(): ParameterMetadata[] {
   const params: PM[] = [
@@ -52,7 +52,7 @@ export function buildXairGlobalParameters(): ParameterMetadata[] {
     pm('/-stat/rta/source', 'RTA source', { kind: 'enum', values: [...XAIR_RTA_SOURCES] }),
     pm('/-stat/rta/pos', 'RTA tap: before or after the EQ', { kind: 'enum', values: ['PRE', 'POST'] }),
     pm('/-stat/solo', 'Any solo is on', onOff, status),
-    pm('/-stat/keysolo', 'Key solo', onOff, status),
+    pm('/-stat/keysolo', 'Key solo: the strip whose key the solo follows', { kind: 'int', min: 0, max: 39 }, status),
     pm('/-stat/autosave', 'Mixer autosave', onOff, status),
     pm('/-stat/netmode', 'Network mode (0 LAN)', { kind: 'int', min: 0, max: 3 }, status),
     pm('/-stat/usbmounted', 'A USB stick is mounted', onOff, status),

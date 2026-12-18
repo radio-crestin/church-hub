@@ -25,7 +25,10 @@ function insertedEffect(slot: unknown): number | null {
 /** The insert: which effect slot it uses, before or after the processing, and that effect's type and first parameters. */
 export function InsertDevice({ device, disabled, onWrite }: InsertDeviceProps) {
   const { t } = useTranslation('mixing')
-  const slot = findParam(device.params, 'insert/sel')
+  // X32 `insert/sel`, X Air `insert/fxslot`.
+  const slot =
+    findParam(device.params, 'insert/sel') ??
+    findParam(device.params, 'insert/fxslot')
   const position = findParam(device.params, 'insert/pos')
   const effect = insertedEffect(slot?.value)
   const fx = useTargetParams(
