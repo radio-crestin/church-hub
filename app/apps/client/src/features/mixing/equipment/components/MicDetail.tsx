@@ -37,7 +37,7 @@ export function MicDetail({ mic, canSetup, onRemove }: MicDetailProps) {
       <div className="rounded-xl border border-line bg-panel p-4">
         <div className="mb-3 flex flex-wrap items-start gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-semibold text-fg">{mic.name}</h3>
+            <h2 className="text-base font-semibold text-fg">{mic.name}</h2>
             <p className="text-xs text-fg-hint">{meta.join(' · ')}</p>
           </div>
           {!mic.builtIn && (

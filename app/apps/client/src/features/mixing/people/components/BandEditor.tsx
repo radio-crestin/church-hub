@@ -32,9 +32,9 @@ export function BandEditor({ band, bands, onOpen, onClose }: BandEditorProps) {
   return (
     <div className="flex flex-col gap-3">
       <EditorPanel>
-        <h3 className="mb-4 text-base font-semibold text-fg">
+        <h2 className="mb-4 text-base font-semibold text-fg">
           {band?.name ?? t('people.band.new')}
-        </h3>
+        </h2>
         <BandForm
           key={band?.id ?? 'new'}
           band={band}

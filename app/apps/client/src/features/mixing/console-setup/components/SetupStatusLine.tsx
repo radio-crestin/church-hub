@@ -12,8 +12,11 @@ interface SetupStatusLineProps {
   onUndo: () => void
 }
 
-const time = (ms: number) =>
-  new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const timeIn = (language: string) => (ms: number) =>
+  new Date(ms).toLocaleTimeString(language, {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
 /** Where the setup stands, with the one thing to do next: apply it after the review, or undo it. */
 export function SetupStatusLine({
@@ -24,7 +27,8 @@ export function SetupStatusLine({
   onApply,
   onUndo,
 }: SetupStatusLineProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
+  const time = timeIn(i18n.language)
   const open =
     setup.status === 'proposed' || setup.status === 'awaiting-approval'
   const text =

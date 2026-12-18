@@ -60,12 +60,13 @@ export function MicEditor({
       className="flex flex-col gap-3"
       data-testid="mixing-stage-mic-editor"
     >
-      <h3 className="text-sm font-semibold text-fg">
+      <h2 className="text-sm font-semibold text-fg">
         {mic ? mic.name : t('stage.mic.new')}
-      </h3>
+      </h2>
       <StageField id="stage-mic-name" label={t('stage.mic.name')}>
         <Input
           id="stage-mic-name"
+          className="max-md:h-11"
           value={draft.name}
           placeholder={t('stage.mic.namePlaceholder')}
           disabled={!canEdit}

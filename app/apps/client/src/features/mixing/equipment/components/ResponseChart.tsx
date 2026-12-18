@@ -55,7 +55,7 @@ export function ResponseChart({ points, label }: ResponseChartProps) {
   return (
     <div ref={box} className="relative overflow-hidden rounded-lg bg-field">
       <p
-        aria-live="polite"
+        aria-hidden
         className="pointer-events-none absolute right-2 top-1.5 text-xs tabular-nums text-fg-label"
       >
         {hover

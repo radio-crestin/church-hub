@@ -51,9 +51,9 @@ export function ImportPanel({ micId, kind, canSetup }: ImportPanelProps) {
       data-testid="mixing-equipment-import"
     >
       <div>
-        <h4 className="text-sm font-medium text-fg">
+        <h3 className="text-sm font-medium text-fg">
           {t(`equipment.import.${kind}Title`)}
-        </h4>
+        </h3>
         <p className="text-xs text-fg-hint">
           {t(`equipment.import.${kind}Hint`)}
         </p>

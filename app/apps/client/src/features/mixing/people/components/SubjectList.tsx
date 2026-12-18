@@ -71,7 +71,7 @@ export function SubjectList({
                 onClick={() => onOpen(row.id)}
                 aria-pressed={row.id === selectedId}
                 data-testid={`${testId}-row-${row.id}`}
-                className={`flex min-h-11 w-full flex-col items-start rounded-lg px-3 py-2 text-left ${row.id === selectedId ? 'bg-selected' : 'hover:bg-hover'}`}
+                className={`flex min-h-11 w-full flex-col items-start rounded-lg px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${row.id === selectedId ? 'bg-selected' : 'hover:bg-hover'}`}
               >
                 <span className="w-full truncate text-sm text-fg">
                   {row.name}

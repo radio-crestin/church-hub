@@ -77,6 +77,7 @@ export function PlanOptions({
         </Label>
         <Input
           id="console-setup-tempo"
+          className="max-md:h-11"
           type="number"
           inputMode="numeric"
           min={40}

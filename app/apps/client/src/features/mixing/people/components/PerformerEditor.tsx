@@ -50,9 +50,9 @@ export function PerformerEditor({
     <div className="flex flex-col gap-3">
       <EditorPanel>
         <div className="mb-4">
-          <h3 className="text-base font-semibold text-fg">
+          <h2 className="text-base font-semibold text-fg">
             {data?.name ?? t('people.new')}
-          </h3>
+          </h2>
           {data && (
             <p className="text-xs text-fg-hint">
               {[

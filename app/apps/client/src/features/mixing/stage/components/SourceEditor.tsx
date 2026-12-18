@@ -66,12 +66,13 @@ export function SourceEditor({
       className="flex flex-col gap-3"
       data-testid="mixing-stage-source-editor"
     >
-      <h3 className="text-sm font-semibold text-fg">
+      <h2 className="text-sm font-semibold text-fg">
         {source ? source.name : t('stage.source.new')}
-      </h3>
+      </h2>
       <StageField id="stage-source-name" label={t('stage.source.name')}>
         <Input
           id="stage-source-name"
+          className="max-md:h-11"
           value={draft.name}
           placeholder={t('stage.source.namePlaceholder')}
           disabled={!canEdit}

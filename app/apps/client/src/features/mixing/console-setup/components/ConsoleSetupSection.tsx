@@ -8,13 +8,15 @@ import { SetupChanges } from './SetupChanges'
 import { SetupLayout } from './SetupLayout'
 import { SetupNotes } from './SetupNotes'
 import { SetupStatusLine } from './SetupStatusLine'
+import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useConsoleSetup } from '../hooks/useConsoleSetup'
 import { useSetupActions } from '../hooks/useSetupActions'
 import type { PlanChoices } from '../types'
 
-type View = 'layout' | 'changes'
+const VIEWS = ['changes', 'layout'] as const
+type View = (typeof VIEWS)[number]
 
 const DEFAULT_CHOICES: PlanChoices = {
   reorder: false,
@@ -96,23 +98,18 @@ export function ConsoleSetupSection() {
             warnings={current.plan.warnings}
             manualSteps={current.plan.manualSteps}
           />
-          <div className="flex gap-1" role="tablist">
-            {(['changes', 'layout'] as const).map((v) => (
-              <Button
-                key={v}
-                role="tab"
-                aria-selected={view === v}
-                variant="ghost"
-                className={`h-11 md:h-8 ${view === v ? 'bg-selected text-fg' : 'text-fg-label'}`}
-                onClick={() => setView(v)}
-                data-testid={`mixing-console-setup-view-${v}`}
-              >
-                {v === 'changes'
-                  ? t('consoleSetup.changes', { count: current.diff.count })
-                  : t('consoleSetup.layout')}
-              </Button>
-            ))}
-          </div>
+          <SegmentedTabs
+            label={t('consoleSetup.review')}
+            options={VIEWS}
+            value={view}
+            onChange={setView}
+            optionLabel={(v) =>
+              v === 'changes'
+                ? t('consoleSetup.changes', { count: current.diff.count })
+                : t('consoleSetup.layout')
+            }
+            testId="mixing-console-setup-view"
+          />
           {view === 'changes' ? (
             <SetupChanges setup={current} />
           ) : (

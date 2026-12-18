@@ -62,9 +62,9 @@ export function AddMicForm({ onAdded, onClose }: AddMicFormProps) {
       className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4"
       data-testid="mixing-equipment-add-form"
     >
-      <h3 className="text-base font-semibold text-fg">
+      <h2 className="text-base font-semibold text-fg">
         {t('equipment.add.title')}
-      </h3>
+      </h2>
       <StageField
         id="equipment-name"
         label={t('equipment.add.name')}

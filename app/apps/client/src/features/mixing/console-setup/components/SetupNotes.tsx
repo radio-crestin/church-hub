@@ -32,9 +32,9 @@ export function SetupNotes({ warnings, manualSteps }: SetupNotesProps) {
       )}
       {manualSteps.length > 0 && (
         <section aria-label={t('consoleSetup.manualSteps')}>
-          <h4 className="pb-1 text-xs text-fg-hint">
+          <h3 className="pb-1 text-xs text-fg-hint">
             {t('consoleSetup.manualSteps')}
-          </h4>
+          </h3>
           <ul className="flex flex-col gap-1.5">
             {manualSteps.map((s) => (
               <li key={s} className="flex gap-2 text-fg-label">

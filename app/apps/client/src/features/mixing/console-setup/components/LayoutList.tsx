@@ -8,7 +8,7 @@ export function LayoutList({ title, items }: LayoutListProps) {
   if (!items.length) return null
   return (
     <section aria-label={title}>
-      <h4 className="px-2 pb-1 text-xs text-fg-hint">{title}</h4>
+      <h3 className="px-2 pb-1 text-xs text-fg-hint">{title}</h3>
       <ul className="text-sm">
         {items.map((i) => (
           <li

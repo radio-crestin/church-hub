@@ -19,7 +19,7 @@ export function StripChange({ group, risks }: StripChangeProps) {
         className="group"
         data-testid={`mixing-console-setup-strip-${group.strip}`}
       >
-        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-2 py-2 hover:bg-hover md:min-h-9">
+        <summary className="flex min-h-11 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus list-none flex-wrap items-center gap-x-2 gap-y-1 px-2 py-2 hover:bg-hover md:min-h-9">
           <ChevronRight
             strokeWidth={1.75}
             className="h-3.5 w-3.5 shrink-0 text-fg-hint transition-transform group-open:rotate-90"
@@ -34,6 +34,7 @@ export function StripChange({ group, risks }: StripChangeProps) {
             <span className="order-last flex basis-full flex-wrap items-center gap-1 pl-6 sm:order-none sm:basis-auto sm:pl-0">
               <TriangleAlert
                 strokeWidth={1.75}
+                role="img"
                 aria-label={t('consoleSetup.needsLook')}
                 className="h-3.5 w-3.5 text-fg-label"
               />
@@ -54,7 +55,7 @@ export function StripChange({ group, risks }: StripChangeProps) {
         <div className="flex flex-col gap-2 px-2 pb-3 pl-8">
           {group.categories.map((c) => (
             <div key={c.category}>
-              <h5 className="text-xs text-fg-hint">{c.categoryLabel}</h5>
+              <h3 className="text-xs text-fg-hint">{c.categoryLabel}</h3>
               <ul className="text-sm">
                 {c.entries.map((e) => (
                   <li

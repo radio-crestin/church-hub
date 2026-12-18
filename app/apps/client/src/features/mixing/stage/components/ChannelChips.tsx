@@ -28,7 +28,7 @@ export function ChannelChips({
           {channels.map((channel) => (
             <li
               key={channel}
-              className="flex h-8 items-center gap-1 rounded-md bg-selected pl-2.5 text-sm text-fg"
+              className="flex h-11 items-center gap-1 rounded-md bg-selected pl-2.5 text-sm text-fg md:h-8"
             >
               {t('stage.channel', { n: channel })}
               <button
@@ -36,7 +36,7 @@ export function ChannelChips({
                 disabled={disabled}
                 aria-label={t('stage.source.unplug', { n: channel })}
                 onClick={() => onChange(channels.filter((c) => c !== channel))}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-fg-hint hover:text-fg"
+                className="flex h-11 w-11 items-center justify-center rounded-md text-fg-hint hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus md:h-8 md:w-8"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

@@ -17,9 +17,9 @@ export function MicSources({ report, profile }: MicSourcesProps) {
       className="flex flex-col gap-1.5 text-xs"
       data-testid="mixing-equipment-sources"
     >
-      <h4 className="text-sm font-medium text-fg">
+      <h3 className="text-sm font-medium text-fg">
         {t('equipment.sources.title')}
-      </h4>
+      </h3>
       {report.response && (
         <p className="break-words text-fg-label">
           {t('equipment.sources.curve', { source: report.response.source })}
