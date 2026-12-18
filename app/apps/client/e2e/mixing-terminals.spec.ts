@@ -141,6 +141,8 @@ test.describe('Setup › Terminals', () => {
     request,
     baseURL,
   }) => {
+    // Two commands typed key by key into a terminal: slow on a busy machine.
+    test.slow()
     await page
       .context()
       .grantPermissions(['clipboard-read', 'clipboard-write'], {
@@ -162,7 +164,7 @@ test.describe('Setup › Terminals', () => {
       .toBe('hymn-412')
     // OSC 52 read: no answer reaches the shell (it would read the clipboard back).
     await page.keyboard.type(
-      `printf '\\e]52;c;?\\a'; IFS= read -rs -t 3 -d $'\\a' r; echo "osc[\${#r}]"`,
+      `printf '\\e]52;c;?\\a'; read -rs -t3 -d $'\\a' r; echo "osc[\${#r}]"`,
     )
     await page.keyboard.press('Enter')
     await expect
