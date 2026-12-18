@@ -69,7 +69,7 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
 
   return (
     <div
-      className={`flex flex-col items-center ${compact ? 'w-full gap-0.5' : 'w-16 gap-1'}`}
+      className={`relative flex flex-col items-center ${compact ? 'w-full gap-0.5' : 'w-16 gap-1'}`}
       data-testid={testId}
     >
       <div
@@ -135,7 +135,11 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
         </svg>
       </div>
       <p
-        className={`w-full truncate text-center text-xs text-fg-label ${compact ? 'sr-only' : ''}`}
+        className={
+          compact
+            ? 'sr-only'
+            : 'w-full truncate text-center text-xs text-fg-label'
+        }
       >
         {label}
       </p>

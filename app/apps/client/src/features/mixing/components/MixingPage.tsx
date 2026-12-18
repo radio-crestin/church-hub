@@ -18,6 +18,7 @@ import { ControlBar } from './workspace/ControlBar'
 import { InfoLine } from './workspace/InfoLine'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
+import { MapBar } from '../agents/components/map/MapBar'
 import { InfoLineProvider } from '../hooks/useInfoLine'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import { useMixingSubscription } from '../hooks/useMixingSubscription'
@@ -119,6 +120,7 @@ function MixingWorkspace({
         onOpenSetup={openSetup}
         history={history}
       />
+      <MapBar isConnected={isConnected} canControl={canControl} />
       {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
       <div
         className={`flex min-h-0 flex-1 gap-3 ${

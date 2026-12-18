@@ -42,6 +42,7 @@ import { type Subprocess, spawn } from 'bun'
 
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
+import { smokeMcpBridge } from './smokeMcpBridge'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -87,6 +88,8 @@ const PRODUCT_NAME: string = JSON.parse(
     'utf8',
   ),
 ).productName
+/** Mixing's Python package for agents, a `python` resource in tauri.conf.json. */
+const PYTHON_PACKAGE_DIR = resolve(import.meta.dir, '../python')
 const BUNDLED_BACKGROUNDS_DIR = resolve(
   import.meta.dir,
   '../../../tauri/resources',
@@ -266,6 +269,7 @@ function layOutForCompile(workDir: string) {
     join(resourcesDir, DEFAULT_BACKGROUND_MEDIA_RESOURCE_DIR),
     { recursive: true },
   )
+  cpSync(PYTHON_PACKAGE_DIR, join(resourcesDir, 'python'), { recursive: true })
   // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
   const exe = process.platform === 'win32' ? '.exe' : ''
   copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
@@ -486,6 +490,87 @@ async function main() {
         .split(/\s+/)
       return ['srt', 'rtmps'].every((p) => protocols.includes(p))
     })
+    await check(
+      'an agent mixes over `--mcp`: the bridge answers initialize, lists the know-how and the built-in playbooks, finds the bundled Python package, and ends with stdin',
+      async () => {
+        const res = await fetch(`${BASE_URL}/api/mixing/agents/connection`, {
+          headers: { cookie: await adminCookie() },
+        })
+        const { data } = (await res.json()) as {
+          data: { stdio: { env: Record<string, string> } }
+        }
+        const { replies, exitCode } = await smokeMcpBridge(
+          binaryPath,
+          data.stdio.env,
+          [
+            { method: 'prompts/list' },
+            {
+              method: 'tools/call',
+              params: { name: 'list_playbooks', arguments: {} },
+            },
+            {
+              method: 'tools/call',
+              params: { name: 'data_paths', arguments: {} },
+            },
+          ],
+        )
+        const [initialize, prompts, playbooks, paths] = replies
+        const text = (reply: typeof paths) =>
+          (reply?.result?.content as { text: string }[] | undefined)?.[0]
+            ?.text ?? ''
+        const pythonPackage = (
+          JSON.parse(text(paths) || '{}') as { pythonPackage?: string }
+        ).pythonPackage
+        process.stdout.write(
+          `  prompts: ${(prompts?.result?.prompts as unknown[] | undefined)?.length}, python package: ${pythonPackage}\n`,
+        )
+        return (
+          exitCode === 0 &&
+          !!initialize?.result?.serverInfo &&
+          ((prompts?.result?.prompts as unknown[] | undefined)?.length ?? 0) >
+            0 &&
+          text(playbooks).includes('line-check') &&
+          pythonPackage === join(resourcesDir, 'python') &&
+          existsSync(join(pythonPackage, 'church_hub', '__init__.py')) &&
+          existsSync(join(pythonPackage, 'libraries.json'))
+        )
+      },
+    )
+    await check(
+      '`--mcp` with Church Hub not answering says so (JSON-RPC -32000) and binds no port',
+      async () => {
+        const { replies, exitCode } = await smokeMcpBridge(
+          binaryPath,
+          { CHURCH_HUB_URL: 'http://127.0.0.1:9/api/mixing/mcp' },
+          [],
+        )
+        return exitCode === 0 && replies[0]?.error?.code === -32000
+      },
+    )
+    await check(
+      "an agent's page renders with the bundled Preact runtime",
+      async () => {
+        const cookie = await adminCookie()
+        const call = (name: string, input: unknown) =>
+          fetch(`${BASE_URL}/api/mixing/tools/${name}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', cookie },
+            body: JSON.stringify(input),
+          }).then((r) => r.json() as Promise<{ data: Record<string, unknown> }>)
+        const page = await call('page_show', {
+          title: 'Smoke',
+          jsx: 'export default function App() { return <p>smoke-page</p> }',
+        })
+        const html = await call('app_page_html', { id: page.data.id })
+        await call('app_page_delete', { id: page.data.id })
+        return (
+          typeof html.data.html === 'string' &&
+          html.data.html.includes('Content-Security-Policy') &&
+          html.data.html.includes('smoke-page') &&
+          html.data.html.length > 10_000
+        )
+      },
+    )
     await check(
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),

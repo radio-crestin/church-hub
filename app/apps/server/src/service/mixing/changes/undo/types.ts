@@ -12,6 +12,13 @@ export interface UndoRefusal {
   current?: MixParamValue
 }
 
+/** Who undoes: the person, and the agent when it is one over MCP. */
+export interface UndoOptions {
+  force: boolean
+  userId: number | null
+  agent?: string | null
+}
+
 export interface UndoResult {
   /** The undo's own logged changes (source 'undo'). */
   undone: MixChange[]

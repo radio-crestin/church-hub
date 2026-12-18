@@ -99,6 +99,7 @@
   },
   "devDependencies": {
     "@church-hub/mixer-osc": "workspace:*",
+    "@modelcontextprotocol/client": "2.4.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.10.2",
     "@types/pdfmake": "^0.3.3",

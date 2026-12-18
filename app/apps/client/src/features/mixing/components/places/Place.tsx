@@ -9,7 +9,6 @@ export type PlaceKey =
   | 'rooms'
   | 'broadcast'
   | 'hostFx'
-  | 'playbooks'
   | 'terminals'
   | 'phones'
 
