@@ -329,10 +329,10 @@
   },
   "chords": {
     "setLabel": "Choose slide label",
-    "searchChord": "Find chord…",
+    "searchChord": "Find or type a chord…",
     "removeChord": "Remove chord",
     "clearAll": "Clear all chords",
-    "useCustom": "Use “{{chord}}”",
+    "useCustom": "Add “{{chord}}”",
     "guitar": "Guitar",
     "piano": "Piano",
     "noChordData": "No diagram available",

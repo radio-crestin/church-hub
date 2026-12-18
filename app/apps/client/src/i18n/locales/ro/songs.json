@@ -330,10 +330,10 @@
   },
   "chords": {
     "setLabel": "Alege eticheta slide-ului",
-    "searchChord": "Caută acord…",
+    "searchChord": "Caută sau scrie un acord…",
     "removeChord": "Scoate acordul",
     "clearAll": "Șterge toate acordurile",
-    "useCustom": "Folosește „{{chord}}”",
+    "useCustom": "Adaugă „{{chord}}”",
     "guitar": "Chitară",
     "piano": "Pian",
     "noChordData": "Nu există diagramă",

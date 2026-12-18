@@ -253,6 +253,29 @@ for (const phone of PHONES) {
         await expect(page.getByTestId('slide-chord')).toHaveText(['G', 'D'])
       })
 
+      await test.step('any chord typed can be added, even one the lists only start with', async () => {
+        await chordWord(page, 'privesc').tap()
+        const picker = page.getByTestId('slide-chord-picker')
+        await page.keyboard.type('asus')
+        await expect(
+          picker.getByTestId('slide-chord-option').first(),
+        ).toHaveText('Asus2')
+        await expect(picker.getByTestId('slide-chord-create')).toHaveText(
+          'Add “Asus”',
+        )
+        await page.keyboard.press('Enter')
+        await expect(picker).toHaveCount(0)
+        await chordWord(page, 'Atunci').tap()
+        await page.keyboard.type('c/e')
+        await picker.getByTestId('slide-chord-create').tap()
+        await expect(page.getByTestId('slide-chord')).toHaveText([
+          'G',
+          'Asus',
+          'C/E',
+          'D',
+        ])
+      })
+
       let text = ''
       await test.step('back to the text, it reads as before, and as slides and back too', async () => {
         await page.getByTestId('song-text-chords-toggle').tap()
@@ -274,8 +297,18 @@ for (const phone of PHONES) {
         })
         const song = await storedSong(request, songId)
         expect(song.slides.map((s) => s.label)).toEqual(['V1', 'C1'])
-        expect(song.slides[0].chords).toEqual([{ wordIndex: 0, chord: 'G' }])
-        expect(song.slides[1].chords).toEqual([{ wordIndex: 1, chord: 'D' }])
+        expect(song.slides[0].chords).toEqual([
+          { wordIndex: 0, chord: 'G' },
+          { wordIndex: 5, chord: 'Asus' },
+        ])
+        // Kept in the order they were put on, so read by word.
+        const byWord = [...(song.slides[1].chords ?? [])].sort(
+          (a, b) => a.wordIndex - b.wordIndex,
+        )
+        expect(byWord).toEqual([
+          { wordIndex: 0, chord: 'C/E' },
+          { wordIndex: 1, chord: 'D' },
+        ])
         expect(song.slides[0].styleOverrides?.ranges).toEqual([
           { start: 2, end: 13, bold: true },
         ])
