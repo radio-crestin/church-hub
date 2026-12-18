@@ -100,3 +100,16 @@ export const mixingHostFxSlots = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.consoleId, table.slotId] })],
 )
+
+/**
+ * Host FX saved with a song: each slot's chain as it was, set again when the
+ * song comes back. Keyed by the library song's id. Local to this computer
+ * (not synced). Created by the add-mixing-song-hostfx migration.
+ */
+export const mixingSongHostFx = sqliteTable('mixing_song_hostfx', {
+  // The library song's id, as text (String(songId)).
+  songId: text('song_id').primaryKey(),
+  // JSON SongHostFxSlot[]: each slot's id, name and chain.
+  slots: text('slots').notNull(),
+  savedAt: integer('saved_at', { mode: 'timestamp_ms' }).notNull(),
+})

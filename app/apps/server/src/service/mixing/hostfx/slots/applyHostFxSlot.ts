@@ -9,6 +9,7 @@ import { MixingInputError } from '../../console/mixingErrors'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
 import { usbSendCandidatesText } from '../../routing/usbSendCandidatesText'
+import { syncEngineSlot } from '../chain/syncEngineSlot'
 import { readSlots } from '../store/readSlots'
 import { upsertSlot } from '../store/upsertSlot'
 import type { EngineMapping, HostFxRequest, RestoreValue } from '../types'
@@ -78,7 +79,7 @@ export async function applyHostFxSlot(
     restore.push({ address, value: before })
   }
   const now = Date.now()
-  upsertSlot({
+  const stored = upsertSlot({
     consoleId: plan.consoleId,
     slotId: plan.slotId,
     name: plan.name,
@@ -96,6 +97,8 @@ export async function applyHostFxSlot(
     createdAt: saved?.createdAt ?? now,
     updatedAt: now,
   })
+  // Its effects follow the routing to the USB channels it uses now.
+  await syncEngineSlot(stored)
   const failed = result.failed && {
     address: changeAddress(result.failed.change),
     error: result.failed.error,

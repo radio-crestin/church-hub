@@ -16,6 +16,7 @@ import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingSongHostFx } from './add-mixing-song-hostfx'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
@@ -584,6 +585,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_hostfx_slots',
     'Running add mixing Host FX slots migration',
     () => addMixingHostFxSlots(rawDb),
+  )
+  // Host FX saved with a song, set again when it comes back (CH-295).
+  runStep(
+    'add_mixing_song_hostfx',
+    'Running add mixing song Host FX migration',
+    () => addMixingSongHostFx(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

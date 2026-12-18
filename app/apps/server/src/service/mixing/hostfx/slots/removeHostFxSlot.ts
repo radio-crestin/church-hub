@@ -9,6 +9,7 @@ import { applyTracked } from '../../changes/applyTracked'
 import type { MixChange } from '../../changes/types'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
+import { syncEngineSlot } from '../chain/syncEngineSlot'
 import { fxReturnTarget } from '../plan/fxReturnTarget'
 import { deleteSlot } from '../store/deleteSlot'
 import { readSlots } from '../store/readSlots'
@@ -32,7 +33,8 @@ export interface RemovedSlot {
 
 /**
  * Puts back every value the slot overwrote, as one tracked group (removing
- * can be undone too), after a latency ping it left. Keeps the slot, with
+ * can be undone too), after a latency ping it left; the engine stops its
+ * effects once the slot is forgotten. Keeps the slot, with
  * what is still to restore, when the console or the guard refuses some.
  */
 export async function removeHostFxSlot(
@@ -69,8 +71,10 @@ export async function removeHostFxSlot(
     (r) =>
       !done.has(r.address) && !handedOver.some((h) => h.address === r.address),
   )
-  if (left.length === 0) deleteSlot(consoleId, slotId)
-  else upsertSlot({ ...slot, restore: left, updatedAt: Date.now() })
+  if (left.length === 0) {
+    deleteSlot(consoleId, slotId)
+    await syncEngineSlot({ ...slot, chain: [] })
+  } else upsertSlot({ ...slot, restore: left, updatedAt: Date.now() })
 
   const fx = fxReturnTarget(slot.request)
   const back = fx !== undefined && done.has(`/rtn/${fx}/preamp/rtnsw`)

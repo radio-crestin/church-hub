@@ -1,21 +1,70 @@
+import type { EngineStatus } from './statusTypes'
 import type { EnginePing, EngineSlot } from './types'
+import type { ChainEffect } from '../types'
 
 /** The round trip the fake engine reports. */
 const FAKE_ROUND_TRIP_MS = 4.1
 const SAMPLE_RATE = 48000
 
 const slots = new Map<string, EngineSlot>()
+let scannedAt: number | null = null
+
+const isPlugin = (effect: string) =>
+  effect.startsWith('vst3:') || effect.startsWith('clap:')
+
+function status(): EngineStatus {
+  return {
+    state: 'running',
+    message: null,
+    device: { id: 'null', sampleRate: SAMPLE_RATE, bufferFrames: 64 },
+    slots: [...slots.values()].map((slot) => ({
+      id: slot.id,
+      active: true,
+      problem: null,
+      latency: 0,
+      peakIn: 0,
+      peakOut: 0,
+      effects: (slot.chain as ChainEffect[]).map((e) => ({
+        id: e.id,
+        effect: e.effect,
+        bypass: e.bypass,
+        latency: 0,
+        cpu: 0,
+        cpuPeak: 0,
+        meters: {},
+        ...(isPlugin(e.effect) && { notInstalled: true }),
+      })),
+    })),
+  }
+}
+
+/** No plug-ins are installed on an e2e server: a scan finds none. */
+function catalog() {
+  return {
+    plugins: [],
+    blocked: [],
+    folders: [],
+    scanning: false,
+    progress: [0, 0],
+    scannedAt,
+    available: true,
+  }
+}
 
 /**
  * An in-process stand-in for the audio daemon, for e2e servers only
- * (`CHURCH_HUB_TEST_FAKE_AUDIO=true`): it keeps slots, and its ping answers a
- * fixed round trip, so the specs run without the binary or a sound card.
+ * (`CHURCH_HUB_TEST_FAKE_AUDIO=true`): it keeps slots and their chains, has
+ * no installed plug-ins, and its ping answers a fixed round trip, so the
+ * specs run without the binary or a sound card.
  */
 export function fakeEngine(action: string, args: unknown): unknown {
   const input = (args ?? {}) as Record<string, unknown>
   switch (action) {
     case 'fx.status':
-      return { state: 'running', slots: [...slots.values()] }
+      return status()
+    case 'fx.configure':
+    case 'fx.meters':
+      return {}
     case 'fx.upsertSlot': {
       const slot = input.slot as EngineSlot
       slots.set(slot.id, slot)
@@ -24,6 +73,11 @@ export function fakeEngine(action: string, args: unknown): unknown {
     case 'fx.removeSlot':
       slots.delete(String(input.id))
       return {}
+    case 'fx.plugins':
+      return catalog()
+    case 'fx.scanPlugins':
+      scannedAt = Math.floor(Date.now() / 1000)
+      return catalog()
     case 'fx.ping': {
       if (!slots.has(String(input.slot)))
         throw new Error(`No slot "${input.slot}"`)

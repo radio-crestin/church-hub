@@ -1,0 +1,328 @@
+import {
+  type APIRequestContext,
+  expect,
+  request as playwrightRequest,
+  test,
+} from '@playwright/test'
+
+/**
+ * Host FX effects (CH-295): the chain of effects a routed slot runs, on the
+ * fake audio engine and the practice mixer. The built-in effects are listed
+ * and found from the catalog without the engine; a routed slot takes a chain
+ * of two (a preset, a position), a parameter and a bypass, and loses one;
+ * host_fx_slots shows the chain. Installed plug-ins are off until an
+ * administrator allows them, and only an administrator scans (none are
+ * installed on an e2e server). The voice isolator's download is the
+ * administrator's too (stubbed: nothing is downloaded). A viewer reads but
+ * never changes.
+ *
+ * The default `request` fixture is the super admin (auth.setup.ts).
+ */
+
+test.describe.configure({ mode: 'serial' })
+
+const SLOT = { kind: 'insert', channel: 1, name: 'Vox Chain' }
+const SLOT_ID = 'vox-chain'
+
+interface ChainEffect {
+  id: string
+  effect: string
+  name: string
+  bypass: boolean
+  params?: Record<string, number | string>
+}
+
+interface Slot {
+  slotId: string
+  running: boolean
+  chain: ChainEffect[]
+}
+
+async function tool<T>(
+  request: APIRequestContext,
+  name: string,
+  data: object,
+  status = 200,
+): Promise<T> {
+  const res = await request.post(`/api/mixing/tools/${name}`, { data })
+  expect(res.status(), `${name}: ${await res.text()}`).toBe(status)
+  return (await res.json()).data as T
+}
+
+async function slots(request: APIRequestContext): Promise<Slot[]> {
+  return (await tool<{ slots: Slot[] }>(request, 'host_fx_slots', {})).slots
+}
+
+async function chainOf(request: APIRequestContext): Promise<ChainEffect[]> {
+  const slot = (await slots(request)).find((s) => s.slotId === SLOT_ID)
+  expect(slot, 'the slot is saved').toBeTruthy()
+  return (slot as Slot).chain
+}
+
+async function removeRouting(request: APIRequestContext): Promise<void> {
+  const status = await tool<{ slots: { slotId: string }[] }>(
+    request,
+    'host_fx_routing_status',
+    {},
+  )
+  for (const slot of status.slots) {
+    await tool(request, 'host_fx_routing_remove', { slotId: slot.slotId })
+  }
+}
+
+/** A request from this computer with no credentials: view rights only. */
+function viewer() {
+  return playwrightRequest.newContext({
+    baseURL: test.info().project.use.baseURL,
+    storageState: { cookies: [], origins: [] },
+  })
+}
+
+test.describe('Mixing: Host FX effects on the fake engine', () => {
+  test.beforeAll(async ({ request }) => {
+    const res = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect((await res.json()).data.state).toBe('connected')
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await removeRouting(request)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await removeRouting(request)
+    await tool(request, 'host_fx_settings', { pluginsAllowed: false })
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+  })
+
+  test('lists the built-in effects and finds one for a situation', async () => {
+    const view = await viewer()
+    try {
+      const listed = await tool<{
+        effects: { id: string; category: string; presets: unknown[] }[]
+        installed: { plugins: unknown[]; note?: string }
+      }>(view, 'host_fx_effects', {})
+      const ids = listed.effects.map((e) => e.id)
+      expect(ids).toContain('plate')
+      expect(ids).toContain('vocal-opto')
+      expect(ids).not.toContain('gain')
+      expect(listed.installed.plugins).toEqual([])
+
+      const reverbs = await tool<{ effects: { category: string }[] }>(
+        view,
+        'host_fx_effects',
+        { category: 'reverb' },
+      )
+      expect(reverbs.effects.length).toBeGreaterThan(0)
+      expect(reverbs.effects.every((e) => e.category === 'reverb')).toBe(true)
+
+      const found = await tool<{
+        found: { id: string; preset: { name: string } | null }[]
+      }>(view, 'host_fx_find', {
+        situation: 'the singer is too sibilant',
+      })
+      expect(found.found[0]?.id).toMatch(/de-?b?ess/)
+    } finally {
+      await view.dispose()
+    }
+  })
+
+  test('a routed slot takes a chain of two effects, in order', async ({
+    request,
+  }) => {
+    await tool(request, 'host_fx_routing_apply', SLOT)
+    const opto = await tool<{ effectId: string; slot: Slot }>(
+      request,
+      'host_fx_add',
+      { slotId: SLOT_ID, effect: 'vocal-opto' },
+    )
+    expect(opto.effectId).toBe('vocal-opto')
+    const plate = await tool<{ effectId: string; slot: Slot }>(
+      request,
+      'host_fx_add',
+      { slotId: SLOT_ID, effect: 'Vocal Plate', preset: 'Ballad', position: 1 },
+    )
+    expect(plate.effectId).toBe('plate')
+    expect(plate.slot.running).toBe(true)
+    expect(plate.slot.chain.map((e) => e.id)).toEqual(['plate', 'vocal-opto'])
+    expect(plate.slot.chain[0]?.params?.predelay).toBe(40)
+
+    await tool(
+      request,
+      'host_fx_add',
+      { slotId: SLOT_ID, effect: 'no-such-effect' },
+      400,
+    )
+    await tool(
+      request,
+      'host_fx_add',
+      { slotId: 'not-routed', effect: 'plate' },
+      400,
+    )
+  })
+
+  test('sets a parameter and bypasses one effect', async ({ request }) => {
+    const set = await tool<{ slot: Slot }>(request, 'host_fx_set', {
+      slotId: SLOT_ID,
+      effectId: 'plate',
+      params: { decay: 2.4, lowCut: 99999 },
+      bypass: true,
+    })
+    const plate = set.slot.chain.find((e) => e.id === 'plate')
+    expect(plate?.params?.decay).toBe(2.4)
+    // Kept in its range.
+    expect(plate?.params?.lowCut).toBe(600)
+    expect(plate?.bypass).toBe(true)
+
+    const params = await tool<{ params: { id: string; value: number }[] }>(
+      request,
+      'host_fx_params',
+      { slotId: SLOT_ID, effectId: 'plate', filter: 'decay' },
+    )
+    expect(params.params).toEqual([
+      expect.objectContaining({ id: 'decay', value: 2.4 }),
+    ])
+
+    const presets = await tool<{ presets: { name: string }[] }>(
+      request,
+      'host_fx_presets',
+      { slotId: SLOT_ID, effectId: 'plate' },
+    )
+    expect(presets.presets.map((p) => p.name)).toContain('Lead vocal')
+
+    // Two effects: which one must be said.
+    await tool(request, 'host_fx_set', { slotId: SLOT_ID, bypass: false }, 400)
+    await tool(
+      request,
+      'host_fx_set',
+      { slotId: SLOT_ID, effectId: 'plate', params: { nope: 1 } },
+      400,
+    )
+  })
+
+  test('removing one effect keeps the rest and the routing', async ({
+    request,
+  }) => {
+    await tool(request, 'host_fx_remove', {
+      slotId: SLOT_ID,
+      effectId: 'plate',
+    })
+    const chain = await chainOf(request)
+    expect(chain.map((e) => e.id)).toEqual(['vocal-opto'])
+    const routing = await tool<{ slots: { slotId: string }[] }>(
+      request,
+      'host_fx_routing_status',
+      {},
+    )
+    expect(routing.slots.map((s) => s.slotId)).toContain(SLOT_ID)
+
+    // The only effect may be left unnamed.
+    await tool(request, 'host_fx_set', { slotId: SLOT_ID, bypass: true })
+    expect((await chainOf(request))[0]?.bypass).toBe(true)
+
+    await tool(request, 'host_fx_remove', {
+      slotId: SLOT_ID,
+      effectId: 'vocal-opto',
+    })
+    const slot = (await slots(request)).find((s) => s.slotId === SLOT_ID)
+    expect(slot?.chain).toEqual([])
+    expect(slot?.running).toBe(false)
+  })
+
+  test('installed plug-ins: off until an administrator allows them, then scanned only by one', async ({
+    request,
+  }) => {
+    await tool(request, 'host_fx_settings', { pluginsAllowed: false })
+    const off = await tool<{ allowed: boolean; plugins: unknown[] }>(
+      request,
+      'host_fx_plugins',
+      {},
+    )
+    expect(off).toMatchObject({ allowed: false, plugins: [] })
+    await tool(request, 'host_fx_plugins', { rescan: true }, 400)
+
+    const view = await viewer()
+    try {
+      const read = await tool<{ canAllow: boolean }>(
+        view,
+        'host_fx_settings',
+        {},
+      )
+      expect(read.canAllow).toBe(false)
+      await tool(view, 'host_fx_settings', { pluginsAllowed: true }, 403)
+
+      await tool(request, 'host_fx_settings', { pluginsAllowed: true })
+      const listed = await tool<{
+        allowed: boolean
+        count: number
+        scannedAt: string | null
+      }>(view, 'host_fx_plugins', {})
+      expect(listed).toMatchObject({ allowed: true, count: 0 })
+      await tool(view, 'host_fx_plugins', { rescan: true }, 403)
+    } finally {
+      await view.dispose()
+    }
+
+    const scanned = await tool<{ count: number; scannedAt: string | null }>(
+      request,
+      'host_fx_plugins',
+      { rescan: true },
+    )
+    expect(scanned.count).toBe(0)
+    expect(scanned.scannedAt).not.toBeNull()
+  })
+
+  test("the voice isolator's files download only for an administrator", async ({
+    request,
+  }) => {
+    const view = await viewer()
+    try {
+      const status = await tool<{ available: boolean }>(
+        view,
+        'host_fx_voice_isolator',
+        {},
+      )
+      expect(status.available).toBe(true)
+      await tool(view, 'host_fx_voice_isolator', { install: true }, 403)
+    } finally {
+      await view.dispose()
+    }
+    await tool(request, 'host_fx_voice_isolator', { install: true })
+    await expect
+      .poll(
+        async () =>
+          (
+            await tool<{ installed: boolean }>(
+              request,
+              'host_fx_voice_isolator',
+              {},
+            )
+          ).installed,
+      )
+      .toBe(true)
+  })
+
+  test('a viewer reads the effects but never changes them', async ({
+    request,
+  }) => {
+    await tool(request, 'host_fx_add', { slotId: SLOT_ID, effect: 'plate' })
+    const view = await viewer()
+    try {
+      expect((await slots(view)).map((s) => s.slotId)).toContain(SLOT_ID)
+      await tool(view, 'host_fx_params', { slotId: SLOT_ID })
+      await tool(view, 'host_fx_presets', { slotId: SLOT_ID })
+      await tool(view, 'host_fx_add', { slotId: SLOT_ID, effect: 'hall' }, 403)
+      await tool(view, 'host_fx_set', { slotId: SLOT_ID, bypass: true }, 403)
+      await tool(
+        view,
+        'host_fx_remove',
+        { slotId: SLOT_ID, effectId: 'plate' },
+        403,
+      )
+    } finally {
+      await view.dispose()
+    }
+    // Removing the routing stops its effects too.
+    await tool(request, 'host_fx_routing_remove', { slotId: SLOT_ID })
+    expect(await slots(request)).toEqual([])
+  })
+})
