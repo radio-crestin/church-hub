@@ -63,11 +63,7 @@ export function ShortcutListSection({
                 allowMidi={allowMidi}
                 scopeKind={scopeKind}
               />
-              {error && (
-                <p className="mt-1 text-red-600 text-xs dark:text-red-400">
-                  {error}
-                </p>
-              )}
+              {error && <p className="mt-1 text-danger text-xs">{error}</p>}
             </div>
           )
         })}

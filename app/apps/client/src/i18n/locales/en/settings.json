@@ -357,7 +357,8 @@
         "queue_manager": "Queue manager",
         "song_key_only": "Song keys only",
         "public": "Public",
-        "worship_team": "Worship team"
+        "worship_team": "Worship team",
+        "worship_team_lead": "Worship team lead"
       },
       "groups": {
         "songs": "Songs",
@@ -401,6 +402,8 @@
         "programs.edit": "Edit presentations",
         "programs.delete": "Delete presentations",
         "programs.import_to_queue": "Add presentations to the queue",
+        "programs.propose": "Propose changes to presentations",
+        "programs.approve": "Approve proposed changes",
         "queue.view": "View the queue",
         "queue.add": "Add items to the queue",
         "queue.remove": "Remove items from the queue",
@@ -471,6 +474,16 @@
           "title": "Deactivate user",
           "message": "“{{name}}” will no longer be able to sign in.",
           "confirm": "Deactivate"
+        },
+        "administrator": {
+          "title": "Give “{{name}}” administrator access?",
+          "message": "“{{name}}” will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Give it only to someone you fully trust.",
+          "confirm": "Give administrator access"
+        },
+        "administratorInvite": {
+          "title": "Invite with administrator access?",
+          "message": "“{{name}}” is an administrator. Whoever signs in with this link or QR code will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Send it only to someone you fully trust.",
+          "confirm": "Show the link"
         },
         "devicesSignedOut_one": "This device will be signed out. Add it again to reconnect.",
         "devicesSignedOut_other": "All {{count}} devices will be signed out. Add them again to reconnect."
@@ -1005,7 +1018,8 @@
         "linkShown": "Copy the sign-in link and open it in a private window.",
         "deleteSuccess": "Backup deleted",
         "deleteFailed": "Couldn’t delete the backup ({{error}}).",
-        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again."
+        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again.",
+        "checkFailed": "The backup failed its check, so it wasn’t kept. Try again. If it fails again, the database on this computer may be damaged."
       },
       "copyLink": "Copy link",
       "copyLinkHint": "Copy the sign-in link to open it in a private window, for example to use another Google account.",
@@ -2000,5 +2014,15 @@
     "connection": "Check the connection to the church computer and try again.",
     "unsupported": "This browser doesn’t support MIDI. Try the desktop app.",
     "access": "Allow MIDI access in your browser and try again."
+  },
+  "lanAccess": {
+    "why": "So phones and screens on the church Wi-Fi can open this link, your computer will ask to let Church Hub find devices on your local network.",
+    "allow": "Allow on the church network",
+    "blocked": {
+      "title": "Phones on the Wi-Fi can't reach this computer",
+      "macos": "Church Hub isn't allowed on the local network. Turn it on in System Settings › Privacy & Security › Local Network, then come back here.",
+      "windows": "Windows Firewall blocks Church Hub. Allow it in Windows Security › Firewall & network protection › Allow an app through firewall, for Private networks, then come back here.",
+      "anywhere": "Until then, use the link that works from anywhere."
+    }
   }
 }

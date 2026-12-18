@@ -194,7 +194,7 @@ export function SlideThumbnail({
               e.stopPropagation()
               onDelete()
             }}
-            className="p-1 rounded-md bg-black/60 text-white hover:bg-red-600 transition-colors"
+            className="p-1 rounded-md bg-black/60 text-white hover:bg-danger-fill transition-colors"
             title={t('stageEditor.deleteSlide')}
           >
             <Trash2 size={12} />

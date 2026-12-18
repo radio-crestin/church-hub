@@ -1,3 +1,5 @@
+import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
+
 export const userSchemas = {
   CurrentUser: {
     type: 'object',
@@ -39,6 +41,12 @@ export const userSchemas = {
       },
       roleId: { type: ['integer', 'null'] },
       roleName: { type: ['string', 'null'] },
+      defaultAccount: {
+        type: ['string', 'null'],
+        enum: [...DEFAULT_ACCOUNTS.map(({ key }) => key), null],
+        description:
+          'The default account it is (the same on every install), or null',
+      },
       lastUsedAt: { type: ['integer', 'null'] },
       createdAt: { type: 'integer' },
       updatedAt: { type: 'integer' },

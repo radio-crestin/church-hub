@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import {
+  BookOpen,
   Check,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -7,9 +8,11 @@ import {
   FileText,
   LayoutTemplate,
   Loader2,
+  Music,
   Paintbrush,
   Pencil,
   Play,
+  Plus,
   Square,
   Timer,
   Trash2,
@@ -26,8 +29,11 @@ import {
   useCanPresent,
   useClearTemporaryContent,
   usePresentationState,
-  useWebSocket,
 } from '~/features/presentation'
+import {
+  ProgramProposalsPanel,
+  useProgramProposalRole,
+} from '~/features/program-proposals'
 import {
   type ChurchProgramData,
   type ScheduleExportFormat,
@@ -61,6 +67,7 @@ import { AddScheduleItemModal } from './AddScheduleItemModal'
 import { BiblePassagePickerModal } from './BiblePassagePickerModal'
 import { EditAsTextModal } from './EditAsTextModal'
 import { InsertSlideModalWhenOpen } from './InsertSlideModalWhenOpen'
+import { ProgramChangeProposer } from './ProgramChangeProposer'
 import { ScenePickerModal } from './ScenePickerModal'
 import { ScheduleAutomationSection } from './ScheduleAutomationSection'
 import { ScheduleItemsPanel } from './ScheduleItemsPanel'
@@ -80,6 +87,7 @@ import {
   useSetScheduleItemAdvance,
   useUpsertSchedule,
 } from '../hooks'
+import { useProgramChangeProposer } from '../hooks/useProgramChangeProposer'
 import {
   useSetScheduleItemTemplate,
   useSetScheduleTemplate,
@@ -131,6 +139,8 @@ export function SchedulePresenter({
   const canEditProgram = hasPermission('programs.edit')
   const canDeleteProgram = hasPermission('programs.delete')
   const canSetKey = hasPermission('song_key.edit')
+  // Worship team proposes changes instead (a lead or an admin approves).
+  const { canPropose } = useProgramProposalRole()
   // Filling a program in is not editing its songs (Worship team does one,
   // not the other); a program loaded from a file may add songs.
   const canEditSongs = hasPermission('songs.edit')
@@ -140,9 +150,6 @@ export function SchedulePresenter({
   const canPresent = useCanPresent()
   const { showToast } = useToast()
   const navigate = useNavigate()
-
-  // Connect to WebSocket for real-time updates
-  useWebSocket()
 
   const {
     data: schedule,
@@ -298,6 +305,7 @@ export function SchedulePresenter({
 
   // Get all schedule items
   const items = useMemo(() => schedule?.items ?? [], [schedule?.items])
+  const proposer = useProgramChangeProposer(scheduleId, items)
 
   // URL sync — the program page deep-links a step through ?itemIndex=. The nav
   // hook hands us the step that is about to go live so the URL can follow it.
@@ -865,50 +873,99 @@ export function SchedulePresenter({
                   onAddProgram={() => setShowProgramPicker(true)}
                 />
               )}
+              {canPropose && (
+                <ActionMenu
+                  icon={Plus}
+                  size="compact"
+                  align="end"
+                  label={t('proposals.propose.add')}
+                  testId="schedule-propose-add"
+                  items={[
+                    {
+                      id: 'propose-song',
+                      label: t('proposals.propose.song'),
+                      icon: <Music size={18} />,
+                      onSelect: () => proposer.addSong(null),
+                      testId: 'schedule-propose-song',
+                    },
+                    {
+                      id: 'propose-passage',
+                      label: t('proposals.propose.passage'),
+                      icon: <BookOpen size={18} />,
+                      onSelect: () => proposer.addPassage(null),
+                      testId: 'schedule-propose-passage',
+                    },
+                  ]}
+                />
+              )}
               <PptxImportDialog pptx={pptx} />
               <PptxDropChoiceDialog choice={pptxDrop} />
             </div>
           </div>
-          <div className="flex-1 overflow-hidden p-3 pt-2 lg:min-h-0 lg:p-4">
-            <ScheduleItemsPanel
-              scheduleId={scheduleId}
-              items={items}
-              isLoading={isLoading}
-              onSlideClick={handleSlideClick}
-              onVerseClick={handleVerseClick}
-              onEntryClick={handleEntryClick}
-              onAnnouncementClick={handleAnnouncementClick}
-              onSceneClick={handleSceneClick}
-              onVideoClick={canPresent ? presentVideo : undefined}
-              onDeckStepClick={canPresent ? presentDeckStep : undefined}
-              onReorder={canEditProgram ? handleReorder : undefined}
-              onEditSong={canEditSongs ? handleEditSong : undefined}
-              onNavigateToSong={handleNavigateToSong}
-              onDeleteItem={handleDeleteItem}
-              onEditItem={handleEditItem}
-              onChangeSong={handleChangeSong}
-              onEditKeyLine={canSetKey ? handleEditKeyLine : undefined}
-              onToggleSung={canEditProgram ? handleToggleSung : undefined}
-              // No dragging and no edit menu for who may not change it.
-              readOnly={!canEditProgram}
-              itemAdvance={itemAdvance}
-              onItemTemplateChange={
-                canEditProgram
-                  ? (item, templateId) =>
-                      setItemTemplate.mutate({
-                        scheduleId,
-                        itemId: item.id,
-                        templateId,
-                      })
-                  : undefined
-              }
-              midiScheduleId={canEditProgram ? scheduleId : undefined}
-              onQuickInsert={canEditProgram ? handleQuickInsert : undefined}
-              selectedItemId={selectedItemId}
-              onSelectItem={selectItem}
-              expandAllTrigger={expandAllTrigger}
-              collapseAllTrigger={collapseAllTrigger}
-            />
+          <div className="flex flex-1 flex-col overflow-hidden p-3 pt-2 lg:min-h-0 lg:p-4">
+            <ProgramProposalsPanel scheduleId={scheduleId} />
+            <div className="min-h-0 flex-1">
+              <ScheduleItemsPanel
+                scheduleId={scheduleId}
+                items={items}
+                isLoading={isLoading}
+                onSlideClick={handleSlideClick}
+                onVerseClick={handleVerseClick}
+                onEntryClick={handleEntryClick}
+                onAnnouncementClick={handleAnnouncementClick}
+                onSceneClick={handleSceneClick}
+                onVideoClick={canPresent ? presentVideo : undefined}
+                onDeckStepClick={canPresent ? presentDeckStep : undefined}
+                onReorder={
+                  canEditProgram
+                    ? handleReorder
+                    : canPropose
+                      ? proposer.move
+                      : undefined
+                }
+                onEditSong={canEditSongs ? handleEditSong : undefined}
+                onNavigateToSong={handleNavigateToSong}
+                onDeleteItem={canPropose ? proposer.remove : handleDeleteItem}
+                onEditItem={canPropose ? undefined : handleEditItem}
+                onChangeSong={
+                  canPropose ? proposer.changeSong : handleChangeSong
+                }
+                onEditKeyLine={
+                  canSetKey
+                    ? handleEditKeyLine
+                    : canPropose
+                      ? proposer.editKey
+                      : undefined
+                }
+                proposing={canPropose}
+                onToggleSung={canEditProgram ? handleToggleSung : undefined}
+                // No dragging and no edit menu for who may not change it.
+                readOnly={!canEditProgram && !canPropose}
+                itemAdvance={itemAdvance}
+                onItemTemplateChange={
+                  canEditProgram
+                    ? (item, templateId) =>
+                        setItemTemplate.mutate({
+                          scheduleId,
+                          itemId: item.id,
+                          templateId,
+                        })
+                    : undefined
+                }
+                midiScheduleId={canEditProgram ? scheduleId : undefined}
+                onQuickInsert={
+                  canEditProgram
+                    ? handleQuickInsert
+                    : canPropose
+                      ? (afterItemId) => proposer.addSong(afterItemId)
+                      : undefined
+                }
+                selectedItemId={selectedItemId}
+                onSelectItem={selectItem}
+                expandAllTrigger={expandAllTrigger}
+                collapseAllTrigger={collapseAllTrigger}
+              />
+            </div>
           </div>
         </div>
       ),
@@ -1217,6 +1274,8 @@ export function SchedulePresenter({
 
       {/* Song Picker Modal — only for replacing an existing song; adding a new
           one happens inside AddScheduleItemModal. */}
+      {canPropose && <ProgramChangeProposer dialogs={proposer.dialogs} />}
+
       <SongPickerModal
         isOpen={!!changingSongItem}
         onClose={() => setChangingSongItem(null)}

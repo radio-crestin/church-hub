@@ -19,6 +19,7 @@ import {
   databasePaths,
   devicesPaths,
   healthPaths,
+  lanAccessPaths,
   liveEventWebhooks,
   livestreamHlsPaths,
   livestreamObsPaths,
@@ -33,6 +34,7 @@ import {
   notificationsPaths,
   presentationHighlightsPaths,
   presentationPaths,
+  programProposalsPaths,
   proposalsPaths,
   publicPagePaths,
   remoteAccessPaths,
@@ -208,6 +210,11 @@ export const openApiSpec = {
         'The worship team proposes songs, slides and Bible passages to the control room; the operator presents, adds or dismisses them. WebSocket: `proposals_changed` says when to read them again.',
     },
     {
+      name: 'Program proposals',
+      description:
+        'The worship team proposes changes to a program; a worship team lead or an admin approves (applies) or rejects them. WebSocket: `program_proposals_changed` says when to read them again, `schedule_changed` when a program changed.',
+    },
+    {
       name: 'Secret Store',
       description:
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
@@ -237,6 +244,7 @@ export const openApiSpec = {
     ...devicesPaths,
     ...authPaths,
     ...remoteAccessPaths,
+    ...lanAccessPaths,
     ...screenLinkPaths,
     ...sharedScreenPaths,
     ...accessLinkPaths,
@@ -268,6 +276,7 @@ export const openApiSpec = {
     ...notificationsPaths,
     ...chatPaths,
     ...proposalsPaths,
+    ...programProposalsPaths,
     ...secretStorePaths,
     ...webhooksPaths,
   },

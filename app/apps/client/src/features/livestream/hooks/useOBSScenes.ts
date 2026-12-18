@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { useSocketConnected } from '~/features/presentation/socket/socketStore'
 import { useHasPermission } from '~/provider/permissions-provider'
 import type { ContentType } from '../constants/content-types'
 import {
@@ -29,10 +30,12 @@ export const obsScenesQuery = (visibleOnly: boolean) =>
 export function useOBSScenes(visibleOnly = false) {
   const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
+  const socketConnected = useSocketConnected()
 
   const query = useQuery({
     ...obsScenesQuery(visibleOnly),
-    refetchInterval: 30 * 1000,
+    // Pushed while the socket is open (obs_current_scene, obs_scenes_changed)
+    refetchInterval: socketConnected ? false : 30 * 1000,
     enabled: canReadStreamSetup(canViewSettings),
   })
 

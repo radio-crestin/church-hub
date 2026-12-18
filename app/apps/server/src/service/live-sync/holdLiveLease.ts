@@ -5,13 +5,14 @@ import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('live-sync')
 
-/** The backend lets a lease lapse 30 s after it was last renewed. */
-const LEASE_TTL_MS = 30_000
-const RENEW_EVERY_MS = 10_000
+/** The backend lets a lease lapse 60 s after it was last renewed. */
+const LEASE_TTL_MS = 60_000
+/** Three tries a lease: one lost renewal never lets it lapse. */
+const RENEW_EVERY_MS = 20_000
 
 /**
  * The church PC's hold on the live state (POST /live/churches/:id/lease),
- * renewed every 10 s: while the backend has it, browsers and phones only
+ * renewed every 20 s: while the backend has it, browsers and phones only
  * follow the PC. `onTaken` hears the backend's state each time the PC takes
  * the lease anew (at start, and after losing it), to decide whose state
  * the church shows. `release` lets it go at once (the PC shutting down).

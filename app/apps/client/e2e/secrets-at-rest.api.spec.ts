@@ -39,10 +39,14 @@ let computerB: ExtraServer
 let apiA: APIRequestContext
 let apiB: APIRequestContext
 
-/** Every database file of a data folder: app.db, its WAL, the copies. */
+/**
+ * Every database file of a data folder that holds rows: app.db, its WAL, the
+ * copies. Not the -shm file: it holds only the WAL's index, and the server's
+ * SQLite locks bytes of it, which Windows refuses to read (EBUSY).
+ */
 const databaseFiles = (dataDir: string) =>
   readdirSync(dataDir)
-    .filter((name) => /^app.*\.db/.test(name))
+    .filter((name) => /^app.*\.db/.test(name) && !name.endsWith('-shm'))
     .map((name) => join(dataDir, name))
 
 function plainSecretsIn(dataDir: string): string[] {

@@ -34,6 +34,7 @@ import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
@@ -43,6 +44,7 @@ import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
+import { handleProgramProposalRoutes } from '../routes/program-proposals'
 import { handleProposalRoutes } from '../routes/proposals'
 import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
@@ -108,6 +110,7 @@ import {
   restoreBackup,
   restoreLocalBackup,
   runLocalBackup,
+  saveBackupCopy,
   uploadBackup,
   upsertBackupConfig,
 } from '../service/backup'
@@ -128,6 +131,7 @@ import {
   searchBible,
 } from '../service/bible'
 import { isBibleDownloadUrl } from '../service/bible/isBibleDownloadUrl'
+import { VERSES_FTS_TABLE } from '../service/bible/text-search/verseSearchState'
 import {
   addBookmark as addBibleBookmark,
   addBookmarkNote as addBibleBookmarkNote,
@@ -149,9 +153,13 @@ import {
   clearHistory,
   getHistory,
 } from '../service/bible-history'
+import {
+  chatMemberIds,
+  rotateChatKey,
+  rotateChatKeyIfMemberLeft,
+} from '../service/chat-keys'
 import { parsePptFile } from '../service/conversion'
 import {
-  checkpointAndExport,
   getDatabaseInfo,
   type ImportOptions,
   importDatabase,
@@ -329,6 +337,7 @@ import {
   validateCategoryInput,
   validateSongBackground,
 } from '../service/songs'
+import { SONGS_FTS_TABLE } from '../service/songs/song-search/fetchSongCandidates'
 import {
   countPendingChanges,
   getLibraryLoading,
@@ -337,12 +346,14 @@ import {
   listPendingChanges,
   listSyncUpdates,
   markSyncUpdatesSeen,
+  noteLocalWrite,
   pendingPreviewLimit,
   runSyncCycle,
   signOutUserDevices,
   upsertSyncConfig,
 } from '../service/sync'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
+import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
@@ -371,6 +382,9 @@ import { socketTokens } from '../websocket/socketAuth'
  * talking to updated servers.
  */
 const LOGIN_SUCCESS_MARKER = 'signed-in'
+
+/** Methods that change nothing: they never wake the sync scheduler. */
+const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /**
  * The server's whole HTTP API as one fetch handler. Bun.serve runs it on the
@@ -457,7 +471,10 @@ export function createFetchHandler(): (
     return res
   }
 
-  return async function handleRequest(req: Request, server: FetchServer) {
+  const route = async function handleRequest(
+    req: Request,
+    server: FetchServer,
+  ) {
     const requestStartTime = performance.now()
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
@@ -1277,11 +1294,15 @@ export function createFetchHandler(): (
         )
       }
 
-      const result = await checkpointAndExport(body.destinationPath)
-      if (!result.success) {
+      // A backup like a local one: without the chat (saveBackupCopy).
+      try {
+        await saveBackupCopy(body.destinationPath)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        logger.error(`Database export failed: ${message}`)
         return handleCors(
           req,
-          new Response(JSON.stringify({ error: result.error }), {
+          new Response(JSON.stringify({ error: message }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' },
           }),
@@ -1290,9 +1311,12 @@ export function createFetchHandler(): (
 
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: result }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            data: { success: true, exportedPath: body.destinationPath },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
 
@@ -2363,31 +2387,10 @@ export function createFetchHandler(): (
 
       const id = parseInt(updateUserMatch[1], 10)
 
-      try {
-        const body = (await req.json()) as UpdateUserInput
-        const result = updateUser(id, body)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-        // In the background: the sync service may take seconds (a first
-        // upload in progress), and the change stands either way.
-        if (body.isActive === false) void signOutUserDevices(id)
-
-        const updatedUser = getUserById(id)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: updatedUser }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
+      const body = (await req
+        .json()
+        .catch(() => null)) as UpdateUserInput | null
+      if (!body) {
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
@@ -2396,6 +2399,32 @@ export function createFetchHandler(): (
           }),
         )
       }
+      const chatMembers = chatMemberIds()
+      const result = updateUser(id, body)
+
+      if (!result.success) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: result.error }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      // In the background: the sync service may take seconds (a first
+      // upload in progress), and the change stands either way.
+      if (body.isActive === false) void signOutUserDevices(id)
+      // Deactivated, or a role without `chat.use`: a new chat key
+      // generation, which the user's devices never get
+      rotateChatKeyIfMemberLeft(chatMembers)
+
+      const updatedUser = getUserById(id)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: updatedUser }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
     }
 
     // DELETE /api/users/:id - Delete user
@@ -2418,6 +2447,7 @@ export function createFetchHandler(): (
       }
       // In the background, like a deactivation
       void signOutUserDevices(id)
+      rotateChatKey()
 
       return handleCors(
         req,
@@ -2437,39 +2467,10 @@ export function createFetchHandler(): (
 
       const id = parseInt(updatePermissionsMatch[1], 10)
 
-      try {
-        const body = (await req.json()) as { permissions: Permission[] }
-
-        if (!body.permissions) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: 'Missing permissions' }), {
-              status: 400,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const result = updateUserPermissions(id, body.permissions)
-
-        if (!result.success) {
-          return handleCors(
-            req,
-            new Response(JSON.stringify({ error: result.error }), {
-              status: 500,
-              headers: { 'Content-Type': 'application/json' },
-            }),
-          )
-        }
-
-        const updatedUser = getUserById(id)
-        return handleCors(
-          req,
-          new Response(JSON.stringify({ data: updatedUser }), {
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        )
-      } catch {
+      const body = (await req.json().catch(() => null)) as {
+        permissions?: Permission[]
+      } | null
+      if (!body) {
         return handleCors(
           req,
           new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
@@ -2478,6 +2479,39 @@ export function createFetchHandler(): (
           }),
         )
       }
+      if (!body.permissions) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: 'Missing permissions' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+
+      const chatMembers = chatMemberIds()
+      const result = updateUserPermissions(id, body.permissions)
+
+      if (!result.success) {
+        return handleCors(
+          req,
+          new Response(JSON.stringify({ error: result.error }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        )
+      }
+      // `chat.use` taken away: a new chat key generation, which the user's
+      // devices never get
+      rotateChatKeyIfMemberLeft(chatMembers)
+
+      const updatedUser = getUserById(id)
+      return handleCors(
+        req,
+        new Response(JSON.stringify({ data: updatedUser }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
     }
 
     // PUT /api/users/:id/password - Set or clear a user's login password
@@ -2537,6 +2571,7 @@ export function createFetchHandler(): (
           clearCustomPermissions?: boolean
         }
 
+        const chatMembers = chatMemberIds()
         const result = setUserRole(
           id,
           body.roleId,
@@ -2552,6 +2587,9 @@ export function createFetchHandler(): (
             }),
           )
         }
+        // A role without `chat.use`: a new chat key generation, which the
+        // user's devices never get
+        rotateChatKeyIfMemberLeft(chatMembers)
 
         const updatedUser = getUserById(id)
         return handleCors(
@@ -2581,6 +2619,8 @@ export function createFetchHandler(): (
 
       const id = parseInt(regenerateTokenMatch[1], 10)
       const result = await regenerateUserToken(id)
+      // Phones paired with the old token never get the next chat key
+      if (result) rotateChatKey()
 
       if (!result) {
         return handleCors(
@@ -4341,6 +4381,7 @@ export function createFetchHandler(): (
         .split(',')
         .map((id) => parseInt(id, 10))
         .filter((id) => !isNaN(id))
+      await loadVocabularyInSlices(SONGS_FTS_TABLE)
       const results = searchSongs(
         query,
         categoryIds && categoryIds.length > 0 ? categoryIds : undefined,
@@ -6509,6 +6550,7 @@ export function createFetchHandler(): (
           limit: limitParam ? parseInt(limitParam, 10) : 50,
         }
 
+        await loadVocabularyInSlices(VERSES_FTS_TABLE)
         const result = searchBible(input)
 
         return handleCors(
@@ -7904,6 +7946,14 @@ export function createFetchHandler(): (
     )
     if (accessLinkResponse) return handleCors(req, accessLinkResponse)
 
+    // LAN access (the church network reaching this computer, T-286)
+    const lanAccessResponse = await handleLanAccessRoutes(
+      req,
+      url,
+      checkPermission,
+    )
+    if (lanAccessResponse) return handleCors(req, lanAccessResponse)
+
     // Remote access (phones reaching this computer over WebRTC)
     if (url.pathname.startsWith('/api/remote-access')) {
       const remoteAccessResponse = await handleRemoteAccessRoutes(
@@ -8007,6 +8057,15 @@ export function createFetchHandler(): (
     )
     if (proposalsResponse) return proposalsResponse
 
+    // What the worship team proposes to change in a program
+    const programProposalsResponse = await handleProgramProposalRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (programProposalsResponse) return programProposalsResponse
+
     // Where the key sealing saved secrets is kept
     const secretStoreResponse = await handleSecretStoreRoutes(
       req,
@@ -8086,5 +8145,15 @@ export function createFetchHandler(): (
     }
 
     return handleCors(req, new Response('Not Found', { status: 404 }))
+  }
+
+  return (req: Request, server: FetchServer) => {
+    const response = route(req, server)
+    // A request that may have changed synced data wakes the sync scheduler,
+    // on the church PC and in a browser alike.
+    if (!READ_ONLY_METHODS.has(req.method)) {
+      void response.then(noteLocalWrite, noteLocalWrite)
+    }
+    return response
   }
 }

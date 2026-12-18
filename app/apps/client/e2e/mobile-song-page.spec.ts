@@ -5,6 +5,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
+
 /**
  * A song on a phone shows its slides alone: the header at the top, the slides
  * with the live one marked, and the tab bar under them, always. No big
@@ -143,9 +145,21 @@ test.describe('A song on a phone', () => {
       expect(
         (next?.x ?? 0) - ((prev?.x ?? 0) + (prev?.width ?? 0)),
       ).toBeLessThanOrEqual(8)
+      // Previous and next as tall as the row allows, next much the widest:
+      // it takes the row's free room (CH-256).
       expect(prev?.height ?? 0).toBeGreaterThan(hide?.height ?? 0)
-      expect(next?.height ?? 0).toBeGreaterThan(prev?.height ?? 0)
+      expect(next?.height ?? 0).toBe(prev?.height ?? 0)
       expect(next?.height ?? 0).toBeGreaterThanOrEqual(52)
+      expect(prev?.width ?? 0).toBeGreaterThan(hide?.width ?? 0)
+      expect(next?.width ?? 0).toBeGreaterThanOrEqual((prev?.width ?? 0) + 24)
+      // The song's icon sits on the controls' filled background.
+      const fill = (id: string) =>
+        page
+          .getByTestId(id)
+          .evaluate((el) => getComputedStyle(el).backgroundColor)
+      expect(await fill('song-phone-content')).toBe(
+        await fill('song-phone-hide'),
+      )
       await expect(page.getByTestId('song-phone-hide')).toHaveAccessibleName(
         /Ascunde|Hide/,
       )
@@ -215,25 +229,60 @@ test.describe('A song on a phone', () => {
     })
   }
 
-  test('the versions open from the ⋯ menu in a sheet', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 780 })
-    await page.goto(`/songs/${songId}`)
-    await expect(page.getByTestId('song-slide-0')).toBeVisible({
-      timeout: 15000,
+  for (const phone of PHONES) {
+    test(`the versions open from the ⋯ menu in a sheet, its title whole and its buttons 44px (${phone.width} wide)`, async ({
+      page,
+    }) => {
+      await setAppLanguage(page, 'ro')
+      await page.setViewportSize({ width: phone.width, height: phone.height })
+      await page.goto(`/songs/${songId}`)
+      await expect(page.getByTestId('song-slide-0')).toBeVisible({
+        timeout: 15000,
+      })
+      const sheet = page.getByTestId('song-versions-sheet')
+      await expect(sheet).toBeHidden()
+
+      await page.getByTestId('song-actions-menu').click()
+      await page.getByTestId('song-versions').click()
+      await expect(sheet).toBeVisible()
+      // It sits at the bottom of the screen, over the page.
+      const box = await sheet.boundingBox()
+      expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(phone.height)
+
+      // The whole title, never "Versiuni al…" (CH-232).
+      const title = sheet.getByTestId('versions-title')
+      await expect(title).toHaveText(/^Versiuni ale cântării/)
+      expect(
+        await title.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true)
+      // Its buttons are 44px and drawn that size: Add a version and Same
+      // theme on a filled background, all inside the screen.
+      for (const id of [
+        'versions-add',
+        'versions-same-theme',
+        'versions-close',
+      ]) {
+        const button = sheet.getByTestId(id)
+        const rect = await button.boundingBox()
+        expect(rect?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(rect?.width ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect((rect?.x ?? 0) + (rect?.width ?? 0), id).toBeLessThanOrEqual(
+          phone.width,
+        )
+      }
+      for (const id of ['versions-add', 'versions-same-theme']) {
+        const fill = await sheet
+          .getByTestId(id)
+          .evaluate((el) => getComputedStyle(el).backgroundColor)
+        expect(fill, id).not.toBe('rgba(0, 0, 0, 0)')
+      }
+      await expect(sheet.getByTestId('versions-add')).toHaveText(
+        'Adaugă o versiune',
+      )
+
+      await sheet.getByTestId('versions-close').click()
+      await expect(sheet).toBeHidden()
+      await expect(page.getByTestId('song-slide-0')).toBeVisible()
     })
-    const sheet = page.getByTestId('song-versions-sheet')
-    await expect(sheet).toBeHidden()
-
-    await page.getByTestId('song-actions-menu').click()
-    await page.getByTestId('song-versions').click()
-    await expect(sheet).toBeVisible()
-    await expect(sheet.getByText(/Versiuni|Versions/).first()).toBeVisible()
-    // It sits at the bottom of the screen, over the page.
-    const box = await sheet.boundingBox()
-    expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(780)
-
-    await sheet.getByTestId('versions-close').click()
-    await expect(sheet).toBeHidden()
-    await expect(page.getByTestId('song-slide-0')).toBeVisible()
-  })
+  }
 })

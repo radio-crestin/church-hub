@@ -394,7 +394,12 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       success: { type: 'boolean' },
                       skipped: {
                         type: 'string',
-                        enum: ['disabled', 'not_connected', 'no_changes'],
+                        enum: [
+                          'disabled',
+                          'not_connected',
+                          'no_changes',
+                          'stopped',
+                        ],
                       },
                       applied: {
                         type: 'integer',
@@ -766,7 +771,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
                       joinUrl: {
                         type: 'string',
                         description:
-                          'The link the device opens to join (CHURCH_HUB_PUBLIC_APP_URL): <public app>/<slug>/join#t=<token>[&s=<sync service>], the church’s address and the device token alone (`s` only off the hub’s service). From an older sync service, which names no address: <public app>/join#c=<churchId>-<pathSecret>&t=<token>[&p=<remote access room>]&s=<sync service>, `s` always, since a long link without it reads as the legacy backend.',
+                          'The link the device opens to join (CHURCH_HUB_PUBLIC_APP_URL): <public app>/<slug>/join#t=<token>[&s=<sync service>], the church’s address and the device token alone (`s` only off the hub’s service). From an older sync service, which names no address: <public app>/join#c=<churchId>-<pathSecret>&t=<token>[&p=<remote access room>]&s=<sync service>, `s` always, since a long link without it reads as the legacy backend. Both end in `&ck=<chat keys>`: the church’s chat keys (GET /api/chat/keys), in the fragment, which never reaches a server.',
                       },
                     },
                   },
@@ -776,7 +781,9 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
           },
         },
         '400': cloudError('userId and name are required'),
-        '403': cloudError('Requires users.edit'),
+        '403': cloudError(
+          'Requires users.edit, and a user holding no permission the caller lacks (not_allowed)',
+        ),
         '409': cloudError('Not connected to cloud sync'),
         '502': cloudError('The sync service refused or failed'),
       },

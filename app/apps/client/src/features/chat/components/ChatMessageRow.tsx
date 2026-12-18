@@ -25,7 +25,9 @@ export function ChatMessageRow({
   renderCard,
 }: ChatMessageRowProps) {
   const { t, i18n } = useTranslation('chat')
-  const sender = isMine ? t('you') : message.senderName || t('controlRoom')
+  // Nameless: the PC's own app, or (with the PC off) a member it hasn't listed.
+  const nameless = message.senderId === null ? t('controlRoom') : t('member')
+  const sender = isMine ? t('you') : message.senderName || nameless
   const time = new Intl.DateTimeFormat(i18n.language, {
     hour: 'numeric',
     minute: '2-digit',
@@ -65,6 +67,14 @@ export function ChatMessageRow({
         >
           {message.text}
         </p>
+      )}
+      {message.pending && (
+        <span
+          data-testid="chat-message-pending"
+          className="text-xs text-fg-hint"
+        >
+          {t('cloud.pending')}
+        </span>
       )}
       {!showSender && (
         <span className="sr-only">{`${sender}${guest}, ${time}`}</span>

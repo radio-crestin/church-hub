@@ -60,7 +60,7 @@ export {
 export { runSyncCycle } from './runSyncCycle'
 export {
   nextSyncRetryAt,
-  runScheduledSyncIfDue,
+  noteLocalWrite,
   startSyncScheduler,
   stopSyncScheduler,
 } from './scheduler'

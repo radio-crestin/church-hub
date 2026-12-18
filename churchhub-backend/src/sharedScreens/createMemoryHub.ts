@@ -13,6 +13,7 @@ export function createMemoryHub(): SharedScreenHub {
         if (set.size === 0) listeners.delete(channel)
       }
     },
+    async subscribed() {},
     async publish(channel, message) {
       for (const listener of listeners.get(channel) ?? []) listener(message)
     },

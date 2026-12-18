@@ -572,6 +572,8 @@ export async function handleLivestreamRoutes(
   // OBS endpoints
   // GET /api/livestream/obs/status
   if (req.method === 'GET' && url.pathname === '/api/livestream/obs/status') {
+    // Someone is looking at OBS: try it now, not at the next slow attempt
+    obsConnection.retryNow()
     const status = obsConnection.getConnectionStatus()
     const streaming = obsConnection.getStreamingStatus()
     return handleCors(

@@ -79,6 +79,12 @@ export const adminOpenApiPaths = {
       responses: { '200': ok('{ churches, nextCursor }'), '400': error('Invalid cursor (invalid_request)'), ...refused },
     }),
   },
+  '/admin/api/churches/{churchId}/chat-log': {
+    put: call('Turn a church’s encrypted chat log on or off (body: { enabled }); off by default, the chat routes answer 403 chat_not_enabled while off', {
+      parameters: [{ name: 'churchId', in: 'path', required: true, schema: { type: 'string' } }],
+      responses: { '200': ok('{ churchId, chatLog }'), '400': error('enabled is not a boolean (invalid_request)'), '404': error('No such church (not_found)'), ...refused },
+    }),
+  },
   '/admin/api/directory/libraries': {
     get: call('Every published shared library (listed and unlisted), 100 a page, with the church that shares it', {
       parameters: [cursor],

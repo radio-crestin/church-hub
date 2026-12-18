@@ -2,6 +2,7 @@ import { churchPrefix } from './churchPrefix'
 import { loadLibrary } from './loadLibrary'
 import { pruneObjects } from './pruneObjects'
 import { publishHead } from './publishHead'
+import { pruneVersions } from './pruneVersions'
 import type { ChurchState, SyncStore } from './state/ChurchState'
 import { updateChurch } from './state/updateChurch'
 import { writeSnapshot } from './writeSnapshot'
@@ -20,6 +21,7 @@ export const HISTORY_SEGMENTS = 200
  * HISTORY_SEGMENTS kept for devices behind it. Then deletes what neither
  * head.json nor the previous one still lists: the service cleans up after
  * itself, so no lifecycle rule can remove a segment a reader may need.
+ * The deletes past the tombstones' retention leave the church's versions.
  * Returns the snapshot's seq.
  */
 export async function compact(
@@ -38,6 +40,7 @@ export async function compact(
       const prefix = churchPrefix(church.id, church.pathSecret)
       const key = await writeSnapshot(store.bucket, prefix, snapshot)
       church.snapshot = { seq: snapshot.seq, key }
+      church.versions = pruneVersions(church.versions, snapshot)
       church.history = [
         ...(church.history ?? []),
         ...church.segments.filter((ref) => ref.seq <= snapshot.seq),

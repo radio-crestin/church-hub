@@ -10,6 +10,26 @@ import type { AddressInfo } from 'node:net'
 const etagOf = (body: Buffer) =>
   `"${createHash('sha1').update(body).digest('hex')}"`
 
+/** What kind of bucket operation a request is. */
+export type S3OpKind = 'GET' | 'HEAD' | 'PUT' | 'DELETE' | 'LIST' | 'MULTIPART'
+
+/** One request the bucket answered (FakeS3 `ops`). */
+export interface S3Op {
+  at: number
+  kind: S3OpKind
+  path: string
+  /** Its body's bytes and its answer's. */
+  bytes: number
+}
+
+const opKind = (method: string, query: string): S3OpKind => {
+  if (/(^|&)(uploads|uploadId)(=|&|$)/.test(query)) return 'MULTIPART'
+  if (method === 'GET' && /(^|&)list-type=/.test(query)) return 'LIST'
+  return (
+    ['HEAD', 'PUT', 'DELETE'].includes(method) ? method : 'GET'
+  ) as S3OpKind
+}
+
 /**
  * A tiny S3 stand-in for specs: path-style PUT, GET, HEAD and DELETE of
  * objects in memory, signatures not checked. GET is open, like a public
@@ -33,6 +53,11 @@ export class FakeS3 {
   readonly contentDisposition = new Map<string, string>()
   /** Every request, as "METHOD /path", so a spec can see what was sent. */
   readonly requests: string[] = []
+  /**
+   * Every request with when it came and the bytes of its body or its
+   * answer's, so a spec can count the bucket's operations and traffic.
+   */
+  readonly ops: S3Op[] = []
   /**
    * Every unsigned GET answered (a reader's: a browser or a PC, never the
    * service's own): its path, status and the bytes of its body.
@@ -64,6 +89,8 @@ export class FakeS3 {
   readonly statuses = new Map<string, number>()
   /** Refuse PUT and DELETE unsigned (anonymous writes): no Authorization header, no presigned query. */
   signedWritesOnly = false
+  /** Like AWS S3 (R2 answers 412): an If-Match PUT on a key with no object answers 404 NoSuchKey. */
+  missingIfMatchIs404 = false
   /** Every object a PUT stored, in order, with the body it stored then. */
   readonly writes: { path: string; body: Buffer }[] = []
   /** Multipart uploads in progress, by upload id: their key and parts. */
@@ -161,6 +188,22 @@ export class FakeS3 {
     const [rawPath, query = ''] = (req.url ?? '/').split('?')
     const path = decodeURIComponent(rawPath)
     this.requests.push(`${req.method} ${path}`)
+    const op: S3Op = {
+      at: Date.now(),
+      kind: opKind(req.method ?? 'GET', query),
+      path,
+      bytes: 0,
+    }
+    this.ops.push(op)
+    const end = res.end.bind(res)
+    res.end = ((chunk?: unknown, ...rest: unknown[]) => {
+      if (Buffer.isBuffer(chunk) || typeof chunk === 'string')
+        op.bytes += Buffer.byteLength(chunk)
+      return (end as (...args: unknown[]) => ServerResponse)(chunk, ...rest)
+    }) as typeof res.end
+    req.on('data', (chunk: Buffer) => {
+      op.bytes += chunk.length
+    })
     // A public bucket's CORS rule: the public app reads it from its origin,
     // and uploads to it with a presigned PUT.
     res.setHeader('Access-Control-Allow-Origin', '*')
@@ -223,6 +266,10 @@ export class FakeS3 {
         const existing = this.objects.get(path)
         const ifMatch = req.headers['if-match']
         const ifNoneMatch = req.headers['if-none-match']
+        if (ifMatch && !existing && this.missingIfMatchIs404) {
+          res.writeHead(404).end('<Error><Code>NoSuchKey</Code></Error>')
+          return
+        }
         if (
           (ifMatch && (!existing || etagOf(existing) !== ifMatch)) ||
           (ifNoneMatch === '*' && existing)

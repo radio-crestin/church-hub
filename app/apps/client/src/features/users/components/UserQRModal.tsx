@@ -8,6 +8,7 @@ interface UserQRModalProps {
   isOpen: boolean
   userName: string
   token: string
+  userId: number
   onClose: () => void
 }
 
@@ -15,6 +16,7 @@ export function UserQRModal({
   isOpen,
   userName,
   token,
+  userId,
   onClose,
 }: UserQRModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -73,7 +75,7 @@ export function UserQRModal({
           {t('sections.users.modals.qrCode.description')}
         </p>
 
-        {isOpen && <PairingQRCode token={token} />}
+        {isOpen && <PairingQRCode token={token} userId={userId} />}
 
         <p className="mt-4 text-sm text-fg-hint" data-testid="user-qr-private">
           {t('sections.users.modals.qrCode.private')}

@@ -32,13 +32,16 @@ export type PushOutcome =
  * answered 409 (a row changed elsewhere first: pull, merge, push again);
  * 'rejected' when it answered 403, with the changes whose author may not
  * make them (nothing of that chunk was published). Any other refusal
- * throws with the service's reason.
+ * throws with the service's reason; an aborted `signal` throws before the
+ * next chunk.
  */
 export async function pushChanges(
   identity: CloudIdentity,
   changes: ChangeInput[],
+  signal: AbortSignal,
 ): Promise<PushOutcome> {
   for (let i = 0; i < changes.length; i += CHANGES_PER_REQUEST) {
+    signal.throwIfAborted()
     const chunk = changes.slice(i, i + CHANGES_PER_REQUEST)
     const response = await syncServiceRequest<CommitResponse>(
       { serviceUrl: identity.serviceUrl, identity },

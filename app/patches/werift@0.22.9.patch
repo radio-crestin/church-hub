@@ -1,0 +1,62 @@
+diff --git a/lib/dtls/src/flight/client/flight5.js b/lib/dtls/src/flight/client/flight5.js
+index 5b405f333b206d69b3a069b69f7f9fc3675670bb..e21e4f483287cff254a021293536e75f318961c8 100644
+--- a/lib/dtls/src/flight/client/flight5.js
++++ b/lib/dtls/src/flight/client/flight5.js
+@@ -143,6 +143,8 @@ class Flight5 extends flight_1.Flight {
+         const localVerifyData = this.cipher.verifyData(cache);
+         const finish = new finished_1.Finished(localVerifyData);
+         this.dtls.epoch = 1;
++        // Epoch 1 numbers its records from here: the Finished takes 1, so no later record reuses its number (the peer drops a reused one as a replay).
++        this.dtls.recordSequenceNumber = 0;
+         const [packet] = this.createPacket([finish]);
+         // log(
+         //   this.dtls.sessionId,
+@@ -150,7 +152,6 @@ class Flight5 extends flight_1.Flight {
+         //   packet.summary,
+         //   this.dtls.sortedHandshakeCache.map((h) => h.summary),
+         // );
+-        this.dtls.recordSequenceNumber = 0;
+         const buf = this.cipher.encryptPacket(packet).serialize();
+         log(this.dtls.sessionId, "finished", this.cipher.cipher.summary);
+         return buf;
+diff --git a/lib/dtls/src/flight/server/flight6.js b/lib/dtls/src/flight/server/flight6.js
+index b00c85d93cf07e7de0b1fb1912c9e6087c8a5fd9..d43f8aeac4fd407d829d02d5b996254d6518b3de 100644
+--- a/lib/dtls/src/flight/server/flight6.js
++++ b/lib/dtls/src/flight/server/flight6.js
+@@ -70,8 +70,9 @@ class Flight6 extends flight_1.Flight {
+         const localVerifyData = this.cipher.verifyData(cache);
+         const finish = new finished_1.Finished(localVerifyData);
+         this.dtls.epoch = 1;
+-        const [packet] = this.createPacket([finish]);
++        // Epoch 1 numbers its records from here: the Finished takes 1, so no later record reuses its number (the peer drops a reused one as a replay).
+         this.dtls.recordSequenceNumber = 0;
++        const [packet] = this.createPacket([finish]);
+         const buf = this.cipher.encryptPacket(packet).serialize();
+         return buf;
+     }
+diff --git a/lib/index.mjs b/lib/index.mjs
+index 3e8b013105ef7306561a49a27712172979ad9851..3bd8f06ad17a41f7ccacc9e07e5c9ea452cb97c5 100644
+--- a/lib/index.mjs
++++ b/lib/index.mjs
+@@ -5341,8 +5341,9 @@ var Flight5 = class extends Flight {
+     const localVerifyData = this.cipher.verifyData(cache);
+     const finish = new Finished(localVerifyData);
+     this.dtls.epoch = 1;
+-    const [packet] = this.createPacket([finish]);
++    // Epoch 1 numbers its records from here: the Finished takes 1, so no later record reuses its number (the peer drops a reused one as a replay).
+     this.dtls.recordSequenceNumber = 0;
++    const [packet] = this.createPacket([finish]);
+     const buf = this.cipher.encryptPacket(packet).serialize();
+     log9(this.dtls.sessionId, "finished", this.cipher.cipher.summary);
+     return buf;
+@@ -6243,8 +6244,9 @@ var Flight6 = class extends Flight {
+     const localVerifyData = this.cipher.verifyData(cache);
+     const finish = new Finished(localVerifyData);
+     this.dtls.epoch = 1;
+-    const [packet] = this.createPacket([finish]);
++    // Epoch 1 numbers its records from here: the Finished takes 1, so no later record reuses its number (the peer drops a reused one as a replay).
+     this.dtls.recordSequenceNumber = 0;
++    const [packet] = this.createPacket([finish]);
+     const buf = this.cipher.encryptPacket(packet).serialize();
+     return buf;
+   }

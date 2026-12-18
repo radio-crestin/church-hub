@@ -1,6 +1,13 @@
 import { captureVideoStill } from './captureVideoStill'
 
-/** One capture per video for the page's lifetime (ids are content-unique). */
+/**
+ * How many videos' stills are kept. Each is a canvas the size of the video's
+ * frame (8 MB for 1080p), so an unbounded cache grew with every background
+ * the operator ever browsed; a page shows only a few at a time.
+ */
+export const MAX_VIDEO_STILLS = 12
+
+/** The latest-used last (ids are content-unique). */
 const stills = new Map<string, Promise<HTMLCanvasElement>>()
 
 /**
@@ -13,14 +20,24 @@ const stills = new Map<string, Promise<HTMLCanvasElement>>()
  * ~1.6 GB in WebKit's GPU process for a 30-slide song over a 38 MB video. This
  * loads the video once, whatever the number of thumbnails.
  *
- * A failed capture is forgotten, so a later thumbnail tries again.
+ * The least recently used still is dropped past MAX_VIDEO_STILLS. A failed
+ * capture is forgotten, so a later thumbnail tries again.
  */
 export function getVideoStill(src: string): Promise<HTMLCanvasElement> {
   const cached = stills.get(src)
-  if (cached) return cached
+  if (cached) {
+    stills.delete(src)
+    stills.set(src, cached)
+    return cached
+  }
 
   const still = captureVideoStill(src)
   stills.set(src, still)
-  still.catch(() => stills.delete(src))
+  still.catch(() => {
+    if (stills.get(src) === still) stills.delete(src)
+  })
+  while (stills.size > MAX_VIDEO_STILLS) {
+    stills.delete(stills.keys().next().value as string)
+  }
   return still
 }

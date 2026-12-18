@@ -103,7 +103,11 @@ export function ShareFlow({
         </div>
         {renderActions && (
           <div className="-mr-2 flex shrink-0 gap-1">
-            {renderActions({ kind: kindNow, screenId: screenId ?? undefined })}
+            {renderActions({
+              kind: kindNow,
+              screenId: screenId ?? undefined,
+              account: start.account,
+            })}
           </div>
         )}
       </header>
@@ -120,6 +124,7 @@ export function ShareFlow({
         )}
         {step.name === 'access' && (
           <AccessLinkStep
+            account={start.account}
             onCreated={(link) => setStep({ name: 'access-link', link })}
           />
         )}

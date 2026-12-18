@@ -232,7 +232,7 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Create a backup now',
       description:
-        'Checkpoints the database and uploads a fresh backup to Google Drive, then prunes backups beyond the configured `maxBackups`. Fails with `insufficient_drive_space` when the Drive quota cannot fit the backup. Only accessible from localhost.',
+        'Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and uploads it to Google Drive, without saved sign-ins and keys, the chat or the proposals, then prunes backups beyond the configured `maxBackups`. Fails with `insufficient_drive_space` when the Drive quota cannot fit the backup, and with `backup_check_failed` when the copy fails its check (nothing is uploaded). Only accessible from localhost.',
       responses: {
         '200': {
           description: 'Backup uploaded',
@@ -584,7 +584,7 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Write a backup to the local folder',
       description:
-        'Checkpoints the database and copies it into the configured local folder, then prunes older local backups down to the retention setting. Works without a Google account. Only accessible from localhost.',
+        'Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and copies it into the configured local folder, without the chat and the proposals, then prunes older local backups down to the retention setting. Fails with `backup_check_failed` when the copy fails its check (nothing is written). Works without a Google account. Only accessible from localhost.',
       responses: {
         '200': {
           description: 'Local backup written',

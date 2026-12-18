@@ -1,4 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite'
+import {
+  DEFAULT_ACCOUNTS,
+  PUBLIC_ACCOUNT,
+  WORSHIP_TEAM_ACCOUNT,
+} from '@church-hub/permissions'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { asOlderVersion } from './helpers/as-older-version'
@@ -7,11 +12,6 @@ import { FakeS3 } from './helpers/fake-s3'
 import { withDatabase } from './helpers/plain-secrets'
 import { type Change, published } from './helpers/published-changes'
 import { SyncService } from './helpers/sync-service'
-import {
-  DEFAULT_ACCOUNTS,
-  PUBLIC_ACCOUNT,
-  WORSHIP_TEAM_ACCOUNT,
-} from '../../server/src/service/users/defaultAccounts'
 
 /**
  * A start seeds each default (a system role and its permissions, a song

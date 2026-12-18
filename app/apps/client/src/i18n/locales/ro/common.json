@@ -127,6 +127,7 @@
       "chat": "Mesajele sunt păstrate pe calculatorul bisericii.",
       "mixing": "Mixerul e conectat la calculatorul bisericii. Îl controlezi de aici."
     },
+    "cloudChat": "Calculatorul bisericii e oprit. Mesajele ajung totuși la toți, criptate de la un capăt la altul.",
     "demo": {
       "music": "În demo nu se aude nimic. Pe calculatorul bisericii, muzica se aude în boxele lui.",
       "livestream": "În demo, OBS și YouTube sunt simulate. Schimbă scenele sau pornește transmisiunea: nu se transmite nimic."

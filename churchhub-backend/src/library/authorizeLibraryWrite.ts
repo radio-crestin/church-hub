@@ -1,5 +1,6 @@
 import type { Context } from 'hono'
 import { authenticate } from '../sync/authenticate'
+import { readBearerToken } from '../sync/readBearerToken'
 import { adminDeviceCheck } from '../sync/adminDeviceCheck'
 import { checkInstallation } from '../sync/checkInstallation'
 import { readInstallation } from '../sync/readInstallation'
@@ -37,6 +38,7 @@ export async function authorizeLibraryWrite(
     await requireManagedWriter(c, store)
     return
   }
+  readBearerToken(c.req.header('Authorization'))
   const found = await readChurch(store, churchId)
   const who = await authenticate(
     store,

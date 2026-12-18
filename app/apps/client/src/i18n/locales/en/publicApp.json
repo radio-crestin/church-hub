@@ -121,6 +121,11 @@
     "google": "Sign in with Google",
     "email": "Sign in with email"
   },
+  "continueWith": {
+    "google": "Continue with Google",
+    "apple": "Continue with Apple",
+    "email": "Continue with email"
+  },
   "noAccess": {
     "title": "You don’t have access to {{church}}",
     "body": "This account isn't on the user list for {{church}}. Ask a church administrator to add it or sign in with another account.",

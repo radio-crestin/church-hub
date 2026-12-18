@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { followKeyboard } from '~/ui/layout/follow-keyboard'
+import { lockPageScroll } from '~/ui/layout/lock-page-scroll'
 import { GuestConversation } from './GuestConversation'
 import { GuestNameForm } from './GuestNameForm'
 import { GuestNotice } from './GuestNotice'
@@ -25,6 +27,11 @@ export function GuestChatPage({ server }: { server: GuestChatServer }) {
   const [name, setName] = useState(readGuestName)
   const [askName, setAskName] = useState(() => !readGuestName())
 
+  // Like the app's window, the page ends above a phone's keyboard, and only
+  // the messages scroll.
+  useEffect(followKeyboard, [])
+  useEffect(lockPageScroll, [])
+
   useEffect(() => {
     fetchGuestRoom(server).then(
       ({ room: found }) => setRoom({ kind: 'open', name: found.name }),
@@ -46,7 +53,7 @@ export function GuestChatPage({ server }: { server: GuestChatServer }) {
       data-testid="chat-guest-page"
       // The loading page stays over it until the room is known.
       data-app-pending={room.kind === 'loading' || undefined}
-      className="flex h-dvh flex-col bg-app text-fg"
+      className="app-shell safe-area-top safe-area-bottom flex flex-col bg-app text-fg"
     >
       {room.kind === 'loading' ? null : room.kind !== 'open' ? (
         <GuestNotice kind={room.kind} />
