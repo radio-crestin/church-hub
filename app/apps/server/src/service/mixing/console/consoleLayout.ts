@@ -114,7 +114,7 @@ export function stripDefs(kind: ConsoleKind): StripDef[] {
   return defs
 }
 
-/** The parameters every strip shows on the desk: name, colour, mute, fader, pan and DCA groups. */
+/** The parameters every strip shows on the desk: name, colour, mute, fader, pan, DCA and mute groups. */
 export function stripAddresses(def: Pick<StripDef, 'id' | 'kind'>) {
   const id = def.id
   if (def.kind === 'dca') {
@@ -132,5 +132,6 @@ export function stripAddresses(def: Pick<StripDef, 'id' | 'kind'>) {
     level: `/${id}/mix/fader`,
     pan: `/${id}/mix/pan`,
     dcas: `/${id}/grp/dca`,
+    muteGroups: `/${id}/grp/mute`,
   }
 }

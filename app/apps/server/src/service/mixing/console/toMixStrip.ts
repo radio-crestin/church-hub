@@ -2,8 +2,8 @@ import { type StripDef, stripAddresses } from './consoleLayout'
 import type { ConsoleValues } from './readStripValues'
 import type { MixStrip } from '../types'
 
-/** The DCA groups a strip's `grp/dca` bitmap names, 1-based. */
-function dcaGroups(bitmap: string | number | undefined): number[] {
+/** The groups a strip's `grp/dca` or `grp/mute` bitmap names, 1-based. */
+function groupsOf(bitmap: string | number | undefined): number[] {
   const bits = Number(bitmap ?? 0)
   const groups: number[] = []
   for (let bit = 0; bit < 8; bit++) {
@@ -23,6 +23,8 @@ export function toMixStrip(def: StripDef, values: ConsoleValues): MixStrip {
     on: values.get(at.on as string) === 'ON',
     level: Number(values.get(at.level as string) ?? -90),
     pan: pan === undefined ? null : Number(pan),
-    dcas: at.dcas === undefined ? [] : dcaGroups(values.get(at.dcas)),
+    dcas: at.dcas === undefined ? [] : groupsOf(values.get(at.dcas)),
+    muteGroups:
+      at.muteGroups === undefined ? [] : groupsOf(values.get(at.muteGroups)),
   }
 }

@@ -34,6 +34,18 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: /^\/api\/mixing\/consoles\/[\w-]+\/connect$/,
     permission: 'mixing.setup',
   },
+  // The console's own snapshot slots: listing reads, the rest change the console (CH-323).
+  { method: 'GET', path: `${MX}/console-snapshots`, permission: 'mixing.view' },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/console-snapshots\/\d+\/(load|save|rename)$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'DELETE',
+    path: /^\/api\/mixing\/console-snapshots\/\d+$/,
+    permission: 'mixing.control',
+  },
   { method: 'POST', path: `${MX}/discover`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/connect`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/disconnect`, permission: 'mixing.setup' },
@@ -42,6 +54,11 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/solo-loop`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/listen`, permission: 'mixing.control' },
   { method: 'DELETE', path: `${MX}/listen`, permission: 'mixing.control' },
+  {
+    method: 'POST',
+    path: `${MX}/console/clear-solo`,
+    permission: 'mixing.control',
+  },
   // Monitor audio only listens: routing a mix to USB goes through its tools (mixing.control).
   { method: 'GET', path: `${MX}/monitor`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/monitor/stream`, permission: 'mixing.view' },
@@ -112,6 +129,7 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     permission: 'mixing.control',
   },
   { method: 'GET', path: `${MX}/watch`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/routing/users`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/watch`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/locks`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/locks/resume`, permission: 'mixing.control' },

@@ -78,6 +78,11 @@ const strip = {
       items: { type: 'integer' },
       description: 'The DCA groups it belongs to, 1-based.',
     },
+    muteGroups: {
+      type: 'array',
+      items: { type: 'integer' },
+      description: 'The mute groups it belongs to, 1-based; empty on a DCA.',
+    },
   },
 }
 
