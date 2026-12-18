@@ -12,6 +12,7 @@ import type {
   SessionTake,
   SessionTrack,
 } from './types'
+import { type PlanText, text } from '../../planText/planText'
 
 // Plain audio: a folder of stems (each file a track from the start of the song, as every DAW exports them), or
 // multichannel WAVs, one channel per input, as X-Live and the X32's SD cards record (a long take split into numbered
@@ -116,7 +117,7 @@ export async function parseStems(target: string): Promise<ParsedSession> {
   if (files.length === 0)
     throw new Error('No WAV, AIFF or FLAC files in this folder')
   const probed: Probed[] = []
-  const warnings: string[] = []
+  const warnings: PlanText[] = []
   const skipped: string[] = []
   for (const file of files) {
     try {
@@ -143,7 +144,10 @@ export async function parseStems(target: string): Promise<ParsedSession> {
   ) {
     if (multi.length > 1) {
       warnings.push(
-        `${multi.length} files of ${first.channels} channels, played one after the other.`,
+        text('import.warning.multiFiles', {
+          count: multi.length,
+          channels: first.channels,
+        }),
       )
     }
     return {

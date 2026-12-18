@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, resolve, sep } from 'node:path'
 
 import { finite } from './finite'
+import { ImportWarnings } from './ImportWarnings'
 import { sessionClip } from './sessionClip'
 import type {
   ParsedSession,
@@ -189,34 +190,34 @@ function itemClip(
   name: string,
   dir: string,
   recordPath: string,
-  warnings: Set<string>,
+  warnings: ImportWarnings,
 ): SessionClip | null {
   const { takes: list, selected } = takes(item)
   const take = list[selected] as Take
   if (list.length > 1 && setting(item, 'ALLTAKES')?.[0] === '1') {
-    warnings.add(
-      `"${name}": only the selected take of an item playing all takes is imported.`,
-    )
+    warnings.add('allTakes', { name })
   }
   if (!take.source) return null
   const src = sourceFile(take.source)
   if (!src.file) {
     if (src.kind !== 'MIDI') {
-      warnings.add(
-        `"${name}": a ${src.kind || 'source'} item with no file is left out.`,
-      )
+      warnings.add(src.kind ? 'noFileKind' : 'noFile', {
+        name,
+        kind: src.kind,
+      })
     }
     return null
   }
-  if (src.reversed) warnings.add(`"${name}": a reversed item plays forwards.`)
+  if (src.reversed) warnings.add('reversedItem', { name })
   if (take.rate !== 1) {
-    warnings.add(
-      `"${name}": an item at ${take.rate}× rate ${take.preservePitch ? 'is not time-stretched: its pitch changes too' : 'plays as varispeed'}.`,
-    )
+    warnings.add(take.preservePitch ? 'rateStretch' : 'rateVarispeed', {
+      name,
+      rate: take.rate,
+    })
   }
   if (setting(item, 'LOOP')?.[0] === '1') {
     // Items loop their source only when longer than it; most recorded items aren't.
-    warnings.add(`"${name}": items set to loop their source play it once.`)
+    warnings.add('loopItem', { name })
   }
   const file = src.file.replace(/\\/g, sep === '/' ? '/' : '\\')
   const candidates = isAbsolute(file)
@@ -235,7 +236,7 @@ function itemClip(
           ? [1, 0]
           : undefined
   if (take.chanMode === 2) {
-    warnings.add(`"${name}": a stereo item set to mono is imported as stereo.`)
+    warnings.add('monoItem', { name })
   }
   return sessionClip({
     ref: src.file,
@@ -260,7 +261,7 @@ export function parseReaper(
   const project = parseBlocks(readFileSync(projectFile, 'utf8'))
   const dir = dirname(projectFile)
   const recordPath = setting(project, 'RECORD_PATH')?.[0] ?? ''
-  const warnings = new Set<string>()
+  const warnings = new ImportWarnings()
   const skipped: string[] = []
   const tracks: SessionTrack[] = []
 
@@ -295,7 +296,7 @@ export function parseReaper(
     path: projectFile,
     tracks,
     skipped,
-    warnings: [...warnings],
+    warnings: warnings.list(),
     searchDirs: [dir],
   }
 }

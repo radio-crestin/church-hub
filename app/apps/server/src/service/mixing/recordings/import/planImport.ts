@@ -24,6 +24,8 @@ import type {
 } from './types'
 import { usbCoverage } from './usbCoverage'
 import { usbSource } from './usbSource'
+import { channelsText } from '../../planText/channelsText'
+import { type PlanText, text } from '../../planText/planText'
 
 const day = (iso: string) => iso.slice(0, 10)
 
@@ -116,10 +118,20 @@ function usbMapping(
     const usb = usbs[i]
     const source = usb === undefined ? undefined : sources.get(usb)
     if (!source) return undefined
+    const from = text('import.from', {
+      track: o.name,
+      usb: source.usb,
+      what: source.what,
+    })
     if (source.mix) {
       return {
         channel: null,
-        reason: `${o.name} ← In ${usb} = ${source.text}: the console's ${source.mix.startsWith('Main') ? 'main mix' : 'mix'}, a reference to listen to, not a channel to play into`,
+        reason: text(
+          source.mix.startsWith('Main')
+            ? 'import.reasonMainMix'
+            : 'import.reasonMix',
+          { from },
+        ),
       }
     }
     const channel = source.channels.find(
@@ -132,11 +144,17 @@ function usbMapping(
       const playable = source.channels.filter((c) => c <= context.channels)
       return {
         channel: null,
-        reason: `${o.name} ← In ${usb} = ${source.text}: ${playable.length ? `${playable.map((c) => `Ch ${c}`).join(', ')} already ${playable.length === 1 ? 'takes' : 'take'} another track` : 'no channel plays it'}; choose one`,
+        reason: playable.length
+          ? text('import.reasonTaken', {
+              from,
+              count: playable.length,
+              channels: channelsText(playable),
+            })
+          : text('import.reasonUnplayed', { from }),
       }
     }
     taken.add(channel)
-    return { channel, reason: `${o.name} ← In ${usb} = ${source.text}` }
+    return { channel, reason: from }
   })
   const mixes = usbs.map((usb) =>
     usb === undefined ? undefined : sources.get(usb)?.mix,
@@ -165,7 +183,9 @@ export function planImport(
   const { rates, all, sampleRate } = ratesOf(session, read, outputs)
   if (all.length > 1) {
     warnings.push(
-      `Files at ${all.map((r) => `${r / 1000} kHz`).join(' and ')}: converted to one rate.`,
+      text('import.warning.rates', {
+        rates: all.map((r) => `${r / 1000} kHz`).join(', '),
+      }),
     )
   }
   // Multichannel files keep their channel names from the console, when it has them.
@@ -198,22 +218,18 @@ export function planImport(
       inPlace: inPlaceFile(o, session, read.infos, startAt),
       channel,
       reason:
-        track.clips.length === 0 && chosenTake
-          ? 'No clip in this take'
-          : reason,
+        track.clips.length === 0 && chosenTake ? text('import.noClip') : reason,
       include: !track.muted && channel !== null && live.some((c) => c.file),
       ...(input !== undefined && { input: `In ${input}` }),
       ...(mix && { reference: true }),
     }
   })
 
-  const mappingNotes: string[] = []
+  const mappingNotes: PlanText[] = []
   let then: ImportPlan['routingThen']
   if (usb.byInput) {
     if (!session.inputsFromMixer) {
-      mappingNotes.push(
-        `The session doesn't name its audio device: its "In N" inputs are taken to be the console's USB N.`,
-      )
+      mappingNotes.push(text('import.noDevice'))
     }
     const recordedUsb = [
       ...new Set(usb.usbs.filter((u): u is number => u !== undefined)),
@@ -243,29 +259,33 @@ export function planImport(
         t.alternative = { channel: copy.channel, reason: copy.text }
       mappingNotes.push(copy.text)
     }
-    const when = chosenTake?.date
-      ? day(chosenTake.date)
-      : 'the day it was recorded'
     if (usb.from) {
       mappingNotes.push(
-        `Mapped with the USB routing saved with "${usb.from.name}" (${day(usb.from.at)}).`,
+        text('import.mappedSaved', {
+          name: usb.from.name,
+          date: day(usb.from.at),
+        }),
       )
     } else if (usb.snapshot) {
       mappingNotes.push(
-        `Mapped with the console's USB routing now; it may have been different on ${when}.`,
+        chosenTake?.date
+          ? text('import.mappedNow', { date: day(chosenTake.date) })
+          : text('import.mappedNowUndated'),
       )
       then = chosenTake?.date
         ? routingThen(context, chosenTake.date, recordedUsb, usb.sources)
         : undefined
       if (then) {
         mappingNotes.push(
-          `"${then.name}" (${day(then.at)}), recorded on this console before that, had ${then.differs.join('; ')}: scan with routingFrom "${then.recordingId}" to map with that.`,
+          text('import.routingThen', {
+            name: then.name,
+            date: day(then.at),
+            differs: then.differs,
+          }),
         )
       }
     } else {
-      mappingNotes.push(
-        "The console's USB routing wasn't read (no console connected): tracks are matched by name.",
-      )
+      mappingNotes.push(text('import.noRouting'))
     }
   }
 

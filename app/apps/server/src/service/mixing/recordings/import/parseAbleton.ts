@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
 import { finite } from './finite'
+import { ImportWarnings } from './ImportWarnings'
 import { parseXml } from './parseXml'
 import { sessionClip } from './sessionClip'
 import type {
@@ -105,7 +106,7 @@ function clipsOf(
   name: string,
   setDir: string,
   secondsPerBeat: number,
-  warnings: Set<string>,
+  warnings: ImportWarnings,
 ): SessionClip[] {
   const startBeat = finite(valueAt(c, 'CurrentStart'), finite(c.attrs.Time))
   const endBeat = finite(valueAt(c, 'CurrentEnd'), startBeat)
@@ -139,15 +140,13 @@ function clipsOf(
   }
   if (Math.abs(rate - 1) < 0.001) rate = 1
   else {
-    warnings.add(
-      `"${name}": a clip warped to ${Math.round(rate * 1000) / 10}% speed changes pitch too.`,
-    )
+    warnings.add('warped', { name, percent: Math.round(rate * 1000) / 10 })
   }
   if (
     finite(valueAt(c, 'PitchCoarse')) !== 0 ||
     finite(valueAt(c, 'PitchFine')) !== 0
   ) {
-    warnings.add(`"${name}": clip transposition is left out.`)
+    warnings.add('transposed', { name })
   }
   const base = {
     ...fileOf(at(c, 'SampleRef', 'FileRef'), setDir),
@@ -205,11 +204,9 @@ export function parseAbleton(
   const { bpm, changes } = tempo(set)
   const secondsPerBeat = 60 / bpm
   const setDir = dirname(setFile)
-  const warnings = new Set<string>()
+  const warnings = new ImportWarnings()
   if (changes) {
-    warnings.add(
-      `The tempo changes during the set: clips are placed at ${Math.round(bpm * 100) / 100} BPM.`,
-    )
+    warnings.add('tempo', { bpm: Math.round(bpm * 100) / 100 })
   }
   const skipped: string[] = []
   const tracks: SessionTrack[] = []
@@ -247,7 +244,7 @@ export function parseAbleton(
     path: setFile,
     tracks,
     skipped,
-    warnings: [...warnings],
+    warnings: warnings.list(),
     searchDirs: [setDir],
   }
 }

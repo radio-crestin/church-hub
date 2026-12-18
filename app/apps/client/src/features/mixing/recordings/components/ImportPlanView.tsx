@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { type ImportTrackChoice, ImportTrackRow } from './ImportTrackRow'
 import { MissingMedia } from './MissingMedia'
+import { planText } from '../../utils/planText'
 import type { ImportPlan } from '../types'
 import { formatDuration } from '../utils/formatDuration'
 
@@ -55,13 +56,15 @@ export function ImportPlanView({
       : t('recordings.player.channel', { number: i + 1 }),
   }))
   const included = Object.values(choices).filter((c) => c.include).length
-  const notes = [...(plan.mappingNotes ?? []), ...plan.warnings]
+  const notes = [...(plan.mappingNotes ?? []), ...plan.warnings].map((note) =>
+    planText(note, t),
+  )
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-fg-body tabular-nums">
         {t('recordings.import.summary', {
-          format: plan.formatName,
+          format: t(`plan.format.${plan.format}`),
           length: formatDuration(plan.durationMs),
           count: plan.tracks.length,
           rate: plan.sampleRate / 1000,

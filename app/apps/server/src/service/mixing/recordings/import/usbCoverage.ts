@@ -2,6 +2,9 @@ import { channelSocket } from './channelSocket'
 import { compactList } from './compactList'
 import { namedChannel } from './namedChannel'
 import { usbSource } from './usbSource'
+import { channelsText } from '../../planText/channelsText'
+import { type PlanText, text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import type {
   ChannelNames,
   RoutingKind,
@@ -18,10 +21,10 @@ export interface RecordedTrack {
 
 export interface UsbCoverage {
   /** "Ch 15-16 weren't recorded: the DAW recorded USB 1-16 only." */
-  notRecorded?: string
+  notRecorded?: PlanText
   missing: number[]
   /** A recorded track whose input is also a missing channel's: offered to play into it instead. */
-  copies: Array<{ key: string; channel: number; text: string }>
+  copies: Array<{ key: string; channel: number; text: PlanText }>
 }
 
 /**
@@ -47,7 +50,11 @@ export function usbCoverage(
     (c) => !carried.has(c),
   )
   if (missing.length === 0) return { missing, copies: [] }
-  const notRecorded = `Ch ${compactList(missing)} ${missing.length === 1 ? "wasn't" : "weren't"} recorded: the DAW recorded USB ${compactList(recordedUsb)} only.`
+  const notRecorded = text('import.notRecorded', {
+    count: missing.length,
+    channels: channelsText(missing),
+    usb: compactList(recordedUsb),
+  })
   const copies: UsbCoverage['copies'] = []
   const patchKnown =
     kind === 'xair' &&
@@ -63,7 +70,13 @@ export function usbCoverage(
         copies.push({
           key: r.key,
           channel: m,
-          text: `${r.label} = ${namedChannel(r.channel, names)} = In ${socket}, the same input as ${namedChannel(m, names)}, which wasn't recorded: play it into Ch ${m}?`,
+          text: text('import.sameInput', {
+            track: r.label,
+            channel: rawText(namedChannel(r.channel, names)),
+            socket,
+            missing: rawText(namedChannel(m, names)),
+            n: m,
+          }),
         })
       }
     }

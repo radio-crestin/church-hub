@@ -2,6 +2,7 @@ import { type Dirent, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 
 import { finite } from './finite'
+import { ImportWarnings } from './ImportWarnings'
 import { isMixerAudioDevice } from './isMixerAudioDevice'
 import { parseValueTree } from './parseValueTree'
 import { parseXml } from './parseXml'
@@ -138,7 +139,7 @@ export function parseWaveform(
 ): ParsedSession {
   const edit = readEdit(editFile)
   const projects = findProjects(editFile, options.mediaFolders)
-  const warnings = new Set<string>()
+  const warnings = new ImportWarnings()
   const skipped: string[] = []
   const tracks: SessionTrack[] = []
   const byId = new Map<string, SessionTrack>()
@@ -178,27 +179,25 @@ export function parseWaveform(
 
   const clipOf = (c: XmlNode, name: string): SessionClip | null => {
     if (c.name === 'EDITCLIP' || c.name === 'CONTAINERCLIP') {
-      warnings.add(
-        `"${name}": a ${c.name === 'EDITCLIP' ? 'nested edit' : 'container'} clip is left out; render it to audio in Waveform to include it.`,
-      )
+      warnings.add(c.name === 'EDITCLIP' ? 'nestedEdit' : 'containerClip', {
+        name,
+      })
       return null
     }
     const a = c.attrs
     if (c.name !== 'AUDIOCLIP' || !a.source) return null
     const speed = finite(a.speed, 1) || 1
     if (finite(a.loopLength) > 0 || finite(a.loopLengthBeats) > 0) {
-      warnings.add(`"${name}": looped clips play once.`)
+      warnings.add('loopedClip', { name })
     }
     if (a.isReversed === '1') {
-      warnings.add(`"${name}": a reversed clip plays forwards.`)
+      warnings.add('reversedClip', { name })
     }
     if (a.autoTempo === '1') {
-      warnings.add(
-        `"${name}": a clip that follows the tempo plays at its own speed.`,
-      )
+      warnings.add('autoTempo', { name })
     }
     if (speed !== 1) {
-      warnings.add(`"${name}": a clip at ${speed}× speed changes pitch too.`)
+      warnings.add('clipSpeed', { name, speed })
     }
     return sessionClip({
       ...source(a.source, a.name ?? ''),
@@ -250,7 +249,7 @@ export function parseWaveform(
     path: editFile,
     tracks,
     skipped,
-    warnings: [...warnings],
+    warnings: warnings.list(),
     searchDirs: [...searchDirs],
     ...(inputs.fromMixer && { inputsFromMixer: true }),
   }

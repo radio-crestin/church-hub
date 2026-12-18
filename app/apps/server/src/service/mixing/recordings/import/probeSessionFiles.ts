@@ -3,11 +3,13 @@ import { basename } from 'node:path'
 import { probeAudio } from './probeAudio'
 import type { AudioInfo, ParsedSession } from './types'
 import { mixingLogger } from '../../logger'
+import { type PlanText, text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 
 /** Every found file's format; a file nobody can read is warned about and counts as missing. */
 export async function probeSessionFiles(
   session: ParsedSession,
-  warnings: string[],
+  warnings: PlanText[],
 ): Promise<Map<string, AudioInfo>> {
   const infos = new Map<string, AudioInfo>()
   const files = new Set(
@@ -24,7 +26,10 @@ export async function probeSessionFiles(
         error: String(error),
       })
       warnings.push(
-        `${basename(file)}: ${(error as Error).message}; its clips are left silent.`,
+        text('import.warning.unreadable', {
+          file: basename(file),
+          detail: rawText((error as Error).message),
+        }),
       )
     }
   }

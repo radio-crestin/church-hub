@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { RoutingKind, RoutingSnapshot } from '../../routing/types'
 import type { RecordingDevice } from '../types'
 
@@ -77,7 +78,7 @@ export interface ParsedSession {
   /** Tracks left out: MIDI, buses, folders with no audio of their own. */
   skipped: string[]
   /** What the import can't reproduce exactly. */
-  warnings: string[]
+  warnings: PlanText[]
   /** Folders to search for files that aren't where the session says. */
   searchDirs: string[]
   /** Tracks map to console channels by number (a console's own multitrack). */
@@ -159,7 +160,7 @@ export interface ImportTrackPlan {
   /** A file it can use where it is (at `sampleRate`), instead of a rendered copy. */
   inPlace: string | null
   channel: number | null
-  reason: string
+  reason: PlanText
   /** Proposed: muted tracks, silent ones and those without a channel start unticked. */
   include: boolean
   /** The console's USB input it was recorded from ("In 5"), when the session says. */
@@ -167,7 +168,7 @@ export interface ImportTrackPlan {
   /** A mix on that USB channel (Main L/R, a bus): a reference to listen to, not channel playback. */
   reference?: boolean
   /** Another channel it could play into: the only recording of that channel's input. */
-  alternative?: { channel: number; reason: string }
+  alternative?: { channel: number; reason: PlanText }
 }
 
 export interface ImportPlan {
@@ -184,7 +185,7 @@ export interface ImportPlan {
   tracks: ImportTrackPlan[]
   missing: Array<{ ref: string; tracks: string[] }>
   skipped: string[]
-  warnings: string[]
+  warnings: PlanText[]
   mediaFolders: string[]
   device: { id?: string; name: string } | null
   room: { name: string } | null
@@ -196,13 +197,13 @@ export interface ImportPlan {
   /** "24 takes from 2025-03 to 2026-10; showing the newest (Take 24, 2026-10-12)". */
   takesSummary?: string
   /** About the mapping by USB input: channels never recorded, copies, the routing used. */
-  mappingNotes?: string[]
+  mappingNotes?: PlanText[]
   /** A recording made on this console before the take, whose saved USB routing maps some tracks differently. */
   routingThen?: {
     recordingId: string
     name: string
     at: string
-    differs: string[]
+    differs: PlanText[]
   }
   /** The routing used for the mapping, when not the console's now. */
   routingFrom?: { recordingId: string; name: string; at: string }
@@ -239,7 +240,7 @@ export interface ImportOutput {
 export interface ReadSession {
   full: ParsedSession
   infos: Map<string, AudioInfo>
-  warnings: string[]
+  warnings: PlanText[]
   takes: ImportTake[]
 }
 
@@ -290,7 +291,7 @@ export interface ChannelCandidate {
 export interface ProposedChannel {
   channel: number | null
   /** Why: 'Channel 1 is "KICK"'. */
-  reason: string
+  reason: PlanText
 }
 
 export interface UsbSource {
@@ -299,8 +300,8 @@ export interface UsbSource {
   channels: number[]
   /** A mix on that USB channel ("Main L", "Bus 3"): a reference, not a channel to play into. */
   mix?: string
-  /** "USB 5 = Ch 3 'Vox'", "USB 1 = Main L", "USB 9 = In 9 → Ch 1, Ch 14". */
-  text: string
+  /** What it carries: "Ch 3 'Vox'", "Main L", "In 9 → Ch 1, Ch 14", or that it isn't known. */
+  what: PlanText
 }
 
 // ---------- browsing ----------
@@ -309,8 +310,8 @@ export interface BrowseEntry {
   name: string
   path: string
   kind: 'folder' | 'session' | 'audio' | 'unsupported'
-  /** "Waveform (Tracktion)"; for unsupported ones, what to do instead. */
-  detail?: string
+  /** The format ("Waveform (Tracktion)"); for unsupported ones, what to do instead. */
+  detail?: PlanText
   size?: number
 }
 

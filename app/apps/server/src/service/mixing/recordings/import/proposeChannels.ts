@@ -1,5 +1,6 @@
 import { nameScore } from './nameScore'
 import type { ChannelCandidate, ProposedChannel } from './types'
+import { type PlanText, text } from '../../planText/planText'
 
 /** A track name that is only a number or "Track 3"/"Audio 03"/"Ch 3": that number. */
 function numberedName(name: string): number | null {
@@ -31,7 +32,8 @@ export function proposeChannels(
 ): ProposedChannel[] {
   const { byNumber = false, leftOf = [], fixed = [] } = options
   const result: ProposedChannel[] = tracks.map(
-    (_, t) => fixed[t] ?? { channel: null, reason: '' },
+    (_, t) =>
+      fixed[t] ?? { channel: null, reason: text('import.noChannelLeft') },
   )
   const at = (t: number) => result[t] as ProposedChannel
   const used = new Set<number>(
@@ -43,7 +45,7 @@ export function proposeChannels(
   if (byNumber) {
     tracks.forEach((_, i) => {
       if (channels.includes(i + 1)) {
-        result[i] = { channel: i + 1, reason: 'Same channel as recorded' }
+        result[i] = { channel: i + 1, reason: text('import.sameChannel') }
         used.add(i + 1)
       }
     })
@@ -55,17 +57,28 @@ export function proposeChannels(
     track: number
     channel: number
     score: number
-    reason: string
+    reason: PlanText
   }> = []
   tracks.forEach((track, t) => {
     for (const c of candidates) {
       const labels = [
         ...(c.name
-          ? [{ label: c.name, reason: `Channel ${c.channel} is "${c.name}"` }]
+          ? [
+              {
+                label: c.name,
+                reason: text('import.channelNamed', {
+                  channel: c.channel,
+                  name: c.name,
+                }),
+              },
+            ]
           : []),
         ...(c.stage ?? []).map((s) => ({
           label: s.name,
-          reason: `${s.kind === 'mic' ? 'Mic' : 'Source'} "${s.name}" is on channel ${c.channel}`,
+          reason: text(s.kind === 'mic' ? 'import.micOn' : 'import.sourceOn', {
+            name: s.name,
+            channel: c.channel,
+          }),
         })),
       ]
       for (const { label, reason } of labels) {
@@ -99,7 +112,7 @@ export function proposeChannels(
       channels.includes(n) &&
       !used.has(n)
     ) {
-      result[t] = { channel: n, reason: `Numbered ${n}` }
+      result[t] = { channel: n, reason: text('import.numbered', { n }) }
       used.add(n)
     }
   })
@@ -117,17 +130,17 @@ export function proposeChannels(
     if (left !== null && channels.includes(left + 1) && !used.has(left + 1)) {
       result[t] = {
         channel: left + 1,
-        reason: `Right side, next to channel ${left}`,
+        reason: text('import.rightSide', { channel: left }),
       }
       used.add(left + 1)
       continue
     }
     const next = free.find((c) => !used.has(c))
     if (next === undefined) {
-      result[t] = { channel: null, reason: 'No channel left' }
+      result[t] = { channel: null, reason: text('import.noChannelLeft') }
       continue
     }
-    result[t] = { channel: next, reason: 'Next free channel' }
+    result[t] = { channel: next, reason: text('import.nextFree') }
     used.add(next)
   }
   return result

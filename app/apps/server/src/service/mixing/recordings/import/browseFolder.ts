@@ -3,13 +3,13 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
 import { browsePlaces } from './browsePlaces'
-import { FORMAT_NAMES } from './formatNames'
 import { isAudioFile } from './isAudioFile'
 import { naturalOrder } from './naturalOrder'
 import { sessionFormatOf } from './sessionFormatOf'
 import type { BrowseEntry, BrowseResult } from './types'
 import { unsupportedReason } from './unsupportedReason'
 import { MixingInputError } from '../../console/mixingErrors'
+import { text } from '../../planText/planText'
 
 const KIND_ORDER: Record<BrowseEntry['kind'], number> = {
   session: 0,
@@ -38,7 +38,7 @@ export function browseFolder(dir?: string): BrowseResult {
         name: e.name,
         path: full,
         kind: 'unsupported',
-        detail: unsupported,
+        detail: unsupported.text,
       })
     } else if (e.isDirectory()) {
       entries.push({ name: e.name, path: full, kind: 'folder' })
@@ -53,7 +53,7 @@ export function browseFolder(dir?: string): BrowseResult {
               name: e.name,
               path: full,
               kind: 'session',
-              detail: FORMAT_NAMES[format],
+              detail: text(`format.${format}`),
               size,
             },
       )

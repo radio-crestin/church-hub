@@ -211,7 +211,7 @@ export interface BrowseEntry {
   name: string
   path: string
   kind: 'folder' | 'session' | 'audio' | 'unsupported'
-  detail?: string
+  detail?: PlanText
   size?: number
 }
 
@@ -227,7 +227,7 @@ export interface ImportTrackPlan {
   key: string
   name: string
   channel: number | null
-  reason: string
+  reason: PlanText
   include: boolean
   input?: string
 }
@@ -239,20 +239,20 @@ export interface ImportTake {
 }
 
 export interface ImportPlan {
-  formatName: string
+  format: 'waveform' | 'reaper' | 'ableton' | 'stems' | 'multichannel'
   name: string
   path: string
   durationMs: number
   sampleRate: number
   tracks: ImportTrackPlan[]
   missing: { ref: string; tracks: string[] }[]
-  warnings: string[]
+  warnings: PlanText[]
   mediaFolders: string[]
   channels: number
   channelNames: Record<string, string>
   takes?: ImportTake[]
   take?: string
-  mappingNotes?: string[]
+  mappingNotes?: PlanText[]
 }
 
 /** A track's playback choice in the player. */

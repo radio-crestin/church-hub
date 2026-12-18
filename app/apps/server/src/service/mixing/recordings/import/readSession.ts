@@ -54,7 +54,7 @@ export async function readSession(
   const stat = statSync(resolved, { throwIfNoEntry: false })
   if (!stat) throw new MixingInputError(`Not found: ${resolved}`)
   const reason = unsupportedReason(resolved)
-  if (reason) throw new MixingInputError(reason)
+  if (reason) throw new MixingInputError(reason.message)
   let session: ParsedSession
   try {
     session = await parse(resolved, stat.isDirectory(), mediaFolders)

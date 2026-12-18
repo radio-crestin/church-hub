@@ -1,6 +1,7 @@
 import { namesFor } from './namesFor'
 import type { ImportContext, ImportPlan, UsbSource } from './types'
 import { usbSource } from './usbSource'
+import { text } from '../../planText/planText'
 import { listRecordings } from '../listRecordings'
 
 /**
@@ -35,7 +36,7 @@ export function routingThen(
       ((then.mix ?? '') !== (today.mix ?? '') ||
         then.channels.join() !== today.channels.join())
     return changed
-      ? [`${then.text} then, ${today.text.replace(/^USB \d+ = /, '')} now`]
+      ? [text('import.differs', { usb, then: then.what, now: today.what })]
       : []
   })
   return differs.length

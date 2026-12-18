@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { planText } from '../../utils/planText'
 import type { ImportTrackPlan } from '../types'
 
 export interface ImportTrackChoice {
@@ -39,7 +40,9 @@ export function ImportTrackRow({
               <span className="text-fg-hint"> · {track.input}</span>
             )}
           </span>
-          <span className="text-xs text-fg-hint">{track.reason}</span>
+          <span className="text-xs text-fg-hint">
+            {planText(track.reason, t)}
+          </span>
         </span>
       </label>
       <select

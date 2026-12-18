@@ -1,5 +1,7 @@
 import { namedChannel } from './namedChannel'
 import type { UsbSource } from './types'
+import { text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { channelsCarried } from '../../routing/channelsCarried'
 import type {
   ChannelNames,
@@ -20,17 +22,9 @@ export function usbSource(
   names: ChannelNames,
 ): UsbSource {
   if (kind === 'x32')
-    return {
-      usb,
-      channels: [usb],
-      text: `USB ${usb} = ${namedChannel(usb, names)}`,
-    }
+    return { usb, channels: [usb], what: rawText(namedChannel(usb, names)) }
   if (!snapshot || snapshot.kind !== 'xair') {
-    return {
-      usb,
-      channels: [],
-      text: `USB ${usb} (the console's routing wasn't read)`,
-    }
+    return { usb, channels: [], what: text('import.routingNotRead') }
   }
   const carries = xairSendOf(snapshot, usb)
   if (carries.kind === 'mix')
@@ -38,20 +32,16 @@ export function usbSource(
       usb,
       channels: [],
       mix: carries.label,
-      text: `USB ${usb} = ${carries.label}`,
+      what: rawText(carries.label),
     }
   if (carries.kind === 'unknown') {
-    return {
-      usb,
-      channels: [],
-      text: `USB ${usb} (the console didn't say what it sends there)`,
-    }
+    return { usb, channels: [], what: text('import.sendNotSaid') }
   }
   if (carries.kind === 'aux-return') {
     return {
       usb,
       channels: [17],
-      text: `USB ${usb} = Aux return ${carries.side}`,
+      what: rawText(`Aux return ${carries.side}`),
     }
   }
   const channels = channelsCarried(carries)
@@ -60,15 +50,19 @@ export function usbSource(
     return {
       usb,
       channels,
-      text: `USB ${usb} = In ${carries.input}${channels.length ? ` → ${strips}` : ' (no channel takes it)'}`,
+      what: channels.length
+        ? rawText(`In ${carries.input} → ${strips}`)
+        : text('import.socketUnused', { socket: carries.input }),
     }
   }
   if (carries.kind === 'aux-socket') {
     return {
       usb,
       channels,
-      text: `USB ${usb} = Aux in ${carries.side}${channels.length ? ` → ${strips}` : ''}`,
+      what: rawText(
+        `Aux in ${carries.side}${channels.length ? ` → ${strips}` : ''}`,
+      ),
     }
   }
-  return { usb, channels, text: `USB ${usb} = ${strips}` }
+  return { usb, channels, what: rawText(strips) }
 }

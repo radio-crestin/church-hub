@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { FolderCrumbs } from './FolderCrumbs'
+import { planText } from '../../utils/planText'
 import type { BrowseEntry, BrowseResult } from '../types'
 
 interface FolderBrowserProps {
@@ -102,7 +103,9 @@ export function FolderBrowser({ result, onOpen, onPick }: FolderBrowserProps) {
                     {entry.name}
                   </span>
                   {entry.detail && (
-                    <span className="text-xs text-fg-hint">{entry.detail}</span>
+                    <span className="text-xs text-fg-hint">
+                      {planText(entry.detail, t)}
+                    </span>
                   )}
                 </span>
                 {entry.kind === 'session' && (
