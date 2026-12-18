@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { DiskSpace } from '../types'
 import { formatBytes } from '../utils/formatBytes'
+import { lastsText } from '../utils/lastsText'
 
 interface DiskSpaceTextProps {
   disk: DiskSpace
@@ -15,18 +16,14 @@ export function DiskSpaceText({ disk, tracks }: DiskSpaceTextProps) {
   const free = t('recordings.disk.free', {
     size: formatBytes(disk.freeBytes, i18n.language),
   })
-  const hours =
-    tracks && disk.secondsLeft !== undefined
-      ? Math.floor(disk.secondsLeft / 3600)
-      : null
   return (
     <span
       data-testid="mixing-recordings-disk"
       className="text-sm text-fg-hint tabular-nums"
     >
-      {hours === null
-        ? free
-        : `${free} · ${t('recordings.disk.lasts', { hours, count: tracks })}`}
+      {tracks && disk.secondsLeft !== undefined
+        ? `${free} · ${lastsText(t, disk.secondsLeft, tracks)}`
+        : free}
     </span>
   )
 }

@@ -40,7 +40,7 @@ export function FolderBrowser({ result, onOpen, onPick }: FolderBrowserProps) {
             key={place.path}
             type="button"
             onClick={() => onOpen(place.path)}
-            className={`h-7 rounded-lg px-2.5 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-10 ${
+            className={`h-7 rounded-lg px-2.5 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:text-sm ${
               place.path === result.path
                 ? 'bg-selected text-fg'
                 : 'bg-field text-fg-label hover:bg-hover hover:text-fg'

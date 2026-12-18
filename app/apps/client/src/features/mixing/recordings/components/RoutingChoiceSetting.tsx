@@ -28,8 +28,12 @@ export function RoutingChoiceSetting({
           <p className="text-sm text-fg-hint">
             {t('recordings.settings.decided', {
               date: formatDateTime(prefs.decidedAt, i18n.language),
-              approved: prefs.approved.length,
-              declined: prefs.declined.length,
+            })}{' '}
+            {t('recordings.settings.approvedCount', {
+              count: prefs.approved.length,
+            })}{' '}
+            {t('recordings.settings.declinedCount', {
+              count: prefs.declined.length,
             })}
           </p>
           {prefs.approved.length > 0 && (

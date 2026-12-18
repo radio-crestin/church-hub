@@ -6,6 +6,7 @@ import { InputMeter } from './InputMeter'
 import { LiveClock } from './LiveClock'
 import { NoteAddField } from './NoteAddField'
 import { ToolError } from './ToolError'
+import { useInfo } from '../../hooks/useInfoLine'
 import { useRecordingAction } from '../hooks/useRecordingAction'
 import { readRecordingLive } from '../service/recordingLiveStore'
 import type { Recording } from '../types'
@@ -33,6 +34,7 @@ export function LiveRecordingStrip({
     if (live?.id !== recording.id) return recording.durationMs
     return live.paused ? live.positionMs : live.positionMs + (now - live.at)
   }
+  const stopInfo = useInfo(t('recordings.live.stopHint'))
   const busy = pause.isPending || resume.isPending || stop.isPending
   return (
     <section
@@ -57,7 +59,7 @@ export function LiveRecordingStrip({
           </span>
         </div>
         {canControl && (
-          <div className="flex gap-2">
+          <div className="flex items-center gap-3">
             <Button
               size="sm"
               variant="secondary"
@@ -77,10 +79,14 @@ export function LiveRecordingStrip({
                 ? t('recordings.live.resume')
                 : t('recordings.live.pause')}
             </Button>
+            {/* Apart from Pause, so a slip in a dark room doesn't end the take. */}
+            <span aria-hidden="true" className="h-6 w-px bg-line" />
             <Button
               size="sm"
               variant="secondary"
               disabled={busy}
+              title={t('recordings.live.stopHint')}
+              {...stopInfo}
               data-testid="mixing-recordings-live-stop"
               onClick={() => stop.mutate({ recordingId: recording.id })}
               className="max-md:h-11"

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { DiskSpace, RecordingCard } from '../types'
 import { formatBytes } from '../utils/formatBytes'
+import { lastsText } from '../utils/lastsText'
 import { recordingSecondsLeft } from '../utils/recordingSecondsLeft'
 
 interface RecordPanelFactsProps {
@@ -20,15 +21,13 @@ export function RecordPanelFacts({
   tracks,
 }: RecordPanelFactsProps) {
   const { t, i18n } = useTranslation('mixing')
-  const hours = disk
-    ? Math.floor(
-        recordingSecondsLeft(
-          disk.freeBytes,
-          tracks,
-          card?.sampleRate ?? undefined,
-        ) / 3600,
+  const seconds = disk
+    ? recordingSecondsLeft(
+        disk.freeBytes,
+        tracks,
+        card?.sampleRate ?? undefined,
       )
-    : null
+    : 0
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
       <dt className="text-fg-hint">{t('recordings.recordPanel.soundCard')}</dt>
@@ -44,7 +43,7 @@ export function RecordPanelFacts({
               size: formatBytes(disk.freeBytes, i18n.language),
             })}
             {' · '}
-            {t('recordings.disk.lasts', { hours, count: tracks })}
+            {lastsText(t, seconds, tracks)}
           </dd>
         </>
       )}

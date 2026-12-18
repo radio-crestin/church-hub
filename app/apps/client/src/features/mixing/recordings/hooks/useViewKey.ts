@@ -6,10 +6,18 @@ import {
 } from '~/features/keyboard-shortcuts'
 import { isTypingTarget } from '~/utils/isTypingTarget'
 
-/** A control that takes Space itself (a button presses, a checkbox ticks). */
+/**
+ * A control that keeps Space for itself: a field, a checkbox, a link, a
+ * menu, and any button outside the Recordings view. In the view, Space
+ * plays even after a row, M or S was clicked, as in Ableton.
+ */
 const takesSpace = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
-  target.closest('button, a, input, select, textarea, [role="menu"]') !== null
+  (target.closest(
+    'a, input, select, textarea, [role="menu"], [aria-haspopup]',
+  ) !== null ||
+    (target.closest('button') !== null &&
+      target.closest('[data-testid="mixing-recordings"]') === null))
 
 /**
  * One of the Recordings view's keys: Space plays or pauses the open

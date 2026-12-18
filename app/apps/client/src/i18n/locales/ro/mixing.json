@@ -1224,7 +1224,10 @@
       "free": "{{size}} liberi",
       "lasts_one": "cam {{hours}} h la {{count}} pistă",
       "lasts_few": "cam {{hours}} h la {{count}} piste",
-      "lasts_other": "cam {{hours}} h la {{count}} de piste"
+      "lasts_other": "cam {{hours}} h la {{count}} de piste",
+      "lastsMinutes_one": "cam {{minutes}} min la {{count}} pistă",
+      "lastsMinutes_few": "cam {{minutes}} min la {{count}} piste",
+      "lastsMinutes_other": "cam {{minutes}} min la {{count}} de piste"
     },
     "restore": {
       "earlierRun": "Church Hub s-a închis înainte să refacă rutarea schimbată pentru {{labels}}.",
@@ -1258,7 +1261,8 @@
       "paused": "În pauză",
       "pause": "Pauză",
       "resume": "Continuă",
-      "stop": "Oprește"
+      "stop": "Oprește",
+      "stopHint": "Oprește înregistrarea; ce s-a înregistrat rămâne salvat"
     },
     "status": {
       "recording": "Se înregistrează",
@@ -1294,7 +1298,7 @@
       "confirm": "Anulează importul"
     },
     "player": {
-      "title": "Player: {{name}}",
+      "title": "Redare: {{name}}",
       "play": "Redă",
       "pause": "Pauză",
       "stop": "Oprește",
@@ -1324,7 +1328,8 @@
         "user": "Operator",
         "agent": "Agent AI",
         "auto": "Automat"
-      }
+      },
+      "goToNote": "Mergi la notița: {{note}}"
     },
     "import": {
       "open": "Importă",
@@ -1340,7 +1345,7 @@
       "summary_one": "{{format}} · {{length}} · {{count}} pistă · {{rate}} kHz",
       "summary_few": "{{format}} · {{length}} · {{count}} piste · {{rate}} kHz",
       "summary_other": "{{format}} · {{length}} · {{count}} de piste · {{rate}} kHz",
-      "take": "Preluarea",
+      "take": "Înregistrarea",
       "include": "Include {{name}}",
       "noChannel": "Niciun canal",
       "missing_one": "{{count}} fișier audio negăsit",
@@ -1363,12 +1368,30 @@
       "deviceInputs_few": "{{name}} ({{count}} intrări)",
       "deviceInputs_other": "{{name}} ({{count}} de intrări)",
       "routingChoice": "Alegerea de rutare memorată",
-      "decided": "Aleasă pe {{date}}: {{approved}} schimbări făcute de fiecare dată, {{declined}} sărite.",
+      "decided": "Aleasă pe {{date}}:",
       "noChoice": "Nicio alegere memorată: următoarea înregistrare întreabă.",
       "askAgain": "Întreabă din nou data viitoare",
       "connectFirst": "Conectează un mixer ca să-i alegi placa de sunet.",
       "backups": "Include sunetul în copiile de siguranță",
-      "backupsHint": "Copiază și sunetul înregistrărilor în copiile de siguranță locale (notițele și analizele se salvează mereu)."
+      "backupsHint": "Copiază și sunetul înregistrărilor în copiile de siguranță locale (notițele și analizele se salvează mereu).",
+      "approvedCount_one": "{{count}} schimbare făcută de fiecare dată,",
+      "approvedCount_few": "{{count}} schimbări făcute de fiecare dată,",
+      "approvedCount_other": "{{count}} de schimbări făcute de fiecare dată,",
+      "declinedCount_one": "{{count}} sărită.",
+      "declinedCount_few": "{{count}} sărite.",
+      "declinedCount_other": "{{count}} de sărite."
+    },
+    "info": {
+      "ruler": "Cronologie: dă clic sau trage ca să muți cursorul de redare; săgețile sar 5 s, cu Shift 50 s",
+      "loopBand": "Banda buclei: trage peste partea de repetat; un clic o șterge",
+      "lane": "{{name}}: dă clic ca să redai din acel moment",
+      "mute": "Mut {{name}}: pista nu se aude la redare",
+      "solo": "Solo {{name}}: se aud doar pistele cu solo",
+      "channel": "Canalul mixerului în care se redă {{name}}",
+      "play": "Redă sau pune pauză (Space)",
+      "stop": "Oprește redarea",
+      "loop": "Bucla e pornită: partea aleasă se repetă; un clic o oprește",
+      "note": "Notiță: {{note}}. Dă clic ca să mergi la ea"
     }
   }
 }

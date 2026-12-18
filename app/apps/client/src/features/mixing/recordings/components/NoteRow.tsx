@@ -51,7 +51,7 @@ export function NoteRow({
           aria-label={t('recordings.notes.goTo', {
             time: formatDuration(note.atMs),
           })}
-          className="w-16 shrink-0 rounded text-left text-fg-label tabular-nums hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          className="w-16 shrink-0 self-stretch rounded text-left text-fg-label tabular-nums hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:min-h-11"
         >
           {formatDuration(note.atMs)}
         </button>

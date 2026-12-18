@@ -24,22 +24,24 @@ export function ImportTrackRow({
   const { t } = useTranslation('mixing')
   return (
     <li className="flex min-h-11 items-start gap-3 px-3 py-2 text-sm">
-      <input
-        type="checkbox"
-        checked={choice.include}
-        aria-label={t('recordings.import.include', { name: track.name })}
-        onChange={(e) => onChange({ ...choice, include: e.target.checked })}
-        className="mt-1 h-4 w-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-      />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={choice.include ? 'text-fg-body' : 'text-fg-hint'}>
-          {track.name}
-          {track.input && (
-            <span className="text-fg-hint"> · {track.input}</span>
-          )}
+      <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={choice.include}
+          aria-label={t('recordings.import.include', { name: track.name })}
+          onChange={(e) => onChange({ ...choice, include: e.target.checked })}
+          className="mt-1 h-4 w-4 shrink-0 accent-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className={choice.include ? 'text-fg-body' : 'text-fg-hint'}>
+            {track.name}
+            {track.input && (
+              <span className="text-fg-hint"> · {track.input}</span>
+            )}
+          </span>
+          <span className="text-xs text-fg-hint">{track.reason}</span>
         </span>
-        <span className="text-xs text-fg-hint">{track.reason}</span>
-      </span>
+      </label>
       <select
         value={choice.channel ?? ''}
         disabled={!choice.include}

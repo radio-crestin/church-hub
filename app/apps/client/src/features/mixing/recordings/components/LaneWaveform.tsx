@@ -1,9 +1,17 @@
+import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+
 import { LaneNoteMarker } from './LaneNoteMarker'
+import { useInfo } from '../../hooks/useInfoLine'
 import { meterColors } from '../../meters/utils/meterColors'
 import { useStaticCanvas } from '../hooks/useStaticCanvas'
 import type { RecordingNote } from '../types'
+import { timeAtX } from '../utils/timeAtX'
+import { waveformHeight } from '../utils/waveformHeight'
 
 interface LaneWaveformProps {
+  /** The track's name: a label on the lane on a phone, where the header has no room for it. */
+  name: string
   /** Peaks 0..1 in equal slices; undefined while they load or before it is finished. */
   peaks: number[] | undefined
   dimmed: boolean
@@ -12,14 +20,21 @@ interface LaneWaveformProps {
   onSeek: (ms: number) => void
 }
 
-/** A lane's waveform, in a quiet grey on `bg-field`; a lane not heard (muted, another soloed) fades. */
+/**
+ * A lane's waveform, in a quiet grey on `bg-field`, on a dB scale; a lane
+ * not heard (muted, another soloed) fades. A click moves the playhead there.
+ */
 export function LaneWaveform({
+  name,
   peaks,
   dimmed,
   notes,
   durationMs,
   onSeek,
 }: LaneWaveformProps) {
+  const { t } = useTranslation('mixing')
+  const lane = useRef<HTMLDivElement>(null)
+  const info = useInfo(t('recordings.info.lane', { name }))
   const ref = useStaticCanvas(
     (ctx, width, height) => {
       if (!peaks?.length) return
@@ -35,7 +50,7 @@ export function LaneWaveform({
         )
         let peak = 0
         for (let i = from; i < to; i++) peak = Math.max(peak, peaks[i] ?? 0)
-        const h = Math.max(1, peak * (height - 6))
+        const h = Math.max(1, waveformHeight(peak) * (height - 6))
         ctx.fillRect(x, middle - h / 2, 1, h)
       }
       ctx.globalAlpha = 1
@@ -43,8 +58,20 @@ export function LaneWaveform({
     [peaks, dimmed],
   )
   return (
-    <div className="relative h-12 border-b border-line bg-field max-md:h-14">
+    <div
+      ref={lane}
+      {...info}
+      onClick={(event) =>
+        onSeek(timeAtX(event.clientX, lane.current!, durationMs))
+      }
+      className="relative h-12 cursor-text border-b border-line bg-field max-md:h-14"
+    >
       <canvas ref={ref} aria-hidden="true" className="block h-full w-full" />
+      <span
+        className={`pointer-events-none absolute top-1 left-1 max-w-[70%] truncate rounded-sm bg-field/85 px-1 text-xs md:hidden ${dimmed ? 'text-fg-hint' : 'text-fg-label'}`}
+      >
+        {name}
+      </span>
       {notes.map((note) => (
         <LaneNoteMarker
           key={note.id}

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Tooltip } from '~/ui/tooltip'
 import { LaneToggle } from './LaneToggle'
+import { useInfo } from '../../hooks/useInfoLine'
 import type { LaneSettings, RecordingTrack } from '../types'
 
 interface LaneHeaderProps {
@@ -24,6 +25,9 @@ export function LaneHeader({
   dimmed,
 }: LaneHeaderProps) {
   const { t } = useTranslation('mixing')
+  const channelInfo = useInfo(
+    t('recordings.info.channel', { name: track.name }),
+  )
   return (
     <div
       data-testid={`mixing-recordings-lane-${track.index}`}
@@ -42,6 +46,7 @@ export function LaneHeader({
       <select
         aria-label={t('recordings.player.channelOf', { name: track.name })}
         value={lane.channel}
+        {...channelInfo}
         onChange={(e) => onChange({ channel: Number(e.target.value) })}
         className="h-7 w-24 shrink-0 rounded-md bg-field px-1.5 text-xs text-fg-label tabular-nums focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus max-md:hidden"
       >
@@ -55,6 +60,7 @@ export function LaneHeader({
       <LaneToggle
         letter="M"
         label={t('recordings.player.mute', { name: track.name })}
+        info={t('recordings.info.mute', { name: track.name })}
         pressed={lane.mute}
         onToggle={() => onChange({ mute: !lane.mute })}
         testId={`mixing-recordings-mute-${track.index}`}
@@ -62,6 +68,7 @@ export function LaneHeader({
       <LaneToggle
         letter="S"
         label={t('recordings.player.solo', { name: track.name })}
+        info={t('recordings.info.solo', { name: track.name })}
         pressed={lane.solo}
         onToggle={() => onChange({ solo: !lane.solo })}
         testId={`mixing-recordings-solo-${track.index}`}

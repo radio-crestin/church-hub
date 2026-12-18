@@ -58,7 +58,7 @@ export function RecordingsHeader({
           aria-expanded={open === 'import'}
           disabled={!canImport}
           onClick={() => onOpen('import')}
-          className="max-md:h-11"
+          className="aria-expanded:bg-selected max-md:h-11"
         >
           <FolderInput strokeWidth={1.75} className="h-3.5 w-3.5" />
           {t('recordings.import.open')}

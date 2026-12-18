@@ -123,7 +123,7 @@ export function RecordingsView() {
           />
         ) : (
           recordings.length > 0 && (
-            <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-line p-6 text-sm text-fg-hint max-lg:hidden">
+            <p className="flex flex-1 items-center justify-center rounded-xl border border-line bg-panel p-6 text-sm text-fg-hint max-lg:hidden">
               {t('recordings.choose')}
             </p>
           )
