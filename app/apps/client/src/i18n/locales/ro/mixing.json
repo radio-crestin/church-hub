@@ -1821,7 +1821,7 @@
     },
     "needsLook": "De verificat înainte să aplici",
     "errors": {
-      "plan": "Scena nu poate fi așezată încă: verifică dacă fiecare microfon și DI are canalul lui în Scena.",
+      "plan": "Planul nu se poate face încă: verifică în Scena dacă fiecare microfon și DI are canalul lui.",
       "apply": "Mixerul sau planul s-a schimbat de când a fost făcut, așa că nu s-a aplicat nimic. Planifică din nou.",
       "undo": "Mixerul nu a primit înapoi toate valorile. Anulează din nou când răspunde."
     },
