@@ -1,5 +1,4 @@
 import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -183,13 +182,14 @@ test.describe("Mixing: a recording's mixer timeline and analysis", () => {
   })
 
   test('analyses every track, a known tone exactly', async ({ request }) => {
-    const info = await request.get('/api/database/info')
-    const { dataDir } = (await info.json()).data as { dataDir: string }
     const first = recording.tracks[0]!
-    writeFileSync(
-      join(dataDir, 'mixing', 'recordings', recording.id, first.file),
-      toneWav(1000, -6, 2),
+    const files = await tool<{ tracks: { index: number; file: string }[] }>(
+      request,
+      'recording_files',
+      { recordingId: recording.id },
     )
+    const file = files.tracks.find((t) => t.index === first.index)!.file
+    writeFileSync(file, toneWav(1000, -6, 2))
 
     const analysis = await tool<{
       tracks: TrackReport[]

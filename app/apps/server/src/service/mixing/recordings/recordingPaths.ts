@@ -1,12 +1,15 @@
-import { isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 
 import type { Recording, RecordingTrack } from './types'
-import { getDataDir } from '../../../utils/paths'
+import { getDatabasePath } from '../../../utils/paths'
 import { MixingInputError } from '../console/mixingErrors'
 
-/** Where recordings live: `<data>/mixing/recordings`. */
+/**
+ * Where recordings live: `mixing/recordings` next to the database, as the console's own files are (`<data>` in the
+ * app). Each e2e test server has a database of its own, so two servers never share a recording's folder.
+ */
 export function recordingsDir(): string {
-  return join(getDataDir(), 'mixing', 'recordings')
+  return join(dirname(getDatabasePath()), 'mixing', 'recordings')
 }
 
 /** One recording's folder; refuses an id that could leave the recordings folder. */
