@@ -864,16 +864,6 @@
   },
   "places": {
     "holds": "What will be here",
-    "recordings": {
-      "title": "Recordings",
-      "description": "Each service recorded track by track, to listen back and practise the mix.",
-      "items": [
-        "Every channel recorded over USB, linked to its service",
-        "A virtual soundcheck: play a recording back through the mixer",
-        "Notes on what to change next time",
-        "Open a recording in your audio editor"
-      ]
-    },
     "rooms": {
       "title": "Rooms",
       "description": "Tools to fit the sound to the hall it plays in.",
@@ -1071,6 +1061,159 @@
       "connected_one": "{{count}} connected",
       "connected_other": "{{count}} connected",
       "none": "Not connected"
+    }
+  },
+  "recordings": {
+    "title": "Recordings",
+    "record": "Record",
+    "close": "Close {{panel}}",
+    "loading": "Loading…",
+    "empty": "No recordings yet. Record a service, or import one from your audio editor.",
+    "choose": "Choose a recording to play it back through the console.",
+    "listLabel": "Recordings",
+    "noConsole": "Connect a console to record or play back.",
+    "alreadyRecording": "A recording is running.",
+    "disk": {
+      "free": "{{size}} free",
+      "lasts_one": "about {{hours}} h at {{count}} track",
+      "lasts_other": "about {{hours}} h at {{count}} tracks"
+    },
+    "restore": {
+      "earlierRun": "Church Hub closed before putting back the routing it changed for {{labels}}.",
+      "failed": "The routing changed for {{labels}} hasn't been put back.",
+      "putBack": "Put it back",
+      "leave": "Leave it as it is"
+    },
+    "recordPanel": {
+      "title": "Record",
+      "name": "Name",
+      "namePlaceholder": "The date and time",
+      "soundCard": "Sound card",
+      "consoleUsb": "The console's USB interface",
+      "disk": "Disk",
+      "applyAndRecord": "Change the routing and record",
+      "keep": "Record as it is"
+    },
+    "routing": {
+      "title": "USB routing",
+      "usb": "USB {{usb}}",
+      "change": "Change USB {{usb}}",
+      "notRecorded": "Not recorded",
+      "ready": "The routing is ready: every input has its own USB channel.",
+      "fromTo": "{{from}} → {{to}}",
+      "putBack": "Church Hub puts the routing back when the recording stops.",
+      "missing": "Not recorded: {{labels}}. {{why}}"
+    },
+    "live": {
+      "title": "Recording now",
+      "recording": "Recording",
+      "paused": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop"
+    },
+    "status": {
+      "recording": "Recording",
+      "importing": "Importing {{percent}}%",
+      "importProgress": "Import progress",
+      "interrupted": "Interrupted",
+      "interruptedWhy": "Interrupted: {{why}}"
+    },
+    "row": {
+      "tracks_one": "{{count}} track",
+      "tracks_other": "{{count}} tracks",
+      "notes_one": "{{count}} note",
+      "notes_other": "{{count}} notes",
+      "actions": "Actions for {{name}}",
+      "rename": "Rename",
+      "export": "Export stems",
+      "exportHint": "Copies each track as a WAV file into Downloads",
+      "exported": "Stems saved in {{folder}}",
+      "reveal": "Show folder",
+      "delete": "Delete",
+      "cancelImport": "Cancel import"
+    },
+    "delete": {
+      "title": "Delete this recording?",
+      "message": "\"{{name}}\", its notes and its audio files are deleted. This can't be undone.",
+      "confirm": "Delete"
+    },
+    "cancelImport": {
+      "title": "Cancel this import?",
+      "message": "The import of \"{{name}}\" stops and what it copied so far is deleted.",
+      "confirm": "Cancel import"
+    },
+    "player": {
+      "title": "Player: {{name}}",
+      "play": "Play",
+      "pause": "Pause",
+      "stop": "Stop",
+      "loop": "Loop",
+      "loopHint": "Drag along the band above the times to choose a loop",
+      "loopBand": "Drag to choose the loop; click to clear it",
+      "ruler": "Playhead: click or drag to move it",
+      "channel": "Ch {{number}}",
+      "channelOf": "Channel {{name}} plays into",
+      "mute": "Mute {{name}}",
+      "solo": "Solo {{name}}",
+      "notFinished": "It can be played once it is finished."
+    },
+    "notes": {
+      "title": "Notes",
+      "empty": "No notes yet.",
+      "add": "Add a note",
+      "addButton": "Add",
+      "addPlaceholder": "Add a note at this moment",
+      "edit": "Edit note",
+      "delete": "Delete note",
+      "goTo": "Go to {{time}}",
+      "wholeTake": "Whole take",
+      "allTracks": "All tracks",
+      "byAgent": "AI agent",
+      "by": {
+        "user": "Operator",
+        "agent": "AI agent",
+        "auto": "Automatic"
+      }
+    },
+    "import": {
+      "open": "Import",
+      "title": "Import a recording",
+      "hint": "Choose a session (Waveform, Reaper, Ableton Live) or a folder of audio files on the computer running Church Hub.",
+      "path": "Folder",
+      "audioHere_one": "{{count}} audio file in this folder",
+      "audioHere_other": "{{count}} audio files in this folder",
+      "useStems": "Import this folder",
+      "emptyFolder": "Nothing to import here.",
+      "reading": "Reading the session…",
+      "summary_one": "{{format}} · {{length}} · {{count}} track · {{rate}} kHz",
+      "summary_other": "{{format}} · {{length}} · {{count}} tracks · {{rate}} kHz",
+      "take": "Take",
+      "include": "Include {{name}}",
+      "noChannel": "No channel",
+      "missing_one": "{{count}} audio file not found",
+      "missing_other": "{{count}} audio files not found",
+      "mediaFolder": "Folder to look in",
+      "mediaFolderPlaceholder": "The folder where the files are now",
+      "addFolder": "Look there",
+      "start_one": "Import {{count}} track",
+      "start_other": "Import {{count}} tracks",
+      "back": "Back"
+    },
+    "settings": {
+      "title": "Recording settings",
+      "soundCard": "Sound card",
+      "soundCardHint": "This console records from it and plays back through it.",
+      "soundCardSaved": "Saved for this console.",
+      "deviceInputs_one": "{{name}} ({{count}} input)",
+      "deviceInputs_other": "{{name}} ({{count}} inputs)",
+      "routingChoice": "Remembered routing choice",
+      "decided": "Chosen {{date}}: {{approved}} changes made each time, {{declined}} skipped.",
+      "noChoice": "No choice remembered: the next recording asks.",
+      "askAgain": "Ask again next time",
+      "connectFirst": "Connect a console to choose its sound card.",
+      "backups": "Include the audio in backups",
+      "backupsHint": "Also copy the recordings' audio into local backups (notes and analyses are always backed up)."
     }
   }
 }

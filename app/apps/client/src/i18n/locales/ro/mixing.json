@@ -874,16 +874,6 @@
   },
   "places": {
     "holds": "Ce va fi aici",
-    "recordings": {
-      "title": "Înregistrări",
-      "description": "Fiecare slujbă înregistrată pe piste, ca s-o reasculți și să exersezi mixajul.",
-      "items": [
-        "Fiecare canal înregistrat prin USB, legat de slujba lui",
-        "Probă de sunet virtuală: redă o înregistrare prin mixer",
-        "Notițe despre ce să schimbi data viitoare",
-        "Deschide o înregistrare în editorul tău audio"
-      ]
-    },
     "rooms": {
       "title": "Săli",
       "description": "Unelte care potrivesc sunetul cu sala în care se aude.",
@@ -1084,6 +1074,167 @@
       "connected_few": "{{count}} conectați",
       "connected_other": "{{count}} de conectați",
       "none": "Neconectat"
+    }
+  },
+  "recordings": {
+    "title": "Înregistrări",
+    "record": "Înregistrează",
+    "close": "Închide {{panel}}",
+    "loading": "Se încarcă…",
+    "empty": "Nicio înregistrare încă. Înregistrează un serviciu sau importă unul din editorul audio.",
+    "choose": "Alege o înregistrare ca s-o asculți prin mixer.",
+    "listLabel": "Înregistrări",
+    "noConsole": "Conectează un mixer ca să înregistrezi sau să asculți.",
+    "alreadyRecording": "O înregistrare e în curs.",
+    "disk": {
+      "free": "{{size}} liberi",
+      "lasts_one": "cam {{hours}} h la {{count}} pistă",
+      "lasts_few": "cam {{hours}} h la {{count}} piste",
+      "lasts_other": "cam {{hours}} h la {{count}} de piste"
+    },
+    "restore": {
+      "earlierRun": "Church Hub s-a închis înainte să refacă rutarea schimbată pentru {{labels}}.",
+      "failed": "Rutarea schimbată pentru {{labels}} n-a fost refăcută.",
+      "putBack": "Refă rutarea",
+      "leave": "Las-o așa"
+    },
+    "recordPanel": {
+      "title": "Înregistrează",
+      "name": "Nume",
+      "namePlaceholder": "Data și ora",
+      "soundCard": "Placa de sunet",
+      "consoleUsb": "Interfața USB a mixerului",
+      "disk": "Disc",
+      "applyAndRecord": "Schimbă rutarea și înregistrează",
+      "keep": "Înregistrează așa"
+    },
+    "routing": {
+      "title": "Rutarea USB",
+      "usb": "USB {{usb}}",
+      "change": "Schimbă USB {{usb}}",
+      "notRecorded": "Nu se înregistrează",
+      "ready": "Rutarea e gata: fiecare intrare are canalul ei USB.",
+      "fromTo": "{{from}} → {{to}}",
+      "putBack": "Church Hub reface rutarea când se oprește înregistrarea.",
+      "missing": "Nu se înregistrează: {{labels}}. {{why}}"
+    },
+    "live": {
+      "title": "Se înregistrează",
+      "recording": "Se înregistrează",
+      "paused": "În pauză",
+      "pause": "Pauză",
+      "resume": "Continuă",
+      "stop": "Oprește"
+    },
+    "status": {
+      "recording": "Se înregistrează",
+      "importing": "Se importă {{percent}}%",
+      "importProgress": "Progresul importului",
+      "interrupted": "Întreruptă",
+      "interruptedWhy": "Întreruptă: {{why}}"
+    },
+    "row": {
+      "tracks_one": "{{count}} pistă",
+      "tracks_few": "{{count}} piste",
+      "tracks_other": "{{count}} de piste",
+      "notes_one": "{{count}} notiță",
+      "notes_few": "{{count}} notițe",
+      "notes_other": "{{count}} de notițe",
+      "actions": "Acțiuni pentru {{name}}",
+      "rename": "Redenumește",
+      "export": "Exportă pistele",
+      "exportHint": "Copiază fiecare pistă ca fișier WAV în Descărcări",
+      "exported": "Pistele sunt salvate în {{folder}}",
+      "reveal": "Arată dosarul",
+      "delete": "Șterge",
+      "cancelImport": "Anulează importul"
+    },
+    "delete": {
+      "title": "Ștergi înregistrarea?",
+      "message": "„{{name}}”, notițele și fișierele ei audio se șterg. Nu se poate anula.",
+      "confirm": "Șterge"
+    },
+    "cancelImport": {
+      "title": "Anulezi importul?",
+      "message": "Importul „{{name}}” se oprește, iar ce s-a copiat până acum se șterge.",
+      "confirm": "Anulează importul"
+    },
+    "player": {
+      "title": "Player: {{name}}",
+      "play": "Redă",
+      "pause": "Pauză",
+      "stop": "Oprește",
+      "loop": "Buclă",
+      "loopHint": "Trage pe banda de deasupra timpilor ca să alegi bucla",
+      "loopBand": "Trage ca să alegi bucla; un clic o șterge",
+      "ruler": "Cursorul de redare: dă clic sau trage ca să-l muți",
+      "channel": "Can. {{number}}",
+      "channelOf": "Canalul în care se redă {{name}}",
+      "mute": "Mut: {{name}}",
+      "solo": "Solo: {{name}}",
+      "notFinished": "Se poate reda după ce se termină."
+    },
+    "notes": {
+      "title": "Notițe",
+      "empty": "Nicio notiță încă.",
+      "add": "Adaugă o notiță",
+      "addButton": "Adaugă",
+      "addPlaceholder": "Adaugă o notiță în acest moment",
+      "edit": "Modifică notița",
+      "delete": "Șterge notița",
+      "goTo": "Mergi la {{time}}",
+      "wholeTake": "Toată înregistrarea",
+      "allTracks": "Toate pistele",
+      "byAgent": "Agent AI",
+      "by": {
+        "user": "Operator",
+        "agent": "Agent AI",
+        "auto": "Automat"
+      }
+    },
+    "import": {
+      "open": "Importă",
+      "title": "Importă o înregistrare",
+      "hint": "Alege o sesiune (Waveform, Reaper, Ableton Live) sau un dosar cu fișiere audio de pe calculatorul pe care rulează Church Hub.",
+      "path": "Dosar",
+      "audioHere_one": "{{count}} fișier audio în acest dosar",
+      "audioHere_few": "{{count}} fișiere audio în acest dosar",
+      "audioHere_other": "{{count}} de fișiere audio în acest dosar",
+      "useStems": "Importă acest dosar",
+      "emptyFolder": "Nimic de importat aici.",
+      "reading": "Se citește sesiunea…",
+      "summary_one": "{{format}} · {{length}} · {{count}} pistă · {{rate}} kHz",
+      "summary_few": "{{format}} · {{length}} · {{count}} piste · {{rate}} kHz",
+      "summary_other": "{{format}} · {{length}} · {{count}} de piste · {{rate}} kHz",
+      "take": "Preluarea",
+      "include": "Include {{name}}",
+      "noChannel": "Niciun canal",
+      "missing_one": "{{count}} fișier audio negăsit",
+      "missing_few": "{{count}} fișiere audio negăsite",
+      "missing_other": "{{count}} de fișiere audio negăsite",
+      "mediaFolder": "Dosarul în care să caute",
+      "mediaFolderPlaceholder": "Dosarul în care sunt acum fișierele",
+      "addFolder": "Caută acolo",
+      "start_one": "Importă {{count}} pistă",
+      "start_few": "Importă {{count}} piste",
+      "start_other": "Importă {{count}} de piste",
+      "back": "Înapoi"
+    },
+    "settings": {
+      "title": "Setările înregistrării",
+      "soundCard": "Placa de sunet",
+      "soundCardHint": "Mixerul acesta înregistrează din ea și redă prin ea.",
+      "soundCardSaved": "Salvată pentru acest mixer.",
+      "deviceInputs_one": "{{name}} ({{count}} intrare)",
+      "deviceInputs_few": "{{name}} ({{count}} intrări)",
+      "deviceInputs_other": "{{name}} ({{count}} de intrări)",
+      "routingChoice": "Alegerea de rutare memorată",
+      "decided": "Aleasă pe {{date}}: {{approved}} schimbări făcute de fiecare dată, {{declined}} sărite.",
+      "noChoice": "Nicio alegere memorată: următoarea înregistrare întreabă.",
+      "askAgain": "Întreabă din nou data viitoare",
+      "connectFirst": "Conectează un mixer ca să-i alegi placa de sunet.",
+      "backups": "Include sunetul în copiile de siguranță",
+      "backupsHint": "Copiază și sunetul înregistrărilor în copiile de siguranță locale (notițele și analizele se salvează mereu)."
     }
   }
 }

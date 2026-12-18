@@ -142,9 +142,8 @@ test.describe('Mixing workspace', () => {
     await expect(page).toHaveURL(/view=changes/)
     await expect(page.getByTestId('mixing-changes')).toBeVisible()
     await page.keyboard.press('4')
-    await expect(page.getByTestId('mixing-place-recordings')).toContainText(
-      'What will be here',
-    )
+    await expect(page).toHaveURL(/view=recordings/)
+    await expect(page.getByTestId('mixing-recordings')).toBeVisible()
     await page.keyboard.press('5')
     await expect(page.getByTestId('mixing-place-rooms')).toBeVisible()
     await page.keyboard.press('6')
