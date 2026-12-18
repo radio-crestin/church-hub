@@ -1,4 +1,5 @@
 import { KNOW_HOW_INSTRUCTIONS, KNOW_HOW_PROMPTS } from '../../mcp/knowHow'
+import { playbookSkills } from '../../playbooks/skills/playbookSkills'
 import type { PlaybookSkill } from '../../playbooks/skills/types'
 import {
   CLAUDE_MCP_FILE,
@@ -29,10 +30,8 @@ const frontmatter = (fields: Record<string, string | null>) =>
  *   playbooks as skills in `.codex/skills/`.
  * A shell's session gets the same, so `claude` or `codex` typed in it works.
  */
-export function sessionFiles(
-  mcpUrl: string,
-  skills: PlaybookSkill[],
-): SessionFile[] {
+export function sessionFiles(mcpUrl: string): SessionFile[] {
+  const skills = playbookSkills()
   const mcp = {
     mcpServers: {
       [MCP_SERVER_NAME]: {

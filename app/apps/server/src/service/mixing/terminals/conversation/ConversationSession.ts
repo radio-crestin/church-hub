@@ -248,6 +248,11 @@ export class ConversationSession {
     return this.protocol.say(text, given)
   }
 
+  /** The first message, said for the person who started it (Start on a playbook). */
+  begin(prompt: string): void {
+    if (!this.exited) this.protocol.say(prompt, [])
+  }
+
   /** An answer to a permission prompt or a question. */
   answer(viewerId: number, answer: ConversationAnswer): boolean {
     if (!this.mayAct(viewerId)) return false

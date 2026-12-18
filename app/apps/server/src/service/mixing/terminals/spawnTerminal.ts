@@ -6,6 +6,7 @@ import type { TerminalCaller } from './access/TerminalCaller'
 import { createAgentSession } from './agent-sessions/createAgentSession'
 import { checkWorkingFolder } from './checkWorkingFolder'
 import { MAX_TERMINALS } from './constants'
+import { ConversationSession } from './conversation/ConversationSession'
 import { createSession, type RunningSession } from './createSession'
 import { defaultShell } from './launch/defaultShell'
 import { sessionFiles } from './launch/sessionFiles'
@@ -15,7 +16,6 @@ import { terminalLabel } from './terminalLabel'
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalInfo, TerminalRequest } from './types'
 import { agentConnection } from '../agents/agentConnection'
-import { playbookSkills } from '../playbooks/skills/playbookSkills'
 
 /** `t` and base-36 letters and digits, as the routes match it. */
 const newTerminalId = () =>
@@ -43,9 +43,7 @@ export function spawnTerminal(
   const folder =
     request.folder === null ? null : checkWorkingFolder(request.folder)
   const id = newTerminalId()
-  const sessionDir = createAgentSession(
-    sessionFiles(agentConnection().url, playbookSkills()),
-  )
+  const sessionDir = createAgentSession(sessionFiles(agentConnection().url))
   let session: RunningSession
   try {
     session = createSession({
@@ -68,6 +66,9 @@ export function spawnTerminal(
   }
   terminalRegistry.set(id, session)
   session.start()
+  if (request.prompt && session instanceof ConversationSession) {
+    session.begin(request.prompt)
+  }
   notifyTerminalsChanged()
   return session.info()
 }
