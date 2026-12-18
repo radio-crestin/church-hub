@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * The Monitor audio page (/mixing/monitor) on the practice mixer, heard
@@ -25,9 +26,7 @@ async function streams(request: APIRequestContext) {
 
 test.describe('Mixing: the Monitor audio page', () => {
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
     await tool(request, 'osc_set_parameter', {
       params: ['1-8', '9-16', '17-24', '25-32'].map((block) => ({

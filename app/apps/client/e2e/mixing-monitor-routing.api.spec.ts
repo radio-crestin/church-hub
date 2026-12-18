@@ -4,6 +4,8 @@ import {
 } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Monitor routing (service/mixing/monitor/): a mix put on the console's USB
  * sends so this computer can stream it to phones, through its tools
@@ -182,9 +184,7 @@ test.describe('Mixing: monitor routing on an X Air (XR18 emulator)', () => {
 
 test.describe('Mixing: monitor routing on the practice mixer (X32)', () => {
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
   })
 

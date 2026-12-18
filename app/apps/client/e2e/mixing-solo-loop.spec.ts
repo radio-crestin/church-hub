@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Settings › Devices › Solo loop (practice mixer): choosing the channels the
@@ -30,9 +31,7 @@ async function activeConsoleId(request: APIRequestContext) {
 
 test.describe('Mixing: the solo loop card', () => {
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/tools/device_update', {
       data: { deviceId: await activeConsoleId(request), soloLoop: null },

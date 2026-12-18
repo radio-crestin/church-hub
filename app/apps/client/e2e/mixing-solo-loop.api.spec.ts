@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The solo loop (the console's Phones out cabled back into two of its own
  * inputs) on the practice mixer: set on the saved console (device_update and
@@ -41,13 +43,7 @@ let consoleId = ''
 
 test.describe('Mixing: the solo loop guard (practice mixer)', () => {
   test.beforeAll(async ({ request }) => {
-    expect(
-      (
-        await request.post('/api/mixing/connect', {
-          data: { kind: 'practice' },
-        })
-      ).status(),
-    ).toBe(200)
+    expect((await connectFreshPracticeMixer(request)).status()).toBe(200)
     const { consoles } = (
       await (await request.get('/api/mixing/consoles')).json()
     ).data as { consoles: { id: string; active: boolean }[] }
@@ -168,9 +164,9 @@ test.describe('Mixing: the solo loop guard (practice mixer)', () => {
     expect(card.soloLoop?.refused[0]).toContain(
       'USB send 31, 32 carries the solo loop',
     )
-    // Another card block carries nothing of the loop.
+    // Another card block carries nothing of the loop (the demo band has it on XLR outputs 1-8).
     const other = await set(request, [
-      { address: '/config/routing/CARD/17-24', value: 'OUT1-8' },
+      { address: '/config/routing/CARD/17-24', value: 'AN17-24' },
     ])
     expect(other.applied).toHaveLength(1)
     expect(other.soloLoop).toBeUndefined()

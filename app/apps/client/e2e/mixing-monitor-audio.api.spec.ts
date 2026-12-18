@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Monitor audio (service/mixing/monitor/stream/): a mix on the console's USB
  * streamed live to listeners over its own socket, encoded once as Opus by
@@ -55,9 +57,7 @@ const tool = (
 
 test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () => {
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
     await tool(request, 'osc_set_parameter', {
       params: ['1-8', '9-16', '17-24', '25-32'].map((block) => ({

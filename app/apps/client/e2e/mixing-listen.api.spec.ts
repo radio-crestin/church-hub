@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Listen on the practice mixer: one strip soloed alone on the phones, the
  * person's own solos cleared and put back when it ends, a listen moved to
@@ -32,13 +34,7 @@ async function set(
 
 test.describe('Mixing: Listen (practice mixer)', () => {
   test.beforeAll(async ({ request }) => {
-    expect(
-      (
-        await request.post('/api/mixing/connect', {
-          data: { kind: 'practice' },
-        })
-      ).status(),
-    ).toBe(200)
+    expect((await connectFreshPracticeMixer(request)).status()).toBe(200)
   })
 
   test.afterAll(async ({ request }) => {
