@@ -9,6 +9,8 @@ use std::f64::consts::PI;
 
 /// Silence before the sweep: gives a clean noise-floor estimate.
 pub const PRE_SILENCE_S: f64 = 0.2;
+/// The longest sweep, and the longest silence after it, a config may ask for (s).
+pub const MAX_SECONDS: f64 = 60.0;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SweepSpec {
@@ -45,10 +47,44 @@ impl SweepSpec {
             silence_s: number("silenceS", 1.5)?,
         };
         spec.f2 = spec.f2.min(0.45 * sample_rate as f64);
-        if !(0.0 < spec.f1 && spec.f1 < spec.f2) {
+        spec.check()?;
+        Ok(spec)
+    }
+
+    /// Refuses a sweep that can't be played or deconvolved: a NaN or infinite value, a level over full scale,
+    /// a length past MAX_SECONDS, or a band under two octaves (the inverse filter is normalised between 2·f1
+    /// and f2/2, empty below that: a NaN impulse response).
+    fn check(&self) -> Result<()> {
+        let values = [
+            ("f1", self.f1),
+            ("f2", self.f2),
+            ("durationS", self.duration_s),
+            ("levelDbfs", self.level_dbfs),
+            ("fadeS", self.fade_s),
+            ("silenceS", self.silence_s),
+        ];
+        if let Some((key, _)) = values.iter().find(|(_, v)| !v.is_finite()) {
+            return user_error(format!("sweep.{key} must be a finite number"));
+        }
+        if !(0.0 < self.f1 && self.f1 < self.f2) {
             return user_error("sweep needs 0 < f1 < f2 < 0.45 * sampleRate");
         }
-        Ok(spec)
+        if self.f2 <= 4.0 * self.f1 {
+            return user_error("sweep needs f2 above 4 × f1 (two octaves)");
+        }
+        if self.level_dbfs > 0.0 {
+            return user_error("sweep.levelDbfs must be 0 dBFS or below");
+        }
+        if !(0.0 < self.duration_s && self.duration_s <= MAX_SECONDS) {
+            return user_error(format!("sweep.durationS must be above 0 and at most {MAX_SECONDS} s"));
+        }
+        if !(0.0..self.duration_s / 2.0).contains(&self.fade_s) {
+            return user_error("sweep.fadeS must be 0 or more and under half the sweep");
+        }
+        if !(0.0..=MAX_SECONDS).contains(&self.silence_s) {
+            return user_error(format!("sweep.silenceS must be 0-{MAX_SECONDS} s"));
+        }
+        Ok(())
     }
 
     /// L in Farina's notation: seconds per e-fold of frequency.

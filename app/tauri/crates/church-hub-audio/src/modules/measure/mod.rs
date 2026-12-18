@@ -2,9 +2,13 @@
 //! - `measure.sweep {device, output, input, path, sampleRate?, sweep?, timeoutMs?}`: plays room-acoustics'
 //!   exponential sweep (`sweep`: f1, f2, durationS, levelDbfs, fadeS, silenceS; its defaults otherwise) on the
 //!   device's `output` (1-based) while recording its `input` (1-based), and writes the recording as a mono WAV at
-//!   `path`. Answers `{path, sampleRate, frames, peakDbfs, noiseFloorDbfs, droppedFrames, starvedFrames, sweep}`
-//!   from its own thread once the sweep and the decay are in; `acoustics.analyze` deconvolves it
-//!   (`recordingPath` with the same `sweep`). Only one sweep at a time.
+//!   `path`. Answers `{path, sampleRate, frames, peakDbfs, noiseFloorDbfs, noisePeakDbfs, droppedFrames,
+//!   starvedFrames, sweep}` (the noise's RMS and peak read in the silence before the sweep) from its own thread
+//!   once the sweep and the decay are in; `acoustics.analyze` deconvolves it
+//!   (`recordingPath` with the same `sweep`). Only one sweep at a time. A bad `sweep` (over 0 dBFS, longer than a
+//!   minute, under two octaves) is refused.
+//! - `measure.stop`: stops the sweep playing, if any (its request answers `failed`); answers `{stopped}`. A sweep
+//!   whose device's stream is lost stops the same way.
 //!
 //! The console's routing (only the speaker under test plays the sweep) is the server's: this only plays and
 //! records.
@@ -21,7 +25,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use sweep_node::SweepNode;
 
@@ -45,6 +49,8 @@ struct Running {
     device: String,
     node: NodeId,
     done: Arc<AtomicBool>,
+    /// Why the sweep was stopped before its end, for its worker to answer.
+    stopped: Arc<OnceLock<&'static str>>,
 }
 
 #[derive(Default)]
@@ -60,13 +66,15 @@ impl Module for Measure {
     fn handle(&mut self, action: &str, raw: Value, ctx: &mut Ctx) -> Result<Value, Failure> {
         match action {
             "sweep" => self.sweep(args(raw)?, ctx),
+            "stop" => Ok(serde_json::json!({ "stopped": self.stop(ctx) })),
             _ => Err(Failure::unknown_action(&format!("measure.{action}"))),
         }
     }
 
     fn stream_lost(&mut self, device: &str, _ctx: &mut Ctx) {
-        if self.running.as_ref().is_some_and(|r| r.device == device) {
-            self.running = None;
+        // The node went with the stream: only the worker is left to stop.
+        if let Some(running) = self.running.take_if(|r| r.device == device) {
+            let _ = running.stopped.set("The sound card's stream was lost during the sweep");
         }
     }
 
@@ -84,6 +92,19 @@ impl Measure {
         if let Err(error) = ctx.engine.remove_node(&running.device, running.node) {
             crate::log!(Warning, "measure: {error}");
         }
+    }
+
+    /// Takes the playing sweep off its stream at once and has its worker answer that it was stopped.
+    fn stop(&mut self, ctx: &mut Ctx) -> bool {
+        self.remove_finished(ctx);
+        let Some(running) = self.running.take() else {
+            return false;
+        };
+        let _ = running.stopped.set("The sweep was stopped");
+        if let Err(error) = ctx.engine.remove_node(&running.device, running.node) {
+            crate::log!(Warning, "measure: {error}");
+        }
+        true
     }
 
     /// The output or input asked for, when the device's stream has no such channel (the practice card isn't
@@ -139,10 +160,12 @@ impl Measure {
             return Err(refused);
         }
         let done = Arc::new(AtomicBool::new(false));
+        let stopped = Arc::new(OnceLock::new());
         self.running = Some(Running {
             device: a.device.clone(),
             node,
             done: done.clone(),
+            stopped: stopped.clone(),
         });
         let seconds = frames as f64 / f64::from(sample_rate);
         let timeout = a.timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS.max((seconds * 2000.0) as u64));
@@ -159,6 +182,7 @@ impl Measure {
                 "levelDbfs": spec.level_dbfs, "fadeS": spec.fade_s, "silenceS": spec.silence_s,
             }),
             done,
+            stopped,
         };
         std::thread::Builder::new()
             .name("measure.sweep".into())

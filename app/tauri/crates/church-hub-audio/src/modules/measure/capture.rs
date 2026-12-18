@@ -7,7 +7,7 @@ use audio_io::{FeedState, TapReader, WavWriter};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 pub struct Capture {
@@ -22,6 +22,8 @@ pub struct Capture {
     pub sweep: Value,
     /// Set when the worker is done, for `tick` to take the node off the stream.
     pub done: Arc<AtomicBool>,
+    /// Set (with why) when the sweep is stopped before its end: `measure.stop`, or its stream lost.
+    pub stopped: Arc<OnceLock<&'static str>>,
 }
 
 impl Capture {
@@ -39,6 +41,9 @@ impl Capture {
             if responder.is_cancelled() {
                 return Err(Failure::failed("The sweep was stopped"));
             }
+            if let Some(why) = self.stopped.get() {
+                return Err(Failure::failed(*why));
+            }
             std::thread::sleep(Duration::from_millis(20));
             self.reader.read_into(&mut samples);
         }
@@ -53,13 +58,18 @@ impl Capture {
             "path": self.path,
             "sampleRate": self.sample_rate,
             "frames": samples.len(),
-            "peakDbfs": db(samples.iter().fold(0.0f32, |m, s| m.max(s.abs()))),
+            "peakDbfs": db(peak(&samples)),
             "noiseFloorDbfs": db(rms(floor)),
+            "noisePeakDbfs": db(peak(floor)),
             "droppedFrames": self.reader.dropped_frames(),
             "starvedFrames": self.feed.starved_frames.load(Ordering::Relaxed),
             "sweep": self.sweep,
         }))
     }
+}
+
+fn peak(samples: &[f32]) -> f32 {
+    samples.iter().fold(0.0f32, |m, s| m.max(s.abs()))
 }
 
 fn rms(samples: &[f32]) -> f32 {
