@@ -28,7 +28,7 @@ async function data<T>(
 ): Promise<T> {
   const res = await response
   expect(res.status(), await res.text()).toBe(status)
-  return (await res.json()).data as T
+  return ((await res.json()) as { data: T }).data
 }
 
 const fader = () => Number(emulator.mixer.scene.get('/ch/01/mix')?.[1])
