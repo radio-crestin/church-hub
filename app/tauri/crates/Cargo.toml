@@ -1,0 +1,10 @@
+# Church Hub's audio crates, a workspace of their own (own lockfile and target/), apart from the Tauri app.
+# - room-acoustics: the room acoustics maths (predictions from the room model, analysis of measurements), JSON in
+#   and JSON out, served by the audio process.
+[workspace]
+resolver = "2"
+members = ["room-acoustics"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
