@@ -938,13 +938,18 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       )
       .toEqual([[14, 'while_away', away]])
 
-    // While watched, a move is logged as it happens.
+    // While watched, a move is logged as it happens (this run's: an earlier
+    // one may have logged the same move).
     await moveOnConsole('/ch/15/mix/fader', toward)
     await expect
       .poll(
         async () =>
-          (await changes(request, `&source=console&target=channel:15`))[0]
-            ?.after,
+          (
+            await changes(
+              request,
+              `&source=console&target=channel:15&since=${start}`,
+            )
+          )[0]?.after,
         { timeout: 5000 },
       )
       .toBe(toward)
