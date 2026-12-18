@@ -1,4 +1,4 @@
-import { Trash2, X } from 'lucide-react'
+import { Plus, Trash2, X } from 'lucide-react'
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -8,6 +8,7 @@ import {
   deLocalizeChordName,
   localizeChordName,
 } from '../../utils/localizeChordName'
+import { typedChordName } from '../../utils/typedChordName'
 
 interface ChordPickerProps {
   /** The word the chord goes on, named in the picker's title. */
@@ -30,7 +31,8 @@ interface ChordPickerProps {
 /**
  * The chord list for one word, in a modal with its search field focused, so a
  * chord can be typed at once: the song's own chords on top, then the common
- * ones, each big enough to hit with a thumb. On a phone it hangs from the top
+ * ones, each big enough to hit with a thumb. Any chord typed that is not in
+ * the lists ("Asus", "C/E") is offered first, to create it. On a phone it hangs from the top
  * and ends above the on-screen keyboard (followKeyboard), so the list stays in
  * sight while the keyboard is up.
  */
@@ -72,7 +74,13 @@ export function ChordPicker({
       : all
   }, [filter, songChords, language])
   const ownCount = filter.trim() ? 0 : songChords.length
-  const custom = deLocalizeChordName(filter.trim(), language)
+  const typed = typedChordName(filter, language)
+  // A typed chord not listed yet; text that is no chord only when nothing
+  // matches it.
+  const custom =
+    typed ??
+    (matching.length === 0 ? deLocalizeChordName(filter.trim(), language) : '')
+  const create = custom && !matching.includes(custom) ? custom : null
 
   const chordButton = (chord: string) => (
     <button
@@ -141,7 +149,7 @@ export function ChordPicker({
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             e.preventDefault()
-            const chord = matching[0] ?? custom
+            const chord = create ?? (typed || matching[0])
             if (chord) onPick(chord)
           }}
           placeholder={t('chords.searchChord')}
@@ -156,6 +164,19 @@ export function ChordPicker({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+        {create && (
+          <button
+            type="button"
+            onClick={() => onPick(create)}
+            data-testid="slide-chord-create"
+            className="mb-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-field px-2 text-sm font-medium text-fg hover:bg-hover sm:min-h-9"
+          >
+            <Plus size={14} />
+            {t('chords.useCustom', {
+              chord: localizeChordName(create, language),
+            })}
+          </button>
+        )}
         {ownCount > 0 && (
           <>
             <p className="mb-1 px-1 text-xs text-fg-hint">
@@ -172,15 +193,6 @@ export function ChordPicker({
         <div className="grid grid-cols-5 gap-1 sm:grid-cols-6">
           {matching.slice(ownCount).map(chordButton)}
         </div>
-        {filter.trim() && matching.length === 0 && (
-          <button
-            type="button"
-            onClick={() => onPick(custom)}
-            className="min-h-11 w-full rounded-md bg-field px-2 text-sm font-medium text-fg hover:bg-hover sm:min-h-9"
-          >
-            {t('chords.useCustom', { chord: filter.trim() })}
-          </button>
-        )}
       </div>
 
       {current && (
