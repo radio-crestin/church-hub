@@ -249,6 +249,8 @@ type MessageData =
   | { type: 'chat_changed'; payload: { updatedAt: number } }
   | { type: 'chat_keys_changed'; payload: { updatedAt: number } }
   | { type: 'proposals_changed'; payload: { updatedAt: number } }
+  | { type: 'program_proposals_changed'; payload: { updatedAt: number } }
+  | { type: 'schedule_changed'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }
   | { type: 'translation_audio_level'; payload: Record<string, unknown> }
@@ -558,6 +560,20 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           // A proposal was sent, answered or withdrawn: read them again
           // (the proposals feature's PROPOSALS_KEY), as this user may.
           queryClient.invalidateQueries({ queryKey: ['proposals'] })
+        }
+
+        if (data.type === 'program_proposals_changed') {
+          // A change to a program was proposed, answered or withdrawn: read
+          // them again (the program-proposals feature's key), as this user may.
+          queryClient.invalidateQueries({ queryKey: ['program-proposals'] })
+        }
+
+        if (data.type === 'schedule_changed') {
+          // An approved proposal changed a program: pages showing it read it.
+          queryClient.invalidateQueries({
+            queryKey: ['schedule', data.payload.scheduleId],
+          })
+          queryClient.invalidateQueries({ queryKey: ['schedules'] })
         }
 
         if (data.type === 'schedule_picks') {

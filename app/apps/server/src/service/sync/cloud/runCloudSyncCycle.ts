@@ -16,6 +16,7 @@ import { getServerConflict } from './serverConflict'
 import { getSyncVersions, setSyncVersions } from './syncVersionsStore'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
+import { yieldToRequests } from '../../../utils/requestPriority'
 import { broadcastSyncApplied } from '../../../websocket'
 import { adoptRemoteIdentities } from '../adoptRemoteIdentities'
 import { type ApplyResult, applyRemoteChanges } from '../applyRemoteChanges'
@@ -95,7 +96,15 @@ async function syncRound(
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
   const remote = await fetchRemoteChanges(identity, { notice })
-  const joining = remote?.fromSnapshot === true && identity.seq === 0
+  // A first read (the church's whole library, from its snapshot or every
+  // segment) is the device's own state of the church from now on.
+  const firstRead = identity.seq === 0
+  // A church's whole library takes seconds to parse and apply on a phone:
+  // the work waiting meanwhile (the page's requests, the live sync's
+  // slides) runs before the local rows are read and merged with it. Never
+  // after: an edit made between that read and the apply would be lost.
+  if (remote && (firstRead || remote.fromSnapshot)) await yieldToRequests()
+  const joining = remote?.fromSnapshot === true && firstRead
   // A server joining a church that already has a library matches its own
   // rows to the church's first, so nothing is duplicated.
   if (joining && remote) {
@@ -116,10 +125,13 @@ async function syncRound(
   }
 
   const state = getSyncState()
-  // A snapshot (a first join) is the whole church: everything is merged.
-  const keys = remote?.fromSnapshot
-    ? undefined
-    : keysToMerge(dirtyKeys, remote?.library ?? null)
+  // A snapshot read by a server far behind is the whole church: every row
+  // is merged, so only what changed is news. Read for the first time, a
+  // row not edited here is taken as the church has it (keysToMerge).
+  const keys =
+    remote?.fromSnapshot && !firstRead
+      ? undefined
+      : keysToMerge(dirtyKeys, remote?.library ?? null, { firstRead })
   const local = serializeLibrary(
     state.deviceId,
     state.deviceName,
@@ -137,7 +149,6 @@ async function syncRound(
   // server's own rows still is. What was read, its versions and where the
   // reads got to commit with the rows they describe: a server stopped
   // midway reads them again.
-  const firstRead = identity.seq === 0
   const apply = () =>
     applyRemoteChanges(
       firstRead
@@ -160,14 +171,19 @@ async function syncRound(
     identity.headEtag = remote.headEtag
   }
 
-  const changes = buildPushChanges(
-    merged,
-    local,
-    dirtyKeys,
-    applyOps,
-    getSyncVersions(keys),
-    getChangeAuthors(),
-  )
+  // Only edits and deletions made here go up: none (a device that only
+  // reads, a first read), nothing to build, and no versions to read.
+  const changes =
+    dirtyKeys.size > 0 || local.tombstones.length > 0
+      ? buildPushChanges(
+          merged,
+          local,
+          dirtyKeys,
+          applyOps,
+          getSyncVersions(keys),
+          getChangeAuthors(),
+        )
+      : []
   if (changes.length > 0) {
     const pushed = await pushChanges(identity, changes, signal)
     if (pushed.outcome !== 'pushed') {

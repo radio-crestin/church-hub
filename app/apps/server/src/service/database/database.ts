@@ -23,12 +23,6 @@ export interface DatabaseInfo {
   sizeBytes: number
 }
 
-export interface ExportResult {
-  success: boolean
-  exportedPath: string
-  error?: string
-}
-
 export interface ImportResult {
   success: boolean
   message: string
@@ -64,39 +58,6 @@ export async function getDatabaseInfo(): Promise<DatabaseInfo> {
     path,
     dataDir,
     sizeBytes,
-  }
-}
-
-/**
- * Exports the database to the specified path using file copy
- * This properly handles WAL mode by checkpointing first to ensure all data is in main file
- * Uses streaming file copy to avoid loading entire database into memory
- */
-export async function checkpointAndExport(
-  destinationPath: string,
-): Promise<ExportResult> {
-  try {
-    const sqlite = getRawDatabase()
-    const sourcePath = getDatabasePath()
-
-    // Checkpoint WAL first to ensure all writes are in main file
-    sqlite.run('PRAGMA wal_checkpoint(TRUNCATE)')
-
-    // Use file copy instead of serialize() to avoid loading entire database into memory
-    // This streams the file instead of loading it all at once
-    await copyFile(sourcePath, destinationPath)
-
-    return {
-      success: true,
-      exportedPath: destinationPath,
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    return {
-      success: false,
-      exportedPath: destinationPath,
-      error: message,
-    }
   }
 }
 

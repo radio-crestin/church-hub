@@ -2,7 +2,11 @@ import { isOnline } from './isOnline'
 import { getAutoUpdateSongs } from './sourceUpdatesStore'
 import { isCompiledSidecar } from '../../../utils/isCompiledSidecar'
 import { createLogger } from '../../../utils/logger'
-import { clearSearchCache } from '../../songs'
+import {
+  builtLibraryVersionIndex,
+  clearSearchCache,
+  refreshLibrarySong,
+} from '../../songs'
 
 const logger = createLogger('song-updates')
 
@@ -85,8 +89,24 @@ export function runSongUpdatesInWorker(
     }
     worker.onmessage = (event: MessageEvent) => {
       if (releasing) return
-      if (event.data?.type === 'failed') {
-        logger.error(`Song updates failed: ${event.data.error}`)
+      const message = event.data
+      if (message?.type === 'library-index-wanted') {
+        // A copy of the server's (or none yet: the worker builds its own).
+        worker.postMessage({
+          type: 'library-index',
+          index: builtLibraryVersionIndex(),
+        })
+        return
+      }
+      if (message?.type === 'library-changed') {
+        // The songs the worker added or updated, now in the server's index.
+        for (const songId of message.songIds as number[]) {
+          refreshLibrarySong(songId)
+        }
+        return
+      }
+      if (message?.type === 'failed') {
+        logger.error(`Song updates failed: ${message.error}`)
       }
       stop()
     }
@@ -103,6 +123,7 @@ export function runSongUpdatesInWorker(
   }
   current = { done, stop, release, options }
   worker.postMessage({
+    type: 'run',
     force: options.force ?? false,
     autoUpdate: getAutoUpdateSongs(),
     sourceIds: options.sourceIds,

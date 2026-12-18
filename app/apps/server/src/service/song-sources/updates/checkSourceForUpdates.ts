@@ -12,6 +12,7 @@ import {
   type DiscoveryMatchResult,
   linkSourceSongs,
   matchCandidatesAgainstLibrary,
+  prepareLibraryVersionIndex,
 } from '../../songs'
 import { readSourceChecksum } from '../readSourceChecksum'
 import type { SongSource } from '../types'
@@ -115,6 +116,7 @@ export async function checkSourceForUpdates(
 
   const songs = await readSourceSongList(source)
   recoverTitles(songs)
+  await prepareLibraryVersionIndex()
   const verdicts = matchSongs(source.id, songs)
   const lacking = findLacking(songs, verdicts)
   const { changed, links } = findChangedSongs(source.id, songs, verdicts)

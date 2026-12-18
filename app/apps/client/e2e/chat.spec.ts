@@ -1,3 +1,4 @@
+import { WORSHIP_TEAM_ACCOUNT } from '@church-hub/permissions'
 import {
   type APIRequestContext,
   type Browser,
@@ -15,7 +16,6 @@ import {
   sendMessage,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
-import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * Messages: a singer of the worship team writes to the control room; the

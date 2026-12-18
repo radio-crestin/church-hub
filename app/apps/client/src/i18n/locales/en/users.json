@@ -62,6 +62,7 @@
   },
   "defaultAccounts": {
     "public": "Public",
-    "worship_team": "Worship team"
+    "worship_team": "Worship team",
+    "worship_team_lead": "Worship team lead"
   }
 }

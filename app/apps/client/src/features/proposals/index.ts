@@ -1,6 +1,7 @@
 export { ProposalChatCard } from './components/ProposalChatCard'
 export { ProposalsHost } from './components/ProposalsHost'
 export { ProposeButton } from './components/ProposeButton'
+export { useProposalRole } from './hooks/useProposalRole'
 export {
   PROPOSALS_PANEL_ID,
   useProposalsWorkspacePanel,

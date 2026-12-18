@@ -3,6 +3,10 @@
   "proposeSong": "Propune cântarea la Proiecție",
   "proposeVerse": "Propune versetul la Proiecție",
   "proposeSlide": "Propune acest slide",
+  "proposed": "Propus",
+  "proposedWaiting": "Propus: așteaptă răspuns de la Proiecție",
+  "sending": "Se trimite…",
+  "pickVerse": "Alege un verset ca să-l propui",
   "dialog": {
     "title": "Propune la Proiecție",
     "untilVerse": "Până la versetul",

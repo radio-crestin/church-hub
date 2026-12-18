@@ -19,6 +19,8 @@ interface ScheduleItemContextMenuProps {
   onDelete: (item: ScheduleItem) => void
   onChangeSong?: (item: ScheduleItem) => void
   onEditKeyLine?: (item: ScheduleItem) => void
+  /** Each action proposes the change instead (Worship team). */
+  proposing?: boolean
 }
 
 export function ScheduleItemContextMenu({
@@ -29,8 +31,11 @@ export function ScheduleItemContextMenu({
   onDelete,
   onChangeSong,
   onEditKeyLine,
+  proposing = false,
 }: ScheduleItemContextMenuProps) {
   const { t } = useTranslation('schedules')
+  const label = (key: string) =>
+    t(proposing ? `contextMenu.propose.${key}` : `contextMenu.${key}`)
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Check if item has missing content
@@ -133,7 +138,7 @@ export function ScheduleItemContextMenu({
           className="w-full flex items-center gap-2 px-3 py-2 text-sm text-fg-body hover:bg-hover transition-colors"
         >
           <RefreshCw size={14} strokeWidth={1.75} />
-          {t('contextMenu.changeSong')}
+          {label('changeSong')}
         </button>
       )}
 
@@ -145,7 +150,7 @@ export function ScheduleItemContextMenu({
           className="w-full flex items-center gap-2 px-3 py-2 text-sm text-fg-body hover:bg-hover transition-colors"
         >
           <Music2 size={14} strokeWidth={1.75} />
-          {t('contextMenu.editKeyLine')}
+          {label('editKeyLine')}
         </button>
       )}
 
@@ -156,7 +161,7 @@ export function ScheduleItemContextMenu({
         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-danger-tint transition-colors"
       >
         <Trash2 size={14} strokeWidth={1.75} />
-        {t('contextMenu.delete')}
+        {label('delete')}
       </button>
     </div>
   )

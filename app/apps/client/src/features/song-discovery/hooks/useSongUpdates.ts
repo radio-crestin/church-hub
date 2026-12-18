@@ -31,8 +31,9 @@ export function useSongUpdates() {
   const query = useQuery<SongUpdatesState>({
     queryKey: SONG_UPDATES_QUERY_KEY,
     queryFn: getSongUpdates,
-    // The church PC checks the sources: the web app has no updates to read
-    enabled: !isWebApp && hasPermission('songs.view'),
+    // The church PC checks the sources: the web app has no updates to read.
+    // Only who may run a check or a sync reads them (as the server says).
+    enabled: !isWebApp && hasPermission('songs.create'),
     refetchInterval: (q) =>
       q.state.data?.running ? RUNNING_POLL_MS : IDLE_POLL_MS,
   })

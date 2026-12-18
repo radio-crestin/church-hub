@@ -1,3 +1,4 @@
+import { WORSHIP_TEAM_LEAD_ACCOUNT } from '@church-hub/permissions'
 import {
   type APIRequestContext,
   expect,
@@ -5,10 +6,8 @@ import {
   test,
 } from '@playwright/test'
 
-import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
-
 /**
- * The worship team makes its own presentation: a new one, a song from the
+ * The worship team lead makes the presentation: a new one, a song from the
  * add menu, a verse from the Bible, the two swapped by dragging. It may
  * not present it: a click on a step puts nothing up, and no control that
  * presents is there.
@@ -46,8 +45,8 @@ function presentRequests(page: Page): string[] {
 test.beforeAll(async ({ request }) => {
   const created = await request.post('/api/users', {
     data: {
-      name: `E2E Worship programs ${uniq}`,
-      permissions: [...WORSHIP_TEAM_ACCOUNT.permissions],
+      name: `E2E Worship lead programs ${uniq}`,
+      permissions: [...WORSHIP_TEAM_LEAD_ACCOUNT.permissions],
     },
   })
   expect(created.ok(), await created.text()).toBe(true)
@@ -65,7 +64,7 @@ test.afterAll(async ({ request }) => {
   await request.delete(`/api/users/${userId}`).catch(() => {})
 })
 
-test('the worship team makes a presentation, fills it in and reorders it, and cannot present it', async ({
+test('the worship team lead makes a presentation, fills it in and reorders it, and cannot present it', async ({
   browser,
   request,
 }) => {
