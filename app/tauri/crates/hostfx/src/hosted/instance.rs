@@ -235,6 +235,11 @@ impl Instance {
         }
     }
 
+    /// The plug-in's state changed (it said so, or was set) since the state was last taken.
+    pub fn state_changed(&self) -> bool {
+        self.lock().state_changed
+    }
+
     /// The newest state, if it changed since the last call (to save with the slot).
     pub fn take_changed_state(&self) -> Option<String> {
         let mut control = self.lock();
@@ -335,7 +340,7 @@ impl Instance {
             .name("plugin-host-launch".into())
             .spawn(move || {
                 if let Err(message) = this.launch() {
-                    eprintln!("audio-engine: {} didn't load: {message}", this.effect_id);
+                    eprintln!("hostfx: {} didn't load: {message}", this.effect_id);
                     let mut control = this.lock();
                     if !matches!(control.status, Status::Crashed { .. }) {
                         control.status = Status::Failed { message };
@@ -391,7 +396,7 @@ impl Instance {
         self.shared.shm.header().latency.store(loaded.latency, Ordering::Relaxed);
         self.shared.alive.store(true, Ordering::Release);
         eprintln!(
-            "audio-engine: loaded {} ({}, {}) for a slot: {}, {} parameters, CPU {:.1}% peak {:.1}% on a test run",
+            "hostfx: loaded {} ({}, {}) for a slot: {}, {} parameters, CPU {:.1}% peak {:.1}% on a test run",
             loaded.description.name, loaded.description.vendor, self.format.as_str(), loaded.layout, loaded.param_count, loaded.probe.average_percent, loaded.probe.peak_percent
         );
         self.lock().status = Status::Running { loaded: Box::new(loaded) };
@@ -472,7 +477,7 @@ impl Instance {
         let crashes = control.crashes.len();
         let restarting = crashes <= MAX_RESTARTS;
         let message = format!("{exit}{}", if restarting { "; restarting it" } else { "; crashed too often, not restarted" });
-        eprintln!("audio-engine: {} {message}", self.effect_id);
+        eprintln!("hostfx: {} {message}", self.effect_id);
         control.status = Status::Crashed { message: exit, crashes, restarting };
         control.crashed_at = Some(Instant::now());
     }

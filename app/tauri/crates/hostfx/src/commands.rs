@@ -1,0 +1,213 @@
+//! The audio daemon's `fx.*` actions: `{id, action, args}` in, the result or an error out. Who may call what is
+//! the server's to check (reads, effect control, setup, and admin-only plug-in scans and downloads); the engine
+//! trusts its one caller, the server, over stdio.
+//!
+//! | action | args | result |
+//! |---|---|---|
+//! | `fx.status` | | the engine, its device and every slot |
+//! | `fx.effects` | | the built-in effects: parameters, presets, notes |
+//! | `fx.configure` | `{deviceId?, bufferFrames?, sampleRate?, ortLibPath?, modelPath?}` | `{}` |
+//! | `fx.upsertSlot` | `{slot}` (a `SlotConfig`) | `{}` |
+//! | `fx.removeSlot` | `{id}` | `{}` |
+//! | `fx.slot` | `{id}` | the slot as the engine has it |
+//! | `fx.setChain` | `{slot, chain}` | `{}` |
+//! | `fx.setParams` | `{slot, effect, values}` | the values applied |
+//! | `fx.applyPreset` | `{slot, effect, preset}` | the values applied |
+//! | `fx.setBypass` | `{slot, effect?, bypass}` | `{}` |
+//! | `fx.ping` | `{slot, input?, output?}` | the round trip |
+//! | `fx.meters` | `{on}` | `{}`; `fx.meters` events while on |
+//! | `fx.plugins` | | the installed plug-ins found (never scans) |
+//! | `fx.scanPlugins` | `{force?}` | the catalog; `fx.scanDone` when it ends |
+//! | `fx.unblockPlugin` | `{path}` | the catalog |
+//! | `fx.setPluginFolders` | `{folders}` | the catalog |
+//! | `fx.pluginParams` | `{slot, effect}` | its parameters |
+//! | `fx.setPluginParams` | `{slot, effect, values}` | its parameters |
+//! | `fx.pluginState` | `{slot, effect}` | `{data}` (its slot must be playing) |
+//! | `fx.pluginPresets` | `{slot, effect}` | factory presets and preset files |
+//! | `fx.loadPluginPreset` | `{slot, effect, name}` | what loaded |
+//! | `fx.savePluginPreset` | `{slot, effect, name}` | the file (its slot must be playing) |
+//! | `fx.pluginEditor` | `{slot, effect, open}` | `{}` |
+//! | `fx.restartPlugin` | `{slot, effect}` | `{}` |
+//!
+//! Events: `fx.state` (`{state, device, message}`), `fx.meters` (`{slots}`), `fx.pluginState`
+//! (`{slot, effect, state}`), `fx.pluginCrashed` (`{slot, effect, status}`), `fx.scanDone`.
+
+use crate::config::{EffectConfig, SlotConfig};
+use crate::engine::Engine;
+use crate::hosted::protocol::ParamSet;
+use crate::io::Streams;
+use serde::de::DeserializeOwned;
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Target {
+    slot: String,
+    effect: String,
+}
+
+/// Runs one `fx.*` action (with or without its `fx.` prefix) on the engine.
+pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args: Value) -> Result<Value, String> {
+    let action = action.strip_prefix("fx.").unwrap_or(action);
+    let args = if args.is_null() { json!({}) } else { args };
+    let done = |_: ()| json!({});
+    match action {
+        "status" => value(Ok(engine.status(streams))),
+        "effects" => value(Ok(crate::plugin::catalog())),
+        "configure" => engine.configure(streams, parse(args)?).map(done),
+        "upsertSlot" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: SlotConfig,
+            }
+            engine.upsert_slot(streams, parse::<A>(args)?.slot).map(done)
+        }
+        "removeSlot" => engine.remove_slot(streams, &parse::<Id>(args)?.id).map(done),
+        "slot" => value(engine.slot_config(&parse::<Id>(args)?.id)),
+        "setChain" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                chain: Vec<EffectConfig>,
+            }
+            let a: A = parse(args)?;
+            engine.set_chain(&a.slot, a.chain).map(done)
+        }
+        "setParams" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                effect: String,
+                values: BTreeMap<String, f32>,
+            }
+            let a: A = parse(args)?;
+            value(engine.set_params(&a.slot, &a.effect, &a.values))
+        }
+        "applyPreset" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                effect: String,
+                preset: String,
+            }
+            let a: A = parse(args)?;
+            value(engine.apply_preset(&a.slot, &a.effect, &a.preset))
+        }
+        "setBypass" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                effect: Option<String>,
+                bypass: bool,
+            }
+            let a: A = parse(args)?;
+            engine.set_bypass(&a.slot, a.effect.as_deref(), a.bypass).map(done)
+        }
+        "ping" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                input: Option<u16>,
+                output: Option<u16>,
+            }
+            let a: A = parse(args)?;
+            value(engine.ping(&a.slot, a.input.zip(a.output)))
+        }
+        "meters" => {
+            #[derive(Deserialize)]
+            struct A {
+                on: bool,
+            }
+            engine.set_metering(parse::<A>(args)?.on);
+            Ok(json!({}))
+        }
+        "plugins" => value(Ok(engine.plugins())),
+        "scanPlugins" => {
+            #[derive(Deserialize, Default)]
+            #[serde(default)]
+            struct A {
+                force: bool,
+            }
+            value(engine.scan_plugins(parse::<A>(args)?.force))
+        }
+        "unblockPlugin" => {
+            #[derive(Deserialize)]
+            struct A {
+                path: String,
+            }
+            value(engine.unblock_plugin(&parse::<A>(args)?.path))
+        }
+        "setPluginFolders" => {
+            #[derive(Deserialize)]
+            struct A {
+                folders: Vec<String>,
+            }
+            value(Ok(engine.set_plugin_folders(parse::<A>(args)?.folders)))
+        }
+        "pluginParams" => {
+            let t: Target = parse(args)?;
+            value(engine.plugin_params(&t.slot, &t.effect))
+        }
+        "setPluginParams" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                effect: String,
+                values: Vec<ParamSet>,
+            }
+            let a: A = parse(args)?;
+            value(engine.set_plugin_params(&a.slot, &a.effect, a.values))
+        }
+        "pluginState" => {
+            let t: Target = parse(args)?;
+            engine.plugin_state(&t.slot, &t.effect)
+        }
+        "pluginPresets" => {
+            let t: Target = parse(args)?;
+            engine.plugin_presets(&t.slot, &t.effect)
+        }
+        "loadPluginPreset" | "savePluginPreset" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                effect: String,
+                name: String,
+            }
+            let a: A = parse(args)?;
+            match action {
+                "loadPluginPreset" => engine.load_plugin_preset(&a.slot, &a.effect, &a.name),
+                _ => value(engine.save_plugin_preset(&a.slot, &a.effect, &a.name)),
+            }
+        }
+        "pluginEditor" => {
+            #[derive(Deserialize)]
+            struct A {
+                slot: String,
+                effect: String,
+                open: bool,
+            }
+            let a: A = parse(args)?;
+            engine.plugin_editor(&a.slot, &a.effect, a.open).map(done)
+        }
+        "restartPlugin" => {
+            let t: Target = parse(args)?;
+            engine.restart_plugin(&t.slot, &t.effect).map(done)
+        }
+        other => Err(format!("Unknown action fx.{other}")),
+    }
+}
+
+#[derive(Deserialize)]
+struct Id {
+    id: String,
+}
+
+fn value<T: serde::Serialize>(outcome: Result<T, String>) -> Result<Value, String> {
+    outcome.and_then(|v| serde_json::to_value(v).map_err(|e| e.to_string()))
+}
+
+fn parse<T: DeserializeOwned>(args: Value) -> Result<T, String> {
+    serde_json::from_value(args).map_err(|e| format!("Bad arguments: {e}"))
+}

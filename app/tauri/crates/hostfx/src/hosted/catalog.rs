@@ -2,9 +2,9 @@
 //! the user adds), each bundle probed by the plugin host in its own process. A bundle whose probe
 //! crashes or hangs goes on the blocklist and isn't loaded again until the user unblocks it.
 //!
-//! The result is cached (plugins.json next to the engine's setup): a rescan only probes bundles
-//! that are new or changed since (their path, modification time and size), and the app checks for
-//! those in the background once per run, showing the cached list meanwhile.
+//! Scanned only when asked (an admin's "Scan for plug-ins"), never at startup. The result is cached
+//! (plugins.json in the engine's data folder): a rescan only probes bundles that are new or changed
+//! since (their path, modification time and size).
 
 use super::host_command;
 use super::protocol::{Format, PluginDescription, ScanOutput, SCAN};
@@ -83,8 +83,6 @@ pub struct Catalog {
     store: Option<PathBuf>,
     data: Mutex<Data>,
     scanning: AtomicBool,
-    /// This run checked the folders for new and changed bundles.
-    checked: AtomicBool,
     done: AtomicUsize,
     total: AtomicUsize,
     probe: Probe,
@@ -105,7 +103,6 @@ impl Catalog {
             store,
             data: Mutex::new(data),
             scanning: AtomicBool::new(false),
-            checked: AtomicBool::new(false),
             done: AtomicUsize::new(0),
             total: AtomicUsize::new(0),
             probe,
@@ -220,14 +217,6 @@ impl Catalog {
         Ok(())
     }
 
-    /// The first time anyone asks for the plugins in this run, looks for new and changed bundles in the background
-    /// (the whole scan the very first time); the cached list answers meanwhile.
-    pub fn ensure_scanned(self: &Arc<Self>) {
-        if !self.checked.swap(true, Ordering::AcqRel) {
-            let _ = self.scan(false);
-        }
-    }
-
     /// Scans and waits for it (tests, tools).
     pub fn scan_blocking(&self, force: bool) {
         if !self.scanning.swap(true, Ordering::AcqRel) {
@@ -287,7 +276,7 @@ impl Catalog {
                             data.bundles.insert(key, record);
                         }
                         Err(reason) => {
-                            eprintln!("audio-engine: blocked {key}: {reason}");
+                            eprintln!("hostfx: blocked {key}: {reason}");
                             data.blocked.retain(|b| b.path != key);
                             data.blocked.push(Blocked { path: key, reason, at: now() });
                         }
@@ -302,7 +291,7 @@ impl Catalog {
         data.scanned_at = Some(now());
         self.save(&data);
         eprintln!(
-            "audio-engine: plugin scan found {} plugins ({} blocked; {} bundles probed) in {:.1} s",
+            "hostfx: plug-in scan found {} plugins ({} blocked; {} bundles probed) in {:.1} s",
             data.plugins.len(),
             data.blocked.len(),
             self.total.load(Ordering::Relaxed),
@@ -559,24 +548,6 @@ mod tests {
         catalog.scan_blocking(true);
         assert_eq!(probed(&root), vec!["Echo", "Verb"], "forced: every bundle but the blocked one");
         let _ = std::fs::remove_dir_all(root);
-    }
-
-    fn no_plugins(_: &Path) -> Result<Vec<PluginDescription>, String> {
-        Ok(Vec::new())
-    }
-
-    #[test]
-    fn the_background_check_runs_once_per_run() {
-        let catalog = Catalog::with_probe(None, no_plugins, || true);
-        catalog.ensure_scanned();
-        while catalog.scanning() {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert!(catalog.view().scanned_at.is_some());
-        let first = catalog.view().scanned_at;
-        catalog.ensure_scanned();
-        assert!(!catalog.scanning(), "not again in the same run");
-        assert_eq!(catalog.view().scanned_at, first);
     }
 
     #[test]
