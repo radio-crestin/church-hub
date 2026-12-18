@@ -27,7 +27,7 @@ Colour still has a job or it isn't there, the type stays at 12px or larger, and 
 
 ## The workspace
 
-One window, built from a control bar on top and three panes that show and hide around the current view. Nothing about mixing opens in a modal: a sheet or a dialog is only for something destructive (forgetting a console) or a first-time setup.
+One window, built from a control bar on top and four panes (Browser, Detail, Changes, Agent) that show and hide around the current view, arranged like the Bible and Songs pages. Nothing about mixing opens in a modal: a sheet or a dialog is only for something destructive (forgetting a console) or a first-time setup.
 
 ### Control bar
 The control bar is the top row, always visible. It holds, left to right:
@@ -147,9 +147,10 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 - **Safety rules show where they act:** a blocked change shows its reason in the info line and in the Changes pane, never as a toast that disappears.
 
 ## Phones
-The Mixing views appear as a list, and a pane opens as a bottom sheet:
+The Mixing views are a row of tabs under the control bar, and under them the current view and its panes are tabs of their own (44px high):
 - the browser
 - the Detail pane: one device at a time, swiped sideways
+- Changes
 - the agent pane
 
 The phone's home is the Service view with compact strips and the pinned macros. Touch targets are 44px.

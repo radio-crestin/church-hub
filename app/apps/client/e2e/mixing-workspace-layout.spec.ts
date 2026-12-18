@@ -152,20 +152,125 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(pane).toBeVisible()
 
     // The side column also hides from its divider, as on the Bible's page,
-    // and stays hidden after a reload.
+    // and stays hidden after a reload. The bar says so: one state.
+    const paneWidth = async () => (await pane.boundingBox())?.width ?? 0
     await page.getByTestId('workspace-last-column-toggle').click()
-    await expect
-      .poll(async () => (await pane.boundingBox())?.width ?? 0)
-      .toBeLessThan(4)
+    await expect.poll(paneWidth).toBeLessThan(4)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await page.reload()
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
-    await expect
-      .poll(async () => (await pane.boundingBox())?.width ?? 0)
-      .toBeLessThan(4)
+    await expect.poll(paneWidth).toBeLessThan(4)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+
+    // The bar brings the column back, at the width it had.
+    await toggle.click()
+    await expect.poll(paneWidth).toBeGreaterThan(200)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+    // So does the shortcut, and the divider again.
     await page.getByTestId('workspace-last-column-toggle').click()
+    await expect.poll(paneWidth).toBeLessThan(4)
+    await page.locator('body').click({ position: { x: 5, y: 5 } })
+    await page.keyboard.press('ControlOrMeta+Alt+KeyC')
+    await expect.poll(paneWidth).toBeGreaterThan(200)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await page.getByTestId('workspace-last-column-toggle').click()
+    await expect.poll(paneWidth).toBeLessThan(4)
+    await page.getByTestId('workspace-last-column-toggle').click()
+    await expect.poll(paneWidth).toBeGreaterThan(200)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('Changes resized from its divider keeps its width after a reload', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=mixer')
+    const pane = page.getByTestId('mixing-pane-changes')
+    await expect(pane).toBeVisible()
+    const before = await boxOf(page, 'mixing-pane-changes')
+    // The column divider is the tall one just left of Changes.
+    const dividers = await page.locator('[role="separator"]').all()
+    let divider: {
+      x: number
+      y: number
+      width: number
+      height: number
+    } | null = null
+    for (const candidate of dividers) {
+      const box = await candidate.boundingBox()
+      if (box && box.height > 200 && box.x < before.x && box.x > before.x - 40)
+        divider = box
+    }
+    if (!divider) throw new Error('no divider beside Changes')
+    const x = divider.x + divider.width / 2
+    const y = divider.y + divider.height / 2
+    await dragTo(page, { x, y }, { x: x - 160, y })
     await expect
-      .poll(async () => (await pane.boundingBox())?.width ?? 0)
-      .toBeGreaterThan(200)
+      .poll(async () => (await boxOf(page, 'mixing-pane-changes')).width)
+      .toBeGreaterThan(before.width + 100)
+    const resized = (await boxOf(page, 'mixing-pane-changes')).width
+
+    await page.reload()
+    await expect(pane).toBeVisible()
+    await expect
+      .poll(async () => (await boxOf(page, 'mixing-pane-changes')).width)
+      .toBeGreaterThan(resized - 4)
+    expect((await boxOf(page, 'mixing-pane-changes')).width).toBeLessThan(
+      resized + 4,
+    )
+  })
+
+  test('an old link to the Changes view opens Service, with Changes on the right', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=changes')
+    await expect(page.getByTestId('mixing-view-panel-service')).toBeVisible()
+    await expect(page.getByTestId('mixing-view-service')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    const pane = await boxOf(page, 'mixing-pane-changes')
+    const view = await boxOf(page, 'mixing-view-panel-service')
+    expect(pane.x).toBeGreaterThanOrEqual(view.x + view.width)
+  })
+
+  test('Changes moved under the view shares its column, and the columns left fill the width', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=service')
+    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
+    await page.getByTestId('workspace-edit-layout').click()
+    const grip = await boxOf(page, 'workspace-move-changes')
+    const target = await boxOf(page, 'workspace-panel-view')
+    await dragTo(
+      page,
+      { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 },
+      {
+        x: target.x + target.width / 2,
+        y: target.y + target.height - 12,
+      },
+    )
+    await expect
+      .poll(async () => {
+        const columns = (await arrangement(page)) ?? []
+        return columns.some(
+          (column) => column.includes('view') && column.includes('changes'),
+        )
+      })
+      .toBe(true)
+    await page.getByTestId('workspace-done-editing').click()
+
+    // Two columns, two widths: the browser keeps its narrow share and the
+    // view's column takes the rest, out to the page's edge.
+    const browser = await boxOf(page, 'mixing-pane-browser')
+    const changes = await boxOf(page, 'mixing-pane-changes')
+    const view = await boxOf(page, 'mixing-view-panel-service')
+    expect(changes.y).toBeGreaterThan(view.y)
+    const bar = await boxOf(page, 'mixing-pane-toggle-changes')
+    const share = browser.width / (browser.width + changes.width)
+    expect(share).toBeGreaterThan(0.18)
+    expect(share).toBeLessThan(0.34)
+    expect(changes.x + changes.width).toBeGreaterThan(bar.x)
   })
 
   test('Settings › Mixing › Layout sets which views open with Changes', async ({
