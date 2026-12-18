@@ -1898,6 +1898,11 @@
         "title": "Bible verses by topic",
         "attribution": "The topics and their verses come from the <source>OpenBible.info topical Bible</source> under the <licence>CC BY 4.0</licence> license. We translated the topic titles into Romanian. Verse text comes from the Bible translations you’ve installed."
       },
+      "sampleHymns": {
+        "title": "Sample hymns",
+        "attribution": "The recordings in the music library’s Sample Hymns folder, which every new library starts with:",
+        "source": "Source"
+      },
       "ffmpeg": {
         "title": "FFmpeg",
         "attribution": "Church Hub uses <source>FFmpeg</source> for streaming. FFmpeg is free software under the <licence>GNU GPL v3</licence> and is installed alongside Church Hub as a separate program."

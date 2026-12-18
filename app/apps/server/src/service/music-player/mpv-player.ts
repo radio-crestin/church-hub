@@ -376,7 +376,7 @@ async function seekTo(time: number): Promise<void> {
 /**
  * Starts a file on the audio server. One it cannot open or decode (moved,
  * deleted, not audio) stops the player with PLAY_FAILED, shown in the
- * player, instead of seeming to play.
+ * player, instead of seeming to play while the track before goes on.
  */
 async function loadAndPlayFile(filePath: string): Promise<void> {
   const answer = (await audioRequest('POST', '/play', {
@@ -391,7 +391,9 @@ async function loadAndPlayFile(filePath: string): Promise<void> {
     LOG_PREFIX,
     `Cannot play ${filePath}: ${answer?.error ?? 'no answer from the audio server'}`,
   )
-  updateState({ isPlaying: false, error: PLAY_FAILED })
+  // The audio server keeps playing the track before: stop it too.
+  await audioRequest('POST', '/stop')
+  updateState({ isPlaying: false, currentTime: 0, error: PLAY_FAILED })
 }
 
 // The queue is kept in its chosen order (see setQueueOrder), so the next

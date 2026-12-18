@@ -1924,6 +1924,11 @@
         "title": "Versete biblice pe teme",
         "attribution": "Temele și versetele provin din <source>Biblia pe teme de la OpenBible.info</source>, sub licența <licence>CC BY 4.0</licence>. Noi am tradus titlurile temelor în română. Textul versetelor vine din traducerile Bibliei pe care le-ai instalat."
       },
+      "sampleHymns": {
+        "title": "Imnuri de probă",
+        "attribution": "Înregistrările din folderul Sample Hymns al bibliotecii de muzică, cu care începe orice bibliotecă nouă:",
+        "source": "Sursa"
+      },
       "ffmpeg": {
         "title": "FFmpeg",
         "attribution": "Church Hub folosește <source>FFmpeg</source> pentru transmisiuni live. FFmpeg este un program liber sub licența <licence>GNU GPL v3</licence> și este instalat alături de Church Hub, ca program separat."
