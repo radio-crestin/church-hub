@@ -1114,7 +1114,6 @@
       "pictures": "Pictures",
       "acoustics": "Acoustics",
       "measurement": "Measurement",
-      "view3dHint": "The room in 3D shows here.",
       "acousticsHint": "The predicted sound and the speaker corrections show here.",
       "measurementHint": "Measuring the room with a microphone starts here."
     },
@@ -1125,18 +1124,19 @@
       "hint": "Drag a speaker or a mic to move it; arrow keys nudge 10 cm, Shift 1 cm.",
       "noSize": "No size yet",
       "noSizeHint": "Give the room its length, width and height to draw its plan.",
-      "setSize": "Set the size"
+      "setSize": "Set the size",
+      "front": "Front"
     },
     "detail": {
       "label": "Details",
       "empty": "Select a speaker or a mic position on the plan.",
       "position": "Position",
       "axis": {
-        "x": "Across (x)",
-        "y": "From front (y)",
-        "z": "Height (z)"
+        "x": "Across",
+        "y": "Depth",
+        "z": "Height"
       },
-      "axisHint": "Metres from the front-left corner, at floor level."
+      "axisHint": "x across, y from the front wall back, z up; metres from the front-left floor corner."
     },
     "units": {
       "metres": "m"
@@ -1202,6 +1202,11 @@
       "caption": "Caption",
       "remove": "Remove picture",
       "removeQuestion": "Remove this picture from the room?"
+    },
+    "view3d": {
+      "label": "{{room}} in 3D",
+      "fromModel": "Drawn from the room's 3D model. Drag to turn it, scroll or pinch to zoom.",
+      "fromSize": "A box of the room's size until an agent models its shape. Drag to turn it, scroll or pinch to zoom."
     }
   }
 }

@@ -5,6 +5,7 @@ import { RoomHeader } from './header/RoomHeader'
 import { PicturesTab } from './pictures/PicturesTab'
 import { PlanTab } from './plan/PlanTab'
 import { RoomTabPlaceholder } from './RoomTabPlaceholder'
+import { View3dTab } from './view3d/View3dTab'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
 import { PhoneLineCheckCard } from '../../signal/components/PhoneLineCheckCard'
@@ -74,9 +75,14 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
           <PhoneLineCheckCard />
         </>
       )}
-      {(tab === 'view3d' || tab === 'acoustics') && (
-        <RoomTabPlaceholder tab={tab} />
+      {tab === 'view3d' && (
+        <View3dTab
+          room={room}
+          onEditRoom={() => setEditing(true)}
+          canSetup={canSetup}
+        />
       )}
+      {tab === 'acoustics' && <RoomTabPlaceholder tab={tab} />}
     </section>
   )
 }

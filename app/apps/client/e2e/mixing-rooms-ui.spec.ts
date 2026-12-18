@@ -89,6 +89,11 @@ test.describe('Mixing: the Rooms view', () => {
     await expect(page.getByTestId('room-plan')).toBeVisible()
     await expect(page.getByTestId('room-plan')).toContainText('6.5 m')
 
+    // The 3D view loads on demand and draws the room's box.
+    await page.getByTestId('room-tab-view3d').click()
+    await expect(page.getByTestId('room-3d').locator('canvas')).toBeVisible()
+    await page.getByTestId('room-tab-plan').click()
+
     // A speaker: added at the front, selected, its model typed.
     await page.getByTestId('room-add-speaker').click()
     const speaker = page.getByTestId('room-plan-speaker-speaker-1')

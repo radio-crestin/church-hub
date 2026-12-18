@@ -73,6 +73,15 @@ export function RoomPlan({
       />
       <text
         x={(b.minX + b.maxX) / 2}
+        y={b.minY - unit * 1.4}
+        textAnchor="middle"
+        fontSize={unit}
+        className="fill-fg-hint"
+      >
+        {t('rooms.plan.front')}
+      </text>
+      <text
+        x={(b.minX + b.maxX) / 2}
         y={b.maxY + unit * 2.6}
         textAnchor="middle"
         fontSize={unit}

@@ -1127,7 +1127,6 @@
       "pictures": "Poze",
       "acoustics": "Acustică",
       "measurement": "Măsurare",
-      "view3dHint": "Aici apare sala în 3D.",
       "acousticsHint": "Aici apar sunetul estimat și corecțiile boxelor.",
       "measurementHint": "De aici începe măsurarea sălii cu un microfon."
     },
@@ -1138,18 +1137,19 @@
       "hint": "Trage o boxă sau un microfon ca să-l muți; săgețile îl mută cu 10 cm, cu Shift cu 1 cm.",
       "noSize": "Fără dimensiuni",
       "noSizeHint": "Dă sălii lungimea, lățimea și înălțimea ca să i se deseneze planul.",
-      "setSize": "Setează dimensiunile"
+      "setSize": "Setează dimensiunile",
+      "front": "Față"
     },
     "detail": {
       "label": "Detalii",
       "empty": "Alege o boxă sau o poziție de microfon pe plan.",
       "position": "Poziție",
       "axis": {
-        "x": "Lateral (x)",
-        "y": "Din față (y)",
-        "z": "Înălțime (z)"
+        "x": "Lateral",
+        "y": "Adâncime",
+        "z": "Înălțime"
       },
-      "axisHint": "Metri de la colțul din față-stânga, la nivelul podelei."
+      "axisHint": "x lateral, y de la peretele din față spre spate, z în sus; metri de la colțul din față-stânga, de la podea."
     },
     "units": {
       "metres": "m"
@@ -1215,6 +1215,11 @@
       "caption": "Descriere",
       "remove": "Elimină poza",
       "removeQuestion": "Elimini această poză din sală?"
+    },
+    "view3d": {
+      "label": "Sala {{room}} în 3D",
+      "fromModel": "Desenată din modelul 3D al sălii. Trage ca s-o rotești, derulează sau ciupește ca să mărești.",
+      "fromSize": "O cutie cu dimensiunile sălii, până când un agent îi modelează forma. Trage ca s-o rotești, derulează sau ciupește ca să mărești."
     }
   }
 }
