@@ -33,7 +33,9 @@ export function RoutingChanges({
         </HostFxNotice>
       )}
       {changes.length === 0 ? (
-        <p className="text-sm text-fg-label">{t('hostFx.changes.none')}</p>
+        conflicts.length === 0 && (
+          <p className="text-sm text-fg-label">{t('hostFx.changes.none')}</p>
+        )
       ) : (
         <>
           <p className="text-sm text-fg-label">

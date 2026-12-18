@@ -113,7 +113,7 @@ export function HostFxPlace({ onBrowse }: HostFxPlaceProps) {
       ))}
       {dialog?.kind === 'add' && (
         <AddSlotDialog
-          takenIds={slots.map((s) => s.slotId)}
+          slots={slots}
           onClose={() => setDialog(null)}
           onAdded={(slotId) => {
             setTarget(slotId)

@@ -1231,7 +1231,7 @@
       "channels": "{{host}} · {{inputs}} in, {{outputs}} out"
     },
     "browser": {
-      "search": "Search effects and plug-ins",
+      "search": "Search effects",
       "addsTo": "Click to add to {{name}}, or drag onto a slot.",
       "noSlot": "Add a slot first: effects go into a slot.",
       "viewOnly": "You can look at the effects; changing them needs mixing control.",

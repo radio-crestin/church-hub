@@ -1248,7 +1248,7 @@
       "channels": "{{host}} · {{inputs}} intrări, {{outputs}} ieșiri"
     },
     "browser": {
-      "search": "Caută efecte și pluginuri",
+      "search": "Caută efecte",
       "addsTo": "Apasă ca să adaugi la {{name}} sau trage pe un slot.",
       "noSlot": "Adaugă întâi un slot: efectele intră într-un slot.",
       "viewOnly": "Poți vedea efectele; ca să le schimbi îți trebuie control asupra mixajului.",

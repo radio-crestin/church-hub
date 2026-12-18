@@ -9,16 +9,17 @@ import { PlanReview } from './PlanReview'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxPlan } from '../hooks/useHostFxPlan'
 import { useMixerFamily } from '../hooks/useMixerFamily'
-import type { AppliedSlot, HostFxRequest } from '../types'
+import type { AppliedSlot, HostFxRequest, SlotRouting } from '../types'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
 import { requestOfForm } from '../utils/requestOfForm'
 import { routeText } from '../utils/routeText'
 import { defaultSlotForm, type SlotForm } from '../utils/slotForm'
 import { slotIdFor } from '../utils/slotIdFor'
+import { usedChannels } from '../utils/usedChannels'
 
 interface AddSlotDialogProps {
-  /** Ids of the slots there are, so a new one never takes over another. */
-  takenIds: string[]
+  /** The slots there are: a new one never takes over one, and comes back where none does. */
+  slots: SlotRouting[]
   onClose: () => void
   /** The slot is on the console: its id, to add effects to it next. */
   onAdded: (slotId: string) => void
@@ -29,19 +30,20 @@ interface AddSlotDialogProps {
  * changes on the console (and a USB channel to pick when none is free),
  * applied only when the operator says so, as one change set Undo puts back.
  */
-export function AddSlotDialog({
-  takenIds,
-  onClose,
-  onAdded,
-}: AddSlotDialogProps) {
+export function AddSlotDialog({ slots, onClose, onAdded }: AddSlotDialogProps) {
   const { t } = useTranslation('mixing')
   const { showToast } = useToast()
   const family = useMixerFamily()
-  const [form, setForm] = useState<SlotForm>(() => defaultSlotForm(family))
+  const [form, setForm] = useState<SlotForm>(() =>
+    defaultSlotForm(family, usedChannels(slots)),
+  )
   const [reviewing, setReviewing] = useState(false)
   const [partial, setPartial] = useState<AppliedSlot | null>(null)
   const name = form.name.trim() || t(`hostFx.add.namePlaceholder.${form.kind}`)
-  const slotId = slotIdFor(name, takenIds)
+  const slotId = slotIdFor(
+    name,
+    slots.map((s) => s.slotId),
+  )
   const base: HostFxRequest = requestOfForm({ ...form, name })
   const plan = useHostFxPlan(base, slotId, reviewing)
   const apply = useHostFxAction<object, AppliedSlot>('host_fx_routing_apply')
