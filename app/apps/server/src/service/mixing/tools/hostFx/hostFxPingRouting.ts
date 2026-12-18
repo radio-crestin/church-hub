@@ -16,7 +16,7 @@ export const hostFxPingRoutingTool = defineTool({
     "Measure a slot's round-trip latency through the console: its USB return comes straight back on a USB send (X Air: its USB send " +
     "taps the return channel; X32: its card block carries the card's own inputs), with the return channel muted so nobody hears it. " +
     '"plan" shows the loop; "run" sets it as one change set, has the audio engine ping through it and always puts the console back ' +
-    '(latency.roundTrip.ms; ping says where the engine sends, engineWrites, and hears, engineReads); "restore" puts back a loop a ' +
+    '(latency.ms; ping says where the engine sends, engineWrites, and hears, engineReads); "restore" puts back a loop a ' +
     'run cut short left on the console.',
   input: z.object({
     deviceId: deviceIdArg,

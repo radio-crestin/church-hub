@@ -19,25 +19,23 @@ export function fakeEngine(action: string, args: unknown): unknown {
     case 'fx.upsertSlot': {
       const slot = input.slot as EngineSlot
       slots.set(slot.id, slot)
-      return { state: 'running', slots: [...slots.values()] }
+      return {}
     }
     case 'fx.removeSlot':
       slots.delete(String(input.id))
-      return { state: 'running', slots: [...slots.values()] }
+      return {}
     case 'fx.ping': {
       if (!slots.has(String(input.slot)))
         throw new Error(`No slot "${input.slot}"`)
       const samples = Math.round((FAKE_ROUND_TRIP_MS / 1000) * SAMPLE_RATE)
       return {
-        roundTrip: {
-          samples,
-          ms: FAKE_ROUND_TRIP_MS,
-          sampleRate: SAMPLE_RATE,
-          bufferSize: 64,
-        },
+        samples,
+        ms: FAKE_ROUND_TRIP_MS,
+        sampleRate: SAMPLE_RATE,
+        bufferFrames: 64,
         confidence: 1,
         inverted: false,
-        pluginLatency: 0,
+        chainLatency: 0,
         totalMs: FAKE_ROUND_TRIP_MS,
       } satisfies EnginePing
     }

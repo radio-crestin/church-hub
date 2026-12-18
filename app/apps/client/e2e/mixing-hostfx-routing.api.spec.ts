@@ -275,10 +275,10 @@ test.describe('Mixing: Host FX routing on the practice mixer (X32)', () => {
     ])
 
     const ping = await tool<{
-      latency: { roundTrip: { ms: number } }
+      latency: { ms: number }
       ping: { engineWrites: number; engineReads: number }
     }>(request, 'host_fx_ping_routing', { slotId: 'vox-comp', action: 'run' })
-    expect(ping.latency.roundTrip.ms).toBe(4.1)
+    expect(ping.latency.ms).toBe(4.1)
     expect(ping.ping).toEqual({ engineWrites: 1, engineReads: 1 })
     expect(await values(request, ROUTING)).toEqual(before)
     const slot = await slotStatus(request, 'vox-comp')
