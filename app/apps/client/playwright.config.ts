@@ -56,6 +56,9 @@ function testServer(index: number) {
     databasePath: join(ROOT_DIR, `e2e/.test-data/server-${index}/app.db`),
     // Each livestream's local files (HLS, subtitles, events), per server.
     streamsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/streams`),
+    // The home folder files are exported to and found in (Documents,
+    // Downloads, the Desktop), per server: a spec never writes into a real one.
+    userHome: join(ROOT_DIR, `e2e/.test-data/server-${index}/home`),
     // AI agents (mixing-agents-setup): the server looks for `claude` and
     // `codex` only in its `bin`, where specs put stand-ins, and reads and
     // writes the agents' configs here, never the developer's own.
@@ -98,6 +101,8 @@ export const SERVER_PORT = SERVER.port
 export const TEST_DB_PATH = SERVER.databasePath
 /** Where this worker's server keeps each livestream's local files. */
 export const TEST_STREAMS_DIR = SERVER.streamsDir
+/** This worker's server's stand-in home folder (its Documents, Downloads, Desktop). */
+export const TEST_USER_HOME = SERVER.userHome
 export const TEST_LAN_PORT = String(SERVER.lanPort)
 /** Where this worker's server finds agents' programs (`bin`) and keeps their configs. */
 export const TEST_AGENTS_DIR = SERVER.agentsDir
@@ -214,6 +219,7 @@ export default defineConfig({
       CLIENT_DIST_PATH: 'apps/client/dist',
       DATABASE_PATH: server.databasePath,
       CHURCH_HUB_STREAMS_DIR: server.streamsDir,
+      CHURCH_HUB_USER_HOME: server.userHome,
       PORT: String(server.port),
       // Loopback only: a test server opens no LAN port, so Windows raises no
       // firewall prompt (T-193). LAN specs use the stand-in port instead.

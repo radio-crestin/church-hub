@@ -1,0 +1,30 @@
+import type { TFunction } from 'i18next'
+
+import { formatClock } from './formatClock'
+
+/**
+ * Why a change was made, as the operator reads it: a restore names its
+ * snapshot, a return to a moment its time, changes found on the console
+ * while nobody watched say so; anything else (a song, a scene) as it is.
+ */
+export function reasonText(
+  reason: string | null,
+  t: TFunction,
+  language: string,
+): string | null {
+  if (reason === null) return null
+  if (reason === 'while_away') return t('mixing:changes.reason.whileAway')
+  if (reason.startsWith('restore:')) {
+    const name = reason.slice('restore:'.length)
+    return name
+      ? t('mixing:changes.reason.restore', { name })
+      : t('mixing:changes.reason.restoreUnnamed')
+  }
+  if (reason.startsWith('moment:')) {
+    const at = Number(reason.slice('moment:'.length))
+    return t('mixing:changes.reason.moment', {
+      time: Number.isFinite(at) ? formatClock(at, language) : '',
+    })
+  }
+  return reason
+}

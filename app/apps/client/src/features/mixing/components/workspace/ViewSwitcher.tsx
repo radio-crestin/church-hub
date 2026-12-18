@@ -10,7 +10,7 @@ interface ViewSwitcherProps {
 }
 
 /**
- * The seven views as a segmented control (arrow keys move along it, 1-7 open
+ * The six views as a segmented control (arrow keys move along it, 1-6 open
  * one from anywhere); on a phone, a row of its own that scrolls sideways, each
  * view one tap away.
  */

@@ -16,6 +16,7 @@ import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSongHostFx } from './add-mixing-song-hostfx'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addNotifications } from './add-notifications'
@@ -591,6 +592,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_song_hostfx',
     'Running add mixing song Host FX migration',
     () => addMixingSongHostFx(rawDb),
+  )
+
+  // Mixing's snapshots, console backups and the Changes view's locators.
+  runStep('add_mixing_scenes', 'Running add mixing scenes migration', () =>
+    addMixingScenes(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

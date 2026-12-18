@@ -5,16 +5,18 @@ import { watchEngineEvents } from './hostfx/engine/watchEngineEvents'
 import { mixingLogger } from './logger'
 import { followConnection } from './meters/followConnection'
 import { getSavedConsole } from './savedConsole'
+import { backupOnConnect } from './scenes/backupOnConnect'
 
 /**
  * At start-up: watches for the operator's moves on the console, streams the
- * watched meters across reconnects, follows the Host FX engine's events and
- * runs the saved effect chains again, and connects this computer's console
- * again, if one was chosen.
+ * watched meters across reconnects, backs up each saved console as it
+ * connects, follows the Host FX engine's events and runs the saved effect
+ * chains again, and connects this computer's console again, if one was chosen.
  */
 export async function startMixing(): Promise<void> {
   watchOperator()
   followConnection()
+  backupOnConnect()
   watchEngineEvents()
   startSavedEngineSlots().catch((error) =>
     mixingLogger.error('Host FX: the saved effect chains did not start', {

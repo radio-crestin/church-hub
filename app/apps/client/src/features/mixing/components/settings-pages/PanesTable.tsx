@@ -8,7 +8,7 @@ import type { MixingPane } from '../../types'
 import { MIXING_VIEWS } from '../../utils/isMixingView'
 import { panesSetting } from '../../utils/mixingSettings'
 
-const PANES: MixingPane[] = ['browser', 'detail', 'agent']
+const PANES: MixingPane[] = ['browser', 'detail', 'changes', 'agent']
 
 /** Which panes open beside each view on a wide screen: a view per row, a pane per column. */
 export function PanesTable() {
