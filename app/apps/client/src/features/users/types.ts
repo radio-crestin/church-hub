@@ -59,6 +59,8 @@ export type BuiltInPermission =
   | 'mixing.view'
   | 'mixing.control'
   | 'mixing.setup'
+  | 'mixing.terminals_watch'
+  | 'mixing.terminals_run'
 
 /**
  * Dynamic permission for custom pages
@@ -141,6 +143,8 @@ export const ALL_PERMISSIONS: BuiltInPermission[] = [
   'mixing.view',
   'mixing.control',
   'mixing.setup',
+  'mixing.terminals_watch',
+  'mixing.terminals_run',
 ]
 
 /**
@@ -202,7 +206,13 @@ export const PERMISSION_GROUPS = {
   ] as Permission[],
   song_key: ['song_key.view', 'song_key.edit'] as Permission[],
   logs: ['logs.view', 'logs.clear'] as Permission[],
-  mixing: ['mixing.view', 'mixing.control', 'mixing.setup'] as Permission[],
+  mixing: [
+    'mixing.view',
+    'mixing.control',
+    'mixing.setup',
+    'mixing.terminals_watch',
+    'mixing.terminals_run',
+  ] as Permission[],
 } as const
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS
@@ -220,10 +230,21 @@ export type RoleTemplate =
   | 'worship_team'
 
 /**
+ * A terminal runs a shell on this computer, so its permissions are granted on
+ * purpose, one account at a time, and no role template includes them.
+ */
+const TERMINAL_PERMISSIONS: readonly BuiltInPermission[] = [
+  'mixing.terminals_watch',
+  'mixing.terminals_run',
+]
+
+/**
  * Role templates with their default permissions
  */
 export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
-  admin: ALL_PERMISSIONS,
+  admin: ALL_PERMISSIONS.filter(
+    (permission) => !TERMINAL_PERMISSIONS.includes(permission),
+  ),
   presenter: [
     'control_room.view',
     'control_room.control',

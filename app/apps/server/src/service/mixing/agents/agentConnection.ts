@@ -17,7 +17,7 @@ export interface AgentConnection {
 }
 
 /**
- * What Setup › Connect an agent shows: the MCP endpoint, the agent token,
+ * What Settings › Connect an agent shows: the MCP endpoint, the agent token,
  * and the command that starts the stdio bridge (the sidecar itself with
  * `--mcp`; in development, Bun with the server's entry in front of it).
  */

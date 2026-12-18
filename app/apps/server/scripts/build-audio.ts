@@ -18,7 +18,7 @@
  *   the ASIO host.
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, renameSync } from 'node:fs'
 import path from 'node:path'
 
 import { signMacBinary } from './signMacBinary'
@@ -107,7 +107,12 @@ function main() {
   for (const [built, file, entitlements] of binaries) {
     const outfile = path.join(TAURI_DIR, 'bin', file)
     mkdirSync(path.dirname(outfile), { recursive: true })
-    copyFileSync(path.join(builtDir, `${built}${extension}`), outfile)
+    // Copied beside it, then renamed over it: a running server's audio process
+    // keeps the old file open, and writing into it fails (ETXTBSY) where a
+    // rename doesn't (Linux, macOS).
+    const staged = `${outfile}.${process.pid}.tmp`
+    copyFileSync(path.join(builtDir, `${built}${extension}`), staged)
+    renameSync(staged, outfile)
     if (mac) signMacBinary(outfile, entitlements)
     console.log(`\x1b[32m${built}:\x1b[0m ${outfile}`)
   }

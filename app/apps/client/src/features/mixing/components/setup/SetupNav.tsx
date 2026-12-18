@@ -9,7 +9,7 @@ import {
 } from './setupSections'
 
 /**
- * Setup's rail, in Settings' look: its sections by group, then the way to
+ * The Settings view's rail, in the app Settings' look: its sections by group, then the way to
  * Mixing's settings (Settings › Mixing).
  */
 export function SetupNav({ value }: { value: SetupSection | undefined }) {
@@ -25,7 +25,7 @@ export function SetupNav({ value }: { value: SetupSection | undefined }) {
                 icon={icon}
                 label={t(`setup.sections.${key}`)}
                 to="/mixing"
-                search={{ view: 'setup', section: key }}
+                search={{ view: 'settings', section: key }}
                 active={key === value}
                 testId={`mixing-setup-section-${key}`}
               />

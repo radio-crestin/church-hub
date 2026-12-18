@@ -2,7 +2,7 @@
  * The agents' analysis environment on this PC: Python (uv, a venv with the
  * libraries in apps/server/python/libraries.json and the church_hub package),
  * Rust (rustup), each installed only once a person allowed it (Mixing ›
- * Setup › AI agents), and a workspace folder per console and room.
+ * Settings › AI agents), and a workspace folder per console and room.
  */
 export { dataPaths } from './dataPaths'
 export { newHistoryDir } from './newHistoryDir'

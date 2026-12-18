@@ -13,7 +13,8 @@ export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
   recordings: { browser: false, detail: false, changes: false, agent: false },
   rooms: { browser: false, detail: false, changes: false, agent: false },
   stream: { browser: true, detail: false, changes: false, agent: false },
-  setup: { browser: false, detail: false, changes: false, agent: false },
+  settings: { browser: false, detail: false, changes: false, agent: false },
+  agents: { browser: false, detail: false, changes: true, agent: false },
 }
 
 /** On a phone or a narrow window, the view and each pane are tabs: the view's, or a pane's. */

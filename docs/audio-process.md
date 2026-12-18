@@ -49,11 +49,14 @@ through the engine; the engine opens a device's stream with its first node and c
 | `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats (`cpuLoadPeak` is the peak since the previous `devices.streams`) |
 | `record.*` | CH-292 | multitrack recording and playback |
 | `fx.*` | CH-295 | Host FX (`church-hub-hostfx`, its `commands.rs` lists the actions): `fx.configure {deviceId, bufferFrames?, sampleRate?, ortLibPath?, modelPath?}`, `fx.upsertSlot {slot}` (a chain of effects on USB channels), `fx.removeSlot {id}`, `fx.status`, `fx.setParams`, `fx.setBypass`, `fx.ping {slot, input?, output?}` (deferred, half a second), the installed plug-ins (`fx.plugins`, `fx.scanPlugins`…); events `fx.state`, `fx.meters`, `fx.pluginState`, `fx.pluginCrashed`, `fx.scanDone`. Its processor is one node on the device's stream, only while a slot is active; it is busy while a slot waits for its device or a plug-in scan runs. Each installed plug-in runs in its own `church-hub-plugin-host` process beside the executable; the scan's cache is in `$CHURCH_HUB_AUDIO_DATA_DIR/fx` (the server passes `<data>/mixing/audio`) |
-| `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
+| `listen.*` | CH-293 | `listen.start {deviceId, channels, sampleRate?}` → `{id, sampleRate}`: taps the USB channels carrying the console's solo loop; `listen.stop {id}` → what it heard (levels, bands, stereo); `listen.list` |
+| `monitor.*` | CH-293 | `monitor.start {deviceId, channels, bitrate?}` → `{id, sampleRate, channels, frame}`: a mix's USB channels as 10 ms Opus packets (events `monitor.packet {id, data}`, `monitor.ended {id, reason}`), encoded on a worker thread; `monitor.stop {id}`; `monitor.list` ([monitor-audio.md](monitor-audio.md)) |
 | `measure.*` | CH-294 | measurements |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
 silence in and nothing out, so tests and machines with no sound card have a device.
+The server opens the **practice card** (`id: "practice"`, the same clock with a band on its inputs) for Listen and
+Monitor audio while the practice mixer is connected (`loopAudioDevice`), so their e2e specs hear sound without hardware.
 
 ### Slow actions
 
@@ -119,6 +122,12 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   app's `Info.plist` gives the microphone prompt's reason.
 - `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards, and that
   it finds the plug-in host next to itself.
+- **libopus** (BSD 3-clause) is compiled in through `unsafe-libopus` 0.2, libopus 1.3.1 transpiled to Rust (no C
+  toolchain or cmake needed, on every target). It only **encodes** audio this computer captured (`monitor.*`): it lacks
+  the decoder fixes of libopus 1.4 and 1.5, so it never decodes anything from the network or a phone. Its notice is
+  shown word for word in Settings › About › Credits (`app/apps/client/src/features/app-update/opusLicense.ts`), as its
+  licence asks of a binary; keep both in step if the crate changes. The Monitor audio page decodes with `opus-decoder`
+  (MIT, libopus in WebAssembly), credited beside it.
 
 ## Debugging by hand
 

@@ -1,13 +1,14 @@
 import type { MixingView } from '../types'
 
-/** The views in the switcher's order; the number keys 1-6 open them. */
+/** The views in the switcher's order; the number keys 1-7 open them. */
 export const MIXING_VIEWS: MixingView[] = [
   'service',
   'mixer',
   'recordings',
   'rooms',
   'stream',
-  'setup',
+  'settings',
+  'agents',
 ]
 
 export function isMixingView(value: unknown): value is MixingView {

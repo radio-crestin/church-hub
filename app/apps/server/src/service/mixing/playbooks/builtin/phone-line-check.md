@@ -3,7 +3,7 @@ name: phone-line-check
 title: Line check with a phone
 description: Walk the user from mic to mic with a test signal playing from their phone, from a page Church Hub serves, and check that each named input gets signal on the right channel at a healthy level; then polarity between mics on one source.
 equipment:
-  - The console, connected in Church Hub (Mixing › Setup › Consoles)
+  - The console, connected in Church Hub (Mixing › Settings › Consoles)
   - The mics on their stands, each cabled to its input
   - A phone on the same Wi-Fi as this computer (no app and no sign-in: it opens a link or a QR code)
 estimated-time: 10–20 min

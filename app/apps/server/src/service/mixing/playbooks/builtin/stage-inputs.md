@@ -3,7 +3,7 @@ name: stage-inputs
 title: Tune the stage inputs
 description: Set up every input from what is known about it (the mic, its model and pattern, the instrument or voice it points at, where both stand): gain, polarity between mics on one source, high-pass and EQ, feedback risk from the speakers and monitors, and write what was set into the console's memory.
 equipment:
-  - The console, connected in Church Hub (Mixing › Setup › Consoles)
+  - The console, connected in Church Hub (Mixing › Settings › Consoles)
   - The user, to say which mic and instrument is on each channel and where they stand
   - The band (or someone) to play each source
 estimated-time: 20–40 min

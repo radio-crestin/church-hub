@@ -12,7 +12,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * The Mixing workspace (docs/design/mixing.md) against the practice mixer:
  * the control bar and its views, panes remembered per view, one selection
  * every pane follows, the shared value control (a drag is one change), undo
- * and redo, Setup's sections and Mixing settings, and the phone layout.
+ * and redo, Settings' sections and the app's mixing settings, and the phone layout.
  */
 
 const LEAD_VOX = { kind: 'channel', number: 13 } as const
@@ -156,10 +156,10 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
   })
 
-  test("Setup's sections hold the devices, safety, playbooks and terminals, and lead to Mixing's settings", async ({
+  test("Settings' sections hold the devices, safety and playbooks, and lead to Mixing's settings", async ({
     page,
   }) => {
-    await page.goto('/mixing?view=setup')
+    await page.goto('/mixing?view=settings')
     const devices = page.getByTestId('mixing-setup-section-devices')
     await expect(devices).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
@@ -171,12 +171,14 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-setup-safety')).toBeVisible()
     await page.getByTestId('mixing-setup-section-playbooks').click()
     await expect(page.getByTestId('mixing-playbooks')).toBeVisible()
-    await page.getByTestId('mixing-setup-section-terminals').click()
-    await expect(page.getByTestId('mixing-place-terminals')).toBeVisible()
+    // The terminals are a view of their own now (Mixing › Agents).
+    await expect(
+      page.getByTestId('mixing-setup-section-terminals'),
+    ).toHaveCount(0)
     // No section is centred: it starts beside the rail.
     const nav = await devices.boundingBox()
-    const panel = await page.getByTestId('mixing-setup-terminals').boundingBox()
-    if (!nav || !panel) throw new Error('Setup has no size')
+    const panel = await page.getByTestId('mixing-setup-playbooks').boundingBox()
+    if (!nav || !panel) throw new Error('Settings has no size')
     expect(panel.x - (nav.x + nav.width)).toBeLessThan(48)
 
     // This device's Mixing settings live in Settings › Mixing.
@@ -665,12 +667,12 @@ test.describe('Mixing workspace', () => {
     await expect(eqSwitch).toHaveAttribute('aria-pressed', String(wasOn))
   })
 
-  test('Setup › Consoles lists the practice mixer, renames it and forgets it', async ({
+  test('Settings › Consoles lists the practice mixer, renames it and forgets it', async ({
     page,
     request,
   }) => {
     try {
-      await page.goto('/mixing?view=setup')
+      await page.goto('/mixing?view=settings')
       const card = page.getByTestId('mixing-saved-consoles')
       const row = card.locator(
         '[data-testid^="mixing-saved-console-"][data-active="true"]',
@@ -745,7 +747,7 @@ test.describe('Mixing workspace', () => {
       'compact',
     )
 
-    // The views get a row of their own under the bar's buttons, and scroll sideways to Setup.
+    // The views get a row of their own under the bar's buttons, and scroll sideways to Settings.
     const badge = await page.getByTestId('mixing-console-badge').boundingBox()
     const undoBox = await page.getByTestId('mixing-undo').boundingBox()
     const tabs = await page
@@ -754,10 +756,10 @@ test.describe('Mixing workspace', () => {
     if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
     expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
     expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
-    await page.getByTestId('mixing-view-setup').click()
-    await expect(page).toHaveURL(/view=setup/)
-    await expect(page.getByTestId('mixing-view-setup')).toBeInViewport()
-    // Setup is master-detail on a phone: the rail first, a section with a way back.
+    await page.getByTestId('mixing-view-settings').click()
+    await expect(page).toHaveURL(/view=settings/)
+    await expect(page.getByTestId('mixing-view-settings')).toBeInViewport()
+    // Settings is master-detail on a phone: the rail first, a section with a way back.
     const devicesRow = page.getByTestId('mixing-setup-section-devices')
     expect((await devicesRow.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     await devicesRow.click()

@@ -4,6 +4,7 @@ import { refreshDiffs } from './refreshDiffs'
 import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
 import {
   FOLLOW_STATUS_QUERY_KEY,
+  LISTEN_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
   MIX_DIFF_QUERY_KEY,
   MIX_LAYERS_QUERY_KEY,
@@ -13,9 +14,12 @@ import {
   MIX_SCENES_QUERY_KEY,
   MIX_STATE_QUERY_KEY,
   MIXING_QUERY_KEY,
+  MONITOR_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
+  SOLO_LOOP_QUERY_KEY,
 } from '../constants'
 import { HOSTFX_QUERY_KEY, hostFxKey } from '../hostfx/constants'
+import { TERMINALS_QUERY_KEY } from '../terminals/constants'
 
 /** The `mixing_changed` ping's payload: what changed, and for `params` which blocks. */
 export interface MixingChanged {
@@ -38,8 +42,11 @@ export function refreshMixingQueries(
     case 'strips':
       refresh(MIX_STATE_QUERY_KEY)
       refresh(MIX_PARAMS_QUERY_KEY)
+      refresh(SOLO_LOOP_QUERY_KEY)
       return
     case 'params':
+      // A loop channel's sends are its parameters: the loop's safety reads them.
+      refresh(SOLO_LOOP_QUERY_KEY)
       if (!targets) return refresh(MIX_PARAMS_QUERY_KEY)
       for (const target of targets) {
         refresh([...MIX_PARAMS_QUERY_KEY, target])
@@ -66,12 +73,21 @@ export function refreshMixingQueries(
       return refresh(MIX_LOCATORS_QUERY_KEY)
     case 'locks':
       return refresh(MIX_LOCKS_QUERY_KEY)
+    case 'listen':
+      return refresh(LISTEN_QUERY_KEY)
+    case 'monitor':
+      return refresh(MONITOR_QUERY_KEY)
     case 'mixes':
       refresh(MIX_LAYERS_QUERY_KEY)
       refresh(FOLLOW_STATUS_QUERY_KEY)
       return
     case 'consoles':
-      return refresh(SAVED_CONSOLES_QUERY_KEY)
+      refresh(SAVED_CONSOLES_QUERY_KEY)
+      refresh(SOLO_LOOP_QUERY_KEY)
+      refresh(MONITOR_QUERY_KEY)
+      return
+    case 'terminals':
+      return refresh(TERMINALS_QUERY_KEY)
     case 'pages':
       // The list, and only the open pages that changed.
       refresh(agentQueryKey('pages', 'page_list'))

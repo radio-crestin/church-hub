@@ -4,7 +4,7 @@ import { readServerSecret } from '../../server-secrets/readServerSecret'
 import { upsertServerSecret } from '../../server-secrets/upsertServerSecret'
 
 /**
- * The token agents on this computer connect with (Setup › Connect an agent),
+ * The token agents on this computer connect with (Settings › Connect an agent),
  * made the first time it is asked for.
  */
 export function readAgentToken(): string {

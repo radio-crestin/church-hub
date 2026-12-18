@@ -68,6 +68,7 @@ import { startAnalysis } from './service/mixing/analysis'
 import { startFollowing } from './service/mixing/follow'
 import { onHostFxMeterFrame } from './service/mixing/hostfx/meters/hostFxMeterFrames'
 import { onMeterFrame } from './service/mixing/meters/consoleMeters'
+import { killAllTerminals, startTerminals } from './service/mixing/terminals'
 import { getFileById } from './service/music/getFiles'
 import {
   addMultipleToNowPlaying,
@@ -566,6 +567,7 @@ async function startRealServer(): Promise<void> {
   startFollowing()
   void startMixing()
   startAnalysis()
+  startTerminals()
 
   // Load MIDI shortcuts configuration from database
   t = performance.now()
@@ -759,6 +761,7 @@ async function shutdown() {
     endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS),
     stopLiveSync(),
     closeRemoteAccess(),
+    killAllTerminals(),
   ])
   try {
     clearHistory()

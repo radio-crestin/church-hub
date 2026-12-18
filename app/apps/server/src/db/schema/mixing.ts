@@ -127,7 +127,7 @@ export const mixingScenes = sqliteTable(
     kind: text('kind').notNull(),
     // 'manual' | 'capture' | 'connect' | 'import' | 'restore'
     origin: text('origin').notNull(),
-    // The saved console it was read from (Setup › Consoles); NULL when unknown (imported).
+    // The saved console it was read from (Settings › Consoles); NULL when unknown (imported).
     consoleId: text('console_id'),
     // 'x32' | 'xair': which scene layout the lines follow.
     family: text('family').notNull(),
@@ -156,4 +156,37 @@ export const mixingLocators = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [index('idx_mixing_locators_at').on(table.at)],
+)
+
+/**
+ * Monitor routings: a mix this computer put on the console's USB sends to
+ * stream it to phones (monitor audio), with what that overwrote, per saved
+ * console. Local to this computer (not synced). Created by the
+ * add-mixing-monitor-routings migration.
+ */
+export const mixingMonitorRoutings = sqliteTable(
+  'mixing_monitor_routings',
+  {
+    // The saved console's id (mixing_consoles).
+    consoleId: text('console_id').notNull(),
+    // 'main' | 'bus-3'
+    mixKey: text('mix_key').notNull(),
+    // JSON MixRef: { kind: 'main' } | { kind: 'bus', number }
+    mix: text('mix').notNull(),
+    // 'x32' | 'xair'
+    mixerKind: text('mixer_kind').notNull(),
+    // "Bus 3 'Iosif IEM'"
+    label: text('label').notNull(),
+    // JSON number[]: the USB sends carrying the mix, Main L then R.
+    usbChannels: text('usb_channels').notNull(),
+    // JSON { [address]: value }: every routing value the monitor needs.
+    requires: text('requires').notNull(),
+    // JSON RestoreValue[]: what the routing overwrote, written back on release.
+    restore: text('restore').notNull(),
+    // The change-log group of the last apply (undoGroup undoes it).
+    groupId: text('group_id'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.consoleId, table.mixKey] })],
 )

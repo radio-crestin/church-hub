@@ -9,7 +9,7 @@ Follow Church Hub's mixing instructions: session, method, safety, values.
 
 Arguments: $ARGUMENTS
 
-Church Hub keeps a list of saved consoles (Mixing › Setup › Consoles) and connects one at a time; the saved one connects again whenever Church Hub starts. Every tool works on the connected console, so don't ask which one. `device_list` and `osc_list_devices` list the saved consoles; `device_add`, `device_update`, `device_duplicate` and `device_remove` manage them. `device_add_software_mixer` adds the practice mixer: an offline X32 with a small band patched in, for trying things without a real desk (say so whenever you work on it: nothing reaches the church's speakers).
+Church Hub keeps a list of saved consoles (Mixing › Settings › Consoles) and connects one at a time; the saved one connects again whenever Church Hub starts. Every tool works on the connected console, so don't ask which one. `device_list` and `osc_list_devices` list the saved consoles; `device_add`, `device_update`, `device_duplicate` and `device_remove` manage them. `device_add_software_mixer` adds the practice mixer: an offline X32 with a small band patched in, for trying things without a real desk (say so whenever you work on it: nothing reaches the church's speakers).
 
 1. `get_active_device`, then `osc_list_devices`: the console may already be connected. If it is, use it.
 2. Otherwise you need the console's IP (ask if not given: it is on the console's setup/network page, or in X32-Edit / X Air Edit). `osc_connect_device` with `ip`, `deviceType` `auto` unless the person named it, and `port` only if it isn't the default (10023 X32, 10024 X Air). A saved console connects by its id.

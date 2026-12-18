@@ -4,8 +4,10 @@ import { appDataTools } from '../tools/appData'
 import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
 import { hostFxTools } from '../tools/hostFx'
+import { listenTools } from '../tools/listen'
 import { mapTools } from '../tools/map'
 import { memoryTools } from '../tools/memory'
+import { monitorTools } from '../tools/monitor'
 import { notesTools } from '../tools/notes'
 import { obsTools } from '../tools/obs'
 import { pagesTools } from '../tools/pages'
@@ -20,6 +22,8 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
   ...routingTools,
   ...hostFxTools,
+  ...listenTools,
+  ...monitorTools,
   ...changesTools,
   ...scenesTools,
   ...appDataTools,

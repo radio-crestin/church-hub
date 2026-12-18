@@ -112,10 +112,12 @@ export interface MixParamInfo {
   value: MixParamValue | null
 }
 
-/** A console this computer knows (Setup › Consoles). */
+/** A console this computer knows (Settings › Consoles). */
 export interface SavedConsole extends ConsoleAddress {
   id: string
   name: string
+  /** Its Phones out cabled back into one or two inputs, for Listen. */
+  soloLoop?: SoloLoop
   /** The one chosen now. */
   active: boolean
 }
@@ -137,7 +139,8 @@ export type MixingView =
   | 'recordings'
   | 'rooms'
   | 'stream'
-  | 'setup'
+  | 'settings'
+  | 'agents'
 
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
 export type { SetupSection } from './components/setup/setupSections'
@@ -153,6 +156,7 @@ export type SkipReason =
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'
+  | 'solo_loop'
 
 /** One logged change (server: service/mixing/changes/types.ts). */
 export interface MixChange {
@@ -234,6 +238,48 @@ export interface FollowStatus {
 export interface MixingSafety {
   /** The preacher's channel number, or null when not chosen. */
   preacherChannel: number | null
+}
+
+/** The strip soloed alone on the phones now (server: service/mixing/listen/types.ts). */
+export interface ListenStatus {
+  /** As the console names it: "ch/05", "bus/1", "lr". */
+  strip: string
+  label: string
+  mode: 'pfl' | 'afl' | null
+  since: number
+  by: { userId: number | null; agent: string | null }
+  /** The person's own solos, cleared for the listen and put back after it. */
+  clearedSolos: string[]
+}
+
+/** A console's solo loop: its Phones out cabled back into one or two of its inputs. */
+export interface SoloLoop {
+  channels: number[]
+  offsetDb?: number
+  note?: string
+}
+
+export interface SoloLoopProblem {
+  channel: number
+  kind: 'unmuted' | 'main' | 'send' | 'usbReturn' | 'dca'
+  severity: 'danger' | 'warning'
+  send?: {
+    what: string
+    to: { kind: 'bus' | 'fxsend'; number: number }
+    db: number
+  }
+  dcas?: number[]
+  /** The write that puts it right. */
+  fix?: { address: string; value: string | number }
+}
+
+/** The chosen console's solo loop, whether it is safe, and where the computer hears it (GET /api/mixing/solo-loop). */
+export interface SoloLoopReport {
+  loop: SoloLoop | null
+  channels: number[]
+  problems: SoloLoopProblem[]
+  safe: boolean
+  usbSends: number[]
 }
 
 /** A snapshot (taken, captured, imported) or a console backup (on connect, on demand). */

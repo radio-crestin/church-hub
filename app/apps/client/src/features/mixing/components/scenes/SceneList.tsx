@@ -13,7 +13,7 @@ import { LoadFailed } from '../LoadFailed'
 
 interface SceneListProps {
   kind: SceneKind
-  /** One saved console's backups (Setup › Consoles). */
+  /** One saved console's backups (Settings › Consoles). */
   consoleId?: string
   /** It may take one now: the console connected is this one. */
   canTake: boolean

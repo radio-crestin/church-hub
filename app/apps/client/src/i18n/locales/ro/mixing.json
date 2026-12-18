@@ -39,7 +39,10 @@
       "eq": "EQ",
       "dyn": "Comp",
       "insert": "Insert"
-    }
+    },
+    "listen": "Ascultă",
+    "listenLabel": "Ascultă {{name}} în căști",
+    "listenInfo": "Ascultă: pune doar acest canal pe solo în căștile mixerului. Apasă din nou ca să revină toate solo-urile."
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -53,15 +56,15 @@
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
     "disconnectedTitle": "Niciun mixer conectat",
-    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul de exersare.",
+    "disconnectedHint": "Conectează mixerul bisericii din Setări sau încearcă mixerul de exersare.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
-    "openSetup": "Deschide Configurare"
+    "openSetup": "Deschide Setări"
   },
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
     "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
-    "noPreacher": "Alege canalul predicatorului din Configurare, ca automatizarea să nu-l coboare niciodată.",
+    "noPreacher": "Alege canalul predicatorului din Setări, ca automatizarea să nu-l coboare niciodată.",
     "choosePreacher": "Alege"
   },
   "service": {
@@ -144,22 +147,39 @@
       "forgetActive": "E mixerul folosit acum: se deconectează și dispare din listă."
     },
     "sections": {
-      "label": "Secțiunile configurării",
+      "label": "Secțiunile setărilor",
       "devices": "Dispozitive",
       "safety": "Siguranță",
-      "playbooks": "Ghiduri",
-      "terminals": "Terminale"
+      "playbooks": "Ghiduri"
     },
-    "title": "Configurare",
+    "title": "Setări",
     "groups": {
       "console": "Mixer",
       "agents": "Agenți",
-      "settings": "Setări"
+      "settings": "Setările aplicației"
     },
-    "settingsLink": "Setările de mixaj",
+    "settingsLink": "Aspect și agenți AI",
     "descriptions": {
       "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
       "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
+    },
+    "soloLoop": {
+      "title": "Buclă de solo",
+      "description": "Leagă ieșirea de căști a mixerului înapoi în una sau două intrări ale lui și alege-le aici: Ascultă aude apoi tot ce e pe solo. Canalele acestea rămân pe mut și în niciun mix, ca să nu facă microfonie.",
+      "left": "Căști stânga intră pe",
+      "right": "Căști dreapta intră pe",
+      "none": "Nelegat",
+      "connectFirst": "Conectează mai întâi un mixer.",
+      "safe": "Sigur. Ascultă îl aude pe USB {{usb}}.",
+      "deaf": "Niciun USB nu duce canalele acestea, deci Ascultă nu le aude. Trimite un USB pe ele.",
+      "fix": "Fă-o sigură",
+      "problem": {
+        "unmuted": "Ch {{channel}} nu e pe mut: bucla se aude oriunde merge canalul.",
+        "main": "Ch {{channel}} e pe mixul principal: căștile se întorc în ele însele.",
+        "send": "Ch {{channel}} trimite {{db}} dB spre {{what}}: căștile se întorc în buclă.",
+        "usbReturn": "Ch {{channel}} cântă de pe USB în loc de intrarea lui: nu aude căștile.",
+        "dca": "Ch {{channel}} e în DCA {{dcas}}: dacă pornești acel DCA, pornește și bucla."
+      }
     }
   },
   "changes": {
@@ -192,7 +212,8 @@
       "locked": "Nefăcută: ținută manual",
       "protected": "Nefăcută: protejat",
       "step_too_large": "Nefăcută: salt prea mare",
-      "rate_limited": "Nefăcută: prea multe deodată"
+      "rate_limited": "Nefăcută: prea multe deodată",
+      "solo_loop": "Nefăcută: ar strica bucla de solo"
     },
     "locks": {
       "hint": "Automatizarea nu le atinge până nu le reiei.",
@@ -294,18 +315,19 @@
     "service": "Slujbă",
     "mixer": "Mixer",
     "stream": "Transmisiune",
-    "setup": "Configurare",
     "recordings": "Înregistrări",
-    "rooms": "Săli"
+    "rooms": "Săli",
+    "settings": "Setări",
+    "agents": "Agenți"
   },
   "bar": {
     "noConsole": "Niciun mixer",
-    "consoleLabel": "{{name}}, {{state}}. Deschide configurarea",
+    "consoleLabel": "{{name}}, {{state}}. Deschide setările",
     "practice": "exercițiu",
     "protected": "Predicatorul e protejat",
     "notProtected": "Predicatorul nu e protejat",
-    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Configurare.",
-    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Configurare.",
+    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Setări.",
+    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Setări.",
     "agentMixing": "Asistentul mixează",
     "undo": "Anulează {{what}} ({{key}})",
     "redo": "Refă {{what}} ({{key}})",
@@ -1036,15 +1058,6 @@
         "Volum constant pentru cei de acasă",
         "Un indicator pentru ce iese pe transmisiune"
       ]
-    },
-    "terminals": {
-      "title": "Terminale",
-      "description": "Asistenții care lucrează la mixaj și ce a schimbat fiecare.",
-      "items": [
-        "Un terminal pentru fiecare sesiune de asistent",
-        "Modificările lui, cu Anulează",
-        "Cheile prin care un asistent ajunge la mixer"
-      ]
     }
   },
   "signal": {
@@ -1116,7 +1129,7 @@
     "description": "Cineva trece pe la fiecare microfon cu un telefon care redă un semnal de test. Church Hub ascultă fiecare microfon și îi spune pe telefon cum se aude.",
     "new": "Verificare nouă",
     "none": "Nu rulează nicio verificare.",
-    "connectFirst": "Conectează mai întâi un mixer (Configurare › Dispozitive).",
+    "connectFirst": "Conectează mai întâi un mixer (Setări › Dispozitive).",
     "pageTitle": "Verificarea microfoanelor",
     "mics": "Microfoanele de verificat",
     "channel": "Canalul {{number}}",
@@ -1543,7 +1556,10 @@
       "unknownUsbReturn": "un retur USB necunoscut",
       "noAnswer": "nimic (fără răspuns)",
       "withUsb": "{{what}}, {{usb}}",
-      "monitorHolder": "monitorul de pe {{what}}"
+      "monitorHolder": "monitorul de pe {{what}}",
+      "mainLR": "Main L/R",
+      "theMonitor": "monitorul",
+      "soloLoop": "bucla de solo"
     },
     "value": {
       "tap": {
@@ -1582,7 +1598,10 @@
       "sendSource": "USB {{usb}} duce {{source}} spre efectul de pe calculator",
       "sendTap": "USB {{usb}} preia {{source}} după fader (masterul lui reglează nivelul trimiterii)",
       "cardToComputer": "Placa {{block}} duce {{original}} spre calculator (pentru efect și trecerea directă)",
-      "blockPlaysCard": "Canalele {{block}} redau placa {{block}}"
+      "blockPlaysCard": "Canalele {{block}} redau placa {{block}}",
+      "monitorCarries": "{{usb}} duce {{what}} spre acest calculator (monitor)",
+      "monitorTap": "{{usb}} ia {{what}} după fader, cum îl aude ascultătorul",
+      "monitorSetAgain": "{{what}} pe {{usb}} (monitor, pus din nou)"
     },
     "note": {
       "cardBlockMovedUnknown": "Placa {{block}} ducea o sursă necunoscută; acum tot blocul duce {{outputs}}, deci USB {{block}} nu o mai înregistrează.",
@@ -1605,7 +1624,8 @@
       "x32Insert": "Efectul stă înainte de EQ-ul, dinamica și faderul Canalului {{channel}}; o înregistrare pe USB {{channel}} primește tot intrarea curată.",
       "playRouting": "Consola folosește rutarea de intrare PLAY (routswitch), deci se schimbă acel set.",
       "passthrough": "X32 mută intrările în blocuri de câte 8: canalele {{list}} se întorc și ele prin placă. Motorul le copiază neschimbate (trecere directă), ceea ce le adaugă latența lui; o înregistrare le primește tot curate.",
-      "fxBack": "Returul FX {{n}} redă din nou FX {{n}} al consolei."
+      "fxBack": "Returul FX {{n}} redă din nou FX {{n}} al consolei.",
+      "monitorOnUsb": "{{what}} e deja pe {{usb}}: nu se schimbă nimic."
     },
     "warning": {
       "cardBlockLosesTracks": "{{line}} O înregistrare multitrack pierde pistele {{block}} (intrările {{inputs}}) până când {{undoBy}} pune blocul înapoi.",
@@ -1620,7 +1640,8 @@
       "alsoPlays": "{{strip}} redă și el {{usb}}: ar primi și {{what}}.",
       "insertPatchGuessed": "Consola nu a spus ce intrări au canalele: am luat Canalul {{channel}} pe In {{channel}} (ca din fabrică).",
       "noFreeReturnPair": "Nu e liberă nicio pereche USB pentru returul FX {{n}}: fiecare e redată de un canal sau scrisă de alt slot. Alege pe care o poate reda.",
-      "blockOnCard": "Canalele {{block}} redau deja placa USB (o redare sau un DAW?): slotul le lasă pe ea, iar placa duce {{original}}."
+      "blockOnCard": "Canalele {{block}} redau deja placa USB (o redare sau un DAW?): slotul le lasă pe ea, iar placa duce {{original}}.",
+      "noFreeMonitorSend": "Nu e liberă nicio trimitere USB pentru monitor: fiecare duce un canal cu nume sau legat, un mix sau sunetul altcuiva. Alege pe care o poate lua."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
@@ -1658,5 +1679,201 @@
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
       "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
     }
+  },
+  "terminals": {
+    "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
+    "empty": "Niciun terminal nu rulează.",
+    "sessions": "Sesiuni",
+    "watching_one": "{{count}} urmărește",
+    "watching_few": "{{count}} urmăresc",
+    "watching_other": "{{count}} urmăresc",
+    "status": {
+      "running": "Rulează",
+      "failed": "Nu a pornit",
+      "exited": "S-a oprit"
+    },
+    "close": "Închide",
+    "closeNamed": "Închide {{label}}",
+    "restart": "Repornește",
+    "fit": "Potrivește pe acest ecran",
+    "refused": "Nu aveți voie să urmăriți acest terminal.",
+    "confirmClose": {
+      "title": "Închideți {{label}}?",
+      "message": "Încă rulează. Dacă îl închideți, se oprește tot ce rulează în el."
+    },
+    "exit": {
+      "code": "{{label}} s-a oprit cu o eroare (codul {{code}}).",
+      "ended": "{{label}} s-a oprit.",
+      "failed": "{{label}} nu a putut porni: {{error}}"
+    },
+    "agents": {
+      "claude-code": "Claude Code",
+      "codex": "Codex",
+      "shell": "Shell"
+    },
+    "new": {
+      "title": "Sesiune nouă",
+      "description": "Un agent sau un shell pe acest calculator, deja conectat la Mixaj. Rulează și după ce plecați, iar îl puteți urmări și de pe alt ecran.",
+      "agent": "Ce rulează",
+      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
+      "folder": "Dosarul de lucru",
+      "folders": {
+        "own": "Un dosar nou",
+        "choose": "Alegeți un dosar"
+      },
+      "ownFolder": "Un dosar nou, cu legătura la Mixaj și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
+      "folderPath": "Calea dosarului",
+      "folderPlaceholder": "~/Înregistrări",
+      "permissions": "Ce poate face fără să întrebe",
+      "modeOpen": "Se schimbă din Setări › Mixaj › Agenți AI",
+      "start": "Pornește",
+      "failed": "Nu a pornit: {{error}}",
+      "cancel": "Renunță"
+    },
+    "keys": {
+      "label": "Tastele terminalului",
+      "ctrl": "Control: următoarea tastă merge cu Ctrl",
+      "esc": "Escape",
+      "tab": "Tab",
+      "shiftTab": "Shift Tab",
+      "up": "Sus",
+      "down": "Jos",
+      "left": "Stânga",
+      "right": "Dreapta",
+      "enter": "Enter",
+      "paste": "Lipește",
+      "smaller": "Text mai mic",
+      "larger": "Text mai mare",
+      "attach": "Atașează fișiere"
+    },
+    "search": {
+      "label": "Caută în terminal",
+      "placeholder": "Caută",
+      "previous": "Rezultatul anterior",
+      "next": "Rezultatul următor",
+      "close": "Închide căutarea"
+    },
+    "external": "Folosiți un agent din afara aplicației",
+    "otherDevices": {
+      "label": "Terminale de pe alte dispozitive",
+      "hint": "Telefoanele și alte calculatoare pot urmări sesiunile, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixaj › Agenți."
+    },
+    "info": {
+      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",
+      "sessionIn": "{{label}}: {{status}}, în {{folder}}. Apăsați ca să o vedeți.",
+      "close": "Închide sesiunea. Dacă încă rulează, întâi vă întreabă.",
+      "new": "Pornește încă o sesiune.",
+      "search": "Caută în terminal ({{shortcut}}).",
+      "screen": "Scrieți în sesiune. {{find}} caută; {{zoom}} schimbă mărimea textului."
+    },
+    "drop": {
+      "hint": "Lăsați fișierele aici ca să ajungă în terminal",
+      "uploading_one": "Se trimite 1 fișier…",
+      "uploading_few": "Se trimit {{count}} fișiere…",
+      "uploading_other": "Se trimit {{count}} de fișiere…",
+      "failed": "{{name}} nu a putut fi trimis în terminal.",
+      "conversationHint": "Lăsați fișierele aici ca să le atașați"
+    },
+    "mode": {
+      "label": "Cum se vede sesiunea",
+      "conversation": "Conversație",
+      "terminal": "Terminal",
+      "busy": "Agentul lucrează: opriți-l întâi, apoi comutați."
+    },
+    "conversation": {
+      "label": "Conversația cu {{agent}}",
+      "mixingTool": "Mixaj · {{tool}}",
+      "toolStatus": {
+        "running": "Rulează",
+        "done": "Gata",
+        "failed": "Eșuat"
+      },
+      "noOutput": "Fără rezultat",
+      "seeChanges": "Vedeți ce a schimbat",
+      "ask": "Permiteți {{tool}}?",
+      "allow": "Permite",
+      "allowAlways": "Permite mereu",
+      "deny": "Refuză",
+      "askStatus": {
+        "pending": "Așteaptă un răspuns",
+        "allowed": "Permis",
+        "denied": "Refuzat",
+        "cancelled": "Nu mai întreabă"
+      },
+      "answer": "Răspunde",
+      "thinking": "Gândire",
+      "done_zero": "Gata",
+      "done_one": "Gata în {{count}} secundă",
+      "done_few": "Gata în {{count}} secunde",
+      "done_other": "Gata în {{count}} de secunde",
+      "endErrors": {
+        "maxTurns": "A ajuns la limita de pași",
+        "maxBudget": "A ajuns la limita de cost",
+        "stopped": "Oprit",
+        "notStarted": "Nu a putut începe"
+      },
+      "notices": {
+        "terminalWork": "Ce s-a făcut în terminal se vede acolo.",
+        "codexRefused": "Codex a refuzat mesajul.",
+        "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
+        "codexFailed": "Codex a întâmpinat o eroare."
+      },
+      "emptyTitle": "Scrieți-i lui {{agent}}",
+      "emptyHint": "Lucrează pe acest calculator, conectat la Mixaj. Trageți sau lipiți fișiere ca să i le dați.",
+      "working": "{{agent}} lucrează…",
+      "placeholder": "Scrieți-i lui {{agent}}…",
+      "messageLabel": "Mesaj pentru {{agent}}",
+      "watching": "Puteți urmări sesiunea; un administrator scrie în ea.",
+      "removeFile": "Elimină {{name}}",
+      "send": "Trimite",
+      "stop": "Oprește"
+    }
+  },
+  "listen": {
+    "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo."
+  },
+  "monitor": {
+    "title": "Monitor în căști",
+    "open": "Monitor în căști: ascultă un mix pe acest dispozitiv",
+    "intro": "Ascultă în căști, pe acest telefon sau calculator, un mix de la mixer.",
+    "back": "Înapoi la Mixaj",
+    "idle": "Alege mai jos un mix ca să-l asculți aici.",
+    "connecting": "Se conectează…",
+    "listening": "Asculți",
+    "listen": "Ascultă",
+    "listenLabel": "Ascultă {{name}} pe acest dispozitiv",
+    "stop": "Oprește",
+    "stopLabel": "Nu mai asculta {{name}}",
+    "volume": "Volum",
+    "level": "Nivel",
+    "clipLabel": "A atins nivelul maxim. Atinge ca să ștergi.",
+    "delay": "Întârziere {{ms}} ms",
+    "dropouts_zero": "fără întreruperi",
+    "dropouts_one": "{{count}} întrerupere",
+    "dropouts_few": "{{count}} întreruperi",
+    "dropouts_other": "{{count}} de întreruperi",
+    "mixes": "Mixuri",
+    "usb": "USB {{channels}}",
+    "notOnUsb": "Nu e pe USB",
+    "listeners_one": "{{count}} ascultă",
+    "listeners_few": "{{count}} ascultă",
+    "listeners_other": "{{count}} ascultă",
+    "soloHint": "Ce e pus pe solo la mixer",
+    "route": "Trimite pe USB",
+    "routeLabel": "Trimite {{name}} pe USB-ul mixerului",
+    "routeTitle": "Ce se schimbă la mixer",
+    "routeNothing": "Nu se schimbă nimic: e deja pe USB.",
+    "routeChange": "{{from}} → {{to}}",
+    "routeNeedsChoice": "Niciun canal USB nu e liber. Întreabă echipa de sunet pe care îl poate lua acest mix.",
+    "routeConflicts": "Ar strica altă rutare:",
+    "apply": "Aplică",
+    "cancel": "Anulează",
+    "release": "Eliberează",
+    "releaseLabel": "Scoate {{name}} de pe USB și readu mixerul cum era",
+    "connectFirst": "Conectează mai întâi un mixer (Setări › Dispozitive).",
+    "failed": "Nu se poate asculta: {{message}}",
+    "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB."
   }
 }

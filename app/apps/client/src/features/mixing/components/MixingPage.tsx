@@ -35,6 +35,7 @@ import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
+import { TerminalsView } from '../terminals/components/TerminalsView'
 import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
 import { infoLineSetting } from '../utils/mixingSettings'
@@ -141,7 +142,7 @@ function MixingWorkspace({
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
   const openSetup = (next: SetupSection = 'devices') =>
-    onNavigate('setup', { section: next })
+    onNavigate('settings', { section: next })
   const onView = useCallback(
     (next: MixingView) => {
       // On a phone, picking a view shows it, not the pane tab open before.
@@ -225,7 +226,10 @@ function MixingWorkspace({
           {view === 'stream' && (
             <StreamView onBrowse={() => toggle('browser', true)} />
           )}
-          {view === 'setup' && <SetupView section={section} />}
+          {view === 'settings' && <SetupView section={section} />}
+          {view === 'agents' && (
+            <TerminalsView onOpenChanges={() => toggle('changes', true)} />
+          )}
         </div>
       ),
     },

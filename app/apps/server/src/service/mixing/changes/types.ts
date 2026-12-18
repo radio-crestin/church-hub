@@ -12,14 +12,16 @@ export type ChangeSource = TrackedSource | 'console'
 /**
  * Why a change was not written: the operator holds the parameter (`locked`),
  * it would mute or pull down the main or the preacher's channel (`protected`),
- * it moves a level too far at once (`step_too_large`), or automation wrote it
- * too often (`rate_limited`).
+ * it moves a level too far at once (`step_too_large`), automation wrote it
+ * too often (`rate_limited`), or it would feed the console's solo loop back
+ * round or leave Listen deaf (`solo_loop`, whoever wrote it, unless confirmed).
  */
 export type SkipReason =
   | 'locked'
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'
+  | 'solo_loop'
 
 export interface TrackedApply {
   changes: MixValue[]
@@ -46,6 +48,16 @@ export interface TrackedApply {
    * was released; one left idle 1.5 s ends by itself.
    */
   gesture?: { id: string; end: boolean }
+  /** The person said the solo loop may change: what would break it is written all the same (and said). */
+  confirmSoloLoop?: boolean
+}
+
+/** What a change set does to the console's solo loop, in words: what was refused, what is worth saying. */
+export interface SoloLoopNotes {
+  refused: string[]
+  warnings: string[]
+  /** The refused ones were written because the call confirmed it. */
+  confirmed: boolean
 }
 
 /** One logged change. `before` is null when the console's value wasn't known; `after` is null unless it was applied. */
@@ -77,6 +89,8 @@ export interface TrackedResult {
   skipped: MixChange[]
   /** The value the console didn't take; the ones after it were not written. */
   failed: { change: MixValue; error: string } | null
+  /** Only when the changes touched the solo loop. */
+  soloLoop?: SoloLoopNotes
 }
 
 /** A parameter the operator moved: automation and the assistant leave it alone until it is resumed. */

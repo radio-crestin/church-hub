@@ -422,7 +422,9 @@
         "logs.clear": "Ștergerea jurnalelor aplicației",
         "mixing.view": "Vizualizarea mixerului",
         "mixing.control": "Modificarea sunetului din mixer",
-        "mixing.setup": "Alegerea și conectarea mixerului"
+        "mixing.setup": "Alegerea și conectarea mixerului",
+        "mixing.terminals_watch": "Urmărirea terminalelor agenților",
+        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele (doar administratorii)"
       },
       "actions": {
         "edit": "Editează",
@@ -1898,6 +1900,11 @@
       "ffmpeg": {
         "title": "FFmpeg",
         "attribution": "Church Hub folosește <source>FFmpeg</source> pentru transmisiuni live. FFmpeg este un program liber sub licența <licence>GNU GPL v3</licence> și este instalat alături de Church Hub, ca program separat."
+      },
+      "opus": {
+        "title": "Opus",
+        "attribution": "Church Hub trimite sunetul de la mixer pe telefoane și calculatoare (Monitor în căști) cu codecul audio <source>Opus</source>: libopus, sub licența BSD cu 3 clauze, al cărei text este mai jos. Telefoanele și browserele îl decodează cu <decoder>opus-decoder</decoder> de Ethan Halsall, sub licența MIT.",
+        "license": "Textul licenței"
       }
     },
     "cloudDevices": {
