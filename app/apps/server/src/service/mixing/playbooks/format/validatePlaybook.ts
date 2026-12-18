@@ -1,5 +1,9 @@
+import { isPlaybookCheckId, PLAYBOOK_CHECK_IDS } from '../checks/checkIds'
 import { PLAYBOOK_ID } from '../constants'
-import type { Playbook } from '../types'
+import { isStepPlace, STEP_PLACES } from '../stepPlaces'
+import type { Playbook, PlaybookStep } from '../types'
+
+const MIXERS = ['console', 'virtual']
 
 /** Why a parsed playbook can't be followed; empty when it can. */
 export function validatePlaybook(
@@ -27,11 +31,31 @@ export function validatePlaybook(
       )
     }
     if (!step.title) errors.push(`Step ${step.number} needs a title`)
+    errors.push(...stepFieldErrors(step))
     if (!step.agent) {
       errors.push(
         `Step ${step.number} needs an "**Agent:**" line saying what the agent does`,
       )
     }
   })
+  return errors
+}
+
+/** A step's Mixer, Check, Opens and Playbook fields that name nothing known. */
+function stepFieldErrors(step: PlaybookStep): string[] {
+  const errors: string[] = []
+  const at = `Step ${step.number}`
+  if (step.mixer && !MIXERS.includes(step.mixer)) {
+    errors.push(`${at}: **Mixer:** is "console" or "virtual"`)
+  }
+  if (step.check && !isPlaybookCheckId(step.check)) {
+    errors.push(`${at}: **Check:** is one of ${PLAYBOOK_CHECK_IDS.join(', ')}`)
+  }
+  if (step.opens && !isStepPlace(step.opens)) {
+    errors.push(`${at}: **Opens:** is one of ${STEP_PLACES.join(', ')}`)
+  }
+  if (step.playbook && !PLAYBOOK_ID.test(step.playbook)) {
+    errors.push(`${at}: **Playbook:** is a playbook id, as in "line-check"`)
+  }
   return errors
 }

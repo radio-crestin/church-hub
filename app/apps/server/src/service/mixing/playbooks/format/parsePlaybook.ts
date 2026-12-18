@@ -20,6 +20,10 @@ import type { ParsedPlaybook } from '../types'
  *   ## Steps
  *
  *   ### 1. Connect to the console
+ *   **Mixer:** console        (optional: console | virtual)
+ *   **Check:** console-connected  (optional: PLAYBOOK_CHECK_IDS)
+ *   **Opens:** settings/devices   (optional: STEP_PLACES)
+ *   **Playbook:** line-check  (optional: a playbook going deeper)
  *   **Agent:** what the agent does.
  *   **User:** what the user must do (optional; the agent asks and waits).
  *
