@@ -142,16 +142,20 @@ test.describe('Mixing workspace', () => {
     await expect(
       page.getByTestId('mixing-pane-changes').getByTestId('mixing-changes'),
     ).toBeVisible()
+    // Routing & FX: the console's own routing, effects and snapshots.
     await page.keyboard.press('3')
+    await expect(page).toHaveURL(/view=console/)
+    await expect(page.getByTestId('mixing-routing-fx')).toBeVisible()
+    await page.keyboard.press('4')
     await expect(page).toHaveURL(/view=recordings/)
     await expect(page.getByTestId('mixing-recordings')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-changes')).toHaveCount(0)
-    await page.keyboard.press('4')
-    await expect(page.getByTestId('mixing-rooms')).toBeVisible()
     await page.keyboard.press('5')
+    await expect(page.getByTestId('mixing-rooms')).toBeVisible()
+    await page.keyboard.press('6')
     await expect(page.getByTestId('mixing-place-broadcast')).toBeVisible()
     await expect(page.getByTestId('mixing-place-hostFx')).toBeVisible()
-    await page.keyboard.press('6')
+    await page.keyboard.press('7')
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
   })
 
