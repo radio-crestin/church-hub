@@ -5,8 +5,9 @@ import { SectionHeader } from '~/ui/page'
 
 interface PlaceShellProps {
   icon: LucideIcon
-  title: string
-  description: string
+  /** None where the page around it already names it. */
+  title?: string
+  description?: string
   /** What the place will hold, one line each. */
   items: string[]
   testId: string
@@ -26,7 +27,9 @@ export function PlaceShell({
       data-testid={testId}
       className="rounded-xl border border-line bg-panel p-4 sm:p-5"
     >
-      <SectionHeader icon={icon} title={title} description={description} />
+      {title && (
+        <SectionHeader icon={icon} title={title} description={description} />
+      )}
       <p className="mb-2 text-xs font-medium text-fg-label">
         {t('places.holds')}
       </p>

@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { EnvRow } from './EnvRow'
-import { SetupCard } from '../../../components/setup/SetupCard'
 import type { AnalysisEnv, AnalysisSettings } from '../../analysisTypes'
 import { useMixingTool } from '../../hooks/useMixingTool'
 import { useMixingToolAction } from '../../hooks/useMixingToolAction'
@@ -12,7 +12,7 @@ interface AnalysisCardProps {
 }
 
 /**
- * Setup › AI agents › Analysis: whether agents may install Python and Rust on
+ * Settings › Mixing › Python: whether agents may install Python and Rust on
  * this computer (off until an administrator allows it), and each one's state with
  * Install or Remove. Both live in the app's data folder.
  */
@@ -47,7 +47,7 @@ export function AnalysisCard({ canSetup }: AnalysisCardProps) {
   const canInstall = canSetup && allowed
 
   return (
-    <SetupCard
+    <SettingsSection
       title={t('agents.analysis.title')}
       description={t('agents.analysis.description')}
       testId="mixing-analysis"
@@ -94,6 +94,6 @@ export function AnalysisCard({ canSetup }: AnalysisCardProps) {
           />
         </div>
       </div>
-    </SetupCard>
+    </SettingsSection>
   )
 }

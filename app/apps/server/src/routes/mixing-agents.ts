@@ -1,10 +1,12 @@
 import { z } from 'zod'
 
+import { answerAgentSetup } from './mixing-agent-setup'
 import { holdsPermission } from '../middleware/permissions'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { agentConnection } from '../service/mixing/agents/agentConnection'
 import { agentName } from '../service/mixing/agents/agentName'
+import { AgentCliError } from '../service/mixing/agents/connect/runAgentCli'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import {
   MixingConflictError,
@@ -124,7 +126,7 @@ async function answer(
       return Response.json({ data: agentConnection() })
     }
     default:
-      return null
+      return answerAgentSetup(req, url, context, checkPermission)
   }
 }
 
@@ -133,13 +135,15 @@ function errorStatus(error: unknown): number {
   if (error instanceof MixingPermissionError) return 403
   if (error instanceof MixingNotConnectedError) return 409
   if (error instanceof MixingConflictError) return 409
+  // The agent's own command failed: Church Hub is fine, the agent isn't.
+  if (error instanceof AgentCliError) return 502
   return 500
 }
 
 /**
  * AI agents in Mixing: the MCP endpoint (`/api/mixing/mcp`, streamable
  * HTTP), every mixing tool's REST twin (`POST /api/mixing/tools/{name}`),
- * and what Setup shows to connect an agent. Agents authenticate with the
+ * and what Settings › Mixing › AI agents shows and does to connect one. Agents authenticate with the
  * agent token from this computer, or as a signed-in or paired client.
  */
 export async function handleMixingAgentRoutes(
@@ -159,7 +163,7 @@ export async function handleMixingAgentRoutes(
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)
-    if (status === 500) {
+    if (status >= 500) {
       mixingLogger.error('Mixing agent request failed', {
         route: url.pathname,
         error: String(error),

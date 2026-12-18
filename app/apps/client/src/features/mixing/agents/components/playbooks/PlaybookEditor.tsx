@@ -2,9 +2,9 @@ import { CircleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { MixingNotice } from '../../../components/MixingNotice'
-import { SetupCard } from '../../../components/setup/SetupCard'
 import { useMixingTool } from '../../hooks/useMixingTool'
 import { useMixingToolAction } from '../../hooks/useMixingToolAction'
 import type { PlaybookDetail, PlaybookSummary } from '../../playbookTypes'
@@ -55,7 +55,7 @@ export function PlaybookEditor({ id, onCancel, onSaved }: PlaybookEditorProps) {
   }
 
   return (
-    <SetupCard
+    <SettingsSection
       title={
         isNew
           ? t('agents.playbooks.newTitle')
@@ -104,6 +104,6 @@ export function PlaybookEditor({ id, onCancel, onSaved }: PlaybookEditorProps) {
           </Button>
         </div>
       </div>
-    </SetupCard>
+    </SettingsSection>
   )
 }
