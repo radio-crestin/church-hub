@@ -1,8 +1,11 @@
 //! `monitor.*`: a mix from the console, live as Opus, for phones and computers to hear. The console sends the mix
 //! to the computer on one or two USB channels; a monitor taps them, and its worker thread (never the audio
 //! thread) encodes 10 ms Opus packets and sends each as an event. The server starts one while someone listens.
-//! - `monitor.start {deviceId, channels, bitrate?}`: `channels` are the device's input channels, 1-based (1 or 2).
-//!   Returns `{id, sampleRate, channels, frame}` (frame: samples per channel in a packet).
+//! - `monitor.start {deviceId, channels, bitrate?, sampleRate?}`: `channels` are the device's input channels,
+//!   1-based (1 or 2). It joins the card's stream at the rate it runs (a recording's), or opens it at `sampleRate`
+//!   (the console's card rate; else the card's default), never forcing a rate a recording would then be refused
+//!   for; the worker resamples to Opus's 48 kHz. Returns `{id, sampleRate, channels, frame}` (the stream's: 48 kHz;
+//!   frame: samples per channel in a packet).
 //! - event `monitor.packet {id, data}`: one Opus packet, base64.
 //! - event `monitor.ended {id, reason}`: it stopped by itself: `streamLost` (the device went, and the monitor with
 //!   it), or `encoderFailed` (its worker panicked; `monitor.stop` still removes its tap).
@@ -15,6 +18,7 @@
 
 mod encoder;
 mod packetizer;
+mod resampler;
 
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
@@ -22,6 +26,7 @@ use audio_io::{NodeId, StreamOptions, Tap, TapSource, WavWriter};
 use base64::Engine as _;
 use encoder::{FRAME, SAMPLE_RATE};
 use packetizer::Packetizer;
+use resampler::Resampler;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -32,7 +37,6 @@ use std::time::Duration;
 
 /// The worker reads its ring this often, one packet's worth; the ring holds a second, so a slow wake never drops.
 const READ_EVERY: Duration = Duration::from_millis(10);
-const RING_FRAMES: usize = SAMPLE_RATE as usize;
 
 struct Running {
     device: String,
@@ -53,6 +57,8 @@ struct StartArgs {
     channels: Vec<usize>,
     #[serde(default)]
     bitrate: Option<i32>,
+    #[serde(default)]
+    sample_rate: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -96,23 +102,21 @@ impl Monitor {
                 "`bitrate` is 16000-256000 bits per second",
             ));
         }
-        if let Some(rate) = ctx.engine.stream(&a.device_id).map(|s| s.info.sample_rate) {
-            if rate != SAMPLE_RATE {
-                return Err(Failure::failed(format!(
-                    "{} runs at {rate} Hz; monitor audio needs {SAMPLE_RATE} Hz",
-                    a.device_id
-                )));
-            }
-        }
         let mut packets = Packetizer::new(width, bitrate).map_err(Failure::failed)?;
         let options = StreamOptions {
-            sample_rate: Some(SAMPLE_RATE),
+            sample_rate: a.sample_rate,
             input: true,
             output: false,
             ..Default::default()
         };
+        // The stream may already run (a recording on the same card): its rate is the one that counts.
+        let rate_now = ctx.engine.stream(&a.device_id).map(|s| s.info.sample_rate);
+        let ring = rate_now
+            .or(a.sample_rate)
+            .unwrap_or(SAMPLE_RATE)
+            .max(SAMPLE_RATE) as usize;
         let indexes: Vec<usize> = a.channels.iter().map(|c| c - 1).collect();
-        let (tap, mut reader) = Tap::new(indexes, TapSource::Input, RING_FRAMES);
+        let (tap, mut reader) = Tap::new(indexes, TapSource::Input, ring);
         let node = ctx
             .engine
             .add_node(&a.device_id, &options, Box::new(tap))
@@ -122,20 +126,14 @@ impl Monitor {
             .stream(&a.device_id)
             .expect("opened by add_node")
             .info;
-        let refusal = if info.sample_rate != SAMPLE_RATE {
-            Some(format!(
-                "{} opened at {} Hz; monitor audio needs {SAMPLE_RATE} Hz",
-                a.device_id, info.sample_rate
-            ))
-        } else {
-            let inputs = info.input_channels as usize;
-            a.channels.iter().find(|c| **c > inputs).map(|beyond| {
-                format!(
-                    "{} has {inputs} inputs: channel {beyond} isn't one of them",
-                    a.device_id
-                )
-            })
-        };
+        let card_rate = info.sample_rate;
+        let inputs = info.input_channels as usize;
+        let refusal = a.channels.iter().find(|c| **c > inputs).map(|beyond| {
+            format!(
+                "{} has {inputs} inputs: channel {beyond} isn't one of them",
+                a.device_id
+            )
+        });
         if let Some(message) = refusal {
             let _ = ctx.engine.remove_node(&a.device_id, node);
             return Err(Failure::failed(message));
@@ -155,19 +153,30 @@ impl Monitor {
             .spawn(move || {
                 // A panic in the encoder must still end the stream: listeners hear why, and the server stops it.
                 let worked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    let mut buffer = Vec::with_capacity(RING_FRAMES * width);
+                    let mut read = Vec::with_capacity(ring * width);
+                    let mut resampled = Vec::with_capacity(SAMPLE_RATE as usize * width);
+                    let mut resampler = (card_rate != SAMPLE_RATE)
+                        .then(|| Resampler::new(width, card_rate, SAMPLE_RATE));
                     let base64 = base64::engine::general_purpose::STANDARD;
                     while !stopping.load(Ordering::Relaxed) {
                         std::thread::sleep(READ_EVERY);
-                        buffer.clear();
-                        reader.read_into(&mut buffer);
+                        read.clear();
+                        reader.read_into(&mut read);
+                        let buffer = match resampler.as_mut() {
+                            Some(r) => {
+                                resampled.clear();
+                                r.push(&read, &mut resampled);
+                                &resampled
+                            }
+                            None => &read,
+                        };
                         if let Some(wav) = record.as_mut() {
-                            if let Err(e) = wav.write(&buffer) {
+                            if let Err(e) = wav.write(buffer) {
                                 log::warn!("monitor {id}: recording stopped: {e}");
                                 record = None;
                             }
                         }
-                        packets.push(&buffer, |packet| {
+                        packets.push(buffer, |packet| {
                             out.event(
                                 "monitor.packet",
                                 json!({ "id": id, "data": base64.encode(packet) }),
@@ -254,6 +263,7 @@ mod tests {
     use super::*;
     use crate::engine::Engine;
     use crate::out::capture::Lines;
+    use crate::serve::Server;
 
     #[test]
     fn a_monitor_on_the_null_device_sends_packets_until_stopped() {
@@ -316,6 +326,93 @@ mod tests {
         );
         assert!(beyond.unwrap_err().message.contains("inputs"));
         assert!(ctx.engine.is_idle());
+    }
+
+    fn request(server: &mut Server, lines: &Lines, action: &str, args: Value) -> Value {
+        server.line(&json!({ "id": 1, "action": action, "args": args }).to_string());
+        lines
+            .take()
+            .into_iter()
+            .find(|l| l.get("event").is_none())
+            .expect("a reply")
+    }
+
+    fn packets_in(lines: &Lines, wait: Duration) -> usize {
+        std::thread::sleep(wait);
+        lines
+            .take()
+            .into_iter()
+            .filter(|l| l["event"] == "monitor.packet")
+            .count()
+    }
+
+    #[test]
+    fn a_monitor_joins_a_44_1_khz_recording_and_still_sends_48_khz_opus() {
+        let lines = Lines::default();
+        let mut server = Server::new(lines.out(), crate::modules::all());
+        let dir = std::env::temp_dir().join(format!("monitor-joins-{}", std::process::id()));
+        let recording = request(
+            &mut server,
+            &lines,
+            "record.start",
+            json!({ "id": "r1", "deviceId": "practice", "sampleRate": 44_100, "levelsMs": 0,
+                    "tracks": [{ "input": 0, "path": dir.join("1.wav") }] }),
+        );
+        assert_eq!(recording["result"]["sampleRate"], 44_100, "{recording}");
+        let monitor = request(
+            &mut server,
+            &lines,
+            "monitor.start",
+            json!({ "deviceId": "practice", "channels": [1, 2] }),
+        );
+        assert_eq!(monitor["result"]["sampleRate"], 48_000, "{monitor}");
+        // 100 packets a second: about 30 in 300 ms, as at 48 kHz.
+        let sent = packets_in(&lines, Duration::from_millis(300));
+        assert!((20..=40).contains(&sent), "{sent} packets in 300 ms");
+        request(
+            &mut server,
+            &lines,
+            "monitor.stop",
+            json!({ "id": monitor["result"]["id"] }),
+        );
+        let stopped = request(&mut server, &lines, "record.stop", json!({ "id": "r1" }));
+        assert!(
+            stopped["result"]["frames"].as_u64().unwrap() > 0,
+            "{stopped}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_monitor_opened_first_at_the_cards_rate_leaves_a_recording_free_to_start() {
+        let lines = Lines::default();
+        let mut server = Server::new(lines.out(), crate::modules::all());
+        let dir = std::env::temp_dir().join(format!("monitor-first-{}", std::process::id()));
+        let monitor = request(
+            &mut server,
+            &lines,
+            "monitor.start",
+            json!({ "deviceId": "practice", "channels": [1], "sampleRate": 96_000 }),
+        );
+        assert_eq!(monitor["result"]["sampleRate"], 48_000, "{monitor}");
+        let recording = request(
+            &mut server,
+            &lines,
+            "record.start",
+            json!({ "id": "r2", "deviceId": "practice", "sampleRate": 96_000, "levelsMs": 0,
+                    "tracks": [{ "input": 0, "path": dir.join("1.wav") }] }),
+        );
+        assert_eq!(recording["result"]["sampleRate"], 96_000, "{recording}");
+        let sent = packets_in(&lines, Duration::from_millis(300));
+        assert!((20..=40).contains(&sent), "{sent} packets in 300 ms");
+        request(&mut server, &lines, "record.stop", json!({ "id": "r2" }));
+        request(
+            &mut server,
+            &lines,
+            "monitor.stop",
+            json!({ "id": monitor["result"]["id"] }),
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

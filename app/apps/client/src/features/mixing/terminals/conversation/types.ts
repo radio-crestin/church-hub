@@ -1,3 +1,12 @@
+import type { MixerKind } from '../../types'
+/** What a question asked during a playbook is about. */
+export interface QuestionContext {
+  playbookTitle?: string
+  step?: number
+  stepTitle?: string
+  mixer?: MixerKind
+}
+
 /** A conversation as the server sends it (service/mixing/terminals/conversation/types.ts). */
 export type SessionMode = 'conversation' | 'terminal'
 
@@ -36,6 +45,21 @@ export type ConversationItem =
       questions: AgentQuestion[]
       answers: Record<string, string> | null
       status: 'pending' | 'answered' | 'cancelled'
+      /** The playbook step it is about (asked with ask_user). */
+      context?: QuestionContext
+    }
+  | {
+      id: string
+      kind: 'playbook'
+      playbookId: string
+      playbookTitle: string
+      step: number
+      totalSteps: number
+      stepTitle: string
+      status: 'step-done' | 'skipped' | 'done' | 'failed' | 'stopped'
+      mixer: MixerKind | null
+      /** What the step found, in the agent's words. */
+      note: string | null
     }
   | {
       id: string

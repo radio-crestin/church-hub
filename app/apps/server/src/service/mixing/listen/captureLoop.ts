@@ -1,3 +1,4 @@
+import type { LoopCard } from './loopAudioDevice'
 import type { LoopHeard } from './types'
 import { audioRequest } from '../audio/audioSidecarClient'
 
@@ -8,13 +9,14 @@ import { audioRequest } from '../audio/audioSidecarClient'
  * process by itself.
  */
 export async function captureLoop(
-  deviceId: string,
+  card: LoopCard,
   usbChannels: number[],
   seconds: number,
 ): Promise<LoopHeard> {
   const { id } = await audioRequest<{ id: number }>('listen.start', {
-    deviceId,
+    deviceId: card.device.id,
     channels: usbChannels,
+    ...(card.sampleRate && { sampleRate: card.sampleRate }),
   })
   await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
   return audioRequest<LoopHeard>('listen.stop', { id })

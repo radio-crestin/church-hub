@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { openAgentSection } from './helpers/agent-pane'
 import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -12,6 +13,12 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  */
 
 const BUILTINS = [
+  'room-setup',
+  'prepare-sunday',
+  'power-up',
+  'soundcheck',
+  'run-service',
+  'shut-down',
   'console-setup',
   'line-check',
   'phone-line-check',
@@ -100,9 +107,9 @@ test.describe('Mixing: playbooks', () => {
     await expect(step(1)).toHaveAttribute('data-state', 'done')
     await expect(step(3)).toHaveAttribute('data-state', 'todo')
     await progress(request, 2, 'waiting-for-user', 'Asked about a scene')
-    await expect(step(2).getByTestId('mixing-playbook-step-status')).toHaveText(
-      'Waiting for you',
-    )
+    await expect(
+      step(2).getByTestId('mixing-playbook-step-subtitle'),
+    ).toHaveText('Waiting for you')
     await expect(step(2).getByTestId('mixing-playbook-waiting')).toContainText(
       'Store a scene on the console',
     )
@@ -110,15 +117,13 @@ test.describe('Mixing: playbooks', () => {
       'Asked about a scene',
     )
 
-    // Beside the desk, the agent pane shows the playbook running now.
+    // Beside the desk, the agent pane shows the playbook running now, after the Sunday's.
     const desk = await page.context().newPage()
     await setAppLanguage(desk, 'en')
     await desk.goto('/mixing?view=mixer')
-    const toggle = desk.getByTestId('mixing-pane-toggle-agent')
-    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
-      await toggle.click()
-    }
-    const running = desk.getByTestId('mixing-playbook-progress')
+    await openAgentSection(desk, 'playbooks')
+    const running = desk.getByTestId('mixing-sunday-open')
+    await expect(running).toHaveAttribute('data-playbook', 'line-check')
     await expect(running).toContainText('Line check')
     await expect(running.getByTestId('mixing-playbook-run')).toContainText(
       'step 2 of 7 · Waiting for you',

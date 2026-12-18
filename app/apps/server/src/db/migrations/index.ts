@@ -12,6 +12,7 @@ import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
 import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
+import { addMixingChangeMixer } from './add-mixing-change-mixer'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
@@ -22,6 +23,7 @@ import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
+import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRingouts } from './add-mixing-ringouts'
@@ -29,8 +31,10 @@ import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addMixingStage } from './add-mixing-stage'
+import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
@@ -576,6 +580,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>
     addMixingChangeAgent(rawDb),
   )
+  // Which mixer each change went to: the console or the virtual mixer (CH-324).
+  runStep('add_mixing_change_mixer', 'Adding the mixer to mixing changes', () =>
+    addMixingChangeMixer(rawDb),
+  )
+  // The virtual mixer's saved configurations (CH-324).
+  runStep(
+    'add_mixing_virtual_configs',
+    'Running add mixing virtual configs migration',
+    () => addMixingVirtualConfigs(rawDb),
+  )
   // Agents' pages: HTML views an agent made (CH-281).
   runStep('add_mixing_pages', 'Running add mixing pages migration', () =>
     addMixingPages(rawDb),
@@ -584,6 +598,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_playbooks',
     'Running add mixing playbooks migration',
     () => addMixingPlaybooks(rawDb),
+  )
+  // A Sunday's step marks, and the agent session behind each run (CH-312).
+  runStep(
+    'add_mixing_playbook_marks',
+    'Running add mixing playbook marks migration',
+    () => addMixingPlaybookMarks(rawDb),
   )
   runStep('add_mixing_memory', 'Running add mixing memory migration', () =>
     addMixingMemory(rawDb),
@@ -641,6 +661,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'recording_errors_as_plan_text',
     'Saving recording errors as plan texts',
     () => recordingErrorsAsPlanText(rawDb),
+  )
+  // A listen's take kept as a recording, with what it soloed and the loop it heard (CH-307).
+  runStep('add_recording_listen', 'Adding the listen take to recordings', () =>
+    addRecordingListen(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(

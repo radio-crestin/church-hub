@@ -6,6 +6,8 @@ const KEY_BY_CODE: Record<string, string> = {
   monitorConflicts: 'monitor.routeConflicted',
   monitorNeedsChoice: 'monitor.routeNeedsChoice',
   monitorAlready: 'monitor.routeAlready',
+  noConsole: 'mixers.noConsole',
+  mixerNotConnected: 'mixers.notConnected',
 }
 
 const KEY_BY_STATUS: Record<number, string> = {

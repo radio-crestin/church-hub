@@ -41,6 +41,9 @@ export async function decideHighlight(
           reason: highlight.reason,
           userId,
           agent: highlight.agent,
+          ...(highlight.target && {
+            mixer: { kind: highlight.target.kind, id: highlight.target.id },
+          }),
         })
       : null
   highlight.status = decision === 'apply' ? 'applied' : 'dismissed'

@@ -10,6 +10,8 @@ import type { AgentPermissionModes } from '../../agents/permissions/agentPermiss
 import {
   CLAUDE_MCP_FILE,
   MCP_SERVER_NAME,
+  SESSION_ENV,
+  SESSION_HEADER,
   TOKEN_ENV,
   TOOL_TIMEOUT_SEC,
 } from '../constants'
@@ -72,6 +74,7 @@ function codexConfig(ctx: LaunchContext): string[] {
     `${server}.url=${toml(ctx.mcpUrl)}`,
     `${server}.bearer_token_env_var=${toml(TOKEN_ENV)}`,
     `${server}.http_headers={ "X-Church-Hub-Agent" = "Codex" }`,
+    `${server}.env_http_headers={ ${toml(SESSION_HEADER)} = ${toml(SESSION_ENV)} }`,
     `${server}.tool_timeout_sec=${TOOL_TIMEOUT_SEC}`,
     ...(ctx.cwd === ctx.sessionDir
       ? [`projects={ ${toml(ctx.cwd)} = { trust_level = "trusted" } }`]
@@ -92,7 +95,7 @@ export function launchPlan(ctx: LaunchContext): LaunchPlan {
   const env = terminalEnv({
     [TOKEN_ENV]: ctx.token,
     CHURCH_HUB_URL: ctx.mcpUrl,
-    CHURCH_HUB_TERMINAL_ID: ctx.terminalId,
+    [SESSION_ENV]: ctx.terminalId,
     CHURCH_HUB_TERMINAL_LABEL: ctx.label,
     CHURCH_HUB_SESSION_DIR: ctx.sessionDir,
   })

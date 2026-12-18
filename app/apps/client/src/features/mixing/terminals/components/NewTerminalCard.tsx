@@ -10,7 +10,12 @@ import { AgentModeLine } from './AgentModeLine'
 import { CopyButton } from '../../agents/components/connect/CopyButton'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
-import { DEFAULT_COLS, DEFAULT_ROWS, INSTALL_HINTS } from '../constants'
+import {
+  DEFAULT_COLS,
+  DEFAULT_ROWS,
+  INSTALL_HINTS,
+  LAST_AGENT_KEY,
+} from '../constants'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminalAgents } from '../hooks/useTerminalAgents'
 import {
@@ -19,7 +24,6 @@ import {
   type TerminalInfo,
 } from '../types'
 
-const LAST_AGENT_KEY = 'church-hub-terminal-agent'
 const FOLDERS = ['own', 'choose'] as const
 
 interface NewTerminalCardProps {

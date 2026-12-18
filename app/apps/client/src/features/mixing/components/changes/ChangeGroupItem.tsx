@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { ChangeRow } from './ChangeRow'
 import { useUndoMixChange } from '../../hooks/useUndoMixChange'
+import { MixerTag } from '../../mixers/components/MixerTag'
+import { useActiveMixerId } from '../../mixers/hooks/useActiveMixerId'
+import { isOnMixer } from '../../mixers/utils/isOnMixer'
 import type { MixState, StripTarget } from '../../types'
 import { formatClock } from '../../utils/formatClock'
 import type { ChangeGroup } from '../../utils/groupChanges'
@@ -32,16 +35,19 @@ interface ChangeGroupItemProps {
 export function ChangeGroupItem({
   group,
   mix,
-  canUndo,
+  canUndo: canUndoAny,
   selectedKey,
   focused,
   onSelectStrip,
 }: ChangeGroupItemProps) {
   const { t, i18n } = useTranslation('mixing')
   const undo = useUndoMixChange()
+  const mixerId = useActiveMixerId()
   const [isExpanded, setIsExpanded] = useState(false)
   const [first] = group.changes
   if (!first) return null
+  // Another console's changes are written back only once it is connected again.
+  const canUndo = canUndoAny && isOnMixer(first, mixerId)
   const undoable = group.changes.filter(isUndoable).length
   const shown =
     group.isConsoleRun && !isExpanded
@@ -58,6 +64,13 @@ export function ChangeGroupItem({
       className={`border-b border-line py-2 last:border-b-0 ${focused ? '-mx-1 rounded-md px-1 ring-1 ring-line-strong' : ''}`}
     >
       <div className="flex items-center gap-2">
+        {first.mixer && (
+          <MixerTag
+            kind={first.mixer.kind}
+            name={first.mixer.name}
+            showName={first.mixer.id !== mixerId}
+          />
+        )}
         <p className="min-w-0 flex-1 truncate text-xs text-fg-hint">
           <span className="tabular-nums">
             {formatClock(first.at, i18n.language)}
