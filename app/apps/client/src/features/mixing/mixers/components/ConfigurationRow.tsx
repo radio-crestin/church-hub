@@ -92,32 +92,38 @@ export function ConfigurationRow({
       data-testid={testId}
       data-on={isOn || undefined}
       data-edited={isEdited || undefined}
-      className="flex min-h-9 items-center gap-1 rounded-lg max-md:min-h-11"
+      className="rounded-lg"
     >
-      <button
-        type="button"
-        disabled={disabled || (isOn && !isEdited)}
-        onClick={onSwitch}
-        aria-current={isOn || undefined}
-        data-testid={`${testId}-switch`}
-        className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:hover:bg-transparent max-md:min-h-11"
-      >
-        <Check
-          aria-hidden="true"
-          strokeWidth={1.5}
-          className={`h-4 w-4 shrink-0 ${isOn ? 'text-fg' : 'invisible'}`}
+      <div className="flex min-h-9 items-center gap-1 max-md:min-h-11">
+        <button
+          type="button"
+          disabled={disabled || (isOn && !isEdited)}
+          onClick={onSwitch}
+          aria-current={isOn || undefined}
+          data-testid={`${testId}-switch`}
+          className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:hover:bg-transparent max-md:min-h-11"
+        >
+          <Check
+            aria-hidden="true"
+            strokeWidth={1.5}
+            className={`h-4 w-4 shrink-0 ${isOn ? 'text-fg' : 'invisible'}`}
+          />
+          <span className={`truncate ${isOn ? 'text-fg' : 'text-fg-label'}`}>
+            {configuration.name}
+          </span>
+        </button>
+        <ActionMenu
+          items={items}
+          label={t('mixers.configMenu', { name: configuration.name })}
+          testId={`${testId}-menu`}
+          size="compact"
         />
-        <span className={`truncate ${isOn ? 'text-fg' : 'text-fg-label'}`}>
-          {configuration.name}
-        </span>
-        {isEdited && (
-          <span className="shrink-0 text-xs text-fg-hint">
+      </div>
+      {isEdited && (
+        <div className="flex items-center gap-1 pb-1 pl-8">
+          <span className="min-w-0 flex-1 text-xs text-fg-hint">
             {t('mixers.editedCount', { count: mixer.editedSince })}
           </span>
-        )}
-      </button>
-      {isEdited && (
-        <>
           <Button
             variant="ghost"
             size="sm"
@@ -137,14 +143,8 @@ export function ConfigurationRow({
           >
             {t('mixers.backToIt')}
           </Button>
-        </>
+        </div>
       )}
-      <ActionMenu
-        items={items}
-        label={t('mixers.configMenu', { name: configuration.name })}
-        testId={`${testId}-menu`}
-        size="compact"
-      />
     </li>
   )
 }

@@ -24,6 +24,7 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
   const { data: mixers } = useMixers()
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
   const state = status?.state ?? 'disconnected'
   const active = mixers?.find((mixer) => mixer.active)
@@ -43,11 +44,12 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
       (rootRef.current?.contains(target) ||
         target.closest('[role="menu"], dialog') !== null)
     const close = (event: Event) => {
-      if (
-        event instanceof KeyboardEvent
-          ? event.key === 'Escape' && !document.querySelector('dialog[open]')
-          : !isInside(event.target)
-      ) {
+      if (event instanceof KeyboardEvent) {
+        if (event.key !== 'Escape' || document.querySelector('dialog[open]'))
+          return
+        triggerRef.current?.focus()
+        setIsOpen(false)
+      } else if (!isInside(event.target)) {
         setIsOpen(false)
       }
     }
@@ -62,6 +64,7 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
   return (
     <div ref={rootRef} className="relative min-w-0">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
@@ -70,13 +73,15 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
         aria-label={t('bar.consoleLabel', { name, state: t(`state.${state}`) })}
         data-testid="mixing-console-badge"
         data-state={state}
-        className="flex h-8 min-w-0 max-w-72 items-center gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:max-w-56"
+        className="flex h-8 min-w-0 max-w-96 items-center gap-2 rounded-lg px-2 text-sm text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:max-w-56"
       >
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${state === 'connected' ? 'bg-ok' : 'bg-fg-hint'}`}
         />
-        <span className="truncate font-medium">{name}</span>
+        <span className="max-w-48 shrink-0 truncate font-medium max-md:shrink">
+          {name}
+        </span>
         {connected?.kind === 'practice' && (
           <span className="shrink-0 rounded-[5px] bg-field px-1.5 text-xs text-fg-hint">
             {t('bar.practice')}
@@ -85,7 +90,7 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
         {configuration && (
           <span
             data-testid="mixer-picker-configuration"
-            className="truncate text-fg-label max-md:hidden"
+            className="min-w-0 truncate text-fg-label max-md:hidden"
           >
             {configuration.name}
             {active && active.editedSince > 0 && (
@@ -99,6 +104,14 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
           className="h-3.5 w-3.5 shrink-0 text-fg-hint"
         />
       </button>
+      {isOpen && (
+        // On a phone the picker is a sheet over a dimmed page; a tap there closes it.
+        <div
+          aria-hidden="true"
+          onPointerDown={() => setIsOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+        />
+      )}
       {isOpen && (
         <MixerPickerPanel
           id={panelId}

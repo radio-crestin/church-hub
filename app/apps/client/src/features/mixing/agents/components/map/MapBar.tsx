@@ -56,7 +56,7 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
         strokeWidth={1.5}
         className="mt-1 h-4 w-4 shrink-0 text-fg-label"
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-48 flex-1 flex-col gap-1">
         <p className="text-sm text-fg">
           {highlight.target && (
             <MixerTag
