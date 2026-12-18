@@ -130,7 +130,7 @@ function buildClient(worktreeApp: string, port: number) {
   }
   run(
     process.execPath,
-    ['run', 'build'],
+    ['scripts/ensure-client-build.ts'],
     join(worktreeApp, 'apps', 'client'),
     env,
   )
@@ -145,5 +145,5 @@ step('tauri external binaries', () => copyExternalBins(worktreeApp, mainApp))
 step('playwright browser', () => checkBrowser(worktreeApp))
 step('client build', () => buildClient(worktreeApp, port))
 console.log(
-  `\nRun e2e: cd app/apps/client && CI=1 E2E_WORKERS=${WORKTREE_E2E_WORKERS} TEST_PORT=${port} bunx playwright test <spec> --retries=2`,
+  `\nTest: sf test --affected (bun run test:affected in app/); one spec: cd app/apps/client && CI=1 E2E_WORKERS=${WORKTREE_E2E_WORKERS} TEST_PORT=${port} bunx playwright test <spec> --retries=2`,
 )
