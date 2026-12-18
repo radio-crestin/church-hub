@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import {
   Workspace,
+  type WorkspaceColumn,
   type WorkspaceLayout,
   type WorkspacePanel,
 } from '~/features/workspace'
@@ -70,16 +71,26 @@ const MIXING_LAYOUT: WorkspaceLayout = {
 /** Detail opens this tall under the view; the page's minimum height below counts it. */
 const DETAIL_HEIGHT = '22rem'
 
-/** Each default column's share of the width, in MIXING_LAYOUT's order. */
-const COLUMN_SHARES = [18, 52, 30]
+/** Each panel's share of the width: a column takes its widest panel's. */
+const PANEL_SHARES: Record<string, number> = {
+  browser: 18,
+  view: 52,
+  detail: 52,
+  changes: 30,
+  agent: 30,
+}
 
-/** The default columns' widths for the panes open now, so a closed browser gives its share to the others. */
-function columnSizes(isOpen: (panelId: string) => boolean): string[] {
-  const shown = MIXING_LAYOUT.columns
-    .map((column, index) => ({ column, share: COLUMN_SHARES[index] }))
-    .filter(({ column }) => column.panelIds.some(isOpen))
-  const total = shown.reduce((sum, { share }) => sum + share, 0)
-  return shown.map(({ share }) => `${(share / total) * 100}%`)
+/**
+ * The columns' widths as they are arranged now, with the panes open now: a
+ * closed browser gives its share to the others, and Changes moved into the
+ * view's column adds none.
+ */
+function columnSizes(columns: WorkspaceColumn[]): string[] {
+  const shares = columns.map((column) =>
+    Math.max(...column.panelIds.map((id) => PANEL_SHARES[id] ?? 30)),
+  )
+  const total = shares.reduce((sum, share) => sum + share, 0)
+  return shares.map((share) => `${(share / total) * 100}%`)
 }
 
 /**
@@ -114,7 +125,15 @@ function MixingWorkspace({
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
   const { t } = useTranslation('mixing')
-  const { layout, toggle, tab, setTab } = useMixingPanes()
+  const {
+    layout,
+    open,
+    toggle,
+    tab,
+    setTab,
+    onHiddenPanelsChange,
+    workspaceRef,
+  } = useMixingPanes()
   const [infoLine] = usePersistedStore(infoLineSetting)
   const history = useUndoRedo(true)
   const { mix, isConnected, canControl } = useMixingConsole()
@@ -168,7 +187,7 @@ function MixingWorkspace({
     defaultSize,
     // Wide, a pane shows when it is open in this view; on a phone every
     // pane is a tab.
-    available: !isWide || layout[id],
+    available: !isWide || open[id],
     render: () => (
       <WorkspacePane
         pane={id}
@@ -223,9 +242,6 @@ function MixingWorkspace({
     pane('changes', t('panes.changes'), <ChangesPane />),
     pane('agent', t('panes.agent'), <AgentPane />),
   ]
-  const isOpen = (panelId: string) =>
-    panelId === 'view' || layout[panelId as MixingPane]
-
   return (
     <Page testId="mixing-page">
       <h1 className="sr-only">{t('title')}</h1>
@@ -251,11 +267,13 @@ function MixingWorkspace({
           id="mixing"
           panels={panels}
           defaultLayout={MIXING_LAYOUT}
-          defaultColumnSizes={columnSizes(isOpen)}
+          defaultColumnSizes={columnSizes}
           stacked={!isWide}
           stackedAsTabs
           activeTab={tab}
           onActiveTabChange={(id) => setTab(id as PaneTab)}
+          onHiddenPanelsChange={onHiddenPanelsChange}
+          controlRef={workspaceRef}
           className="min-h-0 flex-1"
         />
       </div>
