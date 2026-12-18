@@ -1,29 +1,13 @@
-import { htmlToPlainText } from '@church-hub/song-formats'
+import { slideChordLines } from '@church-hub/song-formats'
 
 import type { SharedSongInput, SharedSongSlide } from './types'
 import type { SongWithSlides } from '../songs/types'
 
-/**
- * A slide's lines, each word with its chord. Chords are kept by word
- * position, a line break taking one too, as the projector counts them
- * (ChordsOverlay).
- */
+/** A slide's lines, each word with its chord, as every screen reads them. */
 function toSlide(slide: SongWithSlides['slides'][number]): SharedSongSlide {
-  const chords = new Map(
-    (slide.chords ?? []).map((mapping) => [mapping.wordIndex, mapping.chord]),
+  const lines = slideChordLines(slide.content, slide.chords).map((line) =>
+    line.map(({ word, chord }) => (chord ? { word, chord } : { word })),
   )
-  let position = 0
-  const lines = htmlToPlainText(slide.content)
-    .split('\n')
-    .map((line) => {
-      const words = line.split(/\s+/).filter(Boolean)
-      const shared = words.map((word) => {
-        const chord = chords.get(position++)
-        return chord ? { word, chord } : { word }
-      })
-      position++
-      return shared
-    })
   return { label: slide.label, lines }
 }
 

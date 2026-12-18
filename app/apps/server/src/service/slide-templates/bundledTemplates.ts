@@ -1,3 +1,4 @@
+import { getChordsDesign } from './getChordsDesign'
 import { getFactoryDesign } from './getFactoryDesign'
 import { getPaletteDesign, type Palette } from './getPaletteDesign'
 import type { TemplateDesign } from './types'
@@ -43,6 +44,8 @@ export const BUNDLED_TEMPLATES: BundledTemplate[] = [
     design: () => getFactoryDesign('primary'),
   },
   { key: 'stage', name: 'Stage', design: () => getFactoryDesign('stage') },
+  // The musicians' screen: chords above the lyrics (the default Chords screen).
+  { key: 'chords', name: 'Chords', design: getChordsDesign },
   {
     key: 'lower_third',
     name: 'Lower third',

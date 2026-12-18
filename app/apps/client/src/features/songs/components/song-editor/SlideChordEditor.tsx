@@ -1,10 +1,10 @@
+import { slideChordLines } from '@church-hub/song-formats'
 import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ChordMapping } from '../../types'
 import { COMMON_CHORDS } from '../../utils/commonChords'
-import { getSlideWords } from '../../utils/getSlideWords'
 import { localizeChordName } from '../../utils/localizeChordName'
 
 interface SlideChordEditorProps {
@@ -28,10 +28,9 @@ export function SlideChordEditor({
   const [selectedWord, setSelectedWord] = useState<number | null>(null)
   const [filter, setFilter] = useState('')
 
-  const words = useMemo(() => getSlideWords(content), [content])
-  const chordAt = useMemo(
-    () => new Map((chords ?? []).map((c) => [c.wordIndex, c.chord] as const)),
-    [chords],
+  const lines = useMemo(
+    () => slideChordLines(content, chords),
+    [content, chords],
   )
   const matchingChords = useMemo(() => {
     const lower = filter.trim().toLowerCase()
@@ -57,7 +56,7 @@ export function SlideChordEditor({
     onChordsChange(rest.length > 0 ? rest : null)
   }
 
-  if (words.length === 0) {
+  if (lines.length === 0) {
     return (
       <p className="px-3 py-2 text-xs text-fg-hint">
         {t('songEditor.chords.empty')}
@@ -67,43 +66,48 @@ export function SlideChordEditor({
 
   return (
     <div data-testid="slide-chord-editor" className="space-y-2 px-3 py-2">
-      <div className="flex flex-wrap items-end gap-x-1 gap-y-1.5 leading-tight">
-        {words.map((word, index) => {
-          if (word === '\n') {
-            return <div key={`br-${index}`} className="h-0 w-full" />
-          }
-          const chord = chordAt.get(index)
-          const selected = selectedWord === index
-          return (
-            <div key={index} className="flex flex-col items-center">
-              {chord ? (
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  data-testid="slide-chord"
-                  className="text-[11px] font-bold text-key hover:text-live"
-                  title={t('chords.removeChord')}
-                >
-                  {localizeChordName(chord, language)}
-                </button>
-              ) : (
-                <span className="h-[14px]" />
-              )}
-              <button
-                type="button"
-                data-testid="slide-chord-word"
-                onClick={() => (selected ? close() : setSelectedWord(index))}
-                className={`rounded px-1 py-0.5 text-sm transition-colors ${
-                  selected
-                    ? 'bg-selected text-fg'
-                    : 'text-fg-body hover:bg-hover'
-                }`}
-              >
-                {word}
-              </button>
-            </div>
-          )
-        })}
+      <div className="space-y-1.5 leading-tight">
+        {lines.map((line, lineIndex) => (
+          <div
+            key={lineIndex}
+            className="flex min-h-2 flex-wrap items-end gap-x-1 gap-y-1.5"
+          >
+            {line.map(({ word, wordIndex, chord }) => {
+              const selected = selectedWord === wordIndex
+              return (
+                <div key={wordIndex} className="flex flex-col items-start">
+                  {chord ? (
+                    <button
+                      type="button"
+                      onClick={() => remove(wordIndex)}
+                      data-testid="slide-chord"
+                      className="px-1 text-[11px] font-bold text-key hover:text-danger"
+                      title={t('chords.removeChord')}
+                    >
+                      {localizeChordName(chord, language)}
+                    </button>
+                  ) : (
+                    <span className="h-[14px]" />
+                  )}
+                  <button
+                    type="button"
+                    data-testid="slide-chord-word"
+                    onClick={() =>
+                      selected ? close() : setSelectedWord(wordIndex)
+                    }
+                    className={`rounded px-1 py-0.5 text-sm transition-colors ${
+                      selected
+                        ? 'bg-selected text-fg'
+                        : 'text-fg-body hover:bg-hover'
+                    }`}
+                  >
+                    {word}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        ))}
       </div>
 
       {selectedWord !== null && (

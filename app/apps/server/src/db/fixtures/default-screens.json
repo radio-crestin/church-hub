@@ -20,6 +20,18 @@
     "sortOrder": 0
   },
   {
+    "name": "Chords",
+    "type": "stage",
+    "closeOnEscape": false,
+    "isPreviewScreen": false,
+    "isActive": false,
+    "openMode": "browser",
+    "isFullscreen": false,
+    "openOnStartup": false,
+    "showChords": true,
+    "sortOrder": 0
+  },
+  {
     "name": "Live Stream",
     "type": "livestream",
     "closeOnEscape": false,
