@@ -13,7 +13,8 @@ import { setAppLanguage } from './helpers/app-language'
  * bold, italic and underline the screens show are drawn in place and put on
  * or taken off a word with a tap on it and one on B / I / U. The Chords button
  * shows the chords over the words; a tap on a word opens the chord picker, a
- * modal with its search focused, to pick, change or remove its chord. A typo fixed in the text keeps every chord and style on its word,
+ * modal with its search focused, to pick, change or remove its chord, or to
+ * add any chord typed. A typo fixed in the text keeps every chord and style on its word,
  * and the text read back from the slides is the text that was saved.
  */
 
@@ -326,3 +327,37 @@ for (const phone of PHONES) {
     }
   })
 }
+
+test('in Romanian, a chord typed in solfège is added, its bass in solfège too', async ({
+  page,
+  request,
+}) => {
+  await setAppLanguage(page, 'ro')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const songId = await createSong(request)
+  try {
+    await page.goto(`/songs/${songId}?edit=text`)
+    const toggle = page.getByTestId('song-text-chords-toggle')
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+      await toggle.tap()
+    }
+    await chordWord(page, 'Atunci').tap()
+    await page.keyboard.type('sol/si')
+    const create = page.getByTestId('slide-chord-create')
+    await expect(create).toHaveText('Adaugă „Sol/Si”')
+    await create.tap()
+    await expect(page.getByTestId('slide-chord')).toHaveText([
+      'Sol',
+      'Do',
+      'Sol/Si',
+    ])
+    await page.getByTestId('song-editor-save').tap()
+    await expect(page.getByTestId('song-editor')).toHaveCount(0, {
+      timeout: 10000,
+    })
+    const song = await storedSong(request, songId)
+    expect(song.slides[1].chords).toEqual([{ wordIndex: 0, chord: 'G/B' }])
+  } finally {
+    await request.delete(`/api/songs/${songId}`)
+  }
+})
