@@ -61,6 +61,7 @@ Both themes use the same names. The light values are darker so that every text r
 | `flash` | `#ffffff` | `#ffffff` | The camera sync's flash (Mixing › Stream › Cameras), lit on `slide` black; the same in both themes |
 | `mark-from`, `mark-via`, `mark-to` | `#feb361`, `#ec5a5a`, `#c81f69` | the same | The app mark's ember gradient, from top-left to bottom-right. Only the mark uses it |
 | `apple`, `on-apple` | `#ffffff`, `#000000` | `#000000`, `#ffffff` | The Sign in with Apple button's fill and its logo and title (Apple's black or white button). Only that button uses them |
+| `term-*` (black, red, green, yellow, blue, magenta, cyan, white, their `bright-` twins, `selection`) | `#f07a72` red, `#7cc88a` green, … | `#b4232b` red, `#2a7a3b` green, … | A terminal's ANSI colours in Mixing › Agents, what a program prints: each 4.5:1 or more on `bg-panel` (black is a background). Only the terminal uses them; its text, cursor and background are `text-body`, `text` and `bg-panel` |
 | `shadow-popover` | `0 12px 32px rgba(0,0,0,0.55)` | `0 12px 32px rgba(0,0,0,0.12)` | Popovers, menus, modals, tooltips |
 
 Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a component. Add or reuse a token instead.

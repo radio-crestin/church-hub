@@ -27,5 +27,6 @@ export type ComputerMessage =
       body: string
     }
   | { type: 'ws-open'; id: number }
-  | { type: 'ws-message'; id: number; data: string }
+  /** A binary frame (a terminal's output) travels as base64, marked `binary`. */
+  | { type: 'ws-message'; id: number; data: string; binary?: true }
   | { type: 'ws-close'; id: number }

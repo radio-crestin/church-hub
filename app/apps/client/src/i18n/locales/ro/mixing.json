@@ -147,8 +147,7 @@
       "label": "Secțiunile configurării",
       "devices": "Dispozitive",
       "safety": "Siguranță",
-      "playbooks": "Ghiduri",
-      "terminals": "Terminale"
+      "playbooks": "Ghiduri"
     },
     "title": "Configurare",
     "groups": {
@@ -296,7 +295,8 @@
     "stream": "Transmisiune",
     "setup": "Configurare",
     "recordings": "Înregistrări",
-    "rooms": "Săli"
+    "rooms": "Săli",
+    "agents": "Agenți"
   },
   "bar": {
     "noConsole": "Niciun mixer",
@@ -1045,15 +1045,6 @@
         "Pluginuri VST3 și CLAP",
         "Curățarea vocii pe microfonul predicatorului"
       ]
-    },
-    "terminals": {
-      "title": "Terminale",
-      "description": "Asistenții care lucrează la mixaj și ce a schimbat fiecare.",
-      "items": [
-        "Un terminal pentru fiecare sesiune de asistent",
-        "Modificările lui, cu Anulează",
-        "Cheile prin care un asistent ajunge la mixer"
-      ]
     }
   },
   "signal": {
@@ -1182,6 +1173,157 @@
       "title": "Ascultă orice mix în căști",
       "detail": "Ascultă pe telefon un canal sau un mix de monitor.",
       "later": "Vine mai târziu"
+    }
+  },
+  "terminals": {
+    "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
+    "empty": "Niciun terminal nu rulează.",
+    "sessions": "Sesiuni",
+    "watching_one": "{{count}} urmărește",
+    "watching_few": "{{count}} urmăresc",
+    "watching_other": "{{count}} urmăresc",
+    "status": {
+      "running": "Rulează",
+      "failed": "Nu a pornit",
+      "exited": "S-a oprit"
+    },
+    "close": "Închide",
+    "closeNamed": "Închide {{label}}",
+    "restart": "Repornește",
+    "fit": "Potrivește pe acest ecran",
+    "refused": "Nu aveți voie să urmăriți acest terminal.",
+    "confirmClose": {
+      "title": "Închideți {{label}}?",
+      "message": "Încă rulează. Dacă îl închideți, se oprește tot ce rulează în el."
+    },
+    "exit": {
+      "code": "{{label}} s-a oprit cu o eroare (codul {{code}}).",
+      "ended": "{{label}} s-a oprit.",
+      "failed": "{{label}} nu a putut porni: {{error}}"
+    },
+    "agents": {
+      "claude-code": "Claude Code",
+      "codex": "Codex",
+      "shell": "Shell"
+    },
+    "new": {
+      "title": "Sesiune nouă",
+      "description": "Un agent sau un shell pe acest calculator, deja conectat la Mixaj. Rulează și după ce plecați, iar îl puteți urmări și de pe alt ecran.",
+      "agent": "Ce rulează",
+      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
+      "folder": "Dosarul de lucru",
+      "folders": {
+        "own": "Un dosar nou",
+        "choose": "Alegeți un dosar"
+      },
+      "ownFolder": "Un dosar nou, cu legătura la Mixaj și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
+      "folderPath": "Calea dosarului",
+      "folderPlaceholder": "~/Înregistrări",
+      "permissions": "Ce poate face fără să întrebe",
+      "modeOpen": "Se schimbă din Setări › Mixaj › Agenți AI",
+      "start": "Pornește",
+      "failed": "Nu a pornit: {{error}}",
+      "cancel": "Renunță"
+    },
+    "keys": {
+      "label": "Tastele terminalului",
+      "ctrl": "Control: următoarea tastă merge cu Ctrl",
+      "esc": "Escape",
+      "tab": "Tab",
+      "shiftTab": "Shift Tab",
+      "up": "Sus",
+      "down": "Jos",
+      "left": "Stânga",
+      "right": "Dreapta",
+      "enter": "Enter",
+      "paste": "Lipește",
+      "smaller": "Text mai mic",
+      "larger": "Text mai mare",
+      "attach": "Atașează fișiere"
+    },
+    "search": {
+      "label": "Caută în terminal",
+      "placeholder": "Caută",
+      "previous": "Rezultatul anterior",
+      "next": "Rezultatul următor",
+      "close": "Închide căutarea"
+    },
+    "external": "Folosiți un agent din afara aplicației",
+    "otherDevices": {
+      "label": "Terminale de pe alte dispozitive",
+      "hint": "Telefoanele și alte calculatoare pot urmări sesiunile, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixaj › Agenți."
+    },
+    "info": {
+      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",
+      "sessionIn": "{{label}}: {{status}}, în {{folder}}. Apăsați ca să o vedeți.",
+      "close": "Închide sesiunea. Dacă încă rulează, întâi vă întreabă.",
+      "new": "Pornește încă o sesiune.",
+      "search": "Caută în terminal ({{shortcut}}).",
+      "screen": "Scrieți în sesiune. {{find}} caută; {{zoom}} schimbă mărimea textului."
+    },
+    "drop": {
+      "hint": "Lăsați fișierele aici ca să ajungă în terminal",
+      "uploading_one": "Se trimite 1 fișier…",
+      "uploading_few": "Se trimit {{count}} fișiere…",
+      "uploading_other": "Se trimit {{count}} de fișiere…",
+      "failed": "{{name}} nu a putut fi trimis în terminal.",
+      "conversationHint": "Lăsați fișierele aici ca să le atașați"
+    },
+    "mode": {
+      "label": "Cum se vede sesiunea",
+      "conversation": "Conversație",
+      "terminal": "Terminal",
+      "busy": "Agentul lucrează: opriți-l întâi, apoi comutați."
+    },
+    "conversation": {
+      "label": "Conversația cu {{agent}}",
+      "mixingTool": "Mixaj · {{tool}}",
+      "toolStatus": {
+        "running": "Rulează",
+        "done": "Gata",
+        "failed": "Eșuat"
+      },
+      "noOutput": "Fără rezultat",
+      "seeChanges": "Vedeți ce a schimbat",
+      "ask": "Permiteți {{tool}}?",
+      "allow": "Permite",
+      "allowAlways": "Permite mereu",
+      "deny": "Refuză",
+      "askStatus": {
+        "pending": "Așteaptă un răspuns",
+        "allowed": "Permis",
+        "denied": "Refuzat",
+        "cancelled": "Nu mai întreabă"
+      },
+      "answer": "Răspunde",
+      "thinking": "Gândire",
+      "done_zero": "Gata",
+      "done_one": "Gata în {{count}} secundă",
+      "done_few": "Gata în {{count}} secunde",
+      "done_other": "Gata în {{count}} de secunde",
+      "endErrors": {
+        "maxTurns": "A ajuns la limita de pași",
+        "maxBudget": "A ajuns la limita de cost",
+        "stopped": "Oprit",
+        "notStarted": "Nu a putut începe"
+      },
+      "notices": {
+        "terminalWork": "Ce s-a făcut în terminal se vede acolo.",
+        "codexRefused": "Codex a refuzat mesajul.",
+        "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
+        "codexFailed": "Codex a întâmpinat o eroare."
+      },
+      "emptyTitle": "Scrieți-i lui {{agent}}",
+      "emptyHint": "Lucrează pe acest calculator, conectat la Mixaj. Trageți sau lipiți fișiere ca să i le dați.",
+      "working": "{{agent}} lucrează…",
+      "placeholder": "Scrieți-i lui {{agent}}…",
+      "messageLabel": "Mesaj pentru {{agent}}",
+      "watching": "Puteți urmări sesiunea; un administrator scrie în ea.",
+      "removeFile": "Elimină {{name}}",
+      "send": "Trimite",
+      "stop": "Oprește"
     }
   },
   "cameras": {
