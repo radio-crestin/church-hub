@@ -75,7 +75,7 @@ export const ChannelStrip = memo(function ChannelStrip({
         aria-label={t('strip.select', { name })}
         onClick={() => onSelect(target)}
         data-testid={`mixing-strip-${strip.id}-select`}
-        className="-m-0.5 min-w-0 rounded-md p-0.5 text-left hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+        className="-m-0.5 min-w-0 rounded-md p-0.5 text-left pointer-coarse:min-h-11 hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
       >
         <span className="flex items-center gap-1">
           <span
