@@ -46,6 +46,8 @@ export interface MapHighlight {
   id: string
   agent: string | null
   reason: string
+  /** The mixer it acts on; null with no console chosen. */
+  target: import('../types').MixerTag | null
   controls: MappedControl[]
   changes: import('../types').MixValue[]
   playbookId: string | null

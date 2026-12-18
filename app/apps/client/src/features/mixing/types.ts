@@ -158,6 +158,17 @@ export type SkipReason =
   | 'rate_limited'
   | 'solo_loop'
 
+/** The console in the room (over OSC), or Church Hub's virtual mixer (its processing for the broadcast). */
+export type MixerKind = 'console' | 'virtual'
+
+/** Which mixer (server: service/mixing/mixers/types.ts): a console by its saved id, or the virtual mixer (`virtual`). */
+export interface MixerTag {
+  kind: MixerKind
+  id: string
+  /** null for a console since forgotten. */
+  name: string | null
+}
+
 /** One logged change (server: service/mixing/changes/types.ts). */
 export interface MixChange {
   id: number
@@ -177,6 +188,8 @@ export interface MixChange {
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null otherwise. */
   agent: string | null
+  /** The mixer it went to; null when no console was chosen. */
+  mixer: MixerTag | null
   at: number
 }
 
@@ -196,7 +209,7 @@ export interface MixLock {
 
 export interface UndoRefusal {
   changeId: number
-  reason: 'changed_since' | 'already_undone' | 'not_undoable'
+  reason: 'changed_since' | 'already_undone' | 'not_undoable' | 'other_mixer'
   current?: MixParamValue
 }
 
@@ -334,6 +347,7 @@ export interface RestoreResult {
 /** What a write through the change log did. */
 export interface TrackedResult {
   groupId: string
+  mixer: MixerTag | null
   applied: MixChange[]
   skipped: MixChange[]
   /** The write the mixer didn't take: what came before it is in `groupId`. */
@@ -354,6 +368,8 @@ export interface ChangeFilter {
   targets?: string[]
   since?: number
   until?: number
+  /** The mixers they went to, by id (a saved console's, `virtual`). */
+  mixers?: string[]
 }
 
 /** A text in a plan: a message key under the `plan.` keys of the mixing namespace, and its params (said by utils/planText): a Host FX or monitor routing plan's purposes, notes and warnings. */
