@@ -208,12 +208,6 @@ test.describe
       expect(blobPuts).toEqual([])
       expect(stored('blobs/')).toHaveLength(blobs.length)
       await test.step('restore checks every hash and puts the data and resources back', async () => {
-        // The backup holds no chat keys: once restored, the PC holds none of
-        // this browser's, which asks before taking the PC's. Not now.
-        await page.addLocatorHandler(
-          page.getByTestId('chat-keys-confirm'),
-          (dialog) => dialog.locator('button').first().click(),
-        )
         const before = counts()
         await setMarker(request, 'changed after the backup')
         await page.goto('/settings/cloud')
@@ -239,6 +233,12 @@ test.describe
           ACCOUNT.email,
           SLOW,
         )
+        // The restored PC holds none of this page's chat keys: the page asks
+        // before taking the PC's. Not now (the first button) keeps its own.
+        const chatKeys = page.getByTestId('chat-keys-confirm')
+        await expect(chatKeys).toBeVisible(SLOW)
+        await chatKeys.locator('button').first().click()
+        await expect(chatKeys).toBeHidden()
         // The backup held no saved keys or sign-ins: the restore lists what to
         // set up again. Dismissed, as the shared server's other specs expect.
         const reset = await request.delete('/api/secret-store/reset-features')

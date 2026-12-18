@@ -88,6 +88,8 @@ test.describe('Next and Previous through a Bible topic', () => {
     await page.addInitScript(() => {
       window.localStorage.setItem('church-hub-language', 'ro')
       window.localStorage.setItem('bible:topics-open', 'true')
+      // Proposals (open by default) would leave Teme too short for its passages.
+      window.localStorage.setItem('bible:proposals-open', 'false')
     })
   })
 
