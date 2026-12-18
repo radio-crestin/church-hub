@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { NativeSelect } from '~/ui/select'
-import { SetupCard } from './SetupCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixingMutation } from '../../hooks/useMixingMutation'
 import { useMixingSafety } from '../../hooks/useMixingSafety'
@@ -33,7 +33,7 @@ export function PreacherChannelCard({ canSetup }: { canSetup: boolean }) {
     }))
 
   return (
-    <SetupCard
+    <SettingsSection
       testId="mixing-preacher-channel"
       title={t('setup.preacher.title')}
       description={t('setup.preacher.description')}
@@ -58,6 +58,6 @@ export function PreacherChannelCard({ canSetup }: { canSetup: boolean }) {
           ]}
         />
       </div>
-    </SetupCard>
+    </SettingsSection>
   )
 }

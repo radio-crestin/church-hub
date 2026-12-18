@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
-import { SetupCard } from './SetupCard'
 import { useConsoleConnection } from '../../hooks/useConsoleConnection'
 import type { MixingStatus } from '../../types'
 import { consoleTitle } from '../../utils/consoleTitle'
@@ -22,7 +22,7 @@ export function CurrentConsoleCard({
 
   if (!mixer) {
     return (
-      <SetupCard
+      <SettingsSection
         testId="mixing-current-console"
         title={t('setup.current.title')}
         description={t('setup.current.none')}
@@ -36,7 +36,7 @@ export function CurrentConsoleCard({
   ].filter(Boolean)
 
   return (
-    <SetupCard
+    <SettingsSection
       testId="mixing-current-console"
       title={t('setup.current.title')}
       description={
@@ -70,6 +70,6 @@ export function CurrentConsoleCard({
           {details.join(' · ')}
         </p>
       )}
-    </SetupCard>
+    </SettingsSection>
   )
 }
