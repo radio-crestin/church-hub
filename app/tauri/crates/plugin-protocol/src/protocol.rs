@@ -105,6 +105,9 @@ pub enum Command {
     /// Opens (or brings to the front) the plugin's own window on the desktop.
     OpenEditor,
     CloseEditor,
+    /// The engine's heartbeat. Answer: null, from the host's main thread, so a host whose main thread hangs (a
+    /// plug-in stuck in a call) stops answering and is restarted.
+    Ping,
     Quit,
 }
 

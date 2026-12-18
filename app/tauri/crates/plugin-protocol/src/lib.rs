@@ -4,9 +4,11 @@
 //! - `protocol`: the JSON-lines control messages and the shared audio block's header.
 //! - `shm`: the shared audio block, a memory-mapped file.
 //! - `doorbell`: how the engine wakes the host's audio thread for a block.
+//! - `lines`: reading the protocol's lines with a bound.
 //! - `scratch`: the private folder the shared blocks and doorbells live in.
 
 pub mod doorbell;
+pub mod lines;
 pub mod protocol;
 pub mod shm;
 mod scratch;
