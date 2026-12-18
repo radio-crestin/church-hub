@@ -1,5 +1,5 @@
 import { Music } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ScreenBackgroundConfig } from '~/features/presentation'
@@ -7,8 +7,11 @@ import { usePreviewScreen } from '~/features/presentation'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { SlideChordEditor } from './SlideChordEditor'
 import { SlideLabelSelect } from './SlideLabelSelect'
-import type { LocalSlide } from '../../types'
+import type { ChordMapping, LocalSlide } from '../../types'
+import { chordsForSlide } from '../../utils/chordsForSlide'
 import { plainTextToSlideHtml } from '../../utils/plainTextToSlideHtml'
+import { setSlideChords } from '../../utils/setSlideChords'
+import { songChordNames } from '../../utils/songChordNames'
 import { SlideCounter } from '../SlideCounter'
 import { SlideNotesPanel } from '../stage-editor/SlideNotesPanel'
 import { SlideStyleToolbar } from '../stage-editor/SlideStyleToolbar'
@@ -55,6 +58,19 @@ export function SongSlidesEditor({
     (patch: Partial<LocalSlide>) => {
       onSlidesChange(
         slides.map((s, i) => (i === activeIndex ? { ...s, ...patch } : s)),
+      )
+    },
+    [slides, activeIndex, onSlidesChange],
+  )
+
+  const activeChords = active ? chordsForSlide(active) : []
+  const songChords = useMemo(() => songChordNames(slides), [slides])
+  const updateActiveChords = useCallback(
+    (chords: ChordMapping[] | null) => {
+      onSlidesChange(
+        slides.map((s, i) =>
+          i === activeIndex ? setSlideChords(s, chords) : s,
+        ),
       )
     },
     [slides, activeIndex, onSlidesChange],
@@ -112,9 +128,9 @@ export function SongSlidesEditor({
           >
             <Music size={13} />
             {t('songEditor.chords.title')}
-            {active?.chords?.length ? (
+            {activeChords.length ? (
               <span className="tabular-nums text-key">
-                {active.chords.length}
+                {activeChords.length}
               </span>
             ) : null}
           </button>
@@ -126,8 +142,9 @@ export function SongSlidesEditor({
             <div className="mt-2 max-h-56 shrink-0 overflow-y-auto rounded-lg border border-line bg-panel">
               <SlideChordEditor
                 content={active.content}
-                chords={active.chords}
-                onChordsChange={(chords) => updateActive({ chords })}
+                chords={activeChords}
+                onChordsChange={updateActiveChords}
+                songChords={songChords}
               />
             </div>
           )}

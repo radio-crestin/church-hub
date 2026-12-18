@@ -9,6 +9,7 @@ import {
 import { SongSlidesEditor } from './SongSlidesEditor'
 import { SongTextEditor } from './SongTextEditor'
 import { useIsLargeScreen } from '../../hooks/useIsLargeScreen'
+import { saveSongEditorMode } from '../../utils/saveSongEditorMode'
 import type { SongDraft } from '../../utils/songToDraft'
 import { SongDetailsSection } from '../SongDetailsSection'
 
@@ -27,8 +28,8 @@ interface SongEditorBodyProps {
 }
 
 /**
- * The one song editor: the slides (PowerPoint-style, or as text with the
- * chords and labels written in) beside the song's details — title, key,
+ * The one song editor: the slides (PowerPoint-style, or as text with its
+ * labels and styling, and the chords one tap away) beside the song's details — title, key,
  * category, tags, background and the rest — so nothing about a song is edited
  * anywhere else. Used on the song page and in the editor dialog.
  */
@@ -55,7 +56,13 @@ export function SongEditorBody({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex shrink-0 items-center justify-between gap-2">
-        <SongEditorModeSwitch mode={mode} onChange={onModeChange} />
+        <SongEditorModeSwitch
+          mode={mode}
+          onChange={(next) => {
+            saveSongEditorMode(next)
+            onModeChange(next)
+          }}
+        />
         {isLargeScreen && (
           <button
             type="button"

@@ -1,59 +1,65 @@
 import { slideChordLines } from '@church-hub/song-formats'
 import { X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ChordPicker } from './ChordPicker'
 import type { ChordMapping } from '../../types'
-import { COMMON_CHORDS } from '../../utils/commonChords'
 import { localizeChordName } from '../../utils/localizeChordName'
 
 interface SlideChordEditorProps {
   content: string
   chords: ChordMapping[] | null | undefined
   onChordsChange: (chords: ChordMapping[] | null) => void
+  /** The song's own chords, offered first. */
+  songChords?: string[]
+  /** Offer to clear every chord of the slide. */
+  allowClearAll?: boolean
+  /**
+   * The word whose picker is open, when a list of slides keeps one picker
+   * open across all of them; the editor keeps its own otherwise.
+   */
+  selectedWord?: number | null
+  onSelectWord?: (wordIndex: number | null) => void
 }
 
+/** A word without the punctuation stuck to it, to name it in the picker. */
+const bareWord = (word: string) =>
+  word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || word
+
 /**
- * The slide's words with their chords above them. Clicking a word opens the
- * chord list under the words (type to filter, Enter takes the first, Escape
- * closes, anything typed can be used as it is); clicking a chord removes it.
+ * The slide's words with their chords above them, each chord starting on its
+ * word's first letter as on every screen (slideChordLines). A tap on a word
+ * (or on its chord) opens the chord list right under its line, so the word
+ * stays in sight: the song's own chords first, then the common ones, a filter (Enter
+ * takes the first match, anything typed can be used as it is) and, when the
+ * word has a chord, Remove.
  */
 export function SlideChordEditor({
   content,
   chords,
   onChordsChange,
+  songChords = [],
+  allowClearAll = true,
+  selectedWord: controlledWord,
+  onSelectWord,
 }: SlideChordEditorProps) {
   const { t, i18n } = useTranslation('songs')
   const language = i18n.language?.split('-')[0] || 'en'
-  const [selectedWord, setSelectedWord] = useState<number | null>(null)
-  const [filter, setFilter] = useState('')
+  const [ownWord, setOwnWord] = useState<number | null>(null)
+  const selectedWord = onSelectWord ? (controlledWord ?? null) : ownWord
+  const setSelectedWord = onSelectWord ?? setOwnWord
 
   const lines = useMemo(
     () => slideChordLines(content, chords),
     [content, chords],
   )
-  const matchingChords = useMemo(() => {
-    const lower = filter.trim().toLowerCase()
-    return lower
-      ? COMMON_CHORDS.filter((c) => c.toLowerCase().includes(lower))
-      : COMMON_CHORDS
-  }, [filter])
 
-  const close = () => {
+  const setChord = (wordIndex: number, chord: string | null) => {
+    const others = (chords ?? []).filter((c) => c.wordIndex !== wordIndex)
+    const next = chord ? [...others, { wordIndex, chord }] : others
+    onChordsChange(next.length > 0 ? next : null)
     setSelectedWord(null)
-    setFilter('')
-  }
-
-  const assign = (chord: string) => {
-    if (selectedWord === null) return
-    const others = (chords ?? []).filter((c) => c.wordIndex !== selectedWord)
-    onChordsChange([...others, { wordIndex: selectedWord, chord }])
-    close()
-  }
-
-  const remove = (wordIndex: number) => {
-    const rest = (chords ?? []).filter((c) => c.wordIndex !== wordIndex)
-    onChordsChange(rest.length > 0 ? rest : null)
   }
 
   if (lines.length === 0) {
@@ -64,103 +70,67 @@ export function SlideChordEditor({
     )
   }
 
+  const selected =
+    selectedWord === null
+      ? undefined
+      : lines.flat().find((w) => w.wordIndex === selectedWord)
+  const picker = selected && (
+    <div className="w-full min-w-0 basis-full py-1">
+      <ChordPicker
+        key={selected.wordIndex}
+        word={bareWord(selected.word)}
+        current={selected.chord ?? null}
+        songChords={songChords}
+        onPick={(chord) => setChord(selected.wordIndex, chord)}
+        onClose={() => setSelectedWord(null)}
+      />
+    </div>
+  )
+
   return (
-    <div data-testid="slide-chord-editor" className="space-y-2 px-3 py-2">
-      <div className="space-y-1.5 leading-tight">
+    <div data-testid="slide-chord-editor" className="space-y-2 px-2 py-1.5">
+      <div className="flex flex-wrap items-end leading-tight">
         {lines.map((line, lineIndex) => (
-          <div
-            key={lineIndex}
-            className="flex min-h-2 flex-wrap items-end gap-x-1 gap-y-1.5"
-          >
+          <Fragment key={lineIndex}>
+            {/* A little room between lines, none where a long line wraps. */}
+            {lineIndex > 0 && <div className="h-2 w-full" />}
             {line.map(({ word, wordIndex, chord }) => {
-              const selected = selectedWord === wordIndex
+              const isSelected = selectedWord === wordIndex
               return (
-                <div key={wordIndex} className="flex flex-col items-start">
-                  {chord ? (
-                    <button
-                      type="button"
-                      onClick={() => remove(wordIndex)}
-                      data-testid="slide-chord"
-                      className="px-1 text-[11px] font-bold text-key hover:text-danger"
-                      title={t('chords.removeChord')}
-                    >
-                      {localizeChordName(chord, language)}
-                    </button>
-                  ) : (
-                    <span className="h-[14px]" />
-                  )}
-                  <button
-                    type="button"
-                    data-testid="slide-chord-word"
-                    onClick={() =>
-                      selected ? close() : setSelectedWord(wordIndex)
-                    }
-                    className={`rounded px-1 py-0.5 text-sm transition-colors ${
-                      selected
-                        ? 'bg-selected text-fg'
-                        : 'text-fg-body hover:bg-hover'
-                    }`}
+                <button
+                  key={wordIndex}
+                  type="button"
+                  data-testid="slide-chord-word"
+                  aria-pressed={isSelected}
+                  data-selected-word={isSelected || undefined}
+                  aria-label={chord ? `${word} (${chord})` : word}
+                  onClick={() => setSelectedWord(isSelected ? null : wordIndex)}
+                  className={`flex min-h-11 min-w-8 scroll-mt-20 flex-col items-start justify-end rounded-md px-1 pb-1 transition-colors sm:min-h-0 sm:min-w-0 ${
+                    isSelected
+                      ? 'bg-selected ring-2 ring-focus'
+                      : 'hover:bg-hover'
+                  }`}
+                >
+                  <span
+                    data-testid={chord ? 'slide-chord' : undefined}
+                    className="h-4 text-xs font-bold text-key"
                   >
-                    {word}
-                  </button>
-                </div>
+                    {chord ? localizeChordName(chord, language) : ''}
+                  </span>
+                  <span className="text-[15px] text-fg">{word}</span>
+                </button>
               )
             })}
-          </div>
+            {selected && line.includes(selected) && picker}
+          </Fragment>
         ))}
       </div>
 
-      {selectedWord !== null && (
-        <div className="rounded-lg border border-line bg-field p-2">
-          <input
-            type="text"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                const chord = matchingChords[0] ?? filter.trim()
-                if (chord) assign(chord)
-              }
-              if (e.key === 'Escape') {
-                e.stopPropagation()
-                close()
-              }
-            }}
-            placeholder={t('chords.searchChord')}
-            data-testid="slide-chord-filter"
-            autoFocus
-            className="mb-2 w-full rounded border border-line bg-panel px-2 py-1 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-focus"
-          />
-          <div className="grid max-h-36 grid-cols-6 gap-1 overflow-y-auto sm:grid-cols-10">
-            {matchingChords.map((chord) => (
-              <button
-                key={chord}
-                type="button"
-                onClick={() => assign(chord)}
-                className="rounded px-1 py-1 text-xs font-medium text-fg-body hover:bg-hover"
-              >
-                {localizeChordName(chord, language)}
-              </button>
-            ))}
-          </div>
-          {filter.trim() && matchingChords.length === 0 && (
-            <button
-              type="button"
-              onClick={() => assign(filter.trim())}
-              className="mt-1 w-full rounded bg-panel px-2 py-1 text-xs font-medium text-fg hover:bg-hover"
-            >
-              {t('chords.useCustom', { chord: filter.trim() })}
-            </button>
-          )}
-        </div>
-      )}
-
-      {chords && chords.length > 0 && (
+      {allowClearAll && chords && chords.length > 0 && (
         <button
           type="button"
           onClick={() => onChordsChange(null)}
-          className="flex items-center gap-1 text-xs text-danger hover:underline"
+          className="flex min-h-11 items-center gap-1 text-xs text-danger hover:underline sm:min-h-0"
         >
           <X className="h-3 w-3" />
           {t('chords.clearAll')}
