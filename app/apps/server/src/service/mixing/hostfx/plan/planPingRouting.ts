@@ -1,8 +1,11 @@
 import { PlanBuilder } from './PlanBuilder'
 import { pingChannels } from './pingChannels'
-import { capitalized, channelLabel, muteAddress } from './stripNames'
+import { muteAddress } from './stripNames'
 import { xairReturnStrip } from './xairReturnStrip'
 import { MixingInputError } from '../../console/mixingErrors'
+import { text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
+import { stripText } from '../../planText/stripText'
 import { blockOf } from '../../routing/blockOf'
 import { compactList } from '../../routing/compactList'
 import { describeSendCarries } from '../../routing/describeSendCarries'
@@ -36,6 +39,8 @@ export function planPingRouting(
   if (kind === 'xair') {
     const strip = xairReturnStrip(slot)
     const label = xairStripLabel(strip)
+    const Label = label.charAt(0).toUpperCase() + label.slice(1)
+    const what = stripText(kind, strip)
     // A USB send at an FX return source may carry its effect, not the USB pair it plays: not timed rather than wrong.
     if (xairFxReturnOf(strip) !== undefined) {
       throw new MixingInputError(
@@ -47,55 +52,53 @@ export function planPingRouting(
     if (!on || !plays.includes(back)) {
       throw new MixingInputError(
         !on
-          ? `${capitalized(label)} doesn't play its USB return now: re-apply the slot (host_fx_routing_apply) before timing it.`
-          : `${capitalized(label)} plays USB ${plays.join('-')}, the slot writes USB ${back}: re-apply the slot (host_fx_routing_apply) before timing it.`,
+          ? `${Label} doesn't play its USB return now: re-apply the slot (host_fx_routing_apply) before timing it.`
+          : `${Label} plays USB ${plays.join('-')}, the slot writes USB ${back}: re-apply the slot (host_fx_routing_apply) before timing it.`,
       )
     }
     plan.want(
       muteAddress(kind, strip),
       'OFF',
-      `Ping: ${label} muted so the ping isn't heard`,
+      text('purpose.pingMuted', { what }),
     )
     const source = strip <= 16 ? strip - 1 : 16
     plan.want(
       xairAddress.sendSource(usb),
       source,
-      `Ping: USB ${usb} carries ${label} (what it plays from USB ${back})`,
+      text('purpose.pingCarries', { usb, what, back }),
       true,
       {
-        from: describeSendCarries(
-          xairSendOf(snapshot, usb),
-          xairNamesOf(snapshot),
+        from: rawText(
+          describeSendCarries(xairSendOf(snapshot, usb), xairNamesOf(snapshot)),
         ),
-        value: `${capitalized(label)}, input`,
+        value: text('value.stripInput', { what }),
       },
     )
     const tap = xairAddress.sendTap(usb)
     if (tap in snapshot.values)
-      plan.want(
-        tap,
-        'IN',
-        `Ping: USB ${usb} taps ${label} after its USB switch`,
-      )
-    plan.notes.push(
-      `USB ${usb} carries what the engine plays on USB ${back} (${label} plays it; tap IN follows the USB return switch).`,
-    )
+      plan.want(tap, 'IN', text('purpose.pingTap', { usb, what }))
+    plan.notes.push(text('note.pingXair', { usb, back, what }))
   } else {
     plan.want(
       muteAddress(kind, back),
       'OFF',
-      `Ping: ${channelLabel(kind, back)} muted so the ping isn't heard`,
+      text('purpose.pingMuted', { what: stripText(kind, back) }),
     )
     const sendBlock = blockOf(usb)
     const backBlock = blockOf(back)
     plan.want(
       `/config/routing/CARD/${sendBlock}`,
       `CARD${backBlock}`,
-      `Ping: card ${sendBlock} carries the card's own inputs ${backBlock}`,
+      text('purpose.pingCard', { block: sendBlock, back: backBlock }),
     )
     plan.notes.push(
-      `For the ping the whole card block ${sendBlock} carries card inputs ${backBlock}: the passthrough stops meanwhile` +
-        `${slot.engine.passthrough.length ? ` (channels ${compactList(slot.engine.passthrough)} go quiet)` : ''}; any other slot sent on USB ${sendBlock} pauses too.`,
+      slot.engine.passthrough.length
+        ? text('note.pingCardQuiet', {
+            block: sendBlock,
+            back: backBlock,
+            list: compactList(slot.engine.passthrough),
+          })
+        : text('note.pingCard', { block: sendBlock, back: backBlock }),
     )
   }
   return { changes: plan.changes, ping, notes: plan.notes }

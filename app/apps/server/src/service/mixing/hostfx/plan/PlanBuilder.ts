@@ -1,4 +1,5 @@
 import { valueText } from './valueText'
+import type { PlanText } from '../../planText/planText'
 import type { RoutingSnapshot } from '../../routing/types'
 import type { RoutingChange } from '../types'
 
@@ -6,8 +7,8 @@ import type { RoutingChange } from '../types'
 export class PlanBuilder {
   changes: RoutingChange[] = []
   requires: Record<string, string | number> = {}
-  notes: string[] = []
-  warnings: string[] = []
+  notes: PlanText[] = []
+  warnings: PlanText[] = []
 
   constructor(readonly snapshot: RoutingSnapshot) {}
 
@@ -23,9 +24,9 @@ export class PlanBuilder {
   want(
     address: string,
     value: string | number,
-    purpose: string,
+    purpose: PlanText,
     required = true,
-    texts: { from?: string; value?: string } = {},
+    texts: { from?: PlanText; value?: PlanText } = {},
   ): boolean {
     if (required) this.requires[address] = value
     const from = this.value(address)

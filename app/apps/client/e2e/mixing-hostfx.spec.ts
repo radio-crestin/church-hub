@@ -118,6 +118,9 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await expect(
       dialog.getByTestId('hostfx-routing-change').first(),
     ).toBeVisible()
+    await expect(dialog.getByTestId('hostfx-routing-changes')).toContainText(
+      'Ch 31 is named "Vocal Plate"',
+    )
     expect(await slots(request)).toEqual([])
     await dialog.getByTestId('hostfx-add-apply').click()
     await expect(dialog).toHaveCount(0)
@@ -137,6 +140,24 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await page.getByTestId('hostfx-browser-plate').click()
     await expect(page.getByTestId(`hostfx-effect-${SLOT}-plate`)).toBeVisible()
     expect((await slots(request))[0]?.chain.map((e) => e.id)).toEqual(['plate'])
+  })
+
+  test('the plan reads in the app language, never in keys or English', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'ro')
+    await page.goto('/mixing?view=stream')
+    await page.getByTestId('hostfx-add-slot').click()
+    const dialog = page.getByTestId('hostfx-add-dialog')
+    await dialog.getByTestId('hostfx-add-source').selectOption('bus:6')
+    await dialog.getByTestId('hostfx-add-return').selectOption('29')
+    await dialog.getByTestId('hostfx-add-name').fill('Plate')
+    await dialog.getByTestId('hostfx-add-review').click()
+    const changes = dialog.getByTestId('hostfx-routing-changes')
+    await expect(changes).toContainText('Canal 29 se numește „Plate”')
+    await expect(changes).not.toContainText(/plan\.|is named|carries/)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
   })
 
   test('a knob takes a typed value, and the effect bypasses', async ({

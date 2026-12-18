@@ -4,6 +4,7 @@ import { HostFxNotice } from './HostFxNotice'
 import { RoutingChanges } from './RoutingChanges'
 import { UsbChoice } from './UsbChoice'
 import type { HostFxPlan } from '../types'
+import { planText } from '../utils/planText'
 
 interface PlanReviewProps {
   plan: HostFxPlan
@@ -28,7 +29,9 @@ export function PlanReview({ plan, onChoose, chosen }: PlanReviewProps) {
             label: t('hostFx.route.usb', { list: c.usb }),
             carries: c.carries,
             detail: c.loses.length
-              ? t('hostFx.add.loses', { list: c.loses.join(', ') })
+              ? t('hostFx.add.loses', {
+                  list: c.loses.map((l) => planText(l, t)).join(', '),
+                })
               : undefined,
           }))}
           value={chosen.usbSend}
@@ -42,7 +45,7 @@ export function PlanReview({ plan, onChoose, chosen }: PlanReviewProps) {
           options={plan.needsReturnChoice.map((c) => ({
             usb: c.usb,
             label: t('hostFx.route.usb', { list: `${c.usb}–${c.usb + 1}` }),
-            carries: c.carries,
+            carries: planText(c.carries, t),
           }))}
           value={chosen.usbReturn}
           onChange={(usbReturn) => onChoose({ ...chosen, usbReturn })}
@@ -52,9 +55,11 @@ export function PlanReview({ plan, onChoose, chosen }: PlanReviewProps) {
       {plan.occupied.length > 0 && (
         <HostFxNotice testId="hostfx-routing-occupied">
           <p className="font-medium text-fg">{t('hostFx.add.occupied')}</p>
-          {plan.occupied.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
+          {plan.occupied
+            .map((line) => planText(line, t))
+            .map((text) => (
+              <p key={text}>{text}</p>
+            ))}
         </HostFxNotice>
       )}
       {!plan.needsChoice && !plan.needsReturnChoice && (

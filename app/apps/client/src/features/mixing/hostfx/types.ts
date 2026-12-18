@@ -37,23 +37,32 @@ export interface EngineMapping {
   passthrough: number[]
 }
 
+/** A text in a plan: a message key under the `plan.` keys of the mixing namespace, and its params (said by utils/planText). */
+export interface PlanText {
+  key: string
+  params?: Record<string, PlanParam>
+}
+
+export type PlanParam = string | number | PlanText | PlanText[]
+
 /** One console value a plan writes, with what it was and why. */
 export interface RoutingChange {
   address: string
   value: string | number
   from: string | number | null
-  purpose: string
-  fromText?: string
-  valueText?: string
+  purpose: PlanText
+  fromText?: PlanText
+  valueText?: PlanText
 }
 
 /** A USB send the person may give a slot when none is free (X Air). */
 export interface UsbSendChoice {
   usb: number
+  /** What the send carries now, as the console says it ("In 14 → Ch 11 'Vox'"). */
   carries: string
   rank: 1 | 2 | 3 | 4
-  why: string[]
-  loses: string[]
+  why: PlanText[]
+  loses: PlanText[]
 }
 
 export interface HostFxPlan {
@@ -64,12 +73,12 @@ export interface HostFxPlan {
   label: string
   changes: RoutingChange[]
   engine: EngineMapping
-  notes: string[]
-  warnings: string[]
-  conflicts: string[]
-  occupied: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
+  conflicts: PlanText[]
+  occupied: PlanText[]
   needsChoice?: UsbSendChoice[]
-  needsReturnChoice?: { usb: number; carries: string }[]
+  needsReturnChoice?: { usb: number; carries: PlanText }[]
 }
 
 export interface AppliedSlot {
@@ -81,14 +90,14 @@ export interface AppliedSlot {
   failed: { address: string; error: string } | null
   complete: boolean
   engine: EngineMapping
-  notes: string[]
-  warnings: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
 }
 
 export interface RemovedSlot {
   slotId: string
   failed: { address: string; error: string } | null
-  notes: string[]
+  notes: PlanText[]
   complete: boolean
 }
 
@@ -99,7 +108,7 @@ export interface SlotRouting {
   label: string
   kind: HostFxKind
   /** "FX return 2, USB 13-14". */
-  returnsOn: string
+  returnsOn: PlanText
   request: HostFxRequest
   engine: EngineMapping
   /** The effects in signal order: a built-in one's parameters by id (a choice by its index), unset ones at their defaults. */
@@ -107,7 +116,7 @@ export interface SlotRouting {
   groupId: string | null
   updatedAt: number
   state: 'ok' | 'lost' | 'unknown'
-  problems: string[]
+  problems: PlanText[]
   pingLeft: boolean
 }
 

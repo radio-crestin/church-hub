@@ -8,6 +8,7 @@ import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxPlan } from '../hooks/useHostFxPlan'
 import type { AppliedSlot, SlotRouting } from '../types'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
+import { planText } from '../utils/planText'
 import { routeText } from '../utils/routeText'
 
 interface ReapplyDialogProps {
@@ -72,9 +73,11 @@ export function ReapplyDialog({ slot, onClose }: ReapplyDialogProps) {
     >
       {slot.problems.length > 0 && (
         <ul className="mb-4 space-y-1 text-sm text-fg-label">
-          {slot.problems.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
+          {slot.problems
+            .map((line) => planText(line, t))
+            .map((text) => (
+              <li key={text}>{text}</li>
+            ))}
         </ul>
       )}
       {error && (

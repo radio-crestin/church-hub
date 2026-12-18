@@ -4,6 +4,9 @@ import {
 } from '@church-hub/mixer-osc'
 
 import { MixingInputError } from '../../console/mixingErrors'
+import { type PlanText, text } from '../../planText/planText'
+import { stripText } from '../../planText/stripText'
+import { usbText } from '../../planText/usbText'
 import type { RoutingSnapshot } from '../../routing/types'
 import { usbOfReturnSource } from '../../routing/usbOfReturnSource'
 import {
@@ -12,7 +15,6 @@ import {
 } from '../../routing/usbReturnListeners'
 import { xairAddress } from '../../routing/xairAddresses'
 import { xairFxReturnOf } from '../../routing/xairFxReturnOf'
-import { xairStripLabel } from '../../routing/xairStripLabel'
 import type { RoutingChange } from '../types'
 
 export interface UsbReturnPlan {
@@ -39,7 +41,6 @@ export function planXairUsbReturn(
   snapshot: RoutingSnapshot,
   channel: number,
   usb: number,
-  purpose = 'plays',
 ): UsbReturnPlan {
   const aux = channel > 16
   const fxReturn = xairFxReturnOf(channel)
@@ -59,9 +60,9 @@ export function planXairUsbReturn(
   const changes: RoutingChange[] = []
   const requires: Record<string, string | number> = {}
   const plays = aux ? [usb, usb + 1] : [usb]
-  const label = xairStripLabel(strip)
-  const usbText = aux ? `USB ${usb}-${usb + 1}` : `USB ${usb}`
-  const want = (address: string, value: string | number, why: string) => {
+  const what = stripText('xair', strip)
+  const usbs = usbText(plays)
+  const want = (address: string, value: string | number, why: PlanText) => {
     requires[address] = value
     const from = snapshot.values[address]
     if (from !== undefined && String(from) === String(value)) return
@@ -74,10 +75,10 @@ export function planXairUsbReturn(
     const index = aux ? (usb - 1) / 2 : usb - 1
     const token = (aux ? XAIR_RTN_RTNSRC_VALUES : XAIR_CH_RTNSRC_VALUES)[index]
     const value = typeof now === 'number' ? index : (token as string)
-    want(sourceAddress, value, `${label} ${purpose} ${usbText}`)
+    want(sourceAddress, value, text('purpose.plays', { what, usb: usbs }))
   }
   const wasOn = snapshot.values[switchAddress] === 'ON'
-  want(switchAddress, 'ON', `${label} ${purpose} its USB return, ${usbText}`)
+  want(switchAddress, 'ON', text('purpose.playsUsbReturn', { what, usb: usbs }))
   const played =
     nowUsb !== undefined && nowUsb !== usb
       ? aux

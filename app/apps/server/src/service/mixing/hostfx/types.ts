@@ -1,3 +1,4 @@
+import type { PlanText } from '../planText/planText'
 import type { ChannelLink } from '../routing/channelLink'
 import type { RoutingKind } from '../routing/types'
 import type { UsbSendCandidate } from '../routing/usbSendCandidate'
@@ -54,22 +55,24 @@ export interface RoutingChange {
   address: string
   value: string | number
   from: string | number | null
-  purpose: string
+  purpose: PlanText
   /** `from` and `value` in words where they are codes ("Bus 5", "Post-fader"). */
-  fromText?: string
-  valueText?: string
+  fromText?: PlanText
+  valueText?: PlanText
 }
 
-/** What another saved slot needs from the console, so a new plan doesn't break it. */
+/** What another holder of console values (a saved slot, a monitor) needs, so a new plan doesn't break it. */
 export interface SlotClaim {
   slotId: string
   name: string
+  /** Who holds it, in words: `Host FX slot "Vocal Plate"` (the default), `monitor Bus 3`. */
+  holder?: PlanText
   requires: Record<string, string | number>
   engine: EngineMapping
 }
 
 export interface PlanContext {
-  /** The console's other saved slots. */
+  /** The console's other saved slots, and what other holders (monitors) claim. */
   otherSlots?: SlotClaim[]
   /** Channels something else depends on. */
   links?: ChannelLink[]
@@ -89,16 +92,16 @@ export interface HostFxPlan {
   /** Every routing value the slot depends on, changed or already right: what status checks. */
   requires: Record<string, string | number>
   engine: EngineMapping
-  notes: string[]
-  warnings: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
   /** Another slot needs these set differently: applying would break it. */
-  conflicts: string[]
+  conflicts: PlanText[]
   /** Return or insert channels in use: applying needs the person's confirmation. */
-  occupied: string[]
+  occupied: PlanText[]
   /** X Air: no USB send is free; ask which, then plan again with usbSend. */
   needsChoice?: UsbSendCandidate[]
   /** X Air, a send to an FX return: no aligned USB pair is free; plan again with usbReturn. */
-  needsReturnChoice?: { usb: number; carries: string }[]
+  needsReturnChoice?: { usb: number; carries: PlanText }[]
 }
 
 /** The temporary loop that times a slot's round trip. */
@@ -106,7 +109,7 @@ export interface PingPlan {
   changes: RoutingChange[]
   /** The engine sends its ping on USB out `engineWrites` and hears it on USB in `engineReads`. */
   ping: { engineWrites: number; engineReads: number }
-  notes: string[]
+  notes: PlanText[]
 }
 
 /** One effect of a slot's chain, as stored and as the engine takes it. */
@@ -142,7 +145,7 @@ export interface HostFxSlot {
   engine: EngineMapping
   /** What the slot overwrote, written back by remove. */
   restore: RestoreValue[]
-  notes: string[]
+  notes: PlanText[]
   /** The change-log group of the last apply (undoGroup undoes it). */
   groupId: string | null
   /** A latency ping's change-log group while its loop is on the console (a ping cut short leaves it). */
@@ -167,7 +170,7 @@ export interface SlotStatus {
   label: string
   kind: HostFxKind
   /** Where the effect comes back, and on which USB channels: "FX return 2, USB 13-14". */
-  returnsOn: string
+  returnsOn: PlanText
   request: HostFxRequest
   engine: EngineMapping
   chain: ChainEffect[]
@@ -182,7 +185,7 @@ export interface SlotStatus {
   state: 'ok' | 'lost' | 'unknown'
   differs: RoutingDiffer[]
   /** `differs` in words: "Ch 10 plays USB 12, the slot writes USB 10". */
-  problems: string[]
+  problems: PlanText[]
   /** A latency ping's loop is still on the console (host_fx_ping_routing restore puts it back). */
   pingLeft: boolean
 }

@@ -1,3 +1,4 @@
+import { carriedText } from './carriedText'
 import type { ChannelLink } from './channelLink'
 import { compactList } from './compactList'
 import { pickUsbSendPatch } from './pickUsbSendPatch'
@@ -7,6 +8,7 @@ import type { UsbSendCandidate } from './usbSendCandidate'
 import { xairNamesOf } from './xairNamesOf'
 import { xairSendOf } from './xairSendOf'
 import { MixingInputError } from '../console/mixingErrors'
+import { type PlanText, text } from '../planText/planText'
 
 const XAIR_USB_SENDS = 18
 
@@ -18,17 +20,17 @@ export interface UsbSendPickRequest {
   links?: ChannelLink[]
   /** Input meter levels now (dBFS) by channel. */
   levels?: Record<number, number>
-  /** Sends something else holds (a Host FX slot): never picked, refused when named. */
-  claimed?: ReadonlyMap<number, string>
+  /** Sends something else holds (a Host FX slot, a monitor), with who in words: never picked, refused when named. */
+  claimed?: ReadonlyMap<number, PlanText>
   /** "the slot": for the warnings. */
-  use: string
+  use: PlanText
 }
 
 export interface UsbSendPick {
   /** The chosen send; absent when the caller must ask (needsChoice). */
   usb?: number
-  notes: string[]
-  warnings: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
   needsChoice?: UsbSendCandidate[]
 }
 
@@ -49,12 +51,11 @@ export function pickUsbSend(
   const ranked = Array.from({ length: XAIR_USB_SENDS }, (_, i) =>
     pickUsbSendRank(i + 1, xairSendOf(snapshot, i + 1, patch), names, request),
   )
-  const notes: string[] = []
-  const warnings: string[] = []
+  const notes: PlanText[] = []
+  const warnings: PlanText[] = []
+  const said = (c: UsbSendCandidate) => ({ carried: carriedText(c) })
   if (guessed.length) {
-    warnings.push(
-      `The console did not report the input patch of Ch ${compactList(guessed)}: taken to be on the factory socket (In N → Ch N) to tell which USB sends are in use.`,
-    )
+    warnings.push(text('warning.patchGuessed', { list: compactList(guessed) }))
   }
 
   if (request.usbSend !== undefined) {
@@ -63,19 +64,17 @@ export function pickUsbSend(
       throw new MixingInputError(`X Air USB sends are 1-${XAIR_USB_SENDS}.`)
     if (request.claimed?.has(c.usb) && c.rank !== 1) {
       throw new MixingInputError(
-        `USB ${c.usb} is held by ${request.claimed.get(c.usb)}: pick another USB send.`,
+        `USB ${c.usb} is in use by something else (another Host FX slot or a monitor): pick another USB send.`,
       )
     }
     if (c.loses.length) {
       warnings.push(
-        `USB ${c.usb} carried ${c.carries}${c.why.length ? ` (${c.why.join('; ')})` : ''}: a multitrack recording loses that track while ${request.use} is on. Removing it puts it back.`,
+        text('warning.sendLosesTrack', { ...said(c), use: request.use }),
       )
     } else if (c.rank === 4) {
-      warnings.push(
-        `USB ${c.usb} carried ${c.carries} (${c.why.join('; ')}): it carries ${request.use}'s audio instead while it is on.`,
-      )
+      warnings.push(text('warning.sendTaken', { ...said(c), use: request.use }))
     } else if (c.rank === 3) {
-      notes.push(`USB ${c.usb} carried ${c.carries} (${c.why.join('; ')}).`)
+      notes.push(text('note.sendCarried', said(c)))
     }
     return { usb: c.usb, notes, warnings }
   }
@@ -93,12 +92,10 @@ export function pickUsbSend(
   }
   if (best.rank === 3) {
     warnings.push(
-      `USB ${best.usb} carried ${best.carries} (${best.why.join('; ')}): no free silent send was left. A multitrack recording loses that track while ${request.use} is on.`,
+      text('warning.noSilentSend', { ...said(best), use: request.use }),
     )
   } else if (best.rank === 2) {
-    notes.push(
-      `USB ${best.usb} carried ${best.carries}${best.why.length ? ` (${best.why.join('; ')})` : ''}.`,
-    )
+    notes.push(text('note.sendCarried', said(best)))
   }
   return { usb: best.usb, notes, warnings }
 }

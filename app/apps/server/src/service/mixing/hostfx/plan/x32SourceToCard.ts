@@ -8,7 +8,8 @@ import {
   x32OutputAddress,
   x32OutputIndexes,
 } from './x32OutputSets'
-import { x32OutputSourceLabel } from './x32OutputSourceLabel'
+import { x32OutputSourceText } from './x32OutputSourceText'
+import { type PlanText, text } from '../../planText/planText'
 import { blockChannels } from '../../routing/blockChannels'
 import { blockOf } from '../../routing/blockOf'
 import { x32InputSet } from '../../routing/x32InputSet'
@@ -19,7 +20,7 @@ export interface CardSource {
   /** The output source code (x32OutputSourceLabel). */
   source: number
   /** "Bus 3", "Main L" */
-  label: string
+  label: PlanText
 }
 
 const CARD_ORDER = ['25-32', '17-24', '9-16', '1-8'] as const
@@ -31,6 +32,8 @@ const CARD_ORDER = ['25-32', '17-24', '9-16', '1-8'] as const
  * card, then a free output on a new block. A stock X32 has every output
  * patched, so failing that it borrows one, with a warning; removing the slot
  * gives the output its source back. Returns the USB channel it arrives on.
+ * `undoBy` says what puts the console back, for the warnings ("removing the
+ * slot"; a monitor: "releasing it").
  */
 export function x32SourceToCard(
   plan: PlanBuilder,
@@ -38,6 +41,7 @@ export function x32SourceToCard(
   usbSend: number | undefined,
   returns: number[],
   others: SlotClaim[],
+  undoBy: PlanText = text('undo.removeSlot'),
 ): number {
   const set = x32InputSet(plan.snapshot)
   const claimedValue = (address: string) =>
@@ -179,14 +183,18 @@ export function x32SourceToCard(
 
   const { block, set: outputs, index } = choice
   const usb = (blockChannels(block)[0] as number) + index
-  const output = outputs.first + index
-  const range = `${outputs.first}-${outputs.first + outputs.count - 1}`
+  const output = text(`label.output.${outputs.key}`, {
+    n: outputs.first + index,
+  })
+  const range = text(`label.outputs.${outputs.key}`, {
+    range: `${outputs.first}-${outputs.first + outputs.count - 1}`,
+  })
   const outputAddress = x32OutputAddress(outputs, index)
   const played = outputSource(outputAddress) ?? 0
   plan.want(
     outputAddress,
     source,
-    `${outputs.label} ${output} carries ${what} (to USB ${usb})`,
+    text('purpose.outputCarries', { output, what, usb }),
   )
   const cardAddress = `/config/routing/CARD/${block}`
   const before = plan.value(cardAddress)
@@ -194,32 +202,47 @@ export function x32SourceToCard(
     plan.want(
       cardAddress,
       outputs.source,
-      `Card ${block} carries ${outputs.label}s ${range}`,
+      text('purpose.cardCarries', { block, what: range }),
     )
   ) {
-    const line = `Card ${block} carried ${before ?? 'unknown'}; the whole block now carries ${outputs.label}s ${range}, so USB ${block} no longer record${before ? ` ${before}` : ''}.`
+    const line =
+      before === undefined
+        ? text('note.cardBlockMovedUnknown', { block, outputs: range })
+        : text('note.cardBlockMoved', { block, before, outputs: range })
     // A block that carried inputs: a multitrack recording loses every one of those tracks.
     if (before !== undefined && /^(AN|A|B)\d/.test(String(before))) {
       plan.warnings.push(
-        `${line} A multitrack recording loses tracks ${block} (inputs ${String(before).replace(/^(AN|A|B)/, '')}) until removing the slot puts the block back.`,
+        text('warning.cardBlockLosesTracks', {
+          line,
+          block,
+          inputs: String(before).replace(/^(AN|A|B)/, ''),
+          undoBy,
+        }),
       )
     } else {
       plan.notes.push(line)
     }
   }
-  const listener =
-    outputs.port === 'p16'
-      ? 'a personal mixer on that Ultranet channel'
-      : 'whatever is plugged into it'
+  const listener = text(
+    outputs.port === 'p16' ? 'label.listener.p16' : 'label.listener.plugged',
+  )
   if (played !== 0 && played !== source) {
+    const isBus = source >= 4 && source <= 19
     plan.warnings.push(
-      `${outputs.label} ${output} played ${x32OutputSourceLabel(played)}; it now carries ${what}: ${listener} hears ${what.startsWith('Bus') ? 'the bus' : what} instead (removing the slot puts it back).`,
+      text('warning.outputBorrowed', {
+        output,
+        played: x32OutputSourceText(played),
+        what,
+        listener,
+        heard: isBus ? text('label.theBus') : what,
+        undoBy,
+      }),
     )
   } else {
     plan.notes.push(
       outputs.port === 'p16'
-        ? `${what} goes to the card through P16 output ${output}: ${listener} hears it too.`
-        : `${what} goes to the card through ${outputs.label} ${output}, which plays it too: leave that output unplugged.`,
+        ? text('note.toCardThroughP16', { what, output, listener })
+        : text('note.toCardThroughOutput', { what, output }),
     )
   }
   return usb

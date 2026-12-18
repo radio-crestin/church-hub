@@ -1,5 +1,8 @@
 import { check } from './check'
+import { holderText } from './holderText'
 import type { PlanBuilder } from './PlanBuilder'
+import { type PlanText, text } from '../../planText/planText'
+import { usbText } from '../../planText/usbText'
 import { usbReturnListeners } from '../../routing/usbReturnListeners'
 import { xairNamesOf } from '../../routing/xairNamesOf'
 import type { PlanContext } from '../types'
@@ -15,7 +18,7 @@ export function pickReturnPair(
   strip: number,
   context: PlanContext,
   given?: number,
-): { usb?: number; candidates: { usb: number; carries: string }[] } {
+): { usb?: number; candidates: { usb: number; carries: PlanText }[] } {
   if (given !== undefined) {
     check(
       Number.isInteger(given) && given % 2 === 1 && given >= 1 && given <= 17,
@@ -25,18 +28,20 @@ export function pickReturnPair(
   const snapshot = plan.snapshot
   const names = xairNamesOf(snapshot)
   const linked = new Set((context.links ?? []).map((l) => l.channel))
-  const carries = (u: number): string[] => [
-    ...usbReturnListeners(snapshot, [u, u + 1], strip).map(
-      (l) => `${l.label} plays USB ${l.plays.join('-')}`,
+  const carries = (u: number): PlanText[] => [
+    ...usbReturnListeners(snapshot, [u, u + 1], strip).map((l) =>
+      text('label.stripPlays', { strip: l.label, usb: usbText(l.plays) }),
     ),
     ...(context.otherSlots ?? [])
       .filter((s) => s.engine.outputs.some((o) => o === u || o === u + 1))
-      .map((s) => `host FX slot "${s.name}" writes it`),
+      .map((s) => text('label.writesIt', { holder: holderText(s) })),
   ]
   const pairs = Array.from({ length: 9 }, (_, i) => 2 * i + 1)
   const candidates = pairs.map((u) => ({
     usb: u,
-    carries: carries(u).join(', ') || 'free',
+    carries: carries(u).length
+      ? text('label.list', { items: carries(u) })
+      : text('label.free'),
   }))
   if (given !== undefined) return { usb: given, candidates }
   const owners = (u: number) =>

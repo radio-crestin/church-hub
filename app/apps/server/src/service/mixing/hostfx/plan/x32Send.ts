@@ -2,6 +2,7 @@ import { check, inRange } from './check'
 import type { PlanBuilder } from './PlanBuilder'
 import { x32CardInputs } from './x32CardInputs'
 import { x32SourceToCard } from './x32SourceToCard'
+import { text } from '../../planText/planText'
 import type { EngineMapping, HostFxRequest, SlotClaim } from '../types'
 
 /** X32 output sources: 4-19 Bus 1-16. */
@@ -32,7 +33,10 @@ export function x32Send(
 
   const usb = x32SourceToCard(
     plan,
-    { source: x32BusSource(request.bus), label: `Bus ${request.bus}` },
+    {
+      source: x32BusSource(request.bus),
+      label: text('label.bus', { n: request.bus }),
+    },
     request.usbSend,
     returns,
     others,

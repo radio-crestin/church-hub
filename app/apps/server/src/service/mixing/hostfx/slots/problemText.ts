@@ -1,5 +1,6 @@
-import { xairStripLabel } from '../../routing/xairStripLabel'
-import { capitalized } from '../plan/stripNames'
+import { type PlanText, text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
+import { stripText } from '../../planText/stripText'
 import { valueText } from '../plan/valueText'
 import type { HostFxSlot, RoutingDiffer } from '../types'
 
@@ -9,38 +10,45 @@ function stripOf(kind: string, n: string): number {
   return n === 'aux' ? 17 : 20 + Number(n)
 }
 
-/** A value the slot needs and the console lost, in words. */
+/** A value the slot needs and the console lost, in the person's words. */
 export function problemText(
   slot: Pick<HostFxSlot, 'mixerKind' | 'notes'>,
   { address, wanted, now }: RoutingDiffer,
-): string {
+): PlanText {
   const kind = slot.mixerKind
+  const said = (value: string | number | null, none: string) =>
+    value === null
+      ? text(none)
+      : (valueText(kind, address, value) ?? rawText(value))
   const rtnsrc = /^\/(ch|rtn)\/(\d\d|\d|aux)\/config\/rtnsrc$/.exec(address)
   if (kind === 'xair' && rtnsrc?.[1] && rtnsrc[2]) {
-    const strip = capitalized(xairStripLabel(stripOf(rtnsrc[1], rtnsrc[2])))
-    const playing =
-      now === null
-        ? 'an unknown USB return'
-        : (valueText(kind, address, now) ?? String(now))
-    return `${strip} plays ${playing}, the slot writes ${valueText(kind, address, wanted) ?? wanted}.`
+    return text('problem.playsOther', {
+      strip: stripText(kind, stripOf(rtnsrc[1], rtnsrc[2])),
+      playing: said(now, 'label.unknownUsbReturn'),
+      wanted: said(wanted, 'label.noAnswer'),
+    })
   }
   const rtnsw = /^\/(ch|rtn)\/(\d\d|\d|aux)\/preamp\/rtnsw$/.exec(address)
   if (kind === 'xair' && rtnsw?.[1] && rtnsw[2] && wanted === 'ON') {
     const fx =
       rtnsw[1] === 'rtn' && rtnsw[2] !== 'aux' ? Number(rtnsw[2]) : undefined
     if (fx !== undefined) {
-      const effect =
-        slot.notes
-          .find((n) => n.startsWith(`FX return ${fx} stops playing`))
-          ?.match(/the console's (FX \d(?: \([^)]+\))?)/)?.[1] ?? `FX ${fx}`
-      return `FX return ${fx} plays the console's ${effect} again: rtnsw is ${now ?? 'not answering'}.`
+      const effect = slot.notes.find(
+        (n) => n.key === 'note.fxReturnTaken' && n.params?.n === fx,
+      )?.params?.effect
+      return text('problem.fxPlaysAgain', {
+        n: fx,
+        effect: effect ?? text('label.fx', { n: fx }),
+        now: said(now, 'label.noAnswer'),
+      })
     }
-    const strip = capitalized(xairStripLabel(stripOf(rtnsw[1], rtnsw[2])))
-    return `${strip} no longer plays its USB return (the effect).`
+    return text('problem.usbReturnOff', {
+      strip: stripText(kind, stripOf(rtnsw[1], rtnsw[2])),
+    })
   }
-  const text = (value: string | number | null) =>
-    value === null
-      ? 'nothing (no answer)'
-      : (valueText(kind, address, value) ?? String(value))
-  return `${address} is ${text(now)}, the slot needs ${text(wanted)}.`
+  return text('problem.value', {
+    address,
+    now: said(now, 'label.noAnswer'),
+    wanted: said(wanted, 'label.noAnswer'),
+  })
 }

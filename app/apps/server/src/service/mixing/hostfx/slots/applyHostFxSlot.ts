@@ -8,11 +8,17 @@ import type { MixChange } from '../../changes/types'
 import { MixingInputError } from '../../console/mixingErrors'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
+import type { PlanText } from '../../planText/planText'
 import { usbSendCandidatesText } from '../../routing/usbSendCandidatesText'
 import { syncEngineSlot } from '../chain/syncEngineSlot'
 import { readSlots } from '../store/readSlots'
 import { upsertSlot } from '../store/upsertSlot'
-import type { EngineMapping, HostFxRequest, RestoreValue } from '../types'
+import type {
+  EngineMapping,
+  HostFxRequest,
+  RestoreValue,
+  SlotClaim,
+} from '../types'
 
 export interface AppliedSlot {
   slotId: string
@@ -27,8 +33,8 @@ export interface AppliedSlot {
   /** True when the console took every value. */
   complete: boolean
   engine: EngineMapping
-  notes: string[]
-  warnings: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
 }
 
 /**
@@ -37,17 +43,19 @@ export interface AppliedSlot {
  * break another slot, when no USB send or pair is free (the person picks
  * one), and, unless `confirmed`, when the return lands on a channel in use.
  * Applying a saved slot again keeps the values it first overwrote.
+ * `claims`: what other holders (monitors) hold on the console.
  */
 export async function applyHostFxSlot(
   request: HostFxRequest,
   slotId: string | undefined,
   confirmed: boolean,
   caller: ToolCaller,
+  claims: SlotClaim[] = [],
 ): Promise<AppliedSlot> {
-  const plan = await planHostFxSlot(request, slotId)
+  const plan = await planHostFxSlot(request, slotId, claims)
   if (plan.conflicts.length) {
     throw new MixingInputError(
-      `This would break other routing: ${plan.conflicts.join(' ')}`,
+      'Not applied: it would break other routing (plan it to see the conflicts).',
     )
   }
   if (plan.needsChoice) {
@@ -57,12 +65,12 @@ export async function applyHostFxSlot(
   }
   if (plan.needsReturnChoice) {
     throw new MixingInputError(
-      `Not applied: no USB pair is free for the FX return. Ask which one it may play (${plan.needsReturnChoice.map((c) => `USB ${c.usb}-${c.usb + 1}: ${c.carries}`).join('; ')}), then call again with usbReturn.`,
+      `Not applied: no USB pair is free for the FX return. Ask which one it may play (USB ${plan.needsReturnChoice.map((c) => `${c.usb}-${c.usb + 1}`).join(', ')}; the plan's needsReturnChoice says what each carries), then call again with usbReturn.`,
     )
   }
   if (plan.occupied.length && !confirmed) {
     throw new MixingInputError(
-      `Not applied: ${plan.occupied.join(' ')} Pick a free channel${request.kind === 'send' ? ' for returnTo' : ''}, or ask and call again with confirm: true only if they say it can go.`,
+      `Not applied: the ${request.kind === 'send' ? 'return' : 'insert'} lands on a channel in use (plan it to see which). Pick a free channel${request.kind === 'send' ? ' for returnTo' : ''}, or ask and call again with confirm: true only if they say it can go.`,
     )
   }
 

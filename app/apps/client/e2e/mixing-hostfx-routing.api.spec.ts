@@ -29,7 +29,7 @@ interface Plan {
   slotId: string
   changes: { address: string; value: string | number }[]
   engine: { inputs: number[]; outputs: number[]; passthrough: number[] }
-  conflicts: string[]
+  conflicts: unknown[]
 }
 
 interface Applied {
@@ -44,7 +44,8 @@ interface SlotStatus {
   slotId: string
   state: 'ok' | 'lost' | 'unknown'
   differs: { address: string }[]
-  problems: string[]
+  /** Message keys with params (plan.* in the app's mixing translations). */
+  problems: { key: string; params?: Record<string, unknown> }[]
   pingLeft: boolean
 }
 
@@ -253,7 +254,10 @@ test.describe('Mixing: Host FX routing on the practice mixer (X32)', () => {
     expect(lost.differs.map((d) => d.address)).toEqual([
       '/config/routing/IN/25-32',
     ])
-    expect(lost.problems[0]).toContain('/config/routing/IN/25-32')
+    expect(lost.problems[0]).toMatchObject({
+      key: 'problem.value',
+      params: { address: '/config/routing/IN/25-32' },
+    })
     expect((await slotStatus(request, 'vox-comp')).state).toBe('ok')
 
     await tool<Applied>(request, 'host_fx_routing_apply', SEND)

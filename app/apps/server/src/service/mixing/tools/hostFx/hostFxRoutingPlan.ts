@@ -17,7 +17,9 @@ export const hostFxRoutingPlanTool = defineTool({
     "(a return or insert channel that is named, the preacher's, or plays another USB return: say what it carries and ask before applying). " +
     'X Air: the return channel plays its own USB return number (the plan points its rtnsrc there and removing the slot puts it back); ' +
     'an FX return plays a free aligned pair (engine.outputs, e.g. [13, 14]) and stops playing FX N; needsChoice when no USB send is ' +
-    'free (plan with usbSend), needsReturnChoice when no pair is (plan with usbReturn): ask the person which.',
+    'free (plan with usbSend), needsReturnChoice when no pair is (plan with usbReturn): ask the person which. ' +
+    "Texts (purpose, notes, warnings, conflicts, occupied, why) are message keys with params ({ key, params }), which the app says in the person's language; " +
+    'a param may itself be one, or a list of them.',
   input: z.object({ ...slotArgs, slotId: slotIdArg.optional() }),
   permission: 'mixing.view',
   readOnly: true,

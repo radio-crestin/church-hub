@@ -7,6 +7,7 @@ import type { PlanBuilder } from './PlanBuilder'
 import { xairReturnRoute } from './xairReturnRoute'
 import type { XairRouted } from './xairRouted'
 import { xairSendSource } from './xairSendSource'
+import { text } from '../../planText/planText'
 import { pickUsbSend } from '../../routing/pickUsbSend'
 import { xairAddress } from '../../routing/xairAddresses'
 import { xairPatchOf } from '../../routing/xairPatchOf'
@@ -38,9 +39,7 @@ export function xairInsert(
       `The console did not say which input Ch ${channel} takes (/ch/${pad2(channel)}/config/insrc): read it again or patch it in X Air Edit.`,
     )
     socket = channel - 1
-    plan.warnings.push(
-      `The console did not report its input patch: Ch ${channel} is taken to be on In ${channel} (the factory patch).`,
-    )
+    plan.warnings.push(text('warning.insertPatchGuessed', { channel }))
   }
   check(
     socket <= 15,
@@ -54,7 +53,7 @@ export function xairInsert(
     links: context.links,
     levels: context.levels,
     claimed: claimedXairSends(context),
-    use: 'the slot',
+    use: text('label.theSlot'),
   })
   if (pick.usb === undefined)
     return choiceNeeded(plan, pick.needsChoice ?? [], [])
@@ -66,25 +65,19 @@ export function xairInsert(
     usb,
     socket,
     'AIN',
-    `USB ${usb} carries In ${input} (Ch ${channel}'s input) to the effect`,
+    text('purpose.insertSend', { usb, input, channel }),
   )
   const tap = xairAddress.sendTap(usb)
   if (tap in snapshot.values) {
-    plan.want(
-      tap,
-      'AIN',
-      `USB ${usb} taps In ${input} itself (before Ch ${channel}'s USB switch, EQ and fader)`,
-    )
+    plan.want(tap, 'AIN', text('purpose.insertTap', { usb, input, channel }))
   }
 
   const route = xairReturnRoute(
     plan,
     channel,
-    'the effect, instead of its input',
+    text('label.effectInsteadOfInput'),
   )
-  plan.notes.push(
-    `USB ${usb} carries In ${input} (Ch ${channel}'s input) to the effect. The effect sits before Ch ${channel}'s EQ, dynamics and fader; a recording on USB ${usb} still gets the dry input.`,
-  )
+  plan.notes.push(text('note.xairInsert', { usb, input, channel }))
   return {
     engine: { inputs: [usb], outputs: route.plays, passthrough: [] },
     returns: [],

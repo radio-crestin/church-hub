@@ -2,7 +2,6 @@ import { pad2 } from '@church-hub/mixer-osc'
 
 import type { RoutingKind } from '../../routing/types'
 import { xairAddress } from '../../routing/xairAddresses'
-import { xairStripLabel } from '../../routing/xairStripLabel'
 
 /** X Air and X32 channel names hold 12 characters. */
 export const NAME_LIMIT = 12
@@ -31,10 +30,6 @@ export function muteAddress(kind: RoutingKind, strip: number): string {
   return nameAddress(kind, strip).replace(/\/config\/name$/, '/mix/on')
 }
 
-export function channelLabel(kind: RoutingKind, strip: number): string {
-  return kind === 'xair' ? xairStripLabel(strip) : `Ch ${strip}`
-}
-
 /** A name the person typed: not empty, not the console's default ("Ch 05"). */
 export function userNamed(name: string | number | undefined): name is string {
   return (
@@ -43,6 +38,3 @@ export function userNamed(name: string | number | undefined): name is string {
     !/^(ch|channel)\s*0?\d{1,2}$/i.test(name.trim())
   )
 }
-
-export const capitalized = (text: string) =>
-  text.charAt(0).toUpperCase() + text.slice(1)

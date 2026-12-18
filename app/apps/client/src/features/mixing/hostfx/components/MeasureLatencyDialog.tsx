@@ -7,7 +7,7 @@ import { RoutingChanges } from './RoutingChanges'
 import { callMixingTool } from '../../agents/service/callMixingTool'
 import { hostFxKey } from '../constants'
 import { useHostFxAction } from '../hooks/useHostFxAction'
-import type { RoutingChange, SlotPing, SlotRouting } from '../types'
+import type { PlanText, RoutingChange, SlotPing, SlotRouting } from '../types'
 import { formatMs } from '../utils/formatMs'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
 
@@ -29,7 +29,7 @@ export function MeasureLatencyDialog({
   const plan = useQuery({
     queryKey: hostFxKey('ping-plan', slot.slotId),
     queryFn: () =>
-      callMixingTool<{ changes: RoutingChange[]; notes: string[] }>(
+      callMixingTool<{ changes: RoutingChange[]; notes: PlanText[] }>(
         'host_fx_ping_routing',
         { slotId: slot.slotId, action: 'plan' },
       ),

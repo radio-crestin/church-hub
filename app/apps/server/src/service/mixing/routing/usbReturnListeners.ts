@@ -1,14 +1,16 @@
 import type { RoutingSnapshot } from './types'
 import { xairAddress } from './xairAddresses'
 import { xairPlaysUsb } from './xairPlaysUsb'
-import { xairStripLabel } from './xairStripLabel'
 import { XAIR_USB_RETURN_STRIPS } from './xairStrips'
+import { namedText } from '../planText/namedText'
+import type { PlanText } from '../planText/planText'
+import { stripText } from '../planText/stripText'
 
 export interface UsbReturnListener {
   /** 1-16, 17 the aux return, 21-24 FX returns 1-4. */
   channel: number
-  /** "Ch 14 'Vox'", "FX return 2 'Host Plate'" */
-  label: string
+  /** `Ch 14 "Vox"`, `FX return 2 "Host Plate"` */
+  label: PlanText
   plays: number[]
 }
 
@@ -30,7 +32,7 @@ export function usbReturnListeners(
     const name = snapshot.values[xairAddress.name(channel)]
     listeners.push({
       channel,
-      label: `${xairStripLabel(channel)}${name ? ` '${name}'` : ''}`,
+      label: namedText(stripText('xair', channel), name),
       plays,
     })
   }
