@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 import { BackgroundEditor } from '~/features/background-media'
 import { Label } from '~/ui/label/Label'
+import { Slider } from '~/ui/slider/Slider'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { BackgroundSongTypesHint } from './BackgroundSongTypesHint'
 import { ConstraintControls } from './ConstraintControls'
@@ -19,6 +20,7 @@ import type { SelectedElement } from './hooks/useEditorState'
 import { SegmentedControl } from './SegmentedControl'
 import { SettingsSection } from './SettingsSection'
 import { SidebarGroupHeading } from './SidebarGroupHeading'
+import { useSaveScreenSwitch } from '../../hooks/useSaveScreenSwitch'
 import type {
   BibleContentConfig,
   Constraint,
@@ -31,6 +33,7 @@ import type {
   SizeWithUnits,
   SongContentConfig,
 } from '../../types'
+import { DEFAULT_CHORD_SCALE } from '../rendering/ChordedText'
 
 /** The elements a slide type can hold, in the order the list shows them. */
 const SLIDE_ELEMENTS = [
@@ -72,7 +75,10 @@ export function SlideTypeSettings({
   onUpdateContentConfig,
   onSelectElement,
 }: SlideTypeSettingsProps) {
-  const { t } = useTranslation('presentation')
+  const { t } = useTranslation(['presentation', 'settings'])
+  const switches = useSaveScreenSwitch()
+  // The template editor draws a theme on its own, as screen 0.
+  const isScreen = screen.id > 0
   const update = (changes: Record<string, unknown>) =>
     onUpdateContentConfig(contentType, {
       ...config,
@@ -168,28 +174,44 @@ export function SlideTypeSettings({
             checked={song.displayKeyLine ?? true}
             onCheckedChange={(checked) => update({ displayKeyLine: checked })}
           />
-          <SwitchRow
-            label={t('screens.songOptions.displayChords')}
-            description={t('screens.songOptions.displayChordsDescription')}
-            checked={song.displayChords ?? false}
-            onCheckedChange={(checked) => update({ displayChords: checked })}
-          />
-          {song.displayChords && (
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-fg-label whitespace-nowrap">
-                {t('screens.songOptions.chordFontSize')}
-              </label>
-              <input
-                type="number"
-                min={12}
-                max={120}
-                value={song.chordFontSize ?? 32}
-                onChange={(e) =>
-                  update({ chordFontSize: Number(e.target.value) || 32 })
+          {/* Chords are the screen's own switch: a theme alone has none. */}
+          {isScreen && (
+            <SwitchRow
+              label={t('settings:sections.screens.showChords.label')}
+              description={t(
+                'settings:sections.screens.showChords.description',
+              )}
+              checked={screen.showChords}
+              onCheckedChange={(checked) =>
+                switches.save(screen, 'showChords', checked)
+              }
+              disabled={switches.isPending}
+              testId="screen-editor-show-chords"
+            />
+          )}
+          {(!isScreen || screen.showChords) && (
+            <div>
+              <Label className="mb-1 block text-xs text-fg-label">
+                {t('screens.songOptions.chordScale')}
+              </Label>
+              <Slider
+                value={[
+                  Math.round((song.chordScale ?? DEFAULT_CHORD_SCALE) * 100),
+                ]}
+                onValueChange={([percent]) =>
+                  update({ chordScale: percent / 100 })
                 }
-                className="w-16 h-7 px-2 text-xs rounded-lg bg-field text-fg tabular-nums focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+                min={40}
+                max={100}
+                step={5}
+                showValue
+                formatValue={(percent) => `${percent}%`}
+                label={t('screens.songOptions.chordScale')}
+                testId="screen-editor-chord-scale"
               />
-              <span className="text-xs text-fg-hint">px</span>
+              <p className="mt-1 text-xs text-fg-hint">
+                {t('screens.songOptions.chordScaleHint')}
+              </p>
             </div>
           )}
         </SettingsSection>

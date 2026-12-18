@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PreviewTexts, SelectedElement } from './hooks/useEditorState'
+import { sampleChords } from './sampleChords'
 import { sampleContent } from './sampleContent'
 import type {
   BibleContentConfig,
@@ -11,11 +12,14 @@ import type {
   ScreenShareContentConfig,
   ScreenWithConfigs,
   SizeWithUnits,
+  SongContentConfig,
 } from '../../types'
 import { formatReferenceWithWrapper } from '../../utils/formatReferenceWithWrapper'
 import { formatSongTitle } from '../../utils/formatSongTitle'
+import { ChordedText } from '../rendering/ChordedText'
 import { ScreenBackground } from '../rendering/ScreenBackground'
 import { TextContent } from '../rendering/TextContent'
+import { scaleTextStyle } from '../rendering/utils/scaleTextStyle'
 import {
   calculatePixelBounds,
   clampBoundsToScreen,
@@ -550,6 +554,11 @@ export function ScreenEditorCanvas({
     [onUpdateElement],
   )
 
+  // A song slide shows sample chords when the screen shows chords; the
+  // template editor (screen 0) always does, as its chord size is always shown.
+  const showsChords =
+    contentType.startsWith('song') && (screen.showChords || screen.id <= 0)
+
   // Render elements based on content type
   const elements = useMemo(() => {
     const els: React.ReactElement[] = []
@@ -591,13 +600,27 @@ export function ScreenEditorCanvas({
           screenHeight={canvasHeight}
           canvasRef={canvasRef}
         >
-          <TextContent
-            content={sample?.main ?? 'Main Content'}
-            style={{ ...mt.style, maxFontSize: mt.style.maxFontSize * scale }}
-            containerWidth={bounds.width * scale}
-            containerHeight={bounds.height * scale}
-            isHtml={true}
-          />
+          {showsChords ? (
+            <ChordedText
+              content={sample.main ?? ''}
+              chords={sampleChords(sample.main ?? '')}
+              style={scaleTextStyle(mt.style, scale)}
+              width={bounds.width * scale}
+              height={bounds.height * scale}
+              left={0}
+              top={0}
+              contentScale={1}
+              chordScale={(config as SongContentConfig).chordScale}
+            />
+          ) : (
+            <TextContent
+              content={sample?.main ?? 'Main Content'}
+              style={{ ...mt.style, maxFontSize: mt.style.maxFontSize * scale }}
+              containerWidth={bounds.width * scale}
+              containerHeight={bounds.height * scale}
+              isHtml={true}
+            />
+          )}
         </DraggableElement>,
       )
     }
@@ -1084,6 +1107,7 @@ export function ScreenEditorCanvas({
     canvasHeight,
     handleConstraintChange,
     handleSizeChange,
+    showsChords,
   ])
 
   // Background style

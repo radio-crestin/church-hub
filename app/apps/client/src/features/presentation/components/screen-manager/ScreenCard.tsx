@@ -24,27 +24,18 @@ import { PreviewScreenRadio } from './PreviewScreenRadio'
 import { ScreenIdleSettings } from './ScreenIdleSettings'
 import { ScreenMonitorPicker } from './ScreenMonitorPicker'
 import { SettingsGroup } from './SettingsGroup'
-import { useScreen, useUpsertScreen } from '../../hooks'
+import {
+  type ScreenSwitch,
+  useSaveScreenSwitch,
+  useScreen,
+  useUpsertScreen,
+} from '../../hooks'
 import type { ContentType, Screen } from '../../types'
 import {
   closeDisplayWindow,
   openDisplayWindow,
-  setDisplayAlwaysOnTop,
 } from '../../utils/openDisplayWindow'
 import { SlideTypeStrip } from '../screen-editor/SlideTypeStrip'
-
-/**
- * The per-screen switches saved straight from the card, each with the i18n
- * group (`sections.screens.<group>`) holding its toasts.
- */
-const SWITCH_MESSAGES = {
-  openOnStartup: 'openOnStartup',
-  isFullscreen: 'fullscreen',
-  alwaysOnTop: 'alwaysOnTop',
-  closeOnEscape: 'closeOnEscape',
-} as const
-
-type ScreenSwitch = keyof typeof SWITCH_MESSAGES
 
 interface ScreenCardProps {
   screen: Screen
@@ -87,24 +78,9 @@ export function ScreenCard({
   const { data: screenWithConfigs } = useScreen(screen.id)
   const { data: template } = useSlideTemplate(screen.templateId)
 
-  const save = async (key: ScreenSwitch, value: boolean) => {
-    const keyPrefix = `sections.screens.${SWITCH_MESSAGES[key]}`
-    try {
-      await upsertScreen.mutateAsync({
-        id: screen.id,
-        name: screen.name,
-        type: screen.type,
-        [key]: value,
-      })
-      // An open window follows at once; the others take it when they open.
-      if (key === 'alwaysOnTop' && screen.isActive) {
-        await setDisplayAlwaysOnTop(screen.id, value)
-      }
-      showToast(t(`${keyPrefix}.${value ? 'enabled' : 'disabled'}`), 'success')
-    } catch {
-      showToast(t(`${keyPrefix}.error`), 'error')
-    }
-  }
+  const switches = useSaveScreenSwitch()
+  const save = (key: ScreenSwitch, value: boolean) =>
+    switches.save(screen, key, value)
 
   // Open or close the window now (persisted through isActive).
   const toggleWindow = async (open: boolean) => {
@@ -128,7 +104,7 @@ export function ScreenCard({
     }
   }
 
-  const busy = upsertScreen.isPending
+  const busy = upsertScreen.isPending || switches.isPending
 
   const actions: ActionMenuItem[] = [
     {
@@ -282,6 +258,14 @@ export function ScreenCard({
           testId="screen-group-look"
         >
           <ScreenTemplateSettings screen={screen} />
+          <SwitchRow
+            label={t('sections.screens.showChords.label')}
+            description={t('sections.screens.showChords.description')}
+            checked={screen.showChords}
+            onCheckedChange={(value) => save('showChords', value)}
+            disabled={busy}
+            testId="screen-show-chords"
+          />
         </SettingsGroup>
 
         <div className="space-y-5 min-w-0">
