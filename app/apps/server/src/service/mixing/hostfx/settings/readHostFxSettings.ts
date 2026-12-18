@@ -16,6 +16,8 @@ export interface HostFxInterface {
 export interface HostFxSettings {
   /** Installed VST3/CLAP plug-ins may be scanned and run: third-party code, off until an administrator allows it. */
   pluginsAllowed: boolean
+  /** Folders an administrator added to search for plug-ins, besides the standard ones and Church Hub's own. */
+  pluginFolders: string[]
   interface: HostFxInterface
 }
 
@@ -30,6 +32,9 @@ export function readHostFxSettings(): HostFxSettings {
   const saved = value ? (JSON.parse(value) as Partial<HostFxSettings>) : {}
   return {
     pluginsAllowed: saved.pluginsAllowed === true,
+    pluginFolders: Array.isArray(saved.pluginFolders)
+      ? saved.pluginFolders.filter((f) => typeof f === 'string')
+      : [],
     interface: { ...AUTOMATIC_INTERFACE, ...saved.interface },
   }
 }

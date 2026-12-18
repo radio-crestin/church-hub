@@ -1,3 +1,4 @@
+import { syncPluginFolders } from './install/syncPluginFolders'
 import type { CatalogView } from './types'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
 import { callEngine } from '../engine/callEngine'
@@ -21,8 +22,9 @@ function scanDone(): Promise<void> {
   })
 }
 
-/** Scans the plug-in folders (`force`: unchanged plug-ins too) and waits for the scan's end event; the catalog then. */
+/** Scans the plug-in folders (Church Hub's own and those added, `syncPluginFolders`; `force`: unchanged plug-ins too) and waits for the scan's end event; the catalog then. */
 export async function scanPlugins(force: boolean): Promise<CatalogView> {
+  await syncPluginFolders()
   const done = scanDone()
   const started = (await callEngine('fx.scanPlugins', {
     force,

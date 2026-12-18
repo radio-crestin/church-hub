@@ -116,7 +116,8 @@ async function answer(
   }
 }
 
-function errorStatus(error: unknown): number {
+/** The HTTP status a Mixing refusal answers with. */
+export function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
   if (error instanceof MixingPermissionError) return 403
   if (error instanceof MixingNotConnectedError) return 409

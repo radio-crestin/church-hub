@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { describeCatalog } from './describeCatalog'
 import { callEngine } from '../../hostfx/engine/callEngine'
+import { uninstallPlugin } from '../../hostfx/plugins/install/uninstallPlugin'
 import { installedPlugins } from '../../hostfx/plugins/installedPlugins'
 import { SCAN_MS, scanPlugins } from '../../hostfx/plugins/scanPlugins'
 import type { CatalogView } from '../../hostfx/plugins/types'
@@ -28,7 +29,9 @@ export const hostFxPluginsTool = defineTool({
     "why; the folders searched; the scan's state. Plug-ins are found only by a scan, never at start. `rescan` looks for new and " +
     'changed plug-ins and waits for the scan (up to 60 s); `force` probes every plug-in again; `unblock` (a blocked path) lets ' +
     "the next scan try it again: these run other companies' code, so only an administrator may, once installed plug-ins are " +
-    'allowed (host_fx_settings). Use one: host_fx_add or host_fx_set with its id or name.',
+    'allowed (host_fx_settings). `uninstall` (an effect id) deletes a plug-in installed from Church Hub (`removable`; the ' +
+    "app's Install a plug-in puts .vst3, .clap and .zip files in Church Hub's own folder, `own` in folders) once no chain " +
+    'plays it (administrator); host_fx_plugin_folders adds folders to search. Use one: host_fx_add or host_fx_set with its id or name.',
   input: z.object({
     text: z
       .string()
@@ -59,18 +62,30 @@ export const hostFxPluginsTool = defineTool({
       .describe(
         "A blocked plug-in's path: the next scan probes it again (administrator; add rescan: true to do it now)",
       ),
+    uninstall: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        'An effect id (vst3:… / clap:…) installed from Church Hub: deletes its plug-in and scans again (administrator)',
+      ),
   }),
   permission: 'mixing.view',
-  run: async ({ text, category, all, rescan, force, unblock }, caller) => {
+  run: async (
+    { text, category, all, rescan, force, unblock, uninstall },
+    caller,
+  ) => {
     const scanning = Boolean(rescan || force)
-    if (scanning || unblock) {
+    if (scanning || unblock || uninstall) {
       requireAdmin(caller, 'scan for plug-ins (it runs their code)')
       requirePluginsAllowed()
     }
     if (unblock) await callEngine('fx.unblockPlugin', { path: unblock })
-    const view: CatalogView | null = scanning
-      ? await scanPlugins(Boolean(force))
-      : await installedPlugins()
+    const view: CatalogView | null = uninstall
+      ? await uninstallPlugin(uninstall)
+      : scanning
+        ? await scanPlugins(Boolean(force))
+        : await installedPlugins()
     if (!view) {
       return {
         allowed: false,

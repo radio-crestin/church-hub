@@ -1931,7 +1931,8 @@
       "playback": "\"{{name}}\" is playing. Stop it first.",
       "routingHeld": "Playback can't start: {{list}}.",
       "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixing › Recordings first.",
-      "recordingHolds": "Not now: {{holder}} uses {{list}}. Host FX leaves them as they are until it ends."
+      "recordingHolds": "Not now: {{holder}} uses {{list}}. Host FX leaves them as they are until it ends.",
+      "pluginPlaying": "{{name}} plays in a Host FX chain now: take it out of the chain first."
     },
     "recordingError": {
       "deviceLost": "The sound card went away.",
@@ -2117,7 +2118,12 @@
       "usbUnreachable": "No output can reach USB {{usb}}: other slots use them, or the console didn't say what they play. Pick another USB channel.",
       "noOutputForBus": "No P16, aux or XLR output is free to carry the bus: other slots use them, or the console didn't say what they play.",
       "noCardBlock": "No card block is free to carry the bus: each brings inputs back for a return, an insert or a playback.",
-      "stereoLast": "A stereo return needs the next channel too: pick one below {{last}}."
+      "stereoLast": "A stereo return needs the next channel too: pick one below {{last}}.",
+      "pluginFile": "\"{{name}}\" isn't a plug-in: choose a .vst3 or .clap file, or a .zip of them.",
+      "pluginZip": "\"{{name}}\" can't be opened as a plug-in archive.",
+      "pluginZipEmpty": "\"{{name}}\" has no .vst3 or .clap plug-in in it.",
+      "pluginNotOurs": "{{name}} was installed outside Church Hub: remove it with its own uninstaller.",
+      "pluginFolder": "\"{{path}}\" isn't a folder on this computer: give its full path."
     },
     "plugins": {
       "engineOff": "Installed plug-ins show once the engine runs (a slot with effects).",

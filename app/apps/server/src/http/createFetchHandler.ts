@@ -39,6 +39,7 @@ import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
 import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
+import { handleMixingHostFxPluginRoutes } from '../routes/mixing-hostfx-plugins'
 import { handleMixingMonitorRoutes } from '../routes/mixing-monitor'
 import { handleSignalPageRoutes } from '../routes/mixing-signal'
 import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
@@ -7894,6 +7895,16 @@ export function createFetchHandler(): (
       _context,
     )
     if (mixingAgentResponse) return mixingAgentResponse
+
+    // Host FX: installing a plug-in from the app (its file as the body)
+    const pluginInstallResponse = await handleMixingHostFxPluginRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (pluginInstallResponse) return pluginInstallResponse
 
     // Terminals in Mixing: agents and a shell in a PTY on this computer
     const mixingTerminalResponse = await handleMixingTerminalRoutes(

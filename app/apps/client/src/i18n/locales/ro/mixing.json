@@ -1975,7 +1975,8 @@
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
       "routingHeld": "Redarea nu poate porni: {{list}}.",
       "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă.",
-      "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Host FX le lasă cum sunt până se termină."
+      "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Host FX le lasă cum sunt până se termină.",
+      "pluginPlaying": "{{name}} rulează acum într-un lanț Host FX: scoate-l întâi din lanț."
     },
     "recordingError": {
       "deviceLost": "Placa de sunet s-a deconectat.",
@@ -2165,7 +2166,12 @@
       "usbUnreachable": "Nicio ieșire nu ajunge la USB {{usb}}: le folosesc alte sloturi sau mixerul nu a spus ce redau. Alege alt canal USB.",
       "noOutputForBus": "Nicio ieșire P16, aux sau XLR nu e liberă să ducă busul: le folosesc alte sloturi sau mixerul nu a spus ce redau.",
       "noCardBlock": "Niciun bloc al plăcii nu e liber să ducă busul: fiecare aduce înapoi intrări pentru un retur, un insert sau o redare.",
-      "stereoLast": "Un retur stereo are nevoie și de canalul următor: alege unul sub {{last}}."
+      "stereoLast": "Un retur stereo are nevoie și de canalul următor: alege unul sub {{last}}.",
+      "pluginFile": "„{{name}}” nu e un plug-in: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.",
+      "pluginZip": "„{{name}}” nu poate fi deschis ca arhivă de plug-in.",
+      "pluginZipEmpty": "„{{name}}” nu conține niciun plug-in .vst3 sau .clap.",
+      "pluginNotOurs": "{{name}} a fost instalat în afara Church Hub: dezinstalează-l cu programul lui.",
+      "pluginFolder": "„{{path}}” nu e un dosar de pe acest computer: scrie calea întreagă."
     },
     "plugins": {
       "engineOff": "Pluginurile instalate apar când merge motorul (un slot cu efecte).",

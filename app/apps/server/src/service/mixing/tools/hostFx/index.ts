@@ -4,6 +4,7 @@ import { hostFxEffectsTool } from './hostFxEffects'
 import { hostFxFindTool } from './hostFxFind'
 import { hostFxParamsTool } from './hostFxParams'
 import { hostFxPingRoutingTool } from './hostFxPingRouting'
+import { hostFxPluginFoldersTool } from './hostFxPluginFolders'
 import { hostFxPluginsTool } from './hostFxPlugins'
 import { hostFxPresetSaveTool } from './hostFxPresetSave'
 import { hostFxPresetsTool } from './hostFxPresets'
@@ -38,6 +39,7 @@ export const hostFxTools = [
   hostFxSetTool,
   hostFxRemoveTool,
   hostFxPluginsTool,
+  hostFxPluginFoldersTool,
   hostFxParamsTool,
   hostFxPresetsTool,
   hostFxPresetSaveTool,
