@@ -1,0 +1,72 @@
+import { channelSocket } from './channelSocket'
+import { compactList } from './compactList'
+import { namedChannel } from './namedChannel'
+import { usbSource } from './usbSource'
+import type {
+  ChannelNames,
+  RoutingKind,
+  RoutingSnapshot,
+} from '../../routing/types'
+import { xairPatchOf } from '../../routing/xairPatchOf'
+
+export interface RecordedTrack {
+  /** Track label ("Track 12") and the channel it was proposed on. */
+  label: string
+  channel: number
+  key: string
+}
+
+export interface UsbCoverage {
+  /** "Ch 15-16 weren't recorded: the DAW recorded USB 1-16 only." */
+  notRecorded?: string
+  missing: number[]
+  /** A recorded track whose input is also a missing channel's: offered to play into it instead. */
+  copies: Array<{ key: string; channel: number; text: string }>
+}
+
+/**
+ * Which channels no recorded USB channel carries, and for each a recorded track on the same input socket (two
+ * channels patched to one input): its recording is the only one of that source.
+ */
+export function usbCoverage(
+  kind: RoutingKind,
+  snapshot: RoutingSnapshot | null,
+  recordedUsb: number[],
+  recorded: RecordedTrack[],
+  names: ChannelNames,
+): UsbCoverage {
+  const channels = kind === 'xair' ? 16 : 32
+  if (recordedUsb.length === 0 || (kind === 'xair' && !snapshot))
+    return { missing: [], copies: [] }
+  const carried = new Set(
+    recordedUsb.flatMap(
+      (usb) => usbSource(kind, usb, snapshot, names).channels,
+    ),
+  )
+  const missing = Array.from({ length: channels }, (_, i) => i + 1).filter(
+    (c) => !carried.has(c),
+  )
+  if (missing.length === 0) return { missing, copies: [] }
+  const notRecorded = `Ch ${compactList(missing)} ${missing.length === 1 ? "wasn't" : "weren't"} recorded: the DAW recorded USB ${compactList(recordedUsb)} only.`
+  const copies: UsbCoverage['copies'] = []
+  const patchKnown =
+    kind === 'xair' &&
+    snapshot &&
+    [...xairPatchOf(snapshot).values()].some((index) => index !== undefined)
+  if (patchKnown) {
+    for (const m of missing) {
+      const socket = channelSocket(snapshot, m)
+      if (socket === undefined) continue
+      for (const r of recorded) {
+        if (r.channel === m || channelSocket(snapshot, r.channel) !== socket)
+          continue
+        copies.push({
+          key: r.key,
+          channel: m,
+          text: `${r.label} = ${namedChannel(r.channel, names)} = In ${socket}, the same input as ${namedChannel(m, names)}, which wasn't recorded: play it into Ch ${m}?`,
+        })
+      }
+    }
+  }
+  return { notRecorded, missing, copies }
+}
