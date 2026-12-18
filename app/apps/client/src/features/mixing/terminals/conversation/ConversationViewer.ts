@@ -3,10 +3,10 @@ import type { ConversationControl, ConversationRequest } from './types'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { mixingRequest } from '../../service/mixingRequest'
 import {
-  openTerminalSocket,
-  type TerminalSocket,
-  terminalSocketUrl,
-} from '../service/openTerminalSocket'
+  type BinarySocket,
+  openBinarySocket,
+} from '../../service/openBinarySocket'
+import { terminalSocketUrl } from '../service/terminalSocketUrl'
 
 const logger = createLogger('mixing:terminals')
 
@@ -19,7 +19,7 @@ const RETRY_MS = [250, 500, 1000, 2000, 4000]
  * (`replaced`), and stops when the session is closed or refused.
  */
 export class ConversationViewer {
-  private socket: TerminalSocket | null = null
+  private socket: BinarySocket | null = null
   private attempt = 0
   private retry: ReturnType<typeof setTimeout> | null = null
   private stopped = false
@@ -64,7 +64,7 @@ export class ConversationViewer {
     if (this.stopped) return
     const url = terminalSocketUrl(new URLSearchParams({ ticket }))
     if (!url) return this.reconnectLater()
-    this.socket = openTerminalSocket(url, {
+    this.socket = openBinarySocket(url, {
       onOpen: () => {
         this.attempt = 0
         this.onConnected(true)
