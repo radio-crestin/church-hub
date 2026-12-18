@@ -48,7 +48,7 @@ through the engine; the engine opens a device's stream with its first node and c
 | `record.*` | CH-292 | multitrack recording and playback |
 | `fx.*` | CH-295 | effects |
 | `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
-| `measure.*` | CH-294 | measurements |
+| `measure.*` | CH-294 | `measure.sweep {device, output, input, path, sampleRate?, sweep?, timeoutMs?}`: plays room-acoustics' exponential sweep on an output (1-based) while recording an input, both in one node so the recording starts on the stimulus's first frame; writes a mono WAV at `path` and answers `{path, sampleRate, frames, peakDbfs, noiseFloorDbfs, droppedFrames, starvedFrames, sweep}` once the decay is in (deferred). One sweep at a time; its node leaves the stream on the next tick |
 | `acoustics.*` | CH-294 | the room-acoustics crate's maths, each on its own thread through `ctx.defer` (`timeoutMs` in the args, default 120 s): `predict`, `roomView`, `analyze`, `analyzeAudio`, `designPeq`, `eqResponse`; a bad request is `bad_request` with a message for the user |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
