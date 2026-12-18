@@ -1,0 +1,47 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+import { mixingRequest } from '../../service/mixingRequest'
+import { TERMINALS_QUERY_KEY } from '../constants'
+import type { SessionMode } from '../conversation/types'
+import type { TerminalAgent, TerminalInfo } from '../types'
+
+export interface StartTerminal {
+  agent: TerminalAgent
+  folder: string | null
+  mode: SessionMode
+  cols: number
+  rows: number
+}
+
+/** Start, restart and close terminals, switch an agent's view, and allow other devices; the list is read again after each. */
+export function useTerminalActions() {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: TERMINALS_QUERY_KEY })
+  const start = useMutation({
+    mutationFn: (request: StartTerminal) =>
+      mixingRequest<TerminalInfo>('terminals', request),
+    onSettled: refresh,
+  })
+  const restart = useMutation({
+    mutationFn: (id: string) =>
+      mixingRequest<TerminalInfo>(`terminals/${id}/restart`, {}),
+    onSettled: refresh,
+  })
+  const close = useMutation({
+    mutationFn: (id: string) =>
+      mixingRequest<null>(`terminals/${id}`, undefined, 'DELETE'),
+    onSettled: refresh,
+  })
+  const switchMode = useMutation({
+    mutationFn: ({ id, mode }: { id: string; mode: SessionMode }) =>
+      mixingRequest<TerminalInfo>(`terminals/${id}/mode`, { mode }),
+    onSettled: refresh,
+  })
+  const otherDevices = useMutation({
+    mutationFn: (on: boolean) =>
+      mixingRequest('terminals/settings', { otherDevices: on }, 'PUT'),
+    onSettled: refresh,
+  })
+  return { start, restart, close, switchMode, otherDevices }
+}

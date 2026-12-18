@@ -1,11 +1,10 @@
 import { z } from 'zod'
 
 import { answerAgentSetup } from './mixing-agent-setup'
-import { holdsPermission } from '../middleware/permissions'
+import { callerOf, permissionsOf } from './mixingCaller'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { agentConnection } from '../service/mixing/agents/agentConnection'
-import { agentName } from '../service/mixing/agents/agentName'
 import { AgentCliError } from '../service/mixing/agents/connect/runAgentCli'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import { audioErrorStatus } from '../service/mixing/audio/audioErrorStatus'
@@ -21,32 +20,11 @@ import {
 import { mixingLogger } from '../service/mixing/logger'
 import { findMixingTool, MIXING_TOOLS } from '../service/mixing/mcp/mixingTools'
 import { serveMixingMcp } from '../service/mixing/mcp/serveMixingMcp'
-import { type ToolCaller, ToolImage } from '../service/mixing/mcp/types'
-import { ALL_PERMISSIONS } from '../service/users'
+import { ToolImage } from '../service/mixing/mcp/types'
 
 type HandleCors = (req: Request, res: Response) => Response
 
 const TOOL_PATH = /^\/api\/mixing\/tools\/([a-z0-9_]+)$/
-
-/** The permissions a request holds, for choosing the tools it may see. */
-const permissionsOf = (context: RequestContext | null) =>
-  ALL_PERMISSIONS.filter((permission) => holdsPermission(context, permission))
-
-/** Whoever calls over MCP is an agent; over REST, a person unless it used the agent token. */
-function callerOf(
-  req: Request,
-  context: RequestContext | null,
-  overMcp: boolean,
-): ToolCaller {
-  const agent = overMcp || context?.agent === true
-  return {
-    kind: agent ? 'agent' : 'user',
-    agent: agent ? agentName(req) : null,
-    userId: context?.userId ?? null,
-    permissions: permissionsOf(context),
-    admin: context?.authType === 'app',
-  }
-}
 
 async function readInput(req: Request): Promise<unknown> {
   const text = await req.text()

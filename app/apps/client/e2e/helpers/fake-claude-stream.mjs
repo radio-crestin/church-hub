@@ -1,0 +1,236 @@
+// A stand-in for Claude Code headless (`--input-format stream-json`), run
+// by fake-agents.ts' `claude` under Node. It answers each message the way
+// the Agent SDK protocol does, from a word in it:
+// - "ask": runs Bash after a permission prompt (can_use_tool), then says
+//   whether it was allowed;
+// - "question": asks AskUserQuestion and says the answer it got;
+// - "slow": works until it is interrupted;
+// - "files": says which files and pictures it was given;
+// - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
+// - anything else: echoes it back in Markdown.
+// It keeps a transcript where Claude Code does, so `--resume` finds it.
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+
+const args = process.argv.slice(2)
+const flag = (name) => {
+  const at = args.indexOf(name)
+  return at >= 0 ? args[at + 1] : undefined
+}
+const sessionId = flag('--session-id') ?? flag('--resume') ?? 'no-session'
+const dir = join(
+  process.env.CLAUDE_CONFIG_DIR ?? '.',
+  'projects',
+  process.cwd().replace(/[^a-zA-Z0-9]/g, '-'),
+)
+mkdirSync(dir, { recursive: true })
+const transcript = join(dir, `${sessionId}.jsonl`)
+
+/**
+ * A mixing tool through Church Hub's REST twin of its MCP tools, at the URL
+ * and with the token the session's MCP config names, so the change is the
+ * agent's own, as a real Claude Code's would be.
+ */
+const callTool = (name, input) => {
+  const config = JSON.parse(readFileSync(flag('--mcp-config'), 'utf8'))
+  const server = config.mcpServers['church-hub']
+  return fetch(new URL(`/api/mixing/tools/${name}`, server.url), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.CHURCH_HUB_AGENT_TOKEN}`,
+      'X-Church-Hub-Agent': server.headers['X-Church-Hub-Agent'],
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  })
+}
+
+let n = 0
+const uuid = () => `fake-${Date.now()}-${n++}`
+const out = (message) => process.stdout.write(`${JSON.stringify(message)}\n`)
+const keep = (message) =>
+  appendFileSync(transcript, `${JSON.stringify(message)}\n`)
+
+const say = (text) => {
+  const message = {
+    type: 'assistant',
+    uuid: uuid(),
+    session_id: sessionId,
+    parent_tool_use_id: null,
+    message: { id: uuid(), content: [{ type: 'text', text }] },
+  }
+  out(message)
+  keep(message)
+}
+const toolUse = (id, name, input) =>
+  out({
+    type: 'assistant',
+    uuid: uuid(),
+    session_id: sessionId,
+    parent_tool_use_id: null,
+    message: { id: uuid(), content: [{ type: 'tool_use', id, name, input }] },
+  })
+const toolResult = (id, content, isError) =>
+  out({
+    type: 'user',
+    uuid: uuid(),
+    session_id: sessionId,
+    parent_tool_use_id: null,
+    message: {
+      content: [
+        { type: 'tool_result', tool_use_id: id, content, is_error: isError },
+      ],
+    },
+  })
+const done = (subtype = 'success') =>
+  out({
+    type: 'result',
+    subtype,
+    is_error: subtype !== 'success',
+    duration_ms: 1200,
+    uuid: uuid(),
+    session_id: sessionId,
+  })
+
+/** Control requests waiting for the host's answer, by request id. */
+const waiting = new Map()
+const ask = (request) =>
+  new Promise((resolve) => {
+    const requestId = uuid()
+    waiting.set(requestId, resolve)
+    out({ type: 'control_request', request_id: requestId, request })
+  })
+let interrupted = null
+
+async function answer(text, content) {
+  if (/\bslow\b/.test(text)) {
+    say('Working on it…')
+    await new Promise((resolve) => {
+      interrupted = resolve
+    })
+    done('error_during_execution')
+    return
+  }
+  if (/\bask\b/.test(text)) {
+    toolUse('tool-1', 'Bash', { command: 'echo church-42' })
+    const reply = await ask({
+      subtype: 'can_use_tool',
+      tool_name: 'Bash',
+      input: { command: 'echo church-42' },
+      tool_use_id: 'tool-1',
+      permission_suggestions: [
+        {
+          type: 'addRules',
+          rules: [{ toolName: 'Bash' }],
+          behavior: 'allow',
+          destination: 'session',
+        },
+      ],
+    })
+    if (reply.behavior === 'allow') {
+      toolResult('tool-1', 'church-42', false)
+      say(
+        reply.updatedPermissions ? 'Ran it, and I may from now on.' : 'Ran it.',
+      )
+    } else {
+      toolResult('tool-1', reply.message, true)
+      say("Fine, I won't.")
+    }
+    done()
+    return
+  }
+  if (/\bmix\b/.test(text)) {
+    const input = {
+      channels: [{ target: 'channel:5', pan: -20 }],
+      reason: 'Pan channel 5 a little to the left',
+    }
+    toolUse('tool-3', 'mcp__church-hub__mixing_channels', input)
+    const res = await callTool('mixing_channels', input)
+    toolResult('tool-3', await res.text(), !res.ok)
+    say(
+      res.ok
+        ? 'I panned channel 5 a little to the **left**.'
+        : 'The mixer refused it.',
+    )
+    done()
+    return
+  }
+  if (/\bquestion\b/.test(text)) {
+    const reply = await ask({
+      subtype: 'can_use_tool',
+      tool_name: 'AskUserQuestion',
+      input: {
+        questions: [
+          {
+            question: 'Which mix?',
+            header: 'Mix',
+            multiSelect: false,
+            options: [
+              { label: 'Sunday', description: 'The morning service' },
+              { label: 'Youth', description: 'Friday evening' },
+            ],
+          },
+        ],
+      },
+      tool_use_id: 'tool-2',
+    })
+    say(`You chose ${reply.updatedInput.answers['Which mix?']}.`)
+    done()
+    return
+  }
+  if (/\bfiles\b/.test(text)) {
+    const pictures = content.filter((block) => block.type === 'image').length
+    say(
+      `I got ${text.split('\n').filter((line) => line.startsWith('- ')).length} files and ${pictures} pictures.`,
+    )
+    done()
+    return
+  }
+  say(`**Echo:** ${text}`)
+  done()
+}
+
+out({
+  type: 'system',
+  subtype: 'init',
+  session_id: sessionId,
+  uuid: uuid(),
+})
+
+createInterface({ input: process.stdin }).on('line', (line) => {
+  if (!line.trim()) return
+  const message = JSON.parse(line)
+  if (message.type === 'control_response') {
+    const resolve = waiting.get(message.response.request_id)
+    waiting.delete(message.response.request_id)
+    resolve?.(message.response.response)
+    return
+  }
+  if (message.type === 'control_request') {
+    if (message.request.subtype === 'interrupt') {
+      out({
+        type: 'control_response',
+        response: {
+          subtype: 'success',
+          request_id: message.request_id,
+          response: {},
+        },
+      })
+      interrupted?.()
+      interrupted = null
+    }
+    return
+  }
+  if (message.type === 'user') {
+    const content = message.message.content
+    const text = content.find((block) => block.type === 'text')?.text ?? ''
+    keep({
+      type: 'user',
+      uuid: uuid(),
+      session_id: sessionId,
+      message: { role: 'user', content: text },
+    })
+    void answer(text, content)
+  }
+})

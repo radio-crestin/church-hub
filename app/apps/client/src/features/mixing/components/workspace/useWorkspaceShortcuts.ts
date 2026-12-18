@@ -29,7 +29,7 @@ function isResting(target: EventTarget | null): boolean {
 }
 
 /**
- * The workspace's keys on a computer: 1-6 open a view, Tab swaps Service and
+ * The workspace's keys on a computer: 1-7 open a view, Tab swaps Service and
  * Mixer while nothing has focus, Ctrl/Cmd+Alt+B/D/C/A show the panes,
  * Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z undo and redo, ← → move the selection.
  * Keys typed into a field are left alone. Registered above the app's slide
