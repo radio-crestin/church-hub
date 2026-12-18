@@ -82,8 +82,10 @@ export interface RoutingHolder extends RestoreOwner {
 /** Routing Church Hub changed on a console and has yet to put back: what each address was before, one per owner. */
 export interface RoutingRestore {
   consoleId: string
-  /** Why it was changed: `Recording "Sunday"`, "Channels 1-8 on USB". */
+  /** Why it was changed, in English for agents and the change log: `Recording "Sunday"`, "Channels 1-8 on USB". */
   label: string
+  /** Who changed it, said in the person's language: the recording "Sunday", or the playback. */
+  holder: PlanText
   /** address → value before Church Hub changed it, in the order it was changed. */
   before: Record<string, string | number>
   owner: RestoreOwnerKind

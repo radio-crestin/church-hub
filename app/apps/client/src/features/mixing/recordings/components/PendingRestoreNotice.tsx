@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { ToolError } from './ToolError'
 import { MixingNotice } from '../../components/MixingNotice'
+import { planText } from '../../utils/planText'
 import { useRecordingAction } from '../hooks/useRecordingAction'
 import type { RoutingRestore } from '../types'
 
@@ -27,7 +28,7 @@ export function PendingRestoreNotice({
   )
   const first = restores[0]
   if (!first) return null
-  const labels = restores.map((r) => r.label).join(', ')
+  const labels = restores.map((r) => planText(r.holder, t)).join(', ')
   return (
     <div className="flex flex-col gap-1">
       <MixingNotice

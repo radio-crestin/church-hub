@@ -80,7 +80,10 @@ export interface PlaybackState {
 /** Routing Church Hub changed and has yet to put back. */
 export interface RoutingRestore {
   consoleId: string
+  /** In English, for agents: `Recording "Sunday"`. */
   label: string
+  /** Who changed it, said in the person's language. */
+  holder: PlanText
   owner: 'playback' | 'recording'
   recordingId: string | null
   createdAt: string

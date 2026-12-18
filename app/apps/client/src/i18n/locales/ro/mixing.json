@@ -1465,8 +1465,8 @@
       "lastsMinutes_other": "cam {{minutes}} min la {{count}} de piste"
     },
     "restore": {
-      "earlierRun": "Church Hub s-a închis înainte să refacă rutarea schimbată pentru {{labels}}.",
-      "failed": "Rutarea schimbată pentru {{labels}} n-a fost refăcută.",
+      "earlierRun": "Church Hub s-a închis înainte să refacă rutarea schimbată ({{labels}}).",
+      "failed": "Rutarea schimbată ({{labels}}) n-a fost refăcută.",
       "putBack": "Refă rutarea",
       "leave": "Las-o așa"
     },

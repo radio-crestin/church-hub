@@ -26,17 +26,11 @@ export function recordingClaims(
       }),
     )
   const claims: SlotClaim[] = []
-  const nameOf = (id: string) => listRecordings(id)[0]?.name ?? id
   for (const point of listPendingRestores(consoleId)) {
-    const recording = point.owner === 'recording'
     claims.push({
       slotId: `${point.owner}:${point.ownerId}`,
       name: point.label,
-      holder: recording
-        ? text('label.recordingHolder', {
-            name: rawText(nameOf(point.ownerId)),
-          })
-        : text('label.playbackHolder'),
+      holder: point.holder,
       requires: now(Object.keys(point.before)),
       engine: { inputs: [], outputs: [], passthrough: [] },
     })

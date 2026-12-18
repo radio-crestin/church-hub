@@ -4,7 +4,7 @@ import { mixingRoutingRestores } from '../../../db/schema/mixing-recordings'
 
 /** Saves an owner's restore point on a console, new or changed. */
 export function upsertRoutingRestore(
-  restore: Omit<RoutingRestore, 'fromEarlierRun'>,
+  restore: Omit<RoutingRestore, 'fromEarlierRun' | 'holder'>,
 ): void {
   const values = {
     label: restore.label,

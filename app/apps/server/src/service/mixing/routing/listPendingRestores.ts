@@ -1,5 +1,6 @@
 import { asc, eq } from 'drizzle-orm'
 
+import { restoreHolderText } from './restoreHolderText'
 import type { RoutingRestore } from './types'
 import { getDatabase } from '../../../db'
 import { mixingRoutingRestores } from '../../../db/schema/mixing-recordings'
@@ -22,6 +23,10 @@ export function listPendingRestores(consoleId?: string): RoutingRestore[] {
   return rows.map((row) => ({
     consoleId: row.consoleId,
     label: row.label,
+    holder: restoreHolderText(
+      row.owner as RoutingRestore['owner'],
+      row.ownerId,
+    ),
     before: row.before as Record<string, string | number>,
     owner: row.owner as RoutingRestore['owner'],
     ownerId: row.ownerId,

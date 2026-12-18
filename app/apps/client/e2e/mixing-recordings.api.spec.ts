@@ -184,6 +184,20 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     id = started.recording.id
 
     expect(await pendingCount(request)).toBe(1)
+    const { pending } = await tool<{
+      pending: { owner: string; label: string; holder: unknown }[]
+    }>(request, 'usb_routing_pending')
+    // The banner names it in the person's language, agents read the English label.
+    const point = pending.find(
+      (p) => p.label === 'Recording "Sunday rehearsal"',
+    )
+    expect(point).toMatchObject({
+      owner: 'recording',
+      holder: {
+        key: 'label.recordingHolder',
+        params: { name: { key: 'raw', params: { value: 'Sunday rehearsal' } } },
+      },
+    })
 
     await expect(async () => {
       const recording = await recordingNamed(request, id)
