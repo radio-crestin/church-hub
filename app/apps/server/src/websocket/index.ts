@@ -23,6 +23,7 @@ import {
   closeMonitorSocket,
   openMonitorSocket,
 } from '../service/mixing/monitor/stream/monitorSockets'
+import type { RecordingLiveFrame } from '../service/mixing/recordings/live/recordingLive'
 import {
   closeTerminalSocket,
   openTerminalSocket,
@@ -1547,8 +1548,9 @@ setOnSongPresentedCallback(broadcastSongUpdated)
  * The mixer changed: its connection (`status`), a strip (`strips`), other
  * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
  * the saved consoles (`consoles`), agents' data (`playbooks`, `memory`,
- * `notes`, `analysis`, `map`, `obs_sync`, and `pages` with the pages' ids), or the default mix, an override, the
- * following switch or the active layers (`mixes`). The console's data stays
+ * `notes`, `analysis`, `map`, `obs_sync`, and `pages` with the pages' ids),
+ * the rooms (`rooms`), or the default mix, an override, the following switch
+ * or the active layers (`mixes`). The console's data stays
  * behind /api/mixing (mixing.view): a page that may see mixing reads it again
  * from there, only what it shows.
  */
@@ -1557,21 +1559,24 @@ export type MixingChangedMessage = {
   payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
-/** What only the Mixing pages on screen hear: knob turns, snapshots and backups, locators. */
+/** What only the Mixing pages on screen hear: knob turns, snapshots and backups, locators, recordings. */
 const MIXING_ONLY = new Set<MixingEvent['type']>([
   'params',
   'scenes',
   'locators',
   'pages',
   'signal',
+  'recordings',
+  'rooms',
   'obs_sync',
 ])
 
 /**
  * Tells the pages the mixer changed (service/mixing); see
  * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
- * locator, an agent page, a phone line check's progress and the OBS camera
- * sync go only to the Mixing pages on screen, never to projector screens (CH-259).
+ * locator, a recording, an agent page, a phone line check's progress, the
+ * OBS camera sync and a room go only to the Mixing pages on screen, never to projector
+ * screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {
   const onlyMixing = MIXING_ONLY.has(event.type)
@@ -1587,6 +1592,31 @@ export function broadcastMixingChanged(event: MixingEvent) {
   } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
     if (onlyMixing && !conn.mixing) continue
+    try {
+      conn.ws.send(message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+export interface MixingRecordingLiveMessage {
+  type: 'mixing_recording_live'
+  payload: RecordingLiveFrame
+}
+
+/**
+ * A recording's input levels and time, or a playback's position, about ten
+ * times a second: only to the Mixing pages on screen (`mixing_subscribe`).
+ */
+export function broadcastRecordingLive(frame: RecordingLiveFrame) {
+  const message = JSON.stringify({
+    type: 'mixing_recording_live',
+    payload: frame,
+  } satisfies MixingRecordingLiveMessage)
+  for (const [clientId, conn] of clients) {
+    if (!conn.mixing) continue
     try {
       conn.ws.send(message)
     } catch (error) {

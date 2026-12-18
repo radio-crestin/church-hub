@@ -1,3 +1,6 @@
+/** What makes the sound a channel is judged on: a performer, the USB test signal, a phone at the mic. */
+export type InputSource = 'live' | 'usb' | 'phone'
+
 export type InputVerdict =
   | 'no-signal'
   | 'too-low'
@@ -38,6 +41,8 @@ export interface ReportedLevel {
 /** One mic's check: its level, its verdict and what to tell the person at the mic. */
 export interface InputCheck {
   channel: number
+  /** Set for a channel listed only to compare: judged on its own level, never on patching. */
+  role?: 'reference'
   level: ReportedLevel
   /** Whole-window mean, pauses included. Secondary: judge on level.activeDbfs. */
   averageDbfs: number
@@ -46,9 +51,13 @@ export interface InputCheck {
   louderOn?: number
   /** Another channel's source heard lower: bleed from the next mic, normal on an open stage. */
   bleed?: { from: number; belowDb: number }
+  /** A compared channel louder than this reference one: information, not a fault. */
+  louderReference?: { from: number; belowDb: number }
   /** The trim change that puts the peak at -18 dBFS (for the real source, not the phone). */
   suggestedTrimDb?: number
   /** Set when the session compared this mic with others of its model. */
   outlier?: { belowMedianDb: number; model: string; comparedWith: number }
   advice: string
+  /** Set when nothing said whether this channel is the one under test. */
+  note?: string
 }

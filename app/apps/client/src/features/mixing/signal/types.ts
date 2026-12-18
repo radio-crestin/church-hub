@@ -17,7 +17,21 @@ export interface SignalMessage {
   values?: Record<string, string | number>
 }
 
-export type PhoneAction = 'playing' | 'stopped' | 'ended' | 'at-mic'
+export type PhoneAction =
+  | 'playing'
+  | 'stopped'
+  | 'ended'
+  | 'at-mic'
+  | 'tapped'
+  | 'skipped'
+
+/** A one-button prompt from the sound desk: listening starts at the tap, after the countdown. */
+export interface SignalPrompt {
+  text: string
+  button?: string
+  countdownS?: number
+  seconds: number
+}
 
 export interface PhoneState {
   state: PhoneAction
@@ -34,6 +48,7 @@ export interface SignalPageView {
   step: number
   status: 'active' | 'done' | 'cancelled'
   message: SignalMessage | null
+  prompt: SignalPrompt | null
   allowOwnFile: boolean
   phone: PhoneState | null
   expiresInS: number

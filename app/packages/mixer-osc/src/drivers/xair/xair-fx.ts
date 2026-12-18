@@ -79,6 +79,11 @@ export function fxToken(def: FxParamDef, value: number): string | undefined {
   return String(roundTo(v));
 }
 
+/** An effect's default for each of its parameters, on its scale's steps, as scene tokens: what a slot holds once it loads the effect. */
+export function fxDefaultTokens(type: string): string[] {
+  return fxParams(type).map((def) => fxToken(def, fxFromWire(def, fxToWire(def, def.default)))!);
+}
+
 /** "Damping 3.07 kHz", "Pattern 1/4". */
 export function fxDisplay(def: FxParamDef, value: number | string): string {
   if (typeof value === 'string') return `${def.name} ${value}`;

@@ -1,0 +1,269 @@
+{
+ "band": {
+  "full": {
+   "file_info": {
+    "sample_rate": 22050,
+    "channels": 2,
+    "duration_seconds": 1.0,
+    "total_samples": 22050
+   },
+   "rms": {
+    "mean_rms_db": -11.32244784011374,
+    "max_rms_db": -9.412914417983382,
+    "min_rms_db": -11.874954446790596,
+    "dynamic_range_db": 2.4620400288072144,
+    "duration_seconds": 1.0,
+    "frame_count": 9
+   },
+   "fft": {
+    "sample_rate": 22050,
+    "fft_size": 22050,
+    "dominant_frequencies": [
+     {
+      "freq_hz": 440.0,
+      "amplitude_db": -16.514709147530645
+     },
+     {
+      "freq_hz": 3000.0,
+      "amplitude_db": -20.060205979820708
+     }
+    ],
+    "max_frequency_hz": 440.0,
+    "max_amplitude_db": -16.514709147530645
+   },
+   "noise_floor": {
+    "noise_floor_db": -11.874954446790596,
+    "signal_peak_db": -9.412914417983382,
+    "snr_db": 2.4620400288072144,
+    "quality": "poor"
+   },
+   "clipping": {
+    "channel_0": {
+     "clipped_samples": 220,
+     "clipped_percentage": 0.9977324263038548,
+     "clip_regions": [
+      {
+       "time_start": 0.2,
+       "time_end": 0.20997732426303856,
+       "duration_ms": 9.977324263038549
+      }
+     ],
+     "is_clipping": true,
+     "severity": "moderate"
+    },
+    "channel_1": {
+     "clipped_samples": 0,
+     "clipped_percentage": 0.0,
+     "clip_regions": [],
+     "is_clipping": false,
+     "severity": "none"
+    }
+   },
+   "crest_factor": {
+    "crest_factor": 3.6337926881513307,
+    "crest_factor_db": 11.20720293406804,
+    "peak_dbfs": -0.08738178753461882,
+    "rms_dbfs": -11.294584719291844,
+    "interpretation": "normal"
+   },
+   "feedback": {
+    "feedback_detected": true,
+    "feedback_frequencies": [
+     {
+      "frequency_hz": 440.0,
+      "amplitude_db": -16.514709147530645,
+      "q_factor": 117.44674276076236,
+      "bandwidth_hz": 3.746378908917677
+     }
+    ],
+    "recommendation": [
+     "Notch EQ at 440 Hz, Q=10.0, -6 dB"
+    ]
+   },
+   "phase_correlation": {
+    "overall_correlation": 0.02138619138141285,
+    "min_correlation": -0.9716906039901265,
+    "max_correlation": 0.9999999985035981,
+    "mean_correlation": -0.043273010711042774,
+    "phase_issues": true,
+    "anti_phase_percentage": 55.55555555555556,
+    "assessment": "wide stereo"
+   }
+  },
+  "fft": {
+   "sample_rate": 22050,
+   "fft_size": 22050,
+   "dominant_frequencies": [
+    {
+     "freq_hz": 440.0,
+     "amplitude_db": -16.514709147530645
+    },
+    {
+     "freq_hz": 3000.0,
+     "amplitude_db": -20.060205979820708
+    }
+   ],
+   "max_frequency_hz": 440.0,
+   "max_amplitude_db": -16.514709147530645
+  },
+  "rms": {
+   "mean_rms_db": -11.32244784011374,
+   "max_rms_db": -9.412914417983382,
+   "min_rms_db": -11.874954446790596,
+   "dynamic_range_db": 2.4620400288072144,
+   "duration_seconds": 1.0,
+   "frame_count": 9
+  },
+  "feedback": {
+   "feedback_detected": true,
+   "feedback_frequencies": [
+    {
+     "frequency_hz": 440.0,
+     "amplitude_db": -16.514709147530645,
+     "q_factor": 117.44674276076236,
+     "bandwidth_hz": 3.746378908917677
+    }
+   ],
+   "recommendation": [
+    "Notch EQ at 440 Hz, Q=10.0, -6 dB"
+   ]
+  },
+  "clipping": {
+   "channel_0": {
+    "clipped_samples": 220,
+    "clipped_percentage": 0.9977324263038548,
+    "clip_regions": [
+     {
+      "time_start": 0.2,
+      "time_end": 0.20997732426303856,
+      "duration_ms": 9.977324263038549
+     }
+    ],
+    "is_clipping": true,
+    "severity": "moderate"
+   },
+   "channel_1": {
+    "clipped_samples": 0,
+    "clipped_percentage": 0.0,
+    "clip_regions": [],
+    "is_clipping": false,
+    "severity": "none"
+   }
+  },
+  "phase": {
+   "overall_correlation": 0.02138619138141285,
+   "min_correlation": -0.9716906039901265,
+   "max_correlation": 0.9999999985035981,
+   "mean_correlation": -0.043273010711042774,
+   "phase_issues": true,
+   "anti_phase_percentage": 55.55555555555556,
+   "assessment": "wide stereo"
+  },
+  "noise_floor": {
+   "noise_floor_db": -11.874954446790596,
+   "signal_peak_db": -9.412914417983382,
+   "snr_db": 2.4620400288072144,
+   "quality": "poor"
+  },
+  "crest_factor": {
+   "crest_factor": 3.6337926881513307,
+   "crest_factor_db": 11.20720293406804,
+   "peak_dbfs": -0.08738178753461882,
+   "rms_dbfs": -11.294584719291844,
+   "interpretation": "normal"
+  }
+ },
+ "vocal": {
+  "full": {
+   "file_info": {
+    "sample_rate": 48000,
+    "channels": 1,
+    "duration_seconds": 0.5,
+    "total_samples": 24000
+   },
+   "rms": {
+    "mean_rms_db": -53.10080806440086,
+    "max_rms_db": -11.74758834147801,
+    "min_rms_db": -66.10803810688029,
+    "dynamic_range_db": 54.36044976540228,
+    "duration_seconds": 0.5,
+    "frame_count": 10
+   },
+   "fft": {
+    "sample_rate": 48000,
+    "fft_size": 24000,
+    "dominant_frequencies": [],
+    "max_frequency_hz": 2202.0,
+    "max_amplitude_db": -63.27120722040679
+   },
+   "noise_floor": {
+    "noise_floor_db": -200.0,
+    "signal_peak_db": -11.74758834147801,
+    "snr_db": 188.252411658522,
+    "quality": "excellent"
+   },
+   "clipping": {
+    "clipped_samples": 7,
+    "clipped_percentage": 0.02916666666666667,
+    "clip_regions": [],
+    "is_clipping": true,
+    "severity": "minor"
+   },
+   "crest_factor": {
+    "crest_factor": 8.928209770606118,
+    "crest_factor_db": 19.015287711499237,
+    "peak_dbfs": 8.685890356304473e-10,
+    "rms_dbfs": -19.015287703744292,
+    "interpretation": "very dynamic"
+   },
+   "feedback": {
+    "feedback_detected": false,
+    "feedback_frequencies": [],
+    "recommendation": []
+   }
+  },
+  "fft": {
+   "sample_rate": 48000,
+   "fft_size": 24000,
+   "dominant_frequencies": [],
+   "max_frequency_hz": 2202.0,
+   "max_amplitude_db": -63.27120722040679
+  },
+  "rms": {
+   "mean_rms_db": -53.10080806440086,
+   "max_rms_db": -11.74758834147801,
+   "min_rms_db": -66.10803810688029,
+   "dynamic_range_db": 54.36044976540228,
+   "duration_seconds": 0.5,
+   "frame_count": 10
+  },
+  "feedback": {
+   "feedback_detected": false,
+   "feedback_frequencies": [],
+   "recommendation": []
+  },
+  "clipping": {
+   "clipped_samples": 7,
+   "clipped_percentage": 0.02916666666666667,
+   "clip_regions": [],
+   "is_clipping": true,
+   "severity": "minor"
+  },
+  "phase": {
+   "error": "Requires stereo signal (2+ channels)"
+  },
+  "noise_floor": {
+   "noise_floor_db": -200.0,
+   "signal_peak_db": -11.74758834147801,
+   "snr_db": 188.252411658522,
+   "quality": "excellent"
+  },
+  "crest_factor": {
+   "crest_factor": 8.928209770606118,
+   "crest_factor_db": 19.015287711499237,
+   "peak_dbfs": 8.685890356304473e-10,
+   "rms_dbfs": -19.015287703744292,
+   "interpretation": "very dynamic"
+  }
+ }
+}

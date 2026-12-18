@@ -115,7 +115,7 @@ export function planFx(draft: Draft): FxPlan[] {
     return sendFx(
       draft,
       slot,
-      fxPreset(wish.use, draft.request.options?.tempoBpm),
+      fxPreset(draft.model, wish.use, draft.request.options?.tempoBpm),
     )
   })
 }

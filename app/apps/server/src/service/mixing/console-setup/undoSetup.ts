@@ -1,4 +1,5 @@
 import { readSetupBackup } from './readSetupBackup'
+import { retypedFxSlots } from './reloadedFxParams'
 import { restoreSetupBackup } from './restoreSetupBackup'
 import { changedSettings } from './settings/changedSettings'
 import { setupSession } from './setupSession'
@@ -9,6 +10,7 @@ import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { inConsoleTurn } from '../changes/consoleTurn'
 import { undoGroupNow } from '../changes/undo/undoGroupNow'
 import { MixingConflictError, MixingInputError } from '../console/mixingErrors'
+import { refuseSetupOverRecordings } from '../routing/refuseSetupOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
 
 export interface UndoneSetup {
@@ -36,8 +38,8 @@ export interface SetupUndoer {
 /**
  * Puts the console back as it was before a setup, in the console's turn (a
  * second Undo waits, then finds it undone): a console backup first, then its
- * change group undone when none of its parameters moved since, else the
- * values it kept written back (in one change group of its own, undoable from
+ * change group undone when none of its parameters moved since (and it
+ * loaded no X Air effect), else the values it kept written back (in one change group of its own, undoable from
  * Mixing › Changes); only once the console took all of it do the stage's
  * mics go back to their channels and the performers part is taken back.
  * When the console refuses a write, the setup stays applied (undo it again)
@@ -61,13 +63,18 @@ export function undoSetup(
       )
     const session = setupSession(setup)
     const kind = session.address.kind
+    refuseSetupOverRecordings(written.map((s) => s.address))
     const backup = await takeScene({
       kind: 'backup',
       name: 'Before undoing console setup',
     })
     const current = await readSetupBackup(session, written)
-    const untouched = changedSettings(current, written, kind).length === 0
-    const grouped = untouched
+    // An X Air effect it loaded is put back from the backup with all its
+    // parameters: its change group has only those the setup wrote.
+    const groupUndoes =
+      changedSettings(current, written, kind).length === 0 &&
+      retypedFxSlots(written, kind).length === 0
+    const grouped = groupUndoes
       ? await undoGroupNow(changeGroupId, { force: false, ...by })
       : null
     const restored =

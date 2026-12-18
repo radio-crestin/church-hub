@@ -12,7 +12,8 @@ starts it on first use and talks to it over stdin and stdout.
                               ◀─ stdout ──    {"id":1,"result":{...}}
  onAudioEvent(listener)       ◀─ stdout ──    {"event":"process.busy","busy":true}
  mixingLogger                 ◀─ stderr ──    [info] ...
-                                              Engine: one duplex stream per device,
+                                              Engine: one stream per device, opened as
+                                              its first node asks (in, out or both),
                                               running a graph of the modules' nodes
 ```
 
@@ -34,7 +35,8 @@ logs it).
 - **Event** (process → server), no `id`: `{"event": "devices.streamLost", "deviceId": "...", "reason": "..."}`.
 
 The server adds its own codes on `AudioProcessError`: `unavailable` (the binary is missing or the process stopped) and
-`timeout` (no reply within its 30 s). Over REST, `unavailable` and `timeout` answer 503, `failed` 409.
+`timeout` (no reply within its 30 s). Over REST, `unavailable` and `timeout` answer 503, `failed` 409, anything else
+500.
 
 ## Modules
 
@@ -45,16 +47,20 @@ through the engine; the engine opens a device's stream with its first node and c
 | --- | --- | --- |
 | `process.*` | the registry | `process.hello` → `{version, pid, modules}` |
 | `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats (`cpuLoadPeak` is the peak since the previous `devices.streams`) |
-| `record.*` | CH-292 | multitrack recording and playback |
+| `record.*` | CH-292 | `record.start {id, deviceId, tracks: [{input, path}], sampleRate?, bufferFrames?, append?, levelsMs?}` → `{sampleRate, deviceName}`: each input (0-based) into its own mono 24-bit WAV, written by a thread of its own. It opens the device input-only, or joins its open stream (refused when that runs at another rate or lacks an input). `append` continues files a pause or a crash left, each cut to the shortest so the tracks stay in step. `record.pause {id, paused}` → `{frames}` (metered, not written); `record.stop {id}` → `{frames, droppedFrames}`; `record.status` → `{recordings: [{id, deviceId, tracks, sampleRate, frames, paused, droppedFrames}]}`. Events `record.levels {id, peaks, frames}` (dBFS per track, every `levelsMs`, 100 by default; `frames` written so far, pauses left out: the recording's clock), `record.ended {id, error?/reason?, frames}` (`reason: "deviceLost"`) |
+| `play.*` | CH-292 | `play.start {id, deviceId, tracks: [{path, output, fileChannel?, gain?}], startFrame?, endFrame?, loop?, paused?, sampleRate?, bufferFrames?, positionMs?}` → `{sampleRate, frames, deviceName}`: WAV tracks into outputs (0-based), read ahead by a thread of its own; a `sampleRate` other than the files' is refused. `loop` is `{startFrame, endFrame}`: played round once the position reaches its end; a position past it plays to the end of the tracks, then goes round. `play.update {id, paused?, gains?, seekFrame?, loop?}` → `{positionFrame}` (`loop: null` ends it): a seek or a new loop starts a new reader on the same open stream, and the old one plays on if the new one can't start; `play.stop {id}` → `{positionFrame}`; `play.status` → `{players: [{id, deviceId, positionFrame, frames, sampleRate, paused, gains, loop, starvedFrames}]}`. Events `play.position {id, frame}` (every `positionMs`, 200 by default, 0 for none), `play.ended {id, frame, error?}` |
 | `fx.*` | CH-295 | effects |
 | `listen.*` | CH-293 | `listen.start {deviceId, channels, sampleRate?}` → `{id, sampleRate}`: taps the USB channels carrying the console's solo loop; `listen.stop {id}` → what it heard (levels, bands, stereo); `listen.list` |
 | `monitor.*` | CH-293 | `monitor.start {deviceId, channels, bitrate?}` → `{id, sampleRate, channels, frame}`: a mix's USB channels as 10 ms Opus packets (events `monitor.packet {id, data}`, `monitor.ended {id, reason}`), encoded on a worker thread; `monitor.stop {id}`; `monitor.list` ([monitor-audio.md](monitor-audio.md)) |
-| `measure.*` | CH-294 | measurements |
+| `measure.*` | CH-294 | `measure.sweep {device, output, input, path, sampleRate?, sweep?, timeoutMs?}`: plays room-acoustics' exponential sweep on an output (1-based) while recording an input, both in one node so the recording starts on the stimulus's first frame; writes a mono WAV at `path` and answers `{path, sampleRate, frames, peakDbfs, noiseFloorDbfs, noisePeakDbfs, droppedFrames, starvedFrames, sweep}` once the decay is in (deferred; the noise read in the silence before the sweep). One sweep at a time; its node leaves the stream on the next tick. A `sweep` over 0 dBFS, longer than 60 s or under two octaves is refused. `measure.stop` → `{stopped}`: the playing sweep leaves its stream at once and its request answers `failed`; a lost stream stops it the same way |
+| `acoustics.*` | CH-294 | the room-acoustics crate's maths, each on its own thread through `ctx.defer` (`timeoutMs` in the args, default 120 s): `predict`, `roomView`, `analyze`, `analyzeAudio`, `designPeq`, `eqResponse`; a bad request is `bad_request` with a message for the user |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
-silence in and nothing out, so tests and machines with no sound card have a device.
-The server opens the **practice card** (`id: "practice"`, the same clock with a band on its inputs) for Listen and
-Monitor audio while the practice mixer is connected (`loopAudioDevice`), so their e2e specs hear sound without hardware.
+silence in and nothing out, so tests and machines with no sound card have a device. The **practice card**
+(`id: "practice"`, not listed) is the same clock with a band on its inputs (drums, bass, keys, guitar, voices, room,
+one part per input): the practice mixer's USB interface, so recording, playback and analysis work without hardware.
+The server also opens it for Listen and Monitor audio while the practice mixer is connected (`loopAudioDevice`), so
+their e2e specs hear sound without hardware.
 
 ### Slow actions
 

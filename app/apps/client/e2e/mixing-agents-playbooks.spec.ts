@@ -16,6 +16,7 @@ const BUILTINS = [
   'line-check',
   'phone-line-check',
   'ring-out',
+  'room-measurement',
   'stage-inputs',
   'vocal-blend',
 ]

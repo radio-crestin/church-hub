@@ -38,6 +38,7 @@ test.describe('Mixing: the phone signal page', () => {
     }
 
     await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-tab-measurement').click()
     await page.getByTestId('line-check-start').click()
     // Newest first.
     const session = page.getByTestId('line-check-session').first()
@@ -105,6 +106,95 @@ test.describe('Mixing: the phone signal page', () => {
       await phoneContext.close()
     }
   })
+
+  for (const { locale, colorScheme, start, done } of [
+    {
+      locale: 'ro-RO',
+      colorScheme: 'dark' as const,
+      start: 'Începe',
+      done: 'Gata, mulțumim.',
+    },
+    {
+      locale: 'en-US',
+      colorScheme: 'light' as const,
+      start: 'Start',
+      done: 'Done, thank you.',
+    },
+  ]) {
+    test(`the desk's one-button prompt starts the listening from the tap (${locale}, ${colorScheme})`, async ({
+      browser,
+      request,
+    }, testInfo) => {
+      const started = await request.post(
+        '/api/mixing/tools/signal_phone_start',
+        {
+          data: {
+            title: 'Drum check',
+            signal: { kind: 'pink-noise' },
+            steps: [{ label: 'Kick', channel: 1 }],
+          },
+        },
+      )
+      const { sessionId } = (await started.json()).data as {
+        sessionId: string
+      }
+      const context = await browser.newContext({
+        ...devices['Pixel 7'],
+        baseURL: lanBaseUrl(),
+        locale,
+        colorScheme,
+        storageState: { cookies: [], origins: [] },
+      })
+      const phone = await context.newPage()
+      try {
+        await phone.goto(`/signal/${sessionId}`)
+        await expect(phone.getByTestId('signal-label')).toHaveText('Kick')
+        const listening = request.post('/api/mixing/tools/input_listen', {
+          data: {
+            channels: [1],
+            seconds: 1,
+            startOn: {
+              sessionId,
+              prompt: 'Hit the kick steadily after tapping the button',
+              countdownS: 1,
+            },
+          },
+          timeout: 60_000,
+        })
+        const prompt = phone.getByTestId('signal-prompt')
+        await expect(prompt).toContainText(
+          'Hit the kick steadily after tapping the button',
+        )
+        const button = phone.getByTestId('signal-prompt-start')
+        await expect(button).toHaveText(start)
+        // A thumb's target, on a phone.
+        expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+        expect(
+          (await phone.getByTestId('signal-prompt-skip').boundingBox())?.height,
+        ).toBeGreaterThanOrEqual(44)
+        await phone.screenshot({
+          path: testInfo.outputPath(`prompt-${locale}-${colorScheme}.png`),
+        })
+        await button.click()
+        await expect(button).toBeDisabled()
+        await expect(phone.getByTestId('signal-prompt-status')).toBeVisible()
+        await phone.screenshot({
+          path: testInfo.outputPath(`listening-${locale}-${colorScheme}.png`),
+        })
+
+        const res = await listening
+        expect(res.status(), await res.text()).toBe(200)
+        expect((await res.json()).data.tappedAtMs).toBeGreaterThan(0)
+        await expect(prompt).toBeHidden()
+        await expect(phone.getByTestId('signal-message')).toContainText(done)
+      } finally {
+        await context.close()
+        await request.post('/api/mixing/tools/signal_phone_update', {
+          data: { sessionId, status: 'cancelled' },
+        })
+      }
+    })
+  }
 
   test('an unknown or expired link says so on the phone', async ({
     browser,

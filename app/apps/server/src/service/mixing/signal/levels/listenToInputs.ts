@@ -1,14 +1,9 @@
+import { collectInputMeters } from './collectInputMeters'
 import { levelStats } from './levelStats'
 import type { ChannelLevels } from './types'
 import { connectedSession } from '../../console/consoleConnection'
-import { onMeterFrame, syncConsoleMeters } from '../../meters/consoleMeters'
+import { syncConsoleMeters } from '../../meters/consoleMeters'
 import { clearMeterWatch, setMeterWatch } from '../../meters/meterWatches'
-import type { StripLevel } from '../../meters/types'
-
-const INPUT = /^ch\/(\d+)$/
-
-const loudest = (level: StripLevel) =>
-  Array.isArray(level) ? Math.max(...level) : level
 
 /**
  * Listens to every input channel's meter (pre-fader) for `ms` and keeps each
@@ -26,21 +21,7 @@ export async function listenToInputs(
   } = {},
 ): Promise<ChannelLevels[]> {
   connectedSession()
-  const readings = new Map<number, number[]>()
-  const stop = onMeterFrame((event) => {
-    if (event.set !== 'levels') return
-    const frame = new Map<number, number>()
-    for (const [strip, level] of Object.entries(event.frame.levels)) {
-      const channel = INPUT.exec(strip)?.[1]
-      if (!channel) continue
-      const db = loudest(level)
-      frame.set(Number(channel), db)
-      const list = readings.get(Number(channel)) ?? []
-      list.push(db)
-      readings.set(Number(channel), list)
-    }
-    if (frame.size) options.onLevel?.(frame)
-  })
+  const { readings, stop } = collectInputMeters(options.onLevel)
   setMeterWatch(watchId, ['levels'])
   try {
     await syncConsoleMeters()
@@ -51,7 +32,10 @@ export async function listenToInputs(
     await syncConsoleMeters()
   }
   return [...readings.entries()]
-    .map(([channel, dbs]) => ({ channel, ...levelStats(dbs) }))
+    .map(([channel, series]) => ({
+      channel,
+      ...levelStats(series.map((r) => r.db)),
+    }))
     .sort((a, b) => a.channel - b.channel)
 }
 

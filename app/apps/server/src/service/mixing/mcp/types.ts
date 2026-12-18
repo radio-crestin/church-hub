@@ -37,10 +37,11 @@ export interface MixingTool<I extends z.ZodType = z.ZodType, O = unknown> {
   run(input: z.infer<I>, caller: ToolCaller): O | Promise<O>
 }
 
-/** An image result (a spectrogram): MCP image content, PNG bytes over REST. */
+/** An image result (a spectrogram, a room picture): MCP image content, the bytes over REST. */
 export class ToolImage {
   constructor(
-    readonly png: Uint8Array,
+    readonly bytes: Uint8Array,
     readonly text: string,
+    readonly mimeType: 'image/png' | 'image/jpeg' = 'image/png',
   ) {}
 }

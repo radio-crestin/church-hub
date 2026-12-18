@@ -27,11 +27,9 @@ export function LineCheckSession({
   isConnected,
 }: LineCheckSessionProps) {
   const { t } = useTranslation('mixing')
-  const check = useMixingToolAction(
-    'signal',
-    'signal_phone_check',
-    CHECK_TIMEOUT_MS,
-  )
+  const check = useMixingToolAction('signal', 'signal_phone_check', {
+    timeoutMs: CHECK_TIMEOUT_MS,
+  })
   const update = useMixingToolAction('signal', 'signal_phone_update')
   const active = session.status === 'active'
   const current = session.steps[session.step]
