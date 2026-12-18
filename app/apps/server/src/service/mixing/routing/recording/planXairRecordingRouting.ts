@@ -11,6 +11,7 @@ import type {
 } from './recordingRoutingTypes'
 import { undecided } from './undecided'
 import { MixingInputError } from '../../console/mixingErrors'
+import { text } from '../../planText/planText'
 import type { RoutingSnapshot } from '../types'
 import { USB_CHANNELS } from '../usbChannels'
 import { usbRoutingReport } from '../usbRoutingReport'
@@ -103,9 +104,7 @@ export function planXairRecordingRouting(
       ? {
           inputs: left,
           labels: inputsText(left, source),
-          why:
-            plan.missing?.why ??
-            'their suggested USB sends were skipped (recording_settings)',
+          why: plan.missing?.why ?? text('missing.skipped'),
         }
       : null,
     notes: plan.notes,

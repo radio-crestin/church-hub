@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { RecordSource, RoutingChange } from '../types'
 
 /** A suggestion the user approved, with what it changes: what the send carried before and after, on input patch `patchHash`. */
@@ -20,6 +21,13 @@ export interface RecordingPrefs {
   /** Suggestion ids not to make, and not to ask about again. */
   declined: string[]
   decidedAt: string
+}
+
+/** Inputs a recording leaves out ("Ch 17-18"), and why, in the person's language. */
+export interface MissingInputs {
+  inputs: number[]
+  labels: PlanText
+  why: PlanText
 }
 
 export interface PlannedTrack {
@@ -45,7 +53,7 @@ export interface PlanSend {
   /** The name of the track it gives as it is; absent when it isn't recorded (kept, a duplicate). */
   track?: string
   /** Why it isn't recorded as it is. */
-  kept?: string
+  kept?: PlanText
 }
 
 export interface RecordingProposal {
@@ -56,7 +64,7 @@ export interface RecordingProposal {
   changes: RoutingChange[]
   /** "USB 3: Ch 1 'Pastor' (In 9), input ⇒ In 9 → Ch 1 'Pastor' (tap IN → AIN, src 0 → 8)": now ⇒ after. */
   title: string
-  why: string
+  why: PlanText
   /** What the send carries now, and once made, in words. */
   before: string
   after: string
@@ -69,7 +77,7 @@ export interface RecordingProposal {
   /** What the user chose before for this console, when it still applies. */
   decided?: 'approved' | 'declined'
   /** Approved before but asked again, and why ("the input patch changed since you approved this"). */
-  askAgain?: string
+  askAgain?: PlanText
   /** What an approval saves: before and after without channel names, and the patch. */
   approval: Omit<RoutingApproval, 'approvedAt'>
 }
@@ -81,12 +89,12 @@ export interface RecordingPlan {
   /** Each USB channel the computer records, as it is now. */
   sends: PlanSend[]
   /** Sends left as they are and not recorded: the mixes, unknown sources. */
-  kept: Array<{ usb: number; label: string; why: string }>
+  kept: Array<{ usb: number; label: string; why: PlanText }>
   proposals: RecordingProposal[]
   /** Inputs (channels, or sockets) that won't be recorded, with why. */
-  missing?: { inputs: number[]; labels: string; why: string }
+  missing?: MissingInputs
   /** What to know once: the IN tap follows a channel's USB return. */
-  notes: string[]
+  notes: PlanText[]
   /** The input patch the plan was made on (patchHash). */
   patchHash: string
   /** The channels (or sockets) to record. */
@@ -97,7 +105,7 @@ export interface PlanOptions {
   /** USB channels the computer's sound card records (18 with ASIO, 8 on Windows WASAPI). */
   carried: number
   /** Why fewer than all of them are carried, when they are. */
-  carriedWhy?: string
+  carriedWhy?: PlanText
   prefs?: RecordingPrefs | null
   /** Only these channels (1-18; 17-18 the aux return), or sockets (In 1-16, 17-18 Aux in L/R) when recording sockets. */
   chosen?: number[]

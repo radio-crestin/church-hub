@@ -1,3 +1,5 @@
+import type { MissingInputs } from './types'
+import type { PlanText } from '../../planText/planText'
 import type { RoutingChange, RoutingSnapshot } from '../types'
 import type { UsbRoutingReport } from '../usbRoutingReport'
 
@@ -5,7 +7,7 @@ export interface RecordingRoutingOptions {
   /** USB channels the computer's sound card records. */
   carried: number
   /** Why fewer than all of them are carried, when they are. */
-  carriedWhy?: string
+  carriedWhy?: PlanText
   /** Only these inputs (X Air 17-18 the aux return, or with `source` sockets In 1-16 and Aux in L/R; X32 by blocks of 8). */
   chosen?: number[]
   source: 'channels' | 'sockets'
@@ -31,6 +33,6 @@ export interface RecordingRoutingPlan {
   }>
   /** What to write on the console before recording (applyRoutingWithRestore). */
   changes: RoutingChange[]
-  missing: { inputs: number[]; labels: string; why: string } | null
-  notes: string[]
+  missing: MissingInputs | null
+  notes: PlanText[]
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { InlinePanel } from './InlinePanel'
+import { MissingInputsText } from './MissingInputsText'
 import { MultitrackChangeList } from './MultitrackChangeList'
 import { RecordPanelFacts } from './RecordPanelFacts'
 import { ToolError } from './ToolError'
@@ -131,14 +132,7 @@ export function RecordPanel({ disk, onClose }: RecordPanelProps) {
         ) : (
           report && <MultitrackChangeList changes={report.multitrackChanges} />
         )}
-        {xair?.missing && (
-          <p className="text-sm text-fg-hint">
-            {t('recordings.routing.missing', {
-              labels: xair.missing.labels,
-              why: xair.missing.why,
-            })}
-          </p>
-        )}
+        {xair?.missing && <MissingInputsText missing={xair.missing} />}
         {changes && (
           <p className="text-sm text-fg-hint">
             {t('recordings.routing.putBack')}

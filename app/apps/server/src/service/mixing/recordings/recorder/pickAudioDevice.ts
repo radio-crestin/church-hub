@@ -4,6 +4,7 @@ import {
   MixingConflictError,
   MixingInputError,
 } from '../../console/mixingErrors'
+import { type PlanText, text } from '../../planText/planText'
 import type { ConsoleKind } from '../../types'
 import { getConsoleAudioDevice } from '../consoleAudioDevices'
 
@@ -35,7 +36,7 @@ export interface PickedAudioDevice {
   /** The channels it carries for this console (inputs or outputs, at most the console's USB channels). */
   channels: number
   /** Why it carries fewer than the console sends, when it does. */
-  why?: string
+  why?: PlanText
   sampleRate?: number
 }
 
@@ -62,13 +63,20 @@ export async function pickAudioDevice(
       (wanted === PRACTICE_CARD.id ? PRACTICE_CARD : undefined))
     : devices.find((d) => d.mixer && count(d) > 0)
   if (!device) {
-    if (wanted) {
+    if (given) {
       throw new MixingInputError(
-        `No sound card "${wanted}" on this computer. See osc_list_audio_devices.`,
+        `No sound card "${given}" on this computer. See osc_list_audio_devices.`,
+      )
+    }
+    if (saved) {
+      throw new MixingConflictError(
+        `The sound card saved for this console, "${saved.name}", is not on this computer: plug it in, or choose another (osc_set_audio_device).`,
+        text('card.savedMissing', { card: saved.name }),
       )
     }
     throw new MixingConflictError(
       'No console USB audio interface found on this computer: connect the console by USB, or pass audioDevice (osc_list_audio_devices).',
+      text('card.none'),
     )
   }
   if (count(device) === 0) {
@@ -80,8 +88,11 @@ export async function pickAudioDevice(
   const why =
     channels < usb && count(device) < usb
       ? device.notes.includes('wasapi-8-channels')
-        ? `Windows shows "${device.name}" with ${count(device)} channels: install the console's ASIO driver to record all ${usb}.`
-        : `"${device.name}" has ${count(device)} ${direction}s.`
+        ? text('card.wasapi', { card: device.name, count: count(device), usb })
+        : text(direction === 'input' ? 'card.inputs' : 'card.outputs', {
+            card: device.name,
+            count: count(device),
+          })
       : undefined
   return {
     device,

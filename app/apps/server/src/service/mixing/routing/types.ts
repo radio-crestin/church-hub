@@ -1,3 +1,5 @@
+import type { PlanText } from '../planText/planText'
+
 /** How a console routes USB: an X32 (and the practice mixer) by card blocks of 8, an X Air send by send. */
 export type RoutingKind = 'x32' | 'xair'
 
@@ -57,7 +59,7 @@ export interface RoutingChange {
   address: string
   value: string | number
   from?: string | number
-  purpose: string
+  purpose: PlanText
 }
 
 /** What an X Air multitrack records: the channel strips (tap IN, the default) or the input sockets (tap AIN), when asked. */

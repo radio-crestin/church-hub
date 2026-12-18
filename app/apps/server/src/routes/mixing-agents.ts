@@ -21,6 +21,7 @@ import { mixingLogger } from '../service/mixing/logger'
 import { findMixingTool, MIXING_TOOLS } from '../service/mixing/mcp/mixingTools'
 import { serveMixingMcp } from '../service/mixing/mcp/serveMixingMcp'
 import { ToolImage } from '../service/mixing/mcp/types'
+import { text as planText } from '../service/mixing/planText/planText'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -159,7 +160,12 @@ export async function handleMixingAgentRoutes(
     }
     const message = error instanceof Error ? error.message : String(error)
     // A refusal the app says in the person's language (PlanText): `data.text`.
-    const text = error instanceof MixingConflictError ? error.text : undefined
+    const text =
+      error instanceof MixingConflictError
+        ? error.text
+        : error instanceof MixingNotConnectedError
+          ? planText('notConnected')
+          : undefined
     return handleCors(
       req,
       Response.json(

@@ -1,4 +1,7 @@
+import type { MissingInputs } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
+import { channelsText } from '../../planText/channelsText'
+import { type PlanText, text } from '../../planText/planText'
 import { blockChannels } from '../blockChannels'
 import { blockOf } from '../blockOf'
 import { compactList } from '../compactList'
@@ -10,16 +13,16 @@ import { USB_CHANNELS } from '../usbChannels'
  */
 export function x32RecordedInputs(
   carried: number,
-  carriedWhy?: string,
+  carriedWhy?: PlanText,
   chosen?: number[],
 ): {
   inputs: number[]
   sends?: number[]
-  missing: { inputs: number[]; labels: string; why: string } | null
+  missing: MissingInputs | null
 } {
   const usb = USB_CHANNELS.x32
   const count = Math.min(usb, carried)
-  const why = carriedWhy ?? `The sound card records ${count} channels`
+  const why = carriedWhy ?? text('missing.cardRecords', { count })
   const range = (from: number, to: number) =>
     Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i)
   if (!chosen?.length) {
@@ -27,7 +30,7 @@ export function x32RecordedInputs(
     return {
       inputs: range(1, count),
       missing: left.length
-        ? { inputs: left, labels: `Ch ${compactList(left)}`, why }
+        ? { inputs: left, labels: channelsText(left), why }
         : null,
     }
   }
@@ -42,7 +45,7 @@ export function x32RecordedInputs(
   if (inputs.length > count) {
     const blocks = Math.floor(count / 8)
     throw new MixingInputError(
-      `The sound card records ${count} USB channels, so at most ${blocks} block${blocks === 1 ? '' : 's'} of 8 inputs at once (the X32 routes its card in blocks of 8): ${compactList(wanted)} don't fit. ${carriedWhy ?? ''}`.trim(),
+      `The sound card records ${count} USB channels, so at most ${blocks} block${blocks === 1 ? '' : 's'} of 8 inputs at once (the X32 routes its card in blocks of 8): ${compactList(wanted)} don't fit.`,
     )
   }
   return { inputs, sends: inputs, missing: null }

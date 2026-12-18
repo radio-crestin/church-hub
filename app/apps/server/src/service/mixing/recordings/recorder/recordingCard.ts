@@ -4,6 +4,8 @@ import {
   MixingInputError,
 } from '../../console/mixingErrors'
 import { mixingLogger } from '../../logger'
+import type { PlanText } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { getConsoleAudioDevice } from '../consoleAudioDevices'
 import { currentConsole } from '../currentConsole'
 
@@ -17,7 +19,7 @@ export interface RecordingCard {
   /** Chosen with osc_set_audio_device, rather than found (the console's USB interface). */
   saved: boolean
   /** Why it carries fewer channels than the console sends, when it does. */
-  why?: string
+  why?: PlanText
 }
 
 /**
@@ -26,7 +28,7 @@ export interface RecordingCard {
  */
 export async function recordingCard(): Promise<
   | { audioDevice: RecordingCard }
-  | { audioDevice: null; audioDeviceProblem: string }
+  | { audioDevice: null; audioDeviceProblem: PlanText }
 > {
   const { session, key } = currentConsole()
   try {
@@ -52,6 +54,10 @@ export async function recordingCard(): Promise<
       key,
       error: error.message,
     })
-    return { audioDevice: null, audioDeviceProblem: error.message }
+    const said = error instanceof MixingConflictError ? error.text : undefined
+    return {
+      audioDevice: null,
+      audioDeviceProblem: said ?? rawText(error.message),
+    }
   }
 }

@@ -21,6 +21,7 @@ import type {
   RoutingSnapshot,
   UsbSendRow,
 } from './types'
+import type { PlanText } from '../planText/planText'
 
 export interface UsbRoutingReport {
   consoleId: string
@@ -58,7 +59,7 @@ export function usbRoutingReport(
   options: {
     source: RecordSource
     carried: number
-    carriedWhy?: string
+    carriedWhy?: PlanText
     audioInterface?: string
     chosen?: number[]
     plan?: RecordingPlan

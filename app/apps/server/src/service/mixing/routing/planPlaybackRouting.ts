@@ -1,6 +1,7 @@
 import { planPlaybackInputs } from './planPlaybackInputs'
 import { readRouting } from './readRouting'
 import type { RoutingChange } from './types'
+import type { PlanText } from '../planText/planText'
 import { currentConsole } from '../recordings/currentConsole'
 
 /**
@@ -10,7 +11,7 @@ import { currentConsole } from '../recordings/currentConsole'
 export async function planPlaybackRouting(channels: number[]): Promise<{
   changes: RoutingChange[]
   channels: number[]
-  notes?: string[]
+  notes?: PlanText[]
 }> {
   const plan = planPlaybackInputs(
     await readRouting(currentConsole().session),

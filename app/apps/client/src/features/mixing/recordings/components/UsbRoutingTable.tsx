@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { planText } from '../../utils/planText'
 import type { BeforeAfterRow, RecordingProposal } from '../types'
 
 interface UsbRoutingTableProps {
@@ -30,8 +31,11 @@ export function UsbRoutingTable({
       {rows.map((row) => {
         const on = row.changes.some((id) => approved.has(id))
         const why = row.changes
-          .map((id) => byId.get(id)?.askAgain ?? byId.get(id)?.why)
-          .filter(Boolean)
+          .flatMap((id) => {
+            const proposal = byId.get(id)
+            const said = proposal?.askAgain ?? proposal?.why
+            return said ? [planText(said, t)] : []
+          })
           .join(' ')
         const changes = row.changes.length > 0
         return (

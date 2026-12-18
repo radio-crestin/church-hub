@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { planText } from '../../utils/planText'
 import type { Recording } from '../types'
 
 /** A row's status: recording, importing with its progress, interrupted with why; nothing when done. */
@@ -37,7 +38,9 @@ export function RecordingRowStatus({ recording }: { recording: Recording }) {
     return (
       <span className="truncate text-xs text-fg-hint">
         {recording.error
-          ? t('recordings.status.interruptedWhy', { why: recording.error })
+          ? t('recordings.status.interruptedWhy', {
+              why: planText(recording.error, t),
+            })
           : t('recordings.status.interrupted')}
       </span>
     )

@@ -73,6 +73,15 @@ async function tool<T>(
   return (await res.json()).data as T
 }
 
+async function value(request: APIRequestContext, address: string) {
+  const data = await tool<{ value: string | number }[]>(
+    request,
+    'osc_get_parameter',
+    { address },
+  )
+  return data[0]?.value
+}
+
 const routing = (request: APIRequestContext) =>
   tool<UsbRouting>(request, 'usb_routing_get')
 
@@ -135,7 +144,7 @@ test.describe('Mixing: recording and playback routing on the practice mixer (X32
       dryRun: boolean
       changes: RoutingChange[]
       channels: number[]
-      notes?: string[]
+      notes?: { key: string; params?: Record<string, unknown> }[]
     }>(request, 'usb_routing_set', {
       preset: 'playback',
       channels: [1, 2],
@@ -149,7 +158,10 @@ test.describe('Mixing: recording and playback routing on the practice mixer (X32
       }),
     ])
     expect(dry.channels).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
-    expect(dry.notes?.[0]).toContain('blocks of 8')
+    expect(dry.notes?.[0]).toMatchObject({
+      key: 'note.playbackBlocks',
+      params: { count: 6, list: '3-8' },
+    })
     expect((await routing(request)).channelsOnUsb).toEqual([])
 
     await tool(request, 'usb_routing_set', {
@@ -215,6 +227,68 @@ test.describe('Mixing: recording and playback routing on the practice mixer (X32
         }),
       ]),
     )
+  })
+
+  test('a recording keeps the card block a monitor holds, and names it', async ({
+    request,
+  }) => {
+    await tool(request, 'monitor_routing_apply', { mix: { kind: 'main' } })
+    const started = await tool<{
+      recording: { id: string; routing: { changed: RoutingChange[] } }
+      notes: { key: string; params?: Record<string, unknown> }[]
+    }>(request, 'recording_start', { name: 'Monitor kept', routing: 'apply' })
+    try {
+      expect(started.recording.routing.changed.map((c) => c.address)).toEqual([
+        '/config/routing/CARD/17-24',
+      ])
+      expect(started.notes).toContainEqual(
+        expect.objectContaining({
+          key: 'note.keptForHolder',
+          params: expect.objectContaining({
+            holder: expect.objectContaining({ key: 'label.monitorHolder' }),
+          }),
+        }),
+      )
+      expect(await value(request, '/config/routing/CARD/25-32')).toBe('OUT9-16')
+    } finally {
+      await tool(request, 'recording_stop', {})
+      await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })
+      await tool(request, 'recording_delete', {
+        recordingId: started.recording.id,
+      })
+    }
+    expect(await value(request, '/config/routing/CARD/25-32')).toBe('OUT9-16')
+  })
+
+  test("a monitor's plan sees a running recording's card blocks", async ({
+    request,
+  }) => {
+    const started = await tool<{ recording: { id: string } }>(
+      request,
+      'recording_start',
+      { name: 'Monitor waits', routing: 'apply' },
+    )
+    try {
+      expect(await value(request, '/config/routing/CARD/25-32')).toBe('AN25-32')
+      // Without the recording's claim it would move card block 25-32 to Main L/R; every block is recorded now.
+      const plan = await request.post(
+        '/api/mixing/tools/monitor_routing_plan',
+        { data: { mix: { kind: 'main' } } },
+      )
+      expect(plan.status()).toBe(400)
+      expect((await plan.json()).error).toContain('No card block is free')
+      const refused = await request.post(
+        '/api/mixing/tools/monitor_routing_apply',
+        { data: { mix: { kind: 'main' } } },
+      )
+      expect(refused.ok()).toBe(false)
+      expect(await value(request, '/config/routing/CARD/25-32')).toBe('AN25-32')
+    } finally {
+      await tool(request, 'recording_stop', {})
+      await tool(request, 'recording_delete', {
+        recordingId: started.recording.id,
+      })
+    }
   })
 })
 

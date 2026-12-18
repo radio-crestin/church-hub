@@ -1,4 +1,5 @@
 import type { PlanText } from '../planText/planText'
+import type { MissingInputs } from '../routing/recording/types'
 import type { RoutingChange, RoutingSnapshot } from '../routing/types'
 
 export type RecordingStatus = 'recording' | 'importing' | 'done' | 'interrupted'
@@ -80,7 +81,7 @@ export interface Recording {
   audioDeviceId: string | null
   tracks: RecordingTrack[]
   /** Inputs the sound card couldn't record, and why. */
-  missing: { inputs: number[]; labels: string; why: string } | null
+  missing: MissingInputs | null
   /** The USB routing before recording, and what was changed for it. */
   routing: { before: RoutingSnapshot | null; changed: RoutingChange[] }
   /** Channel number → name on the console when recording started. */

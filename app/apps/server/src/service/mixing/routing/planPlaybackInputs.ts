@@ -5,16 +5,22 @@ import { planXairUsbReturn } from './planXairUsbReturn'
 import type { RoutingChange, RoutingSnapshot } from './types'
 import { PLAYBACK_CHANNELS } from './usbChannels'
 import { x32InputSet } from './x32InputSet'
-import { xairStripLabel } from './xairStripLabel'
 import { MixingInputError } from '../console/mixingErrors'
+import { type PlanText, text } from '../planText/planText'
+import { stripText } from '../planText/stripText'
+import { usbText } from '../planText/usbText'
 
 export interface PlaybackRouting {
   changes: RoutingChange[]
   /** Channels that will hear USB, including the ones that share a block with a chosen channel (X32). */
   channelsOnUsb: number[]
   /** Blocks switched whole, other strips that hear the same USB channel, a return that played another USB pair. */
-  notes: string[]
+  notes: PlanText[]
 }
+
+/** An X Air channel 1-16, or the aux return for 17-18. */
+const stripOf = (channel: number) =>
+  stripText('xair', channel <= 16 ? channel : 17)
 
 /**
  * The changes that make the chosen channels take their signal from their USB returns (USB N → channel N; X Air
@@ -34,14 +40,14 @@ export function planPlaybackInputs(
     )
   }
   const changes: RoutingChange[] = []
-  const notes: string[] = []
+  const notes: PlanText[] = []
   const add = (change: RoutingChange) => {
     if (!changes.some((c) => c.address === change.address)) changes.push(change)
   }
   const unique = [...new Set(channels)].sort((a, b) => a - b)
   if (kind === 'xair') {
     const strips = unique.map((c) => (c <= 16 ? c : 17))
-    const conflicts: string[] = []
+    const conflicts: PlanText[] = []
     for (const channel of unique) {
       if (channel === 18 && unique.includes(17)) continue
       const route = planXairUsbReturn(
@@ -52,13 +58,23 @@ export function planPlaybackInputs(
       route.changes.forEach(add)
       if (route.played) {
         notes.push(
-          `${xairStripLabel(channel)} played USB ${route.played.join('-')}; it plays USB ${route.plays.join('-')} until playback stops.`,
+          text('note.playbackReturnMoved', {
+            strip: stripOf(channel),
+            played: usbText(route.played),
+            plays: usbText(route.plays),
+          }),
         )
       }
       for (const listener of route.listeners) {
         if (strips.includes(listener.channel)) continue
-        const line = `${xairStripLabel(listener.channel)} also plays USB ${listener.plays.join('-')}: it would get the track for ${xairStripLabel(channel)} too.`
-        if (!conflicts.includes(line)) conflicts.push(line)
+        const line = text('note.playbackAlsoHears', {
+          listener: listener.label,
+          usb: usbText(listener.plays),
+          strip: stripOf(channel),
+        })
+        const said = JSON.stringify(line)
+        if (!conflicts.some((c) => JSON.stringify(c) === said))
+          conflicts.push(line)
       }
     }
     const onUsb = unique.flatMap((c) => (c <= 16 ? [c] : [17, 18]))
@@ -79,20 +95,21 @@ export function planPlaybackInputs(
       address,
       value,
       ...(from !== undefined && { from }),
-      purpose: `Channels ${block} play card ${block}`,
+      purpose: text('purpose.blockPlaysCard', { block }),
     })
   }
   const onUsb = blocks.flatMap(blockChannels)
   const extra = onUsb.filter((c) => !unique.includes(c))
   if (extra.length) {
     notes.push(
-      `The X32 switches inputs in blocks of 8: ${extra.length === 1 ? 'channel' : 'channels'} ${compactList(extra)} also ${extra.length === 1 ? 'hears' : 'hear'} the USB card (silent) until playback stops.`,
+      text('note.playbackBlocks', {
+        count: extra.length,
+        list: compactList(extra),
+      }),
     )
   }
   if (set === 'PLAY') {
-    notes.push(
-      'The console uses its PLAY input routing (routswitch), so that set is changed.',
-    )
+    notes.push(text('note.playRouting'))
   }
   return { changes, channelsOnUsb: onUsb, notes }
 }

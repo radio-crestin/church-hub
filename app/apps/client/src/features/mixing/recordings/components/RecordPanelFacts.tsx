@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import type { PlanText } from '../../types'
+import { planText } from '../../utils/planText'
 import type { DiskSpace, RecordingCard } from '../types'
 import { formatBytes } from '../utils/formatBytes'
 import { lastsText } from '../utils/lastsText'
@@ -8,7 +10,7 @@ import { recordingSecondsLeft } from '../utils/recordingSecondsLeft'
 interface RecordPanelFactsProps {
   /** The card the recording comes from; null: none found (`problem` says why); undefined: not known yet. */
   card: RecordingCard | null | undefined
-  problem: string | undefined
+  problem: PlanText | undefined
   disk: DiskSpace | undefined
   tracks: number
 }
@@ -32,8 +34,14 @@ export function RecordPanelFacts({
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
       <dt className="text-fg-hint">{t('recordings.recordPanel.soundCard')}</dt>
       <dd className="text-fg-body" data-testid="mixing-recordings-record-card">
-        {card ? card.name : (problem ?? t('recordings.recordPanel.consoleUsb'))}
-        {card?.why && <span className="block text-fg-hint">{card.why}</span>}
+        {card
+          ? card.name
+          : problem
+            ? planText(problem, t)
+            : t('recordings.recordPanel.consoleUsb')}
+        {card?.why && (
+          <span className="block text-fg-hint">{planText(card.why, t)}</span>
+        )}
       </dd>
       {disk && (
         <>

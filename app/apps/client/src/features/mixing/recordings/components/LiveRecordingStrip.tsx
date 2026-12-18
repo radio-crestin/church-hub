@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { InputMeter } from './InputMeter'
 import { LiveClock } from './LiveClock'
+import { MissingInputsText } from './MissingInputsText'
 import { NoteAddField } from './NoteAddField'
 import { ToolError } from './ToolError'
 import { useInfo } from '../../hooks/useInfoLine'
@@ -97,14 +98,7 @@ export function LiveRecordingStrip({
           </div>
         )}
       </div>
-      {recording.missing && (
-        <p className="text-sm text-fg-hint">
-          {t('recordings.routing.missing', {
-            labels: recording.missing.labels,
-            why: recording.missing.why,
-          })}
-        </p>
-      )}
+      {recording.missing && <MissingInputsText missing={recording.missing} />}
       <div
         data-testid="mixing-recordings-meters"
         className="flex gap-0.5 overflow-x-auto pb-1 scrollbar-thin"

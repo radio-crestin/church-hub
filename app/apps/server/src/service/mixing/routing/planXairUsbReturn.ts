@@ -11,8 +11,10 @@ import {
 } from './usbReturnListeners'
 import { xairAddress } from './xairAddresses'
 import { xairFxReturnOf } from './xairFxReturnOf'
-import { xairStripLabel } from './xairStripLabel'
 import { MixingInputError } from '../console/mixingErrors'
+import { type PlanText, text } from '../planText/planText'
+import { stripText } from '../planText/stripText'
+import { usbText } from '../planText/usbText'
 
 export interface UsbReturnPlan {
   /** rtnsrc (when it changes), then rtnsw ON. */
@@ -52,9 +54,9 @@ export function planXairUsbReturn(
   const switchAddress = xairAddress.returnSwitch(strip)
   const changes: RoutingChange[] = []
   const plays = pair ? [usb, usb + 1] : [usb]
-  const label = xairStripLabel(strip)
-  const usbText = pair ? `USB ${usb}-${usb + 1}` : `USB ${usb}`
-  const want = (address: string, value: string, purpose: string) => {
+  const what = stripText('xair', strip)
+  const usbs = usbText(plays)
+  const want = (address: string, value: string, purpose: PlanText) => {
     const from = snapshot.values[address]
     if (from !== undefined && String(from) === value) return
     changes.push({
@@ -71,9 +73,13 @@ export function planXairUsbReturn(
     const token = pair
       ? XAIR_RTN_RTNSRC_VALUES[(usb - 1) / 2]
       : XAIR_CH_RTNSRC_VALUES[usb - 1]
-    want(sourceAddress, token as string, `${label} plays ${usbText}`)
+    want(
+      sourceAddress,
+      token as string,
+      text('purpose.plays', { what, usb: usbs }),
+    )
   }
-  want(switchAddress, 'ON', `${label} plays its USB return, ${usbText}`)
+  want(switchAddress, 'ON', text('purpose.playsUsbReturn', { what, usb: usbs }))
   const played =
     nowUsb !== undefined && nowUsb !== usb
       ? pair

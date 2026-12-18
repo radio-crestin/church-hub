@@ -10,6 +10,8 @@ import { xairAddress } from './xairAddresses'
 import { xairNamesOf } from './xairNamesOf'
 import { xairPatchOf } from './xairPatchOf'
 import { xairSendCarries } from './xairSendCarries'
+import { type PlanText, text } from '../planText/planText'
+import { rawText } from '../planText/rawText'
 
 /**
  * The changes that put each input on its own USB channel, before any processing. X Air: USB 1-16 ← Ch 1-16 and
@@ -25,7 +27,7 @@ export function planMultitrackSends(
   source: RecordSource = 'channels',
 ): RoutingChange[] {
   const changes: RoutingChange[] = []
-  const want = (address: string, value: string | number, purpose: string) => {
+  const want = (address: string, value: string | number, purpose: PlanText) => {
     if (reserved.has(address)) return
     const from = snapshot.values[address]
     if (from !== undefined && String(from) === String(value)) return
@@ -48,18 +50,27 @@ export function planMultitrackSends(
       const src = input - 1
       const tapAddress = xairAddress.sendTap(usb)
       const hasTap = tapAddress in snapshot.values
-      const carries = describeSendCarries(
-        xairSendCarries(src, hasTap ? tap : undefined, patch, snapshot),
-        names,
+      const what = rawText(
+        describeSendCarries(
+          xairSendCarries(src, hasTap ? tap : undefined, patch, snapshot),
+          names,
+        ),
       )
-      want(xairAddress.sendSource(usb), src, `USB ${usb} carries ${carries}`)
+      want(
+        xairAddress.sendSource(usb),
+        src,
+        text('purpose.usbCarries', { usb, what }),
+      )
       if (hasTap) {
         want(
           tapAddress,
           tap,
-          source === 'channels'
-            ? `USB ${usb} taps the channel's input (IN): ${carries}`
-            : `USB ${usb} taps the input socket (AIN): ${carries}`,
+          text(
+            source === 'channels'
+              ? 'purpose.usbTapsInput'
+              : 'purpose.usbTapsSocket',
+            { usb, what },
+          ),
         )
       }
     })
@@ -80,7 +91,11 @@ export function planMultitrackSends(
     want(
       `/config/routing/CARD/${card}`,
       from,
-      `Card ${card} carries ${from} (inputs ${inputBlock})`,
+      text('purpose.cardCarriesInputs', {
+        block: card,
+        from,
+        inputs: inputBlock,
+      }),
     )
   })
   return changes

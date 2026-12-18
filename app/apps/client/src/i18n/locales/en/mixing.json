@@ -1479,7 +1479,7 @@
       "importing": "Importing {{percent}}%",
       "importProgress": "Import progress",
       "interrupted": "Interrupted",
-      "interruptedWhy": "Interrupted: {{why}}"
+      "interruptedWhy": "Interrupted. {{why}}"
     },
     "row": {
       "tracks_one": "{{count}} track",
@@ -1702,7 +1702,12 @@
       "blockPlaysCard": "Channels {{block}} play card {{block}}",
       "monitorCarries": "{{usb}} carries {{what}} to this computer (monitor)",
       "monitorTap": "{{usb}} takes {{what}} post-fader, as the listener hears it",
-      "monitorSetAgain": "{{what}} on {{usb}} (monitor, set again)"
+      "monitorSetAgain": "{{what}} on {{usb}} (monitor, set again)",
+      "usbCarries": "USB {{usb}} carries {{what}}",
+      "usbTaps": "USB {{usb}} taps {{tap}} ({{what}})",
+      "usbTapsInput": "USB {{usb}} taps the channel's input (IN): {{what}}",
+      "usbTapsSocket": "USB {{usb}} taps the input socket (AIN): {{what}}",
+      "cardCarriesInputs": "Card {{block}} carries {{from}} (inputs {{inputs}})"
     },
     "note": {
       "cardBlockMovedUnknown": "Card {{block}} carried an unknown source; the whole block now carries {{outputs}}, so USB {{block}} no longer records it.",
@@ -1725,7 +1730,13 @@
       "playRouting": "The console uses its PLAY input routing (routswitch), so that set is changed.",
       "passthrough": "The X32 moves inputs in blocks of 8: channels {{list}} also come back through the card. The engine copies them through unchanged (passthrough), which adds its latency to them; a recording still gets them raw.",
       "fxBack": "FX return {{n}} plays the console's FX {{n}} again.",
-      "monitorOnUsb": "{{what}} is already on {{usb}}: nothing changes."
+      "monitorOnUsb": "{{what}} is already on {{usb}}: nothing changes.",
+      "playbackReturnMoved": "{{strip}} played {{played}}; it plays {{plays}} until playback stops.",
+      "playbackAlsoHears": "{{listener}} also plays {{usb}}: it would get the track for {{strip}} too.",
+      "playbackBlocks_one": "The X32 switches inputs in blocks of 8: channel {{list}} also hears the USB card (silent) until playback stops.",
+      "playbackBlocks_other": "The X32 switches inputs in blocks of 8: channels {{list}} also hear the USB card (silent) until playback stops.",
+      "trackNoChannel": "Track {{track}} ({{input}}) plays into Ch {{channel}}: no channel took {{input}} when it was recorded.",
+      "trackSharedInput": "Track {{track}} ({{input}}) plays into Ch {{channel}}; {{others}} also took {{input}} when it was recorded."
     },
     "warning": {
       "cardBlockLosesTracks": "{{line}} A multitrack recording loses tracks {{block}} (inputs {{inputs}}) until {{undoBy}} puts the block back.",
@@ -1778,7 +1789,67 @@
       "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
       "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
       "value": "{{address}} is {{now}}, the slot needs {{wanted}}."
-    }
+    },
+    "kept": {
+      "held": "held by another use",
+      "main": "the main mix (a stream or recorder may use it): kept as it is",
+      "mix": "a mix: kept as it is",
+      "unknown": "the console did not say what it carries",
+      "duplicate": "carries what another send carries",
+      "notChosen": "carries nothing chosen"
+    },
+    "record": {
+      "askAgainPatch": "the input patch changed since you approved this",
+      "askAgainCarries": "USB {{usb}} carries {{now}} now, not {{then}} as when you approved this",
+      "addChosen": "{{after}} is to be recorded and no USB send carries it.",
+      "addDuplicate": "{{after}} is on no USB send; USB {{usb}} carries {{before}}, which another send carries too.",
+      "reasonPlaysUsb": "Ch {{channel}} plays USB {{usb}} now: at AIN the send carries the socket, not the playback.",
+      "reasonNoSocket": "Ch {{channel}} takes no analog socket, so at AIN USB {{usb}} carries In {{socket}} instead.",
+      "reasonAuxIn": "Ch {{channel}} takes no analog socket (it takes the aux in), so at AIN USB {{usb}} carries In {{socket}} instead.",
+      "reasonPatchUnknown": "The input patch is not known: which channel takes the socket can't be told.",
+      "socket": "Records the socket In {{socket}} itself (tap AIN): the same mic or line as Ch {{channel}}, before its patch and USB return switch.",
+      "socketMoved": "Records the socket In {{socket}} itself (tap AIN): the same mic or line as Ch {{channel}}, before its patch and USB return switch. src moves from {{from}} to {{to}}: at AIN, src {{from}} is In {{fromSocket}}, which Ch {{channel}} doesn't take.",
+      "changesSend": "Changes what USB {{usb}} carries: {{before}} → {{after}}. {{reason}}",
+      "followsReturn": "Sends at a channel tap (IN and later) follow the channel's USB return: a channel playing back while this records gives the playback on its track."
+    },
+    "missing": {
+      "xair": "{{reasons}}. To record them, put them on a USB send in X Air Edit (In/Out → USB Sends) or record fewer inputs.",
+      "mixesKept_one": "USB {{usb}} carries {{labels}}, kept as it is",
+      "mixesKept_other": "USB {{usb}} carry {{labels}}, kept as they are",
+      "allTaken": "every other USB send the computer records already carries an input",
+      "cardRecords_one": "The sound card records {{count}} channel",
+      "cardRecords_other": "The sound card records {{count}} channels",
+      "skipped": "the USB sends suggested for them were skipped"
+    },
+    "card": {
+      "records": "{{card}} records {{carried}} of the console's {{usb}} USB channels",
+      "wasapi": "Windows shows \"{{card}}\" with {{count}} channels: install the console's ASIO driver to record all {{usb}}.",
+      "inputs_one": "\"{{card}}\" has {{count}} input.",
+      "inputs_other": "\"{{card}}\" has {{count}} inputs.",
+      "outputs_one": "\"{{card}}\" has {{count}} output.",
+      "outputs_other": "\"{{card}}\" has {{count}} outputs.",
+      "savedMissing": "The sound card saved for this console, \"{{card}}\", is not on this computer: plug it in, or choose another in Settings.",
+      "none": "No console USB audio interface found on this computer: connect the console by USB."
+    },
+    "busy": {
+      "recording": "\"{{name}}\" is recording. Stop it first.",
+      "playback": "\"{{name}}\" is playing. Stop it first."
+    },
+    "recordingError": {
+      "deviceLost": "The sound card went away.",
+      "processStopped": "The audio process stopped.",
+      "stopped": "The recording stopped.",
+      "appStoppedImport": "Church Hub stopped before the import finished: import it again.",
+      "appStoppedRecording": "Church Hub stopped while recording: what was recorded until then is kept.",
+      "importFailed": "The import failed: {{detail}}",
+      "startFailed": "The sound card didn't start: {{detail}}",
+      "failed": "The recording failed: {{detail}}"
+    },
+    "restore": {
+      "failed": "The channels could not be switched back: {{detail}}",
+      "incomplete": "Some channels could not be switched back."
+    },
+    "notConnected": "The mixer isn’t answering."
   },
   "listen": {
     "refused": "Not soloed: it would feed the phones back into the solo loop."

@@ -1,5 +1,7 @@
 /** The client's view of the recordings tools (server: service/mixing/recordings/types.ts and routing/). */
 
+import type { PlanText } from '../types'
+
 export type RecordingStatus = 'recording' | 'importing' | 'done' | 'interrupted'
 
 export interface RecordingTrack {
@@ -40,10 +42,10 @@ export interface Recording {
   durationMs: number
   audioInterface: string
   tracks: RecordingTrack[]
-  missing: { inputs: number[]; labels: string; why: string } | null
+  missing: { inputs: number[]; labels: PlanText; why: PlanText } | null
   channelNames: Record<string, string>
   imported: { format: string; from: string; progress: number } | null
-  error: string | null
+  error: PlanText | null
   startedAt: string | null
   pausedAt: string | null
   createdAt: string
@@ -72,7 +74,7 @@ export interface PlaybackState {
   durationMs: number
   loop: LoopRegion | null
   tracks: PlaybackTrack[]
-  notes: string[]
+  notes: PlanText[]
 }
 
 /** Routing Church Hub changed and has yet to put back. */
@@ -103,18 +105,18 @@ export interface RoutingChange {
   address: string
   value: string | number
   from?: string | number
-  purpose: string
+  purpose: PlanText
 }
 
 export interface RecordingProposal {
   id: string
   title: string
-  why: string
+  why: PlanText
   before: string
   after: string
   recommended: boolean
   decided?: 'approved' | 'declined'
-  askAgain?: string
+  askAgain?: PlanText
 }
 
 export interface BeforeAfterRow {
@@ -148,8 +150,8 @@ export interface UsbRoutingReport {
   recording?: {
     tracks: { usb: number; name: string }[]
     proposals: RecordingProposal[]
-    missing?: { labels: string; why: string }
-    notes: string[]
+    missing?: { labels: PlanText; why: PlanText }
+    notes: PlanText[]
     carried: number
     audioInterface?: string
     prefs: RecordingPrefs | null
@@ -167,7 +169,7 @@ export interface RecordingCard {
   /** Chosen in Settings, rather than found (the console's USB interface). */
   saved: boolean
   /** Why it carries fewer channels than the console sends. */
-  why?: string
+  why?: PlanText
 }
 
 /**
@@ -178,7 +180,7 @@ export interface RecordingCard {
 export type RecordingSettings = Partial<UsbRoutingReport> & {
   audioInBackups: boolean
   audioDevice?: RecordingCard | null
-  audioDeviceProblem?: string
+  audioDeviceProblem?: PlanText
 }
 
 export interface AudioDevice {

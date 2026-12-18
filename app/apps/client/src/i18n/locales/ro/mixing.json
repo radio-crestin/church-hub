@@ -1504,7 +1504,7 @@
       "importing": "Se importă {{percent}}%",
       "importProgress": "Progresul importului",
       "interrupted": "Întreruptă",
-      "interruptedWhy": "Întreruptă: {{why}}"
+      "interruptedWhy": "Întreruptă. {{why}}"
     },
     "row": {
       "tracks_one": "{{count}} pistă",
@@ -1736,7 +1736,12 @@
       "blockPlaysCard": "Canalele {{block}} redau placa {{block}}",
       "monitorCarries": "{{usb}} duce {{what}} spre acest calculator (monitor)",
       "monitorTap": "{{usb}} ia {{what}} după fader, cum îl aude ascultătorul",
-      "monitorSetAgain": "{{what}} pe {{usb}} (monitor, pus din nou)"
+      "monitorSetAgain": "{{what}} pe {{usb}} (monitor, pus din nou)",
+      "usbCarries": "USB {{usb}} duce {{what}}",
+      "usbTaps": "USB {{usb}} preia din punctul {{tap}} ({{what}})",
+      "usbTapsInput": "USB {{usb}} preia intrarea canalului (IN): {{what}}",
+      "usbTapsSocket": "USB {{usb}} preia mufa de intrare (AIN): {{what}}",
+      "cardCarriesInputs": "Placa {{block}} duce {{from}} (intrările {{inputs}})"
     },
     "note": {
       "cardBlockMovedUnknown": "Placa {{block}} ducea o sursă necunoscută; acum tot blocul duce {{outputs}}, deci USB {{block}} nu o mai înregistrează.",
@@ -1760,7 +1765,14 @@
       "playRouting": "Consola folosește rutarea de intrare PLAY (routswitch), deci se schimbă acel set.",
       "passthrough": "X32 mută intrările în blocuri de câte 8: canalele {{list}} se întorc și ele prin placă. Motorul le copiază neschimbate (trecere directă), ceea ce le adaugă latența lui; o înregistrare le primește tot curate.",
       "fxBack": "Returul FX {{n}} redă din nou FX {{n}} al consolei.",
-      "monitorOnUsb": "{{what}} e deja pe {{usb}}: nu se schimbă nimic."
+      "monitorOnUsb": "{{what}} e deja pe {{usb}}: nu se schimbă nimic.",
+      "playbackReturnMoved": "{{strip}} reda {{played}}; redă {{plays}} până se oprește redarea.",
+      "playbackAlsoHears": "{{listener}} redă și el {{usb}}: ar primi și pista pentru {{strip}}.",
+      "playbackBlocks_one": "X32 comută intrările în blocuri de câte 8: canalul {{list}} aude și el placa USB (fără sunet) până se oprește redarea.",
+      "playbackBlocks_few": "X32 comută intrările în blocuri de câte 8: canalele {{list}} aud și ele placa USB (fără sunet) până se oprește redarea.",
+      "playbackBlocks_other": "X32 comută intrările în blocuri de câte 8: canalele {{list}} aud și ele placa USB (fără sunet) până se oprește redarea.",
+      "trackNoChannel": "Pista {{track}} ({{input}}) se redă în Canalul {{channel}}: la înregistrare, niciun canal nu prelua {{input}}.",
+      "trackSharedInput": "Pista {{track}} ({{input}}) se redă în Canalul {{channel}}; la înregistrare, {{input}} mergea și în: {{others}}."
     },
     "warning": {
       "cardBlockLosesTracks": "{{line}} O înregistrare multitrack pierde pistele {{block}} (intrările {{inputs}}) până când {{undoBy}} pune blocul înapoi.",
@@ -1813,7 +1825,71 @@
       "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
       "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
-    }
+    },
+    "kept": {
+      "held": "folosit de altceva",
+      "main": "mixul principal (îl poate folosi transmisiunea sau un recorder): rămâne cum e",
+      "mix": "un mix: rămâne cum e",
+      "unknown": "consola nu a spus ce duce",
+      "duplicate": "duce ce duce deja altă trimitere",
+      "notChosen": "nu duce nimic din ce ai ales"
+    },
+    "record": {
+      "askAgainPatch": "patch-ul intrărilor s-a schimbat de când ai aprobat asta",
+      "askAgainCarries": "USB {{usb}} duce acum {{now}}, nu {{then}} ca atunci când ai aprobat",
+      "addChosen": "{{after}} trebuie înregistrat și nicio trimitere USB nu îl duce.",
+      "addDuplicate": "{{after}} nu e pe nicio trimitere USB; USB {{usb}} duce {{before}}, pe care îl duce și altă trimitere.",
+      "reasonPlaysUsb": "Canalul {{channel}} redă acum USB {{usb}}: pe AIN, trimiterea duce mufa, nu redarea.",
+      "reasonNoSocket": "Canalul {{channel}} nu preia nicio mufă analogică, așa că pe AIN USB {{usb}} duce în schimb In {{socket}}.",
+      "reasonAuxIn": "Canalul {{channel}} nu preia nicio mufă analogică (preia intrarea aux), așa că pe AIN USB {{usb}} duce în schimb In {{socket}}.",
+      "reasonPatchUnknown": "Patch-ul intrărilor nu se cunoaște: nu se poate spune ce canal preia mufa.",
+      "socket": "Înregistrează chiar mufa In {{socket}} (punctul AIN): același microfon sau aceeași linie ca pe Canalul {{channel}}, înainte de patch și de comutatorul returului USB.",
+      "socketMoved": "Înregistrează chiar mufa In {{socket}} (punctul AIN): același microfon sau aceeași linie ca pe Canalul {{channel}}, înainte de patch și de comutatorul returului USB. src trece de la {{from}} la {{to}}: pe AIN, src {{from}} e In {{fromSocket}}, pe care Canalul {{channel}} nu îl preia.",
+      "changesSend": "Schimbă ce duce USB {{usb}}: {{before}} → {{after}}. {{reason}}",
+      "followsReturn": "Trimiterile luate de pe canal (de la IN încolo) urmează returul USB al canalului: un canal care redă ceva în timp ce se înregistrează pune redarea pe pista lui."
+    },
+    "missing": {
+      "xair": "{{reasons}}. Ca să le înregistrezi, pune-le pe o trimitere USB în X Air Edit (In/Out → USB Sends) sau înregistrează mai puține intrări.",
+      "mixesKept_one": "USB {{usb}} duce {{labels}} și rămâne cum e",
+      "mixesKept_few": "USB {{usb}} duc {{labels}} și rămân cum sunt",
+      "mixesKept_other": "USB {{usb}} duc {{labels}} și rămân cum sunt",
+      "allTaken": "toate celelalte trimiteri USB pe care le înregistrează calculatorul duc deja câte o intrare",
+      "cardRecords_one": "Placa de sunet înregistrează {{count}} canal",
+      "cardRecords_few": "Placa de sunet înregistrează {{count}} canale",
+      "cardRecords_other": "Placa de sunet înregistrează {{count}} de canale",
+      "skipped": "trimiterile USB sugerate pentru ele au fost sărite"
+    },
+    "card": {
+      "records": "{{card}} înregistrează {{carried}} din cele {{usb}} canale USB ale consolei",
+      "wasapi": "Windows arată „{{card}}” cu {{count}} canale: instalează driverul ASIO al consolei ca să le înregistrezi pe toate {{usb}}.",
+      "inputs_one": "„{{card}}” are {{count}} intrare.",
+      "inputs_few": "„{{card}}” are {{count}} intrări.",
+      "inputs_other": "„{{card}}” are {{count}} de intrări.",
+      "outputs_one": "„{{card}}” are {{count}} ieșire.",
+      "outputs_few": "„{{card}}” are {{count}} ieșiri.",
+      "outputs_other": "„{{card}}” are {{count}} de ieșiri.",
+      "savedMissing": "Placa de sunet aleasă pentru această consolă, „{{card}}”, nu e conectată la calculator: conecteaz-o sau alege alta în Setări.",
+      "none": "Nu s-a găsit interfața audio USB a consolei pe acest calculator: conectează consola prin USB."
+    },
+    "busy": {
+      "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
+      "playback": "„{{name}}” se redă. Oprește întâi redarea."
+    },
+    "recordingError": {
+      "deviceLost": "Placa de sunet s-a deconectat.",
+      "processStopped": "Procesul audio s-a oprit.",
+      "stopped": "Înregistrarea s-a oprit.",
+      "appStoppedImport": "Church Hub s-a oprit înainte să se termine importul: importă din nou.",
+      "appStoppedRecording": "Church Hub s-a oprit în timpul înregistrării: ce s-a înregistrat până atunci se păstrează.",
+      "importFailed": "Importul nu a reușit: {{detail}}",
+      "startFailed": "Placa de sunet nu a pornit: {{detail}}",
+      "failed": "Înregistrarea s-a oprit cu o eroare: {{detail}}"
+    },
+    "restore": {
+      "failed": "Canalele nu au putut fi readuse cum erau: {{detail}}",
+      "incomplete": "Unele canale nu au putut fi readuse cum erau."
+    },
+    "notConnected": "Mixerul nu răspunde."
   },
   "listen": {
     "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo."

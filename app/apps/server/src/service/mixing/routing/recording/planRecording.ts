@@ -13,6 +13,8 @@ import type {
   RecordingPlan,
   RecordingProposal,
 } from './types'
+import { type PlanText, text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { describeSendCarries } from '../describeSendCarries'
 import { RECORD_TAPS } from '../recordTaps'
 import { sendInputLabel } from '../sendInputLabel'
@@ -37,10 +39,7 @@ interface Send {
   carries: SendCarries
 }
 
-type Wording = { why: string; changesContent: boolean; recommended: boolean }
-
-const MAIN_KEPT =
-  'the main mix (a stream or recorder may use it): kept as it is'
+type Wording = { why: PlanText; changesContent: boolean; recommended: boolean }
 
 /**
  * What an X Air multitrack records from the USB sends as they are: each send that carries a channel (at a channel
@@ -114,7 +113,7 @@ export function planRecording(
   const free: Send[] = []
   const kept: RecordingPlan['kept'] = []
   const planSends: PlanSend[] = []
-  const keep = (row: PlanSend, label: string, why: string) => {
+  const keep = (row: PlanSend, label: string, why: PlanText) => {
     kept.push({ usb: row.usb, label, why })
     row.kept = why
   }
@@ -130,7 +129,7 @@ export function planRecording(
       keep(
         row,
         carries.kind === 'mix' ? carries.label : words(carries),
-        'held by another use',
+        text('kept.held'),
       )
       continue
     }
@@ -138,12 +137,12 @@ export function planRecording(
       keep(
         row,
         carries.label,
-        carries.label.startsWith('Main') ? MAIN_KEPT : 'a mix: kept as it is',
+        text(carries.label.startsWith('Main') ? 'kept.main' : 'kept.mix'),
       )
       continue
     }
     if (carries.kind === 'unknown') {
-      keep(row, 'unknown', 'the console did not say what it carries')
+      keep(row, 'unknown', text('kept.unknown'))
       continue
     }
     const track = trackOf(usb, carries)
@@ -154,9 +153,7 @@ export function planRecording(
     const unchosen = chosen && !track.covers.some((c) => chosen.has(c))
     if (duplicate || unchosen) {
       free.push(send)
-      row.kept = duplicate
-        ? 'carries what another send carries'
-        : 'carries nothing chosen'
+      row.kept = text(duplicate ? 'kept.duplicate' : 'kept.notChosen')
       continue
     }
     seen.add(key)
@@ -173,7 +170,7 @@ export function planRecording(
       if (approval.patchHash !== proposal.approval.patchHash) {
         return {
           ...proposal,
-          askAgain: 'the input patch changed since you approved this',
+          askAgain: text('record.askAgainPatch'),
         }
       }
       if (
@@ -182,7 +179,11 @@ export function planRecording(
       ) {
         return {
           ...proposal,
-          askAgain: `USB ${proposal.usb} carries ${proposal.approval.before} now, not ${approval.before} as when you approved this`,
+          askAgain: text('record.askAgainCarries', {
+            usb: proposal.usb,
+            now: rawText(proposal.approval.before),
+            then: rawText(approval.before),
+          }),
         }
       }
       return { ...proposal, decided: 'approved' }
@@ -199,13 +200,17 @@ export function planRecording(
     tap: string | undefined,
     wording: (before: string, after: string) => Wording,
   ): RecordingProposal => {
+    const after = carriesOf(src, tap ?? send.tap)
+    const before = words(send.carries)
+    const afterText = words(after)
+    const what = rawText(afterText)
     const changes: RoutingChange[] = []
     if (String(send.src) !== String(src)) {
       changes.push({
         address: send.sourceAddress,
         value: src,
         ...(send.src !== undefined && { from: send.src }),
-        purpose: '',
+        purpose: text('purpose.usbCarries', { usb: send.usb, what }),
       })
     }
     if (
@@ -217,17 +222,8 @@ export function planRecording(
         address: send.tapAddress,
         value: tap,
         from: send.tap,
-        purpose: '',
+        purpose: text('purpose.usbTaps', { usb: send.usb, tap, what }),
       })
-    }
-    const after = carriesOf(src, tap ?? send.tap)
-    const before = words(send.carries)
-    const afterText = words(after)
-    for (const change of changes) {
-      change.purpose =
-        change.address === send.tapAddress
-          ? `USB ${send.usb} taps ${tap} (${afterText})`
-          : `USB ${send.usb} carries ${afterText}`
     }
     const tapPart = changes.find((c) => c.address === send.tapAddress)
     const srcPart = changes.find((c) => c.address === send.sourceAddress)
@@ -276,8 +272,12 @@ export function planRecording(
         tap,
         (before, after) => ({
           why: chosen
-            ? `${after} is to be recorded and no USB send carries it.`
-            : `${after} is on no USB send; USB ${send.usb} carries ${before}, which another send carries too.`,
+            ? text('record.addChosen', { after: rawText(after) })
+            : text('record.addDuplicate', {
+                after: rawText(after),
+                usb: send.usb,
+                before: rawText(before),
+              }),
           changesContent: true,
           recommended: true,
         }),
@@ -309,25 +309,46 @@ export function planRecording(
           src,
           RECORD_TAPS.sockets,
           (before, after) => {
-            const ch = `Ch ${carries.channel}`
-            const moved =
-              src !== carries.src
-                ? ` src moves from ${carries.src} to ${src}: at AIN, src ${carries.src} is In ${carries.src + 1}, which ${ch} doesn't take.`
-                : ''
+            const channel = carries.channel
             const reason =
               carries.usbReturn !== undefined
-                ? `${ch} plays USB ${carries.usbReturn} now: at AIN the send carries the socket, not the playback.`
+                ? text('record.reasonPlaysUsb', {
+                    channel,
+                    usb: carries.usbReturn,
+                  })
                 : socket === undefined
-                  ? `${ch} takes no analog socket${carries.aux ? ' (it takes the aux in)' : ''}, so at AIN USB ${send.usb} carries In ${carries.src + 1} instead.`
-                  : "The input patch is not known: which channel takes the socket can't be told."
+                  ? text(
+                      carries.aux
+                        ? 'record.reasonAuxIn'
+                        : 'record.reasonNoSocket',
+                      { channel, usb: send.usb, socket: carries.src + 1 },
+                    )
+                  : text('record.reasonPatchUnknown')
             return keeps
               ? {
-                  why: `Records the socket In ${socket} itself (tap AIN): the same mic or line as ${ch}, before its patch and USB return switch.${moved}`,
+                  why:
+                    src !== carries.src
+                      ? text('record.socketMoved', {
+                          socket: socket as number,
+                          channel,
+                          from: carries.src,
+                          to: src,
+                          fromSocket: carries.src + 1,
+                        })
+                      : text('record.socket', {
+                          socket: socket as number,
+                          channel,
+                        }),
                   changesContent: false,
                   recommended: true,
                 }
               : {
-                  why: `Changes what USB ${send.usb} carries: ${before} → ${after}. ${reason}`,
+                  why: text('record.changesSend', {
+                    usb: send.usb,
+                    before: rawText(before),
+                    after: rawText(after),
+                    reason,
+                  }),
                   changesContent: true,
                   recommended: false,
                 }
@@ -344,7 +365,7 @@ export function planRecording(
       a.kind.localeCompare(b.kind),
   )
 
-  const notes: string[] = []
+  const notes: PlanText[] = []
   if (
     source === 'channels' &&
     recorded.some(
@@ -352,9 +373,7 @@ export function planRecording(
         send.carries.kind === 'channel' || send.carries.kind === 'aux-return',
     )
   ) {
-    notes.push(
-      "Sends at a channel tap (IN and later) follow the channel's USB return: a channel playing back while this records gives the playback on its track.",
-    )
+    notes.push(text('record.followsReturn'))
   }
 
   const plan: RecordingPlan = {
