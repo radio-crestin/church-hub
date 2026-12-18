@@ -151,7 +151,8 @@
       "terminals": "Terminals",
       "settings": "Settings",
       "agents": "AI agents",
-      "memory": "Memory"
+      "memory": "Memory",
+      "stage": "Stage"
     }
   },
   "changes": {
@@ -863,6 +864,97 @@
         "Listen to any mix in your headphones",
         "Play test tones from where you stand"
       ]
+    }
+  },
+  "stage": {
+    "title": "Stage · {{room}}",
+    "description": "What is plugged into each console input, who stands at it and what to watch out for. Nothing here changes the console.",
+    "loading": "Reading the stage…",
+    "failed": "The stage couldn’t be read. Try again.",
+    "addMic": "Add mic",
+    "addSource": "Add source",
+    "inputs": "Console inputs",
+    "editor": "Edit",
+    "reading": "Reading the console’s inputs…",
+    "liveFrom": "Names, gain and 48V as the {{console}} has them now",
+    "notLive": "The console isn’t connected: channels are listed by number.",
+    "showEmpty": "Show every input",
+    "refresh": "Read the console’s inputs again",
+    "columns": {
+      "in": "In",
+      "channel": "Channel",
+      "plugged": "Mic or source",
+      "who": "Who",
+      "phantom": "48V"
+    },
+    "channel": "Ch {{n}}",
+    "unplugged": "Not plugged in",
+    "nothingPlugged": "Nothing on the stage here",
+    "di": "{{name}} (DI)",
+    "phantom": "48V",
+    "off": "off",
+    "empty": "Nothing on the stage yet. Add the mics and the instruments, then say which input each one is plugged into.",
+    "nothing": "Nothing",
+    "nobody": "Nobody",
+    "notes": "Notes",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "save": "Save",
+    "undo": "Undo",
+    "removed": "{{name}} was taken off the stage.",
+    "picker": {
+      "none": "Not plugged in",
+      "gain": "{{db}} dB"
+    },
+    "mic": {
+      "new": "New mic",
+      "name": "Name",
+      "namePlaceholder": "Vocal Ana, Kick in, Pulpit",
+      "model": "Model",
+      "noModel": "Not in the mic library",
+      "input": "Plugged into",
+      "source": "Points at",
+      "singer": "Usual singer",
+      "singerHint": "Someone else for one song or one service: ask an agent (room_set_singer).",
+      "notesPlaceholder": "Where it stands, what was set on its channel"
+    },
+    "source": {
+      "new": "New source",
+      "name": "Name",
+      "namePlaceholder": "Keys, Bass amp, Vocal Ana",
+      "kind": "What it is",
+      "kit": "Part of the kit",
+      "inputs": "DI or line into",
+      "inputsHint": "Only what reaches the console without a mic. A mic says itself what it points at.",
+      "singer": "Who sings",
+      "player": "Who plays it",
+      "unplug": "Take it off Ch {{n}}"
+    },
+    "kinds": {
+      "vocalist": "Singer or speaker",
+      "guitar-amp": "Guitar amp",
+      "bass-amp": "Bass amp",
+      "acoustic-guitar": "Acoustic guitar",
+      "piano": "Piano",
+      "keys": "Keyboard",
+      "drum-kit": "Drum kit",
+      "drum": "Drum or cymbal",
+      "di-box": "DI box",
+      "playback": "Playback",
+      "other": "Other"
+    },
+    "micTypes": {
+      "dynamic": "Dynamic",
+      "condenser": "Condenser",
+      "ribbon": "Ribbon",
+      "boundary": "Boundary",
+      "other": "Other"
+    },
+    "warnings": {
+      "condenserNoPhantom": "{{mic}} is a condenser and 48V is off here: it will be silent or thin.",
+      "ribbonPhantom": "{{mic}} is a ribbon mic and 48V is on here: switch it off before plugging it in.",
+      "sharedInput": "Shares its input with Ch {{channels}}: gain and 48V change on all of them.",
+      "twoOnOne": "Two things are wired to this input. Check the channel numbers."
     }
   }
 }

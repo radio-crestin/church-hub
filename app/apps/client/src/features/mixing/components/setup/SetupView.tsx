@@ -28,7 +28,7 @@ export function SetupView({ section, onSection }: SetupViewProps) {
       <section
         aria-label={t(`setup.sections.${entry.key}`)}
         data-testid={`mixing-setup-${entry.key}`}
-        className="flex min-w-0 max-w-4xl flex-1 flex-col gap-3 lg:overflow-y-auto lg:pr-1 scrollbar-thin"
+        className={`flex min-w-0 flex-1 flex-col gap-3 lg:overflow-y-auto lg:pr-1 scrollbar-thin ${'wide' in entry && entry.wide ? 'max-w-7xl' : 'max-w-4xl'}`}
       >
         {!canSetup && 'needsSetup' in entry && entry.needsSetup && (
           <MixingNotice testId="mixing-setup-locked">

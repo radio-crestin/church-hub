@@ -151,7 +151,8 @@
       "terminals": "Terminale",
       "settings": "Setări",
       "agents": "Agenți AI",
-      "memory": "Memorie"
+      "memory": "Memorie",
+      "stage": "Scena"
     }
   },
   "changes": {
@@ -873,6 +874,97 @@
         "Ascultă orice mix în căști",
         "Redă semnale de test de unde stai"
       ]
+    }
+  },
+  "stage": {
+    "title": "Scena · {{room}}",
+    "description": "Ce e conectat la fiecare intrare a mixerului, cine stă acolo și la ce să fii atent. Nimic de aici nu schimbă mixerul.",
+    "loading": "Se citește scena…",
+    "failed": "Scena nu a putut fi citită. Încearcă din nou.",
+    "addMic": "Adaugă microfon",
+    "addSource": "Adaugă sursă",
+    "inputs": "Intrările mixerului",
+    "editor": "Editare",
+    "reading": "Se citesc intrările mixerului…",
+    "liveFrom": "Numele, câștigul și 48V, așa cum le are acum {{console}}",
+    "notLive": "Mixerul nu e conectat: canalele apar după număr.",
+    "showEmpty": "Arată toate intrările",
+    "refresh": "Citește din nou intrările mixerului",
+    "columns": {
+      "in": "Intr.",
+      "channel": "Canal",
+      "plugged": "Microfon sau sursă",
+      "who": "Cine",
+      "phantom": "48V"
+    },
+    "channel": "Can. {{n}}",
+    "unplugged": "Neconectat",
+    "nothingPlugged": "Nimic de pe scenă aici",
+    "di": "{{name}} (DI)",
+    "phantom": "48V",
+    "off": "oprit",
+    "empty": "Nimic pe scenă încă. Adaugă microfoanele și instrumentele, apoi spune la ce intrare e conectat fiecare.",
+    "nothing": "Nimic",
+    "nobody": "Nimeni",
+    "notes": "Notițe",
+    "remove": "Șterge",
+    "cancel": "Renunță",
+    "save": "Salvează",
+    "undo": "Anulează",
+    "removed": "{{name}} a fost scos de pe scenă.",
+    "picker": {
+      "none": "Neconectat",
+      "gain": "{{db}} dB"
+    },
+    "mic": {
+      "new": "Microfon nou",
+      "name": "Nume",
+      "namePlaceholder": "Voce Ana, Tobă mare, Amvon",
+      "model": "Model",
+      "noModel": "Nu e în lista de microfoane",
+      "input": "Conectat la",
+      "source": "Îndreptat spre",
+      "singer": "Cine cântă de obicei",
+      "singerHint": "Altcineva pentru o cântare sau un serviciu: cere-i unui agent (room_set_singer).",
+      "notesPlaceholder": "Unde stă, ce s-a setat pe canalul lui"
+    },
+    "source": {
+      "new": "Sursă nouă",
+      "name": "Nume",
+      "namePlaceholder": "Clape, Amplificator bas, Voce Ana",
+      "kind": "Ce este",
+      "kit": "Face parte din setul de tobe",
+      "inputs": "DI sau linie în",
+      "inputsHint": "Doar ce ajunge la mixer fără microfon. Microfonul spune singur spre ce e îndreptat.",
+      "singer": "Cine cântă",
+      "player": "Cine cântă la el",
+      "unplug": "Scoate-l de pe Can. {{n}}"
+    },
+    "kinds": {
+      "vocalist": "Solist sau vorbitor",
+      "guitar-amp": "Amplificator chitară",
+      "bass-amp": "Amplificator bas",
+      "acoustic-guitar": "Chitară acustică",
+      "piano": "Pian",
+      "keys": "Clape",
+      "drum-kit": "Set de tobe",
+      "drum": "Tobă sau cinel",
+      "di-box": "Cutie DI",
+      "playback": "Negativ",
+      "other": "Altceva"
+    },
+    "micTypes": {
+      "dynamic": "Dinamic",
+      "condenser": "Condensator",
+      "ribbon": "Cu bandă",
+      "boundary": "De suprafață",
+      "other": "Altul"
+    },
+    "warnings": {
+      "condenserNoPhantom": "{{mic}} e cu condensator și 48V e oprit aici: va fi mut sau subțire.",
+      "ribbonPhantom": "{{mic}} e un microfon cu bandă și 48V e pornit aici: oprește-l înainte să-l conectezi.",
+      "sharedInput": "Împarte intrarea cu Can. {{channels}}: câștigul și 48V se schimbă pe toate.",
+      "twoOnOne": "Două lucruri sunt legate la aceeași intrare. Verifică numerele canalelor."
     }
   }
 }

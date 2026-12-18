@@ -3,6 +3,7 @@ import {
   Bot,
   Brain,
   type LucideIcon,
+  Mic,
   MonitorSmartphone,
   Settings2,
   ShieldCheck,
@@ -17,6 +18,7 @@ import { AgentsSection } from '../../agents/components/AgentsSection'
 import { MemorySection } from '../../agents/components/memory/MemorySection'
 import { PlaybooksSection } from '../../agents/components/playbooks/PlaybooksSection'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { StageSection } from '../../stage/components/StageSection'
 import { Place } from '../places/Place'
 
 interface SetupSectionEntry {
@@ -27,6 +29,8 @@ interface SetupSectionEntry {
   Panel: ComponentType
   /** It changes the mixer's setup: who may not gets the "ask someone who may" notice above it. */
   needsSetup?: boolean
+  /** A list with an editor beside it: the section takes the page's width. */
+  wide?: boolean
 }
 
 function SafetySection() {
@@ -45,6 +49,13 @@ export const SETUP_SECTIONS = [
     icon: MonitorSmartphone,
     Panel: DevicesSection,
     needsSetup: true,
+  },
+  {
+    key: 'stage',
+    icon: Mic,
+    Panel: StageSection,
+    needsSetup: true,
+    wide: true,
   },
   {
     key: 'safety',
