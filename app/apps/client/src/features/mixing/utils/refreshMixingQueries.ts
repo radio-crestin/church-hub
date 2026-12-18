@@ -18,6 +18,7 @@ import {
   SAVED_CONSOLES_QUERY_KEY,
   SOLO_LOOP_QUERY_KEY,
 } from '../constants'
+import { TERMINALS_QUERY_KEY } from '../terminals/constants'
 
 /** The `mixing_changed` ping's payload: what changed, and for `params` which blocks. */
 export interface MixingChanged {
@@ -80,6 +81,8 @@ export function refreshMixingQueries(
       refresh(SOLO_LOOP_QUERY_KEY)
       refresh(MONITOR_QUERY_KEY)
       return
+    case 'terminals':
+      return refresh(TERMINALS_QUERY_KEY)
     case 'pages':
       // The list, and only the open pages that changed.
       refresh(agentQueryKey('pages', 'page_list'))

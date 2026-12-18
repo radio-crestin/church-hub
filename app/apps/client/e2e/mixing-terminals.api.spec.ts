@@ -1,0 +1,545 @@
+import { randomBytes } from 'node:crypto'
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { lanBaseUrl } from './helpers/lan-address'
+import { rawRequest } from './helpers/raw-request'
+import { signedInUser } from './helpers/signed-in-user'
+
+/**
+ * Terminals (CH-282): a shell in a PTY in the sidecar, watched over
+ * /ws/terminal with a one-time ticket issued behind the terminal
+ * permissions. It keeps running with nobody attached, a viewer that comes
+ * back gets its scrollback, every viewer sees the same output, and a device
+ * that isn't paired gets neither the list nor a socket. A terminal runs a
+ * shell on this computer, so only an administrator starts one or types in
+ * it (CH-290's rule): view rights see nothing, a `mixing.terminals_run`
+ * account that isn't one watches read-only, and the agent token gets nothing.
+ */
+
+type Hello = {
+  t: 'hello'
+  offset: number
+  reset: boolean
+  cols: number
+  rows: number
+  yours: boolean
+  canInput: boolean
+  running: boolean
+}
+type Control = { t: string; [key: string]: unknown }
+
+async function startShell(
+  request: APIRequestContext,
+  size = { cols: 100, rows: 30 },
+): Promise<string> {
+  const res = await request.post('/api/mixing/terminals', {
+    data: { agent: 'shell', ...size },
+  })
+  expect(res.status()).toBe(201)
+  return (await res.json()).data.id
+}
+
+async function ticket(request: APIRequestContext, id: string) {
+  const res = await request.post(`/api/mixing/terminals/${id}/ticket`)
+  expect(res.ok()).toBe(true)
+  return (await res.json()).data.ticket as string
+}
+
+/** A viewer on /ws/terminal: what it was shown, its control messages, and a way to type. */
+async function attach(
+  baseURL: string,
+  request: APIRequestContext,
+  id: string,
+  query: Record<string, string> = {},
+) {
+  const params = new URLSearchParams({
+    ticket: await ticket(request, id),
+    cols: '100',
+    rows: '30',
+    ...query,
+  })
+  const socket = new WebSocket(
+    `${baseURL.replace(/^http/, 'ws')}/ws/terminal?${params}`,
+  )
+  socket.binaryType = 'arraybuffer'
+  const decoder = new TextDecoder()
+  const viewer = {
+    socket,
+    output: '',
+    bytes: 0,
+    controls: [] as Control[],
+    hello: null as Hello | null,
+    type: (data: string) => socket.send(JSON.stringify({ t: 'input', data })),
+    send: (message: Control) => socket.send(JSON.stringify(message)),
+    closed: new Promise<void>((resolve) => {
+      socket.addEventListener('close', () => resolve())
+    }),
+  }
+  socket.onmessage = (event) => {
+    if (typeof event.data === 'string') {
+      const message = JSON.parse(event.data) as Control
+      if (message.t === 'hello') viewer.hello = message as unknown as Hello
+      viewer.controls.push(message)
+    } else {
+      viewer.bytes += event.data.byteLength
+      viewer.output += decoder.decode(new Uint8Array(event.data), {
+        stream: true,
+      })
+    }
+  }
+  await new Promise<void>((resolve, reject) => {
+    socket.onopen = () => resolve()
+    socket.onerror = () => reject(new Error('The terminal socket did not open'))
+  })
+  await expect.poll(() => viewer.hello).not.toBeNull()
+  return viewer
+}
+
+async function viewersOf(request: APIRequestContext, id: string) {
+  const list = (await (await request.get('/api/mixing/terminals')).json()).data
+    .terminals as { id: string; viewers: number }[]
+  return list.find((terminal) => terminal.id === id)?.viewers
+}
+
+type Viewer = Awaited<ReturnType<typeof attach>>
+
+/** Waits until the shell answers, so what follows isn't typed before its prompt. */
+async function ready(viewer: Viewer) {
+  viewer.type('echo ready-$((40+2))\r')
+  await expect
+    .poll(() => viewer.output, { timeout: 15_000 })
+    .toContain('ready-42')
+}
+
+test.describe('Mixing terminals', () => {
+  const started: string[] = []
+
+  test.afterEach(async ({ request }) => {
+    for (const id of started.splice(0)) {
+      await request.delete(`/api/mixing/terminals/${id}`)
+    }
+  })
+
+  test('a shell runs a command and its output comes back', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+    const list = (await (await request.get('/api/mixing/terminals')).json())
+      .data
+    expect(list.canRun).toBe(true)
+    expect(list.terminals).toContainEqual(
+      expect.objectContaining({ id, agent: 'shell', running: true }),
+    )
+
+    const viewer = await attach(baseURL as string, request, id)
+    expect(viewer.hello).toMatchObject({ canInput: true, yours: true })
+    await ready(viewer)
+    viewer.type('echo church-$((6*7))-hub\r')
+    await expect.poll(() => viewer.output).toContain('church-42-hub')
+    viewer.socket.close()
+  })
+
+  test('it keeps running with nobody attached, and a viewer that comes back gets the scrollback', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+    const first = await attach(baseURL as string, request, id)
+    await ready(first)
+    first.type('sleep 1; echo later-$((5*5))\r')
+    first.socket.close()
+    await first.closed
+
+    // Printed while nobody watched.
+    await expect.poll(() => viewersOf(request, id)).toBe(0)
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+
+    const again = await attach(baseURL as string, request, id)
+    await expect.poll(() => again.output).toContain('ready-42')
+    await expect.poll(() => again.output).toContain('later-25')
+
+    // Resuming from where it left off sends only what came after.
+    const resumed = await attach(baseURL as string, request, id, {
+      from: String((again.hello?.offset ?? 0) + again.bytes),
+    })
+    expect(resumed.hello?.reset).toBe(false)
+    expect(resumed.output).not.toContain('ready-42')
+    again.socket.close()
+    resumed.socket.close()
+  })
+
+  test('a resize reaches the program', async ({ request, baseURL }) => {
+    const id = await startShell(request, { cols: 80, rows: 24 })
+    started.push(id)
+    const viewer = await attach(baseURL as string, request, id, {
+      cols: '80',
+      rows: '24',
+    })
+    await ready(viewer)
+    viewer.send({ t: 'resize', cols: 50, rows: 10 })
+    await expect
+      .poll(() => viewer.controls.some((c) => c.t === 'size' && c.cols === 50))
+      .toBe(true)
+    viewer.type('stty size\r')
+    await expect.poll(() => viewer.output).toContain('10 50')
+    viewer.socket.close()
+  })
+
+  test('a second viewer sees the same output and types into the same shell', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+    const one = await attach(baseURL as string, request, id)
+    const two = await attach(baseURL as string, request, id)
+    await ready(one)
+    one.type('echo seen-by-$((1+1))\r')
+    await expect.poll(() => one.output).toContain('seen-by-2')
+    await expect.poll(() => two.output).toContain('seen-by-2')
+
+    two.type('echo typed-on-$((3-1))\r')
+    await expect.poll(() => one.output).toContain('typed-on-2')
+
+    expect(await viewersOf(request, id)).toBe(2)
+    one.socket.close()
+    two.socket.close()
+  })
+
+  test('closing a terminal ends it for everyone watching', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    const viewer = await attach(baseURL as string, request, id)
+    await ready(viewer)
+
+    const res = await request.delete(`/api/mixing/terminals/${id}`)
+    expect(res.status()).toBe(204)
+    await expect
+      .poll(() => viewer.controls.some((c) => c.t === 'closed'))
+      .toBe(true)
+    await viewer.closed
+    const list = (await (await request.get('/api/mixing/terminals')).json())
+      .data.terminals as { id: string }[]
+    expect(list.map((t) => t.id)).not.toContain(id)
+    expect(
+      (await request.post(`/api/mixing/terminals/${id}/ticket`)).status(),
+    ).toBe(404)
+  })
+
+  test('a device that is not paired gets neither the terminals nor a socket', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+
+    for (const [method, path] of [
+      ['GET', '/api/mixing/terminals'],
+      ['POST', `/api/mixing/terminals/${id}/ticket`],
+      ['POST', '/api/mixing/terminals'],
+      ['DELETE', `/api/mixing/terminals/${id}`],
+    ]) {
+      const res = await rawRequest(lanBaseUrl(), path as string, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: method === 'POST' ? '{"agent":"shell"}' : undefined,
+      })
+      expect(res.status, `${method} ${path}`).toBe(401)
+    }
+
+    // No ticket, a made-up one, or one used twice: refused before the upgrade.
+    const ws = (query: string) =>
+      rawRequest(baseURL as string, `/ws/terminal?${query}`, {
+        headers: {
+          connection: 'Upgrade',
+          upgrade: 'websocket',
+          'sec-websocket-version': '13',
+          'sec-websocket-key': randomBytes(16).toString('base64'),
+        },
+      })
+    expect((await ws('')).status).toBe(403)
+    expect((await ws('ticket=made-up')).status).toBe(403)
+    const once = await ticket(request, id)
+    const first = new WebSocket(
+      `${(baseURL as string).replace(/^http/, 'ws')}/ws/terminal?ticket=${once}`,
+    )
+    await new Promise<void>((resolve, reject) => {
+      first.onopen = () => resolve()
+      first.onerror = () => reject(new Error('A good ticket was refused'))
+    })
+    first.close()
+    expect((await ws(`ticket=${once}`)).status).toBe(403)
+
+    // Still running, untouched.
+    const list = (await (await request.get('/api/mixing/terminals')).json())
+      .data.terminals as { id: string; running: boolean }[]
+    expect(list.find((t) => t.id === id)?.running).toBe(true)
+  })
+
+  test('only an administrator runs a shell: view rights, a terminals account and the agent token are refused', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    const id = await startShell(request)
+    started.push(id)
+    const call =
+      (headers: Record<string, string>) => (method: string, path: string) =>
+        rawRequest(base, path, {
+          method,
+          headers: { 'content-type': 'application/json', ...headers },
+          body: method === 'POST' ? '{"agent":"shell"}' : undefined,
+        })
+    const changes: [string, string][] = [
+      ['POST', '/api/mixing/terminals'],
+      ['POST', `/api/mixing/terminals/${id}/restart`],
+      ['POST', '/api/mixing/terminals/open-path'],
+      // Closing too: a member must not end an administrator's session.
+      ['DELETE', `/api/mixing/terminals/${id}`],
+    ]
+
+    // View rights (a cookie-less request from this computer): nothing at all.
+    const viewer = call({})
+    for (const [method, path] of [
+      ['GET', '/api/mixing/terminals'],
+      ['POST', `/api/mixing/terminals/${id}/ticket`],
+      ...changes,
+    ]) {
+      expect(
+        (await viewer(method, path)).status,
+        `view: ${method} ${path}`,
+      ).toBe(403)
+    }
+
+    // An account holding both terminal permissions, not an administrator:
+    // it sees the list and watches, read-only, but never starts or restarts.
+    const token = await signedInUser(request, base, [
+      'mixing.view',
+      'mixing.terminals_watch',
+      'mixing.terminals_run',
+    ])
+    const member = call({ Cookie: `user_auth=${token}` })
+    const list = await member('GET', '/api/mixing/terminals')
+    expect(list.status).toBe(200)
+    expect(JSON.parse(list.body).data.canRun).toBe(false)
+    const watch = await member('POST', `/api/mixing/terminals/${id}/ticket`)
+    expect(watch.status).toBe(200)
+    expect(JSON.parse(watch.body).data.canInput).toBe(false)
+    for (const [method, path] of changes) {
+      const res = await member(method, path)
+      expect(res.status, `member: ${method} ${path}`).toBe(403)
+    }
+
+    // The agent token: an agent never opens another terminal or reads one.
+    const rotated = await request.post('/api/mixing/agents/token')
+    const agentToken = (await rotated.json()).data.token as string
+    const agent = call({ Authorization: `Bearer ${agentToken}` })
+    for (const [method, path] of [
+      ['GET', '/api/mixing/terminals'],
+      ['POST', `/api/mixing/terminals/${id}/ticket`],
+      ...changes,
+    ]) {
+      expect(
+        (await agent(method, path)).status,
+        `agent: ${method} ${path}`,
+      ).toBe(403)
+    }
+
+    // The administrator (this spec's request) still runs it, untouched.
+    const own = (await (await request.get('/api/mixing/terminals')).json()).data
+    expect(own.canRun).toBe(true)
+    expect(
+      own.terminals.find((t: { id: string }) => t.id === id)?.running,
+    ).toBe(true)
+  })
+
+  test('a dropped file is refused before it is read: by who sends it, then by its declared size', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    const id = await startShell(request)
+    started.push(id)
+    const path = `/api/mixing/terminals/${id}/files?name=big.wav`
+    // Declares 60 MB and sends none of it: only an answer from the headers
+    // alone comes back, as the server never gets a body to read. Each on a
+    // socket of its own, as this one still owes the server its body.
+    const upload = (headers: Record<string, string>) =>
+      rawRequest(base, path, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-length': String(60 * 1024 * 1024),
+          connection: 'close',
+          ...headers,
+        },
+      })
+    const token = await signedInUser(request, base, [
+      'mixing.view',
+      'mixing.terminals_watch',
+      'mixing.terminals_run',
+    ])
+    expect((await upload({ Cookie: `user_auth=${token}` })).status).toBe(403)
+    expect((await upload({})).status).toBe(403)
+    const admin = await request.storageState()
+    const cookie = admin.cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+    expect((await upload(cookie ? { Cookie: cookie } : {})).status).toBe(413)
+  })
+
+  test('a watch-only viewer types nothing, binary or not, and a ticket opens only its own terminal', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    const a = await startShell(request)
+    const b = await startShell(request)
+    started.push(a, b)
+    const admin = await attach(base, request, a)
+    await ready(admin)
+    const other = await attach(base, request, b)
+    await ready(other)
+    other.type('echo only-in-$((2*2))b\r')
+    await expect.poll(() => other.output).toContain('only-in-4b')
+
+    const token = await signedInUser(request, base, [
+      'mixing.view',
+      'mixing.terminals_watch',
+    ])
+    const issued = await rawRequest(base, `/api/mixing/terminals/${a}/ticket`, {
+      method: 'POST',
+      headers: { Cookie: `user_auth=${token}` },
+    })
+    expect(issued.status).toBe(200)
+    const { ticket: watchTicket, canInput } = JSON.parse(issued.body).data
+    expect(canInput).toBe(false)
+    const watcher = await attach(base, request, a, { ticket: watchTicket })
+    expect(watcher.hello).toMatchObject({ canInput: false })
+    // The ticket was for A: it shows A's scrollback, never B's.
+    await expect.poll(() => watcher.output).toContain('ready-42')
+    expect(watcher.output).not.toContain('only-in-4b')
+
+    // Typed as JSON: refused, and said so.
+    watcher.type('echo leaked-$((3*3))j\r')
+    await expect
+      .poll(() => watcher.controls)
+      .toContainEqual({ t: 'error', message: 'read-only' })
+    // As a binary frame: dropped.
+    watcher.socket.send(new TextEncoder().encode('echo leaked-$((3*3))b\r'))
+    admin.type('echo after-$((5*5))\r')
+    await expect.poll(() => admin.output).toContain('after-25')
+    expect(admin.output).not.toContain('leaked-9')
+    watcher.socket.close()
+  })
+
+  test("a shell sees the person's environment, never the server's own values and secrets", async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+    const viewer = await attach(baseURL as string, request, id)
+    await ready(viewer)
+    // The test server runs with PORT and CHURCH_HUB_TEST_LAN_PORT set.
+    viewer.type(
+      'echo "env[${PORT-}|${CHURCH_HUB_TEST_LAN_PORT-}|${NODE_ENV-}|${DATABASE_PATH-}]" "home[${HOME:+set}]"\r',
+    )
+    await expect.poll(() => viewer.output).toContain('env[|||]')
+    expect(viewer.output).toContain('home[set]')
+  })
+
+  test('a restart runs with the agent token as it is now', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+    const rotated = await request.post('/api/mixing/agents/token')
+    const token = (await rotated.json()).data.token as string
+    const restarted = await request.post(`/api/mixing/terminals/${id}/restart`)
+    expect(restarted.status()).toBe(200)
+    const viewer = await attach(baseURL as string, request, id)
+    await ready(viewer)
+    viewer.type('echo "token[${CHURCH_HUB_AGENT_TOKEN: -8}]"\r')
+    await expect
+      .poll(() => viewer.output)
+      .toContain(`token[${token.slice(-8)}]`)
+  })
+
+  test('another device reaches the terminals only while an administrator allows it here', async ({
+    request,
+  }) => {
+    const { cookies } = await request.storageState()
+    const session = cookies.find((cookie) => cookie.name === 'user_auth')
+    const lan = (method: string, path: string, body?: string) =>
+      rawRequest(lanBaseUrl(), path, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          Cookie: `user_auth=${session?.value}`,
+        },
+        body,
+      })
+    const setting = (on: boolean) =>
+      request.put('/api/mixing/terminals/settings', {
+        data: { otherDevices: on },
+      })
+    const id = await startShell(request)
+    started.push(id)
+    try {
+      // Off (the default): the administrator's own cookie, from the LAN, gets nothing.
+      expect((await setting(false)).status()).toBe(200)
+      const list = (await request.get('/api/mixing/terminals')).json()
+      expect((await list).data).toMatchObject({
+        otherDevices: false,
+        canChangeSettings: true,
+      })
+      for (const [method, path, body] of [
+        ['GET', '/api/mixing/terminals'],
+        ['POST', `/api/mixing/terminals/${id}/ticket`],
+        ['POST', '/api/mixing/terminals', '{"agent":"shell"}'],
+        ['DELETE', `/api/mixing/terminals/${id}`],
+      ]) {
+        const res = await lan(method as string, path as string, body)
+        expect(res.status, `off: ${method} ${path}`).toBe(403)
+      }
+      // Nor can it turn the setting on from there.
+      expect(
+        (
+          await lan(
+            'PUT',
+            '/api/mixing/terminals/settings',
+            '{"otherDevices":true}',
+          )
+        ).status,
+      ).toBe(403)
+
+      // On, here: the administrator works from the LAN too.
+      expect((await setting(true)).status()).toBe(200)
+      const there = JSON.parse(
+        (await lan('GET', '/api/mixing/terminals')).body,
+      ).data
+      expect(there).toMatchObject({ canRun: true, canChangeSettings: false })
+      const spawned = await lan(
+        'POST',
+        '/api/mixing/terminals',
+        '{"agent":"shell"}',
+      )
+      expect(spawned.status).toBe(201)
+      const remoteId = JSON.parse(spawned.body).data.id as string
+      expect(
+        (await lan('DELETE', `/api/mixing/terminals/${remoteId}`)).status,
+      ).toBe(204)
+      const ticket = JSON.parse(
+        (await lan('POST', `/api/mixing/terminals/${id}/ticket`)).body,
+      ).data
+      expect(ticket.canInput).toBe(true)
+    } finally {
+      await setting(false)
+    }
+  })
+})

@@ -34,6 +34,7 @@ import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useUndoRedo } from '../hooks/useUndoRedo'
+import { TerminalsView } from '../terminals/components/TerminalsView'
 import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
 import { infoLineSetting } from '../utils/mixingSettings'
@@ -223,6 +224,9 @@ function MixingWorkspace({
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && <StreamView />}
           {view === 'settings' && <SetupView section={section} />}
+          {view === 'agents' && (
+            <TerminalsView onOpenChanges={() => toggle('changes', true)} />
+          )}
         </div>
       ),
     },

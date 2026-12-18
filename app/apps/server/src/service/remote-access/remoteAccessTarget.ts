@@ -9,6 +9,11 @@ export function remoteAccessTarget(): TunnelTarget {
   return {
     origin: getRemoteAccessOrigin(),
     fetch: (url, init) => fetch(url, init),
-    openSocket: (url) => new WebSocket(url) as TunnelSocket,
+    openSocket: (url) => {
+      const socket = new WebSocket(url)
+      // A binary frame (a terminal's output) arrives as bytes, not a Blob.
+      socket.binaryType = 'arraybuffer'
+      return socket as TunnelSocket
+    },
   }
 }

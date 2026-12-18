@@ -420,7 +420,9 @@
         "logs.clear": "Clear app logs",
         "mixing.view": "View the mixer",
         "mixing.control": "Change the sound on the mixer",
-        "mixing.setup": "Choose and connect the mixer"
+        "mixing.setup": "Choose and connect the mixer",
+        "mixing.terminals_watch": "Watch agent terminals",
+        "mixing.terminals_run": "Start agent terminals and type in them (administrators only)"
       },
       "actions": {
         "edit": "Edit",
