@@ -7,6 +7,8 @@ import { finishRecording } from './finishRecording'
 import { systemWriter } from './systemWriter'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
 import { mixingLogger } from '../../logger'
+import { text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { emitRecordingLive } from '../live/recordingLive'
 
 /**
@@ -34,7 +36,14 @@ export function watchRecordingEvents(): void {
     if (event.event === 'record.ended') {
       const id = String(event.id)
       if (!activeRecordings.has(id)) return
-      const why = String(event.error ?? event.reason ?? 'The recording stopped')
+      const why =
+        event.reason === 'deviceLost'
+          ? text('recordingError.deviceLost')
+          : event.error
+            ? text('recordingError.failed', {
+                detail: rawText(String(event.error)),
+              })
+            : text('recordingError.stopped')
       void finishRecording(
         id,
         { frames: Number(event.frames), error: why },
@@ -49,7 +58,10 @@ export function watchRecordingEvents(): void {
         })
         void finishRecording(
           active.id,
-          { frames: active.frames, error: 'The audio process stopped' },
+          {
+            frames: active.frames,
+            error: text('recordingError.processStopped'),
+          },
           systemWriter('A recording ended'),
         )
       }
