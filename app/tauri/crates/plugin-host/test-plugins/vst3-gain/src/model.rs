@@ -132,9 +132,9 @@ impl Values {
         let Some(values) = data.strip_prefix(STATE_MAGIC.as_slice()) else { return false };
         if values.len() < SAVED.len() * 8 {
             return false;
+        }
         for (id, bytes) in SAVED.into_iter().zip(values.as_chunks::<8>().0) {
             self.0[id as usize].store(f64::from_le_bytes(*bytes).to_bits(), Ordering::Relaxed);
-            self.0[id as usize].store(f64::from_le_bytes(bytes.try_into().unwrap()).to_bits(), Ordering::Relaxed);
         }
         true
     }
