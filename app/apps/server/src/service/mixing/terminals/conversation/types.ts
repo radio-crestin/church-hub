@@ -14,6 +14,23 @@ export interface AgentQuestion {
   multiSelect: boolean
 }
 
+/** What a question asked during a playbook is about: shown on its card. */
+export interface QuestionContext {
+  playbookTitle?: string
+  step?: number
+  stepTitle?: string
+  /** The mixer the answer acts on (CH-324's MixerRef kinds). */
+  mixer?: 'console' | 'virtual'
+}
+
+/** A playbook step the agent finished, skipped or the playbook's end, as the chat shows it. */
+export type PlaybookItemStatus =
+  | 'step-done'
+  | 'skipped'
+  | 'done'
+  | 'failed'
+  | 'stopped'
+
 /**
  * One thing in a conversation, as every viewer draws it: what the person
  * wrote, the agent's words and thinking, a tool it ran, a permission it
@@ -53,6 +70,21 @@ export type ConversationItem =
       /** Question text → the chosen labels, comma separated. */
       answers: Record<string, string> | null
       status: 'pending' | 'answered' | 'cancelled'
+      /** The playbook step it is about (asked with ask_user). */
+      context?: QuestionContext
+    }
+  | {
+      id: string
+      kind: 'playbook'
+      playbookId: string
+      playbookTitle: string
+      step: number
+      totalSteps: number
+      stepTitle: string
+      status: PlaybookItemStatus
+      mixer: 'console' | 'virtual' | null
+      /** What the step found, in the agent's words. */
+      note: string | null
     }
   | {
       id: string

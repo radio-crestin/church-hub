@@ -27,6 +27,8 @@ export interface PlaybookStep {
   playbook?: string
 }
 
+export type PlaybookCadence = 'once' | 'week' | 'day'
+
 /** The two mixers a step can act on (CH-324's MixerRef kinds). */
 export type StepMixer = 'console' | 'virtual'
 
@@ -36,6 +38,8 @@ export interface Playbook {
   description: string
   equipment: string[]
   estimatedTime?: string
+  /** How long its marks last (`cadence:`): set up once, done each week, or each day (the default). */
+  cadence?: PlaybookCadence
   /** Markdown before the steps: purpose and rules for the whole run. */
   intro: string
   steps: PlaybookStep[]
@@ -126,4 +130,9 @@ export interface RunProgress {
   note?: string
   /** ISO time. */
   updatedAt: string
+  /** The Church Hub session reporting it; null for an agent outside Church Hub or a person. */
+  sessionId: string | null
 }
+
+/** What playbook_progress reports: a run's status, or one step finished or skipped. */
+export type ProgressStatus = RunStatus | 'step-done' | 'skipped'

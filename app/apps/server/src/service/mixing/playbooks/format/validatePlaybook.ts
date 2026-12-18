@@ -4,6 +4,7 @@ import { isStepPlace, STEP_PLACES } from '../stepPlaces'
 import type { Playbook, PlaybookStep } from '../types'
 
 const MIXERS = ['console', 'virtual']
+const CADENCES = ['once', 'week', 'day']
 
 /** Why a parsed playbook can't be followed; empty when it can. */
 export function validatePlaybook(
@@ -20,6 +21,9 @@ export function validatePlaybook(
   }
   if (!playbook.title) errors.push('Frontmatter needs a title')
   if (!playbook.description) errors.push('Frontmatter needs a description')
+  if (playbook.cadence && !CADENCES.includes(playbook.cadence)) {
+    errors.push('cadence is "once", "week" or "day"')
+  }
   if (!hasStepsSection) errors.push('Needs a "## Steps" section')
   else if (playbook.steps.length === 0) {
     errors.push('"## Steps" needs numbered steps ("### 1. Title")')

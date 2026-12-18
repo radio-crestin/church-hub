@@ -22,6 +22,7 @@ import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
+import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRooms } from './add-mixing-rooms'
@@ -583,6 +584,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_playbooks',
     'Running add mixing playbooks migration',
     () => addMixingPlaybooks(rawDb),
+  )
+  // A Sunday's step marks, and the agent session behind each run (CH-312).
+  runStep(
+    'add_mixing_playbook_marks',
+    'Running add mixing playbook marks migration',
+    () => addMixingPlaybookMarks(rawDb),
   )
   runStep('add_mixing_memory', 'Running add mixing memory migration', () =>
     addMixingMemory(rawDb),

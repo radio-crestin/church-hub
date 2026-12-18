@@ -155,6 +155,8 @@ export type MixingEvent =
     }
   /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
   | { type: 'rooms' }
+  /** The safety settings changed: the preacher's protected channel (Settings › Safety). */
+  | { type: 'safety' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
   /** A mix was put on USB for monitoring or released (service/mixing/monitor), or a monitor stream started or ended. */

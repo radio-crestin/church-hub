@@ -15,6 +15,7 @@ import { terminalLabel } from './terminalLabel'
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalInfo, TerminalRequest } from './types'
 import { agentConnection } from '../agents/agentConnection'
+import { playbookSkills } from '../playbooks/skills/playbookSkills'
 
 /** `t` and base-36 letters and digits, as the routes match it. */
 const newTerminalId = () =>
@@ -22,7 +23,8 @@ const newTerminalId = () =>
 
 /**
  * Starts a session (AI Mixing's spawn_terminal, with create_agent_session):
- * a new session folder with the MCP config and know-how, then the agent,
+ * a new session folder with the MCP config, know-how and the playbooks as
+ * skills, then the agent,
  * headless as a conversation or in a PTY, or the shell, working in that
  * folder or the one the person chose. Claude Code gets its session id now,
  * so its terminal and its conversation are one session.
@@ -41,7 +43,9 @@ export function spawnTerminal(
   const folder =
     request.folder === null ? null : checkWorkingFolder(request.folder)
   const id = newTerminalId()
-  const sessionDir = createAgentSession(sessionFiles(agentConnection().url))
+  const sessionDir = createAgentSession(
+    sessionFiles(agentConnection().url, playbookSkills()),
+  )
   let session: RunningSession
   try {
     session = createSession({
