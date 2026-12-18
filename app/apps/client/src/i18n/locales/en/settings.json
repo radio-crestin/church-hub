@@ -2014,5 +2014,15 @@
     "connection": "Check the connection to the church computer and try again.",
     "unsupported": "This browser doesn’t support MIDI. Try the desktop app.",
     "access": "Allow MIDI access in your browser and try again."
+  },
+  "lanAccess": {
+    "why": "So phones and screens on the church Wi-Fi can open this link, your computer will ask to let Church Hub find devices on your local network.",
+    "allow": "Allow on the church network",
+    "blocked": {
+      "title": "Phones on the Wi-Fi can't reach this computer",
+      "macos": "Church Hub isn't allowed on the local network. Turn it on in System Settings › Privacy & Security › Local Network, then come back here.",
+      "windows": "Windows Firewall blocks Church Hub. Allow it in Windows Security › Firewall & network protection › Allow an app through firewall, for Private networks, then come back here.",
+      "anywhere": "Until then, use the link that works from anywhere."
+    }
   }
 }

@@ -1,5 +1,5 @@
 /**
- * ISO 3166-1 alpha-2 codes of the countries a church may be in; their
+ * ISO 3166-1 alpha-2 codes of the countries CountrySelect offers; their
  * names come from the browser in the app's language (useCountryOptions).
  */
 export const COUNTRY_CODES: readonly string[] = `
@@ -16,6 +16,3 @@ export const COUNTRY_CODES: readonly string[] = `
 `
   .trim()
   .split(/\s+/)
-
-/** Most churches using Church Hub are in Romania. */
-export const DEFAULT_COUNTRY = 'RO'

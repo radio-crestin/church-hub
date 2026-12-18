@@ -42,6 +42,21 @@ function churchPath(): string {
   return path as string
 }
 
+/**
+ * Whether the church's media index lists the file: what a shared screen's
+ * snapshot reads (withCloudMedia). Its bytes in the bucket aren't enough:
+ * the PC lists it only once the service has checked the upload.
+ */
+function listedInBucket(hash: string): boolean {
+  const index = [...s3.objects].find(([key]) =>
+    key.endsWith('/media/index.json'),
+  )?.[1]
+  const { media } = JSON.parse(index?.toString() ?? '{"media":{}}') as {
+    media: Record<string, { hash: string }>
+  }
+  return Object.values(media).some((entry) => entry.hash === hash)
+}
+
 async function syncUntil(api: APIRequestContext, done: () => boolean) {
   await expect
     .poll(
@@ -155,9 +170,7 @@ test.describe
       })
       const songId = (await song.json()).data.id
       // The PC publishes the media its synced data shows to the bucket.
-      await syncUntil(api, () =>
-        s3.requests.some((line) => line.endsWith(`/media/${HASH}`)),
-      )
+      await syncUntil(api, () => listedInBucket(HASH))
 
       const shown = await api.post('/api/presentation/temporary-song', {
         data: { songId, slideIndex: 0 },

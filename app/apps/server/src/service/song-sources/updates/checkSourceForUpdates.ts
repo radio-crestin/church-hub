@@ -76,6 +76,8 @@ async function judgeSourceSongs(
   sourceId: string,
   reader: SourceSongReader,
 ): Promise<SourceVerdicts> {
+  // The server's built index, borrowed before the first comparison.
+  await prepareLibraryVersionIndex()
   const match = createLibraryMatcher()
   const kept = keptLyricsBySong(sourceId)
   const verdicts: DiscoveryMatchResult[] = []
@@ -121,7 +123,6 @@ interface FoundUpdates {
  */
 async function findSourceUpdates(source: SongSource): Promise<FoundUpdates> {
   const reader = await openSourceSongs(source)
-  await prepareLibraryVersionIndex()
   const { verdicts, facts } = await judgeSourceSongs(source.id, reader)
   const found = findChangedSongs(source.id, facts, verdicts)
   linkSourceSongs(source.id, found.links)

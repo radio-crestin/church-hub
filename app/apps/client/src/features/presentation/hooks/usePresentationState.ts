@@ -16,13 +16,13 @@ const POLL_MS = 10_000
 /**
  * The presentation's state. The socket pushes every change (and the whole
  * state each time it opens), so it is read over HTTP only at first and
- * while the socket is down. A user who may not see the screens
- * (useCanSeeScreen) asks the server nothing and gets no state.
+ * while the socket is down. Only for a user who may see the screens
+ * (useCanSeeScreen): anyone else asks the server nothing and gets no state.
  */
 export function usePresentationState() {
+  const canSeeScreen = useCanSeeScreen()
   const socketConnected = useSocketConnected()
   const queryClient = useQueryClient()
-  const canSeeScreen = useCanSeeScreen()
   return useQuery({
     enabled: canSeeScreen,
     queryKey: presentationStateQueryKey,

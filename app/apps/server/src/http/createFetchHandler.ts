@@ -34,6 +34,7 @@ import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
@@ -2163,7 +2164,9 @@ export function createFetchHandler(): (
       const guard = await localGuard('settings.edit')
       if (guard) return guard
 
-      const result = await runSyncCycle()
+      // A sync asked for now covers everything up to this call, even while
+      // the start-up or the scheduler's cycle runs.
+      const result = await runSyncCycle({ waitsItsTurn: true })
       if (!result.success) {
         return handleCors(
           req,
@@ -7944,6 +7947,14 @@ export function createFetchHandler(): (
       _context,
     )
     if (accessLinkResponse) return handleCors(req, accessLinkResponse)
+
+    // LAN access (the church network reaching this computer, T-286)
+    const lanAccessResponse = await handleLanAccessRoutes(
+      req,
+      url,
+      checkPermission,
+    )
+    if (lanAccessResponse) return handleCors(req, lanAccessResponse)
 
     // Remote access (phones reaching this computer over WebRTC)
     if (url.pathname.startsWith('/api/remote-access')) {

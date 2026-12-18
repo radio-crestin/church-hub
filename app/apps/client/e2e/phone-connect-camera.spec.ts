@@ -74,10 +74,8 @@ test.describe('The phone app’s Connect', () => {
     expect(await cameraShowsThrough(app)).toBe(true)
     // The app behind is hidden, so the camera's picture shows.
     await expect(app.locator('#app')).toHaveCSS('visibility', 'hidden')
-    await expect(app.locator('#loading-screen')).toHaveCSS(
-      'visibility',
-      'hidden',
-    )
+    // The start-up loading page may still be fading out, or already gone.
+    await expect(app.locator('#loading-screen:visible')).toHaveCount(0)
 
     const typeAddress = app.getByTestId('pairing-camera-type')
     const box = await typeAddress.boundingBox()

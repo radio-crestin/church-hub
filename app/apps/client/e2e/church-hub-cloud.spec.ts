@@ -24,7 +24,7 @@ import { SyncService } from './helpers/sync-service'
 
 const OWNER = { sub: 'google-hub-owner', email: 'hub.owner@example.com' }
 const NEXT = /^(Continue|Continuă)$/
-const SIGN_IN = /^(Sign in with Google|Conectează-te cu Google)$/
+const SIGN_IN = /^(Continue with Google|Continuă cu Google)$/
 const SIDEBAR_KEY = 'sidebar_configuration'
 /**
  * Turning cloud sync on uploads the suite's whole library (tens of
@@ -131,25 +131,23 @@ test.describe
             onboarding.getByRole('heading', { name: 'Church Hub Cloud' }),
           ).toBeVisible()
 
-          await onboarding
-            .getByTestId('church-profile-name')
-            .fill('Biserica Emanuel')
-          await onboarding.getByTestId('church-profile-city').fill('Arad')
           const trips = countGoogleSignIns(page.context())
           await signInFrom(
             page,
             onboarding.getByRole('button', { name: SIGN_IN }),
             OWNER_CALLBACK,
           )
-          const connected = onboarding.getByTestId('onboarding-cloud-connected')
-          await expect(connected).toContainText(OWNER.email, SLOW)
+          // Signed in: on to the church's name, which names it in the cloud.
+          const church = onboarding.getByTestId('onboarding-church')
+          await expect(church).toContainText(OWNER.email, SLOW)
+          await church
+            .getByTestId('church-profile-name')
+            .fill('Biserica Emanuel')
+          await church.getByTestId('church-profile-city').fill('Arad')
+          await onboarding.getByTestId('onboarding-church-save').click()
           await expect(
-            connected.getByTestId('onboarding-cloud-backups-on'),
-          ).toBeVisible()
-          // The same sign-in named the church and gave it its page's slug.
-          await expect(
-            connected.getByTestId('onboarding-cloud-page'),
-          ).toContainText('/emanuel-arad')
+            onboarding.getByTestId('onboarding-church-page'),
+          ).toContainText('/emanuel-arad', SLOW)
           expect(trips).toHaveLength(1)
         } finally {
           await request.post('/api/settings/app_settings', {

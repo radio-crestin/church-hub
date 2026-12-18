@@ -19,7 +19,8 @@ const queues = new WeakMap<WebSocketData, Promise<void>>()
 /**
  * Sends a message to a socket only when its account holds one of these
  * permissions (looked up again as socketHolds does), in the order it was
- * given: a socket that may not read the data over REST doesn't get it pushed.
+ * given (sendToClient): a socket that may not read the data over REST
+ * doesn't get it pushed.
  */
 export function sendWhereHeld(
   ws: ServerWebSocket<WebSocketData>,
