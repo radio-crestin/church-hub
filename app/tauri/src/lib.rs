@@ -250,15 +250,11 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder.plugin(autostart_plugin());
 
-    // New messages as the system's notifications; only the main window may
-    // send them (capabilities/notifications.json). Left out where they can't
-    // be sent (src/notifications/: macOS outside a .app bundle).
-    #[cfg(desktop)]
-    let builder = if notifications::notifications_available() {
-        builder.plugin(tauri_plugin_notification::init())
-    } else {
-        builder
-    };
+    // New messages as the system's notifications, on Windows and Linux; only
+    // the main window may send them (capabilities/notifications-plugin.json).
+    // macOS sends its own (src/notifications/).
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_notification::init());
 
     // Window state plugin is desktop-only
     #[cfg(desktop)]
@@ -630,7 +626,9 @@ pub fn run() {
         file_dialogs::save_folder::save_files_to_folder_with_dialog,
         file_dialogs::pick_path::pick_path_with_dialog,
         notifications::permission::notification_permission,
-        notifications::permission::request_notification_permission
+        notifications::permission::request_notification_permission,
+        #[cfg(target_os = "macos")]
+        notifications::show::show_notification
     ]);
 
     // Mobile: only basic commands (no webview management)

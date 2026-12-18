@@ -7,10 +7,6 @@
   "permissions": [
     "allow-notification-permission",
     "allow-request-notification-permission",
-    "notification:allow-is-permission-granted",
-    "notification:allow-request-permission",
-    "notification:allow-notify",
-    "notification:allow-register-listener",
-    "notification:allow-remove-listener"
+    "allow-show-notification"
   ]
 }

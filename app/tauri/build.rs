@@ -8,7 +8,7 @@
 /// A command added to the handler goes here and in that set too, except the
 /// file dialog commands: only the app's own pages may open them (default.json,
 /// and file_dialogs/mod.rs for the windows on the app's server port); and the
-/// notification permission commands, the main window's alone
+/// notification commands, the main window's alone
 /// (notifications.json).
 const APP_COMMANDS: &[&str] = &[
     "get_server_config",
@@ -39,6 +39,7 @@ const APP_COMMANDS: &[&str] = &[
     "pick_path_with_dialog",
     "notification_permission",
     "request_notification_permission",
+    "show_notification",
 ];
 
 fn main() {

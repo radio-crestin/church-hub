@@ -12,8 +12,8 @@ const logger = createLogger('chat:systemNotifications')
 
 /**
  * The system's notifications: in a browser once its user allowed them; in
- * the desktop app through its notification plugin, once its shell says so
- * (appNotificationPermission). The phone apps have neither: there the app
+ * the desktop app through its shell (appNotifications), once the shell says
+ * so (appNotificationPermission). The phone apps have neither: there the app
  * tells of new messages itself while it is open.
  */
 export type SystemNotificationState = NotificationPermission | 'unsupported'
