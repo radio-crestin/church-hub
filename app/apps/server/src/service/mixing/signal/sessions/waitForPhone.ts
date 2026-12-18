@@ -8,8 +8,7 @@ export type PhoneWait =
 
 /**
  * Waits for the phone to do one of `states` on this step, at or after
- * `sinceMs`; with `promptId`, only a tap answering that prompt counts. It
- * hears the phone's report as it comes, so the tap's own time is kept.
+ * `sinceMs`. It hears the phone's report as it comes, so the tap's own time is kept.
  */
 export function waitForPhone(
   id: string,
@@ -19,15 +18,13 @@ export function waitForPhone(
     sinceMs?: number
     timeoutMs: number
     signal?: AbortSignal
-    promptId?: string
   },
 ): Promise<PhoneWait> {
   const matches = (phone: PhoneState | null): phone is PhoneState =>
     phone !== null &&
     states.includes(phone.state) &&
     phone.step === step &&
-    phone.atMs >= (options.sinceMs ?? 0) &&
-    (!options.promptId || phone.promptId === options.promptId)
+    phone.atMs >= (options.sinceMs ?? 0)
   return new Promise((resolve) => {
     const now = findPhoneState(id)
     if (matches(now)) return resolve({ kind: 'acted', phone: now })

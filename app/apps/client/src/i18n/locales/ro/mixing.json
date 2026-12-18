@@ -953,14 +953,6 @@
     "level": "Ce aude masa de sunet",
     "levelValue": "{{db}} dB",
     "messageFrom": "De la masa de sunet",
-    "prompt": {
-      "start": "Începe",
-      "skip": "Sari peste acesta",
-      "recording": "Se înregistrează… mai sunt {{seconds}} s",
-      "recordingNoTime": "Se înregistrează…",
-      "done": "Gata",
-      "skipped": "Sărit"
-    },
     "end": {
       "done": {
         "title": "Toate microfoanele sunt verificate. Mulțumim!",
@@ -989,7 +981,8 @@
       "okLast": "Bine, semnalul vine frumos. Poți opri: acesta a fost ultimul.",
       "hot": "Prea tare. Îndepărtează puțin telefonul sau dă-l mai încet cu o treaptă.",
       "clipping": "Prea tare, distorsionează. Dă telefonul mai încet cu o treaptă sau îndepărtează-l.",
-      "patching": "Aici nu vine nimic, dar canalul {{channel}} îl aude: microfonul e conectat în altă parte.",
+      "patching": "Aici nu vine nimic, dar îl aude canalul pentru {{mic}}: microfonul e conectat în altă parte.",
+      "patchingElsewhere": "Aici nu vine nimic, dar îl aude alt canal: microfonul e conectat în altă parte.",
       "outlier": "Microfonul acesta e cu aproximativ {{db}} dB mai încet decât celelalte {{model}}. Verifică microfonul, apoi cablul, apoi intrarea."
     }
   },

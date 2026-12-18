@@ -3,6 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/server'
 import { toolResult } from './toolResult'
 import type { MixingTool, ToolCaller } from './types'
 import {
+  MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
   MixingPermissionError,
@@ -26,6 +27,7 @@ export async function callTool(
   } catch (error) {
     const expected =
       error instanceof MixingInputError ||
+      error instanceof MixingConflictError ||
       error instanceof MixingPermissionError ||
       error instanceof MixingNotConnectedError
     if (!expected) {

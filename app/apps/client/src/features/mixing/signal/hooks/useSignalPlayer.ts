@@ -55,7 +55,7 @@ export function useSignalPlayer(id: string, version: string) {
   }, [])
 
   /** Plays the test signal; resolves once it sounds. */
-  const playSignal = useCallback(async () => {
+  const playSignal = useCallback(async (): Promise<Playing> => {
     askForPlayback()
     const ctx = audio()
     await ctx.resume()
@@ -70,7 +70,9 @@ export function useSignalPlayer(id: string, version: string) {
         setLoading(false)
       }
     }
-    start(signal.current.buffer, { source: 'signal' })
+    const now: Playing = { source: 'signal' }
+    start(signal.current.buffer, now)
+    return now
   }, [id, version, start])
 
   /** Plays a file the user picked on this phone; throws when it can't decode it. */
@@ -89,16 +91,14 @@ export function useSignalPlayer(id: string, version: string) {
     [start],
   )
 
-  /** Plays the chosen file again, or the signal when none is chosen. */
-  const play = useCallback(async () => {
-    if (own.current) {
-      askForPlayback()
-      await audio().resume()
-      start(own.current.buffer, {
-        source: 'own-file',
-        fileName: own.current.name,
-      })
-    } else await playSignal()
+  /** Plays the chosen file again, or the signal when none is chosen; resolves with what it plays. */
+  const play = useCallback(async (): Promise<Playing> => {
+    if (!own.current) return playSignal()
+    askForPlayback()
+    await audio().resume()
+    const now: Playing = { source: 'own-file', fileName: own.current.name }
+    start(own.current.buffer, now)
+    return now
   }, [playSignal, start])
 
   const backToSignal = useCallback(() => {

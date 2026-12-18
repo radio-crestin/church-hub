@@ -39,6 +39,7 @@ export function PhoneLineCheckCard() {
           <Button
             variant="secondary"
             size="sm"
+            className="pointer-coarse:h-11"
             onClick={() => setStarting(true)}
           >
             {t('lineCheck.new')}

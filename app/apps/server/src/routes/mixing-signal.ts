@@ -32,7 +32,7 @@ const EXPIRED = 'This test signal link has expired'
  *   GET  /api/mixing/signal/{id}            what the page shows
  *   GET  /api/mixing/signal/{id}/events     the same pushed as it changes, and the mic's level live (server-sent events)
  *   GET  /api/mixing/signal/{id}/audio.wav  the signal
- *   POST /api/mixing/signal/{id}/phone      {state, step, source, fileName?, promptId?}: what the phone did
+ *   POST /api/mixing/signal/{id}/phone      {state, step, source, fileName?}: what the phone did
  */
 export async function handleSignalPageRoutes(
   req: Request,
@@ -72,7 +72,6 @@ export async function handleSignalPageRoutes(
         step: Number(body?.step),
         source: String(body?.source ?? ''),
         ...(typeof body?.fileName === 'string' && { fileName: body.fileName }),
-        ...(typeof body?.promptId === 'string' && { promptId: body.promptId }),
       })
       return json(200, { data: { ok: true } })
     } catch (error) {
@@ -84,42 +83,53 @@ export async function handleSignalPageRoutes(
   return json(405, { error: 'Method not allowed' })
 }
 
-/** The page's live stream: its state now, then each change and the mic's level while it is listened to. */
+/**
+ * The page's live stream: its state now, then each change and the mic's level
+ * while it is listened to. It closes once the page ends (done or cancelled)
+ * or expires, so no stream is left open on a finished session.
+ */
 function signalEvents(id: string, abort: AbortSignal): Response {
   const encoder = new TextEncoder()
-  let stop = () => {}
+  let cleanUp = () => {}
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
-      const write = (event: SignalEvent) =>
+      let closed = false
+      const write = (event: SignalEvent) => {
+        if (closed) return
         controller.enqueue(
           encoder.encode(
             `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`,
           ),
         )
-      write({
-        type: 'state',
-        view: toSignalPageView(getSignalSession(id), findPhoneState(id)),
-      })
-      const unsubscribe = onSignalSession(id, write)
+        const ended =
+          event.type === 'expired' ||
+          (event.type === 'state' && event.view.status !== 'active')
+        if (ended) close()
+      }
       const keepAlive = setInterval(
         () => controller.enqueue(encoder.encode(': alive\n\n')),
         KEEP_ALIVE_MS,
       )
-      stop = () => {
+      let unsubscribe = () => {}
+      cleanUp = () => {
+        closed = true
         unsubscribe()
         clearInterval(keepAlive)
       }
-      abort.addEventListener(
-        'abort',
-        () => {
-          stop()
-          controller.close()
-        },
-        { once: true },
-      )
+      const close = () => {
+        if (closed) return
+        cleanUp()
+        controller.close()
+      }
+      abort.addEventListener('abort', close, { once: true })
+      write({
+        type: 'state',
+        view: toSignalPageView(getSignalSession(id), findPhoneState(id)),
+      })
+      if (!closed) unsubscribe = onSignalSession(id, write)
     },
     cancel() {
-      stop()
+      cleanUp()
     },
   })
   return new Response(stream, {

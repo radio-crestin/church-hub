@@ -31,11 +31,11 @@ Someone walks the stage with a phone that plays a test signal into each mic; Chu
 
 - **Tools** (`app/apps/server/src/service/mixing/tools/signal/`, REST at `POST /api/mixing/tools/<name>` and MCP):
   - `signal_phone_start` (`mixing.control`): creates the page with its mics and signal (voice, pink noise, sweep, tone).
-  - `signal_phone_check` (`mixing.control`): one mic. It waits for "I'm at the mic", listens in short windows until the level is good, and writes the advice on the page. It judges the level while the signal is there, against what that mic model at its preamp gain should read with a phone at the grille.
+  - `signal_phone_check` (`mixing.control`): one mic. It waits for "I'm at the mic", listens in short windows until the level is good, and writes the advice on the page. It judges the level while the signal is there, against what that mic model at its preamp gain should read with a phone at the grille. One check runs on a page at a time (a second one gets 409). It stops at once, writing nothing, when its caller cancels (the REST request closes, or the agent cancels the MCP call) or the page ends or expires.
   - `signal_phone_update` (`mixing.control`): the next mic, a message, or done/cancelled.
   - `signal_phone_summary` (`mixing.view`, read only): the table of every mic checked.
   - `app_signal_sessions` (`mixing.view`, read only): what the Rooms panel shows.
-- **The page** is public: anyone with the link can open it, with no account. The link holds a random 96-bit id and expires after three hours. It reads the steps' words (never their channels) and posts only the phone's own state. Its routes are in `app/apps/server/src/routes/mixing-signal.ts` and in the OpenAPI spec. The page itself is the client's `/signal/$id` route, a standalone page that follows the phone's light or dark theme.
+- **The page** is public: anyone with the link can open it, with no account. The link holds a random 96-bit id and expires after three hours. It reads the steps' words and Church Hub's messages, which name mics and never channels, and posts only the phone's own state. Its stream closes when the page ends or expires, and the page then says so. Its routes are in `app/apps/server/src/routes/mixing-signal.ts` and in the OpenAPI spec. The page itself is the client's `/signal/$id` route, a standalone page that follows the phone's light or dark theme.
 - **No polling, no idle traffic**: the phone gets its state and the live level over server-sent events. The desk's panel is refreshed by a `mixing_changed {what: 'signal'}` ping over /ws, sent only to sockets watching Mixing. The console streams meters only while a check listens.
 - **The phone's limits**: a phone speaker has almost no bass. The check proves a mic works, is on the right channel and how sensitive it is; low end, the high-pass and proximity effect are judged with the real source.
 
@@ -43,11 +43,11 @@ Someone walks the stage with a phone that plays a test signal into each mic; Chu
 
 | AI Mixing | Church Hub |
 |---|---|
-| The remote server, its auth and invites, the tunnel (remote-access, tunnel, paired-hosts, host-connection, mobile-host, rtc/remote-window, window-requests; RemoteAccess, RemoteSession, JoinComputer, ThisComputer, TunnelBanner, HostsScreen) | Church Hub's pairing (Settings › Phones), its accounts and `mixing.*` permissions, the LAN web app and WebRTC remote access |
-| `app-data/host-api.ts` (the desktop app asking the local host) | Not needed: the mixing service runs in Church Hub's own server |
-| Native `remote/` (signal.rs, signal.html, join.html), the aim-mobile plugin, mobile.rs, the ai-mixing-host and ai-mixing-join binaries | `routes/mixing-signal.ts` and the React `/signal/$id` page; joining is Church Hub's pairing; the phone app is Church Hub's Tauri mobile shell |
-| `ringout/signal-sessions.ts` (sessions in files) | `service/mixing/signal/sessions/` (in memory, three hours, pushed over SSE) |
-| `ringout/phone-levels.ts`, the mic library, the test signals | `service/mixing/signal/levels/`, `signal/micProfiles/` (the stage mics the check compares), `signal/testSignal/` |
+| Its own remote server, with its sign-in, invites and internet tunnel, and the screens to share a computer, join one and list the computers paired | Church Hub's pairing (Settings › Phones), its accounts and `mixing.*` permissions, the LAN web app and WebRTC remote access |
+| The desktop app asking its local host for data | Not needed: the mixing service runs in Church Hub's own server |
+| The native test-signal and join pages, the mobile host-discovery plugin, and the separate host and join programs | `routes/mixing-signal.ts` and the React `/signal/$id` page; joining is Church Hub's pairing; the phone app is Church Hub's Tauri mobile shell |
+| Signal sessions kept in files | `service/mixing/signal/sessions/` (in memory, three hours, pushed over SSE) |
+| The phone levels check, the mic library and the test signals | `service/mixing/signal/levels/`, `signal/micProfiles/` (the stage mics the check compares), `signal/testSignal/` |
 | The four `signal_phone_*` tools | Same names, under `tools/signal/` |
-| docs remote-access.md, remote-session.md, mobile.md | This page, [mobile-apps.md](mobile-apps.md) |
-| Scripts signal-page-dev.ts, signal-page-shots.ts, remote-bench.mjs | The e2e specs `mixing-signal-phone.api.spec.ts` and `mixing-signal-page.spec.ts` |
+| Its remote-access, remote-session and mobile docs | This page, [mobile-apps.md](mobile-apps.md) |
+| Its scripts to run, screenshot and benchmark the signal page | The e2e specs `mixing-signal-phone.api.spec.ts` and `mixing-signal-page.spec.ts` |

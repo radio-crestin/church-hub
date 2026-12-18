@@ -20,15 +20,21 @@ export async function simulatedLevels(
   seconds: number,
   round: number,
   onLevel?: (db: number) => void,
+  abort?: AbortSignal,
 ): Promise<ChannelLevels[]> {
   const db =
     round > 0 && simulate.thenDbfs !== undefined
       ? simulate.thenDbfs
       : simulate.levelDbfs
   onLevel?.(db)
-  await new Promise((resolve) =>
-    setTimeout(resolve, Math.min(seconds, 1) * 200),
-  )
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(done, Math.min(seconds, 1) * 200)
+    abort?.addEventListener('abort', done, { once: true })
+    function done() {
+      clearTimeout(timer)
+      resolve()
+    }
+  })
   const floor = simulate.noiseFloorDbfs ?? db - 40
   const fromPreRoll = simulate.noiseFloorDbfs !== undefined
   const levels = [simulated(channel, db, floor, fromPreRoll)]

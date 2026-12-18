@@ -17,29 +17,13 @@ export interface SignalMessage {
   values?: Record<string, string | number>
 }
 
-export interface SignalPrompt {
-  id: string
-  text: string
-  button: string
-  countdownS?: number
-  seconds?: number
-  atMs: number
-}
-
-export type PhoneAction =
-  | 'playing'
-  | 'stopped'
-  | 'ended'
-  | 'at-mic'
-  | 'tapped'
-  | 'skipped'
+export type PhoneAction = 'playing' | 'stopped' | 'ended' | 'at-mic'
 
 export interface PhoneState {
   state: PhoneAction
   step: number
   source: 'signal' | 'own-file'
   fileName?: string
-  promptId?: string
   atMs: number
 }
 
@@ -50,7 +34,6 @@ export interface SignalPageView {
   step: number
   status: 'active' | 'done' | 'cancelled'
   message: SignalMessage | null
-  prompt: SignalPrompt | null
   allowOwnFile: boolean
   phone: PhoneState | null
   expiresInS: number

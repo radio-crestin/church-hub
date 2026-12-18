@@ -1,5 +1,3 @@
-import { randomBytes } from 'node:crypto'
-
 import { getSignalSession } from './getSignalSession'
 import { upsertSignalSession } from './signalSessionStore'
 import type { MessageTone, SignalMessageKey, SignalSession } from './types'
@@ -18,13 +16,6 @@ export interface SignalSessionPatch {
   } | null
   status?: SignalSession['status']
   signal?: SignalSpec
-  /** A one-button prompt; null takes it down. */
-  prompt?: {
-    text: string
-    button: string
-    countdownS?: number
-    seconds?: number
-  } | null
   /** A check to remember for the comparison table (a mic checked again replaces its result). */
   addResult?: MicResult
 }
@@ -36,6 +27,11 @@ export function updateSignalSession(
   now = new Date(),
 ): SignalSession {
   const session = structuredClone(getSignalSession(id))
+  // A finished page is final: a late check result or a stray update can't reopen or change it.
+  if (session.status !== 'active')
+    throw new MixingInputError(
+      `This signal page is ${session.status}: start a new one with signal_phone_start`,
+    )
   if (patch.step !== undefined) {
     if (patch.step < 0 || patch.step >= session.steps.length)
       throw new MixingInputError(
@@ -52,14 +48,6 @@ export function updateSignalSession(
       at: now.toISOString(),
       ...(key && { key }),
       ...(values && { values }),
-    }
-  }
-  if (patch.prompt === null) delete session.prompt
-  else if (patch.prompt) {
-    session.prompt = {
-      id: randomBytes(6).toString('hex'),
-      ...patch.prompt,
-      atMs: now.getTime(),
     }
   }
   if (patch.addResult)

@@ -7,7 +7,6 @@ import { SignalLevel } from './SignalLevel'
 import { SignalMessageCard } from './SignalMessageCard'
 import { SignalOwnFile } from './SignalOwnFile'
 import { SignalPlayButton } from './SignalPlayButton'
-import { SignalPromptCard } from './SignalPromptCard'
 import { SignalSteps } from './SignalSteps'
 import { useSignalPlayer } from '../hooks/useSignalPlayer'
 import { reportPhone } from '../service/reportPhone'
@@ -19,10 +18,12 @@ interface SignalLiveProps {
   id: string
   view: SignalPageView
   levelDb: number | null
+  /** The computer said the link expired. */
+  onExpired: () => void
 }
 
 /** The page while the check runs: the mic to walk to, Play, "I'm at the mic", the desk's advice. */
-export function SignalLive({ id, view, levelDb }: SignalLiveProps) {
+export function SignalLive({ id, view, levelDb, onExpired }: SignalLiveProps) {
   const { t } = useTranslation('mixing')
   const player = useSignalPlayer(id, view.signal.kind)
   const [atMicStep, setAtMicStep] = useState(-1)
@@ -33,12 +34,16 @@ export function SignalLive({ id, view, levelDb }: SignalLiveProps) {
   useWakeLock(true)
 
   const report = (state: 'playing' | 'stopped' | 'at-mic') =>
-    reportPhone(id, {
-      state,
-      step: view.step,
-      source: player.playing?.source ?? 'signal',
-      ...(player.playing?.fileName && { fileName: player.playing.fileName }),
-    })
+    reportPhone(
+      id,
+      {
+        state,
+        step: view.step,
+        source: player.playing?.source ?? 'signal',
+        ...(player.playing?.fileName && { fileName: player.playing.fileName }),
+      },
+      onExpired,
+    )
 
   // The desk moved on to the next mic: stop, and buzz so the person looks.
   useEffect(() => {
@@ -57,12 +62,17 @@ export function SignalLive({ id, view, levelDb }: SignalLiveProps) {
     setFailure(null)
     player
       .play()
-      .then(() =>
-        reportPhone(id, {
-          state: 'playing',
-          step: view.step,
-          source: 'signal',
-        }),
+      .then((now) =>
+        reportPhone(
+          id,
+          {
+            state: 'playing',
+            step: view.step,
+            source: now.source,
+            ...(now.fileName && { fileName: now.fileName }),
+          },
+          onExpired,
+        ),
       )
       .catch((error) => {
         logger.warn('The signal did not play', error)
@@ -97,71 +107,52 @@ export function SignalLive({ id, view, levelDb }: SignalLiveProps) {
         </p>
       </section>
 
-      {view.prompt ? (
-        <SignalPromptCard
-          key={view.prompt.id}
-          prompt={view.prompt}
-          onTap={() =>
-            reportPhone(id, {
-              state: 'tapped',
-              step: view.step,
-              source: 'signal',
-              promptId: view.prompt?.id,
-            })
-          }
-          onSkip={() =>
-            reportPhone(id, {
-              state: 'skipped',
-              step: view.step,
-              source: 'signal',
-              promptId: view.prompt?.id,
-            })
-          }
+      <section className="flex flex-col items-center gap-3 py-2">
+        <SignalPlayButton
+          playing={player.playing !== null}
+          disabled={player.loading}
+          onClick={toggle}
         />
-      ) : (
-        <section className="flex flex-col items-center gap-3 py-2">
-          <SignalPlayButton
-            playing={player.playing !== null}
-            disabled={player.loading}
-            onClick={toggle}
-          />
-          <p
-            data-testid="signal-status"
-            className="text-center text-sm text-fg-label"
+        <p
+          data-testid="signal-status"
+          className="text-center text-sm text-fg-label"
+        >
+          {failure ? t('signal.cantPlay', { error: failure }) : status}
+        </p>
+        {player.playing && (
+          <button
+            type="button"
+            disabled={said}
+            data-testid="signal-at-mic"
+            onClick={() => {
+              setAtMicStep(view.step)
+              report('at-mic')
+              navigator.vibrate?.(30)
+            }}
+            className="h-12 rounded-xl px-6 text-base font-semibold text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] disabled:text-fg-hint"
           >
-            {failure ? t('signal.cantPlay', { error: failure }) : status}
-          </p>
-          {player.playing && (
-            <button
-              type="button"
-              disabled={said}
-              data-testid="signal-at-mic"
-              onClick={() => {
-                setAtMicStep(view.step)
-                report('at-mic')
-                navigator.vibrate?.(30)
-              }}
-              className="h-12 rounded-xl px-6 text-base font-semibold text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] disabled:text-fg-hint"
-            >
-              {said ? t('signal.listening') : t('signal.atMic')}
-            </button>
-          )}
-        </section>
-      )}
+            {said ? t('signal.listening') : t('signal.atMic')}
+          </button>
+        )}
+      </section>
 
       {levelDb !== null && <SignalLevel db={levelDb} />}
       {view.message && <SignalMessageCard message={view.message} />}
-      {view.allowOwnFile && !view.prompt && (
+      {view.allowOwnFile && (
         <SignalOwnFile
           ownName={player.ownName}
           onFile={async (file) => {
             await player.playFile(file)
-            reportPhone(id, {
-              state: 'playing',
-              step: view.step,
-              source: 'own-file',
-              fileName: file.name,
-            })
+            reportPhone(
+              id,
+              {
+                state: 'playing',
+                step: view.step,
+                source: 'own-file',
+                fileName: file.name,
+              },
+              onExpired,
+            )
           }}
           onBack={() => {
             if (player.playing) report('stopped')
@@ -170,7 +161,7 @@ export function SignalLive({ id, view, levelDb }: SignalLiveProps) {
           }}
         />
       )}
-      {upcoming && !view.prompt && (
+      {upcoming && (
         <p className="text-sm text-fg-label">
           {t('signal.next', { label: upcoming.label })}
         </p>

@@ -32,12 +32,11 @@ const phone = {
   properties: {
     state: {
       type: 'string',
-      enum: ['playing', 'stopped', 'ended', 'at-mic', 'tapped', 'skipped'],
+      enum: ['playing', 'stopped', 'ended', 'at-mic'],
     },
     step: { type: 'integer', description: '0-based' },
     source: { type: 'string', enum: ['signal', 'own-file'] },
     fileName: { type: 'string' },
-    promptId: { type: 'string' },
     atMs: { type: 'integer' },
   },
 }
@@ -69,18 +68,6 @@ const view = {
     step: { type: 'integer', description: 'The step shown, 0-based' },
     status: { type: 'string', enum: ['active', 'done', 'cancelled'] },
     message,
-    prompt: {
-      type: 'object',
-      nullable: true,
-      properties: {
-        id: { type: 'string' },
-        text: { type: 'string' },
-        button: { type: 'string' },
-        countdownS: { type: 'number' },
-        seconds: { type: 'number' },
-        atMs: { type: 'integer' },
-      },
-    },
     allowOwnFile: { type: 'boolean' },
     phone,
     expiresInS: { type: 'integer' },
@@ -105,7 +92,7 @@ export const mixingSignalPaths = {
       tags,
       summary: 'What the phone test-signal page shows',
       description:
-        "The page's title, signal, steps (their words, never their channels), current step, latest message, one-button prompt and the phone's last action. Public: the link is the key.",
+        "The page's title, signal, steps (their words, never their channels), current step, latest message and the phone's last action. Public: the link is the key.",
       security: [],
       parameters: [idParam],
       responses: {
@@ -162,7 +149,7 @@ export const mixingSignalPaths = {
       tags,
       summary: 'What the phone did',
       description:
-        "Play, Stop, \"I'm at the mic\", or a prompt's tap or skip; the agent's signal_phone_check waits for it.",
+        'Play, Stop or "I\'m at the mic"; the agent\'s signal_phone_check waits for it.',
       security: [],
       parameters: [idParam],
       requestBody: {
@@ -177,7 +164,6 @@ export const mixingSignalPaths = {
                 step: phone.properties.step,
                 source: phone.properties.source,
                 fileName: { type: 'string', maxLength: 120 },
-                promptId: { type: 'string', maxLength: 32 },
               },
             },
           },

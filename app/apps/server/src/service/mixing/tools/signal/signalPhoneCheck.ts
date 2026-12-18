@@ -103,8 +103,8 @@ export const signalPhoneCheckTool = defineTool({
       ),
   }),
   permission: 'mixing.control',
-  run: ({ deviceId, ...input }) => {
+  run: ({ deviceId, ...input }, caller) => {
     if (!input.simulate) checkDeviceId(deviceId)
-    return checkPhoneMic(input)
+    return checkPhoneMic(input, caller.signal)
   },
 })

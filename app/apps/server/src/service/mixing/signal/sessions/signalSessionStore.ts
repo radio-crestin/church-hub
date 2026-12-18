@@ -1,5 +1,6 @@
 import { toSignalPageView } from './toSignalPageView'
 import type { PhoneState, SignalEvent, SignalSession } from './types'
+import { MixingConflictError } from '../../console/mixingErrors'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 
@@ -9,6 +10,9 @@ interface Entry {
   session: SignalSession
   phone: PhoneState | null
   listeners: Set<Listener>
+  /** The one check running on it: aborted when the session ends or expires. */
+  check: AbortController | null
+  expiry: ReturnType<typeof setTimeout>
 }
 
 /**
@@ -25,7 +29,7 @@ function entryOf(id: string): Entry | null {
   const entry = entries.get(id)
   if (!entry) return null
   if (entry.session.expiresAtMs <= Date.now()) {
-    entries.delete(id)
+    expire(id, entry)
     return null
   }
   return entry
@@ -49,12 +53,51 @@ export function liveSignalSessions(): SignalSession[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
-/** Saves a session (new or changed) and tells its page and the app. */
+/** Saves a session (new or changed) and tells its page and the app; an ended one stops its check. */
 export function upsertSignalSession(session: SignalSession): void {
   const entry = entries.get(session.id)
   if (entry) entry.session = session
-  else entries.set(session.id, { session, phone: null, listeners: new Set() })
+  else {
+    const expiry = setTimeout(
+      () => {
+        const expiring = entries.get(session.id)
+        if (expiring) expire(session.id, expiring)
+      },
+      Math.max(0, session.expiresAtMs - Date.now()),
+    )
+    expiry.unref?.()
+    entries.set(session.id, {
+      session,
+      phone: null,
+      listeners: new Set(),
+      check: null,
+      expiry,
+    })
+  }
+  if (session.status !== 'active') entries.get(session.id)?.check?.abort()
   notify(session.id)
+}
+
+/**
+ * Starts the one check a session runs at a time: its signal aborts when the
+ * session ends or expires. A second check would clear the first one's meters
+ * when its own window ended, so it is refused.
+ */
+export function beginSignalCheck(id: string): AbortController {
+  const entry = entryOf(id)
+  if (!entry) throw new MixingConflictError('This signal page has expired')
+  if (entry.check)
+    throw new MixingConflictError(
+      'A check is already running on this signal page: wait for it to finish, or end the page with signal_phone_update',
+    )
+  entry.check = new AbortController()
+  return entry.check
+}
+
+/** Ends a check begun with beginSignalCheck. */
+export function endSignalCheck(id: string, check: AbortController): void {
+  const entry = entries.get(id)
+  if (entry?.check === check) entry.check = null
 }
 
 /** Saves what the phone did and tells whoever waits for it. */
@@ -104,6 +147,16 @@ function send(entry: Entry, event: SignalEvent): void {
 /** Forgets the expired sessions. */
 export function removeExpired(now = Date.now()): void {
   for (const [id, entry] of entries) {
-    if (entry.session.expiresAtMs <= now) entries.delete(id)
+    if (entry.session.expiresAtMs <= now) expire(id, entry)
   }
+}
+
+/** An expired session: its check stops, its open pages hear it and close, and it is forgotten. */
+function expire(id: string, entry: Entry): void {
+  clearTimeout(entry.expiry)
+  entry.check?.abort()
+  entries.delete(id)
+  send(entry, { type: 'expired' })
+  entry.listeners.clear()
+  emitMixingEvent({ type: 'signal' })
 }

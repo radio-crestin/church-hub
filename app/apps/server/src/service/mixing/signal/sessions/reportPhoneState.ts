@@ -3,10 +3,9 @@ import { PHONE_ACTIONS, type PhoneAction, type PhoneState } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
 
 const MAX_FILE_NAME = 120
-const MAX_PROMPT_ID = 32
 
 /**
- * What the phone did (Play, Stop, "I'm at the mic", a prompt's tap), as its
+ * What the phone did (Play, Stop, "I'm at the mic"), as its
  * page reports it; also what a dry run writes to stand in for a phone.
  */
 export function reportPhoneState(
@@ -16,7 +15,6 @@ export function reportPhoneState(
     step: number
     source: string
     fileName?: string
-    promptId?: string
   },
   now = Date.now(),
 ): PhoneState {
@@ -40,9 +38,6 @@ export function reportPhoneState(
       report.fileName && {
         fileName: String(report.fileName).slice(0, MAX_FILE_NAME),
       }),
-    ...(report.promptId && {
-      promptId: String(report.promptId).slice(0, MAX_PROMPT_ID),
-    }),
     atMs: now,
   }
   upsertPhoneState(id, phone)

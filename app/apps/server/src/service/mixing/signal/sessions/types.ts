@@ -36,6 +36,7 @@ export type SignalMessageKey =
   | 'hot'
   | 'clipping'
   | 'patching'
+  | 'patchingElsewhere'
   | 'outlier'
 
 /**
@@ -50,23 +51,6 @@ export interface SignalMessage {
   values?: Record<string, string | number>
 }
 
-/**
- * A one-button prompt ("Clap for 8 s after tapping Start"): the tap's own
- * time is what a timed test's window is cut from. Its id changes with every
- * prompt, so a stale tap never counts.
- */
-export interface SignalPrompt {
-  id: string
-  text: string
-  /** The single button's label: "Start". */
-  button: string
-  /** Counted down on the page after the tap. */
-  countdownS?: number
-  /** How long the page then says it records. */
-  seconds?: number
-  atMs: number
-}
-
 export interface SignalSession {
   /** 96 random bits: the page's only key, like an invite link. */
   id: string
@@ -77,7 +61,6 @@ export interface SignalSession {
   step: number
   status: 'active' | 'done' | 'cancelled'
   message?: SignalMessage
-  prompt?: SignalPrompt
   /** Every mic checked, for the comparison table. */
   results: MicResult[]
   /** Offer "Play a file from this phone" too. */
@@ -87,15 +70,8 @@ export interface SignalSession {
   expiresAtMs: number
 }
 
-/** What the phone did last. at-mic: the user is in place (listening starts there); tapped/skipped answer a prompt. */
-export const PHONE_ACTIONS = [
-  'playing',
-  'stopped',
-  'ended',
-  'at-mic',
-  'tapped',
-  'skipped',
-] as const
+/** What the phone did last. at-mic: the user is in place (listening starts there). */
+export const PHONE_ACTIONS = ['playing', 'stopped', 'ended', 'at-mic'] as const
 
 export type PhoneAction = (typeof PHONE_ACTIONS)[number]
 
@@ -104,8 +80,6 @@ export interface PhoneState {
   step: number
   source: 'signal' | 'own-file'
   fileName?: string
-  /** The prompt a tap or skip answers. */
-  promptId?: string
   atMs: number
 }
 
@@ -117,7 +91,6 @@ export interface SignalPageView {
   step: number
   status: SignalSession['status']
   message: SignalMessage | null
-  prompt: SignalPrompt | null
   allowOwnFile: boolean
   phone: PhoneState | null
   /** Seconds the page has before it expires. */
@@ -129,3 +102,5 @@ export type SignalEvent =
   | { type: 'state'; view: SignalPageView }
   /** The mic's channel as the console hears it now, dBFS, while it is listened to. */
   | { type: 'level'; db: number }
+  /** The link expired: the page says so, and the stream closes. */
+  | { type: 'expired' }

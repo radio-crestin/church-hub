@@ -15,7 +15,7 @@ import { useSignalPage } from '../hooks/useSignalPage'
  */
 export function SignalPage({ id }: { id: string }) {
   const { t } = useTranslation('mixing')
-  const { state, levelDb } = useSignalPage(id)
+  const { state, levelDb, markExpired } = useSignalPage(id)
   useFollowPhoneTheme()
   const view = 'view' in state ? state.view : null
   const title = view?.title || t('signal.pageTitle')
@@ -63,7 +63,12 @@ export function SignalPage({ id }: { id: string }) {
         {state.kind === 'expired' && <SignalEnd reason="expired" />}
         {view && view.status !== 'active' && <SignalEnd reason={view.status} />}
         {view && view.status === 'active' && state.kind !== 'expired' && (
-          <SignalLive id={id} view={view} levelDb={levelDb} />
+          <SignalLive
+            id={id}
+            view={view}
+            levelDb={levelDb}
+            onExpired={markExpired}
+          />
         )}
       </main>
     </div>

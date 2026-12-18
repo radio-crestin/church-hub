@@ -943,14 +943,6 @@
     "level": "What the sound desk hears",
     "levelValue": "{{db}} dB",
     "messageFrom": "From the sound desk",
-    "prompt": {
-      "start": "Start",
-      "skip": "Skip this one",
-      "recording": "Recording… {{seconds}} s left",
-      "recordingNoTime": "Recording…",
-      "done": "Done",
-      "skipped": "Skipped"
-    },
     "end": {
       "done": {
         "title": "All mics checked. Thank you!",
@@ -979,7 +971,8 @@
       "okLast": "Good, that is coming in nicely. You can stop: that was the last one.",
       "hot": "Loud. Move the phone back a little, or turn it down a step.",
       "clipping": "Too loud, it distorts. Turn the phone down a step or move it further away.",
-      "patching": "Nothing comes in here, but channel {{channel}} hears it: this mic is plugged in somewhere else.",
+      "patching": "Nothing comes in here, but the channel for {{mic}} hears it: this mic is plugged in somewhere else.",
+      "patchingElsewhere": "Nothing comes in here, but another channel hears it: this mic is plugged in somewhere else.",
       "outlier": "This mic is about {{db}} dB quieter than the other {{model}} mics. Check the mic, then the cable, then the input."
     }
   },

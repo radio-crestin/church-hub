@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { createLogger } from '~/utils/logger'
 import { signalPageUrl } from '../service/signalPageUrl'
@@ -15,11 +15,13 @@ export type SignalPageState =
 /**
  * The page's state as the computer pushes it (server-sent events: nothing is
  * polled), and the mic's level while a check listens. A dropped stream comes
- * back by itself; an expired link is told apart by asking once.
+ * back by itself; an expired link is told apart by asking once. Once the
+ * page ends or expires the stream is closed for good.
  */
 export function useSignalPage(id: string): {
   state: SignalPageState
   levelDb: number | null
+  markExpired: () => void
 } {
   const [state, setState] = useState<SignalPageState>({ kind: 'loading' })
   const [levelDb, setLevelDb] = useState<number | null>(null)
@@ -33,6 +35,11 @@ export function useSignalPage(id: string): {
         JSON.parse((event as MessageEvent).data) as { view: SignalPageView }
       ).view
       setState({ kind: 'ready', view: last })
+      if (last.status !== 'active') source.close()
+    })
+    source.addEventListener('expired', () => {
+      source.close()
+      setState({ kind: 'expired' })
     })
     source.addEventListener('level', (event) => {
       setLevelDb(
@@ -61,5 +68,6 @@ export function useSignalPage(id: string): {
     }
   }, [id])
 
-  return { state, levelDb }
+  const markExpired = useCallback(() => setState({ kind: 'expired' }), [])
+  return { state, levelDb, markExpired }
 }

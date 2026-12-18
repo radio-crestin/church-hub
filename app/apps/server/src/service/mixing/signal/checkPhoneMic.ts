@@ -14,8 +14,17 @@ import { findMicProfile } from './micProfiles/findMicProfile'
 import { getSignalSession } from './sessions/getSignalSession'
 import { reportPhoneState } from './sessions/reportPhoneState'
 import { signalPageUrls } from './sessions/signalPageUrls'
-import { findPhoneState, pushSignalLevel } from './sessions/signalSessionStore'
-import type { MessageTone, SignalMessageKey } from './sessions/types'
+import {
+  beginSignalCheck,
+  endSignalCheck,
+  findPhoneState,
+  pushSignalLevel,
+} from './sessions/signalSessionStore'
+import type {
+  MessageTone,
+  SignalMessageKey,
+  SignalSession,
+} from './sessions/types'
 import { updateSignalSession } from './sessions/updateSignalSession'
 import { waitForPhone } from './sessions/waitForPhone'
 import { MixingInputError } from '../console/mixingErrors'
@@ -41,12 +50,35 @@ export interface PhoneMicCheck {
  * moves (until the level is good, stops changing, or time is up), and writes
  * the advice on the page. Every check is kept, so mics of one model are
  * compared with each other.
+ *
+ * One check runs on a session at a time. It stops at once when the caller
+ * gives up (`abort`) or the page ends or expires, and then writes nothing.
  */
-export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
-  const { sessionId, until, simulate } = input
-  let session = getSignalSession(sessionId)
+export async function checkPhoneMic(
+  input: PhoneMicCheck,
+  callerAbort?: AbortSignal,
+) {
+  const session = getSignalSession(input.sessionId)
   if (session.status !== 'active')
     throw new MixingInputError(`This signal page is ${session.status}`)
+  const check = beginSignalCheck(input.sessionId)
+  const abort = callerAbort
+    ? AbortSignal.any([callerAbort, check.signal])
+    : check.signal
+  try {
+    return await runCheck(input, session, abort)
+  } finally {
+    endSignalCheck(input.sessionId, check)
+  }
+}
+
+async function runCheck(
+  input: PhoneMicCheck,
+  started: SignalSession,
+  abort: AbortSignal,
+) {
+  const { sessionId, until, simulate } = input
+  let session = started
   const index = input.step !== undefined ? input.step - 1 : session.step
   const current = session.steps[index]
   if (!current)
@@ -54,6 +86,12 @@ export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
       `There is no step ${index + 1} (${session.steps.length} steps)`,
     )
   const channel = input.channel ?? current.channel
+  const cancelled = () => ({
+    step: index + 1,
+    label: current.label,
+    cancelled: true,
+    reason: 'The check was cancelled, or the page ended: nothing was written.',
+  })
   if (!channel)
     throw new MixingInputError(
       `Which channel is "${current.label}" on? Pass channel.`,
@@ -77,6 +115,7 @@ export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
     [atMic ? 'at-mic' : 'playing'],
     { sinceMs, timeoutMs: input.waitSeconds * 1000, signal: abort },
   )
+  if (waited.kind === 'aborted' || abort.aborted) return cancelled()
   if (waited.kind !== 'acted') {
     return {
       step: index + 1,
@@ -101,10 +140,16 @@ export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
   let stopped = false
 
   for (let round = 0; ; round++) {
+    if (abort.aborted) return cancelled()
     say(sessionId, 'listening', 'info')
     const levels: ChannelLevels[] = simulate
-      ? await simulatedLevels(channel, simulate, input.seconds, round, (db) =>
-          pushSignalLevel(sessionId, db),
+      ? await simulatedLevels(
+          channel,
+          simulate,
+          input.seconds,
+          round,
+          (db) => pushSignalLevel(sessionId, db),
+          abort,
         )
       : await listenToInputs(`signal:${sessionId}`, input.seconds * 1000, {
           signal: abort,
@@ -113,6 +158,7 @@ export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
             if (db !== undefined) pushSignalLevel(sessionId, db)
           },
         })
+    if (abort.aborted) return cancelled()
     // A window the phone stopped playing in doesn't count: the user walked away or hit Stop.
     if (simulate?.stopAfterWindows === round + 1)
       reportPhoneState(sessionId, {
@@ -143,21 +189,15 @@ export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
       previous !== undefined &&
       latest !== undefined &&
       Math.abs(latest.activeDbfs - previous.activeDbfs) < 1
-    if (
-      until === 'once' ||
-      good ||
-      settled ||
-      Date.now() >= deadline ||
-      abort?.aborted
-    )
-      break
-    sayCheck(sessionId, check, 'warn')
+    if (until === 'once' || good || settled || Date.now() >= deadline) break
+    sayCheck(sessionId, check, 'warn', session)
   }
+
+  if (abort.aborted) return cancelled()
 
   // Stopped in the very first window: nothing to judge, and guessing from half a window is worse.
   if (!check) {
     say(sessionId, 'stoppedEarly', 'warn')
-    updateSignalSession(sessionId, { prompt: null })
     return {
       step: index + 1,
       label: current.label,
@@ -183,7 +223,7 @@ export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
     ...(current.distanceCm !== undefined && { distanceCm: current.distanceCm }),
     at: new Date().toISOString(),
   }
-  session = updateSignalSession(sessionId, { addResult: result, prompt: null })
+  session = updateSignalSession(sessionId, { addResult: result })
   const mine = compareMics(session.results).find((r) => r.step === result.step)
   if (mine?.outlier) {
     check.outlier = {
@@ -203,10 +243,8 @@ export async function checkPhoneMic(input: PhoneMicCheck, abort?: AbortSignal) {
       next ? 'okNext' : 'okLast',
       'ok',
       next ? { next: next.label } : {},
-      undefined,
-      `${check.advice} ${next ? `You can stop. Next: ${next.label}.` : 'You can stop: that was the last one.'}`,
     )
-  } else sayCheck(sessionId, check, 'warn')
+  } else sayCheck(sessionId, check, 'warn', session)
 
   const distorting = distortionWarning(attempts)
   return {
@@ -259,31 +297,46 @@ const ENGLISH: Record<
   clipping: () =>
     'Too loud, it distorts: turn the phone down a step or move it further away.',
   patching: (v) =>
-    `Nothing comes in here, but channel ${v.channel} hears it: this mic is plugged in somewhere else.`,
+    `Nothing comes in here, but the channel for ${v.mic} hears it: this mic is plugged in somewhere else.`,
+  patchingElsewhere: () =>
+    'Nothing comes in here, but another channel hears it: this mic is plugged in somewhere else.',
   outlier: (v) =>
     `This mic is about ${v.db} dB quieter than the other ${v.model} mics: check the mic, then the cable, then the input.`,
 }
 
-/** One of Church Hub's own messages on the page (shown in the phone's language), with its English for the agent. */
+/**
+ * One of Church Hub's own messages on the page, shown in the phone's
+ * language. Its words name mics, never channels (the page is public); the
+ * check's full advice, channels and all, goes back to the agent and the desk.
+ */
 function say(
   id: string,
   key: SignalMessageKey,
   tone: MessageTone,
   values: Record<string, string | number> = {},
   step?: number,
-  text = ENGLISH[key](values),
 ) {
   return updateSignalSession(id, {
     ...(step !== undefined && { step }),
-    message: { text, tone, key, values },
+    message: { text: ENGLISH[key](values), tone, key, values },
   })
 }
 
-/** The check's advice on the page: its short form translated, its full English kept for the agent. */
-function sayCheck(id: string, check: InputCheck, tone: MessageTone) {
+/** The check's verdict on the page, in the page's own short words. */
+function sayCheck(
+  id: string,
+  check: InputCheck,
+  tone: MessageTone,
+  session: SignalSession,
+) {
+  const louderMic =
+    check.louderOn !== undefined &&
+    session.steps.find((step) => step.channel === check.louderOn)?.label
   const [key, values]: [SignalMessageKey, Record<string, string | number>] =
     check.louderOn !== undefined
-      ? ['patching', { channel: check.louderOn }]
+      ? louderMic
+        ? ['patching', { mic: louderMic }]
+        : ['patchingElsewhere', {}]
       : check.outlier
         ? [
             'outlier',
@@ -300,7 +353,7 @@ function sayCheck(id: string, check: InputCheck, tone: MessageTone) {
                 : check.verdict === 'clipping'
                   ? ['clipping', {}]
                   : ['ok', {}]
-  say(id, key, tone, values, undefined, check.advice)
+  say(id, key, tone, values)
 }
 
 /** A dry run: a simulated phone presses Play (and says it is at the mic) shortly after the check starts. */
