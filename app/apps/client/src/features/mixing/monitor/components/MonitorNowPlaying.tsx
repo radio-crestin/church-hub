@@ -1,0 +1,109 @@
+import { Square, Volume2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { MonitorLevel } from './MonitorLevel'
+import type { MonitorPlayerState, MonitorStats } from '../types'
+
+interface MonitorNowPlayingProps {
+  state: MonitorPlayerState
+  stats: MonitorStats | null
+  volume: number
+  onVolume: (volume: number) => void
+  onStop: () => void
+}
+
+/**
+ * The top of Monitor audio, like a console's phones section: what this
+ * device hears, its level and clip light, the volume, the delay, and Stop.
+ */
+export function MonitorNowPlaying({
+  state,
+  stats,
+  volume,
+  onVolume,
+  onStop,
+}: MonitorNowPlayingProps) {
+  const { t } = useTranslation('mixing')
+  const playing = state.kind === 'playing' ? state : null
+  return (
+    <section
+      data-testid="monitor-now"
+      aria-live="polite"
+      className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3"
+    >
+      <div className="flex min-h-11 items-center gap-3">
+        <div className="min-w-0 flex-1">
+          {playing ? (
+            <>
+              <p className="text-xs text-fg-hint">{t('monitor.listening')}</p>
+              <p
+                className="truncate text-base font-semibold text-fg"
+                data-testid="monitor-now-label"
+              >
+                {playing.label}
+              </p>
+            </>
+          ) : (
+            <p
+              className={`text-sm ${state.kind === 'error' ? 'text-fg-body' : 'text-fg-hint'}`}
+              role={state.kind === 'error' ? 'alert' : undefined}
+              data-testid="monitor-now-status"
+            >
+              {state.kind === 'connecting'
+                ? t('monitor.connecting')
+                : state.kind === 'error'
+                  ? t('monitor.failed', { message: state.message })
+                  : t('monitor.idle')}
+            </p>
+          )}
+        </div>
+        {(playing || state.kind === 'connecting') && (
+          <button
+            type="button"
+            onClick={onStop}
+            aria-label={t('monitor.stopLabel', { name: playing?.label ?? '' })}
+            data-testid="monitor-stop"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-4 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          >
+            <Square aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            {t('monitor.stop')}
+          </button>
+        )}
+      </div>
+      {playing && (
+        <>
+          <MonitorLevel
+            peakDb={stats?.peakDb ?? Array(playing.channels).fill(-90)}
+            clipped={stats?.clipped ?? false}
+          />
+          <label className="flex h-11 items-center gap-2">
+            <Volume2
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="h-4 w-4 shrink-0 text-fg-label"
+            />
+            <span className="sr-only">{t('monitor.volume')}</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={volume}
+              onChange={(event) => onVolume(Number(event.target.value))}
+              data-testid="monitor-volume"
+              className="h-11 min-w-0 flex-1 cursor-pointer accent-primary"
+            />
+          </label>
+          <p
+            className="text-xs tabular-nums text-fg-hint"
+            data-testid="monitor-stats"
+          >
+            {stats
+              ? `${t('monitor.delay', { ms: stats.bufferMs })} · ${t('monitor.dropouts', { count: stats.dropouts })}`
+              : t('monitor.connecting')}
+          </p>
+        </>
+      )}
+    </section>
+  )
+}

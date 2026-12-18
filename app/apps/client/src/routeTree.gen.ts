@@ -52,6 +52,7 @@ import { Route as SettingsAboutRouteImport } from './routes/settings/about'
 import { Route as ScreenScreenIdRouteImport } from './routes/screen/$screenId'
 import { Route as SchedulesScheduleIdRouteImport } from './routes/schedules/$scheduleId'
 import { Route as MonitorBadgeNumberRouteImport } from './routes/monitor-badge/$number'
+import { Route as MixingMonitorRouteImport } from './routes/mixing/monitor'
 import { Route as CustomPagePageIdRouteImport } from './routes/custom-page/$pageId'
 import { Route as SettingsWebhooksRouteRouteImport } from './routes/settings/webhooks/route'
 import { Route as SettingsSongsRouteRouteImport } from './routes/settings/songs/route'
@@ -306,6 +307,11 @@ const MonitorBadgeNumberRoute = MonitorBadgeNumberRouteImport.update({
   path: '/monitor-badge/$number',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MixingMonitorRoute = MixingMonitorRouteImport.update({
+  id: '/mixing/monitor',
+  path: '/mixing/monitor',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CustomPagePageIdRoute = CustomPagePageIdRouteImport.update({
   id: '/custom-page/$pageId',
   path: '/custom-page/$pageId',
@@ -519,6 +525,7 @@ export interface FileRoutesByFullPath {
   '/settings/songs': typeof SettingsSongsRouteRouteWithChildren
   '/settings/webhooks': typeof SettingsWebhooksRouteRouteWithChildren
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
+  '/mixing/monitor': typeof MixingMonitorRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
@@ -595,6 +602,7 @@ export interface FileRoutesByTo {
   '/share-screen': typeof ShareScreenRoute
   '/watch': typeof WatchRoute
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
+  '/mixing/monitor': typeof MixingMonitorRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
@@ -679,6 +687,7 @@ export interface FileRoutesById {
   '/settings/songs': typeof SettingsSongsRouteRouteWithChildren
   '/settings/webhooks': typeof SettingsWebhooksRouteRouteWithChildren
   '/custom-page/$pageId': typeof CustomPagePageIdRoute
+  '/mixing/monitor': typeof MixingMonitorRoute
   '/monitor-badge/$number': typeof MonitorBadgeNumberRoute
   '/schedules/$scheduleId': typeof SchedulesScheduleIdRoute
   '/screen/$screenId': typeof ScreenScreenIdRoute
@@ -764,6 +773,7 @@ export interface FileRouteTypes {
     | '/settings/songs'
     | '/settings/webhooks'
     | '/custom-page/$pageId'
+    | '/mixing/monitor'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
@@ -840,6 +850,7 @@ export interface FileRouteTypes {
     | '/share-screen'
     | '/watch'
     | '/custom-page/$pageId'
+    | '/mixing/monitor'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
@@ -923,6 +934,7 @@ export interface FileRouteTypes {
     | '/settings/songs'
     | '/settings/webhooks'
     | '/custom-page/$pageId'
+    | '/mixing/monitor'
     | '/monitor-badge/$number'
     | '/schedules/$scheduleId'
     | '/screen/$screenId'
@@ -1001,6 +1013,7 @@ export interface RootRouteChildren {
   ShareScreenRoute: typeof ShareScreenRoute
   WatchRoute: typeof WatchRoute
   CustomPagePageIdRoute: typeof CustomPagePageIdRoute
+  MixingMonitorRoute: typeof MixingMonitorRoute
   MonitorBadgeNumberRoute: typeof MonitorBadgeNumberRoute
   SchedulesScheduleIdRoute: typeof SchedulesScheduleIdRoute
   ScreenScreenIdRoute: typeof ScreenScreenIdRoute
@@ -1327,6 +1340,13 @@ declare module '@tanstack/react-router' {
       path: '/monitor-badge/$number'
       fullPath: '/monitor-badge/$number'
       preLoaderRoute: typeof MonitorBadgeNumberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mixing/monitor': {
+      id: '/mixing/monitor'
+      path: '/mixing/monitor'
+      fullPath: '/mixing/monitor'
+      preLoaderRoute: typeof MixingMonitorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/custom-page/$pageId': {
@@ -1781,6 +1801,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShareScreenRoute: ShareScreenRoute,
   WatchRoute: WatchRoute,
   CustomPagePageIdRoute: CustomPagePageIdRoute,
+  MixingMonitorRoute: MixingMonitorRoute,
   MonitorBadgeNumberRoute: MonitorBadgeNumberRoute,
   SchedulesScheduleIdRoute: SchedulesScheduleIdRoute,
   ScreenScreenIdRoute: ScreenScreenIdRoute,

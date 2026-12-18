@@ -10,6 +10,7 @@ import {
   MIX_PARAMS_QUERY_KEY,
   MIX_STATE_QUERY_KEY,
   MIXING_QUERY_KEY,
+  MONITOR_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
   SOLO_LOOP_QUERY_KEY,
 } from '../constants'
@@ -56,6 +57,8 @@ export function refreshMixingQueries(
       return refresh(MIX_LOCKS_QUERY_KEY)
     case 'listen':
       return refresh(LISTEN_QUERY_KEY)
+    case 'monitor':
+      return refresh(MONITOR_QUERY_KEY)
     case 'mixes':
       refresh(MIX_LAYERS_QUERY_KEY)
       refresh(FOLLOW_STATUS_QUERY_KEY)
@@ -63,6 +66,7 @@ export function refreshMixingQueries(
     case 'consoles':
       refresh(SAVED_CONSOLES_QUERY_KEY)
       refresh(SOLO_LOOP_QUERY_KEY)
+      refresh(MONITOR_QUERY_KEY)
       return
     case 'pages':
       // The list, and only the open pages that changed.
