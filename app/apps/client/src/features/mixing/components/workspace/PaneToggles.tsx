@@ -1,4 +1,4 @@
-import { PanelBottom, PanelLeft, PanelRight } from 'lucide-react'
+import { History, PanelBottom, PanelLeft, PanelRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { formatShortcutForDisplay } from '~/features/keyboard-shortcuts'
@@ -12,10 +12,15 @@ interface PaneTogglesProps {
   onToggle: (pane: MixingPane) => void
 }
 
-const ICONS = { browser: PanelLeft, detail: PanelBottom, agent: PanelRight }
-const PANES: MixingPane[] = ['browser', 'detail', 'agent']
+const ICONS = {
+  browser: PanelLeft,
+  detail: PanelBottom,
+  changes: History,
+  agent: PanelRight,
+}
+const PANES: MixingPane[] = ['browser', 'detail', 'changes', 'agent']
 
-/** Show or hide the browser, the Detail pane and the agent pane. */
+/** Show or hide the browser, the Detail, Changes and agent panes. */
 export function PaneToggles({ layout, onToggle }: PaneTogglesProps) {
   const { t } = useTranslation('mixing')
   return (

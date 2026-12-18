@@ -1083,7 +1083,10 @@
           "musicFiles": "Music files",
           "bibleTranslations": "Bible translations",
           "users": "Users",
-          "screens": "Screens"
+          "screens": "Screens",
+          "mixingSnapshots": "Mixer snapshots",
+          "mixingBackups": "Mixer backups",
+          "mixingChanges": "Mixer changes"
         }
       },
       "cloud": {

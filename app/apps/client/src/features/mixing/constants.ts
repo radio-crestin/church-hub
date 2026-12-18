@@ -31,3 +31,11 @@ export const MIXING_SAFETY_QUERY_KEY = ['mixing', 'safety'] as const
 export const MIX_PARAMS_QUERY_KEY = ['mixing', 'params'] as const
 
 export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const
+
+/** Snapshots and console backups: `['mixing', 'scenes', <filter>]`. */
+export const MIX_SCENES_QUERY_KEY = ['mixing', 'scenes'] as const
+
+export const MIX_LOCATORS_QUERY_KEY = ['mixing', 'locators'] as const
+
+/** A diff of the log or of scenes: read again when either changes. */
+export const MIX_DIFF_QUERY_KEY = ['mixing', 'diff'] as const

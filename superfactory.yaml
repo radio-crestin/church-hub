@@ -9,17 +9,18 @@ description: >-
 tags: [typescript, bun, react, tauri, rust, playwright]
 links:
   repo: https://github.com/radio-crestin/church-hub
+# rust: the audio process (app/tauri/crates, built by `bun install` and the e2e setup) and the Tauri shell.
 machines:
   - os: linux
     default: true
     purpose: Most tasks, the e2e suite (chromium and webkit), demo videos
-    needs: [bun]
+    needs: [bun, rust]
   - os: macos
     purpose: The macOS build, the sidecar smoke test and the e2e suite on macOS
-    needs: [bun]
+    needs: [bun, rust]
   - os: windows
     purpose: The Windows build, the sidecar smoke test and the e2e suite on Windows
-    needs: [bun]
+    needs: [bun, rust]
 setup:
   # Every OS: gitleaks, which the pre-commit and pre-push hooks (.githooks/) require, on a PATH that
   # Superfactory's processes see.

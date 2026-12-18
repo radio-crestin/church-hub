@@ -1091,7 +1091,10 @@
           "musicFiles": "Fișiere audio",
           "bibleTranslations": "Traduceri ale Bibliei",
           "users": "Utilizatori",
-          "screens": "Ecrane"
+          "screens": "Ecrane",
+          "mixingSnapshots": "Instantanee mixer",
+          "mixingBackups": "Copii de siguranță mixer",
+          "mixingChanges": "Modificări mixer"
         }
       },
       "cloud": {

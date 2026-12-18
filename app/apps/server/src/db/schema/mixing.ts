@@ -61,6 +61,50 @@ export const mixingLocks = sqliteTable('mixing_locks', {
 })
 
 /**
+ * Whole scenes of the console: snapshots (taken, captured, imported) and
+ * console backups (made on connect and on demand). Kept in the database so
+ * Church Hub's own backups carry them. Created by add-mixing-scenes.
+ */
+export const mixingScenes = sqliteTable(
+  'mixing_scenes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    // 'snapshot' | 'backup'
+    kind: text('kind').notNull(),
+    // 'manual' | 'capture' | 'connect' | 'import' | 'restore'
+    origin: text('origin').notNull(),
+    // The saved console it was read from (Setup › Consoles); NULL when unknown (imported).
+    consoleId: text('console_id'),
+    // 'x32' | 'xair': which scene layout the lines follow.
+    family: text('family').notNull(),
+    name: text('name').notNull(),
+    // The console's .scn lines, one node per line.
+    scn: text('scn').notNull(),
+    nodeCount: integer('node_count').notNull(),
+    // JSON array of the nodes the console never answered for when it was read; NULL when whole.
+    missing: text('missing'),
+    // sha256 of the lines: a connect backup the same as the newest isn't kept twice.
+    hash: text('hash').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('idx_mixing_scenes_kind').on(table.kind, table.consoleId)],
+)
+
+/** Moments in a service marked in the Changes view ("Sermon", "Worship"). */
+export const mixingLocators = sqliteTable(
+  'mixing_locators',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    // The moment it marks (Unix ms).
+    at: integer('at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('idx_mixing_locators_at').on(table.at)],
+)
+
+/**
  * Host FX slots: effects this computer runs on the console's USB audio, with
  * the console routing each needs, per saved console. Local to this computer
  * (not synced). Created by the add-mixing-hostfx-slots migration.
