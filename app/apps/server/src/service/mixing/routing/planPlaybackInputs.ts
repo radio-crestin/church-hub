@@ -56,8 +56,8 @@ export function planPlaybackInputs(
         )
       }
       for (const listener of route.listeners) {
-        if (strips.includes(listener.strip)) continue
-        const line = `${listener.label.charAt(0).toUpperCase()}${listener.label.slice(1)} also plays USB ${listener.plays.join('-')}: it would get the track for ${xairStripLabel(channel)} too.`
+        if (strips.includes(listener.channel)) continue
+        const line = `${xairStripLabel(listener.channel)} also plays USB ${listener.plays.join('-')}: it would get the track for ${xairStripLabel(channel)} too.`
         if (!conflicts.includes(line)) conflicts.push(line)
       }
     }

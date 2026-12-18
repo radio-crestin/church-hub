@@ -12,6 +12,7 @@ import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
+import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
@@ -589,6 +590,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // OBS camera sync profiles (CH-296).
   runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>
     addMixingObsSync(rawDb),
+  )
+  // Host FX slots and the console routing each needs (CH-295).
+  runStep(
+    'add_mixing_hostfx_slots',
+    'Running add mixing Host FX slots migration',
+    () => addMixingHostFxSlots(rawDb),
   )
 
   // Mixing's snapshots, console backups and the Changes view's locators.

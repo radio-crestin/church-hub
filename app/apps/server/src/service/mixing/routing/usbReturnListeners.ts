@@ -1,36 +1,40 @@
 import type { RoutingSnapshot } from './types'
 import { xairAddress } from './xairAddresses'
 import { xairPlaysUsb } from './xairPlaysUsb'
-import { xairStripLabel } from './xairStripLabel'
 import { XAIR_USB_RETURN_STRIPS } from './xairStrips'
+import { namedText } from '../planText/namedText'
+import type { PlanText } from '../planText/planText'
+import { stripText } from '../planText/stripText'
 
 export interface UsbReturnListener {
   /** 1-16, 17 the aux return, 21-24 FX returns 1-4. */
-  strip: number
-  /** "Ch 14 'Vox'", "the aux return 'Phone'", "FX return 2 'Plate'" */
-  label: string
-  /** The USB channels it plays. */
+  channel: number
+  /** `Ch 14 "Vox"`, `FX return 2 "Host Plate"` */
+  label: PlanText
   plays: number[]
 }
 
-/** Every X Air strip with its USB return switch on that plays one of `usbs`, except `except`. */
+/** Every X Air strip with its return switch on that plays one of `usbs`, except `except`. */
 export function usbReturnListeners(
   snapshot: RoutingSnapshot,
   usbs: number[],
   except?: number,
 ): UsbReturnListener[] {
-  return XAIR_USB_RETURN_STRIPS.flatMap((strip) => {
-    if (strip === except) return []
-    if (snapshot.values[xairAddress.returnSwitch(strip)] !== 'ON') return []
-    const plays = xairPlaysUsb(snapshot, strip)
-    if (!plays.some((usb) => usbs.includes(usb))) return []
-    const name = snapshot.values[xairAddress.name(strip)]
-    return [
-      {
-        strip,
-        label: `${xairStripLabel(strip)}${name ? ` '${name}'` : ''}`,
-        plays,
-      },
-    ]
-  })
+  const listeners: UsbReturnListener[] = []
+  for (const channel of XAIR_USB_RETURN_STRIPS) {
+    if (
+      channel === except ||
+      snapshot.values[xairAddress.returnSwitch(channel)] !== 'ON'
+    )
+      continue
+    const plays = xairPlaysUsb(snapshot, channel)
+    if (!plays.some((u) => usbs.includes(u))) continue
+    const name = snapshot.values[xairAddress.name(channel)]
+    listeners.push({
+      channel,
+      label: namedText(stripText('xair', channel), name),
+      plays,
+    })
+  }
+  return listeners
 }
