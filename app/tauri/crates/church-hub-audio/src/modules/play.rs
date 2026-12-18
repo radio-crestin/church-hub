@@ -1,10 +1,15 @@
 //! `play.*`: plays WAV tracks into chosen outputs of a device (a recording back through the mixer's channels: the
 //! virtual soundcheck). A thread of its own reads the files ahead into a feed; the audio thread only mixes it in.
 //! - `play.start {id, deviceId, tracks: [{path, output, fileChannel?, gain?}], startFrame?, endFrame?, loop?,
-//!   paused?, sampleRate?, bufferFrames?, positionMs?}`: `output` is 0-based; `loop` is `{startFrame, endFrame}`.
-//!   → `{sampleRate, frames, deviceName}` (`frames`: the longest track)
+//!   paused?, sampleRate?, bufferFrames?, positionMs?}`: `output` is 0-based; `loop` is `{startFrame, endFrame}`;
+//!   `sampleRate`, when given, must be the files' own. → `{sampleRate, frames, deviceName}` (`frames`: the longest
+//!   track)
 //! - `play.update {id, paused?, gains?, seekFrame?, loop?}`: `gains` one per track (0 mutes); `loop: null` ends
-//!   looping. → `{positionFrame}`
+//!   looping. A seek or a new loop starts a new reader on the same open stream (the old one plays on if the new one
+//!   can't start). → `{positionFrame}`
+//!
+//! A loop is played round once the position reaches its end; a position already past it plays to the end of the
+//! tracks first, then goes round the loop.
 //! - `play.stop {id}` → `{positionFrame}`
 //! - `play.status` → `{players: [...]}`
 //!
@@ -99,14 +104,29 @@ struct Span {
 }
 
 impl Span {
-    /// The file frame `played` frames after `start`.
+    /// The loop, when it has a length.
+    fn round(&self) -> Option<Loop> {
+        self.looping.filter(|l| l.end_frame > l.start_frame)
+    }
+
+    /// Where a stretch read from `at` stops: the loop's end while `at` is before it, else the end (a start past
+    /// the loop plays to the end, then goes round the loop).
+    fn until(&self, at: u64) -> u64 {
+        match self.round() {
+            Some(l) if at < l.end_frame => l.end_frame,
+            _ => self.end,
+        }
+    }
+
+    /// The file frame `played` frames after `start`, the way the reader goes: up to `until(start)`, then round the
+    /// loop.
     fn position(&self, played: u64) -> u64 {
-        let linear = self.start + played;
-        match self.looping {
-            Some(l) if l.end_frame > l.start_frame && linear >= l.end_frame => {
-                l.start_frame + (linear - l.end_frame) % (l.end_frame - l.start_frame)
+        let first = self.until(self.start).saturating_sub(self.start);
+        match self.round() {
+            Some(l) if played >= first => {
+                l.start_frame + (played - first) % (l.end_frame - l.start_frame)
             }
-            _ => linear.min(self.end),
+            _ => (self.start + played).min(self.end),
         }
     }
 }
@@ -146,6 +166,7 @@ impl Run {
 
 struct Player {
     device: String,
+    options: StreamOptions,
     tracks: Vec<Track>,
     gains: Vec<f32>,
     sample_rate: u32,
@@ -267,7 +288,13 @@ impl Play {
             }
             frames = frames.max(reader.frames());
         }
-        let rate = a.sample_rate.or(file_rate).expect("one track at least");
+        let file_rate = file_rate.expect("one track at least");
+        let rate = a.sample_rate.unwrap_or(file_rate);
+        if rate != file_rate {
+            return Err(Failure::bad_request(format!(
+                "The tracks are at {file_rate} Hz: they can't play at {rate} Hz"
+            )));
+        }
         let mut options = StreamOptions {
             sample_rate: Some(rate),
             input: false,
@@ -346,6 +373,7 @@ impl Play {
             a.id.clone(),
             Player {
                 device: a.device_id,
+                options,
                 tracks: a.tracks,
                 gains,
                 sample_rate: rate,
@@ -377,10 +405,8 @@ impl Play {
             }
             player.gains = gains;
         }
-        if let Some(looping) = a.looping {
-            player.looping = looping;
-        }
         if a.seek_frame.is_some() || a.looping.is_some() {
+            let looping = a.looping.unwrap_or(player.looping);
             let paused = a
                 .paused
                 .unwrap_or_else(|| player.run.feed.paused.load(Ordering::Relaxed));
@@ -388,27 +414,27 @@ impl Play {
                 .seek_frame
                 .unwrap_or_else(|| player.run.position())
                 .min(player.end);
-            player.run.stop(ctx, &player.device);
-            let options = StreamOptions {
-                sample_rate: Some(player.sample_rate),
-                input: false,
-                ..StreamOptions::default()
-            };
             let span = Span {
                 start: from,
                 end: player.end,
-                looping: player.looping,
+                looping,
             };
-            player.run = launch(
+            // The new run joins the stream before the old one leaves it, so the device stays open; if it can't
+            // start, the old one plays on.
+            let run = launch(
                 ctx,
                 &a.id,
                 &player.device,
-                &options,
+                &player.options,
                 &player.tracks,
                 &player.gains,
                 span,
                 paused,
             )?;
+            player.run.feed.paused.store(true, Ordering::Relaxed);
+            let mut old = std::mem::replace(&mut player.run, run);
+            old.stop(ctx, &player.device);
+            player.looping = looping;
             spawn_position_events(
                 ctx.out.clone(),
                 a.id.clone(),
@@ -474,8 +500,15 @@ fn launch(
                     *slot = Some(e);
                 }
             }
-        })
-        .map_err(|e| Failure::failed(e.to_string()))?;
+        });
+    let thread = match thread {
+        Ok(thread) => thread,
+        Err(e) => {
+            stop.store(true, Ordering::Relaxed);
+            let _ = ctx.engine.remove_node(device, node);
+            return Err(Failure::failed(e.to_string()));
+        }
+    };
     Ok(Run {
         node,
         feed: state,
@@ -543,13 +576,10 @@ impl Reader {
         while self.writer.free_frames() >= CHUNK_FRAMES
             && !self.writer.state.finished.load(Ordering::Relaxed)
         {
-            let until = match self.span.looping {
-                Some(l) if l.end_frame > l.start_frame && self.at < l.end_frame => l.end_frame,
-                _ => self.span.end,
-            };
+            let until = self.span.until(self.at);
             if self.at >= until {
-                match self.span.looping {
-                    Some(l) if l.end_frame > l.start_frame => {
+                match self.span.round() {
+                    Some(l) => {
                         self.at = l.start_frame;
                         for (reader, _) in self.readers.iter_mut() {
                             reader.seek(l.start_frame).map_err(|e| e.to_string())?;
@@ -741,6 +771,124 @@ mod tests {
         assert!((2_400..4_800).contains(&position), "{position}");
         let stopped = rig.call("stop", json!({ "id": "p" })).unwrap();
         assert!(stopped["positionFrame"].as_u64().unwrap() < 4_800);
+    }
+
+    #[test]
+    fn the_position_follows_the_reader_round_the_loop_from_before_or_past_it() {
+        let looping = Some(Loop {
+            start_frame: 2_400,
+            end_frame: 4_800,
+        });
+        let before = Span {
+            start: 1_000,
+            end: 9_600,
+            looping,
+        };
+        assert_eq!(before.position(1_000), 2_000);
+        assert_eq!(before.position(3_800), 2_400, "round at the loop's end");
+        assert_eq!(before.position(4_000), 2_600);
+        let past = Span {
+            start: 7_200,
+            end: 9_600,
+            looping,
+        };
+        assert_eq!(
+            past.position(0),
+            7_200,
+            "past the loop, it stays where it was sent"
+        );
+        assert_eq!(past.position(1_000), 8_200);
+        assert_eq!(
+            past.position(2_400),
+            2_400,
+            "round at the end of the tracks"
+        );
+        assert_eq!(past.position(5_000), 2_600);
+    }
+
+    #[test]
+    fn a_seek_past_the_loop_answers_where_it_went() {
+        let mut rig = Rig::new("seek-past-loop");
+        let a = rig.wav("a.wav", 9_600, 0.1);
+        rig.call(
+            "start",
+            json!({ "id": "p", "deviceId": "null", "tracks": [{ "path": a, "output": 0 }], "paused": true,
+                    "loop": { "startFrame": 2_400, "endFrame": 4_800 } }),
+        )
+        .unwrap();
+        let moved = rig
+            .call("update", json!({ "id": "p", "seekFrame": 7_200 }))
+            .unwrap();
+        assert_eq!(moved["positionFrame"], 7_200);
+        rig.call("update", json!({ "id": "p", "paused": false }))
+            .unwrap();
+        // 50 ms to the end, then round the loop.
+        std::thread::sleep(Duration::from_millis(150));
+        let position = rig.call("status", json!({})).unwrap()["players"][0]["positionFrame"]
+            .as_u64()
+            .unwrap();
+        assert!((2_400..4_800).contains(&position), "{position}");
+    }
+
+    #[test]
+    fn a_seek_keeps_the_device_open_and_one_that_fails_leaves_it_playing() {
+        let mut rig = Rig::new("seek-stream");
+        let a = rig.wav("a.wav", 480_000, 0.1);
+        rig.call(
+            "start",
+            json!({ "id": "p", "deviceId": "null", "tracks": [{ "path": a, "output": 0 }] }),
+        )
+        .unwrap();
+        let callbacks = |rig: &Rig| {
+            rig.engine
+                .stream("null")
+                .expect("open")
+                .stats
+                .callbacks
+                .load(Ordering::Relaxed)
+        };
+        std::thread::sleep(Duration::from_millis(100));
+        let before = callbacks(&rig);
+        assert!(before > 0);
+        let moved = rig
+            .call("update", json!({ "id": "p", "seekFrame": 240_000 }))
+            .unwrap();
+        let moved = moved["positionFrame"].as_u64().unwrap();
+        assert!((240_000..244_800).contains(&moved), "{moved}");
+        assert!(
+            callbacks(&rig) >= before,
+            "the same stream runs on: a reopened one counts from 0"
+        );
+        std::fs::remove_file(&a).unwrap();
+        let error = rig
+            .call("update", json!({ "id": "p", "seekFrame": 0 }))
+            .unwrap_err();
+        assert!(error.message.contains("a.wav"), "{}", error.message);
+        let at = rig.call("status", json!({})).unwrap()["players"][0]["positionFrame"]
+            .as_u64()
+            .unwrap();
+        assert!(at >= 240_000, "{at}");
+        wait_for(|| {
+            rig.call("status", json!({})).unwrap()["players"][0]["positionFrame"]
+                .as_u64()
+                .unwrap()
+                > at
+        });
+    }
+
+    #[test]
+    fn refuses_a_rate_the_tracks_are_not_at_and_opens_nothing() {
+        let mut rig = Rig::new("rate");
+        let a = rig.wav("a.wav", 4_800, 0.1);
+        let error = rig
+            .call(
+                "start",
+                json!({ "id": "p", "deviceId": "null", "tracks": [{ "path": a, "output": 0 }], "sampleRate": 44_100 }),
+            )
+            .unwrap_err();
+        assert!(error.message.contains("48000 Hz"), "{}", error.message);
+        assert!(rig.engine.is_idle());
+        assert!(rig.play.players.is_empty());
     }
 
     #[test]
