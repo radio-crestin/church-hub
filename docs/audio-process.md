@@ -49,6 +49,7 @@ through the engine; the engine opens a device's stream with its first node and c
 | `fx.*` | CH-295 | effects |
 | `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
 | `measure.*` | CH-294 | measurements |
+| `acoustics.*` | CH-294 | the room-acoustics crate's maths, each on its own thread through `ctx.defer` (`timeoutMs` in the args, default 120 s): `predict`, `roomView`, `analyze`, `analyzeAudio`, `designPeq`, `eqResponse`; a bad request is `bad_request` with a message for the user |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
 silence in and nothing out, so tests and machines with no sound card have a device.

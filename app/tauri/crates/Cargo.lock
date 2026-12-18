@@ -200,6 +200,7 @@ version = "0.1.0"
 dependencies = [
  "audio-io",
  "log",
+ "room-acoustics",
  "serde",
  "serde_json",
 ]
