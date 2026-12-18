@@ -38,7 +38,10 @@ export function usbSendCarries(
 ): { input: string; channels: number[] } {
   if (snapshot.kind === 'xair') {
     const carries = xairSendOf(snapshot, usb)
-    return { input: sendInputLabel(carries), channels: channelsCarried(carries) }
+    return {
+      input: sendInputLabel(carries),
+      channels: channelsCarried(carries),
+    }
   }
   const block = blockOf(usb)
   const offset = usb - (blockChannels(block)[0] ?? usb)

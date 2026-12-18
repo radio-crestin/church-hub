@@ -13,7 +13,9 @@ export function describeUsbSends(snapshot: RoutingSnapshot): UsbSendRow[] {
   if (snapshot.kind === 'x32') {
     return CARD_ROUTING_BLOCKS.map((block) => ({
       output: `Card ${block}`,
-      source: String(snapshot.values[`/config/routing/CARD/${block}`] ?? 'unknown'),
+      source: String(
+        snapshot.values[`/config/routing/CARD/${block}`] ?? 'unknown',
+      ),
     }))
   }
   const patch = xairPatchOf(snapshot)
@@ -24,7 +26,10 @@ export function describeUsbSends(snapshot: RoutingSnapshot): UsbSendRow[] {
     const pos = snapshot.values[xairAddress.sendTap(usb)]
     return {
       output: `USB ${usb}`,
-      source: describeSendCarries(xairSendCarries(src, pos, patch, snapshot), names),
+      source: describeSendCarries(
+        xairSendCarries(src, pos, patch, snapshot),
+        names,
+      ),
       ...(pos !== undefined && { tap: String(pos) }),
     }
   })

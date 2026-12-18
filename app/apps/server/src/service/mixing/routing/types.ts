@@ -17,7 +17,13 @@ export interface RoutingSnapshot {
  * - mix: FX returns, buses, FX sends, Main L/R.
  */
 export type SendCarries =
-  | { kind: 'socket'; src: number; input: number; channels: number[]; patchKnown: boolean }
+  | {
+      kind: 'socket'
+      src: number
+      input: number
+      channels: number[]
+      patchKnown: boolean
+    }
   | { kind: 'aux-socket'; src: number; side: 'L' | 'R'; channels: number[] }
   | {
       kind: 'channel'

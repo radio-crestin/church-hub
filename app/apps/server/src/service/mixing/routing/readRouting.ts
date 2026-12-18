@@ -1,8 +1,8 @@
-import { readConsoleValues } from '../console/readStripValues'
-import type { ConsoleSession } from '../console/consoleSession'
 import { routingAddresses } from './routingAddresses'
 import { routingKindOf } from './routingKindOf'
 import type { RoutingSnapshot } from './types'
+import type { ConsoleSession } from '../console/consoleSession'
+import { readConsoleValues } from '../console/readStripValues'
 
 /** The console's USB routing, in one scene read of the nodes that hold it. */
 export async function readRouting(

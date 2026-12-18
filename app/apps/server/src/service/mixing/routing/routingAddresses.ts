@@ -14,7 +14,10 @@ export function routingAddresses(kind: RoutingKind): string[] {
     const usbs = Array.from({ length: USB_CHANNELS.xair }, (_, i) => i + 1)
     const channels = Array.from({ length: 16 }, (_, i) => i + 1)
     return [
-      ...usbs.flatMap((usb) => [xairAddress.sendSource(usb), xairAddress.sendTap(usb)]),
+      ...usbs.flatMap((usb) => [
+        xairAddress.sendSource(usb),
+        xairAddress.sendTap(usb),
+      ]),
       ...XAIR_USB_RETURN_STRIPS.map(xairAddress.returnSwitch),
       ...XAIR_USB_RETURN_STRIPS.map(xairAddress.returnSource),
       ...channels.map(xairAddress.insrc),

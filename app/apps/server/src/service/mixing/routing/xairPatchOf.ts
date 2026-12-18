@@ -1,4 +1,8 @@
-import { XAIR_INSRC_VALUES, type XairPatch, xairEnumIndex } from '@church-hub/mixer-osc'
+import {
+  XAIR_INSRC_VALUES,
+  type XairPatch,
+  xairEnumIndex,
+} from '@church-hub/mixer-osc'
 
 import type { RoutingSnapshot } from './types'
 import { xairAddress } from './xairAddresses'
@@ -9,7 +13,10 @@ export function xairPatchOf(snapshot: RoutingSnapshot): XairPatch {
   for (let channel = 1; channel <= 16; channel++) {
     patch.set(
       channel,
-      xairEnumIndex(snapshot.values[xairAddress.insrc(channel)], XAIR_INSRC_VALUES),
+      xairEnumIndex(
+        snapshot.values[xairAddress.insrc(channel)],
+        XAIR_INSRC_VALUES,
+      ),
     )
   }
   return patch
