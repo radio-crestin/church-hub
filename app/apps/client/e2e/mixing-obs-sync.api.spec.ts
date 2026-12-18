@@ -434,12 +434,16 @@ test.describe('OBS camera sync', () => {
     // Livestream connects again by itself; the test's changes go then.
     await expect.poll(() => obs.recording(), { timeout: 30_000 }).toBe(false)
     await expect.poll(() => obs.program(), { timeout: 30_000 }).toBe('Live')
-    expect(obs.scenes.has(SYNC_SCENE)).toBe(false)
-
-    const again = await call<{ status: string }>(request, 'obs_sync_start', {
-      cameras: ['Close-up'],
-    })
-    expect(again.status).toBe('waiting')
+    // The test scene goes last; OBS stays held (409) until it is all back.
+    await expect.poll(() => obs.scenes.has(SYNC_SCENE)).toBe(false)
+    await expect
+      .poll(async () => {
+        const res = await request.post('/api/mixing/tools/obs_sync_start', {
+          data: { cameras: ['Close-up'] },
+        })
+        return res.ok() ? (await res.json()).data.status : res.status()
+      })
+      .toBe('waiting')
     await call(request, 'obs_sync_cancel')
   })
 
