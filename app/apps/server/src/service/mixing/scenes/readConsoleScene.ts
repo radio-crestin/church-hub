@@ -11,7 +11,7 @@ import { getSavedConsole } from '../savedConsole'
 export interface ConsoleScene {
   lines: string[]
   family: SceneFamily
-  /** The saved console it is (Setup › Consoles), when it is one. */
+  /** The saved console it is (Settings › Consoles), when it is one. */
   consoleId: string | null
   /** Nodes the console never answered for, even asked again: unknown, not part of this read. */
   missing: string[]

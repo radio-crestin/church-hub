@@ -119,7 +119,7 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
   })
 
-  test('Agents sits in the top bar, and Setup no longer lists terminals', async ({
+  test('Agents sits in the top bar, and Settings no longer lists terminals', async ({
     page,
   }) => {
     await page.goto('/mixing')
@@ -127,7 +127,7 @@ test.describe('Mixing › Agents', () => {
     await expect(page).toHaveURL(/view=agents/)
     await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
     await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
-    await page.getByTestId('mixing-view-setup').click()
+    await page.getByTestId('mixing-view-settings').click()
     await expect(page.getByTestId('mixing-setup-section-devices')).toBeVisible()
     await expect(
       page.getByTestId('mixing-setup-section-terminals'),

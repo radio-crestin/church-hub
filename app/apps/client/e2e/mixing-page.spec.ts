@@ -14,7 +14,7 @@ import {
 
 /**
  * The Mixing page (features/mixing) against the practice mixer: the menu
- * item follows mixing.view, Setup connects and disconnects, and the strips'
+ * item follows mixing.view, Settings connects and disconnects, and the strips'
  * faders and mutes reach the console. The default `page` and `request` are
  * the super admin's.
  */
@@ -122,7 +122,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('sidebar-link-mixing')).toHaveCount(0)
   })
 
-  test('Setup connects the practice mixer, and the Service and Mixer views show its strips', async ({
+  test('Settings connects the practice mixer, and the Service and Mixer views show its strips', async ({
     page,
     request,
   }) => {
@@ -133,8 +133,8 @@ test.describe('Mixing page', () => {
     await expect(page.getByText('No mixer connected')).toBeVisible()
 
     await page.getByTestId('mixing-open-setup').click()
-    await expect(page).toHaveURL(/view=setup/)
-    await expect(page.getByTestId('mixing-view-setup')).toHaveAttribute(
+    await expect(page).toHaveURL(/view=settings/)
+    await expect(page.getByTestId('mixing-view-settings')).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -586,13 +586,13 @@ test.describe('Mixing page', () => {
     }
   })
 
-  test('Setup says when a mixer does not answer, and who may set it up', async ({
+  test('Settings says when a mixer does not answer, and who may set it up', async ({
     browser,
     page,
     request,
   }) => {
     await request.post('/api/mixing/disconnect')
-    await page.goto('/mixing?view=setup')
+    await page.goto('/mixing?view=settings')
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'No mixer chosen yet',
     )
@@ -617,11 +617,11 @@ test.describe('Mixing page', () => {
     await page.getByTestId('mixing-view-service').click()
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
-    await page.getByTestId('mixing-view-setup').click()
+    await page.getByTestId('mixing-view-settings').click()
     await page.getByTestId('mixing-disconnect').click()
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
 
-    // The preacher's channel: chosen in Setup › Safety, the Service view stops asking.
+    // The preacher's channel: chosen in Settings › Safety, the Service view stops asking.
     await usePracticeMixer(request)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
     await page.goto('/mixing')
@@ -701,7 +701,7 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('2')
     await expect(watcher).toHaveURL(/view=mixer/)
     expect(undos).toEqual([])
-    await watcher.goto('/mixing?view=setup')
+    await watcher.goto('/mixing?view=settings')
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()
     await expect(watcher.getByTestId('mixing-disconnect')).toHaveCount(0)
     await expect(watcher.getByTestId('mixing-search-network')).toBeDisabled()

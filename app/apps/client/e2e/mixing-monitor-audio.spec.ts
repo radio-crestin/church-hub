@@ -1,0 +1,136 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
+/**
+ * The Monitor audio page (/mixing/monitor) on the practice mixer, heard
+ * through its own sound card: a mix not on USB is routed there after its
+ * plan is shown, heard live on this device (decoded and played through the
+ * jitter buffer, its level and delay shown), stopped, and released. On a
+ * phone every control is a 44px target.
+ */
+
+test.describe.configure({ mode: 'serial' })
+
+const tool = (
+  request: APIRequestContext,
+  name: string,
+  input: Record<string, unknown>,
+) => request.post(`/api/mixing/tools/${name}`, { data: input })
+
+async function streams(request: APIRequestContext) {
+  return (await (await request.get('/api/mixing/monitor')).json()).data
+    .streams as { mixKey: string; listeners: number }[]
+}
+
+test.describe('Mixing: the Monitor audio page', () => {
+  test.beforeAll(async ({ request }) => {
+    const res = await connectFreshPracticeMixer(request)
+    expect(res.status()).toBe(200)
+    await tool(request, 'osc_set_parameter', {
+      params: ['1-8', '9-16', '17-24', '25-32'].map((block) => ({
+        address: `/config/routing/CARD/${block}`,
+        value: `AN${block}`,
+      })),
+    })
+  })
+
+  test.afterAll(async ({ request }) => {
+    await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test('routes Main L/R after showing the plan, plays it, stops and releases it', async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/monitor')
+    const main = page.getByTestId('monitor-mix-main')
+    await expect(main).toContainText('Main L/R')
+    await expect(main).toContainText('Not on USB')
+    await expect(page.getByTestId('monitor-listen-main')).toHaveCount(0)
+
+    await page.getByTestId('monitor-route-main').click()
+    const plan = page.getByTestId('monitor-plan-main')
+    await expect(plan).toContainText('What changes on the console')
+    await expect(plan).toContainText('Card 25-32 carries XLR outputs 9-16')
+    await page.getByTestId('monitor-apply-main').click()
+    await expect(main).toContainText('USB 31-32')
+    await expect(plan).toHaveCount(0)
+
+    const listen = page.getByTestId('monitor-listen-main')
+    await expect(listen).toHaveAccessibleName('Hear Main L/R on this device')
+    await listen.click()
+    await expect(page.getByTestId('monitor-now-label')).toHaveText('Main L/R')
+    await expect(listen).toHaveAttribute('aria-pressed', 'true')
+    // The player reports its jitter buffer: decoded packets are playing.
+    await expect(page.getByTestId('monitor-stats')).toContainText(
+      /Delay \d+ ms/,
+      {
+        timeout: 10_000,
+      },
+    )
+    await expect(page.getByTestId('monitor-level')).toBeVisible()
+    await expect(main).toContainText('1 listening')
+    expect(await streams(request)).toEqual([{ mixKey: 'main', listeners: 1 }])
+
+    await page.getByTestId('monitor-stop').click()
+    await expect(page.getByTestId('monitor-now-status')).toHaveText(
+      'Pick a mix below to hear it here.',
+    )
+    await expect.poll(() => streams(request)).toEqual([])
+
+    await page.getByTestId('monitor-release-main').click()
+    await expect(main).toContainText('Not on USB')
+  })
+
+  test('opens from the Mixing control bar', async ({ page }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing')
+    await page.getByTestId('mixing-open-monitor').click()
+    await expect(page).toHaveURL(/\/mixing\/monitor/)
+    await expect(
+      page.getByRole('heading', { name: 'Monitor audio' }),
+    ).toBeVisible()
+  })
+
+  test('on a phone every control is a 44px target', async ({
+    page,
+    request,
+  }) => {
+    await tool(request, 'monitor_routing_apply', { mix: { kind: 'main' } })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/monitor')
+    await page.getByTestId('monitor-listen-main').click()
+    await expect(page.getByTestId('monitor-volume')).toBeVisible()
+    for (const id of [
+      'monitor-listen-main',
+      'monitor-release-main',
+      'monitor-stop',
+      'monitor-volume',
+      'monitor-clip',
+      'monitor-route-bus-1',
+    ]) {
+      const box = await page.getByTestId(id).boundingBox()
+      expect(box?.height, id).toBeGreaterThanOrEqual(44)
+    }
+    await page.getByTestId('monitor-stop').click()
+  })
+
+  test('Settings › About credits Opus, with its licence word for word', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/settings/about')
+    const credit = page.getByTestId('credits-opus')
+    await expect(credit).toContainText('Opus')
+    await expect(credit).toContainText('BSD 3-clause')
+    await credit.getByText('License text').click()
+    await expect(credit.locator('pre')).toContainText(
+      'Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic,',
+    )
+  })
+})

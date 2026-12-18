@@ -47,12 +47,15 @@ through the engine; the engine opens a device's stream with its first node and c
 | `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats (`cpuLoadPeak` is the peak since the previous `devices.streams`) |
 | `record.*` | CH-292 | multitrack recording and playback |
 | `fx.*` | CH-295 | effects |
-| `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
+| `listen.*` | CH-293 | `listen.start {deviceId, channels, sampleRate?}` → `{id, sampleRate}`: taps the USB channels carrying the console's solo loop; `listen.stop {id}` → what it heard (levels, bands, stereo); `listen.list` |
+| `monitor.*` | CH-293 | `monitor.start {deviceId, channels, bitrate?}` → `{id, sampleRate, channels, frame}`: a mix's USB channels as 10 ms Opus packets (events `monitor.packet {id, data}`, `monitor.ended {id, reason}`), encoded on a worker thread; `monitor.stop {id}`; `monitor.list` ([monitor-audio.md](monitor-audio.md)) |
 | `measure.*` | CH-294 | `measure.sweep {device, output, input, path, sampleRate?, sweep?, timeoutMs?}`: plays room-acoustics' exponential sweep on an output (1-based) while recording an input, both in one node so the recording starts on the stimulus's first frame; writes a mono WAV at `path` and answers `{path, sampleRate, frames, peakDbfs, noiseFloorDbfs, noisePeakDbfs, droppedFrames, starvedFrames, sweep}` once the decay is in (deferred; the noise read in the silence before the sweep). One sweep at a time; its node leaves the stream on the next tick. A `sweep` over 0 dBFS, longer than 60 s or under two octaves is refused. `measure.stop` → `{stopped}`: the playing sweep leaves its stream at once and its request answers `failed`; a lost stream stops it the same way |
 | `acoustics.*` | CH-294 | the room-acoustics crate's maths, each on its own thread through `ctx.defer` (`timeoutMs` in the args, default 120 s): `predict`, `roomView`, `analyze`, `analyzeAudio`, `designPeq`, `eqResponse`; a bad request is `bad_request` with a message for the user |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
 silence in and nothing out, so tests and machines with no sound card have a device.
+The server opens the **practice card** (`id: "practice"`, the same clock with a band on its inputs) for Listen and
+Monitor audio while the practice mixer is connected (`loopAudioDevice`), so their e2e specs hear sound without hardware.
 
 ### Slow actions
 
@@ -110,6 +113,12 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   adds the ASIO host.
 - macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input.
 - `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards.
+- **libopus** (BSD 3-clause) is compiled in through `unsafe-libopus` 0.2, libopus 1.3.1 transpiled to Rust (no C
+  toolchain or cmake needed, on every target). It only **encodes** audio this computer captured (`monitor.*`): it lacks
+  the decoder fixes of libopus 1.4 and 1.5, so it never decodes anything from the network or a phone. Its notice is
+  shown word for word in Settings › About › Credits (`app/apps/client/src/features/app-update/opusLicense.ts`), as its
+  licence asks of a binary; keep both in step if the crate changes. The Monitor audio page decodes with `opus-decoder`
+  (MIT, libopus in WebAssembly), credited beside it.
 
 ## Debugging by hand
 

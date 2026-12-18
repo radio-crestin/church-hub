@@ -7,7 +7,7 @@ export const MIXING_VIEWS: MixingView[] = [
   'recordings',
   'rooms',
   'stream',
-  'setup',
+  'settings',
   'agents',
 ]
 

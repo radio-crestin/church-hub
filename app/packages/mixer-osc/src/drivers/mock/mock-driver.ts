@@ -12,7 +12,7 @@ import { getWorkdir } from '../../device/workdir.js';
 import { getSceneSchema } from '../../scene/scene-schema.js';
 import { humanToScnToken, parseScene, sceneToLines, scnTokenToHuman } from '../../scene/scn-format.js';
 import { humanToWireValue, wireToHumanValue, formatDisplayValue } from '../shared/conversions.js';
-import { buildDemoScene } from './mock-scene.js';
+import { SOLO_SWITCH_NODE, buildDemoScene } from './mock-scene.js';
 import { writeAtomic } from '../../playbooks/files.js';
 
 /** How often the shared scene is read for changes. */
@@ -83,7 +83,8 @@ export class MockDriver extends X32Driver {
 
   override async getSnapshotScn(section?: string): Promise<string[]> {
     this.ensureConnected();
-    const lines = sceneToLines(this.readScene());
+    // Like a real mixer's scene, it leaves the solo switches out: restoring a scene never solos anything.
+    const lines = sceneToLines(this.readScene()).filter((line) => !line.startsWith(`/${SOLO_SWITCH_NODE}`));
     if (!section) return lines;
     const prefix = '/' + section.replace(/^\//, '');
     return lines.filter((line) => line.startsWith(prefix));

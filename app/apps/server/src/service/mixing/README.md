@@ -11,7 +11,7 @@ The server side of Mixing: one sound console per Church Hub PC, over OSC, throug
 | x32, practice | 32 (`ch/01`) | 8 aux in (`auxin/01`), 8 FX returns (`fxrtn/01`) | 16 (`bus/01`) | none | 6 (`mtx/01`) | 8 (`dca/1`) | `main/st` | 8 (`fx/1`) | 16 |
 | xair | 16 (`ch/01`) | aux (`rtn/aux`), 4 FX returns (`rtn/1`) | 6 (`bus/1`) | 4 (`fxsend/1`) | none | 4 (`dca/1`) | `lr` | 4 (`fx/1`) | 10 (7-10 feed the FX sends) |
 
-Several consoles can be saved (Setup › Consoles, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
+Several consoles can be saved (Settings › Consoles, `consoles/`, app setting `mixing_consoles`); one is connected at a time (`mixing_console`, connected again at start).
 
 ## State model (`types.ts`)
 

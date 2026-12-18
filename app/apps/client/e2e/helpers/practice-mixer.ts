@@ -10,7 +10,7 @@ import { TEST_DB_PATH } from '../../playwright.config'
  * the same test data, would still be there for the next. Disconnecting and
  * deleting the scene makes the next connect start from the demo band (Kick
  * on ch 1, Lead Vox on ch 13, Mon Vox on bus 1). The practice console saved
- * in Setup › Consoles is forgotten too, so a name given to it by a spec that
+ * in Settings › Consoles is forgotten too, so a name given to it by a spec that
  * stopped midway ("Rehearsal desk") is not what the next connect finds.
  */
 export async function resetPracticeMixer(request: APIRequestContext) {

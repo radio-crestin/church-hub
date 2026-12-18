@@ -17,6 +17,11 @@ Church Hub is a church's presentation app; its Mixing area drives the sound cons
 5. Verify: read the values and meters again; undo what didn't help.
 6. Explain each move in a line: what, how much, why, what to listen for.
 
+## Listening
+- `listen` a strip (`ch/05`, `bus/01`) to hear it the way the console's phones do: it solos it alone for a few seconds, measures what comes back on the solo loop (peak, noise, spectrum, findings in words) and puts every solo back. Use it before and after an EQ or compressor move. During a service whoever wears the phones hears it: ask first.
+- It needs the solo loop (`device_update` `soloLoop`: the Phones out cabled into one or two inputs). A write that would feed the loop back round (a loop channel on the main or a send, its input re-patched, the USB send carrying it moved) is skipped as `solo_loop`: tell the person, never work around it.
+- A mix on someone's headphones (Monitor audio, Mixing › Monitor audio): `monitor_routing_plan`, show the person what it changes (a multitrack can lose tracks), then `monitor_routing_apply`; `monitor_routing_release` puts the console back; `monitor_routing_status` lists what is held. The person listens on the page; nothing streams until someone does.
+
 ## Changes and undo
 - Every write (yours, the operator's, the saved mixes') is in one change log: `osc_list_changes` shows who changed what (old → new); `osc_undo_change` puts one back. Undo newest first.
 - Snapshots and backups of the whole console are coming (not yet): before a big job, read `osc_get_state` so you can say what it was.

@@ -18,7 +18,7 @@ function nextStep(status: string, allowed: boolean): string {
   if (status === 'installing')
     return 'Installing: call python_env again in a minute.'
   if (!allowed) {
-    return 'Not installed, and installing is not allowed on this computer yet: ask the person at it to allow it in Mixing › Setup › AI agents.'
+    return 'Not installed, and installing is not allowed on this computer yet: ask the person at it to allow it in Mixing › Settings › AI agents.'
   }
   return 'Call python_env with install: true.'
 }
@@ -29,7 +29,7 @@ export const pythonEnvTool = defineTool({
     'The Python 3.12 for analysis scripts, with numpy, scipy, pandas, soundfile, librosa, pyloudnorm (LUFS), matplotlib, plotly and more, ' +
     'and the church_hub package: every Church Hub mixing tool from Python (`import church_hub; mx = church_hub.connect(); mx.osc_get_meters()`; ' +
     'church_hub.show(...) makes a page). Returns the interpreter to run scripts with, the libraries (versions, what each is for) and the status. ' +
-    'Nothing is installed until a person allows it in Mixing › Setup › AI agents; then the app installs it in the background, and install: true starts it ' +
+    'Nothing is installed until a person allows it in Mixing › Settings › AI agents; then the app installs it in the background, and install: true starts it ' +
     'when missing or failed (minutes; call again to see it ready). A library it lacks: python_install. Never touches the console.',
   input: z.object({
     install: z

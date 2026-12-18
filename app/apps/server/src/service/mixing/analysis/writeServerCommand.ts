@@ -7,7 +7,7 @@ import { mixingLogger } from '../logger'
  * How a Python script reaches Church Hub's tools (church_hub.connect() reads
  * it): `<data>/mixing/python/server.json`, written at every start and when
  * the agent token changes, readable by this account only. The same
- * stdio bridge an agent gets in Setup, with the agent token, so a script's
+ * stdio bridge an agent gets in Settings, with the agent token, so a script's
  * writes are an agent's (logged, undoable, under the safety rules).
  */
 export function writeServerCommand(): void {

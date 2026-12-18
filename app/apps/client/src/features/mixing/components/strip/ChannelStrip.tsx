@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Fader } from './Fader'
 import { HeldMark } from './HeldMark'
+import { ListenButton } from './ListenButton'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
 import { StripChain } from './StripChain'
@@ -159,6 +160,9 @@ export const ChannelStrip = memo(function ChannelStrip({
           testId={`mixing-strip-${strip.id}-fader`}
         />
       </div>
+      {size !== 'compact' && (
+        <ListenButton stripId={strip.id} stripName={name} disabled={disabled} />
+      )}
       <MuteButton
         muted={!strip.on}
         stripName={name}

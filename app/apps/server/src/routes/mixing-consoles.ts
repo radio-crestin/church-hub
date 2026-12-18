@@ -42,7 +42,7 @@ const nameOf = (body: unknown) => {
 
 const CONSOLE = /^\/api\/mixing\/consoles\/([\w-]+)(\/connect)?$/
 
-/** /api/mixing/consoles: the consoles this computer knows (Setup › Consoles); one is connected at a time. */
+/** /api/mixing/consoles: the consoles this computer knows (Settings › Consoles); one is connected at a time. */
 export async function answerMixingConsoles(
   req: Request,
   url: URL,
@@ -69,9 +69,11 @@ export async function answerMixingConsoles(
   if (match[2]) return null
   if (req.method === 'PUT') {
     const input = await body()
+    const soloLoop = (input as { soloLoop?: unknown } | null)?.soloLoop
     const saved = await updateConsole(id, {
       ...parseConsoleAddress(input),
       name: nameOf(input),
+      ...(soloLoop !== undefined && { soloLoop }),
     })
     return Response.json({ data: saved })
   }

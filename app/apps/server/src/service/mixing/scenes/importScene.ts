@@ -16,7 +16,7 @@ export interface ImportSceneInput {
   name?: string
   /** The name when neither `name` nor the file has one: its file name. */
   fallbackName?: string
-  /** The saved console it belongs to (a backup in Setup › Devices). */
+  /** The saved console it belongs to (a backup in Settings › Devices). */
   consoleId?: string | null
 }
 
