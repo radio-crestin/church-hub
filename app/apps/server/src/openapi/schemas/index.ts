@@ -1,5 +1,6 @@
 export { backgroundMediaSchemas } from './background-media'
 export { bibleSchemas } from './bible'
+export { chordVersionSchemas } from './chord-versions'
 export { commonSchemas } from './common'
 export { deviceSchemas } from './devices'
 export { liveEventSchemas } from './live-events'
