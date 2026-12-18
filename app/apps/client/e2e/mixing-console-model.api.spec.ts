@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The full console model on the practice mixer (an X32): every strip kind,
  * every parameter of a strip (gate, EQ, compressor, insert, sends, preamp)
@@ -59,9 +61,7 @@ async function changesOf(request: APIRequestContext, param: string) {
 
 test.describe('Mixing: the full console model', () => {
   test.beforeEach(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
   })
 

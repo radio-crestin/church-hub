@@ -12,6 +12,7 @@ import {
   writeFakeAgentConfig,
 } from './helpers/fake-agents'
 import { lanBaseUrl } from './helpers/lan-address'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -192,7 +193,7 @@ test.describe('Mixing: AI agents set up from Settings', () => {
     // specs' agents keep their turn.) The test database outlives one run, so
     // only this change is checked.
     const before = Date.now()
-    await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
+    await connectFreshPracticeMixer(request)
     const { token } = (
       await (await request.get('/api/mixing/agents/connection')).json()
     ).data

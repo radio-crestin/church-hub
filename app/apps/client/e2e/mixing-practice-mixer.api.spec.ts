@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The practice mixer (an offline X32 with a small band patched in) through
  * /api/mixing: connect, read the strips, change the mix and read it back,
@@ -32,9 +34,7 @@ test.describe('Mixing: the practice mixer', () => {
   })
 
   test('connects and reads its strips', async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
     const status = (await res.json()).data
     expect(status.state).toBe('connected')

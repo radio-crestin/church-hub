@@ -3,12 +3,14 @@ import { MixingRequestError } from './MixingRequestError'
 
 /**
  * Calls /api/mixing/<path> (GET, or POST when there is a body) and returns its
- * `data`; throws MixingRequestError on any refusal.
+ * `data`; throws MixingRequestError on any refusal. `timeoutMs`: for a call
+ * that waits on purpose (a phone mic check), longer than the usual 15 s.
  */
 export async function mixingRequest<T>(
   path: string,
   body?: unknown,
   method: 'PUT' | 'DELETE' | null = null,
+  timeoutMs?: number,
 ): Promise<T> {
   const { status, body: answer } = await fetchJsonWithStatus<{
     data?: T
@@ -19,6 +21,7 @@ export async function mixingRequest<T>(
     headers:
       body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    timeout: timeoutMs,
   })
   if (status >= 400) {
     throw new MixingRequestError(

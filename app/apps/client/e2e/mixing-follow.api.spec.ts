@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Mixing follows the service on the practice mixer: the default mix
@@ -110,9 +111,7 @@ test.describe.configure({ mode: 'serial' })
 
 test.describe('Mixing follows the service', () => {
   test.beforeAll(async ({ request }) => {
-    const connected = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const connected = await connectFreshPracticeMixer(request)
     expect((await connected.json()).data.state).toBe('connected')
 
     obs = await startMockObs()
