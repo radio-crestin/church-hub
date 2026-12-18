@@ -23,9 +23,10 @@ export const mixingSoundNotes = sqliteTable(
     // A strip's mixTargetKey: `channel:3`, `bus:1`, `main`.
     strip: text('strip'),
     songId: integer('song_id'),
-    // Performers, bands and rooms come later (areas 6 and 9): their ids, kept as given.
     performerId: text('performer_id'),
     bandId: text('band_id'),
+    // A band's sound-only song (one not in the library), with bandId.
+    bandSongId: text('band_song_id'),
     roomId: text('room_id'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     editedAt: integer('edited_at', { mode: 'timestamp_ms' }),

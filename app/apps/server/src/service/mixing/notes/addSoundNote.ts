@@ -1,4 +1,5 @@
 import { noteMoment } from './noteMoment'
+import { requireNoteSubject } from './requireNoteSubject'
 import { requireSong } from './requireSong'
 import { stripKey } from './stripKey'
 import type { NoteInput, SoundNote } from './types'
@@ -15,6 +16,7 @@ export function addSoundNote(input: NoteInput, caller: ToolCaller): SoundNote {
   const text = input.text.trim()
   if (!text) throw new MixingInputError('The note is empty')
   if (input.songId !== undefined) requireSong(input.songId)
+  requireNoteSubject(input)
   const at = noteMoment(input.at, input.date)
   const now = Date.now()
   const note: SoundNote = {
@@ -31,6 +33,7 @@ export function addSoundNote(input: NoteInput, caller: ToolCaller): SoundNote {
     songId: input.songId ?? null,
     performerId: clean(input.performerId),
     bandId: clean(input.bandId),
+    bandSongId: clean(input.bandSongId),
     roomId: requireRoom(input.roomId).id,
     createdAt: now,
     editedAt: null,
