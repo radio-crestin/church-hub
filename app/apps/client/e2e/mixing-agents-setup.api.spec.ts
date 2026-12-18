@@ -171,8 +171,6 @@ test.describe('Mixing: AI agents set up from Settings', () => {
       expect(none.agents.find((a) => a.id === id)).toMatchObject({
         installed: false,
         connected: false,
-        active: false,
-        lastChangeAt: null,
       })
     }
     // Claude Desktop is an app: Church Hub doesn't look for it or read its config.
@@ -189,7 +187,11 @@ test.describe('Mixing: AI agents set up from Settings', () => {
     writeFakeAgentConfig('codex')
     expect((await agent(request, 'codex')).connected).toBe(true)
 
-    // Codex changes the mix: it is active.
+    // Codex asks for a change: it is active, even when the guard holds the
+    // change back. (Lowering the main always is: no applied set, so the other
+    // specs' agents keep their turn.) The test database outlives one run, so
+    // only this change is checked.
+    const before = Date.now()
     await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
     const { token } = (
       await (await request.get('/api/mixing/agents/connection')).json()
@@ -205,18 +207,18 @@ test.describe('Mixing: AI agents set up from Settings', () => {
     try {
       const set = await codex.post('/api/mixing/tools/osc_set_parameter', {
         data: {
-          changes: [{ target: 'channel:12', param: 'level', value: -12 }],
-          reason: 'E2E: Codex sets a fader',
+          changes: [{ target: 'main', param: 'on', value: false }],
+          reason: 'E2E: Codex tries to mute the room',
         },
       })
       expect(set.status(), await set.text()).toBe(200)
+      expect((await set.json()).data.skipped).toHaveLength(1)
     } finally {
       await codex.dispose()
     }
     const active = await agent(request, 'codex')
     expect(active.active).toBe(true)
-    expect(active.lastChangeAt).toBeGreaterThan(Date.now() - 60_000)
-    expect((await agent(request, 'claude-code')).active).toBe(false)
+    expect(active.lastChangeAt).toBeGreaterThanOrEqual(before)
   })
 
   test("Connect runs the agent's own mcp add, and never says the token", async ({
