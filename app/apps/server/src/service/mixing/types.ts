@@ -133,6 +133,8 @@ export type MixingEvent =
   | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Settings › Consoles). */
   | { type: 'consoles' }
+  /** A listen started, moved to another strip or ended (service/mixing/listen). */
+  | { type: 'listen' }
   /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
   | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */

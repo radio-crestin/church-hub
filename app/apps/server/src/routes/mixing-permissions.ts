@@ -35,6 +35,10 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'POST', path: `${MX}/discover`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/connect`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/disconnect`, permission: 'mixing.setup' },
+  // Listen solos a strip on the console's phones: it changes the console, so `mixing.control`.
+  { method: 'GET', path: `${MX}/listen`, permission: 'mixing.view' },
+  { method: 'POST', path: `${MX}/listen`, permission: 'mixing.control' },
+  { method: 'DELETE', path: `${MX}/listen`, permission: 'mixing.control' },
   { method: 'GET', path: `${MX}/changes`, permission: 'mixing.view' },
   {
     method: 'POST',
