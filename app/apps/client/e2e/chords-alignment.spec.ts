@@ -12,7 +12,9 @@ import { expectChordsAligned } from './helpers/chord-alignment'
  * Each chord stands exactly over the word it is played on (T-314), on every
  * view that draws chords: the projector and the stage screen at several sizes
  * and alignments, the control room's preview, and the slide editor. Measured
- * on the drawn letters: each chord's first letter against its word's.
+ * on the drawn letters: each chord's first letter against its word's, or
+ * against the later letter it was moved to. The screen's chord look (font,
+ * colour, spacing) keeps them aligned, and the editor moves a chord to a letter.
  */
 
 const VERSE = {
@@ -23,7 +25,8 @@ const VERSE = {
     { wordIndex: 0, chord: 'G' },
     { wordIndex: 2, chord: 'D' },
     { wordIndex: 4, chord: 'Em' },
-    { wordIndex: 5, chord: 'C' },
+    // On a later letter: "Doa-mne", played on the second syllable.
+    { wordIndex: 5, chord: 'C', charIndex: 3 },
     { wordIndex: 7, chord: 'G' },
     { wordIndex: 9, chord: 'D7' },
     { wordIndex: 11, chord: 'Gsus4' },
@@ -32,11 +35,11 @@ const VERSE = {
     ['G', 'Cât'],
     ['D', 'mare'],
     ['Em', 'Tu,'],
-    ['C', 'Doamne,'],
+    ['C', 'Doamne,', 'm'],
     ['G', 'Sfânt'],
     ['D7', 'minunat'],
     ['Gsus4', 'toate'],
-  ] as Array<[string, string]>,
+  ] as Array<[string, string, string?]>,
 }
 
 /** One long line: it has to wrap, and its chords go with their words. */
@@ -45,23 +48,24 @@ const LONG = {
     '<p>Îndurarea Ta cea sfântă mă-nconjoară zi de zi și mă poartă pe aripi de har ș-a Ta iubire</p>',
   chords: [
     { wordIndex: 0, chord: 'Am' },
-    { wordIndex: 4, chord: 'F' },
+    { wordIndex: 4, chord: 'F', charIndex: 3 },
     { wordIndex: 9, chord: 'C' },
     { wordIndex: 14, chord: 'G' },
     { wordIndex: 17, chord: 'E7' },
   ],
   expected: [
     ['Am', 'Îndurarea'],
-    ['F', 'mă-nconjoară'],
+    ['F', 'mă-nconjoară', 'n'],
     ['C', 'mă'],
     ['G', 'har'],
     ['E7', 'iubire'],
-  ] as Array<[string, string]>,
+  ] as Array<[string, string, string?]>,
 }
 
 interface Look {
   maxFontSize?: number
   alignment?: 'left' | 'center' | 'right'
+  chordStyle?: Record<string, unknown>
 }
 
 /**
@@ -80,6 +84,8 @@ async function serveWithChords(page: Page, screenId: number, look: Look) {
       if (look.maxFontSize) style.maxFontSize = look.maxFontSize
       if (look.alignment) style.alignment = look.alignment
     }
+    if (look.chordStyle)
+      body.data.contentConfigs.song.chordStyle = look.chordStyle
     await route.fulfill({ response, json: body })
   })
 }
@@ -231,5 +237,56 @@ test.describe('Chords over their words', () => {
       '[data-testid="slide-chord"]',
       VERSE.expected,
     )
+  })
+  test("in the screen's own chord look", async ({ page, request }) => {
+    const screenId = await createScreen(request, 'primary')
+    screens.push(screenId)
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await serveWithChords(page, screenId, {
+      chordStyle: {
+        fontFamily: 'Lora',
+        color: '#ff3366',
+        italic: true,
+        bold: false,
+        spacing: 0.3,
+      },
+    })
+    await present(request, songId, 0)
+    await page.goto(`/screen/${screenId}`)
+    const text = await chordedText(page)
+    const chord = text.locator('[data-chord="G"]').first()
+    await expect(chord).toHaveCSS('color', 'rgb(255, 51, 102)')
+    await expect(chord).toHaveCSS('font-style', 'italic')
+    await expect(chord).toHaveCSS('font-weight', '400')
+    expect(
+      await chord.evaluate((el) => getComputedStyle(el).fontFamily),
+    ).toMatch(/Lora/)
+    await expectChordsAligned(text, '[data-chord]', VERSE.expected)
+  })
+
+  test('moves a chord to a letter of its word in the slide editor', async ({
+    page,
+  }) => {
+    await page.goto(`/songs/${songId}?edit=slides`)
+    await page.getByTestId('stage-thumbnail').first().click()
+    const toggle = page.getByTestId('slide-chords-toggle')
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+      await toggle.click()
+    }
+    const editor = page.getByTestId('slide-chord-editor')
+    // "Sfânt" carries G on its first letter; move it to the "â".
+    await editor
+      .getByTestId('slide-chord-word')
+      .filter({ hasText: 'Sfânt' })
+      .click()
+    const letters = page.getByTestId('slide-chord-letter')
+    await expect(letters).toHaveText(['S', 'f', 'â', 'n', 't'])
+    await expect(letters.first()).toHaveAttribute('aria-pressed', 'true')
+    await letters.nth(2).click()
+    await expect(letters.nth(2)).toHaveAttribute('aria-pressed', 'true')
+    const expected = VERSE.expected.map((entry) =>
+      entry[1] === 'Sfânt' ? (['G', 'Sfânt', 'â'] as typeof entry) : entry,
+    )
+    await expectChordsAligned(editor, '[data-testid="slide-chord"]', expected)
   })
 })

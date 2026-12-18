@@ -131,7 +131,7 @@ export const screenSchemas = {
       showChords: {
         type: 'boolean',
         description:
-          "Draw a song's chords above its lyrics on this screen (a musicians' screen). Per screen, not per template; the chord size is the template's song layout chordScale.",
+          "Draw a song's chords above its lyrics on this screen (a musicians' screen). Per screen, not per template; the chord look is the template's song layout: chordScale (size as a share of the lyrics) and chordStyle (fontFamily, color, bold, italic, shadow, spacing).",
       },
       monitorName: {
         type: 'string',

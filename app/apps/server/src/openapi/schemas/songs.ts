@@ -209,7 +209,24 @@ export const songSchemas = {
       chords: {
         type: 'array',
         nullable: true,
-        items: { type: 'object' },
+        items: {
+          type: 'object',
+          required: ['wordIndex', 'chord'],
+          properties: {
+            wordIndex: {
+              type: 'integer',
+              description:
+                "The word's position in the slide; each line break takes a position too",
+            },
+            chord: { type: 'string', example: 'Am' },
+            charIndex: {
+              type: 'integer',
+              minimum: 1,
+              description:
+                'The letter of the word the chord starts on (its offset in the word); omitted: the first letter',
+            },
+          },
+        },
         description: 'Chords placed on the lyrics; null or omitted clears them',
       },
       sortOrder: { type: 'integer' },

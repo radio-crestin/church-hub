@@ -259,6 +259,7 @@ export function ScreenContent({
           top={scaledBounds.y}
           contentScale={slideFontScale}
           chordScale={songConfig?.chordScale}
+          chordLook={songConfig?.chordStyle}
           onChordClick={setActiveChord}
         />
       )

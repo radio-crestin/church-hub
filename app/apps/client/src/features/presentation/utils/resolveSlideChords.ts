@@ -27,9 +27,12 @@ function borrowChords(
   let lineStart = 0
   slideChordLines(source.content, source.chords).forEach((line, lineIndex) => {
     const targetLine = target[lineIndex]
-    line.forEach(({ chord }, wordInLine) => {
+    line.forEach(({ chord, charIndex }, wordInLine) => {
       if (chord && targetLine && wordInLine < targetLine.length) {
-        borrowed.push({ wordIndex: lineStart + wordInLine, chord })
+        const wordIndex = lineStart + wordInLine
+        borrowed.push(
+          charIndex ? { wordIndex, chord, charIndex } : { wordIndex, chord },
+        )
       }
     })
     // The line break takes a position too.

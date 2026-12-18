@@ -23,13 +23,20 @@ export function remapChords(
 
   const taken = new Set<number>()
   const moved: ChordMapping[] = []
-  for (const { wordIndex, chord } of chords) {
+  for (const { wordIndex, chord, charIndex } of chords) {
     const start = before.starts[wordIndex]
     if (start === undefined) continue
     const target = wordAt(after, map[start])
     if (target === null || taken.has(target)) continue
     taken.add(target)
-    moved.push({ wordIndex: target, chord })
+    // A chord on a later letter follows that letter, inside its word.
+    const letter = charIndex ? map[start + charIndex] - after.starts[target] : 0
+    const inWord = Math.min(letter, after.words[target].length - 1)
+    moved.push(
+      inWord > 0
+        ? { wordIndex: target, chord, charIndex: inWord }
+        : { wordIndex: target, chord },
+    )
   }
   return moved.sort((a, b) => a.wordIndex - b.wordIndex)
 }
