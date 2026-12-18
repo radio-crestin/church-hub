@@ -73,7 +73,6 @@ export interface Stage {
   performers: StagePerformer[]
   singerChanges: SingerChange[]
   people: { id: string; name: string; role: string }[]
-  conflicts: string[]
 }
 
 /** A console channel as room_list_inputs reads it. */

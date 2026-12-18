@@ -42,6 +42,7 @@ export function EditorActions({
         variant="secondary"
         className="h-11 md:h-9"
         onClick={onCancel}
+        data-testid={`${testId}-cancel`}
       >
         {t('stage.cancel')}
       </Button>

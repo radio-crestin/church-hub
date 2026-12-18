@@ -26,6 +26,10 @@ export function useRemoveStageItem(stage: Stage | undefined) {
         })
       return target
     },
+    // A new removal's outcome replaces an earlier Undo's error.
+    onMutate: () => {
+      undo.reset()
+    },
     onSuccess: setRemoved,
     onSettled: refresh,
   })
@@ -63,6 +67,9 @@ export function useRemoveStageItem(stage: Stage | undefined) {
           ? { micIds: [...(link?.micIds ?? []), id] }
           : { sourceIds: [...(link?.sourceIds ?? []), id] }),
       })
+    },
+    onMutate: () => {
+      remove.reset()
     },
     onSuccess: () => setRemoved(null),
     onSettled: refresh,
