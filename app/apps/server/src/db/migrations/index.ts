@@ -8,6 +8,7 @@ import { addChatCloudLog } from './add-chat-cloud-log'
 import { addChatMessages } from './add-chat-messages'
 import { addChatProposalCards } from './add-chat-proposal-cards'
 import { addChatRooms } from './add-chat-rooms'
+import { addChordVersions } from './add-chord-versions'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
 import { addGalleryMediaNames } from './add-gallery-media-names'
@@ -573,6 +574,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'move_scene_mutes_into_mixing',
     'Moving the OBS scene mixer rules into Mixing',
     () => moveSceneMutesIntoMixing(rawDb),
+  )
+
+  // Each user's own chord versions and picks; before add_sync, which gives
+  // them their sync triggers.
+  runStep('add_chord_versions', 'Running add chord versions migration', () =>
+    addChordVersions(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

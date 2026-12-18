@@ -2,15 +2,15 @@ import { Music } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { OwnVersionNote } from '~/features/chord-versions'
 import type { ScreenBackgroundConfig } from '~/features/presentation'
 import { usePreviewScreen } from '~/features/presentation'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { SlideChordEditor } from './SlideChordEditor'
 import { SlideLabelSelect } from './SlideLabelSelect'
-import type { ChordMapping, LocalSlide } from '../../types'
-import { chordsForSlide } from '../../utils/chordsForSlide'
+import { useSlideChords } from '../../hooks/useSlideChords'
+import type { LocalSlide } from '../../types'
 import { plainTextToSlideHtml } from '../../utils/plainTextToSlideHtml'
-import { setSlideChords } from '../../utils/setSlideChords'
 import { songChordNames } from '../../utils/songChordNames'
 import { SlideCounter } from '../SlideCounter'
 import { SlideNotesPanel } from '../stage-editor/SlideNotesPanel'
@@ -63,18 +63,9 @@ export function SongSlidesEditor({
     [slides, activeIndex, onSlidesChange],
   )
 
-  const activeChords = active ? chordsForSlide(active) : []
+  const slideChords = useSlideChords(songId, slides, onSlidesChange)
+  const activeChords = slideChords.chordsOf(activeIndex)
   const songChords = useMemo(() => songChordNames(slides), [slides])
-  const updateActiveChords = useCallback(
-    (chords: ChordMapping[] | null) => {
-      onSlidesChange(
-        slides.map((s, i) =>
-          i === activeIndex ? setSlideChords(s, chords) : s,
-        ),
-      )
-    },
-    [slides, activeIndex, onSlidesChange],
-  )
 
   const handleTextChange = useCallback(
     (plainText: string) => {
@@ -140,10 +131,15 @@ export function SongSlidesEditor({
         <>
           {chordsOpen && active && (
             <div className="mt-2 max-h-56 shrink-0 overflow-y-auto rounded-lg border border-line bg-panel">
+              {slideChords.versionName && (
+                <OwnVersionNote name={slideChords.versionName} />
+              )}
               <SlideChordEditor
                 content={active.content}
                 chords={activeChords}
-                onChordsChange={updateActiveChords}
+                onChordsChange={(chords) =>
+                  slideChords.setChordsOf(activeIndex, chords)
+                }
                 songChords={songChords}
               />
             </div>

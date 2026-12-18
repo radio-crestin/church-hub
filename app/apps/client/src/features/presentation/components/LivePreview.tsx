@@ -121,6 +121,7 @@ export function LivePreview({
     includeNextSlide: false,
     getBookName,
     previewContent,
+    ownChords: true,
   })
 
   // Handle context menu (right-click) on preview

@@ -88,6 +88,7 @@ export function SongEditorBody({
         >
           {mode === 'text' ? (
             <SongTextEditor
+              songId={songId}
               slides={draft.slides}
               onSlidesChange={(slides) => onChange({ slides })}
             />

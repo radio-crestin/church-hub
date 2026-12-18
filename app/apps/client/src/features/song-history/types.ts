@@ -1,4 +1,8 @@
-export type SongHistoryKind = 'created' | 'edited' | 'restored'
+export type SongHistoryKind =
+  | 'created'
+  | 'edited'
+  | 'restored'
+  | 'chords_default'
 
 /** Which side of an entry to put back: the song before or after that change. */
 export type RestoreSide = 'before' | 'after'

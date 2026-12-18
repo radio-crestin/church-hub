@@ -10,7 +10,8 @@
   "kind": {
     "created": "A creat cântarea",
     "edited": "A editat",
-    "restored": "A restaurat o versiune anterioară"
+    "restored": "A restaurat o versiune anterioară",
+    "chords_default": "A făcut implicită o variantă de acorduri"
   },
   "summary": {
     "created_one": "A început cu {{count}} slide",

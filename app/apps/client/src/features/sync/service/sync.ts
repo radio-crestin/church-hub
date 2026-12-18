@@ -15,6 +15,8 @@ export type SyncEntityType =
   | 'setting'
   | 'role'
   | 'user'
+  | 'chord_version'
+  | 'user_chord_choice'
 
 /** `rejected`: a change made here the sync service refused, put back. */
 export type SyncChangeKind =
