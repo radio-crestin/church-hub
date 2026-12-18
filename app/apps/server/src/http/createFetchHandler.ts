@@ -1298,8 +1298,10 @@ export function createFetchHandler(): (
       try {
         await saveBackupCopy(body.destinationPath)
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        logger.error(`Database export failed: ${message}`)
+        logger.error(`Database export failed: ${String(error)}`)
+        // Only an Error's message goes back (backup_check_failed, a path the
+        // OS refused): never the thrown value itself, which may carry a stack.
+        const message = error instanceof Error ? error.message : 'export_failed'
         return handleCors(
           req,
           new Response(JSON.stringify({ error: message }), {
