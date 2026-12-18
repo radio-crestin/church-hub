@@ -336,6 +336,8 @@ test.describe('Mixing: the Changes view', () => {
     await expect(rows).toHaveCount(count + 1)
 
     const newest = rows.first()
+    // Made by hand among backups: a "Backup", not a "Snapshot".
+    await expect(newest).toContainText(/Backup · /)
     const testId = await newest.getAttribute('data-testid')
     await page.getByTestId(`${testId}-menu`).click()
     await page.getByTestId(`${testId}-delete`).click()

@@ -645,6 +645,7 @@
     },
     "origin": {
       "manual": "Snapshot · {{when}}",
+      "manualBackup": "Backup · {{when}}",
       "capture": "Captured · {{when}}",
       "connect": "On connect · {{when}}",
       "import": "Imported · {{when}}"

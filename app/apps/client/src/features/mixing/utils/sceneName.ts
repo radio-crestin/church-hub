@@ -15,5 +15,10 @@ export function sceneName(
     day: 'numeric',
     month: 'short',
   }).format(scene.createdAt)
-  return t(`mixing:scenes.origin.${scene.origin}`, { when })
+  // One taken by hand is a "Snapshot" among snapshots, a "Backup" among backups.
+  const origin =
+    scene.origin === 'manual' && scene.kind === 'backup'
+      ? 'manualBackup'
+      : scene.origin
+  return t(`mixing:scenes.origin.${origin}`, { when })
 }

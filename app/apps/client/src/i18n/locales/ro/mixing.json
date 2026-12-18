@@ -654,6 +654,7 @@
     },
     "origin": {
       "manual": "Instantaneu · {{when}}",
+      "manualBackup": "Copie · {{when}}",
       "capture": "Capturat · {{when}}",
       "connect": "La conectare · {{when}}",
       "import": "Importat · {{when}}"
