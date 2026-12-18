@@ -38,8 +38,20 @@ impl Graph {
     pub fn new() -> (Graph, GraphHandle) {
         let (commands, command_reader) = rtrb::RingBuffer::new(MAX_NODES * 2);
         let (retired, retired_reader) = rtrb::RingBuffer::new(MAX_NODES * 2);
-        let graph = Graph { nodes: Vec::with_capacity(MAX_NODES), commands: command_reader, retired };
-        (graph, GraphHandle { commands, retired: retired_reader, next_id: 1, live: 0 })
+        let graph = Graph {
+            nodes: Vec::with_capacity(MAX_NODES),
+            commands: command_reader,
+            retired,
+        };
+        (
+            graph,
+            GraphHandle {
+                commands,
+                retired: retired_reader,
+                next_id: 1,
+                live: 0,
+            },
+        )
     }
 
     /// Applies pending changes, then runs every node on the block.
@@ -70,7 +82,9 @@ impl GraphHandle {
             return Err(format!("A stream runs at most {MAX_NODES} nodes"));
         }
         let id = self.next_id;
-        self.commands.push(Command::Add(id, node)).map_err(|_| "The audio thread is not taking changes".to_string())?;
+        self.commands
+            .push(Command::Add(id, node))
+            .map_err(|_| "The audio thread is not taking changes".to_string())?;
         self.next_id += 1;
         self.live += 1;
         Ok(id)
@@ -79,7 +93,9 @@ impl GraphHandle {
     /// Queues the node's removal; it is dropped here once the audio thread lets go of it.
     pub fn remove(&mut self, id: NodeId) -> Result<(), String> {
         self.collect();
-        self.commands.push(Command::Remove(id)).map_err(|_| "The audio thread is not taking changes".to_string())?;
+        self.commands
+            .push(Command::Remove(id))
+            .map_err(|_| "The audio thread is not taking changes".to_string())?;
         self.live = self.live.saturating_sub(1);
         Ok(())
     }

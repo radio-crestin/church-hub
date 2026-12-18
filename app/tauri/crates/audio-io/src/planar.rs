@@ -12,7 +12,11 @@ pub(crate) struct Planar {
 impl Planar {
     pub fn new(channels: usize, max_frames: usize) -> Self {
         let channels = channels.min(crate::MAX_CHANNELS);
-        Self { data: vec![0.0; channels * max_frames].into_boxed_slice(), channels, max_frames }
+        Self {
+            data: vec![0.0; channels * max_frames].into_boxed_slice(),
+            channels,
+            max_frames,
+        }
     }
 
     pub fn channel(&self, c: usize, frames: usize) -> &[f32] {
@@ -44,11 +48,20 @@ impl Planar {
     }
 
     /// Writes `frames` to interleaved `data` with `stride` channels; channels it has none for get silence.
-    pub fn interleave<T: SizedSample + FromSample<f32>>(&self, data: &mut [T], stride: usize, frames: usize) {
+    pub fn interleave<T: SizedSample + FromSample<f32>>(
+        &self,
+        data: &mut [T],
+        stride: usize,
+        frames: usize,
+    ) {
         for f in 0..frames {
             let frame = &mut data[f * stride..][..stride];
             for (c, out) in frame.iter_mut().enumerate() {
-                *out = if c < self.channels { T::from_sample(self.data[c * self.max_frames + f]) } else { T::EQUILIBRIUM };
+                *out = if c < self.channels {
+                    T::from_sample(self.data[c * self.max_frames + f])
+                } else {
+                    T::EQUILIBRIUM
+                };
             }
         }
     }

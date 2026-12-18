@@ -49,7 +49,8 @@ impl StreamStats {
     /// Records one callback that handled `frames` in `load` of its period.
     pub(crate) fn record(&self, frames: usize, load: f32) {
         let average = f32::from_bits(self.load_avg.load(Ordering::Relaxed));
-        self.load_avg.store((average * 0.99 + load * 0.01).to_bits(), Ordering::Relaxed);
+        self.load_avg
+            .store((average * 0.99 + load * 0.01).to_bits(), Ordering::Relaxed);
         if load > f32::from_bits(self.load_peak.load(Ordering::Relaxed)) {
             self.load_peak.store(load.to_bits(), Ordering::Relaxed);
         }
@@ -58,7 +59,8 @@ impl StreamStats {
         }
         self.callbacks.fetch_add(1, Ordering::Relaxed);
         self.frames.fetch_add(frames as u64, Ordering::Relaxed);
-        self.last_callback_frames.store(frames as u32, Ordering::Relaxed);
+        self.last_callback_frames
+            .store(frames as u32, Ordering::Relaxed);
     }
 
     /// The counters now; the load peak starts again from zero.

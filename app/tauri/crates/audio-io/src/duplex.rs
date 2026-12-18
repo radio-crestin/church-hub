@@ -43,27 +43,55 @@ macro_rules! by_format {
 }
 
 /// An input-only stream: its callback drives the driver.
-pub(crate) fn build_input_only(device: &cpal::Device, config: cpal::StreamConfig, format: SampleFormat, driver: Driver) -> Result<cpal::Stream, String> {
-    fn build<T: SizedSample>(device: &cpal::Device, config: cpal::StreamConfig, mut driver: Driver) -> Result<cpal::Stream, String>
+pub(crate) fn build_input_only(
+    device: &cpal::Device,
+    config: cpal::StreamConfig,
+    format: SampleFormat,
+    driver: Driver,
+) -> Result<cpal::Stream, String> {
+    fn build<T: SizedSample>(
+        device: &cpal::Device,
+        config: cpal::StreamConfig,
+        mut driver: Driver,
+    ) -> Result<cpal::Stream, String>
     where
         f32: FromSample<T>,
     {
         let stride = config.channels as usize;
         let stats = driver.stats.clone();
         device
-            .build_input_stream::<T, _, _>(config, move |data: &[T], _| driver.run_input(data, stride), error_handler(stats), None)
+            .build_input_stream::<T, _, _>(
+                config,
+                move |data: &[T], _| driver.run_input(data, stride),
+                error_handler(stats),
+                None,
+            )
             .map_err(|e| e.to_string())
     }
     by_format!(format, build, device, config, driver)
 }
 
 /// An output-only stream: its callback drives the driver (no input).
-pub(crate) fn build_output_only(device: &cpal::Device, config: cpal::StreamConfig, format: SampleFormat, driver: Driver) -> Result<cpal::Stream, String> {
-    fn build<T: SizedSample + FromSample<f32>>(device: &cpal::Device, config: cpal::StreamConfig, mut driver: Driver) -> Result<cpal::Stream, String> {
+pub(crate) fn build_output_only(
+    device: &cpal::Device,
+    config: cpal::StreamConfig,
+    format: SampleFormat,
+    driver: Driver,
+) -> Result<cpal::Stream, String> {
+    fn build<T: SizedSample + FromSample<f32>>(
+        device: &cpal::Device,
+        config: cpal::StreamConfig,
+        mut driver: Driver,
+    ) -> Result<cpal::Stream, String> {
         let stride = config.channels as usize;
         let stats = driver.stats.clone();
         device
-            .build_output_stream::<T, _, _>(config, move |data: &mut [T], _| driver.run_output(data, stride), error_handler(stats), None)
+            .build_output_stream::<T, _, _>(
+                config,
+                move |data: &mut [T], _| driver.run_output(data, stride),
+                error_handler(stats),
+                None,
+            )
             .map_err(|e| e.to_string())
     }
     by_format!(format, build, device, config, driver)
@@ -77,7 +105,12 @@ pub(crate) fn build_ring_input(
     producer: rtrb::Producer<f32>,
     stats: Arc<StreamStats>,
 ) -> Result<cpal::Stream, String> {
-    fn build<T: SizedSample>(device: &cpal::Device, config: cpal::StreamConfig, mut producer: rtrb::Producer<f32>, stats: Arc<StreamStats>) -> Result<cpal::Stream, String>
+    fn build<T: SizedSample>(
+        device: &cpal::Device,
+        config: cpal::StreamConfig,
+        mut producer: rtrb::Producer<f32>,
+        stats: Arc<StreamStats>,
+    ) -> Result<cpal::Stream, String>
     where
         f32: FromSample<T>,
     {
@@ -107,11 +140,25 @@ pub(crate) fn build_ring_input(
 }
 
 /// The output half of a duplex stream, running the bridge.
-pub(crate) fn build_bridge_output(device: &cpal::Device, config: cpal::StreamConfig, format: SampleFormat, bridge: Bridge) -> Result<cpal::Stream, String> {
-    fn build<T: SizedSample + FromSample<f32>>(device: &cpal::Device, config: cpal::StreamConfig, mut bridge: Bridge) -> Result<cpal::Stream, String> {
+pub(crate) fn build_bridge_output(
+    device: &cpal::Device,
+    config: cpal::StreamConfig,
+    format: SampleFormat,
+    bridge: Bridge,
+) -> Result<cpal::Stream, String> {
+    fn build<T: SizedSample + FromSample<f32>>(
+        device: &cpal::Device,
+        config: cpal::StreamConfig,
+        mut bridge: Bridge,
+    ) -> Result<cpal::Stream, String> {
         let stats = bridge.driver.stats.clone();
         device
-            .build_output_stream::<T, _, _>(config, move |data: &mut [T], _| bridge.render(data), error_handler(stats), None)
+            .build_output_stream::<T, _, _>(
+                config,
+                move |data: &mut [T], _| bridge.render(data),
+                error_handler(stats),
+                None,
+            )
             .map_err(|e| e.to_string())
     }
     by_format!(format, build, device, config, bridge)
@@ -134,8 +181,19 @@ pub(crate) struct Bridge {
 }
 
 impl Bridge {
-    pub fn new(driver: Driver, ring: rtrb::Consumer<f32>, in_stride: usize, out_stride: usize, block: usize, cushion_blocks: usize, sample_rate: u32) -> Self {
-        driver.stats.cushion_frames.store((cushion_blocks * block) as u32, Ordering::Relaxed);
+    pub fn new(
+        driver: Driver,
+        ring: rtrb::Consumer<f32>,
+        in_stride: usize,
+        out_stride: usize,
+        block: usize,
+        cushion_blocks: usize,
+        sample_rate: u32,
+    ) -> Self {
+        driver
+            .stats
+            .cushion_frames
+            .store((cushion_blocks * block) as u32, Ordering::Relaxed);
         Self {
             driver,
             ring,
@@ -174,7 +232,9 @@ impl Bridge {
                 self.scratch[..a.len()].copy_from_slice(a);
                 self.scratch[a.len()..needed].copy_from_slice(b);
                 chunk.commit_all();
-                self.driver.input.deinterleave(&self.scratch[..needed], self.in_stride, frames);
+                self.driver
+                    .input
+                    .deinterleave(&self.scratch[..needed], self.in_stride, frames);
                 return;
             }
         }
@@ -184,7 +244,10 @@ impl Bridge {
             self.primed = false;
             self.driver.stats.underruns.fetch_add(1, Ordering::Relaxed);
             self.cushion = (self.cushion + self.block).min(self.block * MAX_CUSHION_BLOCKS);
-            self.driver.stats.cushion_frames.store(self.cushion as u32, Ordering::Relaxed);
+            self.driver
+                .stats
+                .cushion_frames
+                .store(self.cushion as u32, Ordering::Relaxed);
         }
         self.driver.input.clear(frames);
     }
@@ -200,7 +263,11 @@ impl Bridge {
             self.take_input(frames);
             self.settling = self.settling.saturating_sub(frames);
             self.driver.process(frames);
-            self.driver.output.interleave(&mut data[done * self.out_stride..], self.out_stride, frames);
+            self.driver.output.interleave(
+                &mut data[done * self.out_stride..],
+                self.out_stride,
+                frames,
+            );
             done += frames;
         }
         self.driver.finish(total, started);

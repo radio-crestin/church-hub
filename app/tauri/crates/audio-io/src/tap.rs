@@ -42,12 +42,31 @@ pub struct TapReader {
 
 impl Tap {
     /// Copies `channels` (indexes into the block's input or output) through a ring of `capacity_frames`.
-    pub fn new(channels: Vec<usize>, source: TapSource, capacity_frames: usize) -> (Tap, TapReader) {
+    pub fn new(
+        channels: Vec<usize>,
+        source: TapSource,
+        capacity_frames: usize,
+    ) -> (Tap, TapReader) {
         let width = channels.len().max(1);
         let (ring, reader) = rtrb::RingBuffer::new(capacity_frames.max(1) * width);
-        let state = Arc::new(TapState { dropped_frames: AtomicU64::new(0), start_position: AtomicU64::new(u64::MAX) });
+        let state = Arc::new(TapState {
+            dropped_frames: AtomicU64::new(0),
+            start_position: AtomicU64::new(u64::MAX),
+        });
         let count = channels.len();
-        (Tap { channels: channels.into_boxed_slice(), source, ring, state: state.clone() }, TapReader { ring: reader, channels: count, state })
+        (
+            Tap {
+                channels: channels.into_boxed_slice(),
+                source,
+                ring,
+                state: state.clone(),
+            },
+            TapReader {
+                ring: reader,
+                channels: count,
+                state,
+            },
+        )
     }
 }
 
@@ -59,13 +78,22 @@ impl Node for Tap {
         }
         let frames = (self.ring.slots() / width).min(block.frames);
         if frames < block.frames {
-            self.state.dropped_frames.fetch_add((block.frames - frames) as u64, Ordering::Relaxed);
+            self.state
+                .dropped_frames
+                .fetch_add((block.frames - frames) as u64, Ordering::Relaxed);
         }
         if frames == 0 {
             return;
         }
-        let _ = self.state.start_position.compare_exchange(u64::MAX, block.position, Ordering::Relaxed, Ordering::Relaxed);
-        let Ok(mut chunk) = self.ring.write_chunk(frames * width) else { return };
+        let _ = self.state.start_position.compare_exchange(
+            u64::MAX,
+            block.position,
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+        );
+        let Ok(mut chunk) = self.ring.write_chunk(frames * width) else {
+            return;
+        };
         let (a, b) = chunk.as_mut_slices();
         for (i, slot) in a.iter_mut().chain(b.iter_mut()).enumerate() {
             let (frame, c) = (i / width, self.channels[i % width]);
@@ -83,7 +111,9 @@ impl TapReader {
     pub fn read_into(&mut self, out: &mut Vec<f32>) -> usize {
         let width = self.channels.max(1);
         let available = self.ring.slots() - self.ring.slots() % width;
-        let Ok(chunk) = self.ring.read_chunk(available) else { return 0 };
+        let Ok(chunk) = self.ring.read_chunk(available) else {
+            return 0;
+        };
         let (a, b) = chunk.as_slices();
         out.extend_from_slice(a);
         out.extend_from_slice(b);

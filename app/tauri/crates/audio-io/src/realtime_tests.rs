@@ -11,7 +11,13 @@ use std::sync::Arc;
 
 fn graph_driver(in_channels: usize, out_channels: usize) -> (Driver, crate::graph::GraphHandle) {
     let (mut graph, handle) = Graph::new();
-    let driver = Driver::new(in_channels, out_channels, 48_000, Box::new(move |block| graph.process(block)), Arc::new(StreamStats::default()));
+    let driver = Driver::new(
+        in_channels,
+        out_channels,
+        48_000,
+        Box::new(move |block| graph.process(block)),
+        Arc::new(StreamStats::default()),
+    );
     (driver, handle)
 }
 
@@ -29,7 +35,10 @@ fn an_input_stream_with_a_tap_allocates_nothing() {
     let mut out = Vec::new();
     assert_eq!(reader.read_into(&mut out), 2048);
     assert!((out[0] - 1000.0 / 32768.0).abs() < 1e-6 && (out[1] - 3000.0 / 32768.0).abs() < 1e-6);
-    assert_eq!((reader.dropped_frames(), reader.start_position()), (0, Some(0)));
+    assert_eq!(
+        (reader.dropped_frames(), reader.start_position()),
+        (0, Some(0))
+    );
 }
 
 #[test]

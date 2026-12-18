@@ -13,7 +13,11 @@ pub fn burst(level: f32) -> Box<[f32]> {
         .map(|_| {
             let bit = (state ^ (state >> 2) ^ (state >> 3) ^ (state >> 4)) & 1;
             state = (state >> 1) | (bit << 7);
-            if state & 1 == 1 { level } else { -level }
+            if state & 1 == 1 {
+                level
+            } else {
+                -level
+            }
         })
         .collect()
 }
@@ -48,7 +52,11 @@ pub fn find_echo(signal: &[f32], capture: &[f32]) -> Option<Echo> {
         let dot: f32 = signal.iter().zip(&capture[lag..]).map(|(a, b)| a * b).sum();
         let confidence = dot.abs() / (signal_energy * window_energy).sqrt();
         if best.is_none_or(|b| confidence > b.confidence) {
-            best = Some(Echo { delay: lag, confidence, inverted: dot < 0.0 });
+            best = Some(Echo {
+                delay: lag,
+                confidence,
+                inverted: dot < 0.0,
+            });
         }
     }
     best.filter(|b| b.confidence >= 0.6)
@@ -80,7 +88,9 @@ mod tests {
     fn silence_or_noise_alone_is_no_echo() {
         let signal = burst(BURST_LEVEL);
         assert_eq!(find_echo(&signal, &vec![0.0; 2000]), None);
-        let noise: Vec<f32> = (0..2000).map(|i| ((i * 7919 % 263) as f32 / 263.0 - 0.5) * 0.1).collect();
+        let noise: Vec<f32> = (0..2000)
+            .map(|i| ((i * 7919 % 263) as f32 / 263.0 - 0.5) * 0.1)
+            .collect();
         assert_eq!(find_echo(&signal, &noise), None);
     }
 

@@ -4,7 +4,10 @@
 use crate::block::Block;
 use crate::devices::{asio_lock, find_cpal_device};
 use crate::driver::Driver;
-use crate::duplex::{build_bridge_output, build_input_only, build_output_only, build_ring_input, Bridge, MAX_CUSHION_BLOCKS};
+use crate::duplex::{
+    build_bridge_output, build_input_only, build_output_only, build_ring_input, Bridge,
+    MAX_CUSHION_BLOCKS,
+};
 use crate::null::{NullRunner, NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
 use crate::stats::StreamStats;
 use cpal::traits::{DeviceTrait, StreamTrait};
@@ -36,7 +39,13 @@ pub struct StreamOptions {
 
 impl Default for StreamOptions {
     fn default() -> Self {
-        Self { sample_rate: None, buffer_frames: DEFAULT_BUFFER_FRAMES, input: true, output: true, cushion_blocks: None }
+        Self {
+            sample_rate: None,
+            buffer_frames: DEFAULT_BUFFER_FRAMES,
+            input: true,
+            output: true,
+            cushion_blocks: None,
+        }
     }
 }
 
@@ -78,14 +87,30 @@ enum Running {
 impl Stream {
     pub fn latency(&self) -> Latency {
         let cushion_frames = self.stats.cushion_frames.load(Ordering::Relaxed);
-        let input_frames = if self.info.input_channels > 0 { self.info.buffer_frames } else { 0 };
-        let output_frames = if self.info.output_channels > 0 { self.info.buffer_frames } else { 0 };
-        Latency { input_frames, output_frames, cushion_frames }
+        let input_frames = if self.info.input_channels > 0 {
+            self.info.buffer_frames
+        } else {
+            0
+        };
+        let output_frames = if self.info.output_channels > 0 {
+            self.info.buffer_frames
+        } else {
+            0
+        };
+        Latency {
+            input_frames,
+            output_frames,
+            cushion_frames,
+        }
     }
 }
 
 /// Opens `device_id` (a listed id, a device name, or `null`) and starts running `callback`.
-pub fn open_stream(device_id: &str, options: &StreamOptions, callback: Callback) -> Result<Stream, String> {
+pub fn open_stream(
+    device_id: &str,
+    options: &StreamOptions,
+    callback: Callback,
+) -> Result<Stream, String> {
     if !options.input && !options.output {
         return Err("A stream needs input, output or both".into());
     }
@@ -93,10 +118,12 @@ pub fn open_stream(device_id: &str, options: &StreamOptions, callback: Callback)
     if device_id == NULL_DEVICE_ID {
         return open_null(options, buffer, callback);
     }
-    let (host_id, device) = find_cpal_device(device_id).ok_or_else(|| format!("No audio device {device_id}"))?;
+    let (host_id, device) =
+        find_cpal_device(device_id).ok_or_else(|| format!("No audio device {device_id}"))?;
     // Not while a listing loads another ASIO driver: the one this needs couldn't load.
     let _asio = asio_lock(host_id);
-    open_cpal(host_id.name(), &device, options, buffer, callback).map_err(|e| asio_hint(host_id.name(), e))
+    open_cpal(host_id.name(), &device, options, buffer, callback)
+        .map_err(|e| asio_hint(host_id.name(), e))
 }
 
 fn open_null(options: &StreamOptions, buffer: u32, callback: Callback) -> Result<Stream, String> {
@@ -104,7 +131,13 @@ fn open_null(options: &StreamOptions, buffer: u32, callback: Callback) -> Result
     let input_channels = if options.input { NULL_CHANNELS } else { 0 };
     let output_channels = if options.output { NULL_CHANNELS } else { 0 };
     let stats = Arc::new(StreamStats::default());
-    let driver = Driver::new(input_channels as usize, output_channels as usize, sample_rate, callback, stats.clone());
+    let driver = Driver::new(
+        input_channels as usize,
+        output_channels as usize,
+        sample_rate,
+        callback,
+        stats.clone(),
+    );
     let runner = NullRunner::start(driver, buffer as usize, sample_rate)?;
     Ok(Stream {
         info: StreamInfo {
@@ -124,13 +157,19 @@ fn open_null(options: &StreamOptions, buffer: u32, callback: Callback) -> Result
 
 /// The config one direction uses: the asked-for rate, then the most channels, then the best format
 /// (F32 > I32 > I24 > I16): a mixer's 32 channels matter more than its sample format.
-fn pick_config(configs: Vec<cpal::SupportedStreamConfigRange>, sample_rate: u32, buffer: u32) -> Option<(cpal::StreamConfig, SampleFormat)> {
+fn pick_config(
+    configs: Vec<cpal::SupportedStreamConfigRange>,
+    sample_rate: u32,
+    buffer: u32,
+) -> Option<(cpal::StreamConfig, SampleFormat)> {
     let best = configs
         .into_iter()
         .filter(|c| c.contains_rate(sample_rate) && format_rank(c.sample_format()) > 0)
         .max_by_key(|c| (c.channels(), format_rank(c.sample_format())))?;
     let buffer_size = match best.buffer_size() {
-        cpal::SupportedBufferSize::Range { min, max } => cpal::BufferSize::Fixed(buffer.clamp(*min, *max)),
+        cpal::SupportedBufferSize::Range { min, max } => {
+            cpal::BufferSize::Fixed(buffer.clamp(*min, *max))
+        }
         cpal::SupportedBufferSize::Unknown => cpal::BufferSize::Fixed(buffer),
     };
     let format = best.sample_format();
@@ -149,18 +188,40 @@ fn format_rank(format: SampleFormat) -> u8 {
     }
 }
 
-fn open_cpal(host: &str, device: &cpal::Device, options: &StreamOptions, buffer: u32, callback: Callback) -> Result<Stream, String> {
-    let device_rate = device.default_output_config().or_else(|_| device.default_input_config()).map_err(|e| e.to_string())?.sample_rate();
+fn open_cpal(
+    host: &str,
+    device: &cpal::Device,
+    options: &StreamOptions,
+    buffer: u32,
+    callback: Callback,
+) -> Result<Stream, String> {
+    let device_rate = device
+        .default_output_config()
+        .or_else(|_| device.default_input_config())
+        .map_err(|e| e.to_string())?
+        .sample_rate();
     let sample_rate = options.sample_rate.unwrap_or(device_rate);
     let input = if options.input {
-        let configs = device.supported_input_configs().map(|c| c.collect()).unwrap_or_default();
-        Some(pick_config(configs, sample_rate, buffer).ok_or_else(|| format!("The device can't record at {sample_rate} Hz"))?)
+        let configs = device
+            .supported_input_configs()
+            .map(|c| c.collect())
+            .unwrap_or_default();
+        Some(
+            pick_config(configs, sample_rate, buffer)
+                .ok_or_else(|| format!("The device can't record at {sample_rate} Hz"))?,
+        )
     } else {
         None
     };
     let output = if options.output {
-        let configs = device.supported_output_configs().map(|c| c.collect()).unwrap_or_default();
-        Some(pick_config(configs, sample_rate, buffer).ok_or_else(|| format!("The device can't play at {sample_rate} Hz"))?)
+        let configs = device
+            .supported_output_configs()
+            .map(|c| c.collect())
+            .unwrap_or_default();
+        Some(
+            pick_config(configs, sample_rate, buffer)
+                .ok_or_else(|| format!("The device can't play at {sample_rate} Hz"))?,
+        )
     } else {
         None
     };
@@ -171,24 +232,51 @@ fn open_cpal(host: &str, device: &cpal::Device, options: &StreamOptions, buffer:
     let stats = Arc::new(StreamStats::default());
     let in_channels = input.as_ref().map_or(0, |(c, _)| c.channels);
     let out_channels = output.as_ref().map_or(0, |(c, _)| c.channels);
-    let driver = Driver::new(in_channels as usize, out_channels as usize, sample_rate, callback, stats.clone());
+    let driver = Driver::new(
+        in_channels as usize,
+        out_channels as usize,
+        sample_rate,
+        callback,
+        stats.clone(),
+    );
     let (streams, block, format) = match (input, output) {
         (Some((config, format)), None) => {
             let block = fixed(&config);
-            (vec![build_input_only(device, config, format, driver)?], block, format)
+            (
+                vec![build_input_only(device, config, format, driver)?],
+                block,
+                format,
+            )
         }
         (None, Some((config, format))) => {
             let block = fixed(&config);
-            (vec![build_output_only(device, config, format, driver)?], block, format)
+            (
+                vec![build_output_only(device, config, format, driver)?],
+                block,
+                format,
+            )
         }
         (Some((in_config, in_format)), Some((out_config, out_format))) => {
             let block = fixed(&out_config) as usize;
-            let cushion = options.cushion_blocks.map(|b| b as usize).unwrap_or(if cfg!(target_os = "macos") { 0 } else { 1 }).min(MAX_CUSHION_BLOCKS);
+            let cushion = options
+                .cushion_blocks
+                .map(|b| b as usize)
+                .unwrap_or(if cfg!(target_os = "macos") { 0 } else { 1 })
+                .min(MAX_CUSHION_BLOCKS);
             let in_stride = in_config.channels as usize;
             let ring_frames = crate::driver::MAX_BLOCK_FRAMES * 2;
             let (producer, consumer) = rtrb::RingBuffer::<f32>::new(ring_frames * in_stride);
-            let input_stream = build_ring_input(device, in_config, in_format, producer, stats.clone())?;
-            let bridge = Bridge::new(driver, consumer, in_stride, out_config.channels as usize, block, cushion, sample_rate);
+            let input_stream =
+                build_ring_input(device, in_config, in_format, producer, stats.clone())?;
+            let bridge = Bridge::new(
+                driver,
+                consumer,
+                in_stride,
+                out_config.channels as usize,
+                block,
+                cushion,
+                sample_rate,
+            );
             let output_stream = build_bridge_output(device, out_config, out_format, bridge)?;
             (vec![input_stream, output_stream], block as u32, out_format)
         }
@@ -198,7 +286,11 @@ fn open_cpal(host: &str, device: &cpal::Device, options: &StreamOptions, buffer:
         stream.play().map_err(|e| e.to_string())?;
     }
     let id = device.id().map(|i| i.to_string()).unwrap_or_default();
-    let name = device.description().ok().map(|d| d.name().to_string()).unwrap_or_else(|| id.clone());
+    let name = device
+        .description()
+        .ok()
+        .map(|d| d.name().to_string())
+        .unwrap_or_else(|| id.clone());
     Ok(Stream {
         info: StreamInfo {
             device_id: id,
@@ -235,12 +327,18 @@ mod tests {
     fn the_null_device_runs_the_callback_on_its_clock() {
         let blocks = Arc::new(AtomicU64::new(0));
         let counted = blocks.clone();
-        let options = StreamOptions { buffer_frames: 480, ..StreamOptions::default() };
+        let options = StreamOptions {
+            buffer_frames: 480,
+            ..StreamOptions::default()
+        };
         let stream = open_stream(
             "null",
             &options,
             Box::new(move |block| {
-                assert_eq!((block.input.len(), block.output.len(), block.frames), (32, 32, 480));
+                assert_eq!(
+                    (block.input.len(), block.output.len(), block.frames),
+                    (32, 32, 480)
+                );
                 assert_eq!(block.position, counted.load(Ordering::Relaxed) * 480);
                 counted.fetch_add(1, Ordering::Relaxed);
             }),
@@ -261,8 +359,21 @@ mod tests {
 
     #[test]
     fn buffer_sizes_stay_in_range() {
-        let stream = open_stream("null", &StreamOptions { buffer_frames: 4, input: true, output: false, ..Default::default() }, Box::new(|_| {})).unwrap();
-        assert_eq!((stream.info.buffer_frames, stream.info.output_channels), (16, 0));
+        let stream = open_stream(
+            "null",
+            &StreamOptions {
+                buffer_frames: 4,
+                input: true,
+                output: false,
+                ..Default::default()
+            },
+            Box::new(|_| {}),
+        )
+        .unwrap();
+        assert_eq!(
+            (stream.info.buffer_frames, stream.info.output_channels),
+            (16, 0)
+        );
         assert_eq!(stream.latency().output_frames, 0);
     }
 }

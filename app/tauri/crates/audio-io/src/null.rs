@@ -44,7 +44,10 @@ impl NullRunner {
                 }
             })
             .map_err(|e| e.to_string())?;
-        Ok(Self { stop, thread: Some(thread) })
+        Ok(Self {
+            stop,
+            thread: Some(thread),
+        })
     }
 }
 

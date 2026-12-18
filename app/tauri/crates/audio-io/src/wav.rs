@@ -24,7 +24,12 @@ impl WavWriter {
     /// A new file (any old one is replaced).
     pub fn create(path: &Path, channels: u16, sample_rate: u32) -> std::io::Result<Self> {
         let file = File::create(path)?;
-        let mut writer = Self { file: BufWriter::with_capacity(1 << 16, file), channels: channels.max(1), sample_rate, data_bytes: 0 };
+        let mut writer = Self {
+            file: BufWriter::with_capacity(1 << 16, file),
+            channels: channels.max(1),
+            sample_rate,
+            data_bytes: 0,
+        };
         writer.write_header()?;
         Ok(writer)
     }
@@ -35,8 +40,14 @@ impl WavWriter {
         let mut header = [0u8; DATA_START as usize];
         file.read_exact(&mut header)?;
         let riff = &header[0..4];
-        if (riff != b"RIFF" && riff != b"RF64") || &header[48..52] != b"fmt " || &header[72..76] != b"data" {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "not a recording's WAV file"));
+        if (riff != b"RIFF" && riff != b"RF64")
+            || &header[48..52] != b"fmt "
+            || &header[72..76] != b"data"
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "not a recording's WAV file",
+            ));
         }
         let channels = u16::from_le_bytes([header[58], header[59]]).max(1);
         let sample_rate = u32::from_le_bytes([header[60], header[61], header[62], header[63]]);
@@ -45,7 +56,12 @@ impl WavWriter {
         let data_bytes = length - length % frame_bytes;
         file.set_len(DATA_START + data_bytes)?;
         file.seek(SeekFrom::Start(DATA_START + data_bytes))?;
-        let mut writer = Self { file: BufWriter::with_capacity(1 << 16, file), channels, sample_rate, data_bytes };
+        let mut writer = Self {
+            file: BufWriter::with_capacity(1 << 16, file),
+            channels,
+            sample_rate,
+            data_bytes,
+        };
         writer.sync()?;
         Ok(writer)
     }
@@ -117,7 +133,14 @@ impl WavWriter {
         h.extend_from_slice(&(frame_bytes as u16).to_le_bytes());
         h.extend_from_slice(&BITS.to_le_bytes());
         h.extend_from_slice(b"data");
-        h.extend_from_slice(&(if rf64 { u32::MAX } else { self.data_bytes as u32 }).to_le_bytes());
+        h.extend_from_slice(
+            &(if rf64 {
+                u32::MAX
+            } else {
+                self.data_bytes as u32
+            })
+            .to_le_bytes(),
+        );
         let file = self.file.get_mut();
         let end = file.stream_position()?;
         file.seek(SeekFrom::Start(0))?;
@@ -166,7 +189,12 @@ mod tests {
         writer.write(&[0.1; 10]).unwrap();
         // Dropped without finish: the BufWriter flushes the samples, the header still says 0 bytes; plus half a frame.
         drop(writer);
-        OpenOptions::new().append(true).open(&path).unwrap().write_all(&[1, 2, 3]).unwrap();
+        OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap()
+            .write_all(&[1, 2, 3])
+            .unwrap();
         let writer = WavWriter::append(&path).unwrap();
         assert_eq!((writer.frames(), writer.channels()), (5, 2));
         drop(writer);
@@ -186,8 +214,14 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(&bytes[0..4], b"RF64");
         assert_eq!(&bytes[12..16], b"ds64");
-        assert_eq!(u64::from_le_bytes(bytes[28..36].try_into().unwrap()), 5 << 30);
-        assert_eq!(u32::from_le_bytes(bytes[76..80].try_into().unwrap()), u32::MAX);
+        assert_eq!(
+            u64::from_le_bytes(bytes[28..36].try_into().unwrap()),
+            5 << 30
+        );
+        assert_eq!(
+            u32::from_le_bytes(bytes[76..80].try_into().unwrap()),
+            u32::MAX
+        );
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 }

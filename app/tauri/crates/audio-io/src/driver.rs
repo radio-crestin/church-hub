@@ -26,7 +26,13 @@ pub(crate) struct Driver {
 }
 
 impl Driver {
-    pub fn new(in_channels: usize, out_channels: usize, sample_rate: u32, callback: Callback, stats: Arc<StreamStats>) -> Self {
+    pub fn new(
+        in_channels: usize,
+        out_channels: usize,
+        sample_rate: u32,
+        callback: Callback,
+        stats: Arc<StreamStats>,
+    ) -> Self {
         Self {
             input: Planar::new(in_channels, MAX_BLOCK_FRAMES),
             output: Planar::new(out_channels, MAX_BLOCK_FRAMES),
@@ -47,8 +53,13 @@ impl Driver {
             *slot = input.channel(c, frames);
         }
         let out_channels = self.output.channels;
-        let mut outs: [&mut [f32]; MAX_CHANNELS] = std::array::from_fn(|_| -> &mut [f32] { &mut [] });
-        for (slot, chunk) in outs.iter_mut().zip(self.output.chunks_mut()).take(out_channels) {
+        let mut outs: [&mut [f32]; MAX_CHANNELS] =
+            std::array::from_fn(|_| -> &mut [f32] { &mut [] });
+        for (slot, chunk) in outs
+            .iter_mut()
+            .zip(self.output.chunks_mut())
+            .take(out_channels)
+        {
             *slot = &mut chunk[..frames];
         }
         let mut block = Block {
@@ -73,7 +84,8 @@ impl Driver {
         let mut done = 0;
         while done < total {
             let frames = (total - done).min(MAX_BLOCK_FRAMES);
-            self.input.deinterleave(&data[done * stride..], stride, frames);
+            self.input
+                .deinterleave(&data[done * stride..], stride, frames);
             self.process(frames);
             done += frames;
         }
@@ -89,7 +101,8 @@ impl Driver {
         while done < total {
             let frames = (total - done).min(MAX_BLOCK_FRAMES);
             self.process(frames);
-            self.output.interleave(&mut data[done * stride..], stride, frames);
+            self.output
+                .interleave(&mut data[done * stride..], stride, frames);
             done += frames;
         }
         self.finish(total, started);
@@ -97,7 +110,8 @@ impl Driver {
 
     /// Records the callback's frames and load.
     pub fn finish(&self, frames: usize, started: Instant) {
-        let load = started.elapsed().as_nanos() as f32 / (self.nanos_per_frame * frames.max(1) as f32);
+        let load =
+            started.elapsed().as_nanos() as f32 / (self.nanos_per_frame * frames.max(1) as f32);
         self.stats.record(frames, load);
     }
 }

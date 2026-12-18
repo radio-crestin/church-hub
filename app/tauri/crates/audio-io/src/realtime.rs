@@ -6,7 +6,9 @@
 /// keeps running at normal priority, which is fine for the null device).
 pub fn promote_current_thread(frames: u32, sample_rate: u32) -> bool {
     match audio_thread_priority::promote_current_thread_to_real_time(frames, sample_rate) {
-        // Held for the thread's life: the handle only demotes it when passed back.
+        // Held for the thread's life: the handle only demotes it when passed back. Linux's has no Drop, the
+        // others' may: forgotten on every OS alike.
+        #[allow(clippy::forget_non_drop)]
         Ok(handle) => {
             std::mem::forget(handle);
             true

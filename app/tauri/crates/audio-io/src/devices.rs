@@ -41,14 +41,21 @@ pub struct BufferRange {
 }
 
 /// Words that name a mixer's USB interface, once a lone "X" is joined to the word after it ("X-AIR" → XAIR).
-const MIXER_WORDS: [&str; 14] = ["XR18", "XR16", "XR12", "X18", "X16", "X12", "X32", "M32", "DN32", "DL32", "WING", "XAIR", "XUSB", "XLIVE"];
+const MIXER_WORDS: [&str; 14] = [
+    "XR18", "XR16", "XR12", "X18", "X16", "X12", "X32", "M32", "DN32", "DL32", "WING", "XAIR",
+    "XUSB", "XLIVE",
+];
 
 const STANDARD_RATES: [u32; 6] = [44_100, 48_000, 88_200, 96_000, 176_400, 192_000];
 
 /// Mixer USB interfaces as their drivers name them: macOS "X18/XR18", "X-USB"; Windows "IN 1-8 (BEHRINGER X-AIR)",
 /// "X-AIR ASIO Driver"; the M32's DN32-USB, DL32, X-LIVE, Wing. Whole words, so "Swing" is not a Wing.
 pub fn looks_like_mixer(name: &str) -> bool {
-    let words: Vec<String> = name.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_ascii_uppercase).collect();
+    let words: Vec<String> = name
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_ascii_uppercase)
+        .collect();
     let mut i = 0;
     while i < words.len() {
         let word = match words.get(i + 1) {
@@ -102,7 +109,11 @@ pub fn list_devices(refresh: bool) -> Vec<DeviceInfo> {
 /// One device from the listing, by id (else by name: some systems change ids across replugs).
 pub fn find_device_info(id: &str) -> Option<DeviceInfo> {
     let devices = list_devices(false);
-    devices.iter().find(|d| d.id == id).or_else(|| devices.iter().find(|d| d.name == id)).cloned()
+    devices
+        .iter()
+        .find(|d| d.id == id)
+        .or_else(|| devices.iter().find(|d| d.name == id))
+        .cloned()
 }
 
 pub(crate) fn null_device() -> DeviceInfo {
@@ -125,11 +136,15 @@ pub(crate) fn null_device() -> DeviceInfo {
 /// A host's devices, described; none when the host can't start.
 fn host_devices(host_id: cpal::HostId) -> Vec<DeviceInfo> {
     let _asio = asio_lock(host_id);
-    let Ok(host) = cpal::host_from_id(host_id) else { return Vec::new() };
+    let Ok(host) = cpal::host_from_id(host_id) else {
+        return Vec::new();
+    };
     let id_of = |d: Option<cpal::Device>| d.and_then(|d| d.id().ok()).map(|i| i.to_string());
     let default_input = id_of(host.default_input_device());
     let default_output = id_of(host.default_output_device());
-    let Ok(devices) = host.devices() else { return Vec::new() };
+    let Ok(devices) = host.devices() else {
+        return Vec::new();
+    };
     devices
         .filter_map(|device| describe(host_id.name(), &device))
         .map(|mut info| {
@@ -142,17 +157,44 @@ fn host_devices(host_id: cpal::HostId) -> Vec<DeviceInfo> {
 
 fn describe(host: &str, device: &cpal::Device) -> Option<DeviceInfo> {
     let id = device.id().ok()?.to_string();
-    let name = device.description().ok().map(|d| d.name().to_string()).unwrap_or_else(|| id.clone());
-    let inputs: Vec<_> = device.supported_input_configs().map(|c| c.collect()).unwrap_or_default();
-    let outputs: Vec<_> = device.supported_output_configs().map(|c| c.collect()).unwrap_or_default();
-    let max_channels = |configs: &[cpal::SupportedStreamConfigRange]| configs.iter().map(|c| c.channels()).max().unwrap_or(0);
-    let takes = |configs: &[cpal::SupportedStreamConfigRange], rate: u32| configs.is_empty() || configs.iter().any(|c| c.contains_rate(rate));
-    let sample_rates = STANDARD_RATES.into_iter().filter(|&rate| takes(&inputs, rate) && takes(&outputs, rate)).collect();
-    let buffer_sizes = outputs.iter().chain(&inputs).find_map(|c| match c.buffer_size() {
-        cpal::SupportedBufferSize::Range { min, max } => Some(BufferRange { min: *min, max: *max }),
-        cpal::SupportedBufferSize::Unknown => None,
-    });
-    let default_sample_rate = device.default_output_config().or_else(|_| device.default_input_config()).ok().map(|c| c.sample_rate());
+    let name = device
+        .description()
+        .ok()
+        .map(|d| d.name().to_string())
+        .unwrap_or_else(|| id.clone());
+    let inputs: Vec<_> = device
+        .supported_input_configs()
+        .map(|c| c.collect())
+        .unwrap_or_default();
+    let outputs: Vec<_> = device
+        .supported_output_configs()
+        .map(|c| c.collect())
+        .unwrap_or_default();
+    let max_channels = |configs: &[cpal::SupportedStreamConfigRange]| {
+        configs.iter().map(|c| c.channels()).max().unwrap_or(0)
+    };
+    let takes = |configs: &[cpal::SupportedStreamConfigRange], rate: u32| {
+        configs.is_empty() || configs.iter().any(|c| c.contains_rate(rate))
+    };
+    let sample_rates = STANDARD_RATES
+        .into_iter()
+        .filter(|&rate| takes(&inputs, rate) && takes(&outputs, rate))
+        .collect();
+    let buffer_sizes = outputs
+        .iter()
+        .chain(&inputs)
+        .find_map(|c| match c.buffer_size() {
+            cpal::SupportedBufferSize::Range { min, max } => Some(BufferRange {
+                min: *min,
+                max: *max,
+            }),
+            cpal::SupportedBufferSize::Unknown => None,
+        });
+    let default_sample_rate = device
+        .default_output_config()
+        .or_else(|_| device.default_input_config())
+        .ok()
+        .map(|c| c.sample_rate());
     let mixer = looks_like_mixer(&name);
     let mut notes = Vec::new();
     if mixer && host == "WASAPI" && !asio_built() {
@@ -179,16 +221,29 @@ pub(crate) fn find_cpal_device(id: &str) -> Option<(cpal::HostId, cpal::Device)>
     if let Ok(device_id) = id.parse::<cpal::DeviceId>() {
         let host_id = device_id.host();
         let _asio = asio_lock(host_id);
-        if let Some(device) = cpal::host_from_id(host_id).ok().and_then(|h| h.device_by_id(&device_id)) {
+        if let Some(device) = cpal::host_from_id(host_id)
+            .ok()
+            .and_then(|h| h.device_by_id(&device_id))
+        {
             return Some((host_id, device));
         }
     }
-    let name = find_device_info(id).map(|d| d.name).unwrap_or_else(|| id.to_string());
+    let name = find_device_info(id)
+        .map(|d| d.name)
+        .unwrap_or_else(|| id.to_string());
     hosts().into_iter().find_map(|host_id| {
         let _asio = asio_lock(host_id);
         let host = cpal::host_from_id(host_id).ok()?;
         let mut devices = host.devices().ok()?;
-        devices.find(|d| d.description().ok().map(|n| n.name().to_string()).as_deref() == Some(name.as_str())).map(|d| (host_id, d))
+        devices
+            .find(|d| {
+                d.description()
+                    .ok()
+                    .map(|n| n.name().to_string())
+                    .as_deref()
+                    == Some(name.as_str())
+            })
+            .map(|d| (host_id, d))
     })
 }
 
@@ -199,14 +254,34 @@ mod tests {
     #[test]
     fn recognises_mixer_usb_interfaces() {
         for name in [
-            "IN 1-8 (BEHRINGER X-AIR)", "X-AIR ASIO Driver", "X AIR", "XAIR", "X18/XR18", "XR18", "XR16", "XR12",
-            "X-USB", "IN 1-32 (BEHRINGER X-USB)", "X-USB ASIO Driver", "X32 Rack", "M32 DN32-USB", "DL32", "X-LIVE", "WING",
+            "IN 1-8 (BEHRINGER X-AIR)",
+            "X-AIR ASIO Driver",
+            "X AIR",
+            "XAIR",
+            "X18/XR18",
+            "XR18",
+            "XR16",
+            "XR12",
+            "X-USB",
+            "IN 1-32 (BEHRINGER X-USB)",
+            "X-USB ASIO Driver",
+            "X32 Rack",
+            "M32 DN32-USB",
+            "DL32",
+            "X-LIVE",
+            "WING",
         ] {
             assert!(looks_like_mixer(name), "{name}");
         }
         for name in [
-            "MacBook Pro Microphone", "BlackHole 2ch", "Scarlett 2i2 USB", "Speakers (Waves SoundGrid)",
-            "Digital Audio Interface (2- Cam Link 4K)", "Swing Audio", "Maxim X180", "XUSBHub",
+            "MacBook Pro Microphone",
+            "BlackHole 2ch",
+            "Scarlett 2i2 USB",
+            "Speakers (Waves SoundGrid)",
+            "Digital Audio Interface (2- Cam Link 4K)",
+            "Swing Audio",
+            "Maxim X180",
+            "XUSBHub",
         ] {
             assert!(!looks_like_mixer(name), "{name}");
         }
@@ -216,6 +291,9 @@ mod tests {
     fn the_null_device_is_always_listed_last() {
         let devices = list_devices(false);
         assert_eq!(devices.last().map(|d| d.id.as_str()), Some("null"));
-        assert_eq!(find_device_info("null").map(|d| d.inputs), Some(NULL_CHANNELS));
+        assert_eq!(
+            find_device_info("null").map(|d| d.inputs),
+            Some(NULL_CHANNELS)
+        );
     }
 }
