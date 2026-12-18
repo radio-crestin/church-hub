@@ -106,7 +106,21 @@ impl Node for Tap {
     }
 }
 
+/// A tap's counters, readable from any thread while the reader is busy elsewhere.
+#[derive(Clone)]
+pub struct TapCounters(Arc<TapState>);
+
+impl TapCounters {
+    pub fn dropped_frames(&self) -> u64 {
+        self.0.dropped_frames.load(Ordering::Relaxed)
+    }
+}
+
 impl TapReader {
+    pub fn counters(&self) -> TapCounters {
+        TapCounters(self.state.clone())
+    }
+
     /// Moves every whole frame waiting into `out` (interleaved), returning how many frames.
     pub fn read_into(&mut self, out: &mut Vec<f32>) -> usize {
         let width = self.channels.max(1);
