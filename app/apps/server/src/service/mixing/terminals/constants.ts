@@ -7,6 +7,9 @@ export const VIEWER_MAX_PENDING = 2 * 1024 * 1024
 /** After SIGHUP, a terminal's process group gets this long before SIGKILL. */
 export const KILL_GRACE_MS = 2000
 
+/** The same when Church Hub quits: short, but bash still hangs up its background jobs. */
+export const SHUTDOWN_GRACE_MS = 300
+
 /** How long closing a terminal waits for its program to be gone. */
 export const KILL_WAIT_MS = 3000
 

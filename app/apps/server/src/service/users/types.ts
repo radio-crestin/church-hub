@@ -195,10 +195,21 @@ export type RoleTemplate =
   | 'song_key_only'
 
 /**
+ * A terminal runs a shell on this computer, so its permissions are granted on
+ * purpose, one account at a time, and no role template includes them.
+ */
+const TERMINAL_PERMISSIONS: readonly Permission[] = [
+  'mixing.terminals_watch',
+  'mixing.terminals_run',
+]
+
+/**
  * Role templates with their default permissions
  */
 export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
-  admin: ALL_PERMISSIONS,
+  admin: ALL_PERMISSIONS.filter(
+    (permission) => !TERMINAL_PERMISSIONS.includes(permission),
+  ),
   presenter: [
     'control_room.view',
     'control_room.control',

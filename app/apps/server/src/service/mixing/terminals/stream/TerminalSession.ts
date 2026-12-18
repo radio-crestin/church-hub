@@ -2,7 +2,11 @@ import { endProcessTree } from './endProcessTree'
 import { Scrollback } from './Scrollback'
 import { windowsPty } from './windowsPty'
 import { mixingLogger } from '../../logger'
-import { SCROLLBACK_BYTES, VIEWER_MAX_PENDING } from '../constants'
+import {
+  KILL_GRACE_MS,
+  SCROLLBACK_BYTES,
+  VIEWER_MAX_PENDING,
+} from '../constants'
 import type {
   AgentPermissionMode,
   LaunchPlan,
@@ -190,15 +194,15 @@ export class TerminalSession {
 
   /**
    * Ends the program and what it started (endProcessTree: SIGHUP to its
-   * group, about 2 s, then SIGKILL; taskkill on Windows), with no grace when
-   * Church Hub quits. Viewers get `closed` at once (or `replaced` when a
+   * group, `graceMs` (about 2 s; less when Church Hub quits), then SIGKILL;
+   * taskkill on Windows). Viewers get `closed` at once (or `replaced` when a
    * restart takes its place); resolves once the program is gone.
    */
   close({
-    grace = true,
+    graceMs = KILL_GRACE_MS,
     replaced = false,
   }: {
-    grace?: boolean
+    graceMs?: number
     replaced?: boolean
   } = {}): Promise<void> {
     for (const viewer of this.viewers.values()) {
@@ -209,7 +213,7 @@ export class TerminalSession {
     this.owner = null
     const proc = this.proc
     if (!proc) return Promise.resolve()
-    return endProcessTree(proc, () => proc.terminal?.close(), grace)
+    return endProcessTree(proc, () => proc.terminal?.close(), graceMs)
   }
 
   private publish(bytes: Uint8Array): void {
