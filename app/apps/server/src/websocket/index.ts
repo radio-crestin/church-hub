@@ -749,7 +749,7 @@ export function broadcastScheduleChanged(scheduleId: number) {
 function sendToAll(message: string) {
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
