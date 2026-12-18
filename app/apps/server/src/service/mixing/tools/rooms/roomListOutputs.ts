@@ -4,7 +4,6 @@ import {
   currentSession,
   getMixingStatus,
 } from '../../console/consoleConnection'
-import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
 import { liveOutputs } from '../../rooms/outputs/liveOutputs'
 import { outputCatalogue } from '../../rooms/outputs/outputCatalogue'
@@ -18,7 +17,7 @@ import { getActiveConsole } from '../getActiveConsole'
 export const roomListOutputsTool = defineTool({
   name: 'room_list_outputs',
   description:
-    "The outputs a speaker can be driven from, to fill room_set_speaker's output: the mixes whose EQ and level tune it (X Air: Main L/R, Bus 1-6; X32: Main L/R/C, Bus 1-16, Matrix 1-6) and the physical sockets (X Air: main and aux outs; X32: local XLR out 1-16, aux out 1-6, P16 1-16) with what feeds each, e.g. \"Out 9 ← Bus 3 'Monitor L'\". With the console connected its routing and bus names are read live; without one, mixerType lists the default catalogue. Propose an output per speaker from it and ask the user to confirm; store the option's ref (it holds both the mix and the socket). Also lists the room's speakers that share one mix (measured and tuned together).",
+    "The outputs a speaker can be driven from, to fill room_set_speaker's output: the mixes whose EQ and level tune it (X Air: Main L/R, Bus 1-6; X32: Main L/R/C, Bus 1-16, Matrix 1-6) and the physical sockets (X Air: main and aux outs; X32: local XLR out 1-16, aux out 1-6, P16 1-16) with what feeds each, e.g. \"Out 9 ← Bus 3 'Monitor L'\". With the console connected its routing and bus names are read live (live: true); without one it lists the default catalogue of mixerType, else of the saved console's kind, else an X32's (live: false). Propose an output per speaker from it and ask the user to confirm; store the option's ref (it holds both the mix and the socket). Also lists the room's speakers that share one mix (measured and tuned together).",
   input: z.object({
     deviceId: deviceIdArg,
     mixerType: z
@@ -41,18 +40,17 @@ export const roomListOutputsTool = defineTool({
     checkDeviceId(deviceId)
     const session =
       deviceId !== undefined || !mixerType ? currentSession() : null
-    if (!session && !mixerType) {
-      throw new MixingInputError(
-        'No console is connected: connect it (osc_connect_device) to read its routing, or give mixerType for the default catalogue',
-      )
-    }
+    const saved = getActiveConsole().console
     const outputs = session
       ? await liveOutputs(
           session.address.kind === 'xair' ? 'xair' : 'x32',
           model ?? getMixingStatus().console?.model,
-          getActiveConsole().console?.id,
+          saved?.id,
         )
-      : outputCatalogue(mixerType ?? 'x32', model)
+      : outputCatalogue(
+          mixerType ?? (saved?.kind === 'xair' ? 'xair' : 'x32'),
+          model,
+        )
     const room = requireRoom(roomId)
     const sharedOutputs = room.speakers.flatMap((speaker) => {
       const note = sharedOutput(room, speaker.id)

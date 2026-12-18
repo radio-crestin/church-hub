@@ -21,7 +21,13 @@ interface Vec3 {
 }
 interface Room {
   id: string
-  speakers: { id: string; name: string; position: Vec3; model?: string }[]
+  speakers: {
+    id: string
+    name: string
+    position: Vec3
+    model?: string
+    output?: object
+  }[]
   micPositions: {
     id: string
     name: string
@@ -103,6 +109,14 @@ test.describe('Mixing: the Rooms view', () => {
     await expect
       .poll(async () => (await getRoom(request)).speakers[0]?.model)
       .toBe('QSC K12.2')
+
+    // Fed by Bus 3, picked from an X32's usual outputs (no console here: the saved one's usual outputs).
+    await page
+      .getByTestId('room-speaker-speaker-1-output')
+      .selectOption({ label: 'Bus 3' })
+    await expect
+      .poll(async () => (await getRoom(request)).speakers[0]?.output)
+      .toEqual({ kind: 'bus', number: 3 })
 
     // Typed position, then nudged right by 10 cm and by 1 cm with Shift.
     await page.getByTestId('room-speaker-speaker-1-position-x').fill('1')

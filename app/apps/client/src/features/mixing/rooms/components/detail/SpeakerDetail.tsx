@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next'
 
 import { Label } from '~/ui/label'
 import { NativeSelect } from '~/ui/select'
+import { OutputSelect } from './OutputSelect'
 import { PositionFields } from './PositionFields'
 import { RemoveItemButton } from './RemoveItemButton'
 import { SPEAKER_ROLES } from '../../constants'
 import type { Speaker, SpeakerRole } from '../../types'
-import { outputLabel } from '../../utils/outputLabel'
 import { CommitField } from '../fields/CommitField'
 import { NumberField } from '../fields/NumberField'
 
 interface SpeakerDetailProps {
+  roomId: string
   speaker: Speaker
   save: (
     fields: Partial<Omit<Speaker, 'group'>> & { group?: string | null },
@@ -23,6 +24,7 @@ interface SpeakerDetailProps {
 
 /** One speaker: its name, role, model, place, aim, group and the mix that feeds it. */
 export function SpeakerDetail({
+  roomId,
   speaker,
   save,
   remove,
@@ -102,16 +104,13 @@ export function SpeakerDetail({
         disabled={locked}
         testId={`${testId}-group`}
       />
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-fg-label">
-          {t('rooms.speaker.fedBy')}
-        </p>
-        <p className="text-sm text-fg" data-testid={`${testId}-output`}>
-          {speaker.output
-            ? outputLabel(t, speaker.output)
-            : t('rooms.speaker.noOutput')}
-        </p>
-      </div>
+      <OutputSelect
+        roomId={roomId}
+        value={speaker.output}
+        onChange={(output) => save({ output })}
+        disabled={locked}
+        testId={`${testId}-output`}
+      />
       {canSetup && (
         <RemoveItemButton
           label={t('rooms.speaker.remove')}

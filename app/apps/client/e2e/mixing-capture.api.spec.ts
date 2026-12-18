@@ -453,9 +453,13 @@ test.describe('Mixing: measurement-mic capture setups', () => {
     expect(x32.outputs[0]?.ref.deviceId).toBeTruthy()
 
     await request.post('/api/mixing/disconnect')
-    expect(await refused(request, 'room_list_outputs', {})).toContain(
-      'mixerType',
+    // Without a console: the saved console's usual outputs, not live.
+    const offline = await tool<{ live: boolean; outputs: Output[] }>(
+      request,
+      'room_list_outputs',
     )
+    expect(offline.live).toBe(false)
+    expect(offline.outputs.filter((o) => o.group === 'matrix')).toHaveLength(6)
     const xr12 = await tool<{ live: boolean; outputs: Output[] }>(
       request,
       'room_list_outputs',

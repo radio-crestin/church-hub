@@ -55,6 +55,7 @@ export function RoomDetailPane({
       {item && speaker && (
         <SpeakerDetail
           key={speaker.id}
+          roomId={room.id}
           speaker={speaker}
           save={(fields) => write.save(item, fields)}
           remove={() => write.remove(item, onDeselect)}

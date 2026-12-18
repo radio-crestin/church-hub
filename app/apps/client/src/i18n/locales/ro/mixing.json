@@ -1166,7 +1166,8 @@
       "noOutput": "Nesetat încă",
       "remove": "Elimină boxa",
       "removeQuestion": "Elimini {{name}} din această sală?",
-      "newName": "Boxa {{n}}"
+      "newName": "Boxa {{n}}",
+      "outputsOffline": "Nicio consolă conectată: acestea sunt ieșirile obișnuite ale consolei."
     },
     "roles": {
       "main-left": "Principală stânga",

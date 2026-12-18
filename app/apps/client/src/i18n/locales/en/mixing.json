@@ -1153,7 +1153,8 @@
       "noOutput": "Not set yet",
       "remove": "Remove speaker",
       "removeQuestion": "Remove {{name}} from this room?",
-      "newName": "Speaker {{n}}"
+      "newName": "Speaker {{n}}",
+      "outputsOffline": "No console connected: these are the console's usual outputs."
     },
     "roles": {
       "main-left": "Main left",
