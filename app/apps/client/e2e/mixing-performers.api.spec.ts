@@ -186,6 +186,21 @@ test.describe('Mixing: performers, bands, songs and the stage', () => {
       song: `${band.id}/${song.id}`,
     })
 
+    // The vocal blend reads the stage: Ana sings this song on channel 13.
+    const blend = await tool(request, 'vocal_blend_context', {
+      bandId: band.id,
+      bandSongId: song.id,
+    })
+    const singerIds = blend.singers.map(
+      (s: { performer: { id: string } }) => s.performer.id,
+    )
+    const anaSings = blend.singers[singerIds.indexOf(ana.id)]
+    expect(anaSings.mics.map((m: { channel: number }) => m.channel)).toEqual([
+      13,
+    ])
+    expect(anaSings.start.hpf.hz).toBeGreaterThan(0)
+    expect(singerIds).not.toContain(elena.id)
+
     const found = await tool(request, 'room_find_input', { channel: 13 })
     expect(found.channels[0].mics.map((m: { id: string }) => m.id)).toContain(
       mic.id,

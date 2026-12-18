@@ -48,17 +48,13 @@ const key = (strip: MixStrip) =>
 export function vocalBlendContext(query: VocalBlendQuery) {
   const room = requireRoom(query.roomId)
   const limit = query.noteLimit ?? 20
-  if (
-    (query.songId !== undefined || query.bandSongId) &&
-    !query.bandId &&
-    query.bandSongId
-  )
+  if (query.bandSongId && !query.bandId)
     throw new MixingInputError("A band's song needs its bandId")
   const band = query.bandId ? requireBand(query.bandId) : undefined
-  const bandSong =
-    band && (query.bandSongId ?? query.songId) !== undefined
-      ? requireBandSong(band.id, query.bandSongId ?? (query.songId as number))
-      : undefined
+  // A library song the band has not added yet still counts as the song.
+  const bandSong = query.bandSongId
+    ? requireBandSong(query.bandId as string, query.bandSongId)
+    : band?.songs.find((s) => s.songId === query.songId && s.songId !== null)
   const song =
     query.songId !== undefined && !bandSong
       ? requireSong(query.songId)
