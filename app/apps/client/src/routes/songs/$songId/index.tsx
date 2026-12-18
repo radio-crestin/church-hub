@@ -113,6 +113,7 @@ import {
 } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { usePhoneBack } from '~/hooks/usePhoneBack'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
@@ -254,22 +255,22 @@ function SongEditorPage({
     () => navigate({ to: '/songs', search: { q } }),
     [navigate, q],
   )
+  // Closing the editor returns to the page it was opened from (the song, the
+  // list) rather than adding one, so a phone's Back never reopens it.
+  const backToSong = usePhoneBack(
+    useCallback(
+      () =>
+        navigate({ to: '/songs/$songId', params: { songId }, search: { q } }),
+      [navigate, songId, q],
+    ),
+  )
 
   return (
     <PagePermissionGuard permission={isNew ? 'songs.create' : 'songs.edit'}>
       <SongEditor
         songId={id}
         initialMode={mode}
-        onClose={
-          isNew
-            ? backToList
-            : () =>
-                navigate({
-                  to: '/songs/$songId',
-                  params: { songId },
-                  search: { q },
-                })
-        }
+        onClose={isNew ? backToList : backToSong}
         onCreated={(id) =>
           navigate({
             to: '/songs/$songId',
@@ -612,7 +613,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     setStagedSlideIndex(null)
   }, [stagedSlideIndex, presentSlide])
 
-  const handleGoBack = useCallback(() => {
+  const backToList = useCallback(() => {
     // Clear last visited so returning from another page shows the list
     // (not the song we just navigated away from)
     clearSectionLastVisited('songs')
@@ -627,6 +628,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       },
     })
   }, [navigate, searchQuery, numericId, aiSearchId])
+  // A phone goes back where the song was opened from (the list, a program, a
+  // search); the list it returns to still highlights this song, the one last
+  // visited.
+  const handleGoBack = usePhoneBack(backToList)
 
   const handlePrevSlide = useCallback(async () => {
     // Walking a program: step back through the program's own running order, so
@@ -1130,6 +1135,32 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * instead.
    */
   const actionMenuItems: ActionMenuItem[] = [
+    // A phone's title line has room for the bookmark only: adding to a
+    // program and setting the key open from here.
+    ...(isPhone && canAddToProgram
+      ? [
+          {
+            id: 'add-to-schedule',
+            label: t('actions.addToSchedule'),
+            description: t('actionsMenu.addToScheduleDescription'),
+            icon: <CalendarPlus size={16} strokeWidth={1.5} />,
+            onSelect: () => setShowAddToScheduleModal(true),
+            testId: 'song-add-to-schedule',
+          },
+        ]
+      : []),
+    ...(isPhone && canSetKey
+      ? [
+          {
+            id: 'set-key-line',
+            label: t('actions.setKeyLine'),
+            description: t('actionsMenu.setKeyLineDescription'),
+            icon: <Music size={16} strokeWidth={1.5} />,
+            onSelect: handleOpenKeyLineDialog,
+            testId: 'song-set-key-line',
+          },
+        ]
+      : []),
     // A phone has no right column: the versions open from here, in a sheet.
     ...(isPhone && canViewSongVersions
       ? [
@@ -1236,11 +1267,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             destination={tSidebar('navigation.songs')}
             onClick={handleGoBack}
             escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
+            compactOnPhone
             testId="song-back"
           />
         }
         title={song.title}
-        actionsBelowOnPhone
+        oneLineOnPhone
         meta={
           hasSongFacts && (
             <>
@@ -1303,7 +1335,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
               label={isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
               testId="song-bookmark-toggle"
             />
-            {canAddToProgram && (
+            {canAddToProgram && !isPhone && (
               <button
                 type="button"
                 onClick={() => setShowAddToScheduleModal(true)}
@@ -1315,7 +1347,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 <CalendarPlus size={16} strokeWidth={1.5} />
               </button>
             )}
-            {canSetKey && (
+            {canSetKey && !isPhone && (
               <button
                 type="button"
                 onClick={handleOpenKeyLineDialog}

@@ -138,7 +138,10 @@ test.describe('The Bible on a phone', () => {
       const { hide, prev, next } = boxes
       expect(next.height).toBe(prev.height)
       expect(prev.width).toBeGreaterThan(hide.width)
-      expect(next.width).toBeGreaterThanOrEqual(prev.width + 24)
+      // The way to the control room takes the free room, next stays compact.
+      expect(boxes['live-thumbnail'].width).toBeGreaterThan(next.width)
+      expect(boxes['live-thumbnail'].height).toBe(next.height)
+      expect(Math.abs(next.width - prev.width)).toBeLessThanOrEqual(8)
       // Next ends the row, at its padding.
       expect(right).toBeGreaterThanOrEqual(width - 16)
       const bar = await page.getByTestId('bible-phone-controls').boundingBox()
@@ -149,7 +152,7 @@ test.describe('The Bible on a phone', () => {
           .getByTestId(id)
           .evaluate((el) => getComputedStyle(el).backgroundColor)
       expect(await fill('bible-phone-content')).toBe(
-        await fill('bible-phone-hide'),
+        await fill('bible-phone-prev'),
       )
     })
 

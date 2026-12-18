@@ -152,8 +152,8 @@ test('on a phone, a new message puts a badge on the Messages tab; without chat.u
       }
 
       await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveText('2')
-      // Messages has its tab: nothing waits under More.
-      await expect(phone.getByTestId('mobile-tab-more-unread')).toHaveCount(0)
+      // Messages has its tab: no dot on the menu button.
+      await expect(phone.getByTestId('phone-menu-unread')).toHaveCount(0)
       await phone.getByTestId('mobile-tab-chat').click()
       await expect(phone.getByTestId('chat-conversation')).toBeVisible()
       await expect(phone.getByTestId('mobile-tab-chat-unread')).toHaveCount(0)
