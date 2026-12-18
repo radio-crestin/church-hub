@@ -171,7 +171,8 @@ function copyShell(shell: string, layout: Layout) {
 }
 
 /**
- * Each external binary (tauri.conf.json `externalBin`: the sidecar, FFmpeg),
+ * Each external binary (tauri.conf.json `externalBin`: the sidecar, FFmpeg,
+ * the audio process),
  * its newest build for this OS, named as Tauri's bundler names it.
  */
 function copyExternalBins(app: string, layout: Layout) {

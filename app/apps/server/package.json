@@ -16,6 +16,7 @@
     "publish:library": "node ../../scripts/run-bun.js ./scripts/publish-library.ts",
     "smoke:sidecar": "bun scripts/smoke-compiled-sidecar.ts",
     "fetch:ffmpeg": "bun scripts/fetch-ffmpeg.ts",
+    "build:audio": "bun scripts/build-audio.ts",
     "test": "bun test src/service/sync src/service/cloud-media"
   },
   "dependencies": {

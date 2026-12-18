@@ -476,8 +476,18 @@ export function createFetchHandler(): (
 
     // WebSocket upgrade for /ws endpoint
     if (url.pathname === '/ws') {
+      // Who opens it decides whether it may follow and watch the mixer: the
+      // app's own windows (which can't always send the sign-in cookie on a
+      // socket), else someone with mixing.view.
+      const local = isLocalhost(req)
+      const auth = local ? null : await combinedAuthMiddleware(req)
+      const mixingView =
+        local ||
+        (auth?.response === null &&
+          auth.context !== null &&
+          requirePermission('mixing.view')(auth.context) === null)
       const success = server.upgrade(req, {
-        data: { clientId: '', local: isLocalhost(req) },
+        data: { clientId: '', local, mixingView },
       })
 
       if (success) {

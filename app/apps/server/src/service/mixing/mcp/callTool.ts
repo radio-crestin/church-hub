@@ -2,11 +2,14 @@ import type { CallToolResult } from '@modelcontextprotocol/server'
 
 import { toolResult } from './toolResult'
 import type { MixingTool, ToolCaller } from './types'
+import { AudioProcessError } from '../audio/audioProcessError'
 import {
   MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
+  MixingNotFoundError,
   MixingPermissionError,
+  MixingTooLargeError,
 } from '../console/mixingErrors'
 import { mixingLogger } from '../logger'
 import { memoryNotices } from '../memory/memoryNotices'
@@ -29,7 +32,10 @@ export async function callTool(
       error instanceof MixingInputError ||
       error instanceof MixingConflictError ||
       error instanceof MixingPermissionError ||
-      error instanceof MixingNotConnectedError
+      error instanceof MixingNotConnectedError ||
+      error instanceof MixingNotFoundError ||
+      error instanceof MixingTooLargeError ||
+      (error instanceof AudioProcessError && error.code === 'unavailable')
     if (!expected) {
       mixingLogger.error('A mixing tool failed', {
         tool: tool.name,

@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { refreshDiffs } from './refreshDiffs'
 import {
   AGENT_AREAS,
   type AgentArea,
@@ -9,9 +10,12 @@ import {
 import {
   FOLLOW_STATUS_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
+  MIX_DIFF_QUERY_KEY,
   MIX_LAYERS_QUERY_KEY,
+  MIX_LOCATORS_QUERY_KEY,
   MIX_LOCKS_QUERY_KEY,
   MIX_PARAMS_QUERY_KEY,
+  MIX_SCENES_QUERY_KEY,
   MIX_STATE_QUERY_KEY,
   MIXING_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
@@ -51,7 +55,15 @@ export function refreshMixingQueries(
       }
       return
     case 'changes':
-      return refresh(MIX_CHANGES_QUERY_KEY)
+      refresh(MIX_CHANGES_QUERY_KEY)
+      refreshDiffs(queryClient)
+      return
+    case 'scenes':
+      refresh(MIX_SCENES_QUERY_KEY)
+      refresh(MIX_DIFF_QUERY_KEY)
+      return
+    case 'locators':
+      return refresh(MIX_LOCATORS_QUERY_KEY)
     case 'locks':
       return refresh(MIX_LOCKS_QUERY_KEY)
     case 'mixes':

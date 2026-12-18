@@ -308,8 +308,8 @@ test.describe('Mixing page', () => {
       await expect(
         page.getByTestId(`mixing-strip-${LEAD_VOX}-resume`),
       ).toBeVisible()
-      await page.keyboard.press('3')
-      await expect(page).toHaveURL(/view=changes/)
+      // Changes sits on the right of the view: the move is there at once.
+      await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
       const row = drawer.getByTestId(`mixing-change-${changeId}`)
       await expect(row).toContainText(before.on ? 'On → Muted' : 'Muted → On')
       await expect(row.locator('..').locator('..')).toContainText('Super Admin')

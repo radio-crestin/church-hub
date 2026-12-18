@@ -1,6 +1,8 @@
 import type { MixingTool } from './types'
 import { analysisTools } from '../tools/analysis'
+import { appDataTools } from '../tools/appData'
 import { captureTools } from '../tools/capture'
+import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
 import { mapTools } from '../tools/map'
 import { measureTools } from '../tools/measure'
@@ -8,12 +10,17 @@ import { memoryTools } from '../tools/memory'
 import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
 import { playbooksTools } from '../tools/playbooks'
+import { recordingsTools } from '../tools/recordings'
 import { roomsTools } from '../tools/rooms'
+import { scenesTools } from '../tools/scenes'
 import { signalTools } from '../tools/signal'
 
 /** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
+  ...changesTools,
+  ...scenesTools,
+  ...appDataTools,
   ...mapTools,
   ...playbooksTools,
   ...memoryTools,
@@ -23,6 +30,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...roomsTools,
   ...captureTools,
   ...measureTools,
+  ...recordingsTools,
   ...signalTools,
 ]
 

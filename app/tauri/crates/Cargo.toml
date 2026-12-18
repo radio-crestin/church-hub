@@ -1,9 +1,15 @@
-# Church Hub's audio crates, a workspace of their own (own lockfile and target/), apart from the Tauri app.
-# - room-acoustics: the room acoustics maths (predictions from the room model, analysis of measurements), JSON in
-#   and JSON out, served by the audio process.
+# Church Hub's audio crates, a workspace of their own (own lockfile and
+# target/): cpal 0.18 here can't share a build with the app's rodio, which
+# links ALSA through cpal 0.16.
+# - audio-io: the sound card layer (devices, realtime duplex streams, taps,
+#   WAV/RF64 files).
+# - church-hub-audio: the one process that opens audio devices, an
+#   externalBin like the sidecar, run by the server (docs/audio-process.md).
+# - room-acoustics: the room acoustics maths (predictions from the room model,
+#   analysis of measurements), JSON in and JSON out, served by church-hub-audio.
 [workspace]
 resolver = "2"
-members = ["room-acoustics"]
+members = ["audio-io", "church-hub-audio", "room-acoustics"]
 
 [profile.release]
 lto = "thin"

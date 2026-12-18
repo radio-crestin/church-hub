@@ -1,0 +1,24 @@
+[package]
+name = "audio-io"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Church Hub's sound card layer: devices, realtime duplex streams, taps and WAV/RF64 files"
+
+[features]
+# Windows: ASIO drivers besides WASAPI (every USB channel of an X32 or XR18 on
+# one clock). Needs Steinberg's SDK in the folder CPAL_ASIO_DIR names (build-audio.ts
+# turns the feature on only when it is set); never in the repository.
+asio = ["cpal/asio"]
+
+[dependencies]
+# `realtime`: cpal promotes its own callback threads (ALSA, WASAPI; CoreAudio's already are).
+cpal = { version = "0.18", features = ["realtime"] }
+# The realtime scheduler for the threads this crate runs itself (the null device's clock).
+audio_thread_priority = { version = "0.35", default-features = false }
+log = "0.4"
+rtrb = "0.3"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+assert_no_alloc = "1"
