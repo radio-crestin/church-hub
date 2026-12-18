@@ -56,6 +56,10 @@ function testServer(index: number) {
     databasePath: join(ROOT_DIR, `e2e/.test-data/server-${index}/app.db`),
     // Each livestream's local files (HLS, subtitles, events), per server.
     streamsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/streams`),
+    // AI agents (mixing-agents-setup): the server looks for `claude` and
+    // `codex` only in its `bin`, where specs put stand-ins, and reads and
+    // writes the agents' configs here, never the developer's own.
+    agentsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/agents`),
     // Shared signed-in session (super admin): the setup project logs in once
     // per server and saves the cookie here, so `page` and `request` fixtures
     // are authenticated. WebKit gets its own cookie attributes.
@@ -95,6 +99,8 @@ export const TEST_DB_PATH = SERVER.databasePath
 /** Where this worker's server keeps each livestream's local files. */
 export const TEST_STREAMS_DIR = SERVER.streamsDir
 export const TEST_LAN_PORT = String(SERVER.lanPort)
+/** Where this worker's server finds agents' programs (`bin`) and keeps their configs. */
+export const TEST_AGENTS_DIR = SERVER.agentsDir
 /**
  * Where the test server looks for the desktop app's audio server: the music
  * spec starts a stand-in there, so music really "plays" (fake-audio-server.ts).
@@ -233,6 +239,11 @@ export default defineConfig({
       // Mixing specs write as automation or the assistant
       // (POST /api/mixing/test/apply-tracked).
       CHURCH_HUB_TEST_MIXING_HOOKS: 'true',
+      // AI agents' programs are looked for only here, their configs kept
+      // beside them (the agents' own variables).
+      CHURCH_HUB_TEST_AGENT_BIN_DIR: join(server.agentsDir, 'bin'),
+      CODEX_HOME: join(server.agentsDir, 'codex'),
+      CLAUDE_CONFIG_DIR: join(server.agentsDir, 'claude'),
     },
     // Ready when OUR server says so, not when an HTTP probe of the URL
     // answers: Playwright's probe (and its "port already used" pre-check) has

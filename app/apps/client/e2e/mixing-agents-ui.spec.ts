@@ -9,8 +9,8 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * What a person sees of AI agents in Mixing (CH-281): Setup › AI agents
- * with the setup snippet and the analysis opt-in, a page an agent shows
+ * What a person sees of AI agents in Mixing (CH-281): Settings › Mixing's
+ * setup snippets and the analysis opt-in, a page an agent shows
  * (sandboxed, live only while on screen), and map mode, where an agent's
  * proposal is outlined on the strip and written only once the person
  * applies it.
@@ -137,26 +137,32 @@ test.describe('Mixing: AI agents in the app', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('Setup › AI agents gives the setup snippet and keeps installs off until a person allows them', async ({
+  test('Settings › Mixing gives each agent its setup snippet, and Python keeps installs off until a person allows them', async ({
     page,
     request,
   }) => {
     const agent = await asAgent(request)
     try {
-      await page.goto('/mixing?view=setup&section=agents')
-      const snippet = page.getByTestId('mixing-connect-agent-snippet')
-      await expect(snippet).toContainText('claude mcp add --transport http')
-      await expect(snippet).toContainText('/api/mixing/mcp')
-      // The token never shows in full.
+      await page.goto('/settings/mixing/agents')
       const { token } = (
         await (await request.get('/api/mixing/agents/connection')).json()
       ).data
-      await expect(snippet).not.toContainText(token)
-      await page.getByTestId('mixing-connect-agent-claude-desktop').click()
-      await expect(snippet).toContainText('"mcpServers"')
-      await page.getByTestId('mixing-connect-agent-codex').click()
-      await expect(snippet).toContainText('[mcp_servers.church-hub]')
+      await page.getByTestId('mixing-agent-claude-code-by-hand').click()
+      const claudeCode = page.getByTestId('mixing-agent-claude-code-snippet')
+      await expect(claudeCode).toContainText('claude mcp add --transport http')
+      await expect(claudeCode).toContainText('/api/mixing/mcp')
+      // The token never shows in full.
+      await expect(claudeCode).not.toContainText(token)
+      // Claude Desktop is set up by hand only: its snippet shows at once.
+      await expect(
+        page.getByTestId('mixing-agent-claude-desktop-snippet'),
+      ).toContainText('"mcpServers"')
+      await page.getByTestId('mixing-agent-codex-by-hand').click()
+      await expect(
+        page.getByTestId('mixing-agent-codex-snippet'),
+      ).toContainText('[mcp_servers.church-hub]')
 
+      await page.goto('/settings/mixing/python')
       // Nothing installs until a person allows it, and an agent can't allow itself.
       const allow = page.getByTestId('mixing-analysis-allow')
       await expect(allow).not.toBeChecked()
