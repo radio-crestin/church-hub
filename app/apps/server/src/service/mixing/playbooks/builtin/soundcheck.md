@@ -47,7 +47,7 @@ Rules for this playbook:
 ### 5. Feedback check
 **Mixer:** console
 **Playbook:** ring-out
-**Agent:** Read `device_memory_get` for earlier ring-out findings. If no mic, wedge or speaker moved since then, ask the user to confirm the stage is stable at working level and move on. If something moved, run the `ring-out` playbook for that mic and wedge: narrow cuts of 2–4 dB at Q 6–12, leaving 3–6 dB before feedback. Never raise a level until it howls yourself: the user holds the fader.
+**Agent:** Read `device_memory_get` and `ringout_list` for the ring-outs done in this room. If no mic, wedge or speaker moved since then, ask the user to confirm the stage is stable at working level and move on. If something moved, a ring-out needs the stage clear and the user's go-ahead for each pair: ask with ask_user whether to clear the stage now and run the `ring-out` playbook (`ringout_run`, watched in Mixing › Rooms › Ring-out) for that mic and wedge, or leave it for before next Sunday's soundcheck. Never raise a level to find feedback by hand.
 **User:** Confirm nothing rings at working level, or clear the stage for a ring-out.
 
 ### 6. Band, then vocals
