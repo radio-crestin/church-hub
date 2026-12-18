@@ -10,7 +10,9 @@ import { builtInEffect } from '../effects/builtInEffect'
 import { engineValues } from '../effects/engineValues'
 import { presetValues } from '../effects/presetValues'
 import { callEngine } from '../engine/callEngine'
+import { inSlotTurn } from '../locks/inSlotTurn'
 import { isPluginId } from '../plugins/isPluginId'
+import { requirePluginsAllowed } from '../settings/requirePluginsAllowed'
 import { activeConsoleId } from '../slots/activeConsoleId'
 import { savedSlot } from '../slots/savedSlot'
 import type { ChainEffect } from '../types'
@@ -30,10 +32,18 @@ export interface SetEffectRequest {
  * place, a preset, parameters, bypass. Built-in effects' values are saved
  * with the slot and reach the engine smoothed; an installed plug-in is
  * waited for, then set (its state comes back from the engine and is saved).
+ * In the slot's turn: edits at once each keep the others'.
  */
-export async function setEffect(request: SetEffectRequest) {
+export function setEffect(request: SetEffectRequest) {
+  const consoleId = activeConsoleId()
+  return inSlotTurn(consoleId, request.slotId, () =>
+    setInTurn(consoleId, request),
+  )
+}
+
+async function setInTurn(consoleId: string, request: SetEffectRequest) {
   const { slotId, effect, preset, params, bypass, restart } = request
-  const slot = savedSlot(activeConsoleId(), slotId)
+  const slot = savedSlot(consoleId, slotId)
   const current = slotEffect(slot, request.effectId)
   const chosen = effect ? await chooseEffect(effect) : null
   const swapped = chosen !== null && chosen.effect !== current.effect
@@ -42,6 +52,8 @@ export async function setEffect(request: SetEffectRequest) {
     : { ...current, params: { ...current.params } }
   const hasParams = params !== undefined && Object.keys(params).length > 0
   const plugin = isPluginId(next.effect)
+  // Its preset, parameters and restart need it running: never while plug-ins are off.
+  if (plugin && (restart || preset || hasParams)) requirePluginsAllowed()
   if (!plugin) {
     const builtIn = builtInEffect(next.effect)
     if (preset) next.params = presetValues(builtIn, preset).values

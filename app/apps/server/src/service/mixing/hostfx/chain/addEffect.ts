@@ -5,7 +5,9 @@ import { newEffectId } from './newEffectId'
 import { saveChain } from './saveChain'
 import { PLUGIN_LOAD_MS, waitForPlugin } from './waitForPlugin'
 import { MixingInputError } from '../../console/mixingErrors'
+import { text } from '../../planText/planText'
 import { presetValues } from '../effects/presetValues'
+import { inSlotTurn } from '../locks/inSlotTurn'
 import { activeConsoleId } from '../slots/activeConsoleId'
 import { savedSlot } from '../slots/savedSlot'
 import type { ChainEffect } from '../types'
@@ -24,18 +26,25 @@ export interface AddEffectRequest {
 /**
  * Adds an effect to a routed slot's chain (at the end, or at `position`) and
  * has the engine run it. A built-in effect starts on its preset; an installed
- * plug-in is waited for (up to 20 s), then its preset loads.
+ * plug-in is waited for (up to 20 s), then its preset loads. In the slot's
+ * turn: edits at once each keep the others'.
  */
-export async function addEffect({
-  slotId,
-  effect,
-  preset,
-  position,
-}: AddEffectRequest) {
-  const slot = savedSlot(activeConsoleId(), slotId)
+export function addEffect(request: AddEffectRequest) {
+  const consoleId = activeConsoleId()
+  return inSlotTurn(consoleId, request.slotId, () =>
+    addInTurn(consoleId, request),
+  )
+}
+
+async function addInTurn(
+  consoleId: string,
+  { slotId, effect, preset, position }: AddEffectRequest,
+) {
+  const slot = savedSlot(consoleId, slotId)
   if (slot.chain.length >= MAX_CHAIN) {
     throw new MixingInputError(
       `"${slot.name}" already has ${MAX_CHAIN} effects, the most a slot holds: remove one first (host_fx_remove).`,
+      text('refused.chainFull', { name: slot.name, max: MAX_CHAIN }),
     )
   }
   const chosen = await chooseEffect(effect)

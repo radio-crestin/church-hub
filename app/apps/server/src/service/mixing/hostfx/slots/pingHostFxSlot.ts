@@ -10,9 +10,14 @@ import { MixingInputError } from '../../console/mixingErrors'
 import { mixingLogger } from '../../logger'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
+import { text } from '../../planText/planText'
+import { engineSlotOf } from '../chain/engineSlotOf'
 import { activeEngineSlots } from '../engine/activeEngineSlots'
 import { callEngine } from '../engine/callEngine'
 import type { EnginePing } from '../engine/types'
+import { upsertEngineSlot } from '../engine/upsertEngineSlot'
+import { inRoutingTurn } from '../locks/inRoutingTurn'
+import { inSlotTurn } from '../locks/inSlotTurn'
 import { upsertSlot } from '../store/upsertSlot'
 import type { PingPlan } from '../types'
 
@@ -29,9 +34,21 @@ export interface SlotPing extends PingPlan {
  * into its USB send (one tracked group, kept on the slot meanwhile), has the
  * audio engine ping through the loop, then always puts the console back,
  * even when the ping fails. The engine runs the slot only for the ping
- * unless it ran it already.
+ * unless it ran it already (a stopped engine is configured first). In the
+ * console's routing turn and the slot's: nothing else routes or edits it
+ * meanwhile.
  */
-export async function pingHostFxSlot(
+export function pingHostFxSlot(
+  consoleId: string,
+  slotId: string,
+  caller: ToolCaller,
+): Promise<SlotPing> {
+  return inRoutingTurn(consoleId, () =>
+    inSlotTurn(consoleId, slotId, () => pingInTurn(consoleId, slotId, caller)),
+  )
+}
+
+async function pingInTurn(
   consoleId: string,
   slotId: string,
   caller: ToolCaller,
@@ -40,11 +57,16 @@ export async function pingHostFxSlot(
   if (slot.pingGroupId) {
     throw new MixingInputError(
       `A latency ping's loop is still on the console for "${slot.name}": put it back first (host_fx_ping_routing restore).`,
+      text('refused.pingLoopLeft', { name: slot.name }),
     )
   }
   const plan = await planHostFxPing(slot)
   const groupId = randomUUID()
-  upsertSlot({ ...slot, pingGroupId: groupId, updatedAt: Date.now() })
+  upsertSlot({
+    ...savedSlot(consoleId, slotId),
+    pingGroupId: groupId,
+    updatedAt: Date.now(),
+  })
   const ranBefore = activeEngineSlots.has(slotId)
   let latency: EnginePing
   let restored: UndoResult | null
@@ -57,19 +79,10 @@ export async function pingHostFxSlot(
     if (loop.failed || loop.skipped.length) {
       throw new MixingInputError(
         `The ping's loop wasn't set: ${loop.failed?.error ?? loop.skipped.map((c) => `${c.change.param} ${c.skipReason}`).join(', ')}.`,
+        text('refused.pingLoopNotSet'),
       )
     }
-    if (!ranBefore) {
-      await callEngine('fx.upsertSlot', {
-        slot: {
-          id: slot.slotId,
-          name: slot.name,
-          kind: slot.kind,
-          ...slot.engine,
-          chain: slot.chain,
-        },
-      })
-    }
+    if (!ranBefore) await upsertEngineSlot(engineSlotOf(slot))
     latency = (await callEngine('fx.ping', {
       slot: slotId,
       input: plan.ping.engineReads,

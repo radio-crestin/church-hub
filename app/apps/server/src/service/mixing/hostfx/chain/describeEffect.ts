@@ -12,13 +12,15 @@ const ms = (samples: number, sampleRate: number) =>
 /**
  * One effect of a chain as an agent or a page reads it: a built-in one's
  * parameters (a choice by name); an installed plug-in's vendor, format and
- * state with its real-time check; and, while the engine runs it, its meters,
- * CPU and latency.
+ * state with its real-time check (`off`: plug-ins are off on this computer,
+ * so the engine skips it); and, while the engine runs it, its meters, CPU and
+ * latency.
  */
 export function describeEffect(
   effect: ChainEffect,
   live: EngineEffectStatus | undefined,
   sampleRate: number,
+  skipped = false,
 ) {
   const common = {
     id: effect.id,
@@ -43,9 +45,15 @@ export function describeEffect(
             state: 'not installed',
             message: 'Not found by a scan yet: host_fx_plugins rescan.',
           }
-        : live
-          ? describeHosted(hosted, sampleRate)
-          : null,
+        : skipped
+          ? {
+              state: 'off',
+              message:
+                'Installed plug-ins are off on this computer: the engine skips it, the rest of the chain runs. An administrator turns them on (host_fx_settings pluginsAllowed).',
+            }
+          : live
+            ? describeHosted(hosted, sampleRate)
+            : null,
     }
   }
   const builtIn = findBuiltInEffect(effect.effect)

@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 import { slotIdArg } from './schemas'
+import { inRoutingTurn } from '../../hostfx/locks/inRoutingTurn'
+import { inSlotTurn } from '../../hostfx/locks/inSlotTurn'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { pingHostFxSlot } from '../../hostfx/slots/pingHostFxSlot'
 import { planHostFxPing } from '../../hostfx/slots/planHostFxPing'
@@ -28,8 +30,16 @@ export const hostFxPingRoutingTool = defineTool({
     checkDeviceId(deviceId)
     const consoleId = activeConsoleId()
     if (action === 'run') return pingHostFxSlot(consoleId, slotId, caller)
-    const slot = savedSlot(consoleId, slotId)
-    if (action === 'plan') return { slotId, ...(await planHostFxPing(slot)) }
-    return { slotId, restored: await undoPing(slot, caller) }
+    if (action === 'plan')
+      return {
+        slotId,
+        ...(await planHostFxPing(savedSlot(consoleId, slotId))),
+      }
+    const restored = await inRoutingTurn(consoleId, () =>
+      inSlotTurn(consoleId, slotId, () =>
+        undoPing(savedSlot(consoleId, slotId), caller),
+      ),
+    )
+    return { slotId, restored }
   },
 })

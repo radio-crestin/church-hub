@@ -15,6 +15,8 @@ import { upsertMonitorRouting } from '../../monitor/store/upsertMonitorRouting'
 import { type PlanText, text } from '../../planText/planText'
 import { rawText } from '../../planText/rawText'
 import { syncEngineSlot } from '../chain/syncEngineSlot'
+import { inRoutingTurn } from '../locks/inRoutingTurn'
+import { inSlotTurn } from '../locks/inSlotTurn'
 import { fxReturnTarget } from '../plan/fxReturnTarget'
 import { holderText } from '../plan/holderText'
 import { deleteSlot } from '../store/deleteSlot'
@@ -43,13 +45,25 @@ export interface RemovedSlot {
  * effects once the slot is forgotten. Keeps the slot, with
  * what is still to restore, when the console or the guard refuses some.
  * A value the console's other slots or monitors (CH-293) still need stays,
- * handed over to them.
+ * handed over to them. In the console's routing turn and the slot's.
  */
-export async function removeHostFxSlot(
+export function removeHostFxSlot(
   slotId: string,
   caller: ToolCaller,
 ): Promise<RemovedSlot> {
   const consoleId = activeConsoleId()
+  return inRoutingTurn(consoleId, () =>
+    inSlotTurn(consoleId, slotId, () =>
+      removeInTurn(consoleId, slotId, caller),
+    ),
+  )
+}
+
+async function removeInTurn(
+  consoleId: string,
+  slotId: string,
+  caller: ToolCaller,
+): Promise<RemovedSlot> {
   const pinged = savedSlot(consoleId, slotId)
   if (pinged.pingGroupId) await undoPing(pinged, caller)
   const slot = savedSlot(consoleId, slotId)
@@ -99,7 +113,12 @@ export async function removeHostFxSlot(
   if (left.length === 0) {
     deleteSlot(consoleId, slotId)
     await syncEngineSlot({ ...slot, chain: [] })
-  } else upsertSlot({ ...slot, restore: left, updatedAt: Date.now() })
+  } else
+    upsertSlot({
+      ...savedSlot(consoleId, slotId),
+      restore: left,
+      updatedAt: Date.now(),
+    })
 
   const fx = fxReturnTarget(slot.request)
   const back = fx !== undefined && done.has(`/rtn/${fx}/preamp/rtnsw`)

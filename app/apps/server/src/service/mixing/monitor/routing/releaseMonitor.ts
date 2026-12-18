@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { applyTracked } from '../../changes/applyTracked'
 import type { MixChange } from '../../changes/types'
+import { inRoutingTurn } from '../../hostfx/locks/inRoutingTurn'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { changeAddress } from '../../hostfx/slots/changeAddress'
 import { routingMixValue } from '../../hostfx/slots/routingMixValue'
@@ -37,13 +38,21 @@ export interface ReleasedMonitor {
  * Puts back every value the monitor overwrote, last change first, as one
  * tracked group. A value another holder still needs is handed to it
  * instead. Keeps the routing, with what is still to restore, when the
- * console or the guard refuses some.
+ * console or the guard refuses some. In the console's routing turn.
  */
-export async function releaseMonitor(
+export function releaseMonitor(
   mix: MixRef,
   caller: ToolCaller,
 ): Promise<ReleasedMonitor> {
   const consoleId = activeConsoleId()
+  return inRoutingTurn(consoleId, () => releaseInTurn(consoleId, mix, caller))
+}
+
+async function releaseInTurn(
+  consoleId: string,
+  mix: MixRef,
+  caller: ToolCaller,
+): Promise<ReleasedMonitor> {
   const mixKey = mixKeyOf(mix)
   const all = readMonitorRoutings(consoleId)
   const routing = all.find((r) => r.mixKey === mixKey)
