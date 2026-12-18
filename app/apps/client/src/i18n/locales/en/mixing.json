@@ -1141,7 +1141,11 @@
       "openWindow": "Open window",
       "closeWindow": "Close window",
       "openWindowOf": "Open {{name}}'s window",
-      "closeWindowOf": "Close {{name}}'s window"
+      "closeWindowOf": "Close {{name}}'s window",
+      "search": "Find a parameter",
+      "searchOf": "Find a parameter of {{name}}",
+      "more_one": "1 more: search for it",
+      "more_other": "{{count}} more: search for them"
     },
     "meters": {
       "in": "{{name}} in",
@@ -1237,7 +1241,8 @@
       "nothing": "No effect matches.",
       "scan": "Scan for plug-ins",
       "scanning": "Scanning…",
-      "scanned": "Scan finished"
+      "scanned": "Scan finished",
+      "allow": "Allow plug-ins on this computer"
     }
   }
 }

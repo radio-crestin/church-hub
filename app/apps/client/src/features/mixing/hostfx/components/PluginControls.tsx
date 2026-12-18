@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { useToast } from '~/ui/toast'
+import { PluginParams } from './PluginParams'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import type { PluginState } from '../types'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
@@ -13,6 +14,7 @@ interface PluginControlsProps {
   /** Its state while the engine runs it; null while it doesn't. */
   plugin: PluginState | null
   canControl: boolean
+  onSet: (params: Record<string, number>) => void
 }
 
 /** An installed plug-in in a chain: how it is doing, and its own window on this computer's screen when it has one. */
@@ -22,6 +24,7 @@ export function PluginControls({
   name,
   plugin,
   canControl,
+  onSet,
 }: PluginControlsProps) {
   const { t } = useTranslation('mixing')
   const { showToast } = useToast()
@@ -31,6 +34,15 @@ export function PluginControls({
 
   return (
     <div className="flex min-w-36 flex-col items-start justify-center gap-2">
+      {running && (
+        <PluginParams
+          slotId={slotId}
+          effectId={effectId}
+          name={name}
+          canControl={canControl}
+          onSet={onSet}
+        />
+      )}
       <p className="text-xs text-fg-hint" data-testid="hostfx-plugin-state">
         {plugin
           ? (plugin.message ??

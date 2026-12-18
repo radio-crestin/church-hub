@@ -1155,7 +1155,12 @@
       "openWindow": "Deschide fereastra",
       "closeWindow": "Închide fereastra",
       "openWindowOf": "Deschide fereastra {{name}}",
-      "closeWindowOf": "Închide fereastra {{name}}"
+      "closeWindowOf": "Închide fereastra {{name}}",
+      "search": "Caută un parametru",
+      "searchOf": "Caută un parametru în {{name}}",
+      "more_one": "Încă 1: caută-l",
+      "more_few": "Încă {{count}}: caută-i",
+      "more_other": "Încă {{count}} de parametri: caută-i"
     },
     "meters": {
       "in": "{{name}} intrare",
@@ -1253,7 +1258,8 @@
       "nothing": "Niciun efect nu se potrivește.",
       "scan": "Caută pluginuri",
       "scanning": "Se caută…",
-      "scanned": "Căutarea s-a terminat"
+      "scanned": "Căutarea s-a terminat",
+      "allow": "Permite pluginuri pe acest calculator"
     }
   }
 }

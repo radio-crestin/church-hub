@@ -234,3 +234,20 @@ export interface AudioDevice {
   /** Looks like the console's USB interface. */
   mixer: boolean
 }
+
+/** An installed plug-in's parameter (host_fx_params), in its own units. */
+export interface PluginParam {
+  id: number
+  name: string
+  group?: string
+  unit: string
+  min: number
+  max: number
+  default: number
+  value: number
+  /** The value as the plug-in shows it: "-12.0 dB". */
+  text: string
+  choices?: string[]
+  readOnly?: boolean
+  bypass?: boolean
+}

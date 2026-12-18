@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
-import { usePermissions } from '~/provider/permissions-provider'
 import { useToast } from '~/ui/toast'
 import { EffectBrowserItem } from './EffectBrowserItem'
 import { useHostFxAction } from '../hooks/useHostFxAction'
+import { useHostFxSettings } from '../hooks/useHostFxSettings'
 import type { InstalledPlugin } from '../types'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
 
@@ -17,7 +17,7 @@ interface PluginsSectionProps {
 
 /**
  * The browser's VST3 and CLAP effects found on this computer. Only an
- * administrator scans for them: a scan loads third-party code.
+ * administrator allows them and scans for them: they are other companies' code.
  */
 export function PluginsSection({
   plugins,
@@ -26,7 +26,8 @@ export function PluginsSection({
   onAdd,
 }: PluginsSectionProps) {
   const { t } = useTranslation('mixing')
-  const { isAdmin } = usePermissions()
+  const { data: settings } = useHostFxSettings()
+  const allow = useHostFxAction<object>('host_fx_settings')
   const { showToast } = useToast()
   const scan = useHostFxAction<object>('host_fx_plugins')
 
@@ -55,7 +56,26 @@ export function PluginsSection({
           {note ?? t('hostFx.browser.noPlugins')}
         </p>
       )}
-      {isAdmin && (
+      {settings?.canAllow && !settings.pluginsAllowed && (
+        <button
+          type="button"
+          disabled={allow.isPending}
+          onClick={() =>
+            allow.mutate(
+              { pluginsAllowed: true },
+              {
+                onError: (error) =>
+                  showToast(hostFxErrorText(error, t), 'error'),
+              },
+            )
+          }
+          data-testid="hostfx-allow-plugins"
+          className="mt-1 flex h-8 w-full items-center rounded-lg px-2 text-left text-sm text-primary dark:text-focus hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 max-lg:h-11"
+        >
+          {t('hostFx.browser.allow')}
+        </button>
+      )}
+      {settings?.canAllow && settings.pluginsAllowed && (
         <button
           type="button"
           disabled={scan.isPending}

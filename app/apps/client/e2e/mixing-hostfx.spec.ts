@@ -1,0 +1,225 @@
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+
+/**
+ * Host FX in Mixing › Stream (CH-295) on the practice mixer and the fake
+ * audio engine: a send slot added through the dialog (the changes shown
+ * before they apply), its chain, an effect added from the browser, a knob
+ * set by typing a value, bypass, the lost-routing banner and re-applying,
+ * and a viewer who sees it all but changes nothing.
+ */
+
+test.describe.configure({ mode: 'serial' })
+
+const SLOT = 'vocal-plate'
+
+interface ChainEffect {
+  id: string
+  bypass: boolean
+  params: Record<string, number>
+}
+
+interface SlotStatus {
+  slotId: string
+  state: 'ok' | 'lost' | 'unknown'
+  chain: ChainEffect[]
+}
+
+async function tool<T>(
+  request: APIRequestContext,
+  name: string,
+  data: object = {},
+): Promise<T> {
+  const res = await request.post(`/api/mixing/tools/${name}`, { data })
+  expect(res.status(), `${name}: ${await res.text()}`).toBe(200)
+  return (await res.json()).data as T
+}
+
+async function slots(request: APIRequestContext): Promise<SlotStatus[]> {
+  return (
+    await tool<{ slots: SlotStatus[] }>(request, 'host_fx_routing_status')
+  ).slots
+}
+
+async function removeAll(request: APIRequestContext) {
+  for (const slot of await slots(request)) {
+    await tool(request, 'host_fx_routing_remove', { slotId: slot.slotId })
+  }
+}
+
+/** A browser signed in as a new user with only these permissions. */
+async function pageAs(
+  browser: Browser,
+  page: Page,
+  request: APIRequestContext,
+  permissions: string[],
+): Promise<Page> {
+  const created = await request.post('/api/users', {
+    data: { name: `E2E Host FX ${Date.now()}`, permissions },
+  })
+  expect(created.ok()).toBe(true)
+  const token = (await created.json()).data.token as string
+  const state = await page.context().storageState()
+  const context = await browser.newContext({
+    storageState: {
+      ...state,
+      cookies: state.cookies.map((cookie) =>
+        cookie.name === 'user_auth' ? { ...cookie, value: token } : cookie,
+      ),
+    },
+  })
+  const userPage = await context.newPage()
+  await setAppLanguage(userPage, 'en')
+  return userPage
+}
+
+test.describe('Mixing: Host FX in the Stream view', () => {
+  test.beforeAll(async ({ request }) => {
+    const res = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect((await res.json()).data.state).toBe('connected')
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await removeAll(request)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await removeAll(request)
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test.beforeEach(async ({ page }) => {
+    await setAppLanguage(page, 'en')
+  })
+
+  test('a send slot is added through the dialog, shows its chain and takes an effect from the browser', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/mixing?view=stream')
+    await expect(page.getByTestId('hostfx-empty')).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.getByTestId('hostfx-add-slot').click()
+    const dialog = page.getByTestId('hostfx-add-dialog')
+    await dialog.getByTestId('hostfx-add-source').selectOption('bus:5')
+    await dialog.getByTestId('hostfx-add-return').selectOption('31')
+    await dialog.getByTestId('hostfx-add-name').fill('Vocal Plate')
+    await dialog.getByTestId('hostfx-add-review').click()
+    // Every value that changes is shown, in words, before anything is written.
+    await expect(
+      dialog.getByTestId('hostfx-routing-change').first(),
+    ).toBeVisible()
+    expect(await slots(request)).toEqual([])
+    await dialog.getByTestId('hostfx-add-apply').click()
+    await expect(dialog).toHaveCount(0)
+
+    const slot = page.getByTestId(`hostfx-slot-${SLOT}`)
+    await expect(slot.getByTestId('hostfx-slot-name')).toHaveText('Vocal Plate')
+    await expect(slot.getByTestId('hostfx-slot-route')).toContainText('Bus 5')
+    await expect(slot.getByTestId('hostfx-slot-route')).toContainText(
+      'returns on Ch 31–32',
+    )
+    expect((await slots(request))[0]?.state).toBe('ok')
+
+    // The browser beside the view adds to the slot.
+    await expect(page.getByTestId('hostfx-browser-target')).toContainText(
+      'Vocal Plate',
+    )
+    await page.getByTestId('hostfx-browser-plate').click()
+    await expect(page.getByTestId(`hostfx-effect-${SLOT}-plate`)).toBeVisible()
+    expect((await slots(request))[0]?.chain.map((e) => e.id)).toEqual(['plate'])
+  })
+
+  test('a knob takes a typed value, and the effect bypasses', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/mixing?view=stream')
+    const effect = page.getByTestId(`hostfx-effect-${SLOT}-plate`)
+    const decay = effect.getByTestId(`hostfx-effect-${SLOT}-plate-decay`)
+    await decay.getByRole('button', { name: /Plate Decay/ }).click()
+    await page.getByTestId('mixing-type-in').fill('2.5')
+    await page.getByTestId('mixing-type-in').press('Enter')
+    await expect(decay.getByRole('slider')).toHaveAttribute(
+      'aria-valuenow',
+      '2.5',
+    )
+    await expect
+      .poll(async () => (await slots(request))[0]?.chain[0]?.params.decay)
+      .toBe(2.5)
+
+    await effect.getByTestId(`hostfx-effect-${SLOT}-plate-bypass`).click()
+    await expect(effect).toHaveAttribute('data-bypass', 'true')
+    await expect
+      .poll(async () => (await slots(request))[0]?.chain[0]?.bypass)
+      .toBe(true)
+  })
+
+  test('the console losing the routing shows a banner, and re-applying puts it back', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/mixing?view=stream')
+    await expect(page.getByTestId(`hostfx-slot-${SLOT}`)).toHaveAttribute(
+      'data-state',
+      'ok',
+    )
+    // A scene load (here: someone in the app) puts the return block back on its inputs.
+    const res = await request.post('/api/mixing/apply', {
+      data: {
+        changes: [
+          {
+            target: { kind: 'console' },
+            param: '/config/routing/IN/25-32',
+            value: 'AN25-32',
+          },
+        ],
+      },
+    })
+    expect(res.status(), await res.text()).toBe(200)
+
+    const banner = page.getByTestId(`hostfx-lost-${SLOT}`)
+    await expect(banner).toBeVisible()
+    await page.getByTestId(`hostfx-reapply-${SLOT}`).click()
+    const dialog = page.getByTestId('hostfx-reapply-dialog')
+    await expect(
+      dialog.getByTestId('hostfx-routing-change').first(),
+    ).toBeVisible()
+    await dialog.getByTestId('hostfx-reapply-apply').click()
+    await expect(dialog).toHaveCount(0)
+    await expect(banner).toHaveCount(0)
+    expect((await slots(request))[0]?.state).toBe('ok')
+  })
+
+  test('a viewer sees the slots and effects but no control that changes them', async ({
+    browser,
+    page,
+    request,
+  }) => {
+    const viewer = await pageAs(browser, page, request, ['mixing.view'])
+    await viewer.goto('/mixing?view=stream')
+    const slot = viewer.getByTestId(`hostfx-slot-${SLOT}`)
+    await expect(slot.getByTestId(`hostfx-effect-${SLOT}-plate`)).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(viewer.getByTestId('hostfx-add-slot')).toHaveCount(0)
+    await expect(viewer.getByTestId(`hostfx-measure-${SLOT}`)).toHaveCount(0)
+    await expect(viewer.getByTestId(`hostfx-drop-${SLOT}`)).toHaveCount(0)
+    await expect(
+      slot.getByTestId(`hostfx-effect-${SLOT}-plate-bypass`),
+    ).toBeDisabled()
+    await expect(
+      slot.getByTestId(`hostfx-effect-${SLOT}-plate-decay`).getByRole('slider'),
+    ).toHaveAttribute('aria-disabled', 'true')
+    await expect(viewer.getByTestId('hostfx-browser-plate')).toBeDisabled()
+    await viewer.context().close()
+  })
+})

@@ -128,6 +128,7 @@ export function EffectCard({
             name={name}
             plugin={live?.plugin ?? null}
             canControl={canControl}
+            onSet={(params) => onSet({ params })}
           />
         )}
       </div>
