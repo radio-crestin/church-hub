@@ -301,6 +301,61 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
       .toBe(true)
   })
 
+  test('a song keeps its chains and gets them back', async ({ request }) => {
+    const created = await request.post('/api/songs', {
+      data: {
+        title: 'Host FX song',
+        slides: [{ content: 'Host FX verse', sortOrder: 0, label: 'V1' }],
+      },
+    })
+    expect(created.ok()).toBe(true)
+    const songId = (await created.json()).data.id as number
+
+    await tool(request, 'host_fx_add', {
+      slotId: SLOT_ID,
+      effect: 'plate',
+      preset: 'Lead vocal',
+    })
+    // The slot is an insert: only sends are saved unless named.
+    await tool(request, 'song_save_host_fx', { songId }, 400)
+    const saved = await tool<{ slots: string[]; summary: string[] }>(
+      request,
+      'song_save_host_fx',
+      { songId, slotIds: [SLOT_ID] },
+    )
+    expect(saved.slots).toEqual([SLOT_ID])
+    expect(saved.summary[0]).toContain('Vocal Plate')
+
+    await tool(request, 'host_fx_set', {
+      slotId: SLOT_ID,
+      params: { decay: 5 },
+      bypass: true,
+    })
+    const view = await viewer()
+    try {
+      await tool(view, 'song_recall_host_fx', { songId }, 403)
+      await tool(view, 'song_save_host_fx', { songId }, 403)
+    } finally {
+      await view.dispose()
+    }
+    const recalled = await tool<{ recalled: string[]; missing: string[] }>(
+      request,
+      'song_recall_host_fx',
+      { songId },
+    )
+    expect(recalled).toMatchObject({ recalled: [SLOT_ID], missing: [] })
+    const [plate] = await chainOf(request)
+    expect(plate?.params?.decay).toBe(1.8)
+    expect(plate?.bypass).toBe(false)
+
+    await tool(request, 'song_save_host_fx', { songId, forget: true })
+    await tool(request, 'song_recall_host_fx', { songId }, 400)
+    await tool(request, 'host_fx_remove', {
+      slotId: SLOT_ID,
+      effectId: 'plate',
+    })
+  })
+
   test('a viewer reads the effects but never changes them', async ({
     request,
   }) => {
