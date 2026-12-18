@@ -52,6 +52,9 @@ pub struct Shared {
     pub generation: AtomicU32,
     /// Blocks the plugin didn't finish in time (played dry or silent instead).
     pub late_blocks: AtomicU64,
+    /// The plugin's output went NaN or infinite (`Proxy::reset`, on the audio thread): the watchdog restarts
+    /// its host like a crash, as the plugin's own state is what keeps producing it.
+    pub faulted: AtomicBool,
     pub blocks: AtomicU64,
     /// The plugin's own time in percent of each block (f32 bits): smoothed, and the worst since read.
     pub cpu: AtomicU32,
@@ -173,6 +176,7 @@ impl Instance {
             alive: AtomicBool::new(false),
             generation: AtomicU32::new(0),
             late_blocks: AtomicU64::new(0),
+            faulted: AtomicBool::new(false),
             blocks: AtomicU64::new(0),
             cpu: AtomicU32::new(0),
             cpu_peak: AtomicU32::new(0),
@@ -415,8 +419,8 @@ impl Instance {
         }
     }
 
-    /// Kills a host that hangs: its main thread stopped answering the heartbeat, or its audio thread stopped
-    /// finishing blocks. Its reader then sees it gone (`on_exit`) and it restarts like a crash.
+    /// Kills a host that hangs (its main thread stopped answering the heartbeat, or its audio thread stopped
+    /// finishing blocks) or whose plugin's output went NaN or infinite. Its reader then sees it gone (`on_exit`) and it restarts like a crash.
     fn watch(&self) {
         let mut control = self.lock();
         let now = Instant::now();
@@ -449,6 +453,9 @@ impl Instance {
             control.audio_progress = (done, now);
         } else if now - control.audio_progress.1 > AUDIO_STALL {
             hung = hung.or(Some(format!("The plug-in's audio stopped (no block finished for {} s)", AUDIO_STALL.as_secs())));
+        }
+        if self.shared.faulted.swap(false, Ordering::AcqRel) {
+            hung = hung.or(Some("The plug-in's output went NaN or infinite".to_string()));
         }
         if let Some(why) = hung {
             eprintln!("hostfx: {}: {why}; killing its host", self.effect_id);

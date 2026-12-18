@@ -98,6 +98,12 @@ impl Plugin for Proxy {
         self.instance.latency()
     }
 
+    /// Its output went NaN or infinite (the processor silenced it): its state lives in the host process, so the
+    /// watchdog restarts that host (`Shared::faulted`). Only an atomic store here, on the audio thread.
+    fn reset(&mut self) {
+        self.shared.faulted.store(true, Ordering::Release);
+    }
+
     fn start(&mut self, audio: &AudioBlock) {
         self.sent = None;
         let header = self.shared.shm.header();

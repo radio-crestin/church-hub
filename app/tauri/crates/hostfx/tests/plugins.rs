@@ -424,6 +424,33 @@ fn a_rate_or_block_change_while_it_loads_reaches_the_plugin() {
     assert!(matches!(instance.status(), Status::Running { .. }), "its host is alive: {:?}", instance.status());
 }
 
+/// A hosted plug-in whose output went NaN is reset the only way its state can be: the processor calls `reset`, and the
+/// watchdog restarts its host like a crash, with the settings it had.
+#[test]
+fn a_plugin_whose_output_went_nan_has_its_host_restarted() {
+    use_the_plugin_host();
+    let path = support::clap_gain();
+    let instance = Instance::start(&clap_id(), &path.to_string_lossy(), 2, 48_000.0, 64, None).unwrap();
+    wait_until("it runs", || matches!(instance.status(), Status::Running { .. }));
+    let pid = instance.host_pid().unwrap();
+    let mut proxy = instance.proxy(SlotKind::Insert);
+    proxy.prepare(48_000.0, 64, 2);
+    wait_until("it's prepared", || instance.shared().ready());
+
+    proxy.reset();
+    wait_until("its host is killed for the NaN", || {
+        instance.tick();
+        matches!(instance.status(), Status::Crashed { ref message, restarting: true, .. } if message.contains("NaN"))
+    });
+    wait_until("it restarts", || {
+        instance.tick();
+        matches!(instance.status(), Status::Running { .. }) && instance.host_pid().is_some_and(|p| p != pid)
+    });
+    wait_until("it's prepared again", || instance.shared().ready());
+    let (out, _) = run_blocks(&mut proxy, 50);
+    assert!((out - 0.5).abs() < 0.01, "it plays again: {out}");
+}
+
 /// A host that stops (SIGSTOP: its main and audio threads both hang) is noticed by the heartbeat, killed and
 /// restarted, and a call to it meanwhile waits on the instance's own thread, never its caller's.
 #[cfg(unix)]
