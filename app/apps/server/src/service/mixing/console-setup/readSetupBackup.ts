@@ -4,9 +4,9 @@ import type { ConsoleSession } from '../console/consoleSession'
 
 /**
  * The console's own scene lines (.scn) for every node the settings touch,
- * read in one go: the backup a setup keeps before it writes, and what undo
- * compares against. Church Hub has no console backups of its own yet; when it
- * does, this is where a setup takes one.
+ * read in one go: what a setup keeps before it writes (undo writes it back),
+ * and what apply and undo compare against. The whole console is kept besides
+ * as a backup in Mixing › Snapshots (takeScene).
  */
 export function readSetupBackup(
   session: ConsoleSession,

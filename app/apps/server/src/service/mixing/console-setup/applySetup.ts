@@ -1,5 +1,6 @@
 import { readSetupBackup } from './readSetupBackup'
 import { requireOpenSetup } from './requireOpenSetup'
+import { requirePlanCurrent } from './requirePlanCurrent'
 import { changedSettings } from './settings/changedSettings'
 import { setupSession } from './setupSession'
 import { relinkStage } from './stage/relinkStage'
@@ -7,6 +8,8 @@ import { saveSetupPerformers } from './stage/saveSetupPerformers'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { toConsoleChanges } from './toConsoleChanges'
 import { applyTracked } from '../changes/applyTracked'
+import { inConsoleTurn } from '../changes/consoleTurn'
+import { takeScene } from '../scenes/takeSnapshot'
 import type { MixValue } from '../types'
 
 export interface AppliedSetup {
@@ -15,6 +18,10 @@ export interface AppliedSetup {
   /** Parameters written (only those that differed). */
   count: number
   changeGroupId: string
+  /** The console backup taken just before ("Before console setup", Mixing › Snapshots): the whole console as it was. */
+  backupId: number
+  /** The snapshot the applied console was saved as, when the apply named one and every write went through. */
+  sceneId?: number
   /** Every write was taken and read back as planned. */
   complete: boolean
   /** The write the console refused; the ones after it were not sent. */
@@ -30,63 +37,85 @@ export interface AppliedSetup {
 }
 
 /**
- * Applies a setup, as the person who approved it: reads the scene nodes it
- * touches first and keeps them (the backup undo restores), writes only what
- * differs in one change group (an operator's, so no agent rate limit), reads
- * them back to verify, and only then moves the stage's mics with their
- * channels and saves the performers. A partial apply is still undoable.
+ * Applies a setup, as the person who approved it, in the console's turn (a
+ * second Apply waits, then finds it applied): takes a console backup, reads
+ * the scene nodes it touches and keeps them (what undo restores), refuses
+ * when they moved since the plan, writes only what differs in one change
+ * group (a person's layout, so no agent rate limit and no locks), reads them
+ * back to verify, and only then moves the stage's mics with their channels,
+ * saves the performers and, given `sceneName`, saves the console as that
+ * snapshot. A partial apply is still undoable.
  */
-export async function applySetup(
+export function applySetup(
   setupId: string,
   userId: number | null,
+  sceneName?: string,
 ): Promise<AppliedSetup> {
-  const setup = requireOpenSetup(setupId)
-  const session = setupSession(setup)
-  const kind = session.address.kind
-  const beforeLines = await readSetupBackup(session, setup.settings)
-  const changes = changedSettings(beforeLines, setup.settings, kind)
-  const result = await applyTracked({
-    changes: toConsoleChanges(changes),
-    source: 'operator',
-    reason: 'Console setup',
-    userId,
+  return inConsoleTurn(async () => {
+    const setup = requireOpenSetup(setupId)
+    const session = setupSession(setup)
+    const kind = session.address.kind
+    const beforeLines = await readSetupBackup(session, setup.settings)
+    requirePlanCurrent(setup, beforeLines, kind)
+    const backup = await takeScene({
+      kind: 'backup',
+      name: 'Before console setup',
+    })
+    const changes = changedSettings(beforeLines, setup.settings, kind)
+    const result = await applyTracked({
+      changes: toConsoleChanges(changes),
+      source: 'operator',
+      reason: 'Console setup',
+      userId,
+      lock: false,
+    })
+    // All of them: writes that left a value as it was aren't logged, and a
+    // failed write's tail is checked (it reads back unchanged) and harmless to restore.
+    const written = changes
+    const after = await readSetupBackup(session, written)
+    const unverified = changedSettings(after, written, kind).map(
+      (s) => s.address,
+    )
+    const complete = result.failed === null && unverified.length === 0
+    const moves = complete ? relinkStage(setup.roomId, setup.plan) : []
+    const performers =
+      complete && setup.plan.performers?.length
+        ? saveSetupPerformers(setup.roomId, setup.plan.performers)
+        : undefined
+    const scene =
+      complete && sceneName?.trim()
+        ? await takeScene({ kind: 'snapshot', name: sceneName })
+        : undefined
+    upsertConsoleSetup({
+      ...setup,
+      status: 'applied',
+      beforeLines,
+      written,
+      changeGroupId: result.groupId,
+      performersBefore: performers?.saved ?? null,
+      stageMoves: moves,
+      appliedAt: Date.now(),
+    })
+    return {
+      setupId,
+      status: 'applied',
+      count: result.applied.length,
+      changeGroupId: result.groupId,
+      backupId: backup.id,
+      ...(scene && { sceneId: scene.id }),
+      complete,
+      failed: result.failed,
+      unverified,
+      skipped: setup.skipped,
+      stageMoves: moves.map(
+        (m) => `${m.micId ?? m.sourceId}: ch ${m.from} → ${m.to}`,
+      ),
+      ...(performers && {
+        performers: {
+          summary: performers.summary,
+          reported: performers.reported,
+        },
+      }),
+    }
   })
-  const written = changes.slice(0, result.applied.length)
-  const after = await readSetupBackup(session, written)
-  const unverified = changedSettings(after, written, kind).map((s) => s.address)
-  const complete = result.failed === null && unverified.length === 0
-  const moves = complete ? relinkStage(setup.roomId, setup.plan) : []
-  const performers =
-    complete && setup.plan.performers?.length
-      ? saveSetupPerformers(setup.roomId, setup.plan.performers)
-      : undefined
-  upsertConsoleSetup({
-    ...setup,
-    status: 'applied',
-    beforeLines,
-    written,
-    changeGroupId: result.groupId,
-    performersBefore: performers?.saved ?? null,
-    stageMoves: moves,
-    appliedAt: Date.now(),
-  })
-  return {
-    setupId,
-    status: 'applied',
-    count: written.length,
-    changeGroupId: result.groupId,
-    complete,
-    failed: result.failed,
-    unverified,
-    skipped: setup.skipped,
-    stageMoves: moves.map(
-      (m) => `${m.micId ?? m.sourceId}: ch ${m.from} → ${m.to}`,
-    ),
-    ...(performers && {
-      performers: {
-        summary: performers.summary,
-        reported: performers.reported,
-      },
-    }),
-  }
 }

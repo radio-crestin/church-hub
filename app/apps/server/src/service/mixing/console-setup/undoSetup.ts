@@ -6,9 +6,10 @@ import { moveStageBack } from './stage/moveStageBack'
 import { undoSetupPerformers } from './stage/undoSetupPerformers'
 import { requireConsoleSetup } from './store/requireConsoleSetup'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
-import { undoGroup } from '../changes/undo/undoGroup'
-import { MixingInputError } from '../console/mixingErrors'
-import type { MixValue } from '../types'
+import { inConsoleTurn } from '../changes/consoleTurn'
+import { undoGroupNow } from '../changes/undo/undoGroupNow'
+import { MixingConflictError, MixingInputError } from '../console/mixingErrors'
+import { takeScene } from '../scenes/takeSnapshot'
 
 export interface UndoneSetup {
   setupId: string
@@ -20,56 +21,76 @@ export interface UndoneSetup {
    */
   how: 'undo-group' | 'backup'
   count: number
-  failed: { change: MixValue; error: string } | null
+  /** The console backup taken just before ("Before undoing console setup", Mixing › Snapshots). */
+  backupId: number
   /** What happened to the performers the setup saved. */
   performers: string[]
 }
 
-/**
- * Puts the console back as it was before a setup: its change group undone
- * when none of its parameters moved since, else the backup it kept written
- * back (in one change group of its own, undoable from Mixing › Changes);
- * then the stage's mics go back to their channels and the performers part is
- * taken back.
- */
 /** Who undoes: the person, and the agent when one asked over MCP (named in the change log). */
 export interface SetupUndoer {
   userId: number | null
   agent: string | null
 }
 
-export async function undoSetup(
+/**
+ * Puts the console back as it was before a setup, in the console's turn (a
+ * second Undo waits, then finds it undone): a console backup first, then its
+ * change group undone when none of its parameters moved since, else the
+ * values it kept written back (in one change group of its own, undoable from
+ * Mixing › Changes); only once the console took all of it do the stage's
+ * mics go back to their channels and the performers part is taken back.
+ * When the console refuses a write, the setup stays applied (undo it again)
+ * and MixingConflictError says what was left.
+ */
+export function undoSetup(
   setupId: string,
   by: SetupUndoer,
 ): Promise<UndoneSetup> {
-  const setup = requireConsoleSetup(setupId)
-  const { written, beforeLines, changeGroupId } = setup
-  if (setup.status !== 'applied' || !written || !beforeLines || !changeGroupId)
-    throw new MixingInputError(
-      `Console setup ${setupId} is not applied: nothing to undo`,
+  return inConsoleTurn(async () => {
+    const setup = requireConsoleSetup(setupId)
+    const { written, beforeLines, changeGroupId } = setup
+    if (
+      setup.status !== 'applied' ||
+      !written ||
+      !beforeLines ||
+      !changeGroupId
     )
-  const session = setupSession(setup)
-  const kind = session.address.kind
-  const current = await readSetupBackup(session, written)
-  const untouched = changedSettings(current, written, kind).length === 0
-  const grouped = untouched
-    ? await undoGroup(changeGroupId, { force: false, ...by })
-    : null
-  const restored =
-    grouped && grouped.refused.length === 0
-      ? null
-      : await restoreSetupBackup(beforeLines, written, current, kind, by)
-  moveStageBack(setup.roomId, setup.stageMoves ?? [])
-  const performers = setup.performersBefore
-    ? undoSetupPerformers(setup.roomId, setup.performersBefore)
-    : []
-  upsertConsoleSetup({ ...setup, status: 'undone', undoneAt: Date.now() })
-  return {
-    setupId,
-    status: 'undone',
-    how: restored ? 'backup' : 'undo-group',
-    count: restored ? restored.applied.length : (grouped?.undone.length ?? 0),
-    failed: restored ? restored.failed : (grouped?.failed ?? null),
-    performers,
-  }
+      throw new MixingInputError(
+        `Console setup ${setupId} is not applied: nothing to undo`,
+      )
+    const session = setupSession(setup)
+    const kind = session.address.kind
+    const backup = await takeScene({
+      kind: 'backup',
+      name: 'Before undoing console setup',
+    })
+    const current = await readSetupBackup(session, written)
+    const untouched = changedSettings(current, written, kind).length === 0
+    const grouped = untouched
+      ? await undoGroupNow(changeGroupId, { force: false, ...by })
+      : null
+    const restored =
+      grouped && grouped.refused.length === 0 && grouped.failed === null
+        ? null
+        : await restoreSetupBackup(beforeLines, written, current, kind, by)
+    const failed = restored ? restored.failed : (grouped?.failed ?? null)
+    if (failed)
+      throw new MixingConflictError(
+        `Console setup ${setupId} is only partly undone: the console refused a write (${failed.error}). It stays applied: undo it again once the console answers. The console as it was before this undo is backup ${backup.id}.`,
+      )
+    moveStageBack(setup.roomId, setup.stageMoves ?? [])
+    const performers = setup.performersBefore
+      ? undoSetupPerformers(setup.roomId, setup.performersBefore)
+      : []
+    upsertConsoleSetup({ ...setup, status: 'undone', undoneAt: Date.now() })
+    return {
+      setupId,
+      status: 'undone',
+      how: restored ? 'backup' : 'undo-group',
+      count: restored ? restored.applied.length : (grouped?.undone.length ?? 0),
+      backupId: backup.id,
+      performers,
+    }
+  })
 }
