@@ -1,25 +1,21 @@
-import { channelsOnUsb } from './channelsOnUsb'
-import { describeUsbSends } from './describeUsbSends'
 import { readRouting } from './readRouting'
-import type { RoutingKind, UsbSendRow } from './types'
-import { connectedSession } from '../console/consoleConnection'
+import { savedCardCarried } from './savedCardCarried'
+import type { RecordSource } from './types'
+import { type UsbRoutingReport, usbRoutingReport } from './usbRoutingReport'
+import { currentConsole } from '../recordings/currentConsole'
 
-export interface UsbRouting {
-  mixerType: RoutingKind
-  readAt: string
-  /** Channels whose input is the computer (USB or the card) now. */
-  channelsOnUsb: number[]
-  /** What goes to the computer on each USB channel (X32: each card block). */
-  usbSends: UsbSendRow[]
-}
-
-/** The connected console's USB routing: what it records and what it plays back. AI Mixing: usb_routing_get. */
-export async function getUsbRouting(): Promise<UsbRouting> {
-  const snapshot = await readRouting(connectedSession())
-  return {
-    mixerType: snapshot.kind,
-    readAt: snapshot.readAt,
-    channelsOnUsb: channelsOnUsb(snapshot),
-    usbSends: describeUsbSends(snapshot),
-  }
+/**
+ * The connected console's USB routing: what it records and what it plays back, what a multitrack recording would
+ * change (X Air: the recording plan for the sound card saved for the console), and routing waiting to be put back.
+ * AI Mixing: usb_routing_get.
+ */
+export async function getUsbRouting(
+  source: RecordSource = 'channels',
+): Promise<UsbRoutingReport> {
+  const { session, key } = currentConsole()
+  const snapshot = await readRouting(session)
+  return usbRoutingReport(snapshot, key, {
+    source,
+    ...savedCardCarried(key, snapshot.kind),
+  })
 }

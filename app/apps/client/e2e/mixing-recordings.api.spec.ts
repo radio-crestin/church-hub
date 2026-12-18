@@ -89,7 +89,9 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(started.disk.secondsLeft).toBeGreaterThan(0)
     id = started.recording.id
 
-    const pending = await tool<unknown[]>(request, 'usb_routing_pending')
+    const pending = (
+      await tool<{ pending: unknown[] }>(request, 'usb_routing_pending')
+    ).pending
     expect(pending).toHaveLength(1)
 
     await expect(async () => {
@@ -141,9 +143,10 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     const stopped = await tool<Recording>(request, 'recording_stop')
     expect(stopped.status).toBe('done')
     expect(stopped.durationMs).toBeGreaterThan(1000)
-    expect(await tool<unknown[]>(request, 'usb_routing_pending')).toHaveLength(
-      0,
-    )
+    expect(
+      (await tool<{ pending: unknown[] }>(request, 'usb_routing_pending'))
+        .pending,
+    ).toHaveLength(0)
 
     const files = await tool<{
       dir: string
@@ -200,9 +203,10 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(playing.status).toBe('playing')
     expect(playing.tracks).toHaveLength(3)
     expect(playing.channels.length).toBeGreaterThan(0)
-    expect(await tool<unknown[]>(request, 'usb_routing_pending')).toHaveLength(
-      1,
-    )
+    expect(
+      (await tool<{ pending: unknown[] }>(request, 'usb_routing_pending'))
+        .pending,
+    ).toHaveLength(1)
 
     const muted = await tool<{
       status: string
@@ -227,9 +231,10 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     )
     expect(stopped.status).toBe('stopped')
     expect(stopped.restoreError).toBeUndefined()
-    expect(await tool<unknown[]>(request, 'usb_routing_pending')).toHaveLength(
-      0,
-    )
+    expect(
+      (await tool<{ pending: unknown[] }>(request, 'usb_routing_pending'))
+        .pending,
+    ).toHaveLength(0)
   })
 
   test('renames and deletes it with its files', async ({ request }) => {

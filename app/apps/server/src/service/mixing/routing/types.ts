@@ -59,3 +59,29 @@ export interface RoutingChange {
   from?: string | number
   purpose: string
 }
+
+/** What an X Air multitrack records: the channel strips (tap IN, the default) or the input sockets (tap AIN), when asked. */
+export type RecordSource = 'channels' | 'sockets'
+
+/** Routing Church Hub changed on a console and has yet to put back: what each address was before. */
+export interface RoutingRestore {
+  consoleId: string
+  /** Why it was changed: `Recording "Sunday"`, "Channels 1-8 on USB". */
+  label: string
+  /** address → value before Church Hub changed it, in the order it was changed. */
+  before: Record<string, string | number>
+  owner: 'playback' | 'recording'
+  recordingId: string | null
+  createdAt: string
+  /** Left by an earlier run of Church Hub that stopped before putting it back: the banner offers to restore it. */
+  fromEarlierRun: boolean
+}
+
+/** One routing write as the console took it: `verified` when it reads back the value written. */
+export interface RoutingWrite {
+  address: string
+  value: string | number
+  verified: boolean
+  /** Why it isn't verified: the console's error, or why the write was skipped (`locked`, `rate_limited`). */
+  error?: string
+}

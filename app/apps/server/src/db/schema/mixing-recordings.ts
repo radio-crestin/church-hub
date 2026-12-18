@@ -90,7 +90,10 @@ export const mixingRecordingTimeline = sqliteTable(
     data: text('data', { mode: 'json' }).notNull(),
   },
   (table) => [
-    index('idx_mixing_recording_timeline_rec').on(table.recordingId, table.atMs),
+    index('idx_mixing_recording_timeline_rec').on(
+      table.recordingId,
+      table.atMs,
+    ),
   ],
 )
 
