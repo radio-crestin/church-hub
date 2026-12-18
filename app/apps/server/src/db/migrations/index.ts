@@ -23,6 +23,7 @@ import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
+import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRingouts } from './add-mixing-ringouts'
@@ -33,6 +34,7 @@ import { addMixingStage } from './add-mixing-stage'
 import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
@@ -597,6 +599,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add mixing playbooks migration',
     () => addMixingPlaybooks(rawDb),
   )
+  // A Sunday's step marks, and the agent session behind each run (CH-312).
+  runStep(
+    'add_mixing_playbook_marks',
+    'Running add mixing playbook marks migration',
+    () => addMixingPlaybookMarks(rawDb),
+  )
   runStep('add_mixing_memory', 'Running add mixing memory migration', () =>
     addMixingMemory(rawDb),
   )
@@ -653,6 +661,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'recording_errors_as_plan_text',
     'Saving recording errors as plan texts',
     () => recordingErrorsAsPlanText(rawDb),
+  )
+  // A listen's take kept as a recording, with what it soloed and the loop it heard (CH-307).
+  runStep('add_recording_listen', 'Adding the listen take to recordings', () =>
+    addRecordingListen(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(

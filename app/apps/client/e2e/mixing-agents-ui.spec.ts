@@ -6,6 +6,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { openAgentSection } from './helpers/agent-pane'
 import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -219,8 +220,7 @@ test.describe('Mixing: AI agents in the app', () => {
 
       await page.goto('/mixing')
       await setFocused(page, true)
-      await page.getByTestId('mixing-pane-toggle-agent').click()
-      await page.getByTestId('mixing-agent-tab-pages').click()
+      await openAgentSection(page, 'pages')
       await page.getByTestId(`mixing-page-row-${shown.id}`).click()
 
       const iframe = page.getByTestId('mixing-page-frame')
@@ -270,8 +270,7 @@ test.describe('Mixing: AI agents in the app', () => {
         html: PROBE_PAGE,
       })
       await page.goto('/mixing')
-      await page.getByTestId('mixing-pane-toggle-agent').click()
-      await page.getByTestId('mixing-agent-tab-pages').click()
+      await openAgentSection(page, 'pages')
       await page.getByTestId(`mixing-page-row-${shown.id}`).click()
 
       const inside = page.frameLocator('[data-testid="mixing-page-frame"]')

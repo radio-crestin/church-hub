@@ -18,6 +18,12 @@ export interface ToolCaller {
   admin: boolean
   /** An agent with this computer's agent token (taken only from this computer): it may read files on it. */
   localAgent: boolean
+  /**
+   * The Church Hub session the agent runs in (its terminal id, from the
+   * `X-Church-Hub-Session` header its session files send), when it is one
+   * running now: its chat gets the playbook steps and the agent's questions.
+   */
+  sessionId?: string
   /** Aborts when the caller gives up: the REST request closes, or the agent cancels the MCP call. */
   signal?: AbortSignal
 }

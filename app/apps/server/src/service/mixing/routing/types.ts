@@ -77,6 +77,8 @@ export interface RestoreOwner {
 /** An owner running on a console now, with the name a refusal says ("Sunday", the recording played). */
 export interface RoutingHolder extends RestoreOwner {
   name: string
+  /** A recording's USB sends, claimed once planned, before its first routing write (its row comes later). */
+  sends?: number[]
 }
 
 /** Routing Church Hub changed on a console and has yet to put back: what each address was before, one per owner. */

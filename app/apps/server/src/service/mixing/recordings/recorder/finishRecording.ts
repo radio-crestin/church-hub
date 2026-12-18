@@ -38,18 +38,14 @@ export async function finishRecording(
     pausedAt: null,
     updatedAt: new Date(now).toISOString(),
   })
-  if (recording.routing.changed.length) {
-    try {
-      await restoreRouting(writer, { kind: 'recording', id })
-    } catch (error) {
-      mixingLogger.warn(
-        'The routing a recording changed could not be put back',
-        {
-          id,
-          error: String(error),
-        },
-      )
-    }
+  // Also when it changed nothing itself: a monitor released while it recorded handed it what to put back.
+  try {
+    await restoreRouting(writer, { kind: 'recording', id })
+  } catch (error) {
+    mixingLogger.warn('The routing a recording changed could not be put back', {
+      id,
+      error: String(error),
+    })
   }
   releaseRouting({ kind: 'recording', id })
   mixingLogger.info('Recording finished', {

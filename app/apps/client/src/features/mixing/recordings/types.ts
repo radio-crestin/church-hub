@@ -45,6 +45,8 @@ export interface Recording {
   missing: { inputs: number[]; labels: PlanText; why: PlanText } | null
   channelNames: Record<string, string>
   imported: { format: string; from: string; progress: number } | null
+  /** A listen's take (AI Mixing's listen): the strip soloed and the loop it was heard through. */
+  listen: ListenTake | null
   error: PlanText | null
   startedAt: string | null
   pausedAt: string | null
@@ -263,6 +265,21 @@ export interface LaneSettings {
   channel: number
   mute: boolean
   solo: boolean
+}
+
+/** What a listen recorded: kept so a later listen can be compared with it. */
+export interface ListenTake {
+  /** The solo switch's strip: kind "channel", "bus", "main"…, its number, the console's label "Ch 5". */
+  target: {
+    kind: string
+    number: number | null
+    label: string
+    soloSwitch: number
+  }
+  soloSettings: string
+  loop: { channels: number[]; usbSends: number[]; offsetDb?: number }
+  /** False when it has Church Hub's own name, which the app says in the person's language. */
+  named: boolean
 }
 
 /** A console value align_tracks plans, with what it is for. */

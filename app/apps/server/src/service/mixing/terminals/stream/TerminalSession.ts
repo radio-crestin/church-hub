@@ -124,6 +124,7 @@ export class TerminalSession {
       viewers: this.viewers.size,
       mode: this.mode,
       busy: false,
+      waiting: null,
     }
   }
 

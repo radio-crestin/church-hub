@@ -794,11 +794,21 @@
       "skipped_one": "{{count}} value was held back by the safety rules. See Changes.",
       "skipped_other": "{{count}} values were held back by the safety rules. See Changes."
     },
-    "tabs": {
-      "label": "Agent",
-      "changes": "Changes",
-      "playbooks": "Playbooks",
-      "pages": "Pages"
+    "pane": {
+      "sections": {
+        "playbooks": "Sunday",
+        "changes": "Agent changes",
+        "pages": "Pages"
+      },
+      "menu": "Arrange {{section}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "toBottom": "Move to the bottom half",
+      "toTop": "Move to the top half",
+      "hide": "Hide",
+      "reset": "Default layout",
+      "hidden": "Hidden:",
+      "show": "Show {{section}}"
     },
     "pages": {
       "hint": "Views an agent made for you: charts, tables, a check it ran. They can’t reach the internet.",
@@ -850,7 +860,7 @@
       "run": {
         "short": "{{status}} · step {{step}}/{{total}}",
         "line": "{{who}} · step {{step}} of {{total}} · {{status}}",
-        "none": "Nobody is running it now. Paste the prompt into an agent’s chat to start.",
+        "none": "Nobody is running it now.",
         "askInChat": "The agent is asking you in its chat.",
         "status": {
           "running": "Running",
@@ -861,7 +871,6 @@
         }
       },
       "you": "You",
-      "stepDone": "Done",
       "stepsTitle": "Steps",
       "builtinChangedHint": "The built-in version changed after you customized this playbook. Keep yours, or reset it to the new built-in.",
       "keep": "Keep my version",
@@ -881,7 +890,7 @@
       "time": "Length",
       "equipment": "You need",
       "errors": "This playbook needs fixing before it can run: {{errors}}.",
-      "prompt": "To run it, paste this into your agent’s chat:",
+      "prompt": "For an agent outside Church Hub, paste this into its chat:",
       "newTitle": "New playbook",
       "editTitle": "Edit {{title}}",
       "editHint": "Markdown: the frontmatter, an intro, then “## Steps” with “### 1. Title” steps, each with an “**Agent:**” line and, when you must act, a “**User:**” line.",
@@ -889,7 +898,27 @@
       "markdown": "Playbook markdown",
       "cancel": "Cancel",
       "save": "Save",
-      "progress": "{{title}}, running now"
+      "sunday": {
+        "label": "The Sunday’s playbooks, in order",
+        "count": "{{done}} / {{total}}",
+        "others": "Running now"
+      },
+      "state": {
+        "verified": "Seen by Church Hub",
+        "skipped": "Skipped",
+        "recheck": "Check again",
+        "markedBy": "{{who}} · {{time}}"
+      },
+      "mark": {
+        "done": "Mark step {{step}} done",
+        "clear": "Clear the mark of step {{step}}"
+      },
+      "skip": "Skip",
+      "open": "Open {{place}}",
+      "guide": "Guide me",
+      "guideWith": "Guide me with {{agent}}",
+      "openChat": "Open the chat",
+      "noAgent": "Install Claude Code or Codex to be guided (Settings › Mixing › AI agents)."
     },
     "memory": {
       "title": "Memory",
@@ -1323,7 +1352,23 @@
       "watching": "You can watch this session; an administrator writes in it.",
       "removeFile": "Remove {{name}}",
       "send": "Send",
-      "stop": "Stop"
+      "stop": "Stop",
+      "playbook": {
+        "stepDone": "Step {{step}} done · {{title}}",
+        "skipped": "Step {{step}} skipped · {{title}}",
+        "done": "{{playbook}} finished",
+        "failed": "{{playbook}} failed at step {{step}}",
+        "stopped": "{{playbook}} stopped at step {{step}}"
+      },
+      "context": "{{playbook}} · step {{step}}: {{title}}",
+      "ownAnswer": "Or write your answer…",
+      "ownAnswerLabel": "Your own answer"
+    },
+    "waiting": {
+      "question": "{{agent}} is asking you",
+      "ask": "{{agent}} asks to use {{tool}}",
+      "answer": "Answer",
+      "later": "Later"
     }
   },
   "stage": {
@@ -1940,6 +1985,7 @@
   },
   "recordings": {
     "title": "Recordings",
+    "listenName": "Listen: {{label}}",
     "record": "Record",
     "close": "Close {{panel}}",
     "loading": "Loading…",
@@ -1998,6 +2044,8 @@
       "interruptedWhy": "Interrupted. {{why}}"
     },
     "row": {
+      "listen": "Listen",
+      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop",
       "tracks_one": "{{count}} track",
       "tracks_other": "{{count}} tracks",
       "notes_one": "{{count}} note",
@@ -2293,7 +2341,9 @@
       "insertPatchGuessed": "The console did not report its input patch: Ch {{channel}} is taken to be on In {{channel}} (the factory patch).",
       "noFreeReturnPair": "No free USB pair for FX return {{n}}: every one is played by a strip or written by another slot. Choose which one it may play.",
       "blockOnCard": "Channels {{block}} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries {{original}}.",
-      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take."
+      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take.",
+      "monitorRecorded": "{{usb}} is recorded by {{holder}}: its track records the monitor until you release it.",
+      "monitorPendingRestore": "{{holder}} still has routing to put back that this monitor uses: when it goes back, the monitor leaves USB, so send it to USB again then."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
@@ -2389,6 +2439,7 @@
     "busy": {
       "recording": "\"{{name}}\" is recording. Stop it first.",
       "playback": "\"{{name}}\" is playing. Stop it first.",
+      "measurement": "A measurement is running in {{room}}. Wait for it to finish first.",
       "routingHeld": "Playback can't start: {{list}}.",
       "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixing › Recordings first."
     },
@@ -2431,6 +2482,7 @@
       "channelNamed": "Channel {{channel}} is \"{{name}}\"",
       "micOn": "Mic \"{{name}}\" is on channel {{channel}}",
       "sourceOn": "Source \"{{name}}\" is on channel {{channel}}",
+      "performerOn": "{{name}} is on channel {{channel}}",
       "numbered": "Numbered {{n}}",
       "rightSide": "Right side, next to channel {{channel}}",
       "noChannelLeft": "No channel left",
@@ -2574,8 +2626,8 @@
   "listen": {
     "refused": "Not soloed: it would feed the phones back into the solo loop.",
     "noSoloSwitch": "This strip has no solo switch on this console.",
-    "restoreFailed_one": "{{count}} solo didn't come back on the console. Check the solos there.",
-    "restoreFailed_other": "{{count}} solos didn't come back on the console. Check the solos there."
+    "restoreFailed_one": "{{count}} solo didn't come back on the console, so the listen stays on. Stop it again to retry.",
+    "restoreFailed_other": "{{count}} solos didn't come back on the console, so the listen stays on. Stop it again to retry."
   },
   "monitor": {
     "title": "Monitor audio",
@@ -2623,8 +2675,9 @@
       "stopped": "The stream stopped.",
       "cantPlay": "This device couldn't play the stream.",
       "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
+      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
       "noConsole": "No console is connected.",
-      "noSoloLoop": "No solo loop is set up (Mixing › Settings › Solo loop).",
+      "noSoloLoop": "No solo loop is set up (Settings › Devices).",
       "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
       "noMix": "The console has no such mix.",
       "notOnUsb": "This mix isn't on USB any more. Route it again.",
