@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Label } from '~/ui/label'
@@ -12,15 +12,21 @@ import type { Room } from '../../types'
 /**
  * A room's acoustics from a measurement: each speaker's response with the
  * EQ that corrects it, the reverb time, the peaks and dips, and how the
- * speakers line up. The newest measurement shows first.
+ * speakers line up. The newest measurement shows unless one is picked.
  */
-export function AcousticsTab({ room }: { room: Room }) {
+interface AcousticsTabProps {
+  room: Room
+  /** The measurement shown; null shows the newest. */
+  picked: string | null
+  onPick: (measurementId: string) => void
+}
+
+export function AcousticsTab({ room, picked, onPick }: AcousticsTabProps) {
   const { t } = useTranslation('mixing')
   const selectId = useId()
   const measurements = [...room.measurements].sort((a, b) =>
     b.date.localeCompare(a.date),
   )
-  const [picked, setPicked] = useState<string | null>(null)
   const measurementId =
     measurements.find((m) => m.id === picked)?.id ?? measurements[0]?.id ?? null
   const results = useMeasurementResults(room.id, measurementId)
@@ -42,7 +48,7 @@ export function AcousticsTab({ room }: { room: Room }) {
             id={selectId}
             value={measurementId}
             options={measurements.map((m) => ({ value: m.id, label: m.title }))}
-            onChange={setPicked}
+            onChange={onPick}
             testId="room-acoustics-measurement"
           />
         </div>

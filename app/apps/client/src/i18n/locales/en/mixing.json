@@ -1241,8 +1241,7 @@
       "view3d": "3D",
       "pictures": "Pictures",
       "acoustics": "Acoustics",
-      "measurement": "Measurement",
-      "measurementHint": "Measuring the room with a microphone starts here."
+      "measurement": "Measurement"
     },
     "plan": {
       "label": "Plan of {{room}}",
@@ -1384,6 +1383,51 @@
       "noMeasurement": "No measurement yet. Measure the room in the Measurement tab and the results show here.",
       "notAnalysed": "This measurement hasn't been analysed yet.",
       "noBands": "No EQ suggested for this speaker."
+    },
+    "measure": {
+      "mic": {
+        "title": "Measurement mic",
+        "hint": "The mic plugged into a console input, and that input set up for it.",
+        "setup": "Mic setup",
+        "model": "Mic model",
+        "input": "Console input",
+        "device": "Computer's recording device",
+        "needsPhantom": "Needs phantom power (48 V)",
+        "save": "Save the mic",
+        "cancel": "Cancel",
+        "edit": "Change",
+        "setupName": "{{mic}} on input {{input}}",
+        "none": "No measurement mic is set up yet. Someone allowed to set up the mixer adds one here.",
+        "summary": "{{mic}} on input {{input}}, gain {{gain}} dB",
+        "phantomOn": "phantom on",
+        "phantomOff": "phantom off",
+        "configured": "The console is set up for it. Put the input back when you're done measuring.",
+        "notConfigured": "Input {{input}} isn't set up for the mic yet.",
+        "configure": "Set up input {{input}}",
+        "restore": "Put the input back",
+        "phantomWarning": "This turns on phantom power on input {{input}}: check that nothing else is plugged into it."
+      },
+      "level": {
+        "title": "Level check",
+        "hint": "Talk or clap at the mic from about 1 m while it listens.",
+        "first": "Set up the console input first.",
+        "listen": "Listen for {{n}} seconds",
+        "listening": "Listening…",
+        "peak": "peak {{db}} dBFS",
+        "setGain": "Set the gain to {{db}} dB"
+      },
+      "history": {
+        "title": "Measurements",
+        "hint": "Each one opens in Acoustics, with its corrections.",
+        "empty": "No measurements in this room yet.",
+        "open": "Open in Acoustics"
+      },
+      "kinds": {
+        "sweep": "Sweep",
+        "level-check": "Level check",
+        "verification": "Verification",
+        "other": "Other"
+      }
     }
   }
 }

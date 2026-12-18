@@ -1260,8 +1260,7 @@
       "view3d": "3D",
       "pictures": "Poze",
       "acoustics": "Acustică",
-      "measurement": "Măsurare",
-      "measurementHint": "De aici începe măsurarea sălii cu un microfon."
+      "measurement": "Măsurare"
     },
     "plan": {
       "label": "Planul sălii {{room}}",
@@ -1404,6 +1403,51 @@
       "noMeasurement": "Încă nu există nicio măsurătoare. Măsurați sala în fila Măsurătoare și rezultatele apar aici.",
       "notAnalysed": "Măsurătoarea aceasta nu a fost analizată încă.",
       "noBands": "Nicio egalizare sugerată pentru această boxă."
+    },
+    "measure": {
+      "mic": {
+        "title": "Microfonul de măsurare",
+        "hint": "Microfonul pus într-o intrare a consolei și intrarea pregătită pentru el.",
+        "setup": "Microfon",
+        "model": "Modelul microfonului",
+        "input": "Intrarea consolei",
+        "device": "Placa de sunet a calculatorului",
+        "needsPhantom": "Are nevoie de phantom (48 V)",
+        "save": "Salvează microfonul",
+        "cancel": "Renunță",
+        "edit": "Schimbă",
+        "setupName": "{{mic}} pe intrarea {{input}}",
+        "none": "Încă nu e pregătit niciun microfon de măsurare. Îl adaugă aici cineva care are dreptul să configureze mixerul.",
+        "summary": "{{mic}} pe intrarea {{input}}, câștig {{gain}} dB",
+        "phantomOn": "phantom pornit",
+        "phantomOff": "phantom oprit",
+        "configured": "Consola e pregătită pentru el. Puneți intrarea înapoi după ce terminați măsurătorile.",
+        "notConfigured": "Intrarea {{input}} nu e încă pregătită pentru microfon.",
+        "configure": "Pregătește intrarea {{input}}",
+        "restore": "Pune intrarea înapoi",
+        "phantomWarning": "Asta pornește phantom pe intrarea {{input}}: verificați să nu mai fie altceva conectat la ea."
+      },
+      "level": {
+        "title": "Verificarea nivelului",
+        "hint": "Vorbiți sau bateți din palme la microfon, de la vreun metru, cât ascultă.",
+        "first": "Pregătiți întâi intrarea consolei.",
+        "listen": "Ascultă {{n}} secunde",
+        "listening": "Ascultă…",
+        "peak": "vârf {{db}} dBFS",
+        "setGain": "Pune câștigul la {{db}} dB"
+      },
+      "history": {
+        "title": "Măsurători",
+        "hint": "Fiecare se deschide în Acustică, cu corecțiile ei.",
+        "empty": "Încă nu există măsurători în această sală.",
+        "open": "Deschide în Acustică"
+      },
+      "kinds": {
+        "sweep": "Baleiaj",
+        "level-check": "Verificare de nivel",
+        "verification": "Verificare",
+        "other": "Altele"
+      }
     }
   }
 }

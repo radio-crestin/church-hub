@@ -3,13 +3,12 @@ import { useTranslation } from 'react-i18next'
 
 import { AcousticsTab } from './acoustics/AcousticsTab'
 import { RoomHeader } from './header/RoomHeader'
+import { MeasurementTab } from './measurement/MeasurementTab'
 import { PicturesTab } from './pictures/PicturesTab'
 import { PlanTab } from './plan/PlanTab'
-import { RoomTabPlaceholder } from './RoomTabPlaceholder'
 import { View3dTab } from './view3d/View3dTab'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
-import { PhoneLineCheckCard } from '../../signal/components/PhoneLineCheckCard'
 import { ROOM_TABS, type RoomTab } from '../constants'
 import type { Room, RoomItem } from '../types'
 
@@ -26,6 +25,7 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
   const [tab, setTab] = useState<RoomTab>('plan')
   const [selected, setSelected] = useState<RoomItem | null>(null)
   const [editing, setEditing] = useState(false)
+  const [measurementId, setMeasurementId] = useState<string | null>(null)
 
   const added = (item: RoomItem) => {
     setTab('plan')
@@ -71,10 +71,14 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
       )}
       {tab === 'pictures' && <PicturesTab room={room} canSetup={canSetup} />}
       {tab === 'measurement' && (
-        <>
-          <RoomTabPlaceholder tab={tab} />
-          <PhoneLineCheckCard />
-        </>
+        <MeasurementTab
+          room={room}
+          canSetup={canSetup}
+          onOpenResults={(id) => {
+            setMeasurementId(id)
+            setTab('acoustics')
+          }}
+        />
       )}
       {tab === 'view3d' && (
         <View3dTab
@@ -83,7 +87,13 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
           canSetup={canSetup}
         />
       )}
-      {tab === 'acoustics' && <AcousticsTab room={room} />}
+      {tab === 'acoustics' && (
+        <AcousticsTab
+          room={room}
+          picked={measurementId}
+          onPick={setMeasurementId}
+        />
+      )}
     </section>
   )
 }
