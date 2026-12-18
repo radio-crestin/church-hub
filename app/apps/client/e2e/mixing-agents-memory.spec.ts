@@ -104,7 +104,7 @@ test.describe('Mixing: memory and sound notes', () => {
     if (!row) throw new Error('the agent’s row is not in the memory')
     const rowId = `mixing-memory-row-${row.id}`
 
-    await page.goto('/mixing?view=setup&section=memory')
+    await page.goto('/settings/mixing/memory')
     const panel = page.getByTestId('mixing-memory-device')
     const observations = panel.getByTestId('mixing-memory-section-observations')
     const shown = observations.getByTestId(rowId)

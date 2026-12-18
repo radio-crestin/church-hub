@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
-import { SetupCard } from './SetupCard'
 import { useConsoleConnection } from '../../hooks/useConsoleConnection'
 
 interface PracticeMixerCardProps {
@@ -18,7 +18,7 @@ export function PracticeMixerCard({
   const { connect } = useConsoleConnection()
 
   return (
-    <SetupCard
+    <SettingsSection
       testId="mixing-practice-mixer"
       title={t('setup.practice.title')}
       description={t('setup.practice.description')}

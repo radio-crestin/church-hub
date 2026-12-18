@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { PlaybookRunStatus } from './PlaybookRunStatus'
 import { PlaybookStepItem } from './PlaybookStepItem'
-import { SetupCard } from '../../../components/setup/SetupCard'
 import { usePlaybookRun } from '../../hooks/usePlaybookRun'
 import type { PlaybookStep } from '../../playbookTypes'
 import { playbookStepState } from '../../utils/playbookStepState'
@@ -17,7 +17,7 @@ export function PlaybookSteps({ playbookId, steps }: PlaybookStepsProps) {
   const { t } = useTranslation('mixing')
   const run = usePlaybookRun(playbookId)
   return (
-    <SetupCard
+    <SettingsSection
       title={t('agents.playbooks.stepsTitle')}
       description={<PlaybookRunStatus run={run} />}
       testId="mixing-playbook-steps"
@@ -35,6 +35,6 @@ export function PlaybookSteps({ playbookId, steps }: PlaybookStepsProps) {
           )
         })}
       </ol>
-    </SetupCard>
+    </SettingsSection>
   )
 }

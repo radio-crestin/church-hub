@@ -148,10 +148,18 @@
       "devices": "Devices",
       "safety": "Safety",
       "playbooks": "Playbooks",
-      "terminals": "Terminals",
-      "settings": "Settings",
-      "agents": "AI agents",
-      "memory": "Memory"
+      "terminals": "Terminals"
+    },
+    "title": "Setup",
+    "groups": {
+      "console": "Console",
+      "agents": "Agents",
+      "settings": "Settings"
+    },
+    "settingsLink": "Mixing settings",
+    "descriptions": {
+      "devices": "The mixer this computer uses, the others it knows, and how to add one.",
+      "safety": "What automation and agents may never turn down."
     }
   },
   "changes": {
@@ -581,8 +589,7 @@
   "agents": {
     "connect": {
       "title": "Connect an agent",
-      "description": "Let an AI agent mix with you: Claude Code, Claude Desktop or Codex. Everything it changes shows in Changes and can be undone.",
-      "client": "Agent",
+      "description": "Connect sets an agent up on this computer for you, or copy its setup by hand.",
       "clients": {
         "claude-code": "Claude Code",
         "claude-desktop": "Claude Desktop",
@@ -599,8 +606,21 @@
       "tokenHint": "The token works only on this computer, and only in Mixing.",
       "rotated": "New token made. Set up your agents again with it.",
       "failed": "Couldn’t load how to connect. Try again.",
-      "locked": "Only people who can set up the mixer can connect an agent.",
-      "temporaryPath": "This copy of Church Hub runs from a different folder at every start, so copy this again after you restart it."
+      "temporaryPath": "This copy of Church Hub runs from a different folder at every start, so copy this again after you restart it.",
+      "state": {
+        "installed": "Installed",
+        "notInstalled": "Not installed",
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "active": "Working now",
+        "byHand": "Copy its setup into Claude Desktop"
+      },
+      "connect": "Connect",
+      "connectAgain": "Connect again",
+      "connecting": "Connecting…",
+      "connectFailed": "{{agent}} couldn’t be connected: {{detail}}",
+      "adminOnly": "Only an administrator at the Church Hub computer can connect an agent from here. You can still copy its setup by hand.",
+      "byHand": "Set up by hand"
     },
     "map": {
       "anAgent": "An agent",
@@ -788,6 +808,42 @@
       "addPlaceholder": "How does it sound?",
       "add": "Add",
       "empty": "No notes yet. Write how it sounds, for you and for agents."
+    },
+    "permissions": {
+      "title": "Permissions",
+      "description": "How much each agent may do without asking you, when Church Hub starts it in Terminals.",
+      "adminOnly": "Only an administrator can change these.",
+      "failed": "Couldn’t save. Try again.",
+      "modes": {
+        "claudeCode": {
+          "bypass": {
+            "label": "Bypass",
+            "description": "Runs every tool and command without asking you."
+          },
+          "accept-edits": {
+            "label": "Accept edits",
+            "description": "Edits files in its folder without asking, and asks before commands and other tools. The default."
+          },
+          "ask": {
+            "label": "Ask every time",
+            "description": "Asks before every edit, command or tool that needs permission."
+          },
+          "plan": {
+            "label": "Plan",
+            "description": "Only reads and plans, and changes nothing until you approve the plan."
+          }
+        },
+        "codex": {
+          "full-access": {
+            "label": "Full access",
+            "description": "Runs every command without asking, outside its sandbox."
+          },
+          "ask": {
+            "label": "Ask for approval",
+            "description": "Works in a sandbox limited to its folder, and asks before anything more. The default."
+          }
+        }
+      }
     }
   },
   "settings": {
@@ -988,6 +1044,40 @@
       "title": "Listen to any mix in your headphones",
       "detail": "Hear a channel or a monitor mix on the phone.",
       "later": "Comes later"
+    }
+  },
+  "settingsPages": {
+    "rail": {
+      "layout": "Layout",
+      "agents": "AI agents",
+      "memory": "Agent memory",
+      "python": "Python"
+    },
+    "overview": {
+      "description": "How Mixing looks on this device, and the AI agents that mix with you.",
+      "layout": "Strips, the info line and the panes, on this device",
+      "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
+      "memory": "What agents remember about the console, the room and how you mix",
+      "python": "The Python and Rust agents analyse the sound with"
+    },
+    "layout": {
+      "description": "Each computer, phone and tablet keeps its own."
+    },
+    "agents": {
+      "description": "Agents mix with you through Church Hub. Everything they change shows in Changes and can be undone."
+    },
+    "memory": {
+      "description": "Agents read it at the start of every session and add to it as they learn."
+    },
+    "python": {
+      "description": "Kept in Church Hub’s data folder, and installed only once an administrator allows it."
+    },
+    "status": {
+      "active_one": "{{count}} working now",
+      "active_other": "{{count}} working now",
+      "connected_one": "{{count}} connected",
+      "connected_other": "{{count}} connected",
+      "none": "Not connected"
     }
   }
 }

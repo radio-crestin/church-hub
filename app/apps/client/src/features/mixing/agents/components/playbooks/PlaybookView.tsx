@@ -1,13 +1,13 @@
 import { CircleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { BackButton } from '~/ui/button'
 import { PlaybookActions } from './PlaybookActions'
 import { PlaybookPrompt } from './PlaybookPrompt'
 import { PlaybookSourceBadge } from './PlaybookSourceBadge'
 import { PlaybookSteps } from './PlaybookSteps'
 import { MixingNotice } from '../../../components/MixingNotice'
-import { SetupCard } from '../../../components/setup/SetupCard'
 import { useMixingTool } from '../../hooks/useMixingTool'
 import type { PlaybookDetail } from '../../playbookTypes'
 
@@ -49,7 +49,7 @@ export function PlaybookView({
       )}
       {playbook && (
         <>
-          <SetupCard
+          <SettingsSection
             title={playbook.title}
             description={playbook.description}
             actions={<PlaybookSourceBadge source={playbook.source} />}
@@ -101,7 +101,7 @@ export function PlaybookView({
               )}
               <PlaybookPrompt prompt={playbook.launchPrompt} />
             </div>
-          </SetupCard>
+          </SettingsSection>
           <PlaybookSteps playbookId={playbook.id} steps={playbook.steps} />
         </>
       )}

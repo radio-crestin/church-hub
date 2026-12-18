@@ -37,7 +37,7 @@ export function widePanes(toggled: ToggledPanes, view: MixingView): PaneLayout {
 
 /**
  * The panes open in a view. `isWide`: panes sit beside the view and are
- * remembered per view on this device (Setup › Settings shows them too).
+ * remembered per view on this device (Settings › Mixing › Layout shows them too).
  * Narrower, a pane is a sheet: it stays open only until the page is left.
  */
 export function usePaneLayout(view: MixingView, isWide: boolean) {
@@ -71,7 +71,7 @@ export function usePaneLayout(view: MixingView, isWide: boolean) {
   return { layout, toggle }
 }
 
-/** Sets whether a pane opens beside a view on a wide screen (Setup › Settings). */
+/** Sets whether a pane opens beside a view on a wide screen (Settings › Mixing › Layout). */
 export function setWidePane(
   view: MixingView,
   pane: MixingPane,

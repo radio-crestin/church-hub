@@ -42,7 +42,7 @@ export function SettingsNavSubpages({ item }: { item: SettingsNavItemDef }) {
             page: label,
           })}
           data-testid={`settings-subpages-toggle-${item.id}`}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-hint transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-hint max-md:h-11 max-md:w-11 transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
         >
           <ChevronDown
             size={16}

@@ -1,11 +1,18 @@
 import { isServerSecretKey } from './isServerSecretKey'
 
 /**
- * Settings rows the server keeps for itself: they sync with the church like
- * any church-wide setting, but nobody sets them by hand. The church's
- * screen links (T-214): only their hashes, managed by /api/screen-links.
+ * Settings rows the server keeps for itself: nobody sets them by hand. The
+ * church's screen links (T-214): only their hashes, managed by
+ * /api/screen-links. Mixing's administrator-only choices: whether agents may
+ * install Python (`mixing_analysis`) and what agents started here may do
+ * without asking (`mixing_agent_permissions`), each changed through its own
+ * route, which checks for an administrator.
  */
-const SERVER_STATE_KEYS = new Set(['screen_links'])
+const SERVER_STATE_KEYS = new Set([
+  'screen_links',
+  'mixing_analysis',
+  'mixing_agent_permissions',
+])
 
 /**
  * Whether the settings API leaves a key alone (never reads, lists, writes

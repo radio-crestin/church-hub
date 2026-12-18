@@ -10,7 +10,7 @@ interface StripMemoryProps {
   name: string
 }
 
-/** In the Detail pane: what the console's memory says about this strip, and the way to all of it in Setup › Memory. */
+/** In the Detail pane: what the console's memory says about this strip, and the way to all of it in Settings › Mixing › Agent memory. */
 export function StripMemory({ name }: StripMemoryProps) {
   const { t } = useTranslation('mixing')
   const memory = useMemory('device')
@@ -26,8 +26,7 @@ export function StripMemory({ name }: StripMemoryProps) {
           {t('agents.memory.title')}
         </h3>
         <Link
-          to="/mixing"
-          search={{ view: 'setup', section: 'memory' }}
+          to="/settings/mixing/memory"
           data-testid="mixing-memory-strip-open"
           className="flex h-8 items-center rounded-lg px-2 text-xs text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
         >

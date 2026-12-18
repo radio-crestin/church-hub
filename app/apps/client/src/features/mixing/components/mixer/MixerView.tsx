@@ -16,7 +16,7 @@ interface MixerViewProps {
 /**
  * The full desk: inputs, returns, buses, sends, matrices and DCAs in groups
  * that fold, the main mix pinned right. Strips come in the size chosen in
- * Setup › Settings; a phone always shows compact ones.
+ * Settings › Mixing › Layout; a phone always shows compact ones.
  */
 export function MixerView({ onOpenSetup }: MixerViewProps) {
   const { t } = useTranslation('mixing')
