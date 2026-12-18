@@ -268,7 +268,7 @@ test.describe('Presentation music items', () => {
         folderId,
         shuffle: false,
       })
-      expect(music.music).toEqual({ folderName: 'Sample Hymns', trackCount: 3 })
+      expect(music.music).toEqual({ folderName: 'Sample Hymns', trackCount: 6 })
       await addAnnouncement(request, id, 'Bun venit!')
       await addAnnouncement(request, id, 'Slujba începe')
 
@@ -464,7 +464,7 @@ test.describe('Presentation page', () => {
     await music.getByTestId('music-item-dialog-save').click()
     const rows = page.getByTestId('schedule-item')
     await expect(rows.nth(0)).toContainText('Music: Sample Hymns')
-    await expect(rows.nth(0)).toContainText('3 tracks · shuffled')
+    await expect(rows.nth(0)).toContainText('6 tracks · shuffled')
 
     // Verses: a topic searched by its Romanian title, 2 at random.
     await open('verses')
