@@ -1,5 +1,6 @@
+import type { MixerKind } from '../../mixers/types'
 import type { PlaybookCheck } from '../checks/types'
-import type { PlaybookCadence, RunProgress, StepMixer } from '../types'
+import type { PlaybookCadence, RunProgress } from '../types'
 
 /**
  * Where a step stands: Church Hub sees it done (verified), someone marked it
@@ -12,7 +13,7 @@ export interface StepStatus {
   number: number
   title: string
   state: StepState
-  mixer: StepMixer | null
+  mixer: MixerKind | null
   /** The step's check as read now; null when it has none. */
   check: PlaybookCheck | null
   /** Who marked it ("Codex", or null for a person) and when (ms); null when unmarked. */

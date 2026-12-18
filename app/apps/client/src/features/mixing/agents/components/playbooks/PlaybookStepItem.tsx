@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { StepMark } from './StepMark'
 import { StepSubtitle } from './StepSubtitle'
-import { MixerTag } from '../../../mixers/MixerTag'
+import { MixerTag } from '../../../mixers/components/MixerTag'
 import type {
   PlaybookRun,
   PlaybookStep,
@@ -66,7 +66,7 @@ export function PlaybookStepItem({
             </p>
             <StepSubtitle state={state} status={status} run={run} />
           </div>
-          {step.mixer && <MixerTag mixer={step.mixer} />}
+          {step.mixer && <MixerTag kind={step.mixer} />}
         </div>
         {step.user && (!compact || run) && (
           <p

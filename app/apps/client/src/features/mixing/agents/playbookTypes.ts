@@ -1,3 +1,4 @@
+import type { MixerKind } from '../types'
 /** Built-in ships with Church Hub; customized is the user's edit of one; user is their own. */
 export type PlaybookSource = 'built-in' | 'user' | 'customized'
 
@@ -27,7 +28,7 @@ export interface PlaybookStep {
   user?: string
   notes?: string
   /** The mixer it acts on: the console, or Church Hub's virtual mixer. */
-  mixer?: StepMixer
+  mixer?: MixerKind
   /** The app state that shows it done. */
   check?: string
   /** Where in the app it is done (`service`, `settings/stage`…). */
@@ -35,9 +36,6 @@ export interface PlaybookStep {
   /** A playbook going deeper into it. */
   playbook?: string
 }
-
-/** The two mixers a step can act on (CH-324's MixerRef kinds). */
-export type StepMixer = 'console' | 'virtual'
 
 /** get_playbook: the playbook with its steps, markdown and the prompt that starts it. */
 export interface PlaybookDetail extends PlaybookSummary {
@@ -95,7 +93,7 @@ export interface StepStatus {
   number: number
   title: string
   state: StepState
-  mixer: StepMixer | null
+  mixer: MixerKind | null
   check: PlaybookCheck | null
   /** Who marked it (an agent's name; null for a person) and when (ms). */
   mark: { byAgent: string | null; at: number; note: string | null } | null

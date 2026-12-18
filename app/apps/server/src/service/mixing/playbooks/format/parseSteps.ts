@@ -1,6 +1,7 @@
+import type { MixerKind } from '../../mixers/types'
 import type { PlaybookCheckId } from '../checks/checkIds'
 import type { StepPlace } from '../stepPlaces'
-import type { PlaybookStep, StepMixer } from '../types'
+import type { PlaybookStep } from '../types'
 
 const STEP_HEADING = /^###\s+(?:Step\s+)?(\d+)\s*[.:)]\s*(.*)$/i
 const LABEL = /^\s*(?:\*\*)?(Agent|User|You)\s*:\s*(?:\*\*)?\s*(?:\*\*)?/i
@@ -70,7 +71,7 @@ function parseStep({
     ...(text('user') && { user: text('user') }),
     ...(text('notes') && { notes: text('notes') }),
     // Kept as written: validatePlaybook names a value it doesn't know.
-    ...(fields.mixer && { mixer: fields.mixer as StepMixer }),
+    ...(fields.mixer && { mixer: fields.mixer as MixerKind }),
     ...(fields.check && { check: fields.check as PlaybookCheckId }),
     ...(fields.opens && { opens: fields.opens as StepPlace }),
     ...(fields.playbook && { playbook: fields.playbook }),

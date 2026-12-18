@@ -1,9 +1,9 @@
+import { MIXER_KINDS } from '../../mixers/mixerKinds'
 import { isPlaybookCheckId, PLAYBOOK_CHECK_IDS } from '../checks/checkIds'
 import { PLAYBOOK_ID } from '../constants'
 import { isStepPlace, STEP_PLACES } from '../stepPlaces'
 import type { Playbook, PlaybookStep } from '../types'
 
-const MIXERS = ['console', 'virtual']
 const CADENCES = ['once', 'week', 'day']
 
 /** Why a parsed playbook can't be followed; empty when it can. */
@@ -49,7 +49,7 @@ export function validatePlaybook(
 function stepFieldErrors(step: PlaybookStep): string[] {
   const errors: string[] = []
   const at = `Step ${step.number}`
-  if (step.mixer && !MIXERS.includes(step.mixer)) {
+  if (step.mixer && !MIXER_KINDS.includes(step.mixer)) {
     errors.push(`${at}: **Mixer:** is "console" or "virtual"`)
   }
   if (step.check && !isPlaybookCheckId(step.check)) {

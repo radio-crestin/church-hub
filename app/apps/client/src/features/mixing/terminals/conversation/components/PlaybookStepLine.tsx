@@ -1,7 +1,7 @@
 import { Check, CircleSlash, Square, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { MixerTag } from '../../../mixers/MixerTag'
+import { MixerTag } from '../../../mixers/components/MixerTag'
 import type { ConversationItem } from '../types'
 
 type PlaybookItem = Extract<ConversationItem, { kind: 'playbook' }>
@@ -38,7 +38,7 @@ export function PlaybookStepLine({ item }: { item: PlaybookItem }) {
         <Icon aria-hidden strokeWidth={2} className="h-3 w-3" />
       </span>
       <span className="min-w-0 text-sm font-medium text-fg">{text}</span>
-      {item.mixer && <MixerTag mixer={item.mixer} />}
+      {item.mixer && <MixerTag kind={item.mixer} />}
       {item.note && (
         <span className="min-w-0 basis-full pl-8 text-sm text-fg-label">
           {item.note}

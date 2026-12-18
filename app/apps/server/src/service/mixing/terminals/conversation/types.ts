@@ -1,3 +1,4 @@
+import type { MixerKind } from '../../mixers/types'
 /** How a session is shown: a conversation (the agent run headless) or its own terminal. */
 export type SessionMode = 'conversation' | 'terminal'
 
@@ -20,7 +21,7 @@ export interface QuestionContext {
   step?: number
   stepTitle?: string
   /** The mixer the answer acts on (CH-324's MixerRef kinds). */
-  mixer?: 'console' | 'virtual'
+  mixer?: MixerKind
 }
 
 /** A playbook step the agent finished, skipped or the playbook's end, as the chat shows it. */
@@ -82,7 +83,7 @@ export type ConversationItem =
       totalSteps: number
       stepTitle: string
       status: PlaybookItemStatus
-      mixer: 'console' | 'virtual' | null
+      mixer: MixerKind | null
       /** What the step found, in the agent's words. */
       note: string | null
     }

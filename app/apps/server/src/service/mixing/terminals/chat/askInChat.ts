@@ -1,5 +1,6 @@
 import { conversationOf } from './conversationOf'
 import type { ToolCaller } from '../../mcp/types'
+import type { MixerKind } from '../../mixers/types'
 import { findPlaybook } from '../../playbooks/findPlaybook'
 import { reportProgress } from '../../playbooks/runs/reportProgress'
 import type { QuestionContext } from '../conversation/types'
@@ -11,7 +12,7 @@ export interface AskInput {
   multiSelect: boolean
   playbookId?: string
   step?: number
-  mixer?: 'console' | 'virtual'
+  mixer?: MixerKind
 }
 
 /**

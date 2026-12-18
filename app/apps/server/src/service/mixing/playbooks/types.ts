@@ -1,5 +1,6 @@
 import type { PlaybookCheckId } from './checks/checkIds'
 import type { StepPlace } from './stepPlaces'
+import type { MixerKind } from '../mixers/types'
 
 /**
  * Playbooks: Markdown procedures an agent follows step by step (line check,
@@ -18,7 +19,7 @@ export interface PlaybookStep {
   /** Text of the step outside the Agent and User parts. */
   notes?: string
   /** Which mixer the step acts on (`**Mixer:**`): the console, or Church Hub's virtual mixer. */
-  mixer?: StepMixer
+  mixer?: MixerKind
   /** The state that shows the step done (`**Check:**`), one of PLAYBOOK_CHECK_IDS. */
   check?: PlaybookCheckId
   /** Where in the app the step is done (`**Opens:**`), one of STEP_PLACES. */
@@ -28,9 +29,6 @@ export interface PlaybookStep {
 }
 
 export type PlaybookCadence = 'once' | 'week' | 'day'
-
-/** The two mixers a step can act on (CH-324's MixerRef kinds). */
-export type StepMixer = 'console' | 'virtual'
 
 export interface Playbook {
   name: string

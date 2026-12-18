@@ -113,13 +113,11 @@ test.describe('Mixing: the Sunday playbooks', () => {
     const step = (n: number) => open.getByTestId(`mixing-playbook-step-${n}`)
 
     // Each step says the mixer it acts on: the console, or the virtual mixer.
-    await expect(step(2).getByTestId('mixing-mixer-tag')).toHaveAttribute(
+    await expect(step(2).getByTestId('mixer-tag')).toHaveAttribute(
       'data-mixer',
       'console',
     )
-    await expect(step(3).getByTestId('mixing-mixer-tag')).toHaveText(
-      'Virtual mixer',
-    )
+    await expect(step(3).getByTestId('mixer-tag')).toHaveText('Virtual mixer')
 
     // Real state: no console yet, then the practice mixer connects.
     await expect(step(2)).toHaveAttribute('data-state', 'todo')
@@ -210,7 +208,7 @@ test.describe('Mixing: the Sunday playbooks', () => {
     await expect(
       card.getByTestId('mixing-conversation-question-context'),
     ).toContainText('Power up and check lines · step 2: Connect the console')
-    await expect(card.getByTestId('mixing-mixer-tag')).toHaveText('Console')
+    await expect(card.getByTestId('mixer-tag')).toHaveText('Console')
 
     // Anywhere else in the app, a notice says it waits; Answer opens its chat.
     await page.goto('/songs')

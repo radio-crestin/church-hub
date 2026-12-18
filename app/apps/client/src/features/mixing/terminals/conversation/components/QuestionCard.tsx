@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { MixerTag } from '../../../mixers/MixerTag'
+import { MixerTag } from '../../../mixers/components/MixerTag'
 import type { ConversationItem, ConversationRequest } from '../types'
 
 type QuestionItem = Extract<ConversationItem, { kind: 'question' }>
@@ -65,11 +65,11 @@ export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
                 title: context.stepTitle,
               })
             : context.playbookTitle}
-          {context.mixer && <MixerTag mixer={context.mixer} />}
+          {context.mixer && <MixerTag kind={context.mixer} />}
         </p>
       )}
       {!context?.playbookTitle && context?.mixer && (
-        <MixerTag mixer={context.mixer} />
+        <MixerTag kind={context.mixer} />
       )}
       {item.questions.map((question) => (
         <fieldset key={question.question} className="flex flex-col gap-2">

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { defineTool } from '../../mcp/defineTool'
+import { MIXER_KINDS } from '../../mixers/mixerKinds'
 import { askInChat } from '../../terminals/chat/askInChat'
 
 export const askUserTool = defineTool({
@@ -35,7 +36,7 @@ export const askUserTool = defineTool({
     playbookId: z.string().optional(),
     step: z.number().int().min(1).optional(),
     mixer: z
-      .enum(['console', 'virtual'])
+      .enum(MIXER_KINDS)
       .optional()
       .describe(
         "The mixer the answer acts on: the console or Church Hub's virtual mixer",

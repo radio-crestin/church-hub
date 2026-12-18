@@ -1,9 +1,10 @@
+import type { MixerKind } from '../../types'
 /** What a question asked during a playbook is about. */
 export interface QuestionContext {
   playbookTitle?: string
   step?: number
   stepTitle?: string
-  mixer?: 'console' | 'virtual'
+  mixer?: MixerKind
 }
 
 /** A conversation as the server sends it (service/mixing/terminals/conversation/types.ts). */
@@ -56,7 +57,7 @@ export type ConversationItem =
       totalSteps: number
       stepTitle: string
       status: 'step-done' | 'skipped' | 'done' | 'failed' | 'stopped'
-      mixer: 'console' | 'virtual' | null
+      mixer: MixerKind | null
       /** What the step found, in the agent's words. */
       note: string | null
     }

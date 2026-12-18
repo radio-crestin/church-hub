@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { Button } from '~/ui/button'
-import { MixerTag } from '../../mixers/MixerTag'
+import { MixerTag } from '../../mixers/components/MixerTag'
 import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
 import { useTerminals } from '../hooks/useTerminals'
 import { openTerminal } from '../openTerminal'
@@ -64,7 +64,7 @@ export function AgentWaitingNotice() {
                   title: context.stepTitle,
                 })
               : context.playbookTitle}
-            {context.mixer && <MixerTag mixer={context.mixer} />}
+            {context.mixer && <MixerTag kind={context.mixer} />}
           </p>
         )}
         {waiting.kind === 'question' && (
