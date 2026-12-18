@@ -16,6 +16,8 @@ export interface ChangeFilter {
   ids?: number[]
   /** The agents that made them over MCP, by name ("Claude Code"): an agent's session. */
   agents?: string[]
+  /** The mixers they went to, by id: a saved console's id, `virtual`. */
+  mixers?: string[]
 }
 
 /** A strip's changes: its own parameters, and a channel's sends (`send:3:*`). */
@@ -45,6 +47,9 @@ export function changeCondition(filter: ChangeFilter): SQL | undefined {
   if (filter.ids) where.push(inArray(mixingChanges.id, filter.ids))
   if (filter.agents?.length) {
     where.push(inArray(mixingChanges.agentName, filter.agents))
+  }
+  if (filter.mixers?.length) {
+    where.push(inArray(mixingChanges.mixerId, filter.mixers))
   }
   return where.length > 0 ? and(...where) : undefined
 }

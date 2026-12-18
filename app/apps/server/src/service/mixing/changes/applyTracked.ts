@@ -15,6 +15,7 @@ import { getUserById } from '../../users/users'
 import { applyMix } from '../console/applyMix'
 import { normalizeMixValues } from '../console/normalizeMixValues'
 import { mixingLogger } from '../logger'
+import { consoleMixer } from '../mixers/consoleMixer'
 import { emitMixingEvent } from '../mixingEvents'
 import type { MixParamValue } from '../types'
 
@@ -56,6 +57,7 @@ export async function applyTracked(
     ...request,
     changes: normalizeMixValues(request.changes),
   }
+  const mixer = consoleMixer(input.mixer)
   const groupId = input.groupId ?? randomUUID()
   const userId = input.userId ?? null
   const user =
@@ -90,6 +92,7 @@ export async function applyTracked(
     undoOf: undoOf[input.changes.indexOf(asked)] ?? null,
     user,
     agent: input.agent ?? null,
+    mixer,
   })
   const { gesture } = input
   let gestureMoved = false
@@ -162,6 +165,7 @@ export async function applyTracked(
   }
   return {
     groupId,
+    mixer,
     applied: loggedApplied,
     skipped: loggedSkipped,
     failed,

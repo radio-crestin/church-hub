@@ -1,7 +1,12 @@
 import { z } from 'zod'
 
 import { checkDeviceId } from './checkDeviceId'
-import { deviceIdArg, mixParamValueSchema, reasonArg } from './schemas'
+import {
+  deviceIdArg,
+  mixerArg,
+  mixParamValueSchema,
+  reasonArg,
+} from './schemas'
 import { WRITE_RULES } from './writeRules'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
@@ -34,6 +39,7 @@ export const oscSetParameterTool = defineTool({
       .optional()
       .describe('Several { target, param, value }, set together'),
     reason: reasonArg,
+    mixer: mixerArg,
     confirm: z
       .boolean()
       .optional()
@@ -43,7 +49,7 @@ export const oscSetParameterTool = defineTool({
   }),
   permission: 'mixing.control',
   run: (
-    { deviceId, address, value, params, changes, reason, confirm },
+    { deviceId, address, value, params, changes, reason, mixer, confirm },
     caller,
   ) => {
     checkDeviceId(deviceId)
@@ -55,7 +61,7 @@ export const oscSetParameterTool = defineTool({
     return setParameters(
       [...one, ...(params ?? []), ...toMixValues(changes ?? [])],
       {
-        ...writerOf(caller, reason ?? null),
+        ...writerOf(caller, reason ?? null, mixer),
         ...(confirm === true && { confirmSoloLoop: true }),
       },
     )

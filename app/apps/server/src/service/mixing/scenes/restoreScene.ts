@@ -22,6 +22,8 @@ export interface RestoreOptions extends SceneSelection {
   dryRun?: boolean
   /** Writes the setup too (routing, +48V, the console's settings), which a restore otherwise leaves as it is. */
   withSetup?: boolean
+  /** What the change group is logged as; `restore:<name>` when omitted. */
+  reason?: string
 }
 
 /**
@@ -57,7 +59,7 @@ export async function restoreScene(
       entries: diffLines(now.lines, chosen, scene.family),
       withSetup: options.withSetup,
       dryRun: options.dryRun,
-      reason: `${RESTORE_REASON}${scene.name}`,
+      reason: options.reason ?? `${RESTORE_REASON}${scene.name}`,
       writer,
       // Nodes the console never answered for, even asked again: unknown, so left as they are.
       unread: now.missing.filter((node) => chosenNodes.has(node)),
