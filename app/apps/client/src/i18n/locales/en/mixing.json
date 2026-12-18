@@ -313,6 +313,7 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Service",
     "mixer": "Mixer",
+    "console": "Routing & FX",
     "stream": "Stream",
     "recordings": "Recordings",
     "rooms": "Rooms",
@@ -2853,5 +2854,29 @@
         "other": "Other"
       }
     }
+  },
+  "routingFx": {
+    "label": "Routing & FX sections",
+    "tag": "Console",
+    "offline": "Connect a console to see its routing, effects and snapshots.",
+    "sections": {
+      "routing": "In/Out",
+      "effects": "Effects",
+      "snapshots": "Console snapshots",
+      "meters": "Meters",
+      "preferences": "Preferences"
+    },
+    "descriptions": {
+      "routing": "What each output, Ultranet and USB channel of the console carries.",
+      "effects": "The console’s four effects: their type and every setting.",
+      "snapshots": "The 64 snapshots kept on the console itself.",
+      "meters": "Every level the console measures.",
+      "preferences": "How the console links, solos and mutes."
+    },
+    "routing": {},
+    "effects": {},
+    "snapshots": {},
+    "meters": {},
+    "preferences": {}
   }
 }

@@ -1,0 +1,84 @@
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+
+import {
+  SettingsNavItem,
+  SettingsShell,
+  SettingsSubpage,
+} from '~/features/settings'
+import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { BackButton } from '~/ui/button'
+import { ConsoleTag } from './ConsoleTag'
+import { ROUTING_FX_SECTIONS } from './routingFxSections'
+import { MixingNotice } from '../../components/MixingNotice'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
+
+/**
+ * Routing & FX: what the console does beyond its strips (in and out
+ * routing, the effects rack, its own snapshots, meters, preferences), each a
+ * section of its own in Settings' look. Everything here is on the console,
+ * which its tag says once, in the open section's header. On a phone it is
+ * master-detail, like Setup.
+ */
+export function RoutingFxView() {
+  const { t } = useTranslation('mixing')
+  const navigate = useNavigate()
+  const { part } = useSearch({ from: '/mixing/' })
+  const { isConnected } = useMixingConsole()
+  const isWide = useMediaQuery('(min-width: 768px)')
+  const entry =
+    ROUTING_FX_SECTIONS.find((candidate) => candidate.key === part) ??
+    ROUTING_FX_SECTIONS[0]
+  const { Panel } = entry
+
+  return (
+    <SettingsShell
+      title={t('views.console')}
+      titleAs="h2"
+      rail={
+        <nav aria-label={t('routingFx.label')} className="space-y-0.5 pt-1">
+          {ROUTING_FX_SECTIONS.map(({ key, icon }) => (
+            <SettingsNavItem
+              key={key}
+              icon={icon}
+              label={t(`routingFx.sections.${key}`)}
+              to="/mixing"
+              search={{ view: 'console', part: key }}
+              active={key === (part ?? (isWide ? entry.key : undefined))}
+              testId={`mixing-routing-fx-section-${key}`}
+            />
+          ))}
+        </nav>
+      }
+      showsRail={!part}
+      className="min-h-0 flex-1"
+      railLabel={t('routingFx.label')}
+      testId="mixing-routing-fx"
+    >
+      <div className="mb-4 md:hidden">
+        <BackButton
+          destination={t('views.console')}
+          onClick={() =>
+            navigate({ to: '/mixing', search: { view: 'console' } })
+          }
+          testId="mixing-routing-fx-back"
+          className="-ml-2"
+        />
+      </div>
+      <SettingsSubpage
+        title={t(`routingFx.sections.${entry.key}`)}
+        description={t(`routingFx.descriptions.${entry.key}`)}
+        actions={<ConsoleTag />}
+        testId={`mixing-routing-fx-${entry.key}`}
+      >
+        {isConnected ? (
+          <Panel />
+        ) : (
+          <MixingNotice testId="mixing-routing-fx-offline">
+            {t('routingFx.offline')}
+          </MixingNotice>
+        )}
+      </SettingsSubpage>
+    </SettingsShell>
+  )
+}

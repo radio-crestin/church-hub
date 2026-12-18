@@ -12,7 +12,7 @@ interface ViewSwitcherProps {
 }
 
 /**
- * The views as a segmented control (arrow keys move along it, 1-7 open one
+ * The views as a segmented control (arrow keys move along it, 1-8 open one
  * from anywhere); on a phone, a row of its own that scrolls sideways, each
  * view one tap away. Agents shows only to who may watch the terminals.
  */

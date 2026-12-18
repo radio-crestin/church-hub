@@ -136,6 +136,7 @@ export interface DiscoveredConsole {
 export type MixingView =
   | 'service'
   | 'mixer'
+  | 'console'
   | 'recordings'
   | 'rooms'
   | 'stream'

@@ -1,6 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
+import {
+  isRoutingFxPart,
+  type RoutingFxPart,
+} from '~/features/mixing/routing-fx/components/routingFxSections'
 import type { MixingView, SetupSection } from '~/features/mixing/types'
 import { isMixingView } from '~/features/mixing/utils/isMixingView'
 import { isSetupSection } from '~/features/mixing/utils/isSetupSection'
@@ -15,6 +19,8 @@ interface MixingSearch {
   layer?: string
   /** Setup's open section. */
   section?: SetupSection
+  /** Routing & FX's open section. */
+  part?: RoutingFxPart
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -24,6 +30,7 @@ export const Route = createFileRoute('/mixing/')({
     view: isMixingView(search.view) ? search.view : undefined,
     layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
     section: isSetupSection(search.section) ? search.section : undefined,
+    part: isRoutingFxPart(search.part) ? search.part : undefined,
   }),
   component: MixingRoute,
 })
