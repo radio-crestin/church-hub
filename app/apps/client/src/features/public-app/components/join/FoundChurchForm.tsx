@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 // Not the feature's index, whose card pulls in the app's shortcuts.
 import { ChurchProfileFields } from '~/features/church-profile/components/ChurchProfileFields'
 import type { ChurchProfileInput } from '~/features/church-profile/service/churchProfile'
-import { DEFAULT_COUNTRY } from '~/features/church-profile/service/countryCodes'
+import { DEFAULT_COUNTRY } from '~/features/church-profile/service/defaultCountry'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
