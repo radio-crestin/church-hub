@@ -11,7 +11,8 @@ import { Xr18Snapshots } from './xr18-snapshots.js';
  * An XR18 on UDP, for the real XairDriver (and the app) to connect to: the scene logic of FakeXr18Client (typed
  * writes change the scene, `/` set-node lines are ignored as firmware 1.26 does, /node answers a line), plus what
  * the driver needs on the wire: /info, value reads, /xremote(nfb) clients that get every write made by another
- * client, and /meters subscriptions (bank 1 levels, bank 6 gain reduction, bank 4 the RTA).
+ * client, and /meters subscriptions (bank 1 levels, bank 6 gain reduction, bank 4 the RTA; 2, 3, 5, 7 and 8 the
+ * inputs, effects, outputs, automix and DCAs).
  *
  * Meters: a channel that is named and switched on reads about -30 dBFS, others the noise floor, unless set with
  * the emulator's own `/-emu/level ,if <meter index 0-39> <dBFS>` (a negative index clears every override).
@@ -21,6 +22,8 @@ export interface Xr18Emulator {
   ip: string;
   port: number;
   mixer: FakeXr18Client;
+  /** The meter banks some client is subscribed to now (`/meters/1`…), each until its 10 s run out. */
+  meterBanks(): string[];
   close(): Promise<void>;
 }
 
@@ -28,6 +31,29 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 const XREMOTE_MS = 10_000;
 const METERS_MS = 10_000;
 const METER_INTERVAL_MS = 100;
+
+const floor = (count: number) => Array.from({ length: count }, () => -92 + Math.random() * 4);
+/**
+ * The other banks (X AIR OSC document, fw 1.11), from bank 1's levels (16 channels, then the returns, buses, sends,
+ * main): the sockets and USB returns read like the channels, the outputs like the buses and main, DCAs 1-4 like
+ * channels 1-4; the effects and the automix stay at the floor and 0 dB.
+ */
+const CONSOLE_BANKS: Record<string, (levels: number[]) => number[]> = {
+  '/meters/2': (l) => [...l.slice(0, 16), ...floor(2), ...l.slice(0, 16), ...floor(2)],
+  '/meters/3': () => floor(56),
+  '/meters/5': (l) => [
+    ...l.slice(26, 32),
+    l[36]!,
+    l[37]!,
+    ...l.slice(0, 16),
+    ...l.slice(0, 16),
+    ...floor(2),
+    l[38]!,
+    l[39]!,
+  ],
+  '/meters/7': () => new Array(16).fill(0),
+  '/meters/8': (l) => l.slice(0, 4),
+};
 
 function oscString(s: string): Buffer {
   const raw = Buffer.from(s + '\0', 'utf8');
@@ -187,6 +213,7 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
       if (sub.bank === '/meters/1') send(sub, '/meters/1', [meterBlob(levels())]);
       else if (sub.bank === '/meters/6') send(sub, '/meters/6', [meterBlob(new Array(39).fill(0))]);
       else if (sub.bank === '/meters/4') send(sub, '/meters/4', [meterBlob(Array.from({ length: 100 }, () => -70 + Math.random() * 10))]);
+      else if (CONSOLE_BANKS[sub.bank]) send(sub, sub.bank, [meterBlob(CONSOLE_BANKS[sub.bank]!(levels()))]);
     }
   }, METER_INTERVAL_MS);
 
@@ -203,5 +230,7 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
     await new Promise<void>((resolve) => socket.close(() => resolve()));
   }
 
-  return { ip, port: socket.address().port, mixer, close };
+  const meterBanks = () =>
+    [...new Set([...meters.values()].filter((sub) => sub.until >= Date.now()).map((sub) => sub.bank))].sort();
+  return { ip, port: socket.address().port, mixer, meterBanks, close };
 }
