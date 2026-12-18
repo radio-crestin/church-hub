@@ -15,6 +15,10 @@ import type {
   MeterSet,
   RtaFrame,
 } from '../service/mixing/meters/types'
+import {
+  closeMonitorSocket,
+  openMonitorSocket,
+} from '../service/mixing/monitor/stream/monitorSockets'
 import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
@@ -46,6 +50,8 @@ export interface WebSocketData {
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** A Monitor audio socket (routes/mixing-monitor.ts): the mix it hears, not a client. */
+  monitor?: { mixKey: string; audioDevice?: string }
 }
 
 export type PresentationMessage = {
@@ -273,6 +279,7 @@ function generateClientId(): string {
  */
 export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return openScreenShareSocket(ws)
+  if (ws.data.monitor) return openMonitorSocket(ws)
   const clientId = ws.data.clientId || generateClientId()
   ws.data.clientId = clientId
   clients.set(clientId, { ws, lastActivity: Date.now() })
@@ -391,6 +398,7 @@ export function handleWebSocketMessage(
   message: string | Buffer,
 ) {
   if (ws.data.screenShare) return screenShareSocketMessage(ws, message)
+  if (ws.data.monitor) return
   try {
     const data = JSON.parse(message.toString())
     const clientId = ws.data.clientId
@@ -492,6 +500,7 @@ export function handleWebSocketMessage(
  */
 export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return closeScreenShareSocket(ws)
+  if (ws.data.monitor) return closeMonitorSocket(ws)
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)

@@ -1,0 +1,134 @@
+import { errorBody, json, security } from './mixing-schemas'
+
+const data = (schema: object) =>
+  json({ type: 'object', properties: { data: schema } })
+
+const mixRef = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['main', 'bus'] },
+    number: { type: 'integer', description: 'The bus, for kind bus' },
+  },
+}
+
+const monitorStatus = {
+  type: 'object',
+  properties: {
+    consoleId: { type: 'string' },
+    routings: {
+      type: 'array',
+      description:
+        'Mixes put on USB for Monitor audio (monitor_routing_apply), and whether the console still has each.',
+      items: {
+        type: 'object',
+        properties: {
+          mixKey: { type: 'string', example: 'bus-2' },
+          mix: mixRef,
+          label: { type: 'string', example: "Bus 2 'Iosif IEM'" },
+          usbChannels: { type: 'array', items: { type: 'integer' } },
+          since: { type: 'integer', description: 'Unix ms' },
+          state: { type: 'string', enum: ['ok', 'lost', 'unknown'] },
+          differs: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                address: { type: 'string' },
+                wanted: { type: ['string', 'number'] },
+                now: { type: ['string', 'number', 'null'] },
+              },
+            },
+          },
+          groupId: { type: ['string', 'null'] },
+        },
+      },
+    },
+    mixes: {
+      type: 'array',
+      description:
+        'Main L/R and every bus, named, with the USB channels each is on now; only while connected.',
+      items: {
+        type: 'object',
+        properties: {
+          mix: mixRef,
+          mixKey: { type: 'string', example: 'main' },
+          label: { type: 'string', example: 'Main L/R' },
+          channels: { type: 'integer', enum: [1, 2] },
+          usbChannels: { type: 'array', items: { type: 'integer' } },
+          held: { type: 'boolean' },
+        },
+      },
+    },
+    solo: {
+      type: 'object',
+      description: 'The solo loop as a mix; only with a loop, while connected.',
+      properties: {
+        mixKey: { type: 'string', enum: ['solo'] },
+        label: { type: 'string', example: 'Solo (Ch 31-32)' },
+        usbChannels: { type: 'array', items: { type: 'integer' } },
+        loopChannels: { type: 'array', items: { type: 'integer' } },
+        problem: { type: 'string' },
+      },
+    },
+    streams: {
+      type: 'array',
+      description: 'The mixes streaming now, and how many listen.',
+      items: {
+        type: 'object',
+        properties: {
+          mixKey: { type: 'string' },
+          listeners: { type: 'integer' },
+        },
+      },
+    },
+  },
+}
+
+export const mixingMonitorPaths = {
+  '/api/mixing/monitor': {
+    get: {
+      tags: ['Mixing'],
+      summary: 'Monitor audio: the mixes',
+      description:
+        'Every mix the chosen console has and where it is on USB now, the solo loop as a mix, the monitor routings saved for it, and the streams running. Route a mix with the monitor_routing_apply tool. Needs `mixing.view`.',
+      security,
+      responses: {
+        '200': { description: 'The mixes', content: data(monitorStatus) },
+        '409': { description: 'No console chosen', content: errorBody },
+      },
+    },
+  },
+  '/api/mixing/monitor/stream': {
+    get: {
+      tags: ['Mixing'],
+      summary: 'Monitor audio: listen to a mix (WebSocket)',
+      description:
+        'Upgrades to a WebSocket that streams one mix live from the console\'s USB: first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal is a JSON `{type: "error", message}` before the socket closes. The mix streams only while someone listens. Needs `mixing.view`.',
+      security,
+      parameters: [
+        {
+          name: 'mix',
+          in: 'query',
+          required: true,
+          schema: { type: 'string', example: 'bus-2' },
+          description: 'main, solo or bus-N',
+        },
+        {
+          name: 'device',
+          in: 'query',
+          required: false,
+          schema: { type: 'string' },
+          description:
+            "The computer's audio device the console's USB comes in on; found by itself when left out",
+        },
+      ],
+      responses: {
+        '101': { description: 'Switching to the WebSocket' },
+        '400': {
+          description: 'No such mix, or not a WebSocket request',
+          content: errorBody,
+        },
+      },
+    },
+  },
+}

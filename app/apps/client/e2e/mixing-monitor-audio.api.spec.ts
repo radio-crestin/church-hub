@@ -1,0 +1,129 @@
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+/**
+ * Monitor audio (service/mixing/monitor/stream/): a mix on the console's USB
+ * streamed live to listeners over its own socket, encoded once as Opus by
+ * the audio process (church-hub-audio monitor.*) and only while someone
+ * listens. On the practice mixer with the audio process's null device.
+ */
+
+test.describe.configure({ mode: 'serial' })
+
+interface Listener {
+  socket: WebSocket
+  texts: Record<string, unknown>[]
+  packets: Uint8Array[]
+  closed: Promise<void>
+}
+
+async function cookieOf(request: APIRequestContext): Promise<string> {
+  const { cookies } = await request.storageState()
+  return cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+}
+
+function listen(baseURL: string, cookie: string, mix: string): Listener {
+  const url = `${baseURL.replace(/^http/, 'ws')}/api/mixing/monitor/stream?mix=${mix}&device=null`
+  // Node's WebSocket (undici) takes headers: the session cookie a browser sends by itself.
+  const socket = new WebSocket(url, { headers: { cookie } } as never)
+  socket.binaryType = 'arraybuffer'
+  const texts: Record<string, unknown>[] = []
+  const packets: Uint8Array[] = []
+  socket.onmessage = (event) => {
+    if (typeof event.data === 'string') texts.push(JSON.parse(event.data))
+    else packets.push(new Uint8Array(event.data as ArrayBuffer))
+  }
+  const closed = new Promise<void>((resolve) => {
+    socket.onclose = () => resolve()
+  })
+  return { socket, texts, packets, closed }
+}
+
+async function streams(request: APIRequestContext) {
+  const res = await request.get('/api/mixing/monitor')
+  expect(res.status(), await res.text()).toBe(200)
+  return (await res.json()).data as {
+    mixes: { mixKey: string; usbChannels: number[] }[]
+    streams: { mixKey: string; listeners: number }[]
+  }
+}
+
+const tool = (
+  request: APIRequestContext,
+  name: string,
+  input: Record<string, unknown>,
+) => request.post(`/api/mixing/tools/${name}`, { data: input })
+
+test.describe('Mixing: Monitor audio (practice mixer, null audio device)', () => {
+  test.beforeAll(async ({ request }) => {
+    const res = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect(res.status()).toBe(200)
+    await tool(request, 'osc_set_parameter', {
+      params: ['1-8', '9-16', '17-24', '25-32'].map((block) => ({
+        address: `/config/routing/CARD/${block}`,
+        value: `AN${block}`,
+      })),
+    })
+    const applied = await tool(request, 'monitor_routing_apply', {
+      mix: { kind: 'main' },
+    })
+    expect(applied.status(), await applied.text()).toBe(200)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test('streams a routed mix as Opus to every listener, only while they listen', async ({
+    request,
+    baseURL,
+  }) => {
+    const before = await streams(request)
+    expect(before.mixes.find((m) => m.mixKey === 'main')?.usbChannels).toEqual([
+      31, 32,
+    ])
+    expect(before.streams).toEqual([])
+
+    const cookie = await cookieOf(request)
+    const first = listen(baseURL as string, cookie, 'main')
+    await expect
+      .poll(() => first.packets.length, { timeout: 10_000 })
+      .toBeGreaterThan(10)
+    expect(first.texts[0]).toEqual({
+      type: 'start',
+      mixKey: 'main',
+      label: 'Main L/R',
+      sampleRate: 48_000,
+      channels: 2,
+      frame: 480,
+    })
+    // Each message is one Opus packet: a CELT fullband TOC byte (config 28-31).
+    expect((first.packets[0]?.[0] ?? 0) >> 3).toBeGreaterThanOrEqual(28)
+
+    // A second listener shares the same encoder.
+    const second = listen(baseURL as string, cookie, 'main')
+    await expect
+      .poll(() => second.packets.length, { timeout: 5_000 })
+      .toBeGreaterThan(5)
+    expect(second.texts[0]).toEqual(first.texts[0])
+    expect((await streams(request)).streams).toEqual([
+      { mixKey: 'main', listeners: 2 },
+    ])
+
+    first.socket.close()
+    second.socket.close()
+    await Promise.all([first.closed, second.closed])
+    await expect.poll(async () => (await streams(request)).streams).toEqual([])
+  })
+
+  test('refuses a mix that is not on USB', async ({ request, baseURL }) => {
+    const refused = listen(baseURL as string, await cookieOf(request), 'bus-5')
+    await refused.closed
+    expect(refused.texts).toEqual([
+      { type: 'error', message: expect.stringContaining("isn't on USB") },
+    ])
+    expect((await streams(request)).streams).toEqual([])
+  })
+})

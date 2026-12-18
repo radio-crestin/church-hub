@@ -39,6 +39,7 @@ import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
 import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
+import { handleMixingMonitorRoutes } from '../routes/mixing-monitor'
 import { handleSignalPageRoutes } from '../routes/mixing-signal'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
@@ -7859,6 +7860,19 @@ export function createFetchHandler(): (
       _context?.userId ?? null,
     )
     if (mixingResponse) return mixingResponse
+
+    // Monitor audio: the mixes it can stream, and a listener's socket
+    const monitorResponse = await handleMixingMonitorRoutes(
+      req,
+      url,
+      server,
+      handleCors,
+      checkPermission,
+    )
+    if (monitorResponse === SOCKET_UPGRADED) {
+      return undefined as unknown as Response
+    }
+    if (monitorResponse) return monitorResponse
 
     // Screen share routes (native capture frames, MJPEG stream)
     const screenShareResponse = await handleScreenShareRoutes(
