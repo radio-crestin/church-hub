@@ -94,7 +94,7 @@ test.describe('Mixing: installing a plug-in from the effects browser', () => {
     await page.goto('/mixing?view=stream')
     const plugins = page.getByTestId('hostfx-browser-plugins')
     await expect(plugins.getByTestId('hostfx-install-plugin')).toHaveText(
-      'Instalează un plug-in…',
+      'Instalează un plugin…',
       { timeout: 15_000 },
     )
     await plugins.getByTestId('hostfx-install-plugin-file').setInputFiles({
@@ -104,7 +104,7 @@ test.describe('Mixing: installing a plug-in from the effects browser', () => {
     })
     await expect(
       page.getByText(
-        '„note.txt” nu e un plug-in: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.',
+        '„note.txt” nu e un plugin: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.',
       ),
     ).toBeVisible()
   })

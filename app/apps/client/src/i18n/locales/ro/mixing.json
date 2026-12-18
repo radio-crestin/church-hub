@@ -1753,17 +1753,17 @@
       "noAnswer": "Motorul nu a răspuns la timp. Încearcă din nou."
     },
     "plugins": {
-      "install": "Instalează un plug-in…",
+      "install": "Instalează un plugin…",
       "installing": "Se instalează… {{percent}}%",
       "installed": "Instalat: {{names}}",
-      "installedBlocked": "„{{file}}” e instalat, dar nu s-a încărcat pe acest computer: poate e făcut pentru alt sistem. Vezi motivul în Gestionează plug-in-urile.",
+      "installedBlocked": "„{{file}}” e instalat, dar nu s-a încărcat pe acest calculator: poate e făcut pentru alt sistem. Vezi motivul în Gestionează pluginurile.",
       "installedScanning": "„{{file}}” e instalat: apare după ce se termină căutarea.",
-      "tooBig": "Fișierul e prea mare pentru un plug-in (peste 1 GB, sau 4 GB dezarhivat).",
-      "manageOpen": "Gestionează plug-in-urile…",
-      "manage": "Plug-in-uri pe acest computer",
-      "manageHint": "Instalează un plug-in primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plug-in. Unul care are propriul program de instalare: rulează-l pe acest computer, apoi caută plug-in-uri.",
+      "tooBig": "Fișierul e prea mare pentru un plugin (peste 1 GB, sau 4 GB dezarhivat).",
+      "manageOpen": "Gestionează pluginurile…",
+      "manage": "Pluginuri pe acest calculator",
+      "manageHint": "„Instalează un plugin” primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plugin. Unul cu propriul program de instalare: rulează-l pe acest calculator, apoi caută pluginuri.",
       "ours": "Instalate din Church Hub",
-      "noneOurs": "Niciunul încă: Instalează un plug-in le pune aici.",
+      "noneOurs": "Niciunul încă: „Instalează un plugin” le pune aici.",
       "remove": "Elimină",
       "removeFiles": "Șterge fișierele",
       "keep": "Păstrează",
@@ -1771,9 +1771,9 @@
       "folders": "Dosare în care se caută",
       "ownFolder": "Dosarul Church Hub",
       "standardFolder": "Standard",
-      "missingFolder": "Nu există pe acest computer",
+      "missingFolder": "Nu există pe acest calculator",
       "addFolder": "Adaugă un dosar în care să se caute",
-      "folderPlaceholder": "Calea întreagă a unui dosar de plug-in-uri",
+      "folderPlaceholder": "Calea întreagă a unui dosar de pluginuri",
       "add": "Adaugă",
       "done": "Gata"
     }
@@ -2238,11 +2238,11 @@
       "noOutputForBus": "Nicio ieșire P16, aux sau XLR nu e liberă să ducă busul: le folosesc alte sloturi sau mixerul nu a spus ce redau.",
       "noCardBlock": "Niciun bloc al plăcii nu e liber să ducă busul: fiecare aduce înapoi intrări pentru un retur, un insert sau o redare.",
       "stereoLast": "Un retur stereo are nevoie și de canalul următor: alege unul sub {{last}}.",
-      "pluginFile": "„{{name}}” nu e un plug-in: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.",
-      "pluginZip": "„{{name}}” nu poate fi deschis ca arhivă de plug-in.",
-      "pluginZipEmpty": "„{{name}}” nu conține niciun plug-in .vst3 sau .clap.",
+      "pluginFile": "„{{name}}” nu e un plugin: alege un fișier .vst3 sau .clap, ori o arhivă .zip cu ele.",
+      "pluginZip": "„{{name}}” nu poate fi deschis ca arhivă de plugin.",
+      "pluginZipEmpty": "„{{name}}” nu conține niciun plugin .vst3 sau .clap.",
       "pluginNotOurs": "{{name}} a fost instalat în afara Church Hub: dezinstalează-l cu programul lui.",
-      "pluginFolder": "„{{path}}” nu e un dosar de pe acest computer: scrie calea întreagă."
+      "pluginFolder": "„{{path}}” nu e un dosar de pe acest calculator: scrie calea întreagă."
     },
     "plugins": {
       "off": "Pluginurile instalate sunt oprite pe acest calculator: un administrator le poate porni.",
