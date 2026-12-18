@@ -11,13 +11,16 @@ const UPLOAD_PATH =
   /^\/api\/mixing\/equipment\/([^/]+)\/(calibration|response)$/
 
 /** The calibration options an upload's query gives: orientationDeg, type, serial. */
+const isCalibrationType = (type: string): type is 'generic' | 'per-unit' =>
+  type === 'generic' || type === 'per-unit'
+
 function calibrationOptions(url: URL) {
   const orientation = url.searchParams.get('orientationDeg')
   const type = url.searchParams.get('type')
   if (orientation !== null && orientation !== '0' && orientation !== '90') {
     throw new MixingInputError('`orientationDeg` is 0 or 90')
   }
-  if (type !== null && type !== 'generic' && type !== 'per-unit') {
+  if (type !== null && !isCalibrationType(type)) {
     throw new MixingInputError('`type` is generic or per-unit')
   }
   return {
