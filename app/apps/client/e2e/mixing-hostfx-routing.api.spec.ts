@@ -9,6 +9,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Host FX routing (CH-295): the console routing that carries a slot's audio
  * to this computer's effects and back. On the practice mixer (an X32): an
@@ -130,9 +132,7 @@ test.describe('Mixing: Host FX routing on the practice mixer (X32)', () => {
   let original: Record<string, unknown>
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)

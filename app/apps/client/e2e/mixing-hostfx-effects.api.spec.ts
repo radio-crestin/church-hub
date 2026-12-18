@@ -6,6 +6,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Host FX effects (CH-295): the chain of effects a routed slot runs, on the
  * fake audio engine and the practice mixer. The built-in effects are listed
@@ -82,9 +84,7 @@ function viewer() {
 
 test.describe('Mixing: Host FX effects on the fake engine', () => {
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeRouting(request)
