@@ -21,5 +21,6 @@ export function callerOf(
     userId: context?.userId ?? null,
     permissions: permissionsOf(context),
     admin: context?.authType === 'app',
+    localAgent: context?.agent === true,
   }
 }

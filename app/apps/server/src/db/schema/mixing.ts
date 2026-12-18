@@ -159,6 +159,32 @@ export const mixingLocators = sqliteTable(
 )
 
 /**
+ * The Listen on now (one strip soloed alone on the phones), per saved
+ * console, with the console's solos from before it: a reconnect or a restart
+ * keeps it, so ending it still puts the person's own solos back. Local to
+ * this computer (not synced). Created by the add-mixing-listens migration.
+ */
+export const mixingListens = sqliteTable('mixing_listens', {
+  // The saved console's id (mixing_consoles): one listen per console.
+  consoleId: text('console_id').primaryKey(),
+  // This listen's own id: an agent's capture ends only its own listen.
+  id: text('id').notNull(),
+  // "ch/05", "bus/1", "lr"
+  strip: text('strip').notNull(),
+  // "Ch 5"
+  label: text('label').notNull(),
+  soloSwitch: integer('solo_switch').notNull(),
+  // 'pfl' | 'afl' | null
+  mode: text('mode'),
+  modeAddress: text('mode_address'),
+  since: integer('since', { mode: 'timestamp_ms' }).notNull(),
+  // JSON Listener: { userId, agent }
+  by: text('by').notNull(),
+  // JSON SoloState: the console's solos before the listen.
+  saved: text('saved').notNull(),
+})
+
+/**
  * Monitor routings: a mix this computer put on the console's USB sends to
  * stream it to phones (monitor audio), with what that overwrote, per saved
  * console. Local to this computer (not synced). Created by the

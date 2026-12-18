@@ -19,18 +19,28 @@ export const songIdField = z
   .int()
   .positive()
   .optional()
-  .describe('A Church Hub song (its id)')
+  .describe(
+    "A Church Hub song (its id); a band's song from the library is this id too",
+  )
 
 export const performerIdField = z
   .string()
   .min(1)
   .optional()
-  .describe('A performer (Church Hub has no performers yet: kept as given)')
+  .describe('A performer (performer_list)')
 
 export const bandIdField = z
   .string()
   .min(1)
   .optional()
-  .describe('A band (Church Hub has no bands yet: kept as given)')
+  .describe('A band (band_list)')
+
+export const bandSongIdField = z
+  .string()
+  .min(1)
+  .optional()
+  .describe(
+    "A band's sound-only song (not in the song library): its id from band_get, with bandId",
+  )
 
 export const kindField = z.enum(NOTE_KINDS)

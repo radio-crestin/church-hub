@@ -16,6 +16,7 @@ export async function mixingRequest<T>(
   const { status, body: answer } = await fetchJsonWithStatus<{
     data?: T
     error?: string
+    code?: string
     source?: string
     said?: PlanText
   }>(`/api/mixing/${path}`, {
@@ -30,8 +31,7 @@ export async function mixingRequest<T>(
       status,
       answer.error ?? `HTTP ${status}`,
       answer.data,
-      answer.source,
-      answer.said,
+      { code: answer.code, source: answer.source, said: answer.said },
     )
   }
   return answer.data as T

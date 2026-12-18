@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { planMonitor } from './planMonitor'
 import { applyTracked } from '../../changes/applyTracked'
+import { inConsoleTurn } from '../../changes/consoleTurn'
 import type { MixChange } from '../../changes/types'
 import { MixingInputError } from '../../console/mixingErrors'
 import { inRoutingTurn } from '../../hostfx/locks/inRoutingTurn'
@@ -40,7 +41,8 @@ export interface AppliedMonitor {
  * when it would break a Host FX slot or another monitor, or when no USB
  * send is free (the person picks one). Planned and applied in the console's
  * routing turn, so what Host FX slots and other monitors claim is checked as
- * it is then.
+ * it is then, and inside it in the console's turn, so no restore or undo
+ * writes between its read and its writes.
  */
 export function applyMonitor(
   mix: MixRef,
@@ -48,7 +50,7 @@ export function applyMonitor(
   caller: ToolCaller,
 ): Promise<AppliedMonitor> {
   return inRoutingTurn(activeConsoleId(), () =>
-    applyInTurn(mix, usbSend, caller),
+    inConsoleTurn(() => applyInTurn(mix, usbSend, caller)),
   )
 }
 
@@ -61,11 +63,13 @@ async function applyInTurn(
   if (plan.conflicts.length) {
     throw new MixingInputError(
       'Not applied: it would break other routing (plan it to see the conflicts).',
+      'monitorConflicts',
     )
   }
   if (plan.needsChoice) {
     throw new MixingInputError(
       `Not applied: no USB send is free. Ask which one the monitor may take (${usbSendCandidatesText(plan.needsChoice)}), then call again with usbSend.`,
+      'monitorNeedsChoice',
     )
   }
   const result = await applyTracked({

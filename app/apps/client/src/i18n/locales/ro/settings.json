@@ -1904,7 +1904,9 @@
       "opus": {
         "title": "Opus",
         "attribution": "Church Hub trimite sunetul de la mixer pe telefoane și calculatoare (Monitor în căști) cu codecul audio <source>Opus</source>: libopus, sub licența BSD cu 3 clauze, al cărei text este mai jos. Telefoanele și browserele îl decodează cu <decoder>opus-decoder</decoder> de Ethan Halsall, sub licența MIT.",
-        "license": "Textul licenței"
+        "license": "Textul licenței",
+        "arrayref": "Encoderul Opus din procesul audio folosește <source>arrayref</source> de David Roundy, sub licența BSD cu 2 clauze, al cărei text este mai jos.",
+        "arrayrefLicense": "Textul licenței arrayref"
       }
     },
     "cloudDevices": {

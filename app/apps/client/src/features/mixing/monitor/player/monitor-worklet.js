@@ -1,12 +1,15 @@
 // Monitor audio's playback, on the audio thread: decoded Opus frames come in through the port and play from a
 // ring held `target` deep (the jitter buffer). Running dry is a dropout: it waits to refill and holds more from
-// then on (20 ms more each time, up to 300 ms). Far too full (a burst after a stall) skips back to the target, so
-// the delay never creeps up. It reports the depth, the dropouts and the peaks twice a second.
+// then on (20 ms more each time, up to 300 ms); 30 s without one, it holds 20 ms less again, back down to where it
+// started. Far too full (a burst after a stall) skips back to the target, so the delay never creeps up. 'reset'
+// empties it (the stream came back, or the device resumed it). It reports the depth, the dropouts and the peaks
+// twice a second.
 
 const REPORT_EVERY = 0.5
 const GROW = 0.02
 const MOST = 0.3
 const SLACK = 0.04
+const CALM = 30
 
 class MonitorPlayer extends AudioWorkletProcessor {
   constructor(options) {
@@ -20,17 +23,35 @@ class MonitorPlayer extends AudioWorkletProcessor {
     )
     this.read = 0
     this.write = 0
-    this.target = Math.round((sampleRate * targetMs) / 1000)
+    this.least = Math.round((sampleRate * targetMs) / 1000)
+    this.target = this.least
+    this.sinceDropout = 0
     this.playing = false
     this.dropouts = 0
     this.peak = new Float32Array(channels)
     this.clipped = false
     this.sinceReport = 0
-    this.port.onmessage = (event) => this.push(event.data)
+    this.port.onmessage = (event) =>
+      event.data === 'reset' ? this.reset() : this.push(event.data)
   }
 
   fill() {
     return this.write - this.read
+  }
+
+  reset() {
+    this.read = this.write
+    this.playing = false
+  }
+
+  /** 30 s without a dropout: 20 ms less held (skipped now), down to where it started. */
+  shrink() {
+    this.sinceDropout = 0
+    if (this.target <= this.least) return
+    const step = Math.round(sampleRate * GROW)
+    this.target = Math.max(this.target - step, this.least)
+    if (this.playing)
+      this.read += Math.max(Math.min(step, this.fill() - this.target), 0)
   }
 
   push(channelData) {
@@ -55,6 +76,7 @@ class MonitorPlayer extends AudioWorkletProcessor {
     if (this.playing && this.fill() < frames) {
       this.playing = false
       this.dropouts++
+      this.sinceDropout = 0
       this.target = Math.min(
         this.target + Math.round(sampleRate * GROW),
         Math.round(sampleRate * MOST),
@@ -78,7 +100,11 @@ class MonitorPlayer extends AudioWorkletProcessor {
       }
       this.peak[c] = peak
     }
-    if (this.playing) this.read += frames
+    if (this.playing) {
+      this.read += frames
+      this.sinceDropout += frames
+      if (this.sinceDropout >= sampleRate * CALM) this.shrink()
+    }
     this.sinceReport += frames
     if (this.sinceReport >= sampleRate * REPORT_EVERY) {
       this.port.postMessage({

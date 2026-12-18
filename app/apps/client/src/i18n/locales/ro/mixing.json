@@ -150,10 +150,15 @@
       "label": "Secțiunile setărilor",
       "devices": "Dispozitive",
       "safety": "Siguranță",
-      "playbooks": "Ghiduri"
+      "playbooks": "Ghiduri",
+      "stage": "Scena",
+      "people": "Oameni și formații",
+      "equipment": "Echipament",
+      "console-setup": "Configurare mixer"
     },
     "title": "Setări",
     "groups": {
+      "band": "Formație și scenă",
       "console": "Mixer",
       "agents": "Agenți",
       "settings": "Setările aplicației"
@@ -172,13 +177,13 @@
       "connectFirst": "Conectează mai întâi un mixer.",
       "safe": "Sigur. Ascultă îl aude pe USB {{usb}}.",
       "deaf": "Niciun USB nu duce canalele acestea, deci Ascultă nu le aude. Trimite un USB pe ele.",
-      "fix": "Fă-o sigură",
+      "fix": "Fă bucla sigură",
       "problem": {
-        "unmuted": "Ch {{channel}} nu e pe mut: bucla se aude oriunde merge canalul.",
-        "main": "Ch {{channel}} e pe mixul principal: căștile se întorc în ele însele.",
-        "send": "Ch {{channel}} trimite {{db}} dB spre {{what}}: căștile se întorc în buclă.",
-        "usbReturn": "Ch {{channel}} cântă de pe USB în loc de intrarea lui: nu aude căștile.",
-        "dca": "Ch {{channel}} e în DCA {{dcas}}: dacă pornești acel DCA, pornește și bucla."
+        "unmuted": "Canalul {{channel}} nu e pe mut: bucla se aude oriunde merge canalul.",
+        "main": "Canalul {{channel}} e pe mixul principal: sunetul din căști se întoarce în buclă.",
+        "send": "Canalul {{channel}} trimite {{db}} dB spre {{what}}: sunetul din căști se întoarce în buclă.",
+        "usbReturn": "Canalul {{channel}} redă USB în loc de intrarea lui: nu aude căștile.",
+        "dca": "Canalul {{channel}} e în DCA {{dcas}}: dacă pornești acel DCA, pornește și bucla."
       }
     }
   },
@@ -1686,7 +1691,18 @@
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
       "playsInto": "{{holder}} redă deja pe returul USB {{list}}.",
       "listener": "{{strip}} redă {{usb}} pentru {{holder}}: efectul s-ar auzi și acolo.",
-      "feedsItself": "Returul FX {{n}} trimite spre {{feed}}, care alimentează efectul: s-ar alimenta singur. Oprește întâi acea trimitere."
+      "feedsItself": "Returul FX {{n}} trimite spre {{feed}}, care alimentează efectul: s-ar alimenta singur. Oprește întâi acea trimitere.",
+      "soloLoop": {
+        "usbSend": "Canalul USB {{list}} duce bucla de solo: dacă îl muți, Ascultă nu mai aude nimic.",
+        "inBlock": "{{strip}} e bucla de solo: blocul de intrări {{from}}-{{to}} o aduce, iar dacă schimbi patch-ul blocului, bucla căștilor se pierde.",
+        "solo": "{{strip}} e bucla de solo: dacă îl pui pe solo, căștile intră în buclă și sunetul urcă până la maxim.",
+        "main": "{{strip}} e bucla de solo: dacă îl trimiți pe mixul principal, sunetul din căști se întoarce în buclă.",
+        "send": "{{strip}} e bucla de solo: o trimitere spre {{to}} întoarce sunetul din căști în buclă (una pre-fader o face chiar dacă canalul e pe mut).",
+        "sendOn": "{{strip}} e bucla de solo: dacă pornești trimiterea spre {{to}}, sunetul din căști se întoarce în buclă.",
+        "usbReturn": "{{strip}} e bucla de solo: dacă redă USB în loc de intrarea lui, nu mai aude căștile.",
+        "input": "{{strip}} e bucla de solo: dacă îi schimbi intrarea, bucla căștilor se pierde.",
+        "dca": "{{strip}} e bucla de solo: într-un DCA, dacă scoți DCA-ul de pe mut, scoți și bucla."
+      }
     },
     "why": {
       "alreadyCarries": "îl duce deja",
@@ -1716,7 +1732,64 @@
       "playsOther": "{{strip}} redă {{playing}}, slotul scrie {{wanted}}.",
       "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
-      "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
+      "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}.",
+      "soloNotOnUsb_one": "{{channels}} nu ajunge pe niciun canal USB: trimite-l pe unul ca să auzi solo-ul.",
+      "soloNotOnUsb_few": "{{channels}} nu ajung pe niciun canal USB: trimite-le pe unul ca să auzi solo-ul.",
+      "soloNotOnUsb_other": "{{channels}} nu ajung pe niciun canal USB: trimite-le pe unul ca să auzi solo-ul."
+    },
+    "setup": {
+      "processingReplaced": "Punctele de pornire înlocuiesc EQ-ul sau dinamica setate pe {{strips}}. Alege „Păstrează ce e setat” la EQ și dinamica canalelor ca să le păstrezi.",
+      "processingOn": "{{channel}} ({{sections}})",
+      "section": {
+        "hpf": "filtrul trece-sus",
+        "eq": "EQ",
+        "gate": "gate",
+        "comp": "compresorul"
+      },
+      "cutsKept": "Tăieturile înguste de EQ rămân pe benzile lor: {{cuts}}.",
+      "cutsOn": "{{channel}} {{cuts}}",
+      "noEqBand": "{{channel}}: nu mai e nicio bandă de EQ liberă pentru {{gain}} la {{hz}} Hz din punctul de pornire; tăieturile înguste își păstrează benzile.",
+      "noRoomInStageOrder": "Intrările au nevoie de {{count}} canale în ordinea de pe scenă (perechile stereo încep pe canale impare), așa că rămân unde sunt.",
+      "keptInPlace": "Canalele rămân unde sunt. În ordinea de pe scenă ar fi: {{names}}.",
+      "keptInPlaceInUse": "Canalele rămân unde sunt. În ordinea de pe scenă ar fi: {{names}}. Pe un mixer folosit deja, mută intrările de mână sau planifică din nou cu „Pune intrările în ordinea de pe scenă” bifat: fiecare intrare își ia atunci trimiterile, faderul, mute-ul și procesarea pe noul canal.",
+      "notPaired": "{{left}} și {{right}} nu sunt pe o pereche de canale impar/par, deci nu pot fi legate.",
+      "ambienceOff": "{{channel}} e un microfon de ambianță: trimiterile lui spre {{buses}} se opresc. Rămâne în Main LR și în înregistrare.",
+      "ambienceFeeds": "{{channel}} e un microfon de ambianță și trimite în {{buses}}: în monitoare aduce microfonie și sunet încărcat. Mai bine oprești acele trimiteri și îl lași în Main LR (transmisiunea) și în înregistrare.",
+      "xairWedgeGeq": "X Air: inserează de mână FX{{slot}} (EQ grafic) pe busul monitorului solistului (X Air Edit → acel bus → Insert → FX{{slot}}). Aici e setat ca GEQ.",
+      "xairNoDeEsser": "X Air: nu mai e loc pentru un de-esser, pentru că FX{{slot}} e GEQ-ul monitorului (controlul microfoniei contează mai mult la monitoare). Dacă e nevoie, îmblânzește sâsâiturile cu −2 dB la 6–8 kHz pe vocea solistului.",
+      "xairNoHall": "X Air: nu mai e loc pentru un hall, pentru că FX4 e GEQ-ul monitorului (controlul microfoniei contează mai mult la monitoare).",
+      "noFxSlot": "Nu mai e niciun slot de efect pentru {{fx}}: setează-l de mână pe un slot de care te poți lipsi.",
+      "usersSlotFx": "FX{{slot}} își păstrează {{what}}, deci {{fx}} din plan nu se setează. Setează-l de mână pe un slot de care te poți lipsi.",
+      "usersSlotGeq": "FX{{slot}} își păstrează {{what}}, deci {{fx}} din plan nu se setează. Ca să elimini microfonia din monitor, inserează de mână un EQ grafic pe un slot de care te poți lipsi.",
+      "fx": {
+        "vocal-plate": "placa pentru voce",
+        "drum-room": "camera pentru tobe",
+        "vocal-delay": "delay-ul pentru voce",
+        "hall": "hall-ul",
+        "wedge-geq": "GEQ-ul monitorului"
+      },
+      "dca": "DCA {{n}}",
+      "noDca": "Nu mai e niciun DCA liber pentru {{group}}: {{dcas}} își păstrează numele date de tine.",
+      "iemMono": "Căștile in-ear ale lui {{name}} primesc un mix mono: nu sunt destule busuri pentru câte o pereche stereo.",
+      "busNotFree": "Busul {{bus}} pentru {{name}} nu e liber pe acest mixer.",
+      "noMonitorBus": "Nu mai e niciun bus liber pentru monitorul lui {{name}}: folosește alt mix sau eliberează un bus.",
+      "channelIs": "{{channel}}",
+      "channelBlank": "Can. {{n}} e gol (intrarea lui s-a mutat pe Can. {{to}})",
+      "usbTrackMoved": "USB {{usb}} înregistra {{carries}}; acum înregistrează {{after}}. O înregistrare multitrack pe USB {{usb}} primește asta în loc.",
+      "move": "{{name}} Can. {{from}} → {{to}}",
+      "repatched": "Intrări mutate: {{moves}}. Mixul implicit, mixurile de scenă și de cântare și înregistrările care numesc canalele după număr numesc încă vechile canale: actualizează-le în Mixaj.",
+      "noSubgroupBus": "Nu mai e niciun bus liber pentru un subgrup {{group}}: acele canale merg direct în mixul principal (DCA-ul lor le grupează în continuare).",
+      "subgroupCompKept": "Sugestie: busul {{bus}} (subgrupul {{group}}) are deja un compresor pornit; rămâne cum este.",
+      "insertsKept": "Sloturile de insert ({{slots}}) își păstrează efectele tale, deci nu se setează niciun de-esser și niciun GEQ de monitor.",
+      "deEsserTwoOnly": "Doar primii doi soliști primesc de-esser (un singur slot de de-esser dublu).",
+      "noGeqSlot": "Nu mai e niciun slot de insert pentru un GEQ pe {{buses}}.",
+      "loopKept": "{{channel}}: {{why}}, deci atribuirile la Main, la busuri și trimiterile lui rămân cum sunt (atribuirea ar putea trimite un mix înapoi în el însuși).",
+      "loop": {
+        "usbReturn": "redă un retur USB",
+        "soundsLikeOutput": "„{{name}}” sună a ieșire a acestui mixer care se întoarce"
+      },
+      "xairNoMatrix": "X Air nu are matrice: alimentează boxele de umplere sau un recorder dintr-un bus sau din ieșirile principale.",
+      "noMatrix": "Nu mai e nicio matrice liberă pentru {{name}}."
     },
     "refused": {
       "conflicts": "Nu s-a aplicat: ar strica altă rutare. Verifică din nou modificările ca să vezi ce.",
@@ -1908,8 +1981,527 @@
       "stop": "Oprește"
     }
   },
+  "stage": {
+    "description": "Ce e conectat la fiecare intrare a mixerului, cine stă acolo și la ce să fii atent. Nimic de aici nu schimbă mixerul.",
+    "loading": "Se citește scena…",
+    "failed": "Scena nu a putut fi citită. Încearcă din nou.",
+    "addMic": "Adaugă microfon",
+    "addSource": "Adaugă sursă",
+    "inputs": "Intrările mixerului",
+    "editor": "Editare",
+    "reading": "Se citesc intrările mixerului…",
+    "liveFrom": "Numele, câștigul și 48V, așa cum le are acum {{console}}",
+    "notLive": "Mixerul nu e conectat: canalele apar după număr.",
+    "showEmpty": "Arată toate intrările",
+    "refresh": "Citește din nou intrările mixerului",
+    "columns": {
+      "in": "Intr.",
+      "channel": "Canal",
+      "plugged": "Microfon sau sursă",
+      "who": "Cine",
+      "phantom": "48V"
+    },
+    "channel": "Can. {{n}}",
+    "unplugged": "Neconectat",
+    "nothingPlugged": "Nimic de pe scenă aici",
+    "di": "{{name}} (DI)",
+    "via": "{{name}} prin {{mic}}",
+    "phantom": "48V",
+    "off": "oprit",
+    "phantomOff": "48V oprit",
+    "empty": "Nimic pe scenă încă. Adaugă microfoanele și instrumentele, apoi spune la ce intrare e conectat fiecare.",
+    "nothing": "Nimic",
+    "nobody": "Nimeni",
+    "notes": "Notițe",
+    "remove": "Șterge",
+    "cancel": "Renunță",
+    "save": "Salvează",
+    "undo": "Anulează",
+    "removed": "{{name}} a fost scos de pe scenă.",
+    "picker": {
+      "none": "Neconectat",
+      "gain": "{{db}} dB"
+    },
+    "mic": {
+      "new": "Microfon nou",
+      "name": "Nume",
+      "namePlaceholder": "Voce Ana, Tobă mare, Amvon",
+      "model": "Model",
+      "noModel": "Nu e în lista de microfoane",
+      "input": "Conectat la",
+      "source": "Îndreptat spre",
+      "singer": "Cine cântă de obicei",
+      "singerHint": "Cântă altcineva la el doar la o cântare sau la un serviciu? Spune-i unui agent.",
+      "notesPlaceholder": "Unde stă, ce s-a setat pe canalul lui"
+    },
+    "source": {
+      "new": "Sursă nouă",
+      "name": "Nume",
+      "namePlaceholder": "Clape, Amplificator bas, Voce Ana",
+      "kind": "Ce este",
+      "kit": "Face parte din setul de tobe",
+      "inputs": "DI sau linie în",
+      "inputsHint": "Doar ce ajunge la mixer fără microfon. Microfonul spune singur spre ce e îndreptat.",
+      "singer": "Cine cântă",
+      "player": "Cine cântă la el",
+      "unplug": "Scoate-l de pe Can. {{n}}"
+    },
+    "kinds": {
+      "vocalist": "Solist sau vorbitor",
+      "guitar-amp": "Amplificator chitară",
+      "bass-amp": "Amplificator bas",
+      "acoustic-guitar": "Chitară acustică",
+      "piano": "Pian",
+      "keys": "Clape",
+      "drum-kit": "Set de tobe",
+      "drum": "Tobă sau cinel",
+      "di-box": "Cutie DI",
+      "playback": "Negativ",
+      "other": "Altceva"
+    },
+    "micTypes": {
+      "dynamic": "Dinamic",
+      "condenser": "Condensator",
+      "ribbon": "Cu bandă",
+      "boundary": "De suprafață",
+      "other": "Altul"
+    },
+    "warnings": {
+      "condenserNoPhantom": "{{mic}} e cu condensator și 48V e oprit aici: va fi mut sau subțire.",
+      "ribbonPhantom": "{{mic}} e un microfon cu bandă și 48V e pornit aici: oprește-l înainte să-l conectezi.",
+      "sharedInput": "Împarte intrarea cu Can. {{channels}}: câștigul și 48V se schimbă pe toate.",
+      "twoOnOne": "Două lucruri sunt legate la aceeași intrare. Verifică numerele canalelor."
+    },
+    "consoles": {
+      "x32": "X32",
+      "xair": "X Air",
+      "practice": "mixerul de exersare"
+    }
+  },
+  "people": {
+    "description": "Cine cântă, cântă la instrument și predică, cum sună vocea lor și ce vor să audă; formațiile, cu sunetul spre care țintesc și cântările lor. Agenții le citesc înainte să umble la o voce.",
+    "loading": "Se citește…",
+    "failed": "Oamenii și formațiile nu s-au putut citi. Încearcă din nou.",
+    "tabs": {
+      "label": "Oameni sau formații",
+      "people": "Oameni",
+      "bands": "Formații"
+    },
+    "add": "Adaugă o persoană",
+    "search": "Caută oameni",
+    "empty": "Nimeni încă. Adaugă soliștii, instrumentiștii și predicatorii.",
+    "noMatch": "Nimic pentru „{{query}}”.",
+    "back": "Înapoi la listă",
+    "new": "Persoană nouă",
+    "name": "Nume",
+    "namePlaceholder": "Ana, Pastor Daniel",
+    "role": "Rol",
+    "user": "Utilizator Church Hub",
+    "userHint": "Opțional: contul cu care intră persoana.",
+    "noUser": "Nelegat",
+    "notSet": "Nespecificat",
+    "notesPlaceholder": "Altceva bun de știut despre sunetul lor",
+    "saved": "Salvat.",
+    "onMic": "{{mic}} (Can. {{n}})",
+    "removeTitle": "Elimini {{name}}?",
+    "removePerformer": "Se șterg definitiv și sunetele salvate și notele de sunet doar despre persoană. Iese de pe scenă și din formații.",
+    "removeBand": "Se șterg definitiv și cântările ei și notele de sunet despre ea și cântările ei. Membrii rămân, la fel și cântările din bibliotecă.",
+    "noteKind": "Ce fel de notă",
+    "notesLocked": "Doar cei care pot controla mixerul scriu note de sunet.",
+    "roles": {
+      "lead-vocal": "Solist",
+      "backing-vocal": "Voce de acompaniament",
+      "rapper": "Rapper",
+      "choir": "Cor",
+      "speaker": "Predicator sau vorbitor",
+      "instrumentalist": "Instrumentist"
+    },
+    "voice": {
+      "title": "Voce",
+      "type": "Registru",
+      "level": "Cât de tare cântă",
+      "distance": "Distanța de microfon",
+      "problems": "Atenție la",
+      "problemNotes": "În cuvinte",
+      "problemNotesPlaceholder": "Devine stridentă pe la 3k când forțează refrenul",
+      "technique": "Cum ține microfonul",
+      "techniquePlaceholder": "Acoperă capsula cu mâna, îl depărtează pe notele înalte",
+      "movesAround": "Se plimbă sau se întoarce de la microfon"
+    },
+    "voiceTypes": {
+      "bass": "Bas",
+      "baritone": "Bariton",
+      "tenor": "Tenor",
+      "alto": "Alto",
+      "mezzo-soprano": "Mezzosoprană",
+      "soprano": "Soprană",
+      "spoken": "Voce vorbită"
+    },
+    "levels": {
+      "quiet": "Încet",
+      "medium": "Mediu",
+      "loud": "Tare"
+    },
+    "distances": {
+      "on-the-grille": "Cu buzele pe grilă",
+      "close": "Aproape",
+      "arm-length": "La un braț distanță",
+      "varies": "Variază"
+    },
+    "problems": {
+      "boomy-low-mids": "Bubuie pe medii-joase",
+      "muddy": "Înfundat",
+      "nasal": "Nazal",
+      "harsh-2-4k": "Strident la 2–4 kHz",
+      "thin": "Subțire",
+      "sibilance": "S-uri ascuțite",
+      "plosives": "Pocnește pe P și B",
+      "breathy": "Cu mult aer",
+      "too-quiet": "Prea încet",
+      "too-loud": "Prea tare",
+      "wide-dynamics": "Foarte încet, apoi foarte tare"
+    },
+    "monitor": {
+      "title": "Monitor",
+      "kind": "Pe ce se aude",
+      "bus": "Bus",
+      "wants": "Ce vrea să audă",
+      "wantsPlaceholder": "Vocea lui tare, clape, puțină tobă mare, fără chitară"
+    },
+    "monitors": {
+      "wedge": "Monitor de scenă",
+      "iem": "În ureche (in-ear)",
+      "none": "Nimic"
+    },
+    "sounds": {
+      "title": "Sunete salvate",
+      "description": "Canalul lor așa cum era când suna bine: următorul serviciu pornește de la el.",
+      "save": "Salvează canalul așa cum sună acum",
+      "song": "Pentru o cântare",
+      "anySong": "Toate cântările",
+      "usual": "Obișnuit",
+      "empty": "Nimic salvat încă. Când sună bine, salvează-le canalul.",
+      "needsSetup": "Doar cei cu drept de configurare salvează sunete.",
+      "needsConsole": "Conectează întâi mixerul: sunetul se citește din el."
+    },
+    "band": {
+      "add": "Adaugă o formație",
+      "search": "Caută formații",
+      "empty": "Nicio formație încă. Adaugă echipa de laudă sau corul.",
+      "new": "Formație nouă",
+      "name": "Nume",
+      "namePlaceholder": "Echipa de duminică, Formația tinerilor",
+      "summary": "{{people}} · {{songs}}",
+      "peopleCount_one": "{{count}} persoană",
+      "peopleCount_few": "{{count}} persoane",
+      "peopleCount_other": "{{count}} de persoane",
+      "songCount_one": "{{count}} cântare",
+      "songCount_few": "{{count}} cântări",
+      "songCount_other": "{{count}} de cântări",
+      "genre": "Stil",
+      "genrePlaceholder": "Închinare modernă, imnuri",
+      "vocalPlace": "Unde stau vocile",
+      "vocalPlacePlaceholder": "Deasupra, seci și în față",
+      "leadVsBacking": "Solistul față de voci",
+      "leadVsBackingPlaceholder": "Solistul cu 4–6 dB peste voci",
+      "references": "Înregistrări după care să sune",
+      "referencesHint": "Câte una pe rând: un artist și o cântare, sau un link.",
+      "members": "Membri",
+      "membersHint": "Atinge pe cineva ca să-l adaugi în formație sau să-l scoți.",
+      "noPeople": "Adaugă întâi oamenii, apoi pune-i în formație."
+    },
+    "songs": {
+      "title": "Cântări",
+      "addLibrary": "Adaugă din biblioteca de cântări",
+      "addSoundOnly": "Adaugă o cântare doar pentru sunet",
+      "song": "Cântare",
+      "from": "De unde",
+      "key": "Gamă",
+      "tempo": "Tempo",
+      "fromLibrary": "Biblioteca de cântări",
+      "soundOnly": "Doar sunet",
+      "bpm": "{{n}} bpm",
+      "name": "Numele cântării",
+      "keyPlaceholder": "Gamă",
+      "tempoPlaceholder": "bpm",
+      "edit": "Modifică {{name}}",
+      "remove": "Scoate {{name}} din formație",
+      "removed": "{{name}} a fost scoasă din formație.",
+      "empty": "Nicio cântare încă.",
+      "undoExpired": "E prea târziu ca să aduci înapoi cântarea: adaug-o din nou.",
+      "undoTaken": "Formația are din nou cântarea, așa că nu a fost adusă înapoi.",
+      "hint": "Gama și tempoul unei cântări din bibliotecă vin din bibliotecă; se schimbă acolo. Aici se păstrează doar sunetul."
+    }
+  },
+  "equipment": {
+    "description": "Microfoanele de pe scenă și cele de măsurare: cum colorează fiecare sunetul, cum captează și ce EQ îl echilibrează, cu sursa fiecărei valori.",
+    "loading": "Se citește…",
+    "failed": "Echipamentul nu s-a putut citi. Încearcă din nou.",
+    "list": "Microfoane",
+    "open": "Microfon",
+    "search": "Caută microfoane",
+    "builtIn": "Din bibliotecă",
+    "yours": "Adăugat aici",
+    "noCurve": "fără curbă încă",
+    "needsSetup": "Doar cei cu drept de configurare importă fișiere.",
+    "removeMessage": "Curba sau calibrarea importată se șterge odată cu el. Un model din bibliotecă revine la valorile din bibliotecă.",
+    "filters": {
+      "label": "Ce microfoane",
+      "all": "Toate",
+      "stage": "Scenă",
+      "measurement": "Măsurare",
+      "mine": "Ale mele"
+    },
+    "empty": {
+      "all": "Niciun microfon.",
+      "stage": "Niciun microfon de scenă.",
+      "measurement": "Niciun microfon de măsurare.",
+      "mine": "Niciunul adăugat încă. Adaugă un microfon pe care biblioteca nu-l are."
+    },
+    "purposes": {
+      "stage": "Microfon de scenă",
+      "measurement": "Microfon de măsurare"
+    },
+    "patterns": {
+      "cardioid": "Cardioid",
+      "supercardioid": "Supercardioid",
+      "hypercardioid": "Hipercardioid",
+      "omni": "Omnidirecțional",
+      "wide-cardioid": "Cardioid larg",
+      "figure-8": "În opt",
+      "shotgun": "Shotgun"
+    },
+    "calibrationTypes": {
+      "generic": "generică",
+      "per-unit": "pentru acest exemplar",
+      "unknown": "tip nespecificat"
+    },
+    "chart": {
+      "label": "Răspunsul în frecvență al {{name}}: {{facts}}",
+      "point": "Arată spre curbă ca s-o citești",
+      "none": "Nicio curbă publicată încă pentru acest microfon. Importă una din fișa tehnică sau dintr-o măsurătoare.",
+      "lowCut": "Scade sub {{hz}}",
+      "highCut": "Scade peste {{hz}}",
+      "presence": "Vârf de prezență {{db}} la {{hz}}"
+    },
+    "polar": {
+      "label": "Caracteristica de captare: {{pattern}}",
+      "pattern": "Caracteristică",
+      "rearSide": "Din spate: {{rear}} · din lateral: {{side}}",
+      "nulls": "Aude cel mai puțin la {{angles}}: acolo pui monitoarele."
+    },
+    "eq": {
+      "title": "EQ care îl echilibrează",
+      "band": "Bandă",
+      "freq": "Frecvență",
+      "gain": "Câștig",
+      "flat": "Nimic de echilibrat: curba rămâne în 3 dB.",
+      "hint": "Jumătate din fiecare vârf și gol, niciodată peste 6 dB. Un punct de plecare, nu o regulă.",
+      "types": {
+        "peq": "Clopot",
+        "low-shelf": "Shelving pe joase",
+        "high-shelf": "Shelving pe înalte",
+        "hpf": "Tăiere joase"
+      }
+    },
+    "sources": {
+      "title": "De unde vine",
+      "curve": "Curba: {{source}}",
+      "datasheet": "Fișa tehnică: {{source}}",
+      "calibration": "Calibrare: {{file}}, {{type}}, {{points}} puncte",
+      "serial": "seria {{serial}}",
+      "none": "Nicio sursă dată."
+    },
+    "add": {
+      "button": "Adaugă un microfon",
+      "title": "Adaugă un microfon",
+      "name": "Model",
+      "namePlaceholder": "Behringer ECM8000, Shure SM86",
+      "nameHint": "Apoi importă-i curba de răspuns sau fișierul de calibrare.",
+      "purpose": "Folosit pentru",
+      "type": "Tip",
+      "pattern": "Caracteristică"
+    },
+    "import": {
+      "way": "De unde vine fișierul",
+      "ways": {
+        "file": "Fișier",
+        "text": "Lipește",
+        "url": "Link"
+      },
+      "calibrationTitle": "Importă o calibrare",
+      "calibrationHint": "Fișierul de calibrare al microfonului: cel pentru exemplarul tău (cu seria) dacă îl ai, altfel cel generic de la producător.",
+      "responseTitle": "Importă o curbă de răspuns",
+      "responseHint": "Rânduri cu frecvență și dB, din graficul fișei tehnice sau dintr-o măsurătoare publicată.",
+      "textPlaceholder": "20 -1.1\n100 0\n1000 0\n10000 1.4",
+      "limits": ".txt, .cal, .frd, .csv, .rtf, .ods, .xlsx sau .zip, până la 20 MB. Linkurile trebuie să fie https.",
+      "submit": "Importă",
+      "importing": "Se importă…",
+      "calibrationDone": "Calibrarea a fost importată. Măsurătorile cu acest microfon sunt corectate după ea.",
+      "responseDone": "Curba a fost importată."
+    }
+  },
+  "consoleSetup": {
+    "description": "Planifică tot mixerul pornind de la scenă: nume, culori, mixuri de monitor, efecte și grupuri. Verifică fiecare modificare, apoi aplic-o dintr-un singur pas, pe care îl poți anula.",
+    "plan": "Planifică după scenă",
+    "planAgain": "Planifică din nou",
+    "planning": "Se planifică…",
+    "options": {
+      "title": "Opțiunile planului",
+      "reorder": "Pune intrările în ordinea de pe scenă (schimbă sursele canalelor)",
+      "subgroups": "Subgrupuri pentru tobe și voci",
+      "processing": "EQ și dinamica canalelor",
+      "tempo": "Tempo pentru delay-ul vocii (BPM)"
+    },
+    "processing": {
+      "keep": "Păstrează ce e setat",
+      "fill-empty": "Completează doar ce e oprit",
+      "replace": "Pornește de la zero"
+    },
+    "offline": "Conectează un mixer (sau mixerul de exersare) ca să-i planifici configurarea.",
+    "failed": "Configurarea mixerului nu a putut fi citită.",
+    "review": "Verificare",
+    "warnings": "Înainte să aplici",
+    "manualSteps": "De făcut manual pe mixer",
+    "changes_one": "{{count}} modificare",
+    "changes_few": "{{count}} modificări",
+    "changes_other": "{{count}} de modificări",
+    "layout": "Așezare",
+    "fields_one": "{{count}} câmp",
+    "fields_few": "{{count}} câmpuri",
+    "fields_other": "{{count}} de câmpuri",
+    "noChanges": "Mixerul arată deja așa.",
+    "columns": {
+      "channel": "Can.",
+      "name": "Nume",
+      "who": "Cine",
+      "starts": "Pornește cu"
+    },
+    "from": "era {{channel}}",
+    "kept": "rămâne cum e",
+    "buses": "Mixuri",
+    "bus": "Bus {{number}}",
+    "effects": "Efecte",
+    "dcas": "Grupuri DCA",
+    "busKinds": {
+      "monitor": "Mix de monitor",
+      "subgroup": "Subgrup",
+      "fx-send": "Trimitere la efect"
+    },
+    "monitors": {
+      "wedge": "Monitor de scenă",
+      "iem": "In-ear"
+    },
+    "wired": "deja conectat",
+    "status": {
+      "proposed": "Planificat de {{who}} la {{time}}. Pe mixer nu s-a schimbat încă nimic.",
+      "awaiting": "{{agent}} cere să aplici această configurare. Verific-o, apoi aplic-o sau planifică din nou.",
+      "applied_one": "Aplicat la {{time}}: {{count}} parametru scris.",
+      "applied_few": "Aplicat la {{time}}: {{count}} parametri scriși.",
+      "applied_other": "Aplicat la {{time}}: {{count}} de parametri scriși.",
+      "undone": "Anulat la {{time}}: mixerul e din nou cum era.",
+      "superseded": "Un plan mai nou l-a înlocuit."
+    },
+    "apply_one": "Aplică {{count}} modificare",
+    "apply_few": "Aplică {{count}} modificări",
+    "apply_other": "Aplică {{count}} de modificări",
+    "undo": "Anulează configurarea",
+    "applying": "Se aplică…",
+    "undoing": "Se anulează…",
+    "pending": {
+      "apply_one": "Se scrie {{count}} modificare în mixer și se verifică…",
+      "apply_few": "Se scriu {{count}} modificări în mixer și se verifică fiecare…",
+      "apply_other": "Se scriu {{count}} de modificări în mixer și se verifică fiecare…",
+      "undo": "Mixerul revine la cum era…"
+    },
+    "roles": {
+      "kick": "Toba mare",
+      "snare": "Toba mică",
+      "tom": "Tom",
+      "hihat": "Hi-hat",
+      "overhead": "Overhead",
+      "drum-room": "Cameră tobe",
+      "percussion": "Percuție",
+      "bass": "Bas",
+      "electric-guitar": "Chitară electrică",
+      "acoustic-guitar": "Chitară acustică",
+      "keys": "Clape",
+      "piano": "Pian",
+      "playback": "Negativ",
+      "click": "Click",
+      "lead-vocal": "Solist",
+      "backing-vocal": "Voce de acompaniament",
+      "speech": "Vorbire",
+      "other": "Altele"
+    },
+    "risks": {
+      "muted": "oprit (mute)",
+      "unmuted": "pornit",
+      "off-lr": "scos din mixul principal",
+      "to-lr": "trimis în mixul principal",
+      "bus-assignment": "alocare pe bus",
+      "send-to-oo": "trimitere oprită",
+      "fader-to-oo": "fader coborât",
+      "output-dynamics": "dinamică pe ieșire",
+      "routing": "rutare",
+      "outside-the-inputs": "nu e pe lista de intrări",
+      "outside-the-inputs-freed": "eliberat, nu e pe lista de intrări"
+    },
+    "needsLook": "De verificat înainte să aplici",
+    "errors": {
+      "plan": "Planul nu se poate face încă: verifică în Scena dacă fiecare microfon și DI are canalul lui.",
+      "apply": "Mixerul sau planul s-a schimbat de când a fost făcut, așa că nu s-a aplicat nimic. Planifică din nou.",
+      "undo": "Mixerul nu a primit înapoi toate valorile. Anulează din nou când răspunde."
+    },
+    "scene": {
+      "mainMono": "Main mono",
+      "auxReturn": "Retur aux",
+      "routing": "Rutare",
+      "category": {
+        "config": "Nume și culoare",
+        "input": "Intrare",
+        "gate": "Gate",
+        "dynamics": "Compresor",
+        "eq": "EQ",
+        "insert": "Insert",
+        "mix": "Fader și pan",
+        "sends": "Trimiteri",
+        "groups": "Grupuri",
+        "automix": "Automix",
+        "fx": "Efect",
+        "geq": "EQ grafic",
+        "console": "Mixer",
+        "routing": "Rutare"
+      },
+      "field": {
+        "channelOn": "Pornit (fără mute)",
+        "st": "În Main LR",
+        "mono": "În busul mono",
+        "mlevel": "Nivel mono",
+        "icon": "Pictogramă",
+        "source": "Sursa intrării",
+        "send": "Trimitere spre {{target}}: {{what}}",
+        "sendPart": {
+          "on": "pornită",
+          "level": "nivel",
+          "pan": "pan",
+          "type": "punct de preluare",
+          "panFollow": "panul urmează canalul",
+          "grpon": "grup"
+        }
+      }
+    },
+    "processingShort": {
+      "lowCut": "Filtru trece-sus {{hz}} Hz",
+      "comp": "Compresor {{ratio}}:1"
+    }
+  },
   "listen": {
-    "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo."
+    "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo.",
+    "noSoloSwitch": "Canalul acesta n-are buton de solo pe mixerul ăsta.",
+    "restoreFailed_one": "{{count}} solo nu s-a pus înapoi pe mixer. Verifică solo-urile acolo.",
+    "restoreFailed_few": "{{count}} solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo.",
+    "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo."
   },
   "monitor": {
     "title": "Monitor în căști",
@@ -1950,7 +2542,27 @@
     "release": "Eliberează",
     "releaseLabel": "Scoate {{name}} de pe USB și readu mixerul cum era",
     "connectFirst": "Conectează mai întâi un mixer (Setări › Dispozitive).",
-    "failed": "Nu se poate asculta: {{message}}",
-    "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB."
+    "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB.",
+    "player": {
+      "reconnecting": "Se reconectează…",
+      "tapToResume": "Atinge ca să reiei",
+      "resumeHint": "Telefonul a oprit sunetul.",
+      "noServer": "Nu ai un server de ascultat: conectează mai întâi aplicația la Church Hub.",
+      "stopped": "Transmisia s-a oprit.",
+      "cantPlay": "Acest dispozitiv nu a putut reda transmisia.",
+      "refused": "Nu ai acces la Mixaj aici. Cere acces celui care se ocupă de Church Hub.",
+      "noConsole": "Niciun mixer nu e conectat.",
+      "noSoloLoop": "Bucla de solo nu e configurată (Mixaj › Setări › Buclă de solo).",
+      "soloNotOnUsb": "Bucla de solo nu ajunge pe niciun canal USB: trimite-o pe unul ca să auzi solo-ul.",
+      "noMix": "Mixerul nu are acest mix.",
+      "notOnUsb": "Mixul nu mai e pe USB. Trimite-l din nou pe USB.",
+      "noAudioDevice": "Sunetul USB al mixerului nu ajunge la acest calculator.",
+      "audioProcess": "Procesul audio s-a oprit.",
+      "usbLost": "Sunetul USB al mixerului s-a întrerupt.",
+      "released": "Cineva a scos acest mix de pe USB.",
+      "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB."
+    },
+    "routeConflicted": "Nu s-a aplicat: ar strica altă rutare. Fă din nou planul ca să vezi de ce.",
+    "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi."
   }
 }

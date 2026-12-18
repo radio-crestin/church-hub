@@ -53,9 +53,21 @@ export async function handleMixingMonitorRoutes(
         ),
       )
     }
-    const audioDevice = url.searchParams.get('device') ?? undefined
+    // Always the console's own sound card: a viewer never opens another input of this computer (its microphone).
+    if (url.searchParams.has('device')) {
+      return handleCors(
+        req,
+        Response.json(
+          {
+            error:
+              "`device` can't be named: the stream always uses the console's own sound card",
+          },
+          { status: 400 },
+        ),
+      )
+    }
     const upgraded = server.upgrade(req, {
-      data: { clientId: '', monitor: { mixKey, audioDevice } },
+      data: { clientId: '', monitor: { mixKey } },
     })
     return upgraded
       ? SOCKET_UPGRADED

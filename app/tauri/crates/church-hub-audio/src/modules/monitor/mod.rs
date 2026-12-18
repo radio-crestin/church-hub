@@ -4,12 +4,14 @@
 //! - `monitor.start {deviceId, channels, bitrate?}`: `channels` are the device's input channels, 1-based (1 or 2).
 //!   Returns `{id, sampleRate, channels, frame}` (frame: samples per channel in a packet).
 //! - event `monitor.packet {id, data}`: one Opus packet, base64.
-//! - event `monitor.ended {id, reason}`: it stopped by itself (`streamLost`).
+//! - event `monitor.ended {id, reason}`: it stopped by itself: `streamLost` (the device went, and the monitor with
+//!   it), or `encoderFailed` (its worker panicked; `monitor.stop` still removes its tap).
 //! - `monitor.stop {id}`; `monitor.list`.
 //!
-//! With `CHURCH_HUB_MONITOR_RECORD=<folder>`, each monitor also writes what its encoder was fed to
+//! Debugging only: with `CHURCH_HUB_MONITOR_RECORD=<folder>`, each monitor also writes what its encoder was fed to
 //! `<folder>/monitor-<id>-input.wav` (24-bit, from the worker thread), to compare with what a listener played
-//! (`scripts/monitor-compare.py`, docs/monitor-audio.md).
+//! (`scripts/monitor-compare.py`, docs/monitor-audio.md). Nothing limits its size (about 8 MB a minute in stereo):
+//! never set it on a church's computer.
 
 mod encoder;
 mod packetizer;
@@ -151,27 +153,37 @@ impl Monitor {
         std::thread::Builder::new()
             .name("monitor".into())
             .spawn(move || {
-                let mut buffer = Vec::with_capacity(RING_FRAMES * width);
-                let base64 = base64::engine::general_purpose::STANDARD;
-                while !stopping.load(Ordering::Relaxed) {
-                    std::thread::sleep(READ_EVERY);
-                    buffer.clear();
-                    reader.read_into(&mut buffer);
-                    if let Some(wav) = record.as_mut() {
-                        if let Err(e) = wav.write(&buffer) {
-                            log::warn!("monitor {id}: recording stopped: {e}");
-                            record = None;
+                // A panic in the encoder must still end the stream: listeners hear why, and the server stops it.
+                let worked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let mut buffer = Vec::with_capacity(RING_FRAMES * width);
+                    let base64 = base64::engine::general_purpose::STANDARD;
+                    while !stopping.load(Ordering::Relaxed) {
+                        std::thread::sleep(READ_EVERY);
+                        buffer.clear();
+                        reader.read_into(&mut buffer);
+                        if let Some(wav) = record.as_mut() {
+                            if let Err(e) = wav.write(&buffer) {
+                                log::warn!("monitor {id}: recording stopped: {e}");
+                                record = None;
+                            }
                         }
+                        packets.push(&buffer, |packet| {
+                            out.event(
+                                "monitor.packet",
+                                json!({ "id": id, "data": base64.encode(packet) }),
+                            );
+                        });
                     }
-                    packets.push(&buffer, |packet| {
-                        out.event(
-                            "monitor.packet",
-                            json!({ "id": id, "data": base64.encode(packet) }),
-                        );
-                    });
-                }
-                if let Some(Err(e)) = record.map(WavWriter::finish) {
-                    log::warn!("monitor {id}: recording not finished: {e}");
+                    if let Some(Err(e)) = record.map(WavWriter::finish) {
+                        log::warn!("monitor {id}: recording not finished: {e}");
+                    }
+                }));
+                if worked.is_err() {
+                    log::error!("monitor {id}: its encoder panicked");
+                    out.event(
+                        "monitor.ended",
+                        json!({ "id": id, "reason": "encoderFailed" }),
+                    );
                 }
             })
             .map_err(|e| {

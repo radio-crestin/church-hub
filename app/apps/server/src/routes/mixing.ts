@@ -1,5 +1,6 @@
 import { answerMixingChanges } from './mixing-changes'
 import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
+import { answerMixingEquipment } from './mixing-equipment'
 import { answerMixingListen } from './mixing-listen'
 import { answerMixingLocators } from './mixing-locators'
 import { answerMixingMeters } from './mixing-meters'
@@ -25,6 +26,7 @@ import {
   readTargetParams,
   type TrackedApply,
 } from '../service/mixing'
+import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { mixingLogger } from '../service/mixing/logger'
 import {
   connectMixer,
@@ -121,6 +123,7 @@ async function answer(
         (await answerMixingMoments(req, url, userId)) ??
         (await answerMixingWatch(req, url)) ??
         (await answerMixingMeters(req, url, () => readJson(req))) ??
+        (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(req, url, () => readJson(req), userId)) ??
         answerMixingChanges(req, url, userId)
       )
@@ -162,7 +165,6 @@ export async function handleMixingRoutes(
         error: String(error),
       })
     }
-    const message = error instanceof Error ? error.message : String(error)
-    return handleCors(req, Response.json({ error: message }, { status }))
+    return handleCors(req, Response.json(mixingErrorBody(error), { status }))
   }
 }

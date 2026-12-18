@@ -14,9 +14,12 @@ export interface Listener {
   agent: string | null
 }
 
-/** The listen on now: one strip soloed alone on the phones. */
-export interface ListenSession {
-  session: ConsoleSession
+/** The listen on now as kept per console: a reconnect or a restart picks it up again. */
+export interface KeptListen {
+  /** The saved console's id. */
+  consoleId: string
+  /** This listen's own: an agent's capture ends only the listen it started. */
+  id: string
   /** The strip as the console names it: "ch/05", "bus/1", "lr". */
   strip: string
   /** "Ch 5", "Bus 1", "Main LR". */
@@ -30,6 +33,11 @@ export interface ListenSession {
   by: Listener
   /** The console's solos before the first listen, put back when it ends. */
   saved: SoloState
+}
+
+/** The listen on now: one strip soloed alone on the phones, on this connection to its console. */
+export interface ListenSession extends KeptListen {
+  session: ConsoleSession
 }
 
 /** The listen on now, as the app and agents see it; null when nothing is being listened to. */

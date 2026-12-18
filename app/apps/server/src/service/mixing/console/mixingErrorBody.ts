@@ -1,0 +1,27 @@
+import { MixingInputError } from './mixingErrors'
+import { AudioProcessError } from '../audio/audioProcessError'
+import type { PlanText } from '../planText/planText'
+import { saidOf } from '../planText/saidOf'
+
+/**
+ * A refused request's JSON body: the server's English for agents, and what
+ * the app says in the person's language when it can: `said` (a text with its
+ * values), else `code` (a refusal it knows by name). `source` is `audio`
+ * when the audio process refused it, in words worded for people.
+ */
+export function mixingErrorBody(error: unknown): {
+  error: string
+  code?: string
+  said?: PlanText
+  source?: 'audio'
+} {
+  const message = error instanceof Error ? error.message : String(error)
+  const said = saidOf(error)
+  const code = error instanceof MixingInputError ? error.code : undefined
+  return {
+    error: message,
+    ...(code && { code }),
+    ...(said && { said }),
+    ...(error instanceof AudioProcessError && { source: 'audio' as const }),
+  }
+}

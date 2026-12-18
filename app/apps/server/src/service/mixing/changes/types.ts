@@ -50,6 +50,12 @@ export interface TrackedApply {
   gesture?: { id: string; end: boolean }
   /** The person said the solo loop may change: what would break it is written all the same (and said). */
   confirmSoloLoop?: boolean
+  /**
+   * false: an operator's write that doesn't lock what it wrote from
+   * automation (a whole-console setup and its undo lay the console out; they
+   * aren't a move to hold).
+   */
+  lock?: false
 }
 
 /** What a change set does to the console's solo loop, in words: what was refused, what is worth saying. */
