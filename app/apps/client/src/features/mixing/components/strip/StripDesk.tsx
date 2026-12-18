@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { ChannelStrip, type StripSize } from './ChannelStrip'
 import { useMixSelection } from '../../hooks/useMixSelection'
+import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixStrip, MixValue } from '../../types'
 import { mixTargetKey } from '../../utils/mixValueKey'
 
@@ -14,7 +15,9 @@ interface StripDeskProps {
   onWrite: (value: MixValue, end?: boolean) => void
 }
 
-/** Strip groups that scroll sideways, with the main mix pinned at the end, as on a console. */
+const LEVELS = ['levels'] as const
+
+/** Strip groups that scroll sideways, with the main mix pinned at the end, as on a console; their meters stream while it is on screen. */
 export function StripDesk({
   children,
   main,
@@ -23,6 +26,7 @@ export function StripDesk({
   onWrite,
 }: StripDeskProps) {
   const { selectedKey, select } = useMixSelection()
+  useMeterWatch(LEVELS)
   return (
     <div className="flex min-h-72 flex-1 gap-2 max-md:min-h-[55dvh]">
       <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1 scrollbar-thin">

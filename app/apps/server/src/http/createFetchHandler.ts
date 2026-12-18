@@ -37,6 +37,7 @@ import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
+import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
@@ -7834,6 +7835,16 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (midiResponse) return midiResponse
+
+    // AI agents in Mixing: MCP, the tools' REST twins, connecting an agent
+    const mixingAgentResponse = await handleMixingAgentRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (mixingAgentResponse) return mixingAgentResponse
 
     // Mixing's default mix, its overrides and following the service
     const mixingFollowResponse = await handleMixingFollowRoutes(

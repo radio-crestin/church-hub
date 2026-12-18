@@ -1,0 +1,57 @@
+import { z } from 'zod'
+
+import { reasonArg, stripKeyArg } from './schemas'
+import { stripTargetOf } from './stripTargetOf'
+import { WRITE_RULES } from './writeRules'
+import { defineTool } from '../../mcp/defineTool'
+import { writerOf } from '../../mcp/writerOf'
+import { setFx } from '../setFx'
+
+export const mixingFxTool = defineTool({
+  name: 'mixing_fx',
+  description: `An effect in the console's rack (reverb, delay, modulation: its type and parameters), and a strip's insert, as one change set. For space and depth, a mix too dry or too washy, or setting up the rack; send to an effect with mixing_sends and set its return with mixing_channels. ${WRITE_RULES}`,
+  input: z.object({
+    number: z
+      .number()
+      .int()
+      .min(1)
+      .max(8)
+      .optional()
+      .describe('The rack slot: X32 1-8, X Air 1-4'),
+    type: z
+      .string()
+      .optional()
+      .describe('The effect, as the console names it (HALL, PLAT, DLY…)'),
+    params: z
+      .record(z.string().regex(/^\d+$/), z.number())
+      .optional()
+      .describe(
+        'Its parameters by number (1-based), on the console\'s scale: { "1": 40, "2": 2.5 } (osc_list_parameters section "fx/1/par")',
+      ),
+    insert: z
+      .object({
+        target: stripKeyArg,
+        on: z.boolean().optional(),
+        sel: z
+          .string()
+          .optional()
+          .describe('Which slot, as the console names it'),
+        pos: z
+          .string()
+          .optional()
+          .describe('Before or after the EQ: PRE or POST'),
+      })
+      .optional()
+      .describe("A strip's insert"),
+    reason: reasonArg,
+  }),
+  permission: 'mixing.control',
+  run: ({ reason, insert, ...fx }, caller) =>
+    setFx(
+      {
+        ...fx,
+        insert: insert && { ...insert, target: stripTargetOf(insert.target) },
+      },
+      writerOf(caller, reason ?? null),
+    ),
+})

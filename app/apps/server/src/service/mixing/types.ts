@@ -137,3 +137,7 @@ export type MixingEvent =
   | { type: 'scenes' }
   /** A locator was added, renamed, moved or removed (the Changes view). */
   | { type: 'locators' }
+  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
+  | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
+  /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
+  | { type: 'pages'; targets: string[] }

@@ -13,9 +13,17 @@ export interface RtaSnapshot {
 
 export class RtaState {
   private current: RtaSnapshot | null = null;
+  private listeners = new Set<(snapshot: RtaSnapshot) => void>();
 
   update(bins: number[]): void {
     this.current = { bins, timestamp: Date.now() };
+    for (const listener of this.listeners) listener(this.current);
+  }
+
+  /** Every frame as it arrives; returns the unsubscribe. */
+  onUpdate(listener: (snapshot: RtaSnapshot) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
   getCurrent(): RtaSnapshot | null {

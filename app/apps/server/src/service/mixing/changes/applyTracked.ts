@@ -77,6 +77,7 @@ export async function applyTracked(
     change,
     undoOf: undoOf[input.changes.indexOf(asked)] ?? null,
     user,
+    agent: input.agent ?? null,
   })
   const { gesture } = input
   let gestureMoved = false

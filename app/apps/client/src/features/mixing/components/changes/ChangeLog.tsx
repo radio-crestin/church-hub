@@ -2,6 +2,9 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { ChangeGroupItem } from './ChangeGroupItem'
+import { NoteLogRow } from '../../agents/components/notes/NoteLogRow'
+import { useSoundNotes } from '../../agents/hooks/useSoundNotes'
+import { interleaveNotes } from '../../agents/utils/interleaveNotes'
 import { useMixChanges } from '../../hooks/useMixChanges'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixSelection } from '../../hooks/useMixSelection'
@@ -22,6 +25,8 @@ interface ChangeLogProps {
   onSelectStrip?: (target: StripTarget) => void
   empty: string
   testId: string
+  /** Sound notes among the changes, at their moments (the Changes view). */
+  withNotes?: boolean
 }
 
 /**
@@ -36,6 +41,7 @@ export function ChangeLog({
   onSelectStrip,
   empty,
   testId,
+  withNotes = false,
 }: ChangeLogProps) {
   const { t } = useTranslation('mixing')
   const { mix, canControl } = useMixingConsole()
@@ -43,6 +49,15 @@ export function ChangeLog({
   const changes = useMixChanges(enabled, filter)
   const all = changes.data?.pages.flatMap((page) => page.changes) ?? []
   const groups = groupChanges(only ? all.filter(only) : all)
+  const notes = useSoundNotes(withNotes).data ?? []
+  // While older changes aren't loaded, older notes wait with them.
+  const oldest = changes.hasNextPage ? all.at(-1)?.at : undefined
+  const items = interleaveNotes(
+    groups,
+    withNotes
+      ? notes.filter((note) => oldest === undefined || note.at >= oldest)
+      : [],
+  )
 
   return (
     <div data-testid={testId} className="flex flex-col gap-3">
@@ -52,7 +67,7 @@ export function ChangeLog({
           onRetry={() => changes.refetch()}
           testId={`${testId}-failed`}
         />
-      ) : groups.length === 0 ? (
+      ) : items.length === 0 ? (
         <p
           data-testid={`${testId}-empty`}
           className="px-1 text-sm text-fg-hint"
@@ -61,17 +76,28 @@ export function ChangeLog({
         </p>
       ) : (
         <ul aria-label={t('changes.title')}>
-          {groups.map((group) => (
-            <ChangeGroupItem
-              key={`${group.groupId}-${group.changes[0]?.id}`}
-              group={group}
-              mix={mix}
-              canUndo={canControl}
-              selectedKey={selectedKey}
-              focused={group.groupId === focusedGroupId}
-              onSelectStrip={onSelectStrip}
-            />
-          ))}
+          {items.map((item) =>
+            item.kind === 'note' ? (
+              <NoteLogRow
+                key={item.note.id}
+                note={item.note}
+                mix={mix}
+                selected={
+                  selectedKey != null && item.note.strip === selectedKey
+                }
+              />
+            ) : (
+              <ChangeGroupItem
+                key={`${item.group.groupId}-${item.group.changes[0]?.id}`}
+                group={item.group}
+                mix={mix}
+                canUndo={canControl}
+                selectedKey={selectedKey}
+                focused={item.group.groupId === focusedGroupId}
+                onSelectStrip={onSelectStrip}
+              />
+            ),
+          )}
         </ul>
       )}
       {changes.hasNextPage && (

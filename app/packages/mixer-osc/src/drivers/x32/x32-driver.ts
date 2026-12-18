@@ -10,7 +10,7 @@ import { OscMonitor } from '../shared/monitor.js';
 import { humanToWireValue, wireToHumanValue, formatDisplayValue } from '../shared/conversions.js';
 import { getX32Parameters } from './x32-parameters.js';
 import { getX32NodePaths } from './x32-nodes.js';
-import { getX32MeterBanks, getX32MeterAddresses, parseMeterBlob, buildMeterBankData, parseXairMeterBlob, buildXairMeterBankData, linearToDb } from './x32-meters.js';
+import { getX32MeterBanks, getX32MeterAddresses, parseMeterBlob, buildMeterBankData, parseXairMeterBlob, buildXairMeterBankData } from './x32-meters.js';
 import type { MeterBankDef } from './x32-meters.js';
 import { X32_PORT } from './x32-constants.js';
 import { logger } from '../../logger.js';
@@ -54,7 +54,7 @@ export class X32Driver implements DeviceDriver {
   }
 
   protected getRtaAddress(): string {
-    return '/meters/6'; // post-EQ RTA
+    return '/meters/15'; // the RTA: 100 bands
   }
 
   async connect(config: ConnectionConfig): Promise<void> {
@@ -295,8 +295,6 @@ export class X32Driver implements DeviceDriver {
       this.state.set(msg.address, pv);
       this.onChangeCallback?.(pv);
     }, {
-      meters: true,
-      meterAddresses: this.getMeterAddresses(),
       protocol: this.getProtocol(),
     });
 
@@ -308,6 +306,34 @@ export class X32Driver implements DeviceDriver {
     this.meterState.clear();
     this.rtaState.clear();
     this.onChangeCallback = null;
+  }
+
+  /** Streams the level and gain-reduction meters, only while someone watches them (CH-259). */
+  startMeters(): void {
+    this.ensureConnected();
+    this.monitor.startMeters(this.client!, this.getMeterAddresses());
+  }
+
+  stopMeters(): void {
+    this.monitor.stopMeters();
+    this.meterState.clear();
+  }
+
+  get isMetering(): boolean {
+    return this.monitor.isMetering;
+  }
+
+  /** Whether the console has a real-time analyser. */
+  get hasRta(): boolean {
+    return this.getRtaAddress() !== '';
+  }
+
+  /**
+   * Points the analyser at a strip (`ch/01`), after its EQ; false when this
+   * console can't be pointed from here (the X32 measures its own RTA source).
+   */
+  async setRtaSource(_stripId: string): Promise<boolean> {
+    return false;
   }
 
   /** Start subscribing to RTA frequency data (no-op if device lacks RTA) */
@@ -334,45 +360,20 @@ export class X32Driver implements DeviceDriver {
     return { address, value, displayValue: formatDisplayValue(value, meta) };
   }
 
-  /** Parse RTA blob into dB values per frequency bin */
+  /**
+   * The analyser's bands in dB. Both consoles send int16 LE dB × 256 (-128 dB
+   * is silence): X32 /meters/15 counts 32-bit words of two bands each (50, so
+   * 100 bands), X-Air /meters/4 counts the bands.
+   */
   protected parseRtaBlob(blob: Buffer): number[] {
     if (blob.length < 4) return [];
     const count = blob.readInt32LE(0);
     if (count <= 0 || count > 1024) return [];
-
+    const bands = this.getProtocol() === 'xair' ? count : count * 2;
     const bins: number[] = [];
-    let offset = 4;
-
-    if (this.getProtocol() === 'xair') {
-      // X-Air RTA: signed int16 LE, dB = raw / 256.0
-      // Range: -32768 (-128 dB silence) to 0 (0 dB full scale)
-      for (let i = 0; i < count && offset + 1 < blob.length; i++) {
-        const raw = blob.readInt16LE(offset);
-        offset += 2;
-        const db = raw / 256.0;
-        bins.push(db < -120 ? -120 : db);
-      }
-    } else {
-      // X32: int16 linear values (0-32768) → convert to dB
-      const expectedInt16Size = 4 + count * 2;
-      const paddedInt16Size = expectedInt16Size + (4 - (expectedInt16Size % 4)) % 4;
-
-      if (blob.length >= paddedInt16Size - 3 && blob.length <= paddedInt16Size + 4) {
-        for (let i = 0; i < count && offset + 1 < blob.length; i++) {
-          const raw = blob.readInt16LE(offset);
-          offset += 2;
-          bins.push(linearToDb(Math.max(0, raw) / 32768));
-        }
-      } else {
-        // float32 format
-        for (let i = 0; i < count && offset + 3 < blob.length; i++) {
-          const raw = blob.readFloatLE(offset);
-          offset += 4;
-          bins.push(linearToDb(Math.max(0, Math.min(1, raw))));
-        }
-      }
+    for (let offset = 4; bins.length < bands && offset + 1 < blob.length; offset += 2) {
+      bins.push(Math.max(-120, blob.readInt16LE(offset) / 256));
     }
-
     return bins;
   }
 

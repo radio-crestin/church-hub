@@ -1,4 +1,4 @@
-import type { UndoResult } from './types'
+import type { UndoOptions, UndoResult } from './types'
 import { undoChanges } from './undoChanges'
 import { inConsoleTurn } from '../consoleTurn'
 import { getAppliedGroup } from '../log/getAppliedGroup'
@@ -9,7 +9,7 @@ import { getAppliedGroup } from '../log/getAppliedGroup'
  */
 export async function undoGroup(
   groupId: string,
-  options: { force: boolean; userId: number | null },
+  options: UndoOptions,
 ): Promise<UndoResult | null> {
   return inConsoleTurn(async () => {
     const applied = getAppliedGroup(groupId)

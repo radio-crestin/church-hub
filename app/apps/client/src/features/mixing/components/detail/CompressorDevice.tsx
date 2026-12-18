@@ -5,6 +5,7 @@ import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
 import { TransferCurve } from './TransferCurve'
+import { DeviceReductionMeter } from '../../meters/components/DeviceReductionMeter'
 import { type Device, findParam } from '../../utils/deviceChain'
 import { compressorOutput, ratioValue } from '../../utils/dynamicsCurve'
 
@@ -43,21 +44,24 @@ export function CompressorDevice({
   return (
     <DevicePanel device={device} disabled={disabled} onWrite={onWrite}>
       <div className="flex flex-wrap gap-3 sm:flex-nowrap">
-        <div className="flex w-28 shrink-0 flex-col gap-2">
-          <TransferCurve
-            output={(input) =>
-              compressorOutput(input, {
-                threshold,
-                ratio: ratioNumber,
-                knee,
-                expander,
-              })
-            }
-            floor={-60}
-            threshold={threshold}
-            label={t('detail.dyn.curve')}
-            testId="mixing-dyn-curve"
-          />
+        <div className="flex shrink-0 flex-col gap-2">
+          <div className="flex gap-1.5">
+            <TransferCurve
+              output={(input) =>
+                compressorOutput(input, {
+                  threshold,
+                  ratio: ratioNumber,
+                  knee,
+                  expander,
+                })
+              }
+              floor={-60}
+              threshold={threshold}
+              label={t('detail.dyn.curve')}
+              testId="mixing-dyn-curve"
+            />
+            <DeviceReductionMeter device="comp" name={t('detail.device.dyn')} />
+          </div>
           {mode && (
             <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
           )}

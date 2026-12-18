@@ -1,0 +1,53 @@
+import { parseSteps } from './parseSteps'
+import { type FieldValue, splitFrontmatter } from './splitFrontmatter'
+import { splitSections } from './splitSections'
+import { validatePlaybook } from './validatePlaybook'
+import type { ParsedPlaybook } from '../types'
+
+/**
+ * A playbook's markdown read into its parts:
+ *
+ *   ---
+ *   name: line-check
+ *   title: Line check
+ *   description: One line on what it does
+ *   equipment:
+ *     - The console, connected in Church Hub
+ *   estimated-time: 10 min
+ *   ---
+ *   Intro: what it is for, rules for the whole run.
+ *
+ *   ## Steps
+ *
+ *   ### 1. Connect to the console
+ *   **Agent:** what the agent does.
+ *   **User:** what the user must do (optional; the agent asks and waits).
+ *
+ * Pure: the client can render playbooks with it too.
+ */
+export function parsePlaybook(markdown: string): ParsedPlaybook {
+  const { fields, body } = splitFrontmatter(markdown)
+  const { intro, stepsText, outro } = splitSections(body)
+  const estimatedTime = scalar(fields.get('estimated-time'))
+  const playbook = {
+    name: scalar(fields.get('name')),
+    title: scalar(fields.get('title')),
+    description: scalar(fields.get('description')),
+    equipment: list(fields.get('equipment')),
+    ...(estimatedTime && { estimatedTime }),
+    intro,
+    steps: parseSteps(stepsText),
+    outro,
+  }
+  return { playbook, errors: validatePlaybook(playbook, stepsText !== null) }
+}
+
+function scalar(value: FieldValue | undefined): string {
+  if (value === undefined) return ''
+  return Array.isArray(value) ? value.join(', ') : value
+}
+
+function list(value: FieldValue | undefined): string[] {
+  if (value === undefined) return []
+  return Array.isArray(value) ? value : [value]
+}

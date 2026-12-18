@@ -16,6 +16,8 @@ interface DevicePanelProps {
   onWrite: ParamWrite
   /** A name per parameter in the full list (a send's bus). */
   labelOf?: (info: MixParamInfo) => string | undefined
+  /** Controls for the device's picture, in its title row (the EQ's analyser view). */
+  actions?: ReactNode
   /** The device's main controls and its picture. */
   children: ReactNode
 }
@@ -30,6 +32,7 @@ export function DevicePanel({
   disabled,
   onWrite,
   labelOf,
+  actions,
   children,
 }: DevicePanelProps) {
   const { t } = useTranslation('mixing')
@@ -52,7 +55,7 @@ export function DevicePanel({
         folded ? 'self-start' : ''
       }`}
     >
-      <header className="flex h-10 shrink-0 items-center gap-1 pl-1 pr-1">
+      <header className="flex min-h-10 shrink-0 items-center gap-1 pl-1 pr-1">
         {device.activator ? (
           <DeviceActivator
             info={device.activator}
@@ -67,6 +70,7 @@ export function DevicePanel({
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
           {name}
         </h3>
+        {!folded && actions}
         {!folded && (
           <ActionMenu
             size="compact"

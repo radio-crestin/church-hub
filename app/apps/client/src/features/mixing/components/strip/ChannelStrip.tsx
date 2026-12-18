@@ -7,8 +7,13 @@ import { HeldMark } from './HeldMark'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
 import { StripChain } from './StripChain'
+import { StripNoteMark } from '../../agents/components/notes/StripNoteMark'
+import { useMapHighlight } from '../../agents/hooks/useMapHighlight'
+import { isStripMapped } from '../../agents/utils/isStripMapped'
+import { StripMeters } from '../../meters/components/StripMeters'
 import type { MixStrip, MixValue, StripTarget } from '../../types'
 import { formatDb } from '../../utils/formatDb'
+import { mixTargetKey } from '../../utils/mixValueKey'
 import { stripNumberLabel } from '../../utils/stripNumberLabel'
 import { stripTarget } from '../../utils/stripTarget'
 
@@ -49,15 +54,19 @@ export const ChannelStrip = memo(function ChannelStrip({
   const name = strip.name || place
   const target = stripTarget(strip)
   const showsPan = size !== 'compact' && strip.pan !== null
+  // Map mode: an agent is about to touch this strip.
+  const stripKey = mixTargetKey(target)
+  const mapped = isStripMapped(useMapHighlight(), stripKey)
 
   return (
     <div
       data-testid={`mixing-strip-${strip.id}`}
       data-muted={!strip.on}
       data-selected={selected}
+      data-mapped={mapped}
       className={`flex shrink-0 flex-col gap-1.5 rounded-lg border p-1.5 ${WIDTH[size]} ${
         selected ? 'border-line-strong bg-selected' : 'border-line bg-panel'
-      }`}
+      } ${mapped ? 'outline-dashed outline-2 outline-offset-2 outline-line-strong' : ''}`}
     >
       <button
         type="button"
@@ -84,8 +93,11 @@ export const ChannelStrip = memo(function ChannelStrip({
             />
           )}
         </span>
-        <span className="block truncate text-[11px] text-fg-hint">
-          {place === name ? ' ' : place}
+        <span className="flex items-center gap-1">
+          <span className="min-w-0 flex-1 truncate text-[11px] text-fg-hint">
+            {place === name ? ' ' : place}
+          </span>
+          <StripNoteMark stripKey={stripKey} />
         </span>
       </button>
       {showsPan && (
@@ -127,8 +139,16 @@ export const ChannelStrip = memo(function ChannelStrip({
       </p>
       <HeldMark strip={strip} name={name} canResume={!disabled} />
       <div
-        className={`flex flex-1 justify-center ${size === 'tall' ? 'min-h-72' : 'min-h-0'}`}
+        className={`flex flex-1 justify-center gap-1.5 ${size === 'tall' ? 'min-h-72' : 'min-h-0'}`}
       >
+        {strip.kind !== 'dca' && (
+          <StripMeters
+            stripId={strip.id}
+            name={name}
+            stereo={strip.kind === 'main'}
+            showsReduction={size !== 'compact' && strip.kind === 'channel'}
+          />
+        )}
         <Fader
           level={strip.level}
           label={t('strip.faderLabel', { name })}

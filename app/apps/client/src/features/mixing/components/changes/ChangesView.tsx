@@ -178,6 +178,7 @@ export function ChangesView() {
         onSelectStrip={select}
         empty={t('changes.emptyFiltered')}
         testId="mixing-changes"
+        withNotes
       />
     </section>
   )

@@ -1,4 +1,4 @@
-import { type PointerEvent, useRef } from 'react'
+import { type PointerEvent, type ReactNode, useRef } from 'react'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import {
@@ -22,6 +22,8 @@ interface EqCurveProps {
   ) => void
   /** What it shows, for screen readers. */
   label: string
+  /** Drawn behind the curve on its 20 Hz – 20 kHz axis (the live analyser). */
+  underlay?: ReactNode
 }
 
 const WIDTH = 320
@@ -63,6 +65,7 @@ export function EqCurve({
   onSelect,
   onDrag,
   label,
+  underlay,
 }: EqCurveProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const drag = useRef<{
@@ -132,99 +135,105 @@ export function EqCurve({
   }
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      role="img"
-      aria-label={label}
-      data-testid="mixing-eq-curve"
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      className="block w-full touch-none select-none rounded-lg bg-field"
-    >
-      {GRID_F.map((f) => (
-        <line
-          key={f}
-          x1={toX(f)}
-          x2={toX(f)}
-          y1={0}
-          y2={HEIGHT}
-          strokeWidth="1"
-          className="stroke-line"
-        />
-      ))}
-      {GRID_DB.map((db) => (
-        <line
-          key={db}
-          x1={0}
-          x2={WIDTH}
-          y1={toY(db)}
-          y2={toY(db)}
-          strokeWidth="1"
-          className={db === 0 ? 'stroke-line-strong' : 'stroke-line'}
-        />
-      ))}
-      {LABELS.map(([f, text]) => (
-        <text
-          key={f}
-          x={toX(f) + 3}
-          y={HEIGHT - 4}
-          fontSize="12"
-          className="fill-fg-hint tabular-nums"
-        >
-          {text}
-        </text>
-      ))}
-      <path
-        d={path}
-        fill="none"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        className="stroke-fg"
-      />
-      {bands.map((band, index) => {
-        const x = toX(band.f)
-        const y = toY(
-          bandHasGain(band.type)
-            ? band.g
-            : bandGainDb(band, band.f, index < half),
-        )
-        const isSelected = index === selected
-        return (
-          <g
-            key={index}
-            data-testid={`mixing-eq-handle-${index + 1}`}
-            data-selected={isSelected}
+    <div className="relative rounded-lg bg-field">
+      {underlay}
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        role="img"
+        aria-label={label}
+        data-testid="mixing-eq-curve"
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className="relative block w-full touch-none select-none"
+      >
+        {GRID_F.map((f) => (
+          <line
+            key={f}
+            x1={toX(f)}
+            x2={toX(f)}
+            y1={0}
+            y2={HEIGHT}
+            strokeWidth="1"
+            className="stroke-line"
+          />
+        ))}
+        {GRID_DB.map((db) => (
+          <line
+            key={db}
+            x1={0}
+            x2={WIDTH}
+            y1={toY(db)}
+            y2={toY(db)}
+            strokeWidth="1"
+            className={db === 0 ? 'stroke-line-strong' : 'stroke-line'}
+          />
+        ))}
+        {LABELS.map(([f, text]) => (
+          <text
+            key={f}
+            x={toX(f) + 3}
+            y={HEIGHT - 4}
+            fontSize="12"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            // A halo of the field under each label: it keeps its contrast over the analyser.
+            className="fill-fg-hint stroke-field tabular-nums [paint-order:stroke]"
           >
-            {isSelected && (
+            {text}
+          </text>
+        ))}
+        <path
+          d={path}
+          fill="none"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          className="stroke-fg"
+        />
+        {bands.map((band, index) => {
+          const x = toX(band.f)
+          const y = toY(
+            bandHasGain(band.type)
+              ? band.g
+              : bandGainDb(band, band.f, index < half),
+          )
+          const isSelected = index === selected
+          return (
+            <g
+              key={index}
+              data-testid={`mixing-eq-handle-${index + 1}`}
+              data-selected={isSelected}
+            >
+              {isSelected && (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={9}
+                  fill="none"
+                  strokeWidth="2"
+                  className="stroke-focus"
+                />
+              )}
               <circle
                 cx={x}
                 cy={y}
-                r={9}
-                fill="none"
-                strokeWidth="2"
-                className="stroke-focus"
+                r={6}
+                strokeWidth="1.5"
+                className="fill-raised stroke-fg"
               />
-            )}
-            <circle
-              cx={x}
-              cy={y}
-              r={6}
-              strokeWidth="1.5"
-              className="fill-raised stroke-fg"
-            />
-            <circle
-              cx={x}
-              cy={y}
-              r={isCoarse ? 22 : 10}
-              fill="transparent"
-              onPointerDown={onPointerDown(index)}
-              className={disabled ? 'cursor-not-allowed' : 'cursor-grab'}
-            />
-          </g>
-        )
-      })}
-    </svg>
+              <circle
+                cx={x}
+                cy={y}
+                r={isCoarse ? 22 : 10}
+                fill="transparent"
+                onPointerDown={onPointerDown(index)}
+                className={disabled ? 'cursor-not-allowed' : 'cursor-grab'}
+              />
+            </g>
+          )
+        })}
+      </svg>
+    </div>
   )
 }

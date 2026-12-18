@@ -43,6 +43,11 @@ export function connectedSession(): ConsoleSession {
   return session
 }
 
+/** The connected console's session, or null while none answers. */
+export function currentSession(): ConsoleSession | null {
+  return session && status.state === 'connected' ? session : null
+}
+
 /** Every strip as the console last reported it. */
 export function readMixState(): MixState {
   const strips = sessionStrips(connectedSession())

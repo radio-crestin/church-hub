@@ -1,11 +1,20 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { usePersistedChoice } from '~/hooks/usePersistedChoice'
 import { DevicePanel } from './DevicePanel'
 import { EqCurve } from './EqCurve'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
+import {
+  ANALYSER_VIEWS,
+  type AnalyserView,
+  AnalyserViewSwitch,
+} from '../../meters/components/AnalyserViewSwitch'
+import { RtaSpectrum } from '../../meters/components/RtaSpectrum'
+import { Spectrogram } from '../../meters/components/Spectrogram'
+import { useMeterStrip } from '../../meters/context/MeterStripContext'
 import type { MixParamInfo } from '../../types'
 import { type Device, findParam } from '../../utils/deviceChain'
 import { bandHasGain, bandHasQ, type EqBand } from '../../utils/eqResponse'
@@ -26,10 +35,20 @@ interface BandParams {
 const numberOf = (info: MixParamInfo | undefined, fallback: number) =>
   typeof info?.value === 'number' ? info.value : fallback
 
-/** The EQ: its curve with a handle per band, the bands to pick, and the picked band's type, frequency, gain and width. */
+/**
+ * The EQ: its curve over the live analyser (a spectrum or a spectrogram,
+ * switched in its title row and remembered), a handle per band, the bands to
+ * pick, and the picked band's type, frequency, gain and width.
+ */
 export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
   const { t } = useTranslation('mixing')
   const [selected, setSelected] = useState(0)
+  const stripId = useMeterStrip()
+  const [view, setView] = usePersistedChoice<AnalyserView>(
+    'mixing-eq-analyser-view',
+    ANALYSER_VIEWS,
+    'spectrum',
+  )
   const bandParams: BandParams[] = []
   for (let n = 1; findParam(device.params, `eq/${n}/type`); n++) {
     const at = (what: string) => findParam(device.params, `eq/${n}/${what}`)
@@ -59,7 +78,21 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
   }
 
   return (
-    <DevicePanel device={device} disabled={disabled} onWrite={onWrite}>
+    <DevicePanel
+      device={device}
+      disabled={disabled}
+      onWrite={onWrite}
+      actions={
+        stripId &&
+        !isGraphic && (
+          <AnalyserViewSwitch
+            view={view}
+            onChange={setView}
+            testIdPrefix="mixing-eq-view"
+          />
+        )
+      }
+    >
       <div className="flex w-full flex-col gap-2 sm:w-80">
         {mode && (
           <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
@@ -75,6 +108,24 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
               onSelect={setSelected}
               onDrag={onDrag}
               label={t('detail.eq.curve')}
+              underlay={
+                stripId &&
+                (view === 'spectrum' ? (
+                  <RtaSpectrum
+                    variant="underlay"
+                    source={stripId}
+                    testId="mixing-eq-rta"
+                    className="absolute inset-0 h-full w-full"
+                  />
+                ) : (
+                  <Spectrogram
+                    variant="underlay"
+                    source={stripId}
+                    testId="mixing-eq-spectrogram"
+                    className="absolute inset-0 h-full w-full overflow-hidden rounded-lg"
+                  />
+                ))
+              }
             />
             <div
               role="group"

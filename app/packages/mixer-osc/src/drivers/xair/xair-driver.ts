@@ -198,8 +198,29 @@ export class XairDriver extends X32Driver {
     else this.client!.sendFloat(address, wire);
   }
 
-  /** X-Air RTA is on /meters/4 (100 bins), not /meters/6 like X32 */
+  /** Points the RTA at a strip, after its EQ (/-stat/rta/source and /-stat/rta/pos). */
+  override async setRtaSource(stripId: string): Promise<boolean> {
+    const source = xairRtaSource(stripId);
+    if (!source) return false;
+    await this.setParameter('/-stat/rta/source', source);
+    await this.setParameter('/-stat/rta/pos', 'POST');
+    return true;
+  }
+
+  /** X-Air RTA is on /meters/4 (100 bins), not /meters/15 like X32 */
   protected override getRtaAddress(): string {
     return '/meters/4';
   }
+}
+
+/** The X-Air RTA source naming a strip path (`ch/03` → Ch03, `rtn/2` → Fx2, `lr` → LR); null for one it can't measure. */
+function xairRtaSource(stripId: string): string | null {
+  const [kind, number] = stripId.split('/');
+  const n = Number(number);
+  if (kind === 'ch') return `Ch${pad2(n)}`;
+  if (kind === 'rtn') return number === 'aux' ? 'Aux' : `Fx${n}`;
+  if (kind === 'bus') return `Bus${n}`;
+  if (kind === 'fxsend') return `Send${n}`;
+  if (kind === 'lr') return 'LR';
+  return null;
 }

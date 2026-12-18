@@ -30,6 +30,7 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     undoOf: entry.undoOf,
     userId: entry.user?.id ?? null,
     userName: entry.user?.name ?? null,
+    agentName: entry.agent,
     createdAt: new Date(entry.at ?? Date.now()),
   }
   const saved = getDatabase()

@@ -30,6 +30,7 @@ export function logWhileAway(entries: MixDiffEntry[]): number {
       skipReason: null,
       undoOf: null,
       user: null,
+      agent: null,
     })
   }
   emitMixingEvent({ type: 'changes' })

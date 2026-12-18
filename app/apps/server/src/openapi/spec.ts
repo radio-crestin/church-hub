@@ -24,9 +24,11 @@ import {
   livestreamYouTubePaths,
   liveTranslationPaths,
   logsPaths,
+  mixingAgentsPaths,
   mixingChangesPaths,
   mixingFollowPaths,
   mixingLocatorsPaths,
+  mixingMetersPaths,
   mixingMomentsPaths,
   mixingPaths,
   mixingScenesPaths,
@@ -112,7 +114,12 @@ export const openApiSpec = {
     {
       name: 'Mixing',
       description:
-        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `params`, `changes`, `locks`, `mixes`, `consoles`, `scenes` or `locators`) says when to read it again; the data itself comes only from these routes. `params` (a console knob turned, with the block keys in `targets`) goes only to sockets that sent `{ type: "mixing_subscribe", payload: { on: true } }`: a Mixing page on screen. Moves made on the console itself are logged only while someone watches (`GET /api/mixing/watch`).',
+        'The sound console (X32/M32, X Air or the practice mixer) over OSC: its connection, its strips, typed mix changes, the log of every change with undo, the parameters the operator holds (Manual until resumed) and the safety limits of automation, and the default mix with its overrides per content, OBS scene and song, which the console follows through the service. WebSocket: `mixing_changed` (`what`: `status`, `strips`, `params`, `changes`, `locks`, `mixes`, `consoles`, `scenes` or `locators`) says when to read it again; the data itself comes only from these routes. `params` (a console knob turned, with the block keys in `targets`) goes only to sockets that sent `{ type: "mixing_subscribe", payload: { on: true } }`: a Mixing page on screen. Moves made on the console itself are logged only while someone watches (`GET /api/mixing/watch`). Meters: a socket sends `{ type: "mixing_meters", payload: { sets: ["levels", "rta"], rtaSource: "ch/13" | null, ticket } }` (the ticket from `POST /api/mixing/meters/ticket`, once per socket; `sets: []` stops) and receives `mixing_meters` (`{ levels: { [strip]: dB | [L, R] }, gr: { [strip]: { gate?, comp? } } }`) and `mixing_rta` (`{ bins: dB[], source }`) up to 20 times a second, only while it watches: the console streams them only while someone does.',
+    },
+    {
+      name: 'Mixing agents',
+      description:
+        "AI agents in Mixing: the MCP endpoint, and every mixing tool's REST twin (the same function, the same input schema, the same change log and safety rules). The app uses the twins too. WebSocket: `mixing_changed` with `what` `playbooks`, `memory`, `notes`, `analysis`, `map`, or `pages` (with the pages' ids in `targets`, sent only to Mixing pages on screen) says when to read them again.",
     },
     { name: 'Database', description: 'Database management and backup' },
     {
@@ -237,6 +244,8 @@ export const openApiSpec = {
     ...mixingScenesPaths,
     ...mixingLocatorsPaths,
     ...mixingWatchPaths,
+    ...mixingMetersPaths,
+    ...mixingAgentsPaths,
     ...usersPaths,
     ...songsPaths,
     ...songGroupsPaths,
