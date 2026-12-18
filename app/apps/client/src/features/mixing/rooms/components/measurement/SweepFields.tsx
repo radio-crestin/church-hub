@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Checkbox } from '~/ui/checkbox'
 import { Label } from '~/ui/label'
 import { NativeSelect } from '~/ui/select'
+import { sweepsOnConsole } from '../../measure/sweepsOnConsole'
 import type { SweepRequest } from '../../measure/types'
 import type { Room } from '../../types'
 import { NumberField } from '../fields/NumberField'
@@ -24,10 +25,7 @@ export function SweepFields({ room, value, onChange }: SweepFieldsProps) {
   const { t } = useTranslation('mixing')
   const positionId = useId()
   const playable = room.speakers.filter((s) => s.output)
-  const onConsole = playable.some(
-    (s) =>
-      value.speakerIds.includes(s.id) && s.output?.kind !== 'usb-interface',
-  )
+  const onConsole = sweepsOnConsole(room, value.speakerIds)
   const toggle = (id: string, on: boolean) =>
     onChange({
       ...value,

@@ -10,6 +10,7 @@ import { SweepOutcomes } from './SweepOutcomes'
 import { MixingNotice } from '../../../components/MixingNotice'
 import type { CaptureSetup } from '../../capture/types'
 import { useRoomAction } from '../../hooks/useRoomAction'
+import { sweepsOnConsole } from '../../measure/sweepsOnConsole'
 import type { SweepRequest, SweepRun } from '../../measure/types'
 import type { Room } from '../../types'
 
@@ -57,6 +58,11 @@ export function SpeakersStep({
       : !room.speakers.some((s) => s.output)
         ? 'noSpeakers'
         : null
+  // A console-fed speaker's sweep needs the channel it enters on.
+  const ready =
+    choice.speakerIds.length > 0 &&
+    (choice.stimulus.channel !== undefined ||
+      !sweepsOnConsole(room, choice.speakerIds))
   const error = measure.error ?? analyze.error
   const busy = measure.isPending || analyze.isPending
 
@@ -90,7 +96,7 @@ export function SpeakersStep({
                 size="sm"
                 variant={run ? 'secondary' : 'primary'}
                 className="max-md:h-11"
-                disabled={!agreed || choice.speakerIds.length === 0 || busy}
+                disabled={!agreed || !ready || busy}
                 onClick={() =>
                   measure.mutate({
                     ...choice,

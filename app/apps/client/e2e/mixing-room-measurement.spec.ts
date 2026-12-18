@@ -186,14 +186,16 @@ test.describe('Mixing: measuring a room', () => {
     await page.getByTestId('room-tab-measurement').click()
     const step = page.getByTestId('room-measure-speakers')
     await expect(step.getByLabel('Fill')).toBeChecked()
+    const measure = page.getByTestId('room-sweep-measure')
+    await expect(measure).toHaveText('Measure 1 speaker')
+    await expect(measure).toBeDisabled()
+    // Warned, but a console-fed speaker still needs the sweep's channel.
+    await step.getByLabel('Everyone nearby has been warned').check()
+    await expect(measure).toBeDisabled()
     await page.getByTestId('room-sweep-channel').fill('20')
     await page.getByTestId('room-sweep-channel').press('Enter')
     await page.getByTestId('room-sweep-playback').fill('20')
     await page.getByTestId('room-sweep-playback').press('Enter')
-    const measure = page.getByTestId('room-sweep-measure')
-    await expect(measure).toHaveText('Measure 1 speaker')
-    await expect(measure).toBeDisabled()
-    await step.getByLabel('Everyone nearby has been warned').check()
     await measure.click()
 
     await expect(page.getByTestId('room-sweep-outcome-fill')).toContainText(
