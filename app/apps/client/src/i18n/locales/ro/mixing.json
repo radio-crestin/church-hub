@@ -1694,7 +1694,9 @@
       "monitorHolder": "monitorul de pe {{what}}",
       "mainLR": "Main L/R",
       "theMonitor": "monitorul",
-      "soloLoop": "bucla de solo"
+      "soloLoop": "bucla de solo",
+      "recordingHolder": "înregistrarea „{{name}}”",
+      "playbackHolder": "redarea"
     },
     "value": {
       "tap": {
@@ -1772,7 +1774,8 @@
       "playbackBlocks_few": "X32 comută intrările în blocuri de câte 8: canalele {{list}} aud și ele placa USB (fără sunet) până se oprește redarea.",
       "playbackBlocks_other": "X32 comută intrările în blocuri de câte 8: canalele {{list}} aud și ele placa USB (fără sunet) până se oprește redarea.",
       "trackNoChannel": "Pista {{track}} ({{input}}) se redă în Canalul {{channel}}: la înregistrare, niciun canal nu prelua {{input}}.",
-      "trackSharedInput": "Pista {{track}} ({{input}}) se redă în Canalul {{channel}}; la înregistrare, {{input}} mergea și în: {{others}}."
+      "trackSharedInput": "Pista {{track}} ({{input}}) se redă în Canalul {{channel}}; la înregistrare, {{input}} mergea și în: {{others}}.",
+      "keptForHolder": "{{what}} rămâne neschimbat: îl folosește {{holder}}."
     },
     "warning": {
       "cardBlockLosesTracks": "{{line}} O înregistrare multitrack pierde pistele {{block}} (intrările {{inputs}}) până când {{undoBy}} pune blocul înapoi.",
@@ -1794,7 +1797,8 @@
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
       "playsInto": "{{holder}} redă deja pe returul USB {{list}}.",
       "listener": "{{strip}} redă {{usb}} pentru {{holder}}: efectul s-ar auzi și acolo.",
-      "feedsItself": "Returul FX {{n}} trimite spre {{feed}}, care alimentează efectul: s-ar alimenta singur. Oprește întâi acea trimitere."
+      "feedsItself": "Returul FX {{n}} trimite spre {{feed}}, care alimentează efectul: s-ar alimenta singur. Oprește întâi acea trimitere.",
+      "soloLoopChannel": "{{channels}}: acolo ascultă bucla de solo, deci redarea de pe USB ar lăsa căștile fără sunet."
     },
     "why": {
       "alreadyCarries": "îl duce deja",
@@ -1873,7 +1877,8 @@
     },
     "busy": {
       "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
-      "playback": "„{{name}}” se redă. Oprește întâi redarea."
+      "playback": "„{{name}}” se redă. Oprește întâi redarea.",
+      "routingHeld": "Redarea nu poate porni: {{list}}."
     },
     "recordingError": {
       "deviceLost": "Placa de sunet s-a deconectat.",

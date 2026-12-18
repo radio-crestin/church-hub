@@ -1660,7 +1660,9 @@
       "monitorHolder": "the monitor on {{what}}",
       "mainLR": "Main L/R",
       "theMonitor": "the monitor",
-      "soloLoop": "the solo loop"
+      "soloLoop": "the solo loop",
+      "recordingHolder": "the recording \"{{name}}\"",
+      "playbackHolder": "the playback"
     },
     "value": {
       "tap": {
@@ -1736,7 +1738,8 @@
       "playbackBlocks_one": "The X32 switches inputs in blocks of 8: channel {{list}} also hears the USB card (silent) until playback stops.",
       "playbackBlocks_other": "The X32 switches inputs in blocks of 8: channels {{list}} also hear the USB card (silent) until playback stops.",
       "trackNoChannel": "Track {{track}} ({{input}}) plays into Ch {{channel}}: no channel took {{input}} when it was recorded.",
-      "trackSharedInput": "Track {{track}} ({{input}}) plays into Ch {{channel}}; {{others}} also took {{input}} when it was recorded."
+      "trackSharedInput": "Track {{track}} ({{input}}) plays into Ch {{channel}}; {{others}} also took {{input}} when it was recorded.",
+      "keptForHolder": "{{what}} stays as it is: {{holder}} uses it."
     },
     "warning": {
       "cardBlockLosesTracks": "{{line}} A multitrack recording loses tracks {{block}} (inputs {{inputs}}) until {{undoBy}} puts the block back.",
@@ -1758,7 +1761,8 @@
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
       "playsInto": "{{holder}} already plays into USB return {{list}}.",
       "listener": "{{strip}} plays {{usb}} for {{holder}}: the effect would play into it too.",
-      "feedsItself": "FX return {{n}} sends to {{feed}}, which feeds the effect: it would feed itself. Turn that send off first."
+      "feedsItself": "FX return {{n}} sends to {{feed}}, which feeds the effect: it would feed itself. Turn that send off first.",
+      "soloLoopChannel": "{{channels}}: the solo loop listens there, so playing it from USB would leave the headphones silent."
     },
     "why": {
       "alreadyCarries": "already carries it",
@@ -1833,7 +1837,8 @@
     },
     "busy": {
       "recording": "\"{{name}}\" is recording. Stop it first.",
-      "playback": "\"{{name}}\" is playing. Stop it first."
+      "playback": "\"{{name}}\" is playing. Stop it first.",
+      "routingHeld": "Playback can't start: {{list}}."
     },
     "recordingError": {
       "deviceLost": "The sound card went away.",
