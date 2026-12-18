@@ -51,6 +51,10 @@ test.describe('The demo plays the sample hymns', () => {
       .getByTestId('music-track-row')
       .filter({ hasText: 'Amazing Grace' })
     await expect(row).toBeVisible({ timeout: 30_000 })
+    // The page says where its music plays.
+    await expect(
+      page.getByText('In the demo, the music plays on this device.'),
+    ).toBeVisible()
 
     await test.step('a tapped hymn plays its sound', async () => {
       await row.click()
