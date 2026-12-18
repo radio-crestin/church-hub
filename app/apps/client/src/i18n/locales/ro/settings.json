@@ -422,7 +422,7 @@
         "mixing.control": "Modificarea sunetului din mixer",
         "mixing.setup": "Alegerea și conectarea mixerului",
         "mixing.terminals_watch": "Urmărirea terminalelor agenților",
-        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele"
+        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele (doar administratorii)"
       },
       "actions": {
         "edit": "Editează",

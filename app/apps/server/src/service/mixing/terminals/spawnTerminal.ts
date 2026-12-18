@@ -6,12 +6,14 @@ import { AGENT_PROGRAMS, launchPlan } from './launch/launchPlan'
 import { resolveProgram } from './launch/resolveProgram'
 import { sessionFiles } from './launch/sessionFiles'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
+import { requireShellRunner } from './requireShellRunner'
 import { TerminalSession } from './stream/TerminalSession'
 import { TerminalError } from './TerminalError'
 import { terminalLabel } from './terminalLabel'
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalInfo, TerminalRequest } from './types'
 import { agentConnection } from '../agents/agentConnection'
+import type { ToolCaller } from '../mcp/types'
 
 /** `t` and base-36 letters and digits, as the routes match it. */
 const newTerminalId = () =>
@@ -22,7 +24,11 @@ const newTerminalId = () =>
  * a new session folder with the MCP config and know-how, then the agent or
  * shell in a PTY, working in that folder or the one the person chose.
  */
-export function spawnTerminal(request: TerminalRequest): TerminalInfo {
+export function spawnTerminal(
+  request: TerminalRequest,
+  caller: ToolCaller,
+): TerminalInfo {
+  requireShellRunner(caller, 'Starting a terminal')
   if (terminalRegistry.size >= MAX_TERMINALS) {
     throw new TerminalError(
       `At most ${MAX_TERMINALS} terminals run at once: close one first`,

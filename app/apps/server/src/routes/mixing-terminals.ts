@@ -1,16 +1,19 @@
 import { MIXING_TERMINAL_PERMISSIONS } from './mixing-terminals-permissions'
+import { callerOf } from './mixingCaller'
 import { isLocalhost } from '../middleware/auth'
-import { holdsPermission } from '../middleware/permissions'
 import {
   type CheckPermission,
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
+import { MixingPermissionError } from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
+import type { ToolCaller } from '../service/mixing/mcp/types'
 import {
   AGENT_PERMISSION_MODES,
   type AgentPermissionMode,
   agentAvailability,
+  canRunShell,
   issueTerminalTicket,
   killTerminal,
   listTerminals,
@@ -41,7 +44,7 @@ const size = (value: unknown, fallback: number) => {
 }
 
 /** POST /api/mixing/terminals: who runs, where, how much it may do, and its first size. */
-async function spawnFrom(req: Request) {
+async function spawnFrom(req: Request, caller: ToolCaller) {
   const body = await readBody(req)
   const agent = body.agent as TerminalAgent
   if (!TERMINAL_AGENTS.includes(agent)) {
@@ -57,13 +60,16 @@ async function spawnFrom(req: Request) {
     typeof body.folder === 'string' && body.folder.trim()
       ? body.folder.trim()
       : null
-  return spawnTerminal({
-    agent,
-    folder,
-    permissions,
-    cols: size(body.cols, 100),
-    rows: size(body.rows, 30),
-  })
+  return spawnTerminal(
+    {
+      agent,
+      folder,
+      permissions,
+      cols: size(body.cols, 100),
+      rows: size(body.rows, 30),
+    },
+    caller,
+  )
 }
 
 async function answer(
@@ -72,18 +78,22 @@ async function answer(
   context: RequestContext | null,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
+  const caller = callerOf(req, context, false)
   switch (route) {
     case 'GET /api/mixing/terminals':
       return Response.json({
         data: {
           terminals: listTerminals(),
-          canRun: holdsPermission(context, 'mixing.terminals_run'),
+          canRun: canRunShell(caller),
         },
       })
     case 'GET /api/mixing/terminals/agents':
       return Response.json({ data: agentAvailability() })
     case 'POST /api/mixing/terminals':
-      return Response.json({ data: await spawnFrom(req) }, { status: 201 })
+      return Response.json(
+        { data: await spawnFrom(req, caller) },
+        { status: 201 },
+      )
     case 'POST /api/mixing/terminals/open-path': {
       // The path opens on this computer's screen: only its own windows ask.
       if (!isLocalhost(req)) {
@@ -93,8 +103,7 @@ async function answer(
         )
       }
       const { path } = await readBody(req)
-      if (typeof path !== 'string') throw new TerminalError('path is a string')
-      return Response.json({ data: { result: await openPath(path) } })
+      return Response.json({ data: { result: await openPath(path, caller) } })
     }
   }
   const [, id, action] = url.pathname.match(ID) ?? []
@@ -102,16 +111,16 @@ async function answer(
   if (!terminalRegistry.has(id))
     throw new TerminalError('No such terminal', 404)
   if (req.method === 'POST' && action === 'ticket') {
-    const canInput = holdsPermission(context, 'mixing.terminals_run')
+    const canInput = canRunShell(caller)
     return Response.json({
       data: { ticket: issueTerminalTicket(id, canInput), canInput },
     })
   }
   if (req.method === 'POST' && action === 'restart') {
-    return Response.json({ data: restartTerminal(id) })
+    return Response.json({ data: restartTerminal(id, caller) })
   }
   if (req.method === 'DELETE' && !action) {
-    killTerminal(id)
+    killTerminal(id, caller)
     return new Response(null, { status: 204 })
   }
   return null
@@ -145,7 +154,12 @@ export async function handleMixingTerminalRoutes(
       response ?? Response.json({ error: 'Not found' }, { status: 404 }),
     )
   } catch (error) {
-    const status = error instanceof TerminalError ? error.status : 500
+    const status =
+      error instanceof TerminalError
+        ? error.status
+        : error instanceof MixingPermissionError
+          ? 403
+          : 500
     if (status === 500) {
       mixingLogger.error('Terminal request failed', {
         route: url.pathname,

@@ -3,13 +3,17 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
 import { rawRequest } from './helpers/raw-request'
+import { signedInUser } from './helpers/signed-in-user'
 
 /**
  * Terminals (CH-282): a shell in a PTY in the sidecar, watched over
  * /ws/terminal with a one-time ticket issued behind the terminal
  * permissions. It keeps running with nobody attached, a viewer that comes
  * back gets its scrollback, every viewer sees the same output, and a device
- * that isn't paired gets neither the list nor a socket.
+ * that isn't paired gets neither the list nor a socket. A terminal runs a
+ * shell on this computer, so only an administrator starts one or types in
+ * it (CH-290's rule): view rights see nothing, a `mixing.terminals_run`
+ * account that isn't one watches read-only, and the agent token gets nothing.
  */
 
 type Hello = {
@@ -275,5 +279,81 @@ test.describe('Mixing terminals', () => {
     const list = (await (await request.get('/api/mixing/terminals')).json())
       .data.terminals as { id: string; running: boolean }[]
     expect(list.find((t) => t.id === id)?.running).toBe(true)
+  })
+
+  test('only an administrator runs a shell: view rights, a terminals account and the agent token are refused', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    const id = await startShell(request)
+    started.push(id)
+    const call =
+      (headers: Record<string, string>) => (method: string, path: string) =>
+        rawRequest(base, path, {
+          method,
+          headers: { 'content-type': 'application/json', ...headers },
+          body: method === 'POST' ? '{"agent":"shell"}' : undefined,
+        })
+    const changes: [string, string][] = [
+      ['POST', '/api/mixing/terminals'],
+      ['POST', `/api/mixing/terminals/${id}/restart`],
+      ['POST', '/api/mixing/terminals/open-path'],
+    ]
+
+    // View rights (a cookie-less request from this computer): nothing at all.
+    const viewer = call({})
+    for (const [method, path] of [
+      ['GET', '/api/mixing/terminals'],
+      ['POST', `/api/mixing/terminals/${id}/ticket`],
+      ...changes,
+      ['DELETE', `/api/mixing/terminals/${id}`],
+    ]) {
+      expect(
+        (await viewer(method, path)).status,
+        `view: ${method} ${path}`,
+      ).toBe(403)
+    }
+
+    // An account holding both terminal permissions, not an administrator:
+    // it sees the list and watches, read-only, but never starts or restarts.
+    const token = await signedInUser(request, base, [
+      'mixing.view',
+      'mixing.terminals_watch',
+      'mixing.terminals_run',
+    ])
+    const member = call({ Cookie: `user_auth=${token}` })
+    const list = await member('GET', '/api/mixing/terminals')
+    expect(list.status).toBe(200)
+    expect(JSON.parse(list.body).data.canRun).toBe(false)
+    const watch = await member('POST', `/api/mixing/terminals/${id}/ticket`)
+    expect(watch.status).toBe(200)
+    expect(JSON.parse(watch.body).data.canInput).toBe(false)
+    for (const [method, path] of changes) {
+      const res = await member(method, path)
+      expect(res.status, `member: ${method} ${path}`).toBe(403)
+    }
+
+    // The agent token: an agent never opens another terminal or reads one.
+    const rotated = await request.post('/api/mixing/agents/token')
+    const agentToken = (await rotated.json()).data.token as string
+    const agent = call({ Authorization: `Bearer ${agentToken}` })
+    for (const [method, path] of [
+      ['GET', '/api/mixing/terminals'],
+      ['POST', `/api/mixing/terminals/${id}/ticket`],
+      ...changes,
+    ]) {
+      expect(
+        (await agent(method, path)).status,
+        `agent: ${method} ${path}`,
+      ).toBe(403)
+    }
+
+    // The administrator (this spec's request) still runs it, untouched.
+    const own = (await (await request.get('/api/mixing/terminals')).json()).data
+    expect(own.canRun).toBe(true)
+    expect(
+      own.terminals.find((t: { id: string }) => t.id === id)?.running,
+    ).toBe(true)
   })
 })

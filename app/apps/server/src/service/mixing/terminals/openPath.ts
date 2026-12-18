@@ -2,7 +2,9 @@ import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { dirname, extname, isAbsolute } from 'node:path'
 
+import { requireShellRunner } from './requireShellRunner'
 import { TerminalError } from './TerminalError'
+import type { ToolCaller } from '../mcp/types'
 
 /** Files opened in their app; anything else (a program, an unknown type) is shown in its folder. */
 const VIEWABLE = new Set([
@@ -56,7 +58,12 @@ function opener(path: string, reveal: boolean): [string, string[]] {
  * A path a terminal printed, on this computer (AI Mixing's open_path): a
  * folder or a viewable file opens, anything else is shown in its folder.
  */
-export async function openPath(path: string): Promise<'opened' | 'revealed'> {
+export async function openPath(
+  path: unknown,
+  caller: ToolCaller,
+): Promise<'opened' | 'revealed'> {
+  requireShellRunner(caller, 'Opening a path')
+  if (typeof path !== 'string') throw new TerminalError('path is a string')
   if (!isAbsolute(path)) throw new TerminalError('Not a full path')
   let stats
   try {
