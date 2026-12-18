@@ -2,6 +2,7 @@ import type { ServerWebSocket } from 'bun'
 
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import { syncHostFxMeters } from '../service/mixing/hostfx/meters/syncHostFxMeters'
 import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
 import { isMeterStrip } from '../service/mixing/meters/meterStrip'
 import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
@@ -497,6 +498,7 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
     clients.delete(clientId)
     clearMeterWatch(clientId)
     void syncConsoleMeters()
+    void syncHostFxMeters()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
   }
 }
@@ -1545,7 +1547,7 @@ export function broadcastMixingChanged(event: MixingEvent) {
   }
 }
 
-const METER_SETS: MeterSet[] = ['levels', 'rta']
+const METER_SETS: MeterSet[] = ['levels', 'rta', 'hostfx']
 
 /**
  * A page's meters on screen: `{ sets, rtaSource?, ticket? }`. The first
@@ -1573,20 +1575,21 @@ function watchMeters(
   const source = isMeterStrip(rtaSource) ? rtaSource : null
   setMeterWatch(clientId, wanted, source)
   void syncConsoleMeters()
+  void syncHostFxMeters()
 }
 
 export type MixingMetersMessage =
   | { type: 'mixing_meters'; payload: LevelsFrame }
   | { type: 'mixing_rta'; payload: RtaFrame }
 
-/** A meter frame to the sockets watching that set, and no other (CH-259). */
+/** A meter frame to the sockets watching that set, and no other (CH-259); Host FX's are levels frames too. */
 export function broadcastMixingMeters(
   event:
-    | { set: 'levels'; frame: LevelsFrame }
+    | { set: 'levels' | 'hostfx'; frame: LevelsFrame }
     | { set: 'rta'; frame: RtaFrame },
 ) {
   const message = JSON.stringify(
-    (event.set === 'levels'
+    (event.set !== 'rta'
       ? { type: 'mixing_meters', payload: event.frame }
       : {
           type: 'mixing_rta',

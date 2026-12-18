@@ -2,6 +2,7 @@ import { engineSlotOf } from './engineSlotOf'
 import { activeEngineSlots } from '../engine/activeEngineSlots'
 import { callEngine } from '../engine/callEngine'
 import { engineSettings } from '../engine/engineSettings'
+import { syncHostFxMeters } from '../meters/syncHostFxMeters'
 import type { HostFxSlot } from '../types'
 
 /**
@@ -13,9 +14,10 @@ export async function syncEngineSlot(slot: HostFxSlot): Promise<void> {
   const running = activeEngineSlots.has(slot.slotId)
   if (slot.chain.length === 0) {
     if (running) await callEngine('fx.removeSlot', { id: slot.slotId })
-    return
+  } else {
+    if (activeEngineSlots.size === 0)
+      await callEngine('fx.configure', engineSettings())
+    await callEngine('fx.upsertSlot', { slot: engineSlotOf(slot) })
   }
-  if (activeEngineSlots.size === 0)
-    await callEngine('fx.configure', engineSettings())
-  await callEngine('fx.upsertSlot', { slot: engineSlotOf(slot) })
+  await syncHostFxMeters()
 }

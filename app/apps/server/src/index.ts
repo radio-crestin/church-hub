@@ -66,6 +66,7 @@ import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
 import { onMixingEvent, startMixing } from './service/mixing'
 import { startAnalysis } from './service/mixing/analysis'
 import { startFollowing } from './service/mixing/follow'
+import { onHostFxMeterFrame } from './service/mixing/hostfx/meters/hostFxMeterFrames'
 import { onMeterFrame } from './service/mixing/meters/consoleMeters'
 import { getFileById } from './service/music/getFiles'
 import {
@@ -561,6 +562,7 @@ async function startRealServer(): Promise<void> {
   // not answer yet).
   onMixingEvent(broadcastMixingChanged)
   onMeterFrame(broadcastMixingMeters)
+  onHostFxMeterFrame((frame) => broadcastMixingMeters({ set: 'hostfx', frame }))
   startFollowing()
   void startMixing()
   startAnalysis()
