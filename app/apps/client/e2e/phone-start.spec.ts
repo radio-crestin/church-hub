@@ -216,7 +216,7 @@ test.describe('The phone app with no church computer', () => {
     await expect(app.getByTestId('church-pc-page-state')).toBeVisible()
     await app.getByTestId('mobile-tab-more').click()
     await app.getByTestId('sidebar-link-music').click()
-    await expect(app.getByTestId('music-track-row')).toHaveCount(3)
+    await expect(app.getByTestId('music-track-row')).toHaveCount(6)
     // The church computer's song sources aren't in the demo.
     await app.getByTestId('mobile-tab-songs').click()
     await expect(

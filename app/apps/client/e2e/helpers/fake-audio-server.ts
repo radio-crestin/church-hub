@@ -5,11 +5,15 @@
  * A spec starts it with startFakeAudioServer (fake-audio.ts) on the port the
  * test server looks at; the server takes it on at its first music command.
  *
+ * Like the real one, it refuses to play a file that isn't there.
+ *
  * GET /calls lists the commands it was sent, so a spec can count them, and
  * GET /polls how often it was asked for its state.
  *
  * Usage: bun e2e/helpers/fake-audio-server.ts <port>
  */
+
+import { existsSync } from 'node:fs'
 
 const TRACK_SECONDS = 180
 
@@ -85,6 +89,13 @@ Bun.serve({
         ? {}
         : await req.json().catch(() => ({}))
     calls.push({ path: pathname, body })
+    if (pathname === '/play' && !existsSync(String(body.path))) {
+      // As the desktop app's audio server answers it (tauri/src/audio.rs)
+      return Response.json(
+        { error: 'Failed to open file: No such file or directory' },
+        { status: 500 },
+      )
+    }
     action(body)
     return Response.json({ ok: true })
   },

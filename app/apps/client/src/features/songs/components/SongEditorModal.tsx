@@ -6,6 +6,7 @@ import { useToast } from '~/ui/toast'
 import { SongEditorBody } from './song-editor/SongEditorBody'
 import type { SongEditorMode } from './song-editor/SongEditorModeSwitch'
 import { useSongDraft } from '../hooks/useSongDraft'
+import { preferredSongEditorMode } from '../utils/preferredSongEditorMode'
 
 interface SongEditorModalProps {
   isOpen: boolean
@@ -42,7 +43,7 @@ function OpenSongEditorModal({
   // the dialog in the browser's top layer, above every z-index in the body.
   const [dialogEl, setDialogEl] = useState<HTMLDialogElement | null>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
-  const [mode, setMode] = useState<SongEditorMode>('slides')
+  const [mode, setMode] = useState<SongEditorMode>(preferredSongEditorMode)
   const { song, draft, update, isLoading, isDirty, save, isSaving } =
     useSongDraft(songId)
 
