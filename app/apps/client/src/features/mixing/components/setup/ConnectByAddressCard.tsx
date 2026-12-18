@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
 import { NativeSelect } from '~/ui/select'
-import { SetupCard } from './SetupCard'
 import { useConsoleConnection } from '../../hooks/useConsoleConnection'
 
 type RealConsoleKind = 'x32' | 'xair'
@@ -37,7 +37,7 @@ export function ConnectByAddressCard({ canSetup }: ConnectByAddressCardProps) {
   }
 
   return (
-    <SetupCard
+    <SettingsSection
       testId="mixing-connect-address"
       title={t('setup.address.title')}
       description={t('setup.address.description')}
@@ -92,6 +92,6 @@ export function ConnectByAddressCard({ canSetup }: ConnectByAddressCardProps) {
           </Button>
         </div>
       </form>
-    </SetupCard>
+    </SettingsSection>
   )
 }

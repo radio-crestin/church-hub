@@ -1,8 +1,8 @@
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
-import { SetupCard } from './SetupCard'
 import { useConsoleConnection } from '../../hooks/useConsoleConnection'
 import { useDiscoverConsoles } from '../../hooks/useDiscoverConsoles'
 import type { MixingConsole } from '../../types'
@@ -20,7 +20,7 @@ export function FindConsolesCard({ current, canSetup }: FindConsolesCardProps) {
   const found = discover.data
 
   return (
-    <SetupCard
+    <SettingsSection
       testId="mixing-find-consoles"
       title={t('setup.find.title')}
       description={t('setup.find.description')}
@@ -83,6 +83,6 @@ export function FindConsolesCard({ current, canSetup }: FindConsolesCardProps) {
           })}
         </ul>
       )}
-    </SetupCard>
+    </SettingsSection>
   )
 }

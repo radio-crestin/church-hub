@@ -161,9 +161,7 @@ function MixingWorkspace({
             {view === 'recordings' && <RecordingsView />}
             {view === 'rooms' && <RoomsView />}
             {view === 'stream' && <StreamView />}
-            {view === 'setup' && (
-              <SetupView section={section ?? 'devices'} onSection={openSetup} />
-            )}
+            {view === 'setup' && <SetupView section={section} />}
           </div>
           {layout.detail && (
             <WorkspacePane

@@ -1,9 +1,9 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { PlaybookRow } from './PlaybookRow'
-import { SetupCard } from '../../../components/setup/SetupCard'
 import { useMixingTool } from '../../hooks/useMixingTool'
 import type { PlaybookSummary } from '../../playbookTypes'
 
@@ -21,9 +21,8 @@ export function PlaybookList({ canControl, onOpen, onNew }: PlaybookListProps) {
     'list_playbooks',
   )
   return (
-    <SetupCard
-      title={t('agents.playbooks.title')}
-      description={t('agents.playbooks.description')}
+    // Setup's header names the place and what playbooks are; the card lists them.
+    <SettingsSection
       testId="mixing-playbooks"
       actions={
         canControl && (
@@ -47,6 +46,6 @@ export function PlaybookList({ canControl, onOpen, onNew }: PlaybookListProps) {
           <PlaybookRow key={playbook.id} playbook={playbook} onOpen={onOpen} />
         ))}
       </ul>
-    </SetupCard>
+    </SettingsSection>
   )
 }

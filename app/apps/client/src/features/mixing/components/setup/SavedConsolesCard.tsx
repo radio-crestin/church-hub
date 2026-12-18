@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { ConfirmModal } from '~/ui/modal'
 import { SavedConsoleRow } from './SavedConsoleRow'
-import { SetupCard } from './SetupCard'
 import { useSavedConsoleActions } from '../../hooks/useSavedConsoleActions'
 import { useSavedConsoles } from '../../hooks/useSavedConsoles'
 import type { SavedConsole } from '../../types'
@@ -21,7 +21,7 @@ export function SavedConsolesCard({ canSetup }: SavedConsolesCardProps) {
   const consoles = data?.consoles ?? []
 
   return (
-    <SetupCard
+    <SettingsSection
       testId="mixing-saved-consoles"
       title={t('setup.consoles.title')}
       description={t('setup.consoles.description')}
@@ -70,6 +70,6 @@ export function SavedConsolesCard({ canSetup }: SavedConsolesCardProps) {
         onCancel={() => setForgetting(null)}
         testId="mixing-forget-console"
       />
-    </SetupCard>
+    </SettingsSection>
   )
 }

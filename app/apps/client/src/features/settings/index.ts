@@ -3,7 +3,9 @@ export {
   SettingsLeafGuard,
   SettingsNavItem,
   SettingsOverview,
+  SettingsRailGroup,
   SettingsSection,
+  SettingsShell,
   SettingsStatusDot,
   SettingsSubpage,
 } from './components'

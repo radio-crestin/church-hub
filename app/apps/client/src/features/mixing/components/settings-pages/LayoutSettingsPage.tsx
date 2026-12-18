@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
 import { SegmentedControl } from '~/features/presentation/components/screen-editor/SegmentedControl'
+import { SettingsSubpage } from '~/features/settings'
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { PanesTable } from './PanesTable'
-import { SetupCard } from './SetupCard'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
 import {
   infoLineSetting,
@@ -11,21 +12,25 @@ import {
   stripSizeSetting,
 } from '../../utils/mixingSettings'
 
-/** This device's Mixing settings: strip size, the info line, and the panes each view opens with. */
-export function MixingSettings() {
+/** Settings › Mixing › Layout, this device's: strip size, the info line, and the panes each view opens with. */
+export function LayoutSettingsPage() {
   const { t } = useTranslation('mixing')
   const [size, setSize] = usePersistedStore(stripSizeSetting)
   const [infoLine, setInfoLine] = usePersistedStore(infoLineSetting)
 
   return (
-    <>
-      <SetupCard
+    <SettingsSubpage
+      title={t('settingsPages.rail.layout')}
+      description={t('settingsPages.layout.description')}
+      testId="mixing-settings-layout"
+    >
+      <SettingsSection
         title={t('settings.strips.title')}
         description={t('settings.strips.description')}
         testId="mixing-settings-strips"
       >
         <div
-          className="mt-3 max-w-sm"
+          className="max-w-sm"
           data-testid="mixing-strip-size"
           data-strip-size={size}
         >
@@ -38,8 +43,8 @@ export function MixingSettings() {
             }))}
           />
         </div>
-      </SetupCard>
-      <SetupCard title={t('settings.infoLine.title')}>
+      </SettingsSection>
+      <SettingsSection title={t('settings.infoLine.title')}>
         <SwitchRow
           label={t('settings.infoLine.label')}
           description={t('settings.infoLine.description')}
@@ -47,14 +52,14 @@ export function MixingSettings() {
           onCheckedChange={setInfoLine}
           testId="mixing-setting-info-line"
         />
-      </SetupCard>
-      <SetupCard
+      </SettingsSection>
+      <SettingsSection
         title={t('settings.panes.title')}
         description={t('settings.panes.description')}
         testId="mixing-settings-panes"
       >
         <PanesTable />
-      </SetupCard>
-    </>
+      </SettingsSection>
+    </SettingsSubpage>
   )
 }
