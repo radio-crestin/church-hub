@@ -639,63 +639,63 @@
         "help": "12 sau 24 dB pe octavă",
         "choices": ["12 dB/oct", "24 dB/oct"]
       },
-      "lowShelf.hz": {
+      "lowShelf_hz": {
         "name": "Frecvență",
         "help": "frecvența centrală sau de tăiere"
       },
-      "lowShelf.db": {
+      "lowShelf_db": {
         "name": "Gain",
         "help": "ridicare sau tăiere"
       },
-      "lowShelf.q": {
+      "lowShelf_q": {
         "name": "Q",
         "help": "lățimea: mai mare înseamnă mai îngust"
       },
-      "peak1.hz": {
+      "peak1_hz": {
         "name": "Frecvență",
         "help": "frecvența centrală sau de tăiere"
       },
-      "peak1.db": {
+      "peak1_db": {
         "name": "Gain",
         "help": "ridicare sau tăiere"
       },
-      "peak1.q": {
+      "peak1_q": {
         "name": "Q",
         "help": "lățimea: mai mare înseamnă mai îngust"
       },
-      "peak2.hz": {
+      "peak2_hz": {
         "name": "Frecvență",
         "help": "frecvența centrală sau de tăiere"
       },
-      "peak2.db": {
+      "peak2_db": {
         "name": "Gain",
         "help": "ridicare sau tăiere"
       },
-      "peak2.q": {
+      "peak2_q": {
         "name": "Q",
         "help": "lățimea: mai mare înseamnă mai îngust"
       },
-      "peak3.hz": {
+      "peak3_hz": {
         "name": "Frecvență",
         "help": "frecvența centrală sau de tăiere"
       },
-      "peak3.db": {
+      "peak3_db": {
         "name": "Gain",
         "help": "ridicare sau tăiere"
       },
-      "peak3.q": {
+      "peak3_q": {
         "name": "Q",
         "help": "lățimea: mai mare înseamnă mai îngust"
       },
-      "highShelf.hz": {
+      "highShelf_hz": {
         "name": "Frecvență",
         "help": "frecvența centrală sau de tăiere"
       },
-      "highShelf.db": {
+      "highShelf_db": {
         "name": "Gain",
         "help": "ridicare sau tăiere"
       },
-      "highShelf.q": {
+      "highShelf_q": {
         "name": "Q",
         "help": "lățimea: mai mare înseamnă mai îngust"
       }
@@ -718,52 +718,52 @@
   "ss-dynamics": {
     "description": "Compresor, expander descendent și gate într-unul, cu knee moale, attack adaptiv și lookahead opțional.",
     "params": {
-      "compressor.limitDb": {
+      "compressor_limitDb": {
         "name": "Limită",
         "help": "pragul compresorului"
       },
-      "compressor.invRatio": {
+      "compressor_invRatio": {
         "name": "Ratio",
         "help": "raportul compresorului"
       },
-      "compressor.autoGain": {
+      "compressor_autoGain": {
         "name": "Câștig auto",
         "help": "compensarea câștigului",
         "choices": ["oprit", "pornit"]
       },
-      "compressor.makeupDb": {
+      "compressor_makeupDb": {
         "name": "Make-up",
         "help": "câștig de make-up suplimentar"
       },
-      "expander.limitDb": {
+      "expander_limitDb": {
         "name": "Limită",
         "help": "pragul expanderului"
       },
-      "expander.ratio": {
+      "expander_ratio": {
         "name": "Ratio",
         "help": "raportul expanderului"
       },
-      "gate.limitDb": {
+      "gate_limitDb": {
         "name": "Limită",
         "help": "pragul gate-ului"
       },
-      "gate.hysteresis": {
+      "gate_hysteresis": {
         "name": "Histerezis",
-        "help": "raportul expanderului"
+        "help": "Cât trebuie să urce nivelul peste limită ca gate-ul să se deschidă din nou după ce s-a închis: îl oprește să se tot deschidă și să se închidă când nivelul e aproape de limită."
       },
       "kneeDb": {
         "name": "Knee",
         "help": "knee-ul compresorului/expanderului"
       },
-      "timing.lookaheadMs": {
+      "timing_lookaheadMs": {
         "name": "Lookahead",
         "help": "perioada de lookahead (și de maxim/netezire)"
       },
-      "timing.attackMs": {
+      "timing_attackMs": {
         "name": "Attack",
         "help": "timpul de reacție când volumul crește"
       },
-      "timing.releaseMs": {
+      "timing_releaseMs": {
         "name": "Release",
         "help": "timpul de reacție când volumul scade"
       },

@@ -8,7 +8,7 @@ import {
 } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
-import { presetKey } from '../src/features/mixing/hostfx/utils/presetKey'
+import { catalogKey } from '../src/features/mixing/hostfx/utils/catalogKey'
 
 /**
  * Host FX effects (CH-295): the chain of effects a routed slot runs, on the
@@ -429,7 +429,7 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
           description: effect.description,
           params: Object.fromEntries(
             effect.params.map((p) => [
-              p.id,
+              catalogKey.param(p.id),
               {
                 name: p.name,
                 ...(p.help && { help: p.help }),
@@ -439,7 +439,7 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
           ),
           presets: Object.fromEntries(
             effect.presets.map((p) => [
-              presetKey(p.name),
+              catalogKey.preset(p.name),
               { name: p.name, description: p.description },
             ]),
           ),
@@ -447,6 +447,12 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
       ]),
     )
     expect(en).toEqual(expected)
+    // i18next reads a dot as a level (and a colon as a namespace): no key may hold one, or its text is never found.
+    const keys = (value: unknown): string[] =>
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? Object.entries(value).flatMap(([k, v]) => [k, ...keys(v)])
+        : []
+    expect(keys(en).filter((k) => /[.:]/.test(k))).toEqual([])
     // Romanian says every one of them, with ș and ț (never ş, ţ).
     const shape = (value: unknown): unknown =>
       typeof value === 'string'

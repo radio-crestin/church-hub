@@ -1,13 +1,13 @@
 import type { TFunction } from 'i18next'
 
-import { presetKey } from './presetKey'
+import { catalogKey } from './catalogKey'
 import type { EffectInfo, EffectParamInfo } from '../types'
 
 function paramInLanguage(
   param: EffectParamInfo,
   say: (path: string, english: string) => string,
 ): EffectParamInfo {
-  const path = `params.${param.id}`
+  const path = `params.${catalogKey.param(param.id)}`
   const choices = param.choices?.map((choice, i) =>
     say(`${path}.choices.${i}`, choice),
   )
@@ -38,7 +38,7 @@ export function effectInLanguage(effect: EffectInfo, t: TFunction): EffectInfo {
     description: say('description', effect.description),
     params: effect.params.map((param) => paramInLanguage(param, say)),
     presets: effect.presets.map((preset) => {
-      const path = `presets.${presetKey(preset.name)}`
+      const path = `presets.${catalogKey.preset(preset.name)}`
       return {
         ...preset,
         label: say(`${path}.name`, preset.name),

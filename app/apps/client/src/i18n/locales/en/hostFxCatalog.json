@@ -639,63 +639,63 @@
         "help": "12 or 24 dB per octave",
         "choices": ["12 dB/oct", "24 dB/oct"]
       },
-      "lowShelf.hz": {
+      "lowShelf_hz": {
         "name": "Frequency",
         "help": "centre or corner frequency"
       },
-      "lowShelf.db": {
+      "lowShelf_db": {
         "name": "Gain",
         "help": "boost or cut"
       },
-      "lowShelf.q": {
+      "lowShelf_q": {
         "name": "Q",
         "help": "width: higher is narrower"
       },
-      "peak1.hz": {
+      "peak1_hz": {
         "name": "Frequency",
         "help": "centre or corner frequency"
       },
-      "peak1.db": {
+      "peak1_db": {
         "name": "Gain",
         "help": "boost or cut"
       },
-      "peak1.q": {
+      "peak1_q": {
         "name": "Q",
         "help": "width: higher is narrower"
       },
-      "peak2.hz": {
+      "peak2_hz": {
         "name": "Frequency",
         "help": "centre or corner frequency"
       },
-      "peak2.db": {
+      "peak2_db": {
         "name": "Gain",
         "help": "boost or cut"
       },
-      "peak2.q": {
+      "peak2_q": {
         "name": "Q",
         "help": "width: higher is narrower"
       },
-      "peak3.hz": {
+      "peak3_hz": {
         "name": "Frequency",
         "help": "centre or corner frequency"
       },
-      "peak3.db": {
+      "peak3_db": {
         "name": "Gain",
         "help": "boost or cut"
       },
-      "peak3.q": {
+      "peak3_q": {
         "name": "Q",
         "help": "width: higher is narrower"
       },
-      "highShelf.hz": {
+      "highShelf_hz": {
         "name": "Frequency",
         "help": "centre or corner frequency"
       },
-      "highShelf.db": {
+      "highShelf_db": {
         "name": "Gain",
         "help": "boost or cut"
       },
-      "highShelf.q": {
+      "highShelf_q": {
         "name": "Q",
         "help": "width: higher is narrower"
       }
@@ -718,52 +718,52 @@
   "ss-dynamics": {
     "description": "Compressor, downward expander and gate in one, with soft knee, adaptive attack and optional lookahead.",
     "params": {
-      "compressor.limitDb": {
+      "compressor_limitDb": {
         "name": "Limit",
         "help": "compressor threshold"
       },
-      "compressor.invRatio": {
+      "compressor_invRatio": {
         "name": "Ratio",
         "help": "compressor ratio"
       },
-      "compressor.autoGain": {
+      "compressor_autoGain": {
         "name": "Auto-gain",
         "help": "gain compensation",
         "choices": ["off", "on"]
       },
-      "compressor.makeupDb": {
+      "compressor_makeupDb": {
         "name": "Make-up",
         "help": "additional make-up gain"
       },
-      "expander.limitDb": {
+      "expander_limitDb": {
         "name": "Limit",
         "help": "expander threshold"
       },
-      "expander.ratio": {
+      "expander_ratio": {
         "name": "Ratio",
         "help": "expander ratio"
       },
-      "gate.limitDb": {
+      "gate_limitDb": {
         "name": "Limit",
         "help": "gate limit threshold"
       },
-      "gate.hysteresis": {
+      "gate_hysteresis": {
         "name": "Hysteresis",
-        "help": "expander ratio"
+        "help": "How far above its limit the level must rise to open the gate again once it closed: stops it chattering on a level near the limit."
       },
       "kneeDb": {
         "name": "Knee",
         "help": "compressor/expander knee"
       },
-      "timing.lookaheadMs": {
+      "timing_lookaheadMs": {
         "name": "Lookahead",
         "help": "lookahead (and max/smoothing) period"
       },
-      "timing.attackMs": {
+      "timing_attackMs": {
         "name": "Attack",
         "help": "reaction time to increased volume"
       },
-      "timing.releaseMs": {
+      "timing_releaseMs": {
         "name": "Release",
         "help": "reaction time to decrease volume"
       },
