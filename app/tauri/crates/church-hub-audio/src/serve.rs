@@ -153,7 +153,7 @@ mod tests {
         server.line(r#"{"id":1,"action":"process.hello"}"#);
         let reply = &lines.take()[0];
         assert_eq!(reply["id"], 1);
-        assert_eq!(reply["result"]["modules"], json!(["devices"]));
+        assert_eq!(reply["result"]["modules"], json!(["devices", "listen"]));
     }
 
     #[test]
