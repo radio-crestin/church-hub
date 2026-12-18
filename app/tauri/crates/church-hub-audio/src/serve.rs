@@ -8,7 +8,6 @@ use crate::out::Out;
 use crate::protocol::{Failure, Reply, Request};
 use crate::registry::{Ctx, Registry};
 use serde_json::{json, Value};
-use std::io::BufRead;
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -16,8 +15,60 @@ const TICK: Duration = Duration::from_millis(500);
 
 enum Input {
     Line(String),
+    /// A line that couldn't be read as a request: why.
+    Bad(&'static str),
     Tick,
     Closed,
+}
+
+/// The longest request line read; a longer one is answered with an error and skipped.
+pub const MAX_LINE_BYTES: usize = 1 << 20;
+
+/// Reads `input` line by line into `send`, never holding more than MAX_LINE_BYTES of one line: a line too long
+/// or not UTF-8 is reported and skipped, and only the end of input (or a read error) ends it.
+fn read_lines(mut input: impl std::io::BufRead, send: impl Fn(Input) -> bool) {
+    let mut line = Vec::new();
+    let mut too_long = false;
+    loop {
+        let (consumed, ended) = match input.fill_buf() {
+            Ok([]) => break,
+            Ok(buf) => {
+                let end = buf.iter().position(|b| *b == b'\n');
+                let take = end.map_or(buf.len(), |i| i + 1);
+                let chunk = &buf[..end.unwrap_or(buf.len())];
+                if !too_long && line.len() + chunk.len() <= MAX_LINE_BYTES {
+                    line.extend_from_slice(chunk);
+                } else {
+                    too_long = true;
+                    line.clear();
+                }
+                (take, end.is_some())
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => {
+                crate::log!(Error, "stdin: {e}");
+                break;
+            }
+        };
+        input.consume(consumed);
+        if !ended {
+            continue;
+        }
+        let message = if too_long {
+            Input::Bad("A request line longer than 1 MiB")
+        } else {
+            match String::from_utf8(std::mem::take(&mut line)) {
+                Ok(text) => Input::Line(text),
+                Err(_) => Input::Bad("A request line that is not UTF-8"),
+            }
+        };
+        too_long = false;
+        line.clear();
+        if !send(message) {
+            return;
+        }
+    }
+    send(Input::Closed);
 }
 
 pub fn serve() {
@@ -25,15 +76,7 @@ pub fn serve() {
     let lines = tx.clone();
     std::thread::Builder::new()
         .name("stdin".into())
-        .spawn(move || {
-            for line in std::io::stdin().lock().lines() {
-                let Ok(line) = line else { break };
-                if lines.send(Input::Line(line)).is_err() {
-                    return;
-                }
-            }
-            let _ = lines.send(Input::Closed);
-        })
+        .spawn(move || read_lines(std::io::stdin().lock(), |input| lines.send(input).is_ok()))
         .expect("stdin thread");
     std::thread::Builder::new()
         .name("ticker".into())
@@ -54,6 +97,7 @@ pub fn serve() {
     for input in rx {
         match input {
             Input::Line(line) => server.line(&line),
+            Input::Bad(why) => server.refuse(why),
             Input::Tick => server.tick(),
             Input::Closed => break,
         }
@@ -103,6 +147,13 @@ impl Server {
         };
         self.out.line(&reply);
         self.say_if_busy_changed();
+    }
+
+    /// A line that couldn't be read: an error with no id (none could be read), and on to the next.
+    pub fn refuse(&mut self, why: &str) {
+        crate::log!(Warning, "{why}: skipped");
+        self.out
+            .line(&Reply::of(Value::Null, Err(Failure::bad_request(why))));
     }
 
     pub fn tick(&mut self) {
@@ -175,6 +226,37 @@ mod tests {
                 (json!(2), json!("bad_request")),
                 (Value::Null, json!("bad_request")),
                 (json!(4), json!("bad_request"))
+            ]
+        );
+    }
+
+    #[test]
+    fn skips_a_line_too_long_or_not_utf8_and_reads_on() {
+        let mut input = Vec::new();
+        input.extend_from_slice(b"{\"id\":1,\"action\":\"process.hello\"}\n");
+        input.extend(std::iter::repeat_n(b'x', MAX_LINE_BYTES + 10));
+        input.extend_from_slice(b"\n\xff\xfe\n{\"id\":2,\"action\":\"process.hello\"}\n");
+        let read = std::sync::Mutex::new(Vec::new());
+        read_lines(
+            std::io::BufReader::with_capacity(4096, input.as_slice()),
+            |i| {
+                read.lock().unwrap().push(match i {
+                    Input::Line(l) => format!("line {}", &l[..8]),
+                    Input::Bad(why) => format!("bad {why}"),
+                    Input::Tick => "tick".into(),
+                    Input::Closed => "closed".into(),
+                });
+                true
+            },
+        );
+        assert_eq!(
+            read.into_inner().unwrap(),
+            vec![
+                "line {\"id\":1,",
+                "bad A request line longer than 1 MiB",
+                "bad A request line that is not UTF-8",
+                "line {\"id\":2,",
+                "closed"
             ]
         );
     }

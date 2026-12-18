@@ -6,6 +6,7 @@
 use audio_io::{open_stream, Graph, GraphHandle, Node, NodeId, Stream, StreamOptions};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::Ordering;
 
 struct Open {
     stream: Stream,
@@ -105,10 +106,11 @@ impl Engine {
         let mut lost = Vec::new();
         for (device, open) in self.streams.iter_mut() {
             open.graph.collect();
-            let stats = open.stream.stats.snapshot();
-            if stats.gone {
+            // The flags only: a snapshot would restart the load peak `devices.streams` reports.
+            let stats = &open.stream.stats;
+            if stats.gone.load(Ordering::Relaxed) {
                 lost.push((device.clone(), "gone"));
-            } else if stats.invalidated {
+            } else if stats.invalidated.load(Ordering::Relaxed) {
                 lost.push((device.clone(), "invalidated"));
             }
         }

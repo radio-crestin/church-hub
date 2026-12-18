@@ -49,6 +49,8 @@ export function spawnAudioSidecar(): AudioSidecar {
     stdout: 'pipe',
     stderr: 'pipe',
   })
-  void readLines(proc.stderr, logLine)
+  void readLines(proc.stderr, logLine, (length) =>
+    mixingLogger.warn('audio: a log line over 1 MiB, dropped', { length }),
+  )
   return proc
 }

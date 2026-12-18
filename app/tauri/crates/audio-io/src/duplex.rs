@@ -3,7 +3,8 @@
 //! block of input from the ring, runs the callback and writes the result, so input to output adds the ring's cushion
 //! and nothing else.
 
-use crate::driver::{Driver, MAX_BLOCK_FRAMES};
+use crate::block::MAX_BLOCK_FRAMES;
+use crate::driver::Driver;
 use crate::stats::StreamStats;
 use cpal::traits::DeviceTrait;
 use cpal::{FromSample, Sample, SampleFormat, SizedSample, I24};
@@ -23,10 +24,35 @@ fn error_handler(stats: Arc<StreamStats>) -> impl FnMut(cpal::Error) + Send + 's
         cpal::ErrorKind::DeviceNotAvailable => stats.gone.store(true, Ordering::Relaxed),
         cpal::ErrorKind::DeviceChanged | cpal::ErrorKind::RealtimeDenied => {}
         _ => {
-            eprintln!("audio-io: stream error: {error}");
+            log::error!("stream error: {error}");
             stats.invalidated.store(true, Ordering::Relaxed);
         }
     }
+}
+
+/// A host's timestamp gap in frames at `rate`.
+fn frames_of(gap: std::time::Duration, rate: u32) -> u32 {
+    (gap.as_secs_f64() * rate as f64)
+        .round()
+        .min(u32::MAX as f64 - 1.0) as u32
+}
+
+/// Keeps what the host says the input latency is (capture to callback).
+fn note_input_latency(stats: &StreamStats, info: &cpal::InputCallbackInfo, rate: u32) {
+    let at = info.timestamp();
+    stats.host_input_frames.store(
+        frames_of(at.callback.duration_since(at.capture), rate),
+        Ordering::Relaxed,
+    );
+}
+
+/// Keeps what the host says the output latency is (callback to playback).
+fn note_output_latency(stats: &StreamStats, info: &cpal::OutputCallbackInfo, rate: u32) {
+    let at = info.timestamp();
+    stats.host_output_frames.store(
+        frames_of(at.playback.duration_since(at.callback), rate),
+        Ordering::Relaxed,
+    );
 }
 
 /// Runs `$build::<T>(...)` for the stream's sample format.
@@ -58,11 +84,15 @@ pub(crate) fn build_input_only(
         f32: FromSample<T>,
     {
         let stride = config.channels as usize;
+        let rate = config.sample_rate;
         let stats = driver.stats.clone();
         device
             .build_input_stream::<T, _, _>(
                 config,
-                move |data: &[T], _| driver.run_input(data, stride),
+                move |data: &[T], info| {
+                    note_input_latency(&driver.stats, info, rate);
+                    driver.run_input(data, stride)
+                },
                 error_handler(stats),
                 None,
             )
@@ -84,11 +114,15 @@ pub(crate) fn build_output_only(
         mut driver: Driver,
     ) -> Result<cpal::Stream, String> {
         let stride = config.channels as usize;
+        let rate = config.sample_rate;
         let stats = driver.stats.clone();
         device
             .build_output_stream::<T, _, _>(
                 config,
-                move |data: &mut [T], _| driver.run_output(data, stride),
+                move |data: &mut [T], info| {
+                    note_output_latency(&driver.stats, info, rate);
+                    driver.run_output(data, stride)
+                },
                 error_handler(stats),
                 None,
             )
@@ -115,10 +149,12 @@ pub(crate) fn build_ring_input(
         f32: FromSample<T>,
     {
         let callback_stats = stats.clone();
+        let rate = config.sample_rate;
         device
             .build_input_stream::<T, _, _>(
                 config,
-                move |data: &[T], _| {
+                move |data: &[T], info| {
+                    note_input_latency(&callback_stats, info, rate);
                     let room = producer.slots().min(data.len());
                     if room < data.len() {
                         callback_stats.overruns.fetch_add(1, Ordering::Relaxed);
@@ -152,10 +188,14 @@ pub(crate) fn build_bridge_output(
         mut bridge: Bridge,
     ) -> Result<cpal::Stream, String> {
         let stats = bridge.driver.stats.clone();
+        let rate = config.sample_rate;
         device
             .build_output_stream::<T, _, _>(
                 config,
-                move |data: &mut [T], _| bridge.render(data),
+                move |data: &mut [T], info| {
+                    note_output_latency(&bridge.driver.stats, info, rate);
+                    bridge.render(data)
+                },
                 error_handler(stats),
                 None,
             )

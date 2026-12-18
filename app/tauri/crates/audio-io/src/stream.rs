@@ -49,12 +49,24 @@ impl Default for StreamOptions {
     }
 }
 
+/// A stream's latency in frames at its rate.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Latency {
+    /// From the moment sound reaches the device's input to the callback that gets it: the host's own figure
+    /// (cpal's capture timestamp, which includes the driver's and the converter's latency where the host reports
+    /// them), else the buffer size. 0 without input.
     pub input_frames: u32,
+    /// From the callback to the moment its output is heard: the host's figure (cpal's playback timestamp), else
+    /// the buffer size. 0 without output.
     pub output_frames: u32,
+    /// Duplex: input held in hand before the output uses it.
     pub cushion_frames: u32,
+    /// Input to output through the stream: the three added up (what delay compensation lines up against).
+    pub total_frames: u32,
+    /// Whether the host reported `inputFrames` and `outputFrames` (false: they are the buffer size, an estimate;
+    /// the null and practice devices always are).
+    pub reported: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -87,20 +99,19 @@ enum Running {
 impl Stream {
     pub fn latency(&self) -> Latency {
         let cushion_frames = self.stats.cushion_frames.load(Ordering::Relaxed);
-        let input_frames = if self.info.input_channels > 0 {
-            self.info.buffer_frames
-        } else {
-            0
+        let (host_input, host_output) = self.stats.host_latency();
+        let side = |channels: u16, host: Option<u32>| match channels {
+            0 => (0, true),
+            _ => host.map_or((self.info.buffer_frames, false), |f| (f, true)),
         };
-        let output_frames = if self.info.output_channels > 0 {
-            self.info.buffer_frames
-        } else {
-            0
-        };
+        let (input_frames, input_reported) = side(self.info.input_channels, host_input);
+        let (output_frames, output_reported) = side(self.info.output_channels, host_output);
         Latency {
             input_frames,
             output_frames,
             cushion_frames,
+            total_frames: input_frames + output_frames + cushion_frames,
+            reported: input_reported && output_reported,
         }
     }
 }
@@ -130,7 +141,7 @@ fn open_null(options: &StreamOptions, buffer: u32, callback: Callback) -> Result
     let sample_rate = options.sample_rate.unwrap_or(NULL_SAMPLE_RATE);
     let input_channels = if options.input { NULL_CHANNELS } else { 0 };
     let output_channels = if options.output { NULL_CHANNELS } else { 0 };
-    let stats = Arc::new(StreamStats::default());
+    let stats = Arc::new(StreamStats::new());
     let driver = Driver::new(
         input_channels as usize,
         output_channels as usize,
@@ -229,7 +240,7 @@ fn open_cpal(
         cpal::BufferSize::Fixed(n) => n,
         cpal::BufferSize::Default => buffer,
     };
-    let stats = Arc::new(StreamStats::default());
+    let stats = Arc::new(StreamStats::new());
     let in_channels = input.as_ref().map_or(0, |(c, _)| c.channels);
     let out_channels = output.as_ref().map_or(0, |(c, _)| c.channels);
     let driver = Driver::new(
@@ -264,7 +275,7 @@ fn open_cpal(
                 .unwrap_or(if cfg!(target_os = "macos") { 0 } else { 1 })
                 .min(MAX_CUSHION_BLOCKS);
             let in_stride = in_config.channels as usize;
-            let ring_frames = crate::driver::MAX_BLOCK_FRAMES * 2;
+            let ring_frames = crate::block::MAX_BLOCK_FRAMES * 2;
             let (producer, consumer) = rtrb::RingBuffer::<f32>::new(ring_frames * in_stride);
             let input_stream =
                 build_ring_input(device, in_config, in_format, producer, stats.clone())?;
