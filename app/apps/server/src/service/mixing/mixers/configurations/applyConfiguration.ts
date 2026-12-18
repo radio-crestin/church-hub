@@ -3,7 +3,7 @@ import { checkConfigurationOwner } from './checkConfigurationOwner'
 import { CONFIGURATION_REASON } from './configurationReason'
 import { getScene } from '../../scenes/getScene'
 import { restoreScene } from '../../scenes/restoreScene'
-import type { MixDiffEntry } from '../../scenes/types'
+import type { RestoreResult } from '../../scenes/types'
 import type { MixWriter } from '../../tools/types'
 import { resolveMixer } from '../resolveMixer'
 import type { MixerRef, MixerTag } from '../types'
@@ -13,18 +13,12 @@ import {
   diffVirtualSettings,
 } from '../virtual/virtualSections'
 
-export interface ConfigurationSwitch {
+/** A switch, as a restore says it (on the virtual mixer: no console parameters, `applied` its changed settings), with the mixer and its sections. */
+export interface ConfigurationSwitch extends RestoreResult {
   mixer: MixerTag
   configuration: { id: number; name: string }
-  /** The console's parameters that differ from it now, as they'll be written (a console). */
-  planned: MixDiffEntry[]
   /** The virtual mixer's sections that differ from it now (`hostFx`). */
   sections: string[]
-  /** The change group it was written as, undone as one; null on a dry run or with nothing to write. */
-  groupId: string | null
-  applied: number
-  /** The console stopped answering midway: what came before is in `groupId`. */
-  failed: { address: string; error: string } | null
 }
 
 /**
@@ -50,11 +44,15 @@ export async function applyConfiguration(
     return {
       mixer,
       configuration: { id: saved.id, name: saved.name },
-      planned: [],
       sections,
+      planned: [],
       groupId: null,
       applied,
+      skipped: 0,
       failed: null,
+      partial: false,
+      unread: [],
+      held: [],
     }
   }
   checkConfigurationOwner(mixer, configId)
@@ -68,12 +66,9 @@ export async function applyConfiguration(
     upsertActiveConfiguration(mixer.id, configId)
   }
   return {
+    ...result,
     mixer,
     configuration: { id: scene.id, name: scene.name },
-    planned: result.planned,
     sections: [],
-    groupId: result.groupId,
-    applied: result.applied,
-    failed: result.failed,
   }
 }
