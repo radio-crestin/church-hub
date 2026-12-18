@@ -5,6 +5,7 @@ import { getX32NodePaths } from '../x32/x32-nodes.js';
 import { getXairNodePaths } from '../xair/xair-nodes.js';
 import { getSceneSchema } from '../../scene/scene-schema.js';
 import { formatScnLine, humanToScnToken, parseScene, sceneToLines } from '../../scene/scn-format.js';
+import { fxDefaultTokens } from '../xair/xair-fx.js';
 
 /**
  * The solo switches: console state a real mixer answers but keeps out of its scenes (so the node lists leave them
@@ -16,7 +17,7 @@ export const SOLO_SWITCH_NODE = '-stat/solosw';
 export function blankScene(deviceType: 'x32' | 'xair'): string[] {
   const schema = getSceneSchema(deviceType);
   const paths = [...(deviceType === 'xair' ? getXairNodePaths() : getX32NodePaths()), SOLO_SWITCH_NODE];
-  return paths.map((path) => {
+  const lines = paths.map((path) => {
     const node = '/' + path;
     const values = schema.fieldNames(node).map((field) => {
       const meta = schema.meta(field ? `${node}/${field}` : node);
@@ -24,6 +25,18 @@ export function blankScene(deviceType: 'x32' | 'xair'): string[] {
     });
     return formatScnLine({ node, values: values.length > 0 ? values : ['OFF'] });
   });
+  return deviceType === 'xair' ? withFxDefaults(lines) : lines;
+}
+
+/** An X Air effect slot holds its effect's own defaults, as a real XR18 does: the catalogue only has placeholders. */
+function withFxDefaults(lines: string[]): string[] {
+  const scene = parseScene(lines);
+  for (const [node, values] of scene) {
+    const slot = /^\/fx\/([1-4])\/par$/.exec(node);
+    const type = slot && scene.get(`/fx/${slot[1]}`)?.[0];
+    if (type) fxDefaultTokens(type).forEach((token, i) => { values[i] = token; });
+  }
+  return sceneToLines(scene);
 }
 
 /** A believable X32 scene for the mock mixer: a small band on channels 1–16, monitors, FX and DCAs. */

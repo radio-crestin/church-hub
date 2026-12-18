@@ -1,3 +1,4 @@
+import type { Alignment } from '../align/types'
 import type { RecordingTrack } from '../types'
 
 /** Where a WAV's samples are and how they are stored. */
@@ -101,6 +102,14 @@ export type AnalysisJob =
     }
   | { kind: 'peaks'; tracks: TrackFile[]; bins: number }
   | { kind: 'spectrogram'; path: string; fromMs: number; toMs?: number }
+  | {
+      kind: 'align'
+      pathA: string
+      pathB: string
+      fromMs: number
+      toMs: number
+      maxLagMs: number
+    }
 
 /** The worker's analysis: per track, before names and words are added. */
 export interface AnalyzedTracks {
@@ -134,4 +143,6 @@ export type AnalysisResult<J extends AnalysisJob = AnalysisJob> = J extends {
   ? AnalyzedTracks
   : J extends { kind: 'peaks' }
     ? Record<number, number[]>
-    : SpectrogramPicture
+    : J extends { kind: 'align' }
+      ? Alignment | { refused: string }
+      : SpectrogramPicture
