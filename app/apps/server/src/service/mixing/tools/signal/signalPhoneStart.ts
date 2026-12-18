@@ -44,12 +44,8 @@ export const signalPhoneStartTool = defineTool({
   run: ({ title, steps, signal, allowOwnFile }) => {
     const resolved: SignalStep[] = steps.map((step) => {
       const model = step.model ?? step.profileId
-      const detail =
-        step.detail ??
-        ([model, step.channel && `channel ${step.channel}`]
-          .filter(Boolean)
-          .join(' on ') ||
-          undefined)
+      // The model reads the same in every language; the channel stays on this computer.
+      const detail = step.detail ?? model
       return {
         label: step.label,
         ...(detail && { detail }),

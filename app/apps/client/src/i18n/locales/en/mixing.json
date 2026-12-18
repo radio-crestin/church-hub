@@ -854,15 +854,140 @@
         "Its changes, with Undo",
         "The keys that let an assistant reach the mixer"
       ]
+    }
+  },
+  "signal": {
+    "pageTitle": "Test signal",
+    "connecting": "Connecting to the computer…",
+    "unreachable": "Can’t reach the computer. Is this phone on the church Wi‑Fi?",
+    "progress": "{{step}} / {{total}}",
+    "goTo": "Go to",
+    "defaultInstruction": "Hold your phone about 10 cm from the mic, speaker pointing at it, press Play, then tap “I’m at the mic”.",
+    "play": "Play",
+    "stop": "Stop",
+    "kinds": {
+      "pink-noise": "Pink noise",
+      "sweep": "Sweep (low to high)",
+      "tone": "Tone",
+      "voice": "Voice sample",
+      "voice-synthetic": "Voice sample (raw)"
     },
-    "phones": {
-      "title": "Phones and tablets",
-      "description": "Phones and tablets that mix, listen or play test tones.",
-      "items": [
-        "Mix from a phone while walking the hall",
-        "Listen to any mix in your headphones",
-        "Play test tones from where you stand"
-      ]
+    "playsUntil": "{{signal}} · plays until you stop it",
+    "playingTapToStop": "Playing {{what}} · tap to stop",
+    "loading": "Loading the signal…",
+    "cantPlay": "Can’t play: {{error}}",
+    "atMic": "I’m at the mic",
+    "listening": "Listening…",
+    "ownFile": "Play a file from this phone",
+    "anotherFile": "Another file",
+    "useSignal": "Use the test signal",
+    "cantPlayFile": "This phone can’t play that file",
+    "next": "Next: {{label}}",
+    "note": "Turn silent mode off, and the volume up until it is loud but still clean, not distorting. Keep that same volume for every mic, so they can be compared. A phone speaker has little bass, so this checks each mic and its level, not its low end.",
+    "level": "What the sound desk hears",
+    "levelValue": "{{db}} dB",
+    "messageFrom": "From the sound desk",
+    "prompt": {
+      "start": "Start",
+      "skip": "Skip this one",
+      "recording": "Recording… {{seconds}} s left",
+      "recordingNoTime": "Recording…",
+      "done": "Done",
+      "skipped": "Skipped"
+    },
+    "end": {
+      "done": {
+        "title": "All mics checked. Thank you!",
+        "detail": "You can close this page."
+      },
+      "cancelled": {
+        "title": "The check was stopped.",
+        "detail": "You can close this page."
+      },
+      "expired": {
+        "title": "This test signal link has expired.",
+        "detail": "Ask the sound desk for a new one."
+      }
+    },
+    "messages": {
+      "goTo": "Go to {{label}} and press Play.",
+      "goToAtMic": "Go to {{label}}, press Play, and tap “I’m at the mic” when the phone is at the grille.",
+      "listening": "Listening… hold it still.",
+      "stoppedEarly": "That stopped too early. Press Play again and hold it at the mic.",
+      "noSignal": "Nothing is coming in. Is the phone playing, is the mic switched on, and does it need phantom power?",
+      "unsteady": "The signal came and went. Hold the phone still at the grille, and don’t walk while it plays.",
+      "quiet": "A bit quiet for this mic. Turn the phone up a little.",
+      "weak": "This mic is much quieter than it should be. Check its switches (pad, low cut) and which side it picks up from, then the cable.",
+      "ok": "Good, that is coming in nicely.",
+      "okNext": "Good, that is coming in nicely. You can stop. Next: {{next}}.",
+      "okLast": "Good, that is coming in nicely. You can stop: that was the last one.",
+      "hot": "Loud. Move the phone back a little, or turn it down a step.",
+      "clipping": "Too loud, it distorts. Turn the phone down a step or move it further away.",
+      "patching": "Nothing comes in here, but channel {{channel}} hears it: this mic is plugged in somewhere else.",
+      "outlier": "This mic is about {{db}} dB quieter than the other {{model}} mics. Check the mic, then the cable, then the input."
+    }
+  },
+  "lineCheck": {
+    "title": "Phone line check",
+    "description": "Someone walks the stage with a phone that plays a test signal. Church Hub listens to each mic and tells them on the phone how it sounds.",
+    "new": "New line check",
+    "none": "No line check is running.",
+    "connectFirst": "Connect a console first (Setup › Devices).",
+    "pageTitle": "Line check",
+    "mics": "Mics to walk to",
+    "channel": "Channel {{number}}",
+    "signal": "Signal",
+    "start_one": "Start with {{count}} mic",
+    "start_other": "Start with {{count}} mics",
+    "cancel": "Cancel",
+    "at": "Mic {{step}} of {{total}}: {{label}}",
+    "status": {
+      "active": "Running",
+      "done": "Finished",
+      "cancelled": "Stopped"
+    },
+    "link": "Link for the phone",
+    "qr": "QR code: open it on the phone at the mics",
+    "noNetwork": "This computer has no network address, so a phone can’t open the page. Connect it to the church network.",
+    "listen": "Listen to {{label}}",
+    "waiting": "Waiting for the phone at {{label}}…",
+    "next": "Next mic",
+    "end": "Finish",
+    "table": {
+      "mic": "Mic",
+      "channel": "Ch",
+      "level": "Level",
+      "withoutGain": "Without gain",
+      "versusModel": "vs. its model",
+      "verdict": "Verdict"
+    },
+    "verdicts": {
+      "no-signal": "No signal",
+      "too-low": "Far too low",
+      "low": "Low",
+      "ok": "Good",
+      "hot": "Loud",
+      "clipping": "Clipping",
+      "unsteady": "Unsteady"
+    }
+  },
+  "phones": {
+    "title": "Phones and tablets",
+    "description": "Phones mix and play test tones through this computer, on the church Wi‑Fi or from anywhere with remote access.",
+    "mix": {
+      "title": "Mix from a phone while walking the hall",
+      "detail": "Pair it in Settings › Phones, then open Mixing on it: compact strips with big faders, mutes and Undo.",
+      "action": "Pair a phone"
+    },
+    "tones": {
+      "title": "Play test tones from where you stand",
+      "detail": "A line check gives a link for any phone, no pairing needed: it plays the signal and shows what the desk hears.",
+      "action": "Phone line check"
+    },
+    "listen": {
+      "title": "Listen to any mix in your headphones",
+      "detail": "Hear a channel or a monitor mix on the phone.",
+      "later": "Comes later"
     }
   }
 }

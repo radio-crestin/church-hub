@@ -30,6 +30,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as rootIndexRouteImport } from './routes/(root)/index'
 import { Route as SongsDiscoverRouteImport } from './routes/songs/discover'
 import { Route as SongLinkIdRouteImport } from './routes/song/$linkId'
+import { Route as SignalIdRouteImport } from './routes/signal/$id'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings/updates'
 import { Route as SettingsThemesRouteImport } from './routes/settings/themes'
@@ -187,6 +188,11 @@ const SongsDiscoverRoute = SongsDiscoverRouteImport.update({
 const SongLinkIdRoute = SongLinkIdRouteImport.update({
   id: '/song/$linkId',
   path: '/song/$linkId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignalIdRoute = SignalIdRouteImport.update({
+  id: '/signal/$id',
+  path: '/signal/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsUsersRoute = SettingsUsersRouteImport.update({
@@ -497,6 +503,7 @@ export interface FileRoutesByFullPath {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/signal/$id': typeof SignalIdRoute
   '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
@@ -567,6 +574,7 @@ export interface FileRoutesByTo {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/signal/$id': typeof SignalIdRoute
   '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/': typeof rootIndexRoute
@@ -644,6 +652,7 @@ export interface FileRoutesById {
   '/settings/themes': typeof SettingsThemesRoute
   '/settings/updates': typeof SettingsUpdatesRoute
   '/settings/users': typeof SettingsUsersRoute
+  '/signal/$id': typeof SignalIdRoute
   '/song/$linkId': typeof SongLinkIdRoute
   '/songs/discover': typeof SongsDiscoverRoute
   '/(root)/': typeof rootIndexRoute
@@ -722,6 +731,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/signal/$id'
     | '/song/$linkId'
     | '/songs/discover'
     | '/'
@@ -792,6 +802,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/signal/$id'
     | '/song/$linkId'
     | '/songs/discover'
     | '/'
@@ -868,6 +879,7 @@ export interface FileRouteTypes {
     | '/settings/themes'
     | '/settings/updates'
     | '/settings/users'
+    | '/signal/$id'
     | '/song/$linkId'
     | '/songs/discover'
     | '/(root)/'
@@ -922,6 +934,7 @@ export interface RootRouteChildren {
   MonitorBadgeNumberRoute: typeof MonitorBadgeNumberRoute
   SchedulesScheduleIdRoute: typeof SchedulesScheduleIdRoute
   ScreenScreenIdRoute: typeof ScreenScreenIdRoute
+  SignalIdRoute: typeof SignalIdRoute
   SongLinkIdRoute: typeof SongLinkIdRoute
   SongsDiscoverRoute: typeof SongsDiscoverRoute
   rootIndexRoute: typeof rootIndexRoute
@@ -1090,6 +1103,13 @@ declare module '@tanstack/react-router' {
       path: '/song/$linkId'
       fullPath: '/song/$linkId'
       preLoaderRoute: typeof SongLinkIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signal/$id': {
+      id: '/signal/$id'
+      path: '/signal/$id'
+      fullPath: '/signal/$id'
+      preLoaderRoute: typeof SignalIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/users': {
@@ -1631,6 +1651,7 @@ const rootRouteChildren: RootRouteChildren = {
   MonitorBadgeNumberRoute: MonitorBadgeNumberRoute,
   SchedulesScheduleIdRoute: SchedulesScheduleIdRoute,
   ScreenScreenIdRoute: ScreenScreenIdRoute,
+  SignalIdRoute: SignalIdRoute,
   SongLinkIdRoute: SongLinkIdRoute,
   SongsDiscoverRoute: SongsDiscoverRoute,
   rootIndexRoute: rootIndexRoute,

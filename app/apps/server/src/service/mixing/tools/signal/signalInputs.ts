@@ -32,7 +32,13 @@ export const stepArg = z.object({
     .describe(
       'Your id for this stage mic, so a mic checked again replaces its result (Church Hub has no room model yet: there is nothing to look it up in)',
     ),
-  detail: z.string().max(120).optional().describe('e.g. "SM58 on channel 1"'),
+  detail: z
+    .string()
+    .max(120)
+    .optional()
+    .describe(
+      "Shown under the label, in the user's language (default: the model); never shows the channel",
+    ),
   instruction: z
     .string()
     .max(300)

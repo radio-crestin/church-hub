@@ -9,6 +9,7 @@ export const AGENT_AREAS = [
   'pages',
   'analysis',
   'map',
+  'signal',
 ] as const
 
 export type AgentArea = (typeof AGENT_AREAS)[number]
