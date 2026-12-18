@@ -1,13 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
 
 import { backendStatusQueryKey } from '~/features/backend-status/hooks/useBackendStatus'
+import { CHAT_QUERY_KEY } from '~/features/chat/constants'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { slideHighlightsQueryKey } from '../hooks/useSlideHighlights'
 
 /**
  * What the socket keeps fresh, so it is kept a while (useSongsInfinite) or
  * not polled at all while the socket is open (the highlights, the OBS
- * scenes, the backend's status, the broadcast, the notifications). After the socket was down, a
+ * scenes, the backend's status, the broadcast, the notifications, the chat). After the socket was down, a
  * change made in that gap was announced to nobody here: each is read again
  * once. The presentation state needs nothing: the server sends it on open.
  */
@@ -22,6 +23,7 @@ const KEPT_FRESH_BY_THE_SOCKET = [
   NOTIFICATIONS_QUERY_KEY,
   ['livestream', 'obs'],
   ['livestream', 'broadcast'],
+  CHAT_QUERY_KEY,
 ]
 
 export function refreshAfterSocketGap(queryClient: QueryClient): void {
