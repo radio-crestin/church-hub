@@ -39,11 +39,10 @@ export function MixerTag({
       className={`inline-flex min-w-0 max-w-48 shrink-0 items-center gap-1 rounded-[5px] bg-field px-1.5 text-xs text-fg-hint ${className}`}
     >
       <Icon aria-hidden="true" strokeWidth={1.5} className="h-3 w-3" />
-      <span aria-hidden="true" className="truncate">
+      <span className="truncate">
         {kind === 'console' ? t('mixers.console') : t('mixers.virtual')}
         {showName && name && ` · ${name}`}
       </span>
-      <span className="sr-only">{title}</span>
     </span>
   )
 }
