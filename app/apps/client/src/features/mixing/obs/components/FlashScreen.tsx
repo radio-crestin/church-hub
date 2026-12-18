@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button/Button'
+import { createLogger } from '~/utils/logger'
 import { callMixingTool } from '../../agents/service/callMixingTool'
 import type { SyncPattern } from '../types'
 import {
@@ -14,8 +15,18 @@ import {
 
 type Phase = 'intro' | 'starting' | 'playing' | 'error'
 
+const logger = createLogger('mixing:obs-flash')
+
 const signal = <T,>(event: 'ready' | 'done' | 'cancel') =>
   callMixingTool<T>('obs_sync_signal', { event })
+
+/** Out of full screen, if the flash went into it; a refusal leaves only the overlay, which closes anyway. */
+const leaveFullscreen = () => {
+  if (!document.fullscreenElement) return
+  document
+    .exitFullscreen()
+    .catch((error) => logger.warn('Could not leave full screen', error))
+}
 
 /**
  * This screen as the test signal: black, a white flash with each beep.
@@ -38,9 +49,11 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
   const close = () => {
     abort.current.abort()
     // Stopped mid-test: the recording is no use.
-    if (playingRef.current) void signal('cancel').catch(() => undefined)
-    if (document.fullscreenElement)
-      void document.exitFullscreen().catch(() => undefined)
+    if (playingRef.current)
+      signal('cancel').catch((error) =>
+        logger.warn('Could not cancel the sync test', error),
+      )
+    leaveFullscreen()
     onClose()
   }
   const closeRef = useRef(close)
@@ -63,17 +76,17 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
     try {
       const ctx = createAudioContext()
       await ctx.resume()
+      // Full screen is a nicety: the overlay already covers the page.
       await document.documentElement
         .requestFullscreen?.()
-        .catch(() => undefined)
+        .catch((error) => logger.warn('Full screen was refused', error))
       const { pattern } = await signal<{ pattern: SyncPattern }>('ready')
       setPhase('playing')
       await playSignal(ctx, pattern, setFrame, abort.current.signal)
       void ctx.close()
       if (abort.current.signal.aborted) return
       await signal('done')
-      if (document.fullscreenElement)
-        void document.exitFullscreen().catch(() => undefined)
+      leaveFullscreen()
       onClose()
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem))

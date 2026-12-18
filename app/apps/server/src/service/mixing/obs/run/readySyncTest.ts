@@ -38,6 +38,7 @@ export async function readySyncTest(
     if (run.restore) run.restore.recording = true
     await started
   } catch (error) {
+    // The wait for the recording is moot now; its own timeout would only be an unhandled rejection.
     started.catch(() => undefined)
     const message = error instanceof Error ? error.message : String(error)
     await endSyncTest(

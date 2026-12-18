@@ -144,15 +144,18 @@ export function signalPageHtml(language: SignalPageLanguage): string {
 
   if (new URLSearchParams(location.search).has('autostart')) setTimeout(() => $('start').click(), 300);
 
+  // Niceties (full screen, the screen kept awake): a refusal is logged and the test goes on.
+  const warn = (what) => (e) => console.warn('[church-hub flash] ' + what, e);
+
   $('start').addEventListener('click', async () => {
     $('start').disabled = true;
     $('message').textContent = T.starting;
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { warn('audio session')(e); }
       await ctx.resume();
-      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
-      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { warn('wake lock')(e); }
+      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(warn('full screen'));
       const { pattern } = await post('ready');
       $('intro').hidden = true;
       await play(pattern);
@@ -165,8 +168,8 @@ export function signalPageHtml(language: SignalPageLanguage): string {
       $('start').disabled = false;
       $('message').textContent = err.message;
     } finally {
-      if (wakeLock) wakeLock.release().catch(() => {});
-      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      if (wakeLock) wakeLock.release().catch(warn('wake lock release'));
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(warn('leaving full screen'));
     }
   });
 })();
