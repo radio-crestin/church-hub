@@ -144,9 +144,8 @@ async function answer(
   if (req.method === 'POST' && action === 'files') {
     const name = url.searchParams.get('name')
     if (!name) throw new TerminalError("name is the dropped file's name")
-    const bytes = new Uint8Array(await req.arrayBuffer())
     return Response.json(
-      { data: { path: saveDroppedFile(id, name, bytes, caller) } },
+      { data: { path: await saveDroppedFile(id, name, req, caller) } },
       { status: 201 },
     )
   }

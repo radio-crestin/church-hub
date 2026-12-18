@@ -45,6 +45,12 @@ export const DROPPED_FILES_DIR = 'files'
 /** A dropped file is at most this big: under the remote tunnel's 64 MB body. */
 export const DROPPED_FILE_MAX_BYTES = 50 * 1024 * 1024
 
+/** A session's `files/` folder holds at most this many dropped files. */
+export const DROPPED_FILES_MAX = 200
+
+/** A headless agent's line longer than this is dropped (as the audio daemon's are). */
+export const CONVERSATION_LINE_MAX_BYTES = 1024 * 1024
+
 /** The end of what a headless agent wrote on stderr, shown when it ends badly. */
 export const STDERR_TAIL_BYTES = 2000
 

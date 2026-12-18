@@ -1,10 +1,15 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 
 import { droppedFileName } from './droppedFileName'
+import { readCappedBody } from './readCappedBody'
 import { requireShellRunner } from '../access/requireShellRunner'
 import type { TerminalCaller } from '../access/TerminalCaller'
-import { DROPPED_FILE_MAX_BYTES, DROPPED_FILES_DIR } from '../constants'
+import {
+  DROPPED_FILE_MAX_BYTES,
+  DROPPED_FILES_DIR,
+  DROPPED_FILES_MAX,
+} from '../constants'
 import { TerminalError } from '../TerminalError'
 import { terminalRegistry } from '../terminalRegistry'
 
@@ -22,24 +27,27 @@ function freePath(dir: string, name: string): string {
 /**
  * Saves a file dropped on a terminal in its session's folder
  * (`<session>/files/`), never over another, and returns its full path for
- * the terminal to be given. Only who may type in terminals drops files.
+ * the terminal to be given. Only who may type in terminals drops files:
+ * that, the session's file count and the size are checked before the body
+ * is read, and the body is read no further than DROPPED_FILE_MAX_BYTES.
  */
-export function saveDroppedFile(
+export async function saveDroppedFile(
   id: string,
   name: string,
-  bytes: Uint8Array,
+  req: Request,
   caller: TerminalCaller,
-): string {
+): Promise<string> {
   requireShellRunner(caller, 'Dropping a file on a terminal')
   const session = terminalRegistry.get(id)
   if (!session) throw new TerminalError('No such terminal', 404)
-  if (bytes.byteLength > DROPPED_FILE_MAX_BYTES) {
+  const dir = join(session.sessionDir, DROPPED_FILES_DIR)
+  if (existsSync(dir) && readdirSync(dir).length >= DROPPED_FILES_MAX) {
     throw new TerminalError(
-      `A dropped file is at most ${DROPPED_FILE_MAX_BYTES / 1024 / 1024} MB`,
+      `A session keeps at most ${DROPPED_FILES_MAX} dropped files: start a new one`,
       413,
     )
   }
-  const dir = join(session.sessionDir, DROPPED_FILES_DIR)
+  const bytes = await readCappedBody(req, DROPPED_FILE_MAX_BYTES)
   mkdirSync(dir, { recursive: true })
   const path = freePath(dir, droppedFileName(name))
   writeFileSync(path, bytes, { flag: 'wx' })
