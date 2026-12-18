@@ -42,7 +42,8 @@ const errors = {
   },
   '404': { description: 'No such tool', content: errorBody },
   '409': {
-    description: 'No console connected, or the audio process refused it',
+    description:
+      'No console connected, a change that conflicts with the current state, or the audio process refused it',
     content: errorBody,
   },
   '503': {

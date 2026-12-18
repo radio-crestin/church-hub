@@ -4,6 +4,7 @@ import { toolResult } from './toolResult'
 import type { MixingTool, ToolCaller } from './types'
 import { AudioProcessError } from '../audio/audioProcessError'
 import {
+  MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
   MixingPermissionError,
@@ -27,6 +28,7 @@ export async function callTool(
   } catch (error) {
     const expected =
       error instanceof MixingInputError ||
+      error instanceof MixingConflictError ||
       error instanceof MixingPermissionError ||
       error instanceof MixingNotConnectedError ||
       (error instanceof AudioProcessError && error.code === 'unavailable')

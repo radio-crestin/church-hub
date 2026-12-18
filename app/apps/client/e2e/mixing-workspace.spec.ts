@@ -161,7 +161,7 @@ test.describe('Mixing workspace', () => {
     const devices = page.getByTestId('mixing-setup-section-devices')
     await expect(devices).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
-    await expect(page.getByTestId('mixing-place-phones')).toBeVisible()
+    await expect(page.getByTestId('mixing-phones')).toBeVisible()
 
     // The safety badge opens the Safety section, with the preacher's channel.
     await page.getByTestId('mixing-safety').click()
