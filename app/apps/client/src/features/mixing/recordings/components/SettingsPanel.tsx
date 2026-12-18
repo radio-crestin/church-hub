@@ -44,10 +44,7 @@ export function SettingsPanel({
       <ToolError error={settings.error} />
       {isConnected ? (
         <>
-          <SoundCardSetting
-            current={report?.recording?.audioInterface}
-            canSetup={canSetup}
-          />
+          <SoundCardSetting current={report?.audioDevice} canSetup={canSetup} />
           {report?.mixerType === 'xair' && (
             <RoutingChoiceSetting
               prefs={report.recording?.prefs ?? null}

@@ -67,6 +67,24 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     await request.post('/api/mixing/disconnect')
   })
 
+  test('says which card the next recording uses before it starts', async ({
+    request,
+  }) => {
+    const settings = await tool<{
+      audioDevice: { id: string; channels: number; sampleRate: number } | null
+    }>(request, 'recording_settings')
+    expect(settings.audioDevice).toMatchObject({
+      id: 'practice',
+      channels: 32,
+      sampleRate: 48000,
+    })
+    const { devices } = await tool<{ devices: { id: string }[] }>(
+      request,
+      'osc_list_audio_devices',
+    )
+    expect(devices.map((d) => d.id)).toContain('practice')
+  })
+
   test('asks before changing the USB routing, then records every input', async ({
     request,
   }) => {

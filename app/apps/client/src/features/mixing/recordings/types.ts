@@ -157,9 +157,28 @@ export interface UsbRoutingReport {
   }
 }
 
-/** recording_settings: the routing report while a console is connected, and the backups choice always. */
+/** The sound card the connected console's next recording uses (recording_settings). */
+export interface RecordingCard {
+  id: string
+  name: string
+  channels: number
+  /** null: the card's own rate, known once it opens. */
+  sampleRate: number | null
+  /** Chosen in Settings, rather than found (the console's USB interface). */
+  saved: boolean
+  /** Why it carries fewer channels than the console sends. */
+  why?: string
+}
+
+/**
+ * recording_settings: the routing report and the sound card while a console
+ * is connected (the card null, with why, when none is found), and the backups
+ * choice always.
+ */
 export type RecordingSettings = Partial<UsbRoutingReport> & {
   audioInBackups: boolean
+  audioDevice?: RecordingCard | null
+  audioDeviceProblem?: string
 }
 
 export interface AudioDevice {

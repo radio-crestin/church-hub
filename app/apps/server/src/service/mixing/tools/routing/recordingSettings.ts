@@ -10,6 +10,7 @@ import {
   setBackupAudio,
 } from '../../recordings/backup/backupAudioSetting'
 import { currentConsole } from '../../recordings/currentConsole'
+import { recordingCard } from '../../recordings/recorder/recordingCard'
 import { getUsbRouting } from '../../routing/getUsbRouting'
 import { decideRecordingRouting } from '../../routing/recording/decideRecordingRouting'
 import { deleteRecordingPrefs } from '../../routing/recording/deleteRecordingPrefs'
@@ -22,7 +23,7 @@ export const recordingSettingsTool = defineTool({
     "The remembered choice about the console's USB sends for recording (X Air): which suggested changes the user approved (each with what the send carried before and after, and the input patch it was approved on: it is made again only while both are as they were) or skipped, and the current suggestions with why. " +
     'With approve / decline (suggestion ids from the current plan) it changes the choice; with forget it drops it, so the next recording asks again. ' +
     "With audioInBackups it chooses whether local backups also copy the recordings' audio (notes and analyses are always backed up). " +
-    'Nothing on the console changes here. Returns `audioInBackups` and, with a console connected, the routing report (usb_routing_get) with the choice in `recording.prefs`.',
+    'Nothing on the console changes here. Returns `audioInBackups` and, with a console connected, the routing report (usb_routing_get) with the choice in `recording.prefs`, and `audioDevice`: the sound card the next recording uses (id, name, channels, sampleRate, saved: chosen with osc_set_audio_device), or null with `audioDeviceProblem`.',
   input: z.object({
     deviceId: deviceIdArg,
     source: recordSourceArg,
@@ -69,7 +70,9 @@ export const recordingSettingsTool = defineTool({
     if (forget || decides || audioInBackups !== undefined) {
       emitMixingEvent({ type: 'recordings' })
     }
-    const routing = currentSession() ? await getUsbRouting(source) : {}
-    return { ...routing, audioInBackups: getBackupAudio() }
+    const connected = currentSession()
+      ? { ...(await getUsbRouting(source)), ...(await recordingCard()) }
+      : {}
+    return { ...connected, audioInBackups: getBackupAudio() }
   },
 })

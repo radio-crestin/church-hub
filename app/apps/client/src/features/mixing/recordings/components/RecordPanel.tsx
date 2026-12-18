@@ -9,7 +9,7 @@ import { ToolError } from './ToolError'
 import { UsbRoutingTable } from './UsbRoutingTable'
 import { useMixingTool } from '../../agents/hooks/useMixingTool'
 import { useRecordingAction } from '../hooks/useRecordingAction'
-import type { DiskSpace, UsbRoutingReport } from '../types'
+import type { DiskSpace, RecordingSettings, UsbRoutingReport } from '../types'
 
 interface RecordPanelProps {
   disk: DiskSpace | undefined
@@ -42,6 +42,11 @@ export function RecordPanel({ disk, onClose }: RecordPanelProps) {
     'recordings',
     'usb_routing_get',
   )
+  const settings = useMixingTool<RecordingSettings>(
+    'recordings',
+    'recording_settings',
+  )
+  const card = settings.data?.audioDevice
   const [asked, setAsked] = useState<UsbRoutingReport | null>(null)
   const report = asked ?? routing.data
   const [approved, setApproved] = useState<Set<string>>(new Set())
@@ -81,7 +86,7 @@ export function RecordPanel({ disk, onClose }: RecordPanelProps) {
     : (report?.multitrackChanges.length ?? 0) > 0
   const tracks = xair
     ? xair.table.filter((row) => row.track).length || xair.tracks.length
-    : 32
+    : (card?.channels ?? 32)
 
   return (
     <InlinePanel
@@ -103,7 +108,8 @@ export function RecordPanel({ disk, onClose }: RecordPanelProps) {
         />
       </div>
       <RecordPanelFacts
-        soundCard={xair?.audioInterface}
+        card={card}
+        problem={settings.data?.audioDeviceProblem}
         disk={disk}
         tracks={tracks}
       />
