@@ -38,13 +38,12 @@ The control bar is the top row, always visible. It holds, left to right:
 - **Undo and redo:** these act on the shared change log, and their tooltips name what they will undo.
 
 ### Views
-The views are swapped from the control bar, and with `Tab` and number keys on a computer. There are seven of them (keys `1` to `7`), not nine tabs: what were separate pages are now panes, so the operator keeps their place. On a phone they are a row of tabs of their own under the control bar that scrolls sideways, each view one tap away.
+The views are swapped from the control bar, and with `Tab` and number keys on a computer. There are six of them (keys `1` to `6`), not nine tabs: what were separate pages are now panes, so the operator keeps their place. On a phone they are a row of tabs of their own under the control bar that scrolls sideways, each view one tap away.
 
 | View | Like Ableton's | Holds |
 |---|---|---|
 | Service | Session view | The service's items as rows (songs, sermon, prayer). Launching a row recalls its mix, and a row follows the presentation when "Follow" is on. Strips sit below. |
 | Mixer | Mixer section | The full desk: input strips, then buses and FX returns, then the main LR pinned on the right. |
-| Changes | Arrangement view | Every change to the mixer, whoever made it, with Undo, and what is held by hand. Then lanes over time for each service: changes by source (operator, AI, console, automatic rule), recordings, snapshots and notes. Scrub to a moment, then compare it with now or restore it. |
 | Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. Cameras come later. |
@@ -53,13 +52,14 @@ The views are swapped from the control bar, and with `Tab` and number keys on a 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section is left-aligned in a column as wide as reads well, never centred in the window.
 
 ### Panes
-Panes are shown and hidden from the control bar and with shortcuts. On a wide screen the device remembers what is open, per view, and Setup › Settings lists it as a table; on a phone or a narrow window a pane is a sheet that opens only when asked.
+Panes are shown and hidden from the control bar and with shortcuts (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the control bar moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs.
 - **Browser (left, 248px like the sidebar):**
   - It lists mixes, snapshots, macros, playbooks, performers, songs and plugins, with one search box on top.
   - Drag an item onto a strip, or select it and press `Enter`, to apply it.
   - Hot-swap: with a strip's slot selected, the browser shows only what fits that slot, and moving through it previews each one live, undoably.
 - **Detail (bottom):** the selected channel's device chain. See [Devices](#devices).
-- **Agent (right, optional):** the active agent session. It holds a chat or a terminal, the session's changes and their undo. It is the same change log the Changes view shows.
+- **Changes (right, open in Service and Mixer):** every change to the mixer, whoever made it, with Undo, and what is held by hand. Then lanes over time for each service: changes by source (operator, AI, console, automatic rule), recordings, snapshots and notes. Scrub to a moment, then compare it with now or restore it. Like Ableton's Arrangement view, but beside the desk rather than in place of it.
+- **Agent (right, under Changes, optional):** the active agent session. It holds a chat or a terminal, the session's changes and their undo. It is the same change log the Changes pane shows.
 
 **Info line:** a single line at the bottom-left. It explains whatever is under the pointer or has focus, in plain words: what the control does, its value and its range, and its shortcut. For example: "High-pass: removes rumble below this frequency. 80 Hz. Drag, or type a value." It is the help for volunteers, so every control has its text in both languages. It is `text-hint`, 12px, and can be hidden in Setup › Settings.
 
@@ -67,7 +67,7 @@ Panes are shown and hidden from the control bar and with shortcuts. On a wide sc
 One channel is selected at a time, with a grey `bg-selected` fill, never a colour. Every pane follows it:
 - the Detail pane shows its chain
 - the browser filters to what fits it
-- the Changes view highlights its changes
+- the Changes pane highlights its changes
 - the info line names it
 - an agent's "this channel" means it
 
@@ -144,7 +144,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 ## Undo, history and safety
 - **Undo instead of confirming:** nothing asks "are you sure?" when it can be undone. `Cmd/Ctrl+Z` undoes the last mixing change, whoever made it: the operator, an agent or a macro.
 - **Capture:** like Ableton's Capture MIDI. "Capture" in Changes saves the last stretch of live changes as a snapshot, after the fact.
-- **Safety rules show where they act:** a blocked change shows its reason in the info line and in the Changes view, never as a toast that disappears.
+- **Safety rules show where they act:** a blocked change shows its reason in the info line and in the Changes pane, never as a toast that disappears.
 
 ## Phones
 The Mixing views appear as a list, and a pane opens as a bottom sheet:
