@@ -59,9 +59,6 @@ ureq = "2"
 tauri-plugin-single-instance = "2"
 rodio = { version = "0.21.1", features = ["symphonia-all"] }
 tauri-plugin-updater = "2"
-# New messages as the system's notifications (features/chat/notify); the
-# phone apps tell of them in the app, while it is open.
-tauri-plugin-notification = "2.8.1"
 # Native screen sharing (src/screen_capture/): xcap captures a screen or
 # window on all three OSes, image scales and JPEG-encodes it, wgpu draws it on
 # the projector windows (pollster blocks on its setup, bytemuck feeds its
@@ -99,6 +96,11 @@ objc2-io-surface = "0.3"
 objc2-metal = { version = "0.3", features = ["objc2-io-surface"] }
 objc2-video-toolbox = "0.3"
 dispatch2 = "0.3"
+# Chat notifications (features/chat/notify, src/notifications/) through
+# UNUserNotificationCenter. Not tauri-plugin-notification: its notify-rust links
+# NSUserNotificationCenter, deprecated since macOS 11, even with notify-rust's
+# UNUserNotificationCenter backend on.
+mac-usernotifications = "0.3.1"
 # The updater asks `sysctl.proc_translated` whether the Intel build runs under
 # Rosetta (src/updater_plugin.rs).
 libc = "0.2"
@@ -110,6 +112,12 @@ libc = "0.2"
 [target.'cfg(windows)'.dependencies]
 windows-capture = "2"
 windows = { version = "0.62", features = ["Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Media_MediaFoundation", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_WindowsAndMessaging"] }
+
+# New messages as the system's notifications (features/chat/notify) on Windows
+# and Linux; macOS sends its own (src/notifications/), and the phone apps tell
+# of them in the app, while it is open.
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+tauri-plugin-notification = "2.8.1"
 
 # The phone apps scan the computer's pairing QR code (Settings > Phones), and
 # open the hub's links (https://hub.radiocrestin.ro/...) as app links.

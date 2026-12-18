@@ -98,6 +98,7 @@
     "systemAsk": "Allow notifications to hear of new messages while you work in another app.",
     "systemAllow": "Allow notifications",
     "systemDenied": "Notifications are blocked in this browser’s settings. New messages still show in the app while it’s open.",
+    "systemDeniedApp": "Notifications for Church Hub are off in the system’s settings. New messages still show in the app while it’s open.",
     "systemUnsupported": "The app tells you of new messages while it’s open.",
     "title": "New message in {{room}}",
     "body": "{{sender}}: {{text}}",

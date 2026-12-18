@@ -100,6 +100,7 @@
     "systemAsk": "Permite notificările ca să afli de mesajele noi și când lucrezi în altă aplicație.",
     "systemAllow": "Permite notificările",
     "systemDenied": "Notificările sunt blocate din setările browserului. Mesajele noi apar totuși în aplicație cât timp e deschisă.",
+    "systemDeniedApp": "Notificările pentru Church Hub sunt oprite din setările sistemului. Mesajele noi apar totuși în aplicație cât timp e deschisă.",
     "systemUnsupported": "Aplicația te anunță de mesajele noi cât timp e deschisă.",
     "title": "Mesaj nou în {{room}}",
     "body": "{{sender}}: {{text}}",
