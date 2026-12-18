@@ -52,6 +52,7 @@ export function RunOutcome({ run, mix, canControl }: RunOutcomeProps) {
       <div className="flex flex-col gap-0.5">
         <p className="text-sm text-fg">{route}</p>
         <p
+          role="status"
           className="text-sm font-medium text-fg"
           data-testid="room-ringout-outcome-reason"
         >

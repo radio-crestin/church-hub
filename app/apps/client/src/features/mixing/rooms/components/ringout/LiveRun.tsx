@@ -84,7 +84,10 @@ export function LiveRun({
           )}
         </div>
       </div>
-      <RunEvents events={events} />
+      {/* Each ring is said as it comes: the operator watches the room, not the screen. */}
+      <div aria-live="polite">
+        <RunEvents events={events} />
+      </div>
     </div>
   )
 }
