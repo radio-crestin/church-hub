@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { ChordPicker } from './ChordPicker'
 import type { ChordMapping } from '../../types'
 import { localizeChordName } from '../../utils/localizeChordName'
+import { ChordLead } from '../ChordLead'
 
 interface SlideChordEditorProps {
   content: string
@@ -56,10 +57,20 @@ export function SlideChordEditor({
   )
 
   const setChord = (wordIndex: number, chord: string | null) => {
+    const own = chords?.find((c) => c.wordIndex === wordIndex)
     const others = (chords ?? []).filter((c) => c.wordIndex !== wordIndex)
-    const next = chord ? [...others, { wordIndex, chord }] : others
+    // A new chord on the word keeps the letter the old one started on.
+    const next = chord ? [...others, { ...own, wordIndex, chord }] : others
     onChordsChange(next.length > 0 ? next : null)
     setSelectedWord(null)
+  }
+
+  const setLetter = (wordIndex: number, charIndex: number) => {
+    onChordsChange(
+      (chords ?? []).map((c) =>
+        c.wordIndex === wordIndex ? withLetter(c, charIndex) : c,
+      ),
+    )
   }
 
   if (lines.length === 0) {
@@ -82,6 +93,11 @@ export function SlideChordEditor({
         current={selected.chord ?? null}
         songChords={songChords}
         onPick={(chord) => setChord(selected.wordIndex, chord)}
+        letters={{
+          word: selected.word,
+          at: selected.charIndex ?? 0,
+          onPick: (at) => setLetter(selected.wordIndex, at),
+        }}
         onClose={() => setSelectedWord(null)}
       />
     </div>
@@ -94,7 +110,7 @@ export function SlideChordEditor({
           <Fragment key={lineIndex}>
             {/* A little room between lines, none where a long line wraps. */}
             {lineIndex > 0 && <div className="h-2 w-full" />}
-            {line.map(({ word, wordIndex, chord }) => {
+            {line.map(({ word, wordIndex, chord, charIndex }) => {
               const isSelected = selectedWord === wordIndex
               return (
                 <button
@@ -111,11 +127,18 @@ export function SlideChordEditor({
                       : 'hover:bg-hover'
                   }`}
                 >
-                  <span
-                    data-testid={chord ? 'slide-chord' : undefined}
-                    className="h-4 text-xs font-bold text-key"
-                  >
-                    {chord ? localizeChordName(chord, language) : ''}
+                  <span className="flex h-4 items-end">
+                    <ChordLead
+                      letters={word.slice(0, charIndex ?? 0)}
+                      className="text-[15px]"
+                    />
+                    <span
+                      data-testid={chord ? 'slide-chord' : undefined}
+                      data-chord-at={charIndex ?? 0}
+                      className="text-xs font-bold text-key"
+                    >
+                      {chord ? localizeChordName(chord, language) : ''}
+                    </span>
                   </span>
                   <span className="text-[15px] text-fg">{word}</span>
                 </button>
@@ -138,4 +161,10 @@ export function SlideChordEditor({
       )}
     </div>
   )
+}
+
+/** The chord starting on this letter of its word (0: the first). */
+function withLetter(chord: ChordMapping, charIndex: number): ChordMapping {
+  const { charIndex: _old, ...rest } = chord
+  return charIndex > 0 ? { ...rest, charIndex } : rest
 }

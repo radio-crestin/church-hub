@@ -2,6 +2,7 @@ import { Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LetterChoice } from './LetterChoice'
 import { COMMON_CHORDS } from '../../utils/commonChords'
 import {
   deLocalizeChordName,
@@ -16,6 +17,13 @@ interface ChordPickerProps {
   songChords: string[]
   /** A chord, or null to take the word's chord off. */
   onPick: (chord: string | null) => void
+  /** The letter of the word its chord starts on, offered once it has one. */
+  letters?: {
+    word: string
+    /** Its offset in the word */
+    at: number
+    onPick: (at: number) => void
+  }
   onClose: () => void
 }
 
@@ -30,6 +38,7 @@ export function ChordPicker({
   songChords,
   onPick,
   onClose,
+  letters,
 }: ChordPickerProps) {
   const { t, i18n } = useTranslation('songs')
   const language = i18n.language?.split('-')[0] || 'en'
@@ -159,6 +168,13 @@ export function ChordPicker({
         >
           {t('chords.useCustom', { chord: filter.trim() })}
         </button>
+      )}
+      {current && letters && (
+        <LetterChoice
+          word={letters.word}
+          at={letters.at}
+          onPick={letters.onPick}
+        />
       )}
       {current && (
         <button

@@ -339,7 +339,8 @@
     "noChordData": "Nu există diagramă",
     "chordFor": "Acord pentru „{{word}}”",
     "inThisSong": "Din această cântare",
-    "allChords": "Toate acordurile"
+    "allChords": "Toate acordurile",
+    "startsOn": "Începe pe litera"
   },
   "resetCountDialog": {
     "title": "Resetează numărul de afișări",

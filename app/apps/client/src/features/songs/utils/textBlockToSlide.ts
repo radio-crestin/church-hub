@@ -10,7 +10,8 @@ const BRACKETED = /\[([^\]\s]+)\]/g
 /**
  * The inverse of `slideToTextBlock`: a block of the song's text back to a
  * slide's lyrics, chords and label. A chord in brackets belongs to the word it
- * stands before (or inside); one at the end of a line, to the line's last word.
+ * stands before, or starts on the letter after it inside a word (`Doa[C]mne`);
+ * one at the end of a line, to the line's last word.
  * Bracketed text that is not a chord name is kept as lyrics.
  */
 export function textBlockToSlide(block: string): SlideText {
@@ -41,7 +42,13 @@ export function textBlockToSlide(block: string): SlideText {
       // The word the chord stands before, or the one it was written inside.
       let word = wordStarts.findIndex((w) => w.end > at)
       if (word < 0) word = wordStarts.length - 1
-      chords.push({ wordIndex: lineStart + word, chord })
+      // Written inside the word, it starts on the letter after it.
+      const charIndex = at - wordStarts[word].start
+      chords.push(
+        charIndex > 0
+          ? { wordIndex: lineStart + word, chord, charIndex }
+          : { wordIndex: lineStart + word, chord },
+      )
     }
     // The line break counts as a word.
     lineStart += wordStarts.length + 1

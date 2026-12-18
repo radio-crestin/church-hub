@@ -338,7 +338,8 @@
     "noChordData": "No diagram available",
     "chordFor": "Chord for “{{word}}”",
     "inThisSong": "In this song",
-    "allChords": "All chords"
+    "allChords": "All chords",
+    "startsOn": "Starts on letter"
   },
   "resetCountDialog": {
     "title": "Reset display count",
