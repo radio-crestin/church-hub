@@ -39,11 +39,16 @@ export const mixingChanges = sqliteTable(
     userName: text('user_name'),
     // The agent that made it over MCP ("Claude Code"); NULL otherwise.
     agentName: text('agent_name'),
+    // 'console' | 'virtual': which mixer it went to (CH-324).
+    mixerKind: text('mixer_kind').notNull().default('console'),
+    // The saved console's id (mixing_consoles), 'virtual'; NULL when no console was chosen.
+    mixerId: text('mixer_id'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [
     index('idx_mixing_changes_group').on(table.groupId),
     index('idx_mixing_changes_undo_of').on(table.undoOf),
+    index('idx_mixing_changes_mixer').on(table.mixerId),
   ],
 )
 
@@ -69,7 +74,7 @@ export const mixingScenes = sqliteTable(
   'mixing_scenes',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    // 'snapshot' | 'backup'
+    // 'snapshot' | 'backup' | 'configuration' (a mixer configuration, CH-324)
     kind: text('kind').notNull(),
     // 'manual' | 'capture' | 'connect' | 'import' | 'restore'
     origin: text('origin').notNull(),
@@ -239,3 +244,17 @@ export const mixingRingouts = sqliteTable(
     index('idx_mixing_ringouts_room').on(table.roomId, table.startedAt),
   ],
 )
+
+/**
+ * The virtual mixer's saved configurations (CH-324): its settings by
+ * section, as JSON. Local to this computer (not synced). Created by the
+ * add-mixing-virtual-configs migration.
+ */
+export const mixingVirtualConfigs = sqliteTable('mixing_virtual_configs', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  // JSON { [section]: settings }: `hostFx` (each slot's chain), `broadcast` (CH-299).
+  settings: text('settings').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+})

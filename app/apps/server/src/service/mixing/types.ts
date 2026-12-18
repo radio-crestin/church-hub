@@ -133,6 +133,8 @@ export type MixingEvent =
   | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Settings › Consoles). */
   | { type: 'consoles' }
+  /** A mixer configuration was saved, renamed, deleted or switched to (the mixer picker). */
+  | { type: 'mixers' }
   /** A listen started, moved to another strip or ended (service/mixing/listen). */
   | { type: 'listen' }
   /** A snapshot or console backup was taken, renamed, imported or deleted. */

@@ -1,4 +1,4 @@
-import { and, desc, eq, type SQL } from 'drizzle-orm'
+import { and, desc, eq, ne, type SQL } from 'drizzle-orm'
 
 import { toMixScene } from './toMixScene'
 import type { MixScene, SceneKind } from './types'
@@ -11,15 +11,19 @@ export interface SceneFilter {
   consoleId?: string
 }
 
-/** Snapshots and backups, newest first, without their lines. */
+/** Snapshots and backups (configurations only when asked by kind), newest first, without their lines. */
 export function listScenes(filter: SceneFilter = {}): MixScene[] {
   const where: SQL[] = []
-  if (filter.kind) where.push(eq(mixingScenes.kind, filter.kind))
+  where.push(
+    filter.kind
+      ? eq(mixingScenes.kind, filter.kind)
+      : ne(mixingScenes.kind, 'configuration'),
+  )
   if (filter.consoleId) where.push(eq(mixingScenes.consoleId, filter.consoleId))
   return getDatabase()
     .select()
     .from(mixingScenes)
-    .where(where.length > 0 ? and(...where) : undefined)
+    .where(and(...where))
     .orderBy(desc(mixingScenes.createdAt), desc(mixingScenes.id))
     .all()
     .map(toMixScene)
