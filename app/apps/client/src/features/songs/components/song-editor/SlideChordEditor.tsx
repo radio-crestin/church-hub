@@ -28,9 +28,10 @@ const bareWord = (word: string) =>
   word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || word
 
 /**
- * The slide's words with their chords above them. A tap on a word (or on its
- * chord) opens the chord list right under its line, so the word stays in
- * sight: the song's own chords first, then the common ones, a filter (Enter
+ * The slide's words with their chords above them, each chord starting on its
+ * word's first letter as on every screen (slideChordLines). A tap on a word
+ * (or on its chord) opens the chord list right under its line, so the word
+ * stays in sight: the song's own chords first, then the common ones, a filter (Enter
  * takes the first match, anything typed can be used as it is) and, when the
  * word has a chord, Remove.
  */
@@ -104,7 +105,7 @@ export function SlideChordEditor({
                   data-selected-word={isSelected || undefined}
                   aria-label={chord ? `${word} (${chord})` : word}
                   onClick={() => setSelectedWord(isSelected ? null : wordIndex)}
-                  className={`flex min-h-11 min-w-8 scroll-mt-20 flex-col items-center justify-end rounded-md px-1 pb-1 transition-colors sm:min-h-0 sm:min-w-0 ${
+                  className={`flex min-h-11 min-w-8 scroll-mt-20 flex-col items-start justify-end rounded-md px-1 pb-1 transition-colors sm:min-h-0 sm:min-w-0 ${
                     isSelected
                       ? 'bg-selected ring-2 ring-focus'
                       : 'hover:bg-hover'
