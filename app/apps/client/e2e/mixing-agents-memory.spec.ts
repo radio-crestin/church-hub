@@ -5,6 +5,7 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * What agents remember and the sound notes (CH-281), as people see them:
@@ -74,9 +75,7 @@ async function consoleRows(request: APIRequestContext): Promise<MemoryRow[]> {
 test.describe('Mixing: memory and sound notes', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
   })
 

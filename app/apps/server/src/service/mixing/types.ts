@@ -139,8 +139,10 @@ export type MixingEvent =
   | { type: 'scenes' }
   /** A locator was added, renamed, moved or removed (the Changes view). */
   | { type: 'locators' }
-  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
-  | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
+  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), or the OBS camera sync (a test's progress, its profiles, the last apply). */
+  | {
+      type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' | 'obs_sync'
+    }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
   /** A mix was put on USB for monitoring or released (service/mixing/monitor), or a monitor stream started or ended. */

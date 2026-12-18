@@ -8,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -15,7 +16,7 @@ import { TEST_DB_PATH } from '../playwright.config'
  * shows on the track and in the browser, comparing it with now restores it as
  * one change you can undo; Mark puts a flag, and "Back to" it is one change
  * too; the lanes and the selected strip filter the log, and a row selects its
- * strip; Setup › Consoles keeps each console's backups.
+ * strip; Settings › Consoles keeps each console's backups.
  */
 
 interface Scene {
@@ -91,9 +92,7 @@ function toastUndo(page: Page, message: RegExp) {
 test.describe('Mixing: the Changes pane', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
@@ -319,7 +318,7 @@ test.describe('Mixing: the Changes pane', () => {
     ).toHaveAttribute('data-focused', 'true')
   })
 
-  test("Setup › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
+  test("Settings › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
     page,
   }) => {
     await page.goto('/mixing?view=settings')

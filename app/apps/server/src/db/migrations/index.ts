@@ -15,6 +15,7 @@ import { addMixingChanges } from './add-mixing-changes'
 import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
+import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingScenes } from './add-mixing-scenes'
@@ -592,6 +593,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_monitor_routings',
     'Running add mixing monitor routings migration',
     () => addMixingMonitorRoutings(rawDb),
+  )
+  // OBS camera sync profiles (CH-296).
+  runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>
+    addMixingObsSync(rawDb),
   )
 
   // Mixing's snapshots, console backups and the Changes view's locators.

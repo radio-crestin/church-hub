@@ -58,6 +58,7 @@ Both themes use the same names. The light values are darker so that every text r
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |
 | `slide` | `#000000` | `#000000` | Projector preview, the same in both themes |
+| `flash` | `#ffffff` | `#ffffff` | The camera sync's flash (Mixing › Stream › Cameras), lit on `slide` black; the same in both themes |
 | `mark-from`, `mark-via`, `mark-to` | `#feb361`, `#ec5a5a`, `#c81f69` | the same | The app mark's ember gradient, from top-left to bottom-right. Only the mark uses it |
 | `apple`, `on-apple` | `#ffffff`, `#000000` | `#000000`, `#ffffff` | The Sign in with Apple button's fill and its logo and title (Apple's black or white button). Only that button uses them |
 | `shadow-popover` | `0 12px 32px rgba(0,0,0,0.55)` | `0 12px 32px rgba(0,0,0,0.12)` | Popovers, menus, modals, tooltips |
