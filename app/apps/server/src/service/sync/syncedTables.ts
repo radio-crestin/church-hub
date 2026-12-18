@@ -79,6 +79,17 @@ export const SYNCED_TABLES: SyncedTable[] = [
       'last_manual_edit',
     ],
   },
+  // A user's own chords for a song, and the one each user last picked.
+  {
+    entityType: 'chord_version',
+    table: 'chord_versions',
+    uuidColumn: 'uuid',
+  },
+  {
+    entityType: 'user_chord_choice',
+    table: 'user_chord_choices',
+    uuidColumn: 'uuid',
+  },
   { entityType: 'song_bookmark', table: 'song_bookmarks', uuidColumn: 'uuid' },
   {
     entityType: 'song_bookmark_note',
