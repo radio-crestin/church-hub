@@ -1,11 +1,21 @@
+import { PRACTICE_AUDIO_DEVICE } from './practiceAudioDevice'
 import { listAudioDevices } from '../audio/listAudioDevices'
 import type { AudioDevice } from '../audio/types'
+import { currentSession } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
 
-/** The sound card the console's USB comes in on: the one asked for, else the first that looks like a mixer. */
+/**
+ * The sound card the console's USB comes in on: the one asked for, else the
+ * practice mixer's own card while it is connected, else the first that looks
+ * like a mixer.
+ */
 export async function loopAudioDevice(
   requested?: string,
 ): Promise<AudioDevice> {
+  if (requested === PRACTICE_AUDIO_DEVICE.id) return PRACTICE_AUDIO_DEVICE
+  if (!requested && currentSession()?.address.kind === 'practice') {
+    return PRACTICE_AUDIO_DEVICE
+  }
   const devices = await listAudioDevices()
   const found = requested
     ? devices.find((d) => d.id === requested || d.name === requested)

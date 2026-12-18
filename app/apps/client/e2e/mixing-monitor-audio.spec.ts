@@ -3,14 +3,13 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * The Monitor audio page (/mixing/monitor) on the practice mixer with the
- * audio process's null device: a mix not on USB is routed there after its
+ * The Monitor audio page (/mixing/monitor) on the practice mixer, heard
+ * through its own sound card: a mix not on USB is routed there after its
  * plan is shown, heard live on this device (decoded and played through the
  * jitter buffer, its level and delay shown), stopped, and released. On a
  * phone every control is a 44px target.
  */
 
-// The router reads search values as JSON: the null device is the string "null".
 test.describe.configure({ mode: 'serial' })
 
 const tool = (
@@ -48,7 +47,7 @@ test.describe('Mixing: the Monitor audio page', () => {
     request,
   }) => {
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing/monitor?device=%22null%22')
+    await page.goto('/mixing/monitor')
     const main = page.getByTestId('monitor-mix-main')
     await expect(main).toContainText('Main L/R')
     await expect(main).toContainText('Not on USB')
@@ -105,7 +104,7 @@ test.describe('Mixing: the Monitor audio page', () => {
     await tool(request, 'monitor_routing_apply', { mix: { kind: 'main' } })
     await page.setViewportSize({ width: 390, height: 844 })
     await setAppLanguage(page, 'en')
-    await page.goto('/mixing/monitor?device=%22null%22')
+    await page.goto('/mixing/monitor')
     await page.getByTestId('monitor-listen-main').click()
     await expect(page.getByTestId('monitor-volume')).toBeVisible()
     for (const id of [

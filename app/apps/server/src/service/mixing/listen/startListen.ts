@@ -9,6 +9,7 @@ import { soloSwitchOfStrip } from './soloSwitchOfStrip'
 import type { Listener, ListenMode, ListenStatus } from './types'
 import { connectedSession } from '../console/consoleConnection'
 import { readConsoleValues } from '../console/readStripValues'
+import { writeOwnValue } from '../console/writeOwnValue'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent } from '../mixingEvents'
 import { activeSoloLoop } from '../soloLoop/activeSoloLoop'
@@ -41,26 +42,27 @@ export async function startListen(
   }
   const was = currentListen()
   const saved = was?.saved ?? (await readSoloState(session))
-  const { driver } = session
+  const write = (address: string, value: string | number) =>
+    writeOwnValue(session, address, value)
   if (was) {
-    await driver.setParameter(soloSwitchAddress(was.soloSwitch), 'OFF')
+    await write(soloSwitchAddress(was.soloSwitch), 'OFF')
     const setting = was.saved.settings.find(
       (s) => s.address === was.modeAddress,
     )
     if (was.mode && setting) {
-      await driver.setParameter(setting.address, setting.value)
+      await write(setting.address, setting.value)
     }
   } else {
     // X Air solos add up: the others go, and come back when the listen ends.
     for (const s of saved.switches) {
-      if (s.value === 'ON') await driver.setParameter(s.address, 'OFF')
+      if (s.value === 'ON') await write(s.address, 'OFF')
     }
   }
   const modeAddress = listenModeAddress(sw)
   if (mode && modeAddress) {
-    await driver.setParameter(modeAddress, mode.toUpperCase())
+    await write(modeAddress, mode.toUpperCase())
   }
-  await driver.setParameter(soloSwitchAddress(sw.sw), 'ON')
+  await write(soloSwitchAddress(sw.sw), 'ON')
   setCurrentListen({
     session,
     strip: (sw.address ?? strip).replace(/^\//, ''),

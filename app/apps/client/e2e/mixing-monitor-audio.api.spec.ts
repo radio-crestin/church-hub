@@ -4,7 +4,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
  * Monitor audio (service/mixing/monitor/stream/): a mix on the console's USB
  * streamed live to listeners over its own socket, encoded once as Opus by
  * the audio process (church-hub-audio monitor.*) and only while someone
- * listens. On the practice mixer with the audio process's null device.
+ * listens. On the practice mixer, heard through its own sound card.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -22,7 +22,7 @@ async function cookieOf(request: APIRequestContext): Promise<string> {
 }
 
 function listen(baseURL: string, cookie: string, mix: string): Listener {
-  const url = `${baseURL.replace(/^http/, 'ws')}/api/mixing/monitor/stream?mix=${mix}&device=null`
+  const url = `${baseURL.replace(/^http/, 'ws')}/api/mixing/monitor/stream?mix=${mix}`
   // Node's WebSocket (undici) takes headers: the session cookie a browser sends by itself.
   const socket = new WebSocket(url, { headers: { cookie } } as never)
   socket.binaryType = 'arraybuffer'
@@ -53,7 +53,7 @@ const tool = (
   input: Record<string, unknown>,
 ) => request.post(`/api/mixing/tools/${name}`, { data: input })
 
-test.describe('Mixing: Monitor audio (practice mixer, null audio device)', () => {
+test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () => {
   test.beforeAll(async ({ request }) => {
     const res = await request.post('/api/mixing/connect', {
       data: { kind: 'practice' },

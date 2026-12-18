@@ -1,6 +1,7 @@
 import { soloSwitchAddress } from '@church-hub/mixer-osc'
 
 import { currentListen, setCurrentListen } from './currentListen'
+import { writeOwnValue } from '../console/writeOwnValue'
 import { mixingLogger } from '../logger'
 import { emitMixingEvent } from '../mixingEvents'
 
@@ -13,11 +14,10 @@ export async function stopListen(): Promise<{ restoreFailed: string[] }> {
   const now = currentListen()
   if (!now) return { restoreFailed: [] }
   setCurrentListen(null)
-  const { driver } = now.session
   const failed: string[] = []
   const put = async (address: string, value: string | number) => {
     try {
-      await driver.setParameter(address, value)
+      await writeOwnValue(now.session, address, value)
     } catch (error) {
       failed.push(`${address} (${String(error)})`)
     }
