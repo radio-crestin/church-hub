@@ -18,7 +18,7 @@ const FRAME_MS = 50
 
 type FrameListener = (
   frame:
-    | { set: 'levels'; frame: LevelsFrame }
+    | { set: 'levels' | 'console'; frame: LevelsFrame }
     | { set: 'rta'; frame: RtaFrame },
 ) => void
 
@@ -26,8 +26,19 @@ interface Attached {
   driver: X32Driver
   stopLevels: (() => void) | null
   stopRta: (() => void) | null
+  stopConsole: (() => void) | null
   rtaSource: string | null
 }
+
+/** The console's other meters (/meters/2, 3, 5, 7, 8 on an X Air): what Routing & FX › Meters draws. */
+const CONSOLE_CATEGORIES: ReadonlySet<string> = new Set([
+  'console_in',
+  'console_fx',
+  'console_out',
+  'console_dca',
+])
+/** They change slowly next to a strip's meter: 10 frames a second. */
+const CONSOLE_FRAME_MS = 100
 
 const listeners = new Set<FrameListener>()
 let attached: Attached | null = null
@@ -57,6 +68,7 @@ const toLevel = ({ left, right }: HeldLevel): StripLevel =>
  * strips (meterStore).
  */
 function followLevels(driver: X32Driver): () => void {
+  const others = new Set(driver.consoleMeterAddresses)
   const levels = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()
   const frames = frameThrottle(() => {
@@ -67,8 +79,37 @@ function followLevels(driver: X32Driver): () => void {
     reduction.clear()
     emit({ set: 'levels', frame })
   }, FRAME_MS)
-  const stop = driver.meterState.onUpdate((_address, bank) => {
+  const stop = driver.meterState.onUpdate((address, bank) => {
+    if (others.has(address)) return
     foldMeterBank(bank, levels, reduction)
+    frames.poke()
+  })
+  return () => {
+    stop()
+    frames.stop()
+  }
+}
+
+/**
+ * Holds the loudest of each of the console's other meters between frames and
+ * sends them as a levels frame of their own labels (`in/01`, `out/lr`; the
+ * automixer's gains as `automix` reductions), at most every CONSOLE_FRAME_MS.
+ */
+function followConsole(driver: X32Driver): () => void {
+  const banks = new Set(driver.consoleMeterAddresses)
+  const levels = new Map<string, HeldLevel>()
+  const reduction = new Map<string, GainReduction>()
+  const frames = frameThrottle(() => {
+    const frame: LevelsFrame = { levels: {}, gr: {} }
+    for (const [label, held] of levels) frame.levels[label] = toLevel(held)
+    for (const [label, held] of reduction) frame.gr[label] = held
+    levels.clear()
+    reduction.clear()
+    emit({ set: 'console', frame })
+  }, CONSOLE_FRAME_MS)
+  const stop = driver.meterState.onUpdate((address, bank) => {
+    if (!banks.has(address)) return
+    foldMeterBank(bank, levels, reduction, CONSOLE_CATEGORIES)
     frames.poke()
   })
   return () => {
@@ -108,14 +149,22 @@ function stopRta(current: Attached): void {
   if (current.driver.isRtaActive) current.driver.stopRta()
 }
 
+function stopConsole(current: Attached): void {
+  current.stopConsole?.()
+  current.stopConsole = null
+  if (current.driver.isConsoleMetering) current.driver.stopConsoleMeters()
+}
+
 function detach(): void {
   if (!attached) return
   if (attached.driver.isConnected()) {
     stopLevels(attached)
     stopRta(attached)
+    stopConsole(attached)
   } else {
     attached.stopLevels?.()
     attached.stopRta?.()
+    attached.stopConsole?.()
   }
   attached = null
 }
@@ -151,7 +200,8 @@ let syncing: Promise<void> = Promise.resolve()
 /**
  * Makes the console stream exactly what is watched (CH-259): its level
  * meters while anyone watches levels, its analyser (pointed at the newest
- * watcher's strip) while anyone watches it, and nothing otherwise. Call it
+ * watcher's strip) while anyone watches it, its other meters while anyone
+ * watches those, and nothing otherwise. Call it
  * whenever a watch or the connection changes. Syncs run one at a time, each
  * on the demand of its own moment, so a watcher leaving while the analyser
  * is being pointed is never missed.
@@ -169,7 +219,13 @@ async function syncOnce(): Promise<void> {
   const driver = currentSession()?.driver ?? null
   if (attached && attached.driver !== driver) detach()
   if (!driver) return
-  attached ??= { driver, stopLevels: null, stopRta: null, rtaSource: null }
+  attached ??= {
+    driver,
+    stopLevels: null,
+    stopRta: null,
+    stopConsole: null,
+    rtaSource: null,
+  }
   const current = attached
   const demand = meterDemand()
   try {
@@ -180,6 +236,11 @@ async function syncOnce(): Promise<void> {
     if (!demand.levels && current.stopLevels) stopLevels(current)
     if (demand.rta && driver.hasRta) await syncRta(current, demand.rtaSource)
     if (!demand.rta && current.stopRta) stopRta(current)
+    if (demand.console && driver.hasConsoleMeters && !current.stopConsole) {
+      current.stopConsole = followConsole(driver)
+      driver.startConsoleMeters()
+    }
+    if (!demand.console && current.stopConsole) stopConsole(current)
   } catch (error) {
     mixingLogger.warn('Meters could not follow the watchers', {
       error: String(error),
@@ -195,7 +256,7 @@ export function rtaSourceNow(): string | null {
 /** Whether the connected console streams a set now. */
 export function isStreaming(set: MeterSet): boolean {
   if (!attached) return false
-  return set === 'levels'
-    ? attached.stopLevels !== null
-    : attached.stopRta !== null
+  if (set === 'levels') return attached.stopLevels !== null
+  if (set === 'console') return attached.stopConsole !== null
+  return attached.stopRta !== null
 }

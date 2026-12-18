@@ -1,5 +1,10 @@
-/** What a meter watcher asks for: the strips' levels and gain reduction, or the analyser. */
-export type MeterSet = 'levels' | 'rta'
+/**
+ * What a meter watcher asks for: the strips' levels and gain reduction, the
+ * analyser, or the console's other meters (its sockets, USB, effects,
+ * outputs, automix and DCAs; X Air only), which come as a levels frame of
+ * their own labels (`in/01`, `out/aux/1`, `dca/1`).
+ */
+export type MeterSet = 'levels' | 'rta' | 'console'
 
 /** A strip's level in dBFS: one number, or left and right for a stereo strip (the main LR). */
 export type StripLevel = number | [number, number]
@@ -8,6 +13,8 @@ export type StripLevel = number | [number, number]
 export interface GainReduction {
   gate?: number
   comp?: number
+  /** The automixer's gain on a channel (X Air, Routing & FX › Meters). */
+  automix?: number
 }
 
 /**

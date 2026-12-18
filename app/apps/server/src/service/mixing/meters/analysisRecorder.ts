@@ -120,7 +120,7 @@ export async function startAnalysisRecording({
       }
       return
     }
-    if (!measuring) return
+    if (event.set !== 'rta' || !measuring) return
     if (source !== null && event.frame.source !== recording.source) return
     const t = Date.now() - startedAt
     // Frames come about every 50 ms, a few ms early or late: a little slack keeps every one an interval asks for.
