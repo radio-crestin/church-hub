@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SetupCard } from './SetupCard'
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 
 function Row({
   title,
@@ -36,7 +36,7 @@ const LINK =
 export function PhonesCard() {
   const { t } = useTranslation('mixing')
   return (
-    <SetupCard
+    <SettingsSection
       title={t('phones.title')}
       description={t('phones.description')}
       testId="mixing-phones"
@@ -84,6 +84,6 @@ export function PhonesCard() {
           }
         />
       </ul>
-    </SetupCard>
+    </SettingsSection>
   )
 }

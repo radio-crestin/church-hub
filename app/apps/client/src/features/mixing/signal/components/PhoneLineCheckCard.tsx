@@ -2,8 +2,8 @@ import { Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
-import { SectionHeader } from '~/ui/page'
 import { LineCheckSession } from './LineCheckSession'
 import { NewLineCheckForm } from './NewLineCheckForm'
 import { useMixingTool } from '../../agents/hooks/useMixingTool'
@@ -29,26 +29,23 @@ export function PhoneLineCheckCard() {
   const showForm = canControl && (starting || active.length === 0)
 
   return (
-    <section
-      data-testid="mixing-line-check"
-      className="rounded-xl border border-line bg-panel p-4 sm:p-5"
+    <SettingsSection
+      testId="mixing-line-check"
+      icon={Smartphone}
+      title={t('lineCheck.title')}
+      description={t('lineCheck.description')}
+      actions={
+        canControl && active.length > 0 && !starting ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setStarting(true)}
+          >
+            {t('lineCheck.new')}
+          </Button>
+        ) : undefined
+      }
     >
-      <SectionHeader
-        icon={Smartphone}
-        title={t('lineCheck.title')}
-        description={t('lineCheck.description')}
-        actions={
-          canControl && active.length > 0 && !starting ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setStarting(true)}
-            >
-              {t('lineCheck.new')}
-            </Button>
-          ) : undefined
-        }
-      />
       <div className="flex flex-col gap-3">
         {showForm && (
           <NewLineCheckForm
@@ -70,6 +67,6 @@ export function PhoneLineCheckCard() {
           <p className="text-sm text-fg-hint">{t('lineCheck.none')}</p>
         )}
       </div>
-    </section>
+    </SettingsSection>
   )
 }
