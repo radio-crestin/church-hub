@@ -104,9 +104,16 @@ test.describe('Mixing: changes, undo and the operator', () => {
     await request.put('/api/mixing/safety', {
       data: { preacherChannel: null },
     })
+    // The console's own moves are logged only while someone watches (CH-259).
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-changes', seconds: 600 },
+    })
   })
 
   test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-changes', seconds: 0 },
+    })
     await request.put('/api/mixing/safety', {
       data: { preacherChannel: null },
     })
@@ -201,7 +208,9 @@ test.describe('Mixing: changes, undo and the operator', () => {
   test('a move on the console locks the parameter, and automation skips it', async ({
     request,
   }) => {
-    await moveOnConsole('/ch/12/mix/fader', -15)
+    // The practice mixer keeps its values between runs: a move that changes it.
+    const desk = (await strip(request, 12)).level > -15.5 ? -16 : -15
+    await moveOnConsole('/ch/12/mix/fader', desk)
     await expect
       .poll(() => lockKeys(request), { timeout: 5000 })
       .toContain('channel:12:level')
@@ -217,7 +226,7 @@ test.describe('Mixing: changes, undo and the operator', () => {
           )?.after,
         { timeout: 5000 },
       )
-      .toBeCloseTo(-15, 0)
+      .toBeCloseTo(desk, 0)
 
     const skipped = await automation(request, [level(12, -12)])
     expect(skipped.applied).toEqual([])
@@ -225,13 +234,16 @@ test.describe('Mixing: changes, undo and the operator', () => {
       status: 'skipped',
       skipReason: 'locked',
     })
-    expect((await strip(request, 12)).level).toBeCloseTo(-15, 0)
+    expect((await strip(request, 12)).level).toBeCloseTo(desk, 0)
     // Only that parameter: its mute switch still follows automation.
     const was = await strip(request, 12)
     const mute = await automation(request, [
-      { target: channel(12), param: 'on', value: was.on },
+      { target: channel(12), param: 'on', value: !was.on },
     ])
     expect(mute.applied).toHaveLength(1)
+    await automation(request, [
+      { target: channel(12), param: 'on', value: was.on },
+    ])
   })
 
   test('resume gives the parameter back to automation', async ({ request }) => {
@@ -366,21 +378,32 @@ test.describe('Mixing: changes, undo and the operator', () => {
     expect(applied).toBeLessThanOrEqual(limits.maxWritesPerParameter)
     expect(results.at(-1)?.skipped[0]?.skipReason).toBe('rate_limited')
 
-    // The assistant: one change set at a time.
+    // The assistant: one change set at a time (each a real change, or nothing is logged).
+    // An agent's set from a spec before (the MCP's) may still hold the window: wait it out.
+    const { changes: ai } = (
+      await (await request.get('/api/mixing/changes?source=ai&limit=50')).json()
+    ).data as { changes: { status: string; at: number }[] }
+    const lastAi = ai.find((change) => change.status === 'applied')?.at ?? 0
+    const settle = lastAi + limits.minAiSetIntervalMs - Date.now()
+    if (settle > 0) await new Promise((resolve) => setTimeout(resolve, settle))
     const hat = await strip(request, 3)
-    await automation(
+    const first = await automation(
       request,
-      [{ target: channel(3), param: 'on', value: hat.on }],
-      {
-        source: 'ai',
-      },
+      [{ target: channel(3), param: 'on', value: !hat.on }],
+      { source: 'ai' },
     )
+    expect(first.applied).toHaveLength(1)
     const tooSoon = await automation(
       request,
       [{ target: channel(3), param: 'on', value: hat.on }],
       { source: 'ai' },
     )
     expect(tooSoon.skipped[0]?.skipReason).toBe('rate_limited')
+    await request.post(`/api/mixing/changes/groups/${first.groupId}/undo`)
+    await request.post('/api/mixing/locks/resume', {
+      data: { keys: ['channel:3:on'] },
+    })
+    expect((await strip(request, 3)).on).toBe(hat.on)
   })
 
   test('undoing and resuming need mixing.control', async ({
@@ -425,5 +448,112 @@ test.describe('Mixing: changes, undo and the operator', () => {
     } finally {
       await request.delete(`/api/users/${user.id}`)
     }
+  })
+})
+
+/** A write that leaves the value as it was changes nothing, so the log keeps nothing of it (CH-280, a fix to CH-270's log). */
+test.describe('Mixing: the log keeps only real changes', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  const operator = (data: Record<string, unknown>) => ({ data })
+  async function newestId(request: APIRequestContext): Promise<number> {
+    const res = await request.get('/api/mixing/changes?limit=1')
+    return (await res.json()).data.changes[0]?.id ?? 0
+  }
+  async function drag(
+    request: APIRequestContext,
+    number: number,
+    values: number[],
+  ): Promise<void> {
+    const id = `drag-${number}-${Date.now()}`
+    for (const [i, value] of values.entries()) {
+      const res = await request.post(
+        '/api/mixing/apply',
+        operator({
+          changes: [level(number, value)],
+          gesture: { id, end: i === values.length - 1 },
+        }),
+      )
+      expect(res.status()).toBe(200)
+    }
+  }
+
+  test.beforeAll(async ({ request }) => {
+    const res = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect((await res.json()).data.state).toBe('connected')
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await request.put('/api/mixing/safety', {
+      data: { preacherChannel: null },
+    })
+  })
+
+  test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test('a write to the value already there reaches the console and logs nothing', async ({
+    request,
+  }) => {
+    await request.post(
+      '/api/mixing/apply',
+      operator({ changes: [level(5, -11)] }),
+    )
+    const newest = await newestId(request)
+    const res = await request.post(
+      '/api/mixing/apply',
+      operator({ changes: [level(5, -11)] }),
+    )
+    expect(res.status()).toBe(200)
+    expect((await res.json()).data).toMatchObject({ applied: [], skipped: [] })
+    expect(await newestId(request)).toBe(newest)
+    expect((await strip(request, 5)).level).toBeCloseTo(-11, 0)
+  })
+
+  test('a group keeps only its real changes, and one with none logs nothing', async ({
+    request,
+  }) => {
+    // Strips no other test here writes, free of the operator's locks.
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    // Strip 3 asked for the value it has, strip 4 for a new one.
+    const kept = (await strip(request, 3)).level
+    const was = (await strip(request, 4)).level
+    const moved = Math.round(was) > -50 ? Math.round(was) - 2 : -40
+    const result = await automation(request, [level(3, kept), level(4, moved)])
+    expect(result.applied, JSON.stringify(result)).toHaveLength(1)
+    expect(result.applied[0]?.change.target).toEqual(channel(4))
+    const group = (await changes(request)).filter(
+      (c) => c.groupId === result.groupId,
+    )
+    expect(group.map((c) => c.id)).toEqual([result.applied[0]?.id])
+
+    const newest = await newestId(request)
+    const none = await automation(request, [level(3, kept), level(4, moved)])
+    expect(none).toMatchObject({ applied: [], skipped: [] })
+    expect(await newestId(request)).toBe(newest)
+  })
+
+  test('a drag that ends where it began logs nothing; one that comes back and goes on logs its whole move', async ({
+    request,
+  }) => {
+    await request.post(
+      '/api/mixing/apply',
+      operator({ changes: [level(7, -10)] }),
+    )
+    const newest = await newestId(request)
+    await drag(request, 7, [-8, -6, -10])
+    expect(await newestId(request)).toBe(newest)
+    expect((await strip(request, 7)).level).toBeCloseTo(-10, 0)
+
+    await drag(request, 7, [-8, -10, -4])
+    const [latest] = await changes(request)
+    expect(latest?.id).toBeGreaterThan(newest)
+    expect(latest?.change.target).toEqual(channel(7))
+    expect(latest?.before).toBeCloseTo(-10, 0)
+    expect(latest?.after).toBeCloseTo(-4, 0)
+    const rows = (await changes(request)).filter((c) => c.id > newest)
+    expect(rows).toHaveLength(1)
   })
 })

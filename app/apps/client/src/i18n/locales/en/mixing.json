@@ -208,7 +208,14 @@
     "showMore_one": "Show {{count}} more",
     "showMore_other": "Show {{count}} more",
     "off": "Off",
-    "viewHint": "Every change to the mixer, whoever made it, with Undo. The selected strip’s changes are highlighted."
+    "emptyFiltered": "No changes in this span. Turn on more lanes or pick a longer time.",
+    "reason": {
+      "whileAway": "Changed on the mixer while nobody watched",
+      "restore": "Restored {{name}}",
+      "restoreUnnamed": "Restored a snapshot",
+      "moment": "Back to {{time}}"
+    },
+    "loadFailed": "Couldn't read the changes."
   },
   "follow": {
     "following": "Following the service",
@@ -287,7 +294,6 @@
     "mixer": "Mixer",
     "stream": "Stream",
     "setup": "Setup",
-    "changes": "Changes",
     "recordings": "Recordings",
     "rooms": "Rooms"
   },
@@ -311,6 +317,7 @@
     "browser": "Browser",
     "detail": "Detail",
     "detailOf": "Detail · {{name}}",
+    "changes": "Changes",
     "agent": "Agent",
     "close": "Close {{pane}}"
   },
@@ -324,6 +331,61 @@
     "fader": "{{name}}: how loud it is in the mix",
     "faderHint": "Drag, arrows for 1 dB, Shift for fine steps, double-click for 0 dB.",
     "typeLabel": "Type a value for {{name}}"
+  },
+  "timeline": {
+    "hint": "Every change to the mixer, whoever made it, with Undo. Tap the track to see what changed since then, or a flag or a diamond to compare with it, and step back from there.",
+    "capture": "Capture",
+    "captureHint": "Keep what you just did: the mix as it is now, as a snapshot",
+    "mark": "Mark",
+    "markHint": "Put a flag at this moment",
+    "lanesLabel": "Who made the changes",
+    "lane": {
+      "people": "People",
+      "desk": "On the mixer",
+      "agents": "Assistant",
+      "automation": "Automatic",
+      "snapshots": "Snapshots"
+    },
+    "onlyStrip": "Only {{name}}",
+    "rangeLabel": "Show",
+    "range": {
+      "15m": "Last 15 minutes",
+      "1h": "Last hour",
+      "3h": "Last 3 hours",
+      "24h": "Last 24 hours"
+    },
+    "trackLabel": "The service on a time ruler",
+    "locatorLabel": "Flag {{name}}",
+    "groupLabel_one": "{{count}} change at {{time}}",
+    "groupLabel_other": "{{count}} changes at {{time}}",
+    "changesCount_one": "{{count}} change",
+    "changesCount_other": "{{count}} changes",
+    "now": "now",
+    "nothingSince": "Nothing changed since then.",
+    "backDone": "Back to {{time}}.",
+    "locatorRemoved": "Removed the flag {{name}}.",
+    "sinceTitle": "Since {{from}}",
+    "betweenTitle": "From {{from}} to {{to}}",
+    "sceneTitle": "{{a}} against {{b}}",
+    "locatorName": "Flag name",
+    "renameLocator": "Rename",
+    "removeLocator": "Remove the flag",
+    "closeCompare": "Close the comparison",
+    "backTo": "Back to {{time}}",
+    "pickEnd": "Compare up to…",
+    "pickingEnd": "Tap the track where it ends",
+    "comparing": "Comparing…",
+    "differences_one": "{{count}} difference",
+    "differences_other": "{{count}} differences",
+    "differencesLabel": "What differs",
+    "compareFailed": "Couldn't compare these.",
+    "backPartly": "Back to {{time}} in part: the mixer stopped answering. Undo what was written?",
+    "backFailed": "The mixer didn't answer. Nothing went back.",
+    "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are.",
+    "backSetup": "Put setup back too…",
+    "backSetupTitle": "Put the setup back too?",
+    "backSetupMessage": "This also puts back the {{kinds}} changed since {{time}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
+    "backSetupConfirm": "Back with setup"
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -568,6 +630,72 @@
         "par": "Effect parameter: its meaning depends on the effect."
       }
     }
+  },
+  "scenes": {
+    "title": {
+      "snapshot": "Snapshots",
+      "backup": "Backups"
+    },
+    "take": {
+      "snapshot": "Take a snapshot",
+      "backup": "Back up now"
+    },
+    "import": {
+      "snapshot": "Import a snapshot file",
+      "backup": "Import a backup file"
+    },
+    "empty": {
+      "snapshot": "No snapshots yet. Take one to keep the mix as it is now.",
+      "backup": "No backups yet. One is made each time this mixer connects."
+    },
+    "origin": {
+      "manual": "Snapshot · {{when}}",
+      "manualBackup": "Backup · {{when}}",
+      "capture": "Captured · {{when}}",
+      "connect": "On connect · {{when}}",
+      "import": "Imported · {{when}}"
+    },
+    "backupsCount_one": "{{count}} backup",
+    "backupsCount_other": "{{count}} backups",
+    "compareLabel": "Compare {{name}} with now",
+    "compareNow": "Compare with now",
+    "compareWithA": "Compare with A",
+    "setA": "Set as A",
+    "setAHint": "Then pick another to compare with it",
+    "restore": "Restore",
+    "restoreHint": "One change you can undo",
+    "download": "Download",
+    "rename": "Rename",
+    "delete": "Delete",
+    "more": "More for {{name}}",
+    "nameLabel": "Name",
+    "loading": "Loading…",
+    "noMatch": "Nothing matches the search.",
+    "restored_one": "Restored {{name}}: {{count}} change.",
+    "restored_other": "Restored {{name}}: {{count}} changes.",
+    "nothingToRestore": "{{name}} is what the mixer holds now. Nothing to restore.",
+    "deleted": "Deleted {{name}}.",
+    "undoDeleteFailed": "Couldn't bring it back.",
+    "fileType": "Mixer scene",
+    "loadFailed": "Couldn't read the list.",
+    "restoredPartly": "Restored {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
+    "restoreFailed": "The mixer didn't answer at {{address}}. Nothing was restored.",
+    "setupKept": "Left as they are: {{kinds}}.",
+    "onlySetupDiffers": "The sound already matches {{name}}. Only {{kinds}} differ.",
+    "setupKinds": {
+      "routing": "routing",
+      "phantom": "+48V phantom power",
+      "console": "console settings"
+    },
+    "setupRowHint": "Setup: Restore leaves it as it is",
+    "restoreSetup": "Restore setup too…",
+    "restoreSetupTitle": "Restore the setup too?",
+    "restoreSetupMessage": "This also writes the {{kinds}} saved in {{name}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
+    "restoreSetupConfirm": "Restore with setup",
+    "unreadKept_one": "The mixer didn't answer for 1 setting; it stays as it is.",
+    "unreadKept_other": "The mixer didn't answer for {{count}} settings; they stay as they are.",
+    "partial": "Some settings weren't read",
+    "partialHint": "The mixer didn't answer for some of its settings when this was saved. A restore leaves those as they are."
   },
   "meters": {
     "levelInfo": "{{name}}'s level: the bar is how loud it is now, the tick the loudest of the last moment. Channels are measured before the fader, buses and the main after it.",
@@ -863,7 +991,7 @@
     },
     "panes": {
       "title": "Panes",
-      "description": "Which panes open beside each view on a wide screen. On a phone or a narrow window, a pane opens only when you ask for it.",
+      "description": "Which panes open beside each view on a wide screen; Arrange panels on the Mixing page moves and resizes them. On a phone or a narrow window, the view and the panes are tabs.",
       "view": "View"
     }
   },

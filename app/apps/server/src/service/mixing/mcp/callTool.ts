@@ -6,7 +6,9 @@ import {
   MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
+  MixingNotFoundError,
   MixingPermissionError,
+  MixingTooLargeError,
 } from '../console/mixingErrors'
 import { mixingLogger } from '../logger'
 import { memoryNotices } from '../memory/memoryNotices'
@@ -29,7 +31,9 @@ export async function callTool(
       error instanceof MixingInputError ||
       error instanceof MixingConflictError ||
       error instanceof MixingPermissionError ||
-      error instanceof MixingNotConnectedError
+      error instanceof MixingNotConnectedError ||
+      error instanceof MixingNotFoundError ||
+      error instanceof MixingTooLargeError
     if (!expected) {
       mixingLogger.error('A mixing tool failed', {
         tool: tool.name,

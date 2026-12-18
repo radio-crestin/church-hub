@@ -221,7 +221,8 @@ test.describe('Mixing meters', () => {
     await setFocused(page, true)
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
-    await page.getByTestId('mixing-view-changes').click()
+    // A view with no meters stops them.
+    await page.getByTestId('mixing-view-recordings').click()
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 
@@ -413,8 +414,8 @@ test.describe('Mixing meters on a phone', () => {
   }) => {
     await page.goto('/mixing?view=mixer')
     await page.getByTestId('mixing-strip-ch/13-select').tap()
-    // On a phone the Detail pane opens as a sheet.
-    await page.getByTestId('mixing-pane-toggle-detail').tap()
+    // On a phone the Detail pane is a tab.
+    await page.getByTestId('workspace-tab-detail').tap()
     const analyser = page.getByTestId('mixing-analyser')
     await analyser.scrollIntoViewIfNeeded()
     const box = await analyser.boundingBox()
@@ -442,6 +443,8 @@ test.describe('Mixing meters on a phone', () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true)
+    // The strips are on the view's tab.
+    await page.getByTestId('workspace-tab-view').tap()
     const clip = await page
       .getByTestId('mixing-clip-ch/13')
       .evaluate((node) => {

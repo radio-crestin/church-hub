@@ -185,7 +185,6 @@ test.describe('Mixing: memory and sound notes', () => {
     await expect(page.getByTestId('mixing-note-mark-channel:13')).toBeVisible()
 
     // Among the changes, at its moment, with no Undo.
-    await page.getByTestId('mixing-view-changes').click()
     const logged = page
       .getByTestId('mixing-changes')
       .getByTestId(`mixing-note-log-${added.id}`)

@@ -1,5 +1,7 @@
 import type { MixingTool } from './types'
 import { analysisTools } from '../tools/analysis'
+import { appDataTools } from '../tools/appData'
+import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
 import { consoleSetupTools } from '../tools/console-setup'
 import { equipmentTools } from '../tools/equipment'
@@ -9,6 +11,7 @@ import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
 import { performersTools } from '../tools/performers'
 import { playbooksTools } from '../tools/playbooks'
+import { scenesTools } from '../tools/scenes'
 import { signalTools } from '../tools/signal'
 import { stageTools } from '../tools/stage'
 
@@ -16,6 +19,9 @@ import { stageTools } from '../tools/stage'
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
   ...consoleSetupTools,
+  ...changesTools,
+  ...scenesTools,
+  ...appDataTools,
   ...mapTools,
   ...playbooksTools,
   ...memoryTools,

@@ -25,5 +25,5 @@ export const oscListChangesTool = defineTool({
   }),
   permission: 'mixing.view',
   readOnly: true,
-  run: ({ limit, before }) => listChanges(limit, before),
+  run: ({ limit, before }) => listChanges({ limit, before }),
 })

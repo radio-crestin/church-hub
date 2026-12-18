@@ -13,6 +13,7 @@ export type { MeterBankData, MeterSnapshot } from './device/meter-state.js'
 export { getRtaFrequencies, type RtaSnapshot } from './device/rta-state.js'
 export { setWorkdir } from './device/workdir.js'
 export { MockDriver } from './drivers/mock/mock-driver.js'
+export { blankScene } from './drivers/mock/mock-scene.js'
 export { X32_PORT } from './drivers/x32/x32-constants.js'
 export { X32Driver } from './drivers/x32/x32-driver.js'
 export { XAIR_PORT } from './drivers/xair/xair-constants.js'
@@ -26,15 +27,23 @@ export {
 } from './osc/osc-client.js'
 export type { OscArg, OscMessage } from './osc/osc-types.js'
 export {
+  type DiffCategory,
+  type DiffEntry,
   type DiffGroup,
   describeSceneDiff,
   diffScenes,
   type FieldChange,
+  groupDiff,
   mergeScene,
+  type SceneSelection,
+  selectScene,
+  stripNames,
+  toDiffEntry,
 } from './scene/scene-diff.js'
 export {
   formatValue,
   getSceneSchema,
+  nodeSection,
   type SceneSchema,
 } from './scene/scene-schema.js'
 export {
