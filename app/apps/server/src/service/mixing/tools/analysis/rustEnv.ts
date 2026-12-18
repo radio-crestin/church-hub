@@ -10,6 +10,7 @@ import { readRustState } from '../../analysis/readRustState'
 import { removeRustEnv } from '../../analysis/removeRustEnv'
 import { mixingLogger } from '../../logger'
 import { defineTool } from '../../mcp/defineTool'
+import { requirePermission } from '../../mcp/requirePermission'
 
 /** How to run cargo with this toolchain, in the shell of this OS. */
 function runHint(home: {
@@ -40,7 +41,10 @@ export const rustEnvTool = defineTool({
     remove: z.boolean().optional().describe('Remove it to free the space'),
   }),
   permission: 'mixing.view',
-  run: ({ install, update, remove }) => {
+  run: ({ install, update, remove }, caller) => {
+    if (install || update || remove) {
+      requirePermission(caller, 'mixing.setup', 'Installing or removing Rust')
+    }
     const p = analysisPaths().rust
     if (remove) return { status: 'missing', removed: removeRustEnv() }
     if (update || (install && readRustState().status !== 'ready')) {

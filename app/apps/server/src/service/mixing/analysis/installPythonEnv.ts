@@ -5,6 +5,7 @@ import { findOrFetchUv } from './findOrFetchUv'
 import { installedVersions } from './installedVersions'
 import { installLock } from './installLock'
 import { linkPythonPackage } from './linkPythonPackage'
+import { pipInstallArgs } from './pipInstallArgs'
 import { readAddedPackages } from './readAddedPackages'
 import { readPythonState } from './readPythonState'
 import { runStep } from './runStep'
@@ -54,7 +55,10 @@ export async function installPythonEnv(
     progress({ status: 'installing', python })
     await runStep(
       uv,
-      ['pip', 'install', '--python', python, ...list.core.map((l) => l.name)],
+      pipInstallArgs(
+        python,
+        list.core.map((l) => l.name),
+      ),
       log,
     )
     const failed: string[] = []
@@ -63,11 +67,7 @@ export async function installPythonEnv(
       ...readAddedPackages().map((a) => a.spec),
     ]
     for (const spec of more) {
-      await runStep(
-        uv,
-        ['pip', 'install', '--python', python, spec],
-        log,
-      ).catch((error) => {
+      await runStep(uv, pipInstallArgs(python, [spec]), log).catch((error) => {
         failed.push(spec)
         mixingLogger.warn('A Python library did not install', {
           library: spec,

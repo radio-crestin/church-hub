@@ -9,6 +9,7 @@ import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import {
   MixingInputError,
   MixingNotConnectedError,
+  MixingPermissionError,
 } from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
 import { findMixingTool, MIXING_TOOLS } from '../service/mixing/mcp/mixingTools'
@@ -35,6 +36,8 @@ function callerOf(
     kind: agent ? 'agent' : 'user',
     agent: agent ? agentName(req) : null,
     userId: context?.userId ?? null,
+    permissions: permissionsOf(context),
+    admin: context?.authType === 'app',
   }
 }
 
@@ -126,6 +129,7 @@ async function answer(
 
 function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
+  if (error instanceof MixingPermissionError) return 403
   if (error instanceof MixingNotConnectedError) return 409
   return 500
 }

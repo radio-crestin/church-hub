@@ -5,6 +5,7 @@ import type { MixingTool, ToolCaller } from './types'
 import {
   MixingInputError,
   MixingNotConnectedError,
+  MixingPermissionError,
 } from '../console/mixingErrors'
 import { mixingLogger } from '../logger'
 import { memoryNotices } from '../memory/memoryNotices'
@@ -25,6 +26,7 @@ export async function callTool(
   } catch (error) {
     const expected =
       error instanceof MixingInputError ||
+      error instanceof MixingPermissionError ||
       error instanceof MixingNotConnectedError
     if (!expected) {
       mixingLogger.error('A mixing tool failed', {

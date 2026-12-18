@@ -12,6 +12,10 @@ export interface ToolCaller {
   agent: string | null
   /** The signed-in person (or the paired device's person) behind the call. */
   userId: number | null
+  /** The permissions the call holds: a tool checks them for what only some inputs do. */
+  permissions: readonly Permission[]
+  /** A super admin or the system token: the only callers that may allow installs. */
+  admin: boolean
 }
 
 /**

@@ -6,6 +6,7 @@ import { installedVersions } from './installedVersions'
 import { installLock } from './installLock'
 import { installRuns } from './installRuns'
 import { packageName } from './packageName'
+import { pipInstallArgs } from './pipInstallArgs'
 import { readAddedPackages } from './readAddedPackages'
 import { readPythonState } from './readPythonState'
 import { requireInstallAllowed } from './requireInstallAllowed'
@@ -60,7 +61,7 @@ export async function addPythonPackages(
     const env = uvEnv(p.root)
     // One at a time: one that won't build doesn't stop the others.
     for (const spec of wanted) {
-      await runStep(uv, ['pip', 'install', '--python', state.python, spec], {
+      await runStep(uv, pipInstallArgs(state.python, [spec]), {
         env,
         log: p.log,
       })

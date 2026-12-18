@@ -429,8 +429,8 @@ def _desk(rec: Any) -> dict[int, dict]:
     meta = {}
     try:
         meta = json.loads((rec.dir / "mixer-start.json").read_text())
-    except Exception:
-        pass
+    except FileNotFoundError:
+        pass  # an older recording: no console metadata, the scene alone
     x32 = "x32" in str(meta.get("deviceType", "")).lower()
     desk: dict[int, dict] = {}
     for line in scn.read_text(errors="replace").splitlines():

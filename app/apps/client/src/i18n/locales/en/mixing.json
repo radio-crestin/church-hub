@@ -639,6 +639,7 @@
       "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Nothing is installed until you allow it.",
       "allow": "Let agents install Python and Rust",
       "allowHint": "Only on this computer. Agents can't turn this on themselves.",
+      "allowAdminOnly": "Only an administrator can turn this on. Agents can't turn it on themselves.",
       "autoInstall": "Install Python by itself",
       "autoInstallHint": "Now, and again when Church Hub starts if it is missing or its libraries changed.",
       "python": "Python",
