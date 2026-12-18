@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Church Hub",
   "mainBinaryName": "church-hub",
-  "version": "0.1.109",
+  "version": "0.1.112",
   "identifier": "com.church-hub",
   "build": {
     "devUrl": "http://localhost:3001",
@@ -40,6 +40,9 @@
     "targets": ["app", "dmg", "nsis"],
     "createUpdaterArtifacts": true,
     "externalBin": ["bin/church-hub-sidecar", "bin/church-hub-ffmpeg"],
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
     "resources": {
       "../apps/client/dist": "client-dist",
       "resources/midi-native": "midi-native",

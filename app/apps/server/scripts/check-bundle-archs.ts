@@ -16,7 +16,7 @@ import { join, relative } from 'node:path'
 
 import { nativeArchs } from './nativeArch'
 
-function filesUnder(path: string): string[] {
+export function filesUnder(path: string): string[] {
   if (!statSync(path).isDirectory()) return [path]
   return readdirSync(path, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
