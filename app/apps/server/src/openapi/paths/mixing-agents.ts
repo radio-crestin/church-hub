@@ -47,8 +47,28 @@ const errors = {
   },
   '409': {
     description:
-      'No console connected, a change that conflicts with the current state, or the audio process refused it',
-    content: errorBody,
+      'No console connected, a change that conflicts with the current state, or the audio process refused it. ' +
+      "A refusal the app says in the person's language carries `data.text`: a key under `plan.` in the client's " +
+      '`mixing` namespace and its params (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).',
+    content: json({
+      type: 'object',
+      properties: {
+        error: { type: 'string' },
+        data: {
+          type: 'object',
+          properties: {
+            text: {
+              type: 'object',
+              properties: {
+                key: { type: 'string' },
+                params: { type: 'object', additionalProperties: true },
+              },
+              required: ['key'],
+            },
+          },
+        },
+      },
+    }),
   },
   '413': {
     description: 'A file over its limit (a scene file: 1 MB)',
@@ -63,6 +83,7 @@ const errors = {
 /** The tools that can answer a picture (a ToolImage) over REST, and its type. */
 const IMAGE_TOOLS: Record<string, 'image/png' | 'image/jpeg'> = {
   osc_generate_spectrogram_png: 'image/png',
+  recording_spectrogram: 'image/png',
   room_predict_acoustics: 'image/png',
   room_render_geometry: 'image/png',
   room_screenshot: 'image/png',

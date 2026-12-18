@@ -23,6 +23,7 @@ import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
@@ -59,6 +60,7 @@ import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
 import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
+import { keyRoutingRestoresByOwner } from './key-routing-restores-by-owner'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
@@ -67,6 +69,7 @@ import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
+import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
 import { runOnce } from './runOnce'
@@ -619,6 +622,24 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_console_setups',
     'Running add mixing console setups migration',
     () => addMixingConsoleSetups(rawDb),
+  )
+  // Multitrack recordings, their imports and analysis (CH-292).
+  runStep(
+    'add_mixing_recordings',
+    'Running add mixing recordings migration',
+    () => addMixingRecordings(rawDb),
+  )
+  // A restore point per console and owner, not one shared (CH-292's review).
+  runStep(
+    'key_routing_restores_by_owner',
+    'Keying the routing restore points by owner',
+    () => keyRoutingRestoresByOwner(rawDb),
+  )
+  // A recording's error said in the person's language (CH-292's review).
+  runStep(
+    'recording_errors_as_plan_text',
+    'Saving recording errors as plan texts',
+    () => recordingErrorsAsPlanText(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(

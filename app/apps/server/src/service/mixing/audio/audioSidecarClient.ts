@@ -199,8 +199,24 @@ export async function audioRequest<T>(
     })
     if (run.idleTimer) clearTimeout(run.idleTimer)
     run.idleTimer = null
-    run.proc.stdin.write(`${JSON.stringify({ id, action, args })}\n`)
-    run.proc.stdin.flush()
+    try {
+      run.proc.stdin.write(`${JSON.stringify({ id, action, args })}\n`)
+      run.proc.stdin.flush()
+    } catch (error) {
+      // It died before the request reached it (EPIPE): as unavailable as a crash while the request waits.
+      clearTimeout(timer)
+      run.pending.delete(id)
+      mixingLogger.warn('audio: a request could not reach the audio process', {
+        action,
+        error: String(error),
+      })
+      reject(
+        new AudioProcessError(
+          'unavailable',
+          `The audio process stopped before ${action} reached it`,
+        ),
+      )
+    }
   })
 }
 

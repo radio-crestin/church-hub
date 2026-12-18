@@ -5,12 +5,16 @@ mod devices;
 mod listen;
 mod measure;
 mod monitor;
+mod play;
+mod record;
 
 use crate::registry::Module;
 
 pub fn all() -> Vec<Box<dyn Module>> {
     vec![
         Box::new(devices::Devices),
+        Box::<record::Record>::default(),
+        Box::<play::Play>::default(),
         Box::new(acoustics::Acoustics),
         Box::new(measure::Measure::default()),
         Box::new(listen::Listen::default()),

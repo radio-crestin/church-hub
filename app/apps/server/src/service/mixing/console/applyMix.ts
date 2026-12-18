@@ -1,5 +1,6 @@
 import { connectedSession } from './consoleConnection'
 import { flushStrips, recordValue } from './consoleSession'
+import { emitConsoleValue } from './consoleValueListeners'
 import { currentValue } from './currentValue'
 import { fromConsoleValue } from './paramValue'
 import { resolveMixValue } from './resolveMixValue'
@@ -33,6 +34,7 @@ export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
         const written = await session.driver.setParameter(address, wire)
         session.ownWrites.confirm(address, written.value)
         recordValue(session, written)
+        emitConsoleValue({ address, value: written.value, own: true })
         applied.push({
           change,
           before: fromConsoleValue(meta, before),
