@@ -792,7 +792,7 @@ test.describe('Mixing workspace', () => {
 
     // A pane is a tab under the bar; picking a view shows the view again.
     const tab = page.getByTestId('workspace-tab-browser')
-    expect((await tab.boundingBox())?.height).toBeGreaterThanOrEqual(36)
+    expect((await tab.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     await tab.click()
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
     await expect(page.getByTestId('mixing-desk')).toHaveCount(0)
