@@ -6,7 +6,7 @@ import type { RoutingSnapshot } from '../../routing/types'
 
 /**
  * What a monitor's plan should say about Recordings: a recording running records the monitor on the USB sends it
- * shares, and a restore point still pending puts back routing the monitor depends on, taking it off USB.
+ * shares, and a restore point still pending would put back routing the monitor depends on, taking it off USB.
  */
 export function recordingWarnings(
   consoleId: string,
@@ -27,7 +27,12 @@ export function recordingWarnings(
     )
   }
   for (const point of listPendingRestores(consoleId)) {
-    if (Object.keys(plan.requires).some((address) => address in point.before)) {
+    const undone = Object.entries(plan.requires).some(
+      ([address, value]) =>
+        address in point.before &&
+        String(point.before[address]) !== String(value),
+    )
+    if (undone) {
       warnings.push(
         text('warning.monitorPendingRestore', { holder: point.holder }),
       )
