@@ -355,6 +355,18 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
                           bibleTranslations: { type: 'integer' },
                           users: { type: 'integer' },
                           screens: { type: 'integer' },
+                          mixingSnapshots: {
+                            type: 'integer',
+                            description: "The sound console's snapshots",
+                          },
+                          mixingBackups: {
+                            type: 'integer',
+                            description: "The sound console's backups",
+                          },
+                          mixingChanges: {
+                            type: 'integer',
+                            description: 'Changes in the Mixing change log',
+                          },
                         },
                       },
                       songs: {

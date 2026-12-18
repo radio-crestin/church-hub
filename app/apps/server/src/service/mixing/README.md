@@ -108,7 +108,31 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_set_parameter`, `osc_set_live`, `/osc-set` | `setParameters` (a `gesture` for live) |
 | `osc_list_parameters`, `/osc-params` | `listParameters` |
 | `osc_watch_scene` | `waitForMixerChange` |
-| `osc_undo_change` | `undoChange` (`changes/undo`) |
+| `osc_undo_change`, `/osc-undo` (one change, newest first) | `undoChange`, `undoGroup` (`changes/undo`) |
+| `osc_list_changes`, `/osc-undo` (list) | `listChanges` (filters: `sources`, `targets`, `since`, `until`, `groupId`, `ids`) |
+| `osc_diff_changes`, `/osc-undo` (diff) | `netChanges`, grouped per strip and section by `groupDiff` (filters also by `agents`) |
+| `osc_take_snapshot`, `/osc-snapshot` | `takeSnapshot` (`capture` for Capture) |
+| `osc_restore_snapshot` | `restoreScene` (`strips`, `categories`, `dryRun`) |
+| `osc_push_snapshot` | `pushSnapshot` (`restoreScene`, all of it) |
+| `osc_export_snapshot`, `osc_backup_export` | `exportSceneFile` (never over a file) |
+| `osc_import_snapshot`, `osc_backup_import` | `importSceneFile` (a file id `listSceneFiles` found, never a path), `importScene` (the text) |
+| `osc_backup_create` | `createConsoleBackup` |
+| `osc_backup_list` | `listScenes({ kind, consoleId })` (backups by default) |
+| `osc_backup_update` | `renameScene` |
+| `osc_backup_diff`, `/osc-snapshot` (compare) | `diffScene` (to `now` or another scene), grouped by `groupDiff` |
+| `osc_backup_restore`, `/osc-undo` (restore) | `restoreScene` |
+| `osc_backup_files` | `listSceneFiles` (ids and folder keys, no paths) |
+| `osc_list_sessions` | `listChangeGroups`: the log's change sets (an agent's session is its sets) |
+| `osc_read_session` | `listChanges` + `netChanges` of one set or one agent |
+| `osc_backup_delete` | `deleteScene` |
+| (watching the console) | `watchConsole` (a lease) |
+| `data_backup_create` | `runLocalBackup`, `uploadBackup` (`service/backup`) |
+| `data_backup_list` | `listLocalBackups`, `listBackups` (`service/backup`) |
+| `app_data_backup_export` | `exportAppData` (`service/backup`: a copy in Documents/Church Hub/Backups) |
+| `app_data_backup_files` | `findAppDataFiles` (`service/backup`: the backup folder, the exports, Downloads, Desktop) |
+| `app_data_backup_import` | `importAppDataFile` (`service/backup`: into the backup folder, replacing nothing) |
+| `app_data_backup_restore` | `restoreLocalBackup`, `restoreBackup` (`service/backup`) |
+| `app_data_backup_settings` | `getBackupConfig`, `upsertBackupConfig` (`service/backup`) |
 | `/mixing-eq` | `setEq` |
 | `/mixing-compressor` | `setDynamics` |
 | `/mixing-gate` | `setGate` |
@@ -125,6 +149,8 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_stop_rta_recording` | `stopRtaRecording` |
 | `osc_generate_spectrogram` | `describeRecording` (text) |
 | `osc_generate_spectrogram_png` | `latestSpectrogram` (PNG; MCP image content in area 4) |
+
+Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingTools.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data and its backup settings an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
 
 ## Connection
 
@@ -210,3 +236,25 @@ For `automation` and `ai` only:
 | `POST /api/mixing/test/apply-tracked` (test servers only, `CHURCH_HUB_TEST_MIXING_HOOKS=true`) | `mixing.control` |
 
 `mixing_changed` also carries `what: 'changes'` and `what: 'locks'`.
+
+## The Changes view: snapshots, backups, locators and watching (CH-280)
+
+- **Scenes** (`scenes/`, `mixing_scenes`): a snapshot (taken, captured, imported) or a console backup (on connect, on demand) is the console's whole `.scn` (`driver.getSnapshotScn()`), one row: `kind`, `origin` (`manual`, `capture`, `connect`, `import`), `console_id` (the saved console), `family` (`x32`, `xair`), `name` (empty: the app names it by when), `scn`, `node_count`, `hash`. Rows in the database, so Church Hub's own backups carry them (their contents count `mixingSnapshots`, `mixingBackups`, `mixingChanges`); there is no second backup system.
+- **Restore** (`restoreScene`): what differs from now (`diffLines`: the scene diff by the log's own names, `MixDiffEntry`), all of it or chosen strips and sections, written through `applyTracked` as one group with reason `restore:<name>`. The safety rules apply by source, and one group undo puts it back: no confirmation. Fields the console can't take as they are (read-only, confirm-only) are left alone.
+- **Connect backup** (`backupOnConnect`): each time a saved console connects, a backup, unless it is the same as its newest (`hash`); what changed since that one is logged as the console's own changes (reason `while_away`, at most 500). The newest 20 connect backups per console are kept.
+- **Files**: `sceneFileText` (one `#church-hub {json}` header line, then the lines) and `parseSceneFile` (Church Hub's own or a console's `.scn`; at least 20 nodes, half known to the family's layout). `exportSceneFile` writes into `~/Documents/Church Hub/Mixing`, never over a file; `listSceneFiles` looks there, in Downloads, Desktop, Documents and the home folder; `importSceneFile` reads only a path it found. Over HTTP a file is downloaded (`GET …/file`) and uploaded as text (`POST /api/mixing/scenes/import`).
+- **Locators** (`locators/`, `mixing_locators`): a name and a moment. `restoreMoment(at)` writes every parameter changed since back to where it was (the first change's `before`), as one group with reason `moment:<at>`.
+- **The log's diffs** (`netChanges`): per parameter, before the first → after the last change within a filter, with how many it took; those that ended where they began are left out.
+- **Watching** (`changes/watch/`, CH-259): the console is always followed for locks. Its own moves are logged and streamed only while someone watches: a page with the Changes view open (`mixing_watch` `{ on }` on the socket) or a lease (`holdWatchLease`, `POST /api/mixing/watch`, at most an hour). When watching stops, the scene is kept as a baseline; when it resumes, what changed meanwhile (less what Church Hub wrote itself) is logged at once (reason `while_away`).
+
+| Route | Permission |
+| --- | --- |
+| `GET /api/mixing/changes?source&target&since&until&group&ids` (filters, with `limit`, `before`) | `mixing.view` |
+| `GET /api/mixing/changes/diff?…` (the same filters) → `MixDiffEntry[]` | `mixing.view` |
+| `POST /api/mixing/changes/moment` `{ at }` | `mixing.control` |
+| `GET /api/mixing/scenes?kind&consoleId`, `GET /api/mixing/scenes/{id}`, `GET …/{id}/diff?against=now\|{id}`, `GET …/{id}/file` | `mixing.view` |
+| `POST /api/mixing/scenes` `{ kind?, name?, capture? }`, `POST /api/mixing/scenes/import` `{ text, fileName?, name?, kind?, consoleId? }`, `PUT …/{id}` `{ name }`, `DELETE …/{id}`, `POST …/{id}/restore` `{ strips?, categories?, dryRun? }` | `mixing.control` |
+| `GET /api/mixing/locators`; `POST` `{ name?, at? }`, `PUT …/{id}`, `DELETE …/{id}` | `mixing.view`; `mixing.control` |
+| `GET /api/mixing/watch`, `POST /api/mixing/watch` `{ holder, seconds }` | `mixing.view` |
+
+`mixing_changed` also carries `what: 'scenes'` and `what: 'locators'`.

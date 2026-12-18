@@ -1,3 +1,4 @@
+export { appDataExportFolder, findAppDataFiles } from './appDataFiles'
 export {
   type BackupConfig,
   getBackupConfig,
@@ -12,9 +13,14 @@ export {
   getDriveAuth,
   storeDriveAuth,
 } from './driveAuthStore'
+export { type ExportAppDataResult, exportAppData } from './exportAppData'
 export { type BackupStatus, getBackupStatus } from './getBackupStatus'
 export { getDriveService, isInsufficientScopeError } from './getDriveService'
 export { type BackupStorageInfo, getStorageInfo } from './getStorageInfo'
+export {
+  type ImportAppDataResult,
+  importAppDataFile,
+} from './importAppDataFile'
 export {
   type BackupContents,
   type BackupCounts,
