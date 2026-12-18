@@ -85,9 +85,7 @@ test.describe('Mixing: the practice room rings', () => {
     await expect
       .poll(() => ringAt2500(request), { timeout: 10_000 })
       .toBeGreaterThan(20)
-    await expect
-      .poll(() => micLevel(request), { timeout: 10_000 })
-      .toBe(0)
+    await expect.poll(() => micLevel(request), { timeout: 10_000 }).toBe(0)
 
     await set(request, { '/bus/01/mix/fader': 0 })
     await expect
