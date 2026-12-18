@@ -2164,7 +2164,9 @@ export function createFetchHandler(): (
       const guard = await localGuard('settings.edit')
       if (guard) return guard
 
-      const result = await runSyncCycle()
+      // A sync asked for now covers everything up to this call, even while
+      // the start-up or the scheduler's cycle runs.
+      const result = await runSyncCycle({ waitsItsTurn: true })
       if (!result.success) {
         return handleCors(
           req,

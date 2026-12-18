@@ -228,15 +228,16 @@ async function syncRound(
  * pulled and merged again; one it refuses as not allowed is put back as the
  * church has it. Failures are kept on sync_config.lastError.
  *
- * One cycle at a time: a call while one runs is skipped, unless it
- * `waitsItsTurn` (a change that must go out now, like a user's sign-out):
- * then it waits for that cycle and runs its own, so what was queued before
- * the call is sent when it returns.
+ * One cycle at a time: a call while one runs waits for it and returns its
+ * result, unless it `waitsItsTurn` (a sync asked for now, a change that must
+ * go out now like a user's sign-out): then it waits for that cycle and runs
+ * its own, so what was queued before the call is sent, and what the church
+ * had is applied, when it returns.
  */
 export async function runCloudSyncCycle({
   waitsItsTurn = false,
 } = {}): Promise<SyncCycleResult> {
-  if (running && !waitsItsTurn) return { success: true, skipped: 'no_changes' }
+  if (running && !waitsItsTurn) return running
   while (running) await running
   if (stops > 0) return { success: false, skipped: 'stopped' }
   const stop = new AbortController()

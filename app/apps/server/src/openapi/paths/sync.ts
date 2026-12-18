@@ -379,7 +379,7 @@ export const syncPaths: Record<string, Record<string, unknown>> = {
       tags: ['Sync'],
       summary: 'Run a sync cycle now',
       description:
-        'Downloads the shared library file from Google Drive, merges it with the local library (last-writer-wins per song/schedule), applies remote changes locally and uploads the merged result. Only accessible from localhost.',
+        "Runs one sync cycle on the configured transport (the cloud sync service, or the shared library file on Google Drive): pulls the church's changes, merges them with the local library (last-writer-wins per item), applies them locally and sends the local edits. While a cycle already runs (the start-up one, the scheduler's), waits for it and then runs its own, so when this answers the local edits made before the call are sent and the church's changes are applied. Only accessible from localhost.",
       responses: {
         '200': {
           description: 'Sync cycle result',
