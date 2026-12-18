@@ -260,6 +260,8 @@ test.describe('Mixing: a recording always wins over Monitor audio (practice mixe
   test('a recording and a monitor started together never take each other’s card block', async ({
     request,
   }) => {
+    // Three takes, each opening the card and waiting for its audio: about 10 s a round on a busy machine.
+    test.setTimeout(90_000)
     for (let round = 0; round < 3; round++) {
       const [recordingRes, monitorRes] = await Promise.all([
         request.post('/api/mixing/tools/recording_start', {
