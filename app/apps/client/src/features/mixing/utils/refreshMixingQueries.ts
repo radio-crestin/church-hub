@@ -82,7 +82,9 @@ export function refreshMixingQueries(
       refresh(FOLLOW_STATUS_QUERY_KEY)
       return
     case 'consoles':
+      // Each saved console keeps its own room: the active room may change with it.
       refresh(SAVED_CONSOLES_QUERY_KEY)
+      refresh(agentQueryKey('rooms'))
       refresh(SOLO_LOOP_QUERY_KEY)
       refresh(MONITOR_QUERY_KEY)
       return
@@ -95,9 +97,12 @@ export function refreshMixingQueries(
         refresh(agentQueryKey('pages', 'page', id))
       return
     default:
-      if (AGENT_AREAS.includes(what as AgentArea)) {
-        return refresh(agentQueryKey(what as AgentArea))
-      }
-      refresh(MIXING_QUERY_KEY)
+      // An area's own ping re-reads only that area; anything else (the
+      // connection) the whole page.
+      refresh(
+        AGENT_AREAS.includes(what as AgentArea)
+          ? agentQueryKey(what as AgentArea)
+          : MIXING_QUERY_KEY,
+      )
   }
 }

@@ -1,6 +1,7 @@
 import { activeConsoleId } from './activeConsoleId'
 import { readConsoleRouting } from './readConsoleRouting'
 import { slotContext } from './slotContext'
+import { recordingClaims } from '../../routing/recordingClaims'
 import { hostFxExtraAddresses } from '../plan/hostFxExtraAddresses'
 import { planHostFxRouting } from '../plan/planHostFxRouting'
 import { slotIdFor } from '../plan/stripNames'
@@ -23,7 +24,10 @@ export async function planHostFxSlot(
     snapshot,
     request,
     slotId,
-    slotContext(consoleId, slotId, claims),
+    slotContext(consoleId, slotId, [
+      ...claims,
+      ...recordingClaims(consoleId, snapshot),
+    ]),
   )
   return { ...plan, consoleId }
 }

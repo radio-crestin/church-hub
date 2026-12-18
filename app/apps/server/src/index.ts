@@ -67,6 +67,7 @@ import { onMixingEvent, startMixing } from './service/mixing'
 import { startAnalysis } from './service/mixing/analysis'
 import { startFollowing } from './service/mixing/follow'
 import { onMeterFrame } from './service/mixing/meters/consoleMeters'
+import { onRecordingLive } from './service/mixing/recordings/live/recordingLive'
 import { killAllTerminals, startTerminals } from './service/mixing/terminals'
 import { getFileById } from './service/music/getFiles'
 import {
@@ -136,6 +137,7 @@ import {
   broadcastMixingChanged,
   broadcastMixingMeters,
   broadcastMusicState,
+  broadcastRecordingLive,
   handleWebSocketClose,
   handleWebSocketMessage,
   handleWebSocketOpen,
@@ -562,6 +564,7 @@ async function startRealServer(): Promise<void> {
   // not answer yet).
   onMixingEvent(broadcastMixingChanged)
   onMeterFrame(broadcastMixingMeters)
+  onRecordingLive(broadcastRecordingLive)
   startFollowing()
   void startMixing()
   startAnalysis()

@@ -32,7 +32,8 @@ function numberRange(meta: ParameterMetadata): [number, number] | null {
     case 'linf':
     case 'logf':
     case 'int':
-      return [type.min, type.max]
+      // An EQ band's Q runs from 10 down to 0.3: its min is above its max.
+      return [Math.min(type.min, type.max), Math.max(type.min, type.max)]
     case 'level':
       return [type.minDb, type.maxDb]
     case 'bitmap':

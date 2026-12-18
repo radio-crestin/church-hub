@@ -10,6 +10,8 @@ export function analysisPaths() {
   return {
     mixing,
     workspaces: join(mixing, 'workspaces'),
+    /** The audio process's room-mode solutions (it keeps the most recent 256 MB). */
+    roomModesCache: join(mixing, 'cache', 'room-modes'),
     python: {
       root: python,
       venv: join(python, 'venv'),

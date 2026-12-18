@@ -9,12 +9,14 @@ export const AGENT_AREAS = [
   'pages',
   'analysis',
   'map',
+  'rooms',
   'performers',
   'stage',
   'equipment',
   'setup',
   'obs_sync',
   'signal',
+  'recordings',
   // The console's input channels read live (room_list_inputs): no ping reads
   // them again, only opening the stage or its Refresh (no idle OSC traffic).
   'inputs',

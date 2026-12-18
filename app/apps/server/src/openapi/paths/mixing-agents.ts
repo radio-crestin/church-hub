@@ -47,8 +47,28 @@ const errors = {
   },
   '409': {
     description:
-      'No console connected, a change that conflicts with the current state, or the audio process refused it',
-    content: errorBody,
+      'No console connected, a change that conflicts with the current state, or the audio process refused it. ' +
+      "A refusal the app says in the person's language carries `data.text`: a key under `plan.` in the client's " +
+      '`mixing` namespace and its params (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).',
+    content: json({
+      type: 'object',
+      properties: {
+        error: { type: 'string' },
+        data: {
+          type: 'object',
+          properties: {
+            text: {
+              type: 'object',
+              properties: {
+                key: { type: 'string' },
+                params: { type: 'object', additionalProperties: true },
+              },
+              required: ['key'],
+            },
+          },
+        },
+      },
+    }),
   },
   '413': {
     description: 'A file over its limit (a scene file: 1 MB)',
@@ -58,6 +78,16 @@ const errors = {
     description: 'The audio process is missing, stopped or did not answer',
     content: errorBody,
   },
+}
+
+/** The tools that can answer a picture (a ToolImage) over REST, and its type. */
+const IMAGE_TOOLS: Record<string, 'image/png' | 'image/jpeg'> = {
+  osc_generate_spectrogram_png: 'image/png',
+  recording_spectrogram: 'image/png',
+  room_predict_acoustics: 'image/png',
+  room_render_geometry: 'image/png',
+  room_screenshot: 'image/png',
+  room_read_image: 'image/jpeg',
 }
 
 /** One tool's REST twin, documented from its own input schema. */
@@ -76,13 +106,15 @@ const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
       responses: {
         '200': {
           description:
-            'The result (`{ data }`); a spectrogram tool answers a PNG image.',
+            'The result (`{ data }`); a tool that draws or reads a picture answers the image itself.',
           content: {
             'application/json': {
               schema: { type: 'object', properties: { data: {} } },
             },
-            ...(tool.name === 'osc_generate_spectrogram_png' && {
-              'image/png': { schema: { type: 'string', format: 'binary' } },
+            ...(tool.name in IMAGE_TOOLS && {
+              [IMAGE_TOOLS[tool.name] as string]: {
+                schema: { type: 'string', format: 'binary' },
+              },
             }),
           },
         },
