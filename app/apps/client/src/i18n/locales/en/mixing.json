@@ -1341,6 +1341,13 @@
     "apply_one": "Apply {{count}} change",
     "apply_other": "Apply {{count}} changes",
     "undo": "Undo setup",
+    "applying": "Applying…",
+    "undoing": "Undoing…",
+    "pending": {
+      "apply_one": "Writing {{count}} change to the console and reading it back…",
+      "apply_other": "Writing {{count}} changes to the console and reading each one back…",
+      "undo": "Putting the console back as it was…"
+    },
     "roles": {
       "kick": "Kick",
       "snare": "Snare",

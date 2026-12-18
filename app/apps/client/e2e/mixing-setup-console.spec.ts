@@ -14,6 +14,9 @@ import { setAppLanguage } from './helpers/app-language'
  * in one step and undoes it.
  */
 
+/** A whole setup's writes (hundreds of values on the practice mixer), each read back. */
+const WRITE_TIMEOUT = 30_000
+
 async function tool<T>(
   request: APIRequestContext,
   name: string,
@@ -107,11 +110,18 @@ test.describe('Mixing setup: the console setup review', () => {
     const apply = page.getByTestId('mixing-console-setup-apply')
     await expect(apply).toHaveText(`Apply ${saved.diff.count} changes`)
     await apply.click()
-    await expect(status).toHaveAttribute('data-status', 'applied')
+    // The console core writes each value and reads it back, one by one: a
+    // whole setup takes seconds, while the line says what is being written.
+    await expect(status).toContainText('reading each one back')
+    await expect(status).toHaveAttribute('data-status', 'applied', {
+      timeout: WRITE_TIMEOUT,
+    })
     await expect(status).toContainText('parameters written')
 
     await page.getByTestId('mixing-console-setup-undo').click()
-    await expect(status).toHaveAttribute('data-status', 'undone')
+    await expect(status).toHaveAttribute('data-status', 'undone', {
+      timeout: WRITE_TIMEOUT,
+    })
     const undone = await tool<{ status: string }>(
       request,
       'console_setup_get',

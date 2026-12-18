@@ -8,6 +8,8 @@ interface SetupStatusLineProps {
   canControl: boolean
   isConnected: boolean
   busy: boolean
+  /** What is being written now: the console takes a few seconds for a whole setup. */
+  pending: 'apply' | 'undo' | null
   onApply: () => void
   onUndo: () => void
 }
@@ -24,6 +26,7 @@ export function SetupStatusLine({
   canControl,
   isConnected,
   busy,
+  pending,
   onApply,
   onUndo,
 }: SetupStatusLineProps) {
@@ -31,8 +34,9 @@ export function SetupStatusLine({
   const time = timeIn(i18n.language)
   const open =
     setup.status === 'proposed' || setup.status === 'awaiting-approval'
-  const text =
-    setup.status === 'awaiting-approval'
+  const text = pending
+    ? t(`consoleSetup.pending.${pending}`, { count: setup.diff.count })
+    : setup.status === 'awaiting-approval'
       ? t('consoleSetup.status.awaiting', { agent: setup.requestedBy })
       : setup.status === 'applied'
         ? t('consoleSetup.status.applied', {
@@ -55,7 +59,9 @@ export function SetupStatusLine({
       data-testid="mixing-console-setup-status"
       data-status={setup.status}
     >
-      <p className="min-w-0 flex-1 text-sm text-fg-label">{text}</p>
+      <p className="min-w-0 flex-1 text-sm text-fg-label" aria-live="polite">
+        {text}
+      </p>
       {open && (
         <Button
           className="h-11 md:h-9"
@@ -65,7 +71,9 @@ export function SetupStatusLine({
           onClick={onApply}
           data-testid="mixing-console-setup-apply"
         >
-          {t('consoleSetup.apply', { count: setup.diff.count })}
+          {pending === 'apply'
+            ? t('consoleSetup.applying')
+            : t('consoleSetup.apply', { count: setup.diff.count })}
         </Button>
       )}
       {setup.status === 'applied' && (
@@ -76,7 +84,9 @@ export function SetupStatusLine({
           onClick={onUndo}
           data-testid="mixing-console-setup-undo"
         >
-          {t('consoleSetup.undo')}
+          {pending === 'undo'
+            ? t('consoleSetup.undoing')
+            : t('consoleSetup.undo')}
         </Button>
       )}
     </div>

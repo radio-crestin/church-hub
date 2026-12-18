@@ -1357,6 +1357,14 @@
     "apply_few": "Aplică {{count}} modificări",
     "apply_other": "Aplică {{count}} de modificări",
     "undo": "Anulează configurarea",
+    "applying": "Se aplică…",
+    "undoing": "Se anulează…",
+    "pending": {
+      "apply_one": "Se scrie {{count}} modificare în mixer și se verifică…",
+      "apply_few": "Se scriu {{count}} modificări în mixer și se verifică fiecare…",
+      "apply_other": "Se scriu {{count}} de modificări în mixer și se verifică fiecare…",
+      "undo": "Mixerul revine la cum era…"
+    },
     "roles": {
       "kick": "Toba mare",
       "snare": "Toba mică",

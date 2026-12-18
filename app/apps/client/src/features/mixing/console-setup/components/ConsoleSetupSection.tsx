@@ -120,6 +120,13 @@ export function ConsoleSetupSection() {
             canControl={canControl}
             isConnected={isConnected}
             busy={busy}
+            pending={
+              actions.apply.isPending
+                ? 'apply'
+                : actions.undo.isPending
+                  ? 'undo'
+                  : null
+            }
             onApply={() => actions.apply.mutate({ setupId: current.id })}
             onUndo={() => actions.undo.mutate({ setupId: current.id })}
           />
