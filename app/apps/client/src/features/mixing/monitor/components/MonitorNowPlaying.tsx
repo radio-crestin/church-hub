@@ -1,30 +1,47 @@
-import { Square, Volume2 } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { Play, Square, Volume2 } from 'lucide-react'
+import { type CSSProperties, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
-import type { MonitorPlayerState, MonitorStats } from '../types'
+import type { MonitorPlayerControls } from '../hooks/useMonitorPlayer'
+import type { MonitorStats } from '../types'
 
-interface MonitorNowPlayingProps {
-  state: MonitorPlayerState
-  stats: MonitorStats | null
-  volume: number
-  onVolume: (volume: number) => void
-  onStop: () => void
-}
+/** The codes with a text of their own under `monitor.player.*`; any other reads as "the stream stopped". */
+const CODES = new Set([
+  'noServer',
+  'stopped',
+  'cantPlay',
+  'refused',
+  'noConsole',
+  'noSoloLoop',
+  'soloNotOnUsb',
+  'noMix',
+  'notOnUsb',
+  'noAudioDevice',
+  'audioProcess',
+  'usbLost',
+  'released',
+  'lost',
+])
+
+const codeKey = (code: string) =>
+  `monitor.player.${CODES.has(code) ? code : 'stopped'}`
 
 /**
  * The top of Monitor audio, like a console's phones section: what this
- * device hears, its level and clip light, the volume, the delay, and Stop.
+ * device hears, its level and clip light, the volume, the delay, and Stop;
+ * "Reconnecting…" while the stream comes back, and a button to resume what
+ * the device paused. Only this re-renders with the stats, twice a second.
  */
 export function MonitorNowPlaying({
-  state,
-  stats,
-  volume,
-  onVolume,
-  onStop,
-}: MonitorNowPlayingProps) {
+  player,
+}: {
+  player: MonitorPlayerControls
+}) {
   const { t } = useTranslation('mixing')
+  const { state, suspended, volume, subscribeStats } = player
+  const [stats, setStats] = useState<MonitorStats | null>(null)
+  useEffect(() => subscribeStats(setStats), [subscribeStats])
   const playing = state.kind === 'playing' ? state : null
   return (
     <section
@@ -45,23 +62,30 @@ export function MonitorNowPlaying({
               </p>
             </>
           ) : (
-            <p
-              className={`text-sm ${state.kind === 'error' ? 'text-fg-body' : 'text-fg-hint'}`}
-              role={state.kind === 'error' ? 'alert' : undefined}
-              data-testid="monitor-now-status"
-            >
-              {state.kind === 'connecting'
-                ? t('monitor.connecting')
-                : state.kind === 'error'
-                  ? t('monitor.failed', { message: state.message })
-                  : t('monitor.idle')}
-            </p>
+            <>
+              <p
+                className={`text-sm ${state.kind === 'error' ? 'text-fg-body' : 'text-fg-hint'}`}
+                role={state.kind === 'error' ? 'alert' : undefined}
+                data-testid="monitor-now-status"
+              >
+                {state.kind === 'connecting'
+                  ? t('monitor.connecting')
+                  : state.kind === 'reconnecting'
+                    ? t('monitor.player.reconnecting')
+                    : state.kind === 'error'
+                      ? t(codeKey(state.code))
+                      : t('monitor.idle')}
+              </p>
+              {state.kind === 'reconnecting' && state.code && (
+                <p className="text-xs text-fg-hint">{t(codeKey(state.code))}</p>
+              )}
+            </>
           )}
         </div>
-        {(playing || state.kind === 'connecting') && (
+        {player.listening && (
           <button
             type="button"
-            onClick={onStop}
+            onClick={player.stop}
             aria-label={t('monitor.stopLabel', { name: playing?.label ?? '' })}
             data-testid="monitor-stop"
             className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-4 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
@@ -71,6 +95,22 @@ export function MonitorNowPlaying({
           </button>
         )}
       </div>
+      {player.listening && suspended && (
+        <div className="flex items-center gap-3">
+          <p className="min-w-0 flex-1 text-sm text-fg-body" role="status">
+            {t('monitor.player.resumeHint')}
+          </p>
+          <button
+            type="button"
+            onClick={player.resume}
+            data-testid="monitor-resume"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-focus focus-visible:ring-offset-1"
+          >
+            <Play aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            {t('monitor.player.tapToResume')}
+          </button>
+        </div>
+      )}
       {playing && (
         <>
           <MonitorLevel
@@ -90,7 +130,7 @@ export function MonitorNowPlaying({
               max={1}
               step={0.01}
               value={volume}
-              onChange={(event) => onVolume(Number(event.target.value))}
+              onChange={(event) => player.setVolume(Number(event.target.value))}
               data-testid="monitor-volume"
               style={{ '--fill': `${volume * 100}%` } as CSSProperties}
               className={VOLUME_RANGE}
@@ -101,7 +141,7 @@ export function MonitorNowPlaying({
             data-testid="monitor-stats"
           >
             {stats
-              ? `${t('monitor.delay', { ms: stats.bufferMs })} · ${t('monitor.dropouts', { count: stats.dropouts })}`
+              ? `${t('monitor.delay', { ms: stats.delayMs })} · ${t('monitor.dropouts', { count: stats.dropouts })}`
               : t('monitor.connecting')}
           </p>
         </>
