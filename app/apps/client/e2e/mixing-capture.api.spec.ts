@@ -9,6 +9,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { startFakeObsSync } from './helpers/fake-obs-sync'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -376,6 +377,83 @@ test.describe('Mixing: measurement-mic capture setups', () => {
       }),
     ).toContain("preacher's channel")
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
+  })
+
+  test('an agent asks before phantom power and gain, and nobody sets the mic up while the service is live unless the user confirms', async ({
+    request,
+    baseURL,
+  }) => {
+    const setupId = 'behringer-ecm8000-mixer'
+    const { token } = (
+      await (await request.get('/api/mixing/agents/connection')).json()
+    ).data as { token: string }
+    const agent = await playwrightRequest.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+    })
+    try {
+      const unasked = await refused(agent, 'capture_configure_mixer_input', {
+        setupId,
+      })
+      expect(unasked).toContain('phantom power on')
+      expect(unasked).toContain('userAgreed')
+      expect(
+        await tool<Configured>(agent, 'capture_configure_mixer_input', {
+          setupId,
+          userAgreed: true,
+        }),
+      ).toMatchObject({ verified: true })
+    } finally {
+      await agent.dispose()
+    }
+    await tool(request, 'capture_restore_mixer_input', { setupId })
+
+    const obs = await startFakeObsSync()
+    const savedObs = (
+      await (await request.get('/api/livestream/obs/config')).json()
+    ).data as { host: string; port: number }
+    await request.put('/api/livestream/obs/scene-automation', {
+      data: { enabled: false },
+    })
+    try {
+      await tool(request, 'obs_connect', {
+        host: '127.0.0.1',
+        port: obs.port,
+        password: '',
+      })
+      obs.setStreaming(true)
+      expect(
+        await refused(
+          request,
+          'capture_configure_mixer_input',
+          { setupId },
+          409,
+        ),
+      ).toContain('OBS is live')
+      // A dry run only reads: it is never refused.
+      await tool(request, 'capture_configure_mixer_input', {
+        setupId,
+        dryRun: true,
+      })
+      expect(
+        await tool<Configured>(request, 'capture_configure_mixer_input', {
+          setupId,
+          allowWhileLive: true,
+        }),
+      ).toMatchObject({ verified: true })
+      await tool(request, 'capture_restore_mixer_input', { setupId })
+    } finally {
+      obs.setStreaming(false)
+      await request.post('/api/livestream/obs/disconnect')
+      await obs.close()
+      await request.put('/api/livestream/obs/config', {
+        data: { host: savedObs.host, port: savedObs.port },
+      })
+      await request.put('/api/livestream/obs/scene-automation', {
+        data: { enabled: true },
+      })
+    }
   })
 
   test('an XR18: the channel takes the input and a USB send carries its socket, then both go back', async ({

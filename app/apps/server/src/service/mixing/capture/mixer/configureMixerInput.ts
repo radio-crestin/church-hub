@@ -6,6 +6,7 @@ import { getPreacherChannel } from '../../changes/guard/preacherChannel'
 import { sameMixValue } from '../../changes/undo/sameMixValue'
 import { MixingInputError } from '../../console/mixingErrors'
 import { readMixValues } from '../../console/readMixValues'
+import { refuseDuringService } from '../../measure/live/refuseDuringService'
 import type { MixWriter } from '../../tools/types'
 import type { MixParamValue, MixValue } from '../../types'
 import { getCaptureSetup } from '../getCaptureSetup'
@@ -16,6 +17,10 @@ export interface ConfigureOptions {
   gainDb?: number
   phantom?: boolean
   dryRun: boolean
+  /** The user agreed to the phantom power and gain an agent writes. */
+  userAgreed: boolean
+  /** The user confirmed configuring while the service is streamed or recorded. */
+  allowWhileLive: boolean
 }
 
 const asChange = (step: MicInputStep): MixValue => ({
@@ -23,6 +28,15 @@ const asChange = (step: MicInputStep): MixValue => ({
   param: step.address,
   value: step.value,
 })
+
+/** Phantom power and preamp gain: what an agent writes only once the user agreed. */
+const isHeadamp = (step: MicInputStep) =>
+  /^\/headamp\/\d+\/(phantom|gain)$/.test(step.address)
+
+const describeHeadamp = (step: MicInputStep) =>
+  step.address.endsWith('/phantom')
+    ? `phantom power ${step.value ? 'on' : 'off'}`
+    : `the preamp gain to ${step.value} dB`
 
 /** The steps the console doesn't hold yet. */
 async function notInPlace(steps: MicInputStep[]): Promise<MicInputStep[]> {
@@ -39,6 +53,8 @@ async function notInPlace(steps: MicInputStep[]): Promise<MicInputStep[]> {
  * written. The setup is the user's saved setting, so the protected and step
  * checks don't apply (an X Air send goes to -∞ at once); the operator's
  * locks and the rate limit do, and the preacher's channel is never taken.
+ * Never during a live service unless the user allows it; an agent writes
+ * phantom power and gain only once the user agreed.
  * Read back afterwards: verified when the console holds every value.
  */
 export async function configureMixerInput(
@@ -72,6 +88,16 @@ export async function configureMixerInput(
       steps,
       inPlace: plan.steps.length - steps.length,
     }
+  }
+  await refuseDuringService(
+    'Setting up the measurement mic',
+    options.allowWhileLive,
+  )
+  const headamp = steps.filter(isHeadamp)
+  if (writer.source === 'ai' && headamp.length > 0 && !options.userAgreed) {
+    throw new MixingInputError(
+      `Ask the user first: this sets ${headamp.map(describeHeadamp).join(' and ')} on input ${plan.input} (phantom power can damage a mic or a device that doesn't take it; a high gain is loud in the PA). Once they agree, pass userAgreed: true`,
+    )
   }
   const result =
     steps.length > 0
