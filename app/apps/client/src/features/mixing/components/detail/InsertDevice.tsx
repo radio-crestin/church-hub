@@ -44,7 +44,12 @@ export function InsertDevice({ device, disabled, onWrite }: InsertDeviceProps) {
       <div className="flex w-full flex-col gap-3 sm:w-[13.5rem]">
         <div className="grid grid-cols-2 gap-2">
           {slot && (
-            <ParamSelect info={slot} disabled={disabled} onWrite={onWrite} />
+            <ParamSelect
+              info={slot}
+              disabled={disabled}
+              onWrite={onWrite}
+              label={t('param.insert.sel')}
+            />
           )}
           {position && (
             <ParamSelect

@@ -300,13 +300,14 @@ test.describe('Mixing workspace', () => {
       await page.getByTestId('mixing-strip-ch/13-select').click()
       const detail = page.getByTestId('mixing-detail')
       await expect(detail).toHaveAttribute('data-target', 'channel:13')
-      // In signal order: input, gate, EQ, compressor, insert, sends.
+      // Its setup, then in signal order: input, gate, EQ, compressor, insert, sends.
       const kinds = await detail
         .locator('section[data-testid^="mixing-device-"]')
         .evaluateAll((panels) =>
           panels.map((panel) => panel.getAttribute('data-testid')),
         )
       expect(kinds).toEqual([
+        'mixing-device-setup',
         'mixing-device-input',
         'mixing-device-gate',
         'mixing-device-eq',
