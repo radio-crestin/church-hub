@@ -44,7 +44,7 @@ export function MonitorMixRow({
       <div className="flex min-h-11 items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm text-fg">{label}</p>
-          <p className="truncate text-xs text-fg-hint">
+          <p className="text-xs text-fg-hint">
             {hint}
             {listeners > 0 &&
               ` · ${t('monitor.listeners', { count: listeners })}`}

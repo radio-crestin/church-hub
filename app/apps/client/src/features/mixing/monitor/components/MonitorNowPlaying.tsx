@@ -1,4 +1,5 @@
 import { Square, Volume2 } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { MonitorLevel } from './MonitorLevel'
@@ -28,11 +29,11 @@ export function MonitorNowPlaying({
   return (
     <section
       data-testid="monitor-now"
-      aria-live="polite"
       className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3"
     >
       <div className="flex min-h-11 items-center gap-3">
-        <div className="min-w-0 flex-1">
+        {/* Only what started or stopped is announced, never the stats that change twice a second. */}
+        <div className="min-w-0 flex-1" aria-live="polite">
           {playing ? (
             <>
               <p className="text-xs text-fg-hint">{t('monitor.listening')}</p>
@@ -91,7 +92,8 @@ export function MonitorNowPlaying({
               value={volume}
               onChange={(event) => onVolume(Number(event.target.value))}
               data-testid="monitor-volume"
-              className="h-11 min-w-0 flex-1 cursor-pointer accent-primary"
+              style={{ '--fill': `${volume * 100}%` } as CSSProperties}
+              className={VOLUME_RANGE}
             />
           </label>
           <p
@@ -107,3 +109,17 @@ export function MonitorNowPlaying({
     </section>
   )
 }
+
+/**
+ * A 44px-tall range drawn from the tokens (a native track stays white in dark
+ * mode): a thin track filled up to `--fill`, a primary thumb.
+ */
+const VOLUME_RANGE = [
+  'h-11 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent focus:outline-none focus-visible:ring-1 focus-visible:ring-focus rounded-md',
+  '[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full',
+  '[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--color-primary)_var(--fill),var(--color-field)_var(--fill))]',
+  '[&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary',
+  '[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-field',
+  '[&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-primary',
+  '[&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-primary',
+].join(' ')
