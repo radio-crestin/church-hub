@@ -874,16 +874,6 @@
         "Open a recording in your audio editor"
       ]
     },
-    "rooms": {
-      "title": "Rooms",
-      "description": "Tools to fit the sound to the hall it plays in.",
-      "items": [
-        "Measure the room from a microphone",
-        "Ring out feedback before the service",
-        "A line check and test tones for every input",
-        "Suggested EQ and delay for the speakers"
-      ]
-    },
     "broadcast": {
       "title": "Broadcast mix",
       "description": "What the stream and the recording hear, set apart from the hall.",
@@ -953,6 +943,147 @@
       "connected_one": "{{count}} connected",
       "connected_other": "{{count}} connected",
       "none": "Not connected"
+    }
+  },
+  "rooms": {
+    "list": {
+      "label": "Rooms",
+      "new": "New room",
+      "active": "This console's room",
+      "counts": "Speakers {{speakers}} · Mic positions {{mics}}"
+    },
+    "empty": {
+      "title": "No rooms yet",
+      "hint": "Add the rooms you mix in: their size, speakers and where the measurement mic stands."
+    },
+    "form": {
+      "createTitle": "New room",
+      "editTitle": "Edit room",
+      "message": "Its size draws the plan; measurements and agents use it too.",
+      "name": "Name",
+      "namePlaceholder": "Main hall",
+      "size": "Size",
+      "length": "Length",
+      "width": "Width",
+      "height": "Height",
+      "sizeHint": "In metres: length from the front wall to the back, width from left to right.",
+      "sizeFromModel": "The size comes from the room's 3D model.",
+      "materials": "Materials",
+      "materialsPlaceholder": "Wood floor, plaster walls, carpet on the stage",
+      "create": "Add room",
+      "save": "Save"
+    },
+    "actions": {
+      "edit": "Edit",
+      "addSpeaker": "Add speaker",
+      "addMic": "Add mic position",
+      "more": "More",
+      "use": "Use with this console",
+      "useHint": "Agents and measurements work in this room.",
+      "delete": "Delete room",
+      "deleteLast": "The last room stays; rename it instead.",
+      "remove": "Remove"
+    },
+    "confirmDelete": {
+      "title": "Delete this room?",
+      "message": "{{room}} is deleted with its pictures, measurements and memory.",
+      "confirm": "Delete"
+    },
+    "tabs": {
+      "label": "Room",
+      "plan": "Plan",
+      "view3d": "3D",
+      "pictures": "Pictures",
+      "acoustics": "Acoustics",
+      "measurement": "Measurement",
+      "view3dHint": "The room in 3D shows here.",
+      "acousticsHint": "The predicted sound and the speaker corrections show here.",
+      "measurementHint": "Measuring the room with a microphone starts here."
+    },
+    "plan": {
+      "label": "Plan of {{room}}",
+      "speaker": "Speaker {{name}}",
+      "mic": "Mic position {{name}}",
+      "hint": "Drag a speaker or a mic to move it; arrow keys nudge 10 cm, Shift 1 cm.",
+      "noSize": "No size yet",
+      "noSizeHint": "Give the room its length, width and height to draw its plan.",
+      "setSize": "Set the size"
+    },
+    "detail": {
+      "label": "Details",
+      "empty": "Select a speaker or a mic position on the plan.",
+      "position": "Position",
+      "axis": {
+        "x": "Across (x)",
+        "y": "From front (y)",
+        "z": "Height (z)"
+      },
+      "axisHint": "Metres from the front-left corner, at floor level."
+    },
+    "units": {
+      "metres": "m"
+    },
+    "speaker": {
+      "title": "Speaker",
+      "name": "Name",
+      "role": "Role",
+      "model": "Model",
+      "aim": "Aim",
+      "tilt": "Tilt",
+      "group": "Group",
+      "fedBy": "Fed by",
+      "noOutput": "Not set yet",
+      "remove": "Remove speaker",
+      "removeQuestion": "Remove {{name}} from this room?",
+      "newName": "Speaker {{n}}"
+    },
+    "roles": {
+      "main-left": "Main left",
+      "main-right": "Main right",
+      "center": "Center",
+      "sub": "Subwoofer",
+      "fill": "Fill",
+      "monitor": "Monitor",
+      "surround-left": "Surround left",
+      "surround-right": "Surround right",
+      "other": "Other"
+    },
+    "mic": {
+      "title": "Mic position",
+      "name": "Name",
+      "primary": "Main listening spot",
+      "primaryHint": "Measurements and predictions start from here.",
+      "notes": "Notes",
+      "remove": "Remove mic position",
+      "removeQuestion": "Remove {{name}} from this room?",
+      "newName": "Mic position {{n}}"
+    },
+    "outputs": {
+      "kind": {
+        "main-l": "Main L",
+        "main-r": "Main R",
+        "main-c": "Main C",
+        "main-lr": "Main LR",
+        "bus": "Bus {{n}}",
+        "matrix": "Matrix {{n}}",
+        "output": "Output {{n}}",
+        "usb-interface": "USB {{n}}"
+      },
+      "port": {
+        "local": "Local out {{n}}",
+        "aux": "Aux out {{n}}",
+        "p16": "P16 {{n}}",
+        "main": "Main out {{n}}"
+      }
+    },
+    "pictures": {
+      "hint": "Photos of the room help agents describe it and suggest where the mic should stand.",
+      "add": "Add pictures",
+      "adding": "Adding…",
+      "empty": "No pictures yet.",
+      "caption": "Caption",
+      "remove": "Remove picture",
+      "removeQuestion": "Remove this picture from the room?"
     }
   }
 }

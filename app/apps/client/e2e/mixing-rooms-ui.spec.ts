@@ -1,0 +1,226 @@
+import { fileURLToPath } from 'node:url'
+import { type APIRequestContext, expect, test } from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+
+/**
+ * Mixing › Rooms (CH-294): the room list beside the open room, a new room
+ * with its size, its plan with speakers and mic positions moved by drag and
+ * by the arrow keys, their details saved as typed, pictures with captions,
+ * and the room deleted again.
+ */
+
+const PICTURE = fileURLToPath(
+  new URL('./fixtures/background-still.jpg', import.meta.url),
+)
+
+interface Vec3 {
+  x: number
+  y: number
+  z: number
+}
+interface Room {
+  id: string
+  speakers: { id: string; name: string; position: Vec3; model?: string }[]
+  micPositions: {
+    id: string
+    name: string
+    position: Vec3
+    primary?: boolean
+  }[]
+  pictures: { id: string; caption?: string }[]
+}
+
+async function tool<T>(
+  request: APIRequestContext,
+  name: string,
+  input: object,
+) {
+  const res = await request.post(`/api/mixing/tools/${name}`, { data: input })
+  expect(res.status(), `${name}: ${await res.text()}`).toBe(200)
+  return (await res.json()).data as T
+}
+
+const getRoom = (request: APIRequestContext) =>
+  tool<Room>(request, 'room_get', { roomId: 'youth-room' })
+
+async function cleanUp(request: APIRequestContext) {
+  const rooms = await tool<{ id: string }[]>(request, 'room_list', {})
+  for (const room of rooms) {
+    if (room.id !== 'main')
+      await tool(request, 'room_delete', { roomId: room.id, confirm: true })
+  }
+}
+
+test.describe('Mixing: the Rooms view', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  test.beforeEach(async ({ page, request }) => {
+    await setAppLanguage(page, 'en')
+    await cleanUp(request)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await cleanUp(request)
+  })
+
+  test('a new room gets its plan, speakers and mic positions', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/mixing?view=rooms')
+    await expect(page.getByTestId('room-list-main')).toBeVisible()
+
+    await page.getByTestId('room-create').click()
+    await page.getByTestId('room-form-name').fill('Youth room')
+    await page.getByTestId('room-form-length').fill('8')
+    await page.getByTestId('room-form-width').fill('6,5')
+    await page.getByTestId('room-form-height').fill('3')
+    await page
+      .getByTestId('room-form')
+      .getByRole('button', { name: 'Add room' })
+      .click()
+
+    await expect(page.getByTestId('room-title')).toHaveText('Youth room')
+    await expect(page.getByTestId('room-list-youth-room')).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    await expect(page.getByTestId('room-plan')).toBeVisible()
+    await expect(page.getByTestId('room-plan')).toContainText('6.5 m')
+
+    // A speaker: added at the front, selected, its model typed.
+    await page.getByTestId('room-add-speaker').click()
+    const speaker = page.getByTestId('room-plan-speaker-speaker-1')
+    await expect(speaker).toHaveAttribute('aria-pressed', 'true')
+    await page.getByTestId('room-speaker-speaker-1-model').fill('QSC K12.2')
+    await page.getByTestId('room-speaker-speaker-1-model').press('Enter')
+    await expect
+      .poll(async () => (await getRoom(request)).speakers[0]?.model)
+      .toBe('QSC K12.2')
+
+    // Typed position, then nudged right by 10 cm and by 1 cm with Shift.
+    await page.getByTestId('room-speaker-speaker-1-position-x').fill('1')
+    await page.getByTestId('room-speaker-speaker-1-position-x').press('Enter')
+    await expect
+      .poll(async () => (await getRoom(request)).speakers[0]?.position.x)
+      .toBe(1)
+    await speaker.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(async () => (await getRoom(request)).speakers[0]?.position.x)
+      .toBe(1.1)
+    await page.keyboard.press('Shift+ArrowRight')
+    await expect
+      .poll(async () => (await getRoom(request)).speakers[0]?.position.x)
+      .toBe(1.11)
+
+    // Dragged toward the back: y grows, x and z stay near.
+    const before = (await getRoom(request)).speakers[0].position
+    const box = await speaker.boundingBox()
+    if (!box) throw new Error('speaker not drawn')
+    const cx = box.x + box.width / 2
+    const cy = box.y + box.height / 2
+    await page.mouse.move(cx, cy)
+    await page.mouse.down()
+    await page.mouse.move(cx, cy + 60, { steps: 5 })
+    await page.mouse.up()
+    await expect
+      .poll(async () => (await getRoom(request)).speakers[0]?.position.y)
+      .toBeGreaterThan(before.y + 0.5)
+    expect((await getRoom(request)).speakers[0].position.z).toBe(before.z)
+
+    // A mic position: the first is the main listening spot.
+    await page.getByTestId('room-add-mic').click()
+    await expect(
+      page.getByTestId('room-plan-mic-mic-position-1'),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await expect
+      .poll(async () => (await getRoom(request)).micPositions[0]?.primary)
+      .toBe(true)
+    await page.getByTestId('room-mic-mic-position-1-remove').click()
+    await page
+      .getByTestId('room-mic-mic-position-1-remove-confirm')
+      .getByRole('button', { name: 'Remove' })
+      .click()
+    await expect(page.getByTestId('room-plan-mic-mic-position-1')).toHaveCount(
+      0,
+    )
+    await expect(page.getByTestId('room-detail')).toContainText(
+      'Select a speaker or a mic position',
+    )
+  })
+
+  test('pictures are added, captioned and removed', async ({
+    page,
+    request,
+  }) => {
+    await tool(request, 'room_create', {
+      name: 'Youth room',
+      dimensions: { length: 8, width: 6, height: 3 },
+    })
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-list-youth-room').click()
+    await page.getByTestId('room-tab-pictures').click()
+    await expect(page.getByTestId('room-pictures-empty')).toBeVisible()
+
+    await page.getByTestId('room-pictures-file').setInputFiles(PICTURE)
+    await expect
+      .poll(async () => (await getRoom(request)).pictures.length)
+      .toBe(1)
+    const [picture] = (await getRoom(request)).pictures
+    const card = page.getByTestId(`room-picture-${picture.id}`)
+    await expect(card.locator('img')).toHaveJSProperty('complete', true)
+
+    await card
+      .getByTestId(`room-picture-${picture.id}-caption`)
+      .fill('The stage')
+    await card.getByTestId(`room-picture-${picture.id}-caption`).press('Enter')
+    await expect
+      .poll(async () => (await getRoom(request)).pictures[0]?.caption)
+      .toBe('The stage')
+
+    await card.getByTestId(`room-picture-${picture.id}-remove`).click()
+    await page
+      .getByTestId(`room-picture-${picture.id}-remove-confirm`)
+      .getByRole('button', { name: 'Remove' })
+      .click()
+    await expect(page.getByTestId('room-pictures-empty')).toBeVisible()
+  })
+
+  test('a room is used with the console, then deleted', async ({
+    page,
+    request,
+  }) => {
+    await tool(request, 'room_create', { name: 'Youth room' })
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-list-youth-room').click()
+    await expect(page.getByTestId('room-plan-empty')).toBeVisible()
+
+    await page.getByTestId('room-more').click()
+    await page.getByTestId('room-use').click()
+    await expect(page.getByTestId('room-title')).toHaveText('Youth room')
+    await expect(page.getByTestId('room-page-youth-room')).toContainText(
+      "This console's room",
+    )
+
+    await page.getByTestId('room-more').click()
+    await page.getByTestId('room-delete').click()
+    await page
+      .getByTestId('room-delete-confirm')
+      .getByRole('button', { name: 'Delete' })
+      .click()
+    await expect(page.getByTestId('room-list-youth-room')).toHaveCount(0)
+    await expect(page.getByTestId('room-title')).toHaveText(/./)
+    await tool(request, 'room_update', { roomId: 'main', active: true })
+  })
+
+  test('on a phone the rooms are chips above the room', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/mixing?view=rooms')
+    const chip = page.getByTestId('room-list-main')
+    await expect(chip).toBeVisible()
+    expect((await chip.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    await expect(page.getByTestId('room-add-speaker')).toBeVisible()
+  })
+})

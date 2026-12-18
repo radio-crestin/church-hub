@@ -884,16 +884,6 @@
         "Deschide o înregistrare în editorul tău audio"
       ]
     },
-    "rooms": {
-      "title": "Săli",
-      "description": "Unelte care potrivesc sunetul cu sala în care se aude.",
-      "items": [
-        "Măsurarea sălii cu un microfon",
-        "Eliminarea microfoniei înainte de slujbă",
-        "Verificarea liniilor și semnale de test pentru fiecare intrare",
-        "EQ și întârziere sugerate pentru boxe"
-      ]
-    },
     "broadcast": {
       "title": "Mixajul transmisiunii",
       "description": "Ce aud transmisiunea și înregistrarea, separat de sală.",
@@ -965,6 +955,147 @@
       "connected_few": "{{count}} conectați",
       "connected_other": "{{count}} de conectați",
       "none": "Neconectat"
+    }
+  },
+  "rooms": {
+    "list": {
+      "label": "Săli",
+      "new": "Sală nouă",
+      "active": "Sala acestei console",
+      "counts": "Boxe {{speakers}} · Poziții microfon {{mics}}"
+    },
+    "empty": {
+      "title": "Nicio sală încă",
+      "hint": "Adaugă sălile în care mixezi: dimensiunile lor, boxele și locurile unde stă microfonul de măsurare."
+    },
+    "form": {
+      "createTitle": "Sală nouă",
+      "editTitle": "Editează sala",
+      "message": "Dimensiunile desenează planul; le folosesc și măsurătorile, și agenții.",
+      "name": "Nume",
+      "namePlaceholder": "Sala mare",
+      "size": "Dimensiuni",
+      "length": "Lungime",
+      "width": "Lățime",
+      "height": "Înălțime",
+      "sizeHint": "În metri: lungimea de la peretele din față până în spate, lățimea de la stânga la dreapta.",
+      "sizeFromModel": "Dimensiunile vin din modelul 3D al sălii.",
+      "materials": "Materiale",
+      "materialsPlaceholder": "Parchet, pereți tencuiți, mochetă pe podium",
+      "create": "Adaugă sala",
+      "save": "Salvează"
+    },
+    "actions": {
+      "edit": "Editează",
+      "addSpeaker": "Adaugă boxă",
+      "addMic": "Adaugă poziție microfon",
+      "more": "Mai multe",
+      "use": "Folosește cu această consolă",
+      "useHint": "Agenții și măsurătorile lucrează în această sală.",
+      "delete": "Șterge sala",
+      "deleteLast": "Ultima sală rămâne; redenumește-o.",
+      "remove": "Elimină"
+    },
+    "confirmDelete": {
+      "title": "Ștergi această sală?",
+      "message": "Sala {{room}} se șterge cu pozele, măsurătorile și memoria ei.",
+      "confirm": "Șterge"
+    },
+    "tabs": {
+      "label": "Sală",
+      "plan": "Plan",
+      "view3d": "3D",
+      "pictures": "Poze",
+      "acoustics": "Acustică",
+      "measurement": "Măsurare",
+      "view3dHint": "Aici apare sala în 3D.",
+      "acousticsHint": "Aici apar sunetul estimat și corecțiile boxelor.",
+      "measurementHint": "De aici începe măsurarea sălii cu un microfon."
+    },
+    "plan": {
+      "label": "Planul sălii {{room}}",
+      "speaker": "Boxa {{name}}",
+      "mic": "Poziția de microfon {{name}}",
+      "hint": "Trage o boxă sau un microfon ca să-l muți; săgețile îl mută cu 10 cm, cu Shift cu 1 cm.",
+      "noSize": "Fără dimensiuni",
+      "noSizeHint": "Dă sălii lungimea, lățimea și înălțimea ca să i se deseneze planul.",
+      "setSize": "Setează dimensiunile"
+    },
+    "detail": {
+      "label": "Detalii",
+      "empty": "Alege o boxă sau o poziție de microfon pe plan.",
+      "position": "Poziție",
+      "axis": {
+        "x": "Lateral (x)",
+        "y": "Din față (y)",
+        "z": "Înălțime (z)"
+      },
+      "axisHint": "Metri de la colțul din față-stânga, la nivelul podelei."
+    },
+    "units": {
+      "metres": "m"
+    },
+    "speaker": {
+      "title": "Boxă",
+      "name": "Nume",
+      "role": "Rol",
+      "model": "Model",
+      "aim": "Orientare",
+      "tilt": "Înclinare",
+      "group": "Grup",
+      "fedBy": "Semnal din",
+      "noOutput": "Nesetat încă",
+      "remove": "Elimină boxa",
+      "removeQuestion": "Elimini {{name}} din această sală?",
+      "newName": "Boxa {{n}}"
+    },
+    "roles": {
+      "main-left": "Principală stânga",
+      "main-right": "Principală dreapta",
+      "center": "Centru",
+      "sub": "Subwoofer",
+      "fill": "Completare",
+      "monitor": "Monitor",
+      "surround-left": "Surround stânga",
+      "surround-right": "Surround dreapta",
+      "other": "Alta"
+    },
+    "mic": {
+      "title": "Poziție microfon",
+      "name": "Nume",
+      "primary": "Locul principal de ascultare",
+      "primaryHint": "Măsurătorile și estimările pornesc de aici.",
+      "notes": "Note",
+      "remove": "Elimină poziția",
+      "removeQuestion": "Elimini {{name}} din această sală?",
+      "newName": "Poziția {{n}}"
+    },
+    "outputs": {
+      "kind": {
+        "main-l": "Main L",
+        "main-r": "Main R",
+        "main-c": "Main C",
+        "main-lr": "Main LR",
+        "bus": "Bus {{n}}",
+        "matrix": "Matrix {{n}}",
+        "output": "Ieșire {{n}}",
+        "usb-interface": "USB {{n}}"
+      },
+      "port": {
+        "local": "Ieșire locală {{n}}",
+        "aux": "Ieșire aux {{n}}",
+        "p16": "P16 {{n}}",
+        "main": "Ieșire main {{n}}"
+      }
+    },
+    "pictures": {
+      "hint": "Pozele sălii îi ajută pe agenți s-o descrie și să propună unde să stea microfonul.",
+      "add": "Adaugă poze",
+      "adding": "Se adaugă…",
+      "empty": "Nicio poză încă.",
+      "caption": "Descriere",
+      "remove": "Elimină poza",
+      "removeQuestion": "Elimini această poză din sală?"
     }
   }
 }

@@ -1,0 +1,75 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { RoomHeader } from './header/RoomHeader'
+import { PicturesTab } from './pictures/PicturesTab'
+import { PlanTab } from './plan/PlanTab'
+import { RoomTabPlaceholder } from './RoomTabPlaceholder'
+import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
+import { MixingNotice } from '../../components/MixingNotice'
+import { ROOM_TABS, type RoomTab } from '../constants'
+import type { Room, RoomItem } from '../types'
+
+interface RoomPageProps {
+  room: Room & { active: boolean }
+  isLast: boolean
+  canSetup: boolean
+  onDeleted: () => void
+}
+
+/** One room: its header, then its plan, 3D view, pictures, acoustics and measurement in tabs. */
+export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
+  const { t } = useTranslation('mixing')
+  const [tab, setTab] = useState<RoomTab>('plan')
+  const [selected, setSelected] = useState<RoomItem | null>(null)
+  const [editing, setEditing] = useState(false)
+
+  const added = (item: RoomItem) => {
+    setTab('plan')
+    setSelected(item)
+  }
+
+  return (
+    <section
+      aria-label={room.name}
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 rounded-xl border border-line bg-panel p-3 sm:p-4 lg:overflow-y-auto"
+      data-testid={`room-page-${room.id}`}
+    >
+      <RoomHeader
+        room={room}
+        isLast={isLast}
+        canSetup={canSetup}
+        onAdded={added}
+        onDeleted={onDeleted}
+        editing={editing}
+        setEditing={setEditing}
+      />
+      {!canSetup && (
+        <MixingNotice testId="room-locked">
+          {t('notice.setupLocked')}
+        </MixingNotice>
+      )}
+      <SegmentedTabs
+        label={t('rooms.tabs.label')}
+        options={ROOM_TABS}
+        value={tab}
+        onChange={setTab}
+        optionLabel={(option) => t(`rooms.tabs.${option}`)}
+        testId="room-tab"
+      />
+      {tab === 'plan' && (
+        <PlanTab
+          room={room}
+          selected={selected}
+          onSelect={setSelected}
+          onEditRoom={() => setEditing(true)}
+          canSetup={canSetup}
+        />
+      )}
+      {tab === 'pictures' && <PicturesTab room={room} canSetup={canSetup} />}
+      {(tab === 'view3d' || tab === 'acoustics' || tab === 'measurement') && (
+        <RoomTabPlaceholder tab={tab} />
+      )}
+    </section>
+  )
+}

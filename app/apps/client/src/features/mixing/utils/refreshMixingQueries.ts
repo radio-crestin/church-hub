@@ -54,7 +54,10 @@ export function refreshMixingQueries(
       refresh(FOLLOW_STATUS_QUERY_KEY)
       return
     case 'consoles':
-      return refresh(SAVED_CONSOLES_QUERY_KEY)
+      // Each saved console keeps its own room: the active room may change with it.
+      refresh(SAVED_CONSOLES_QUERY_KEY)
+      refresh(agentQueryKey('rooms'))
+      return
     case 'pages':
       // The list, and only the open pages that changed.
       refresh(agentQueryKey('pages', 'page_list'))

@@ -6,7 +6,6 @@ import { PlaceShell } from '../workspace/PlaceShell'
 /** The places whose tools come later, by their key in `places.*`. */
 export type PlaceKey =
   | 'recordings'
-  | 'rooms'
   | 'broadcast'
   | 'hostFx'
   | 'terminals'
