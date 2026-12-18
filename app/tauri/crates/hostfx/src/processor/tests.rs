@@ -317,3 +317,67 @@ fn a_job_or_a_tap_wider_than_the_interface_is_refused() {
     run(&mut processor, 2, 2, 1);
     assert!(matches!(handle.collect().as_slice(), [Garbage::Tap(_)]));
 }
+
+/// Emits NaN (and an infinity) until it is reset, counting the resets.
+struct Poison {
+    broken: bool,
+    resets: Arc<std::sync::atomic::AtomicU32>,
+}
+
+static POISON: plugin::PluginInfo = plugin::PluginInfo { id: "poison", name: "Poison", category: "utility", description: "", tags: &[], notes: "", source: "", params: &[], presets: &[] };
+
+impl plugin::Plugin for Poison {
+    fn info(&self) -> &'static plugin::PluginInfo {
+        &POISON
+    }
+    fn prepare(&mut self, _: f32, _: usize, _: usize) {}
+    fn process(&mut self, audio: &mut plugin::AudioBlock, _: &Params) {
+        if self.broken {
+            for channel in audio.channels_mut() {
+                channel[0] = f32::NAN;
+                channel[1] = f32::INFINITY;
+            }
+        }
+    }
+    fn reset(&mut self) {
+        self.broken = false;
+        self.resets.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+#[test]
+fn an_effect_that_goes_nan_is_silenced_reset_and_reported() {
+    let (mut processor, mut handle) = Processor::new(2, 2, 64, RATE);
+    let resets = Arc::new(std::sync::atomic::AtomicU32::new(0));
+    let shared = Arc::new(EffectShared::new(Params::new(&[]), false));
+    let poison = Effect::new(7, Box::new(Poison { broken: true, resets: resets.clone() }), shared.clone(), 1, RATE, 64, false);
+    let (gain, _) = effect(8, "gain", 1, false);
+    let slot_shared = Arc::new(SlotShared::new(false));
+    let s = Slot::new(1, SlotKind::Insert, slot_shared.clone(), vec![poison, gain], &[0], &[1], RATE, 64);
+    handle.send(Command::Add(s)).unwrap();
+    let mut outputs = Vec::new();
+    for _ in 0..4 {
+        outputs.extend(run(&mut processor, 2, 2, 1));
+    }
+    assert!(outputs.iter().all(|s| s.is_finite()), "nothing but finite samples reach the console");
+    assert_eq!(resets.load(Ordering::Relaxed), 1, "the effect starts over once");
+    assert_eq!(shared.take_faults(), 1, "the control side hears of it");
+    assert_eq!(shared.take_faults(), 0);
+    assert!(slot_shared.take_peaks().1.is_finite());
+}
+
+#[test]
+fn a_nan_on_a_device_input_never_reaches_the_outputs() {
+    let (mut processor, mut handle) = Processor::new(2, 2, 64, RATE);
+    let (s, slot_shared, _) = slot(1, SlotKind::Insert, "passthrough", &[0], &[1]);
+    handle.send(Command::Add(s)).unwrap();
+    let mut input = vec![0.5f32; 128];
+    input[10] = f32::NAN;
+    let mut output = vec![0.0; 128];
+    for _ in 0..4 {
+        process(&mut processor, 2, 2, &input, &mut output);
+        assert!(output.iter().all(|s| s.is_finite()));
+    }
+    let (peak_in, _) = slot_shared.take_peaks();
+    assert_eq!(peak_in, level::NON_FINITE_PEAK, "the meter shows a broken input as over, not as silence");
+}

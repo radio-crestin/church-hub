@@ -154,6 +154,11 @@ impl Processor {
             slot.process(&self.input, &mut self.output, frames, &mut |effect| discard(garbage, Garbage::Effect(effect)));
         }
         let silence_others = self.run_ping(frames);
+        // The last guard before the console: each effect's output is clean already, but a device input or a dry
+        // path could still carry a NaN.
+        for c in 0..outs {
+            level::sanitize(self.output.channel_mut(c, frames));
+        }
 
         for (c, channel) in block.output.iter_mut().enumerate() {
             let out = &mut channel[offset..offset + frames];

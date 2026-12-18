@@ -106,7 +106,8 @@ impl Airwindows {
         for (c, channel) in [&*left, &*right].into_iter().enumerate() {
             self.dry[c][..frames].copy_from_slice(channel);
             for (to, &x) in self.input[c][..frames].iter_mut().zip(channel) {
-                *to = x.clamp(-1.0, 1.0);
+                // `clamp` passes a NaN through, and Airwindows' feedback would keep it forever.
+                *to = if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 };
             }
         }
         let mix = self.spec.drives.iter().position(|d| matches!(d, Drive::Mix));

@@ -1,10 +1,11 @@
 //! One effect in a slot's chain, on the audio thread: its plug-in, and the bypass crossfade that takes it in
 //! and out of the signal without a click. An effect added to a running chain fades in from bypassed; one taken
-//! out fades to bypassed first (`leaving`) and then goes back to be freed.
+//! out fades to bypassed first (`leaving`) and then goes back to be freed. An effect whose output goes NaN or
+//! infinite is silenced for those samples and reset, and the control side hears of it (`EffectShared::faults`).
 
-use super::level::{store_max, Ramp};
+use super::level::{sanitize, store_max, Ramp};
 use crate::plugin::{AudioBlock, Params, Plugin};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -16,11 +17,18 @@ pub struct EffectShared {
     /// since the control side last read it.
     pub cpu: AtomicU32,
     pub cpu_peak: AtomicU32,
+    /// Blocks whose output had NaN or infinite samples (silenced, the effect reset) since the control side last read it.
+    pub faults: AtomicU64,
 }
 
 impl EffectShared {
     pub fn new(params: Params, bypass: bool) -> Self {
-        Self { params, bypass: AtomicBool::new(bypass), cpu: AtomicU32::new(0), cpu_peak: AtomicU32::new(0) }
+        Self { params, bypass: AtomicBool::new(bypass), cpu: AtomicU32::new(0), cpu_peak: AtomicU32::new(0), faults: AtomicU64::new(0) }
+    }
+
+    /// Blocks the effect's output went NaN or infinite since the last call.
+    pub fn take_faults(&self) -> u64 {
+        self.faults.swap(0, Ordering::Relaxed)
     }
 
     /// The effect's CPU in percent of the buffer time: smoothed, and the worst since the last call.
@@ -115,6 +123,16 @@ impl Effect {
         self.plugin.process(&mut AudioBlock::new(wet, stride, frames, channels), &self.shared.params);
         let seconds = self.plugin.own_time().unwrap_or_else(|| begun.elapsed()).as_secs_f32();
         self.shared.record_cpu(seconds * self.sample_rate / frames.max(1) as f32 * 100.0);
+        // A NaN or infinity would reach the console through every effect after it: silence it here and start the
+        // effect over (its filters' state is what keeps feeding it back).
+        let mut broken = false;
+        for c in 0..channels {
+            broken |= sanitize(&mut wet[c * stride..c * stride + frames]);
+        }
+        if broken {
+            self.plugin.reset();
+            self.shared.faults.fetch_add(1, Ordering::Relaxed);
+        }
         if steady {
             return;
         }

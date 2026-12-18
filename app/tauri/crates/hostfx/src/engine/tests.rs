@@ -276,3 +276,16 @@ fn the_daemon_actions_run_through_handle() {
     call("fx.removeSlot", json!({ "id": "a" })).unwrap();
     assert!(crate::commands::ping(&mut engine, json!({}), || panic!("bad args never defer")).unwrap_err().contains("Bad arguments"));
 }
+
+#[test]
+fn an_effect_whose_output_broke_is_reported_once() {
+    let (mut engine, mut streams, events) = engine();
+    on(&mut streams, &mut engine, NULL_DEVICE_ID);
+    engine.upsert_slot(&mut streams, slot("a", &[("g", "gain")])).unwrap();
+    // What the audio thread does when the effect's output goes NaN (processor tests cover that side).
+    engine.slots[0].effects[0].shared.faults.fetch_add(3, std::sync::atomic::Ordering::Relaxed);
+    engine.tick(&mut streams);
+    engine.tick(&mut streams);
+    let faults: Vec<Value> = events.lock().unwrap().iter().filter(|(name, _)| name == "fx.effectFault").map(|(_, f)| f.clone()).collect();
+    assert_eq!(faults, vec![json!({ "slot": "a", "effect": "g", "blocks": 3 })]);
+}

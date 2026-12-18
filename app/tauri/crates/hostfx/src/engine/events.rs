@@ -1,6 +1,6 @@
 //! The events the engine sends the server, id-less `{event, …}` lines from the daemon: the engine's state when
-//! it changes, the meters while they're on screen, and a scan's end. (Installed plug-ins' states and crashes:
-//! `plugins.rs`.)
+//! it changes, the meters while they're on screen, a scan's end, and an effect whose output broke. (Installed
+//! plug-ins' states and crashes: `plugins.rs`.)
 
 use super::{Engine, State};
 use serde_json::{json, Value};
@@ -38,6 +38,24 @@ impl Engine {
             (self.emit)("fx.scanDone", json!({ "plugins": view.plugins.len(), "blocked": view.blocked.len() }));
         }
         self.scanning = scanning;
+    }
+
+    /// `fx.effectFault` for each effect whose output went NaN or infinite since the last tick: the audio thread
+    /// silenced those samples and reset the effect (`EffectShared::faults`).
+    pub(super) fn say_faults(&mut self) {
+        let mut events = Vec::new();
+        for slot in self.slots.iter().filter(|s| s.running) {
+            for effect in &slot.effects {
+                let blocks = effect.shared.take_faults();
+                if blocks > 0 {
+                    eprintln!("hostfx: {} in slot {} went NaN or infinite in {blocks} blocks; reset", effect.config.effect, slot.config.id);
+                    events.push(json!({ "slot": slot.config.id, "effect": effect.config.id, "blocks": blocks }));
+                }
+            }
+        }
+        for fields in events {
+            (self.emit)("fx.effectFault", fields);
+        }
     }
 
     /// `fx.meters`: each running slot's peaks and each effect's meters (gain reduction…) and CPU.

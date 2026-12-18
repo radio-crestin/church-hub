@@ -267,6 +267,7 @@ impl Engine {
         self.tick_hosted();
         self.say_state();
         self.say_scan();
+        self.say_faults();
         if self.metering && self.attached.is_some() {
             self.say_meters();
         }

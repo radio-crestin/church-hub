@@ -174,6 +174,23 @@ fn every_effect_stays_finite_and_never_produces_denormals() {
 }
 
 #[test]
+fn an_airwindows_effect_never_keeps_a_nan_it_was_fed() {
+    for id in IDS.iter().filter(|id| id.starts_with("aw-")) {
+        let mut rig = Rig::new(id, 2, &[]);
+        let mut input = noise(0.5, 0.1, 3);
+        input[100] = f32::NAN;
+        input[200] = f32::INFINITY;
+        input.extend(vec![0.0; blocks(4.0)]);
+        let out = rig.run(&vec![input; 2]);
+        // Its dry mix may pass the NaN on that one sample (the processor silences it); its own state must not keep it.
+        for (c, channel) in out.iter().enumerate() {
+            let at = channel.iter().rposition(|y| !y.is_finite());
+            assert!(at.is_none_or(|i| i <= 200 + BLOCK), "{id}: NaN at {at:?} on channel {c}");
+        }
+    }
+}
+
+#[test]
 fn no_effect_allocates_or_frees_on_the_audio_thread() {
     for id in IDS {
         let mut rig = Rig::new(id, 2, &[]);
