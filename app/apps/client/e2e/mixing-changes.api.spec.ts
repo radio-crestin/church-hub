@@ -380,6 +380,13 @@ test.describe('Mixing: changes, undo and the operator', () => {
     expect(results.at(-1)?.skipped[0]?.skipReason).toBe('rate_limited')
 
     // The assistant: one change set at a time (each a real change, or nothing is logged).
+    // An agent's set from a spec before (the MCP's) may still hold the window: wait it out.
+    const { changes: ai } = (
+      await (await request.get('/api/mixing/changes?source=ai&limit=50')).json()
+    ).data as { changes: { status: string; at: number }[] }
+    const lastAi = ai.find((change) => change.status === 'applied')?.at ?? 0
+    const settle = lastAi + limits.minAiSetIntervalMs - Date.now()
+    if (settle > 0) await new Promise((resolve) => setTimeout(resolve, settle))
     const hat = await strip(request, 3)
     const first = await automation(
       request,
