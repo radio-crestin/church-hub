@@ -3,6 +3,7 @@ import { analysisTools } from '../tools/analysis'
 import { captureTools } from '../tools/capture'
 import { consoleTools } from '../tools/console'
 import { mapTools } from '../tools/map'
+import { measureTools } from '../tools/measure'
 import { memoryTools } from '../tools/memory'
 import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
@@ -21,6 +22,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...analysisTools,
   ...roomsTools,
   ...captureTools,
+  ...measureTools,
   ...signalTools,
 ]
 
