@@ -238,7 +238,10 @@ test.describe('Mixing: recordings on the practice mixer', () => {
   test('stops: the tracks are on disk and the routing is put back', async ({
     request,
   }) => {
-    await wait(800)
+    // Long enough to have audio on disk, by the recording's own clock.
+    await expect
+      .poll(async () => (await recordingNamed(request, id))?.durationMs ?? 0)
+      .toBeGreaterThan(1200)
     const stopped = await tool<Recording>(request, 'recording_stop')
     expect(stopped.status).toBe('done')
     expect(stopped.durationMs).toBeGreaterThan(1000)
