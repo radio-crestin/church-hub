@@ -1,5 +1,6 @@
-import { desc, lt } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
 
+import { type ChangeFilter, pageCondition } from './changeFilter'
 import { withUndone } from './withUndone'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
@@ -11,18 +12,27 @@ export interface ChangePage {
   nextBefore: number | null
 }
 
-/** The log, newest first: `limit` changes older than the id `before`. */
-export function listChanges(limit: number, before?: number): ChangePage {
+export interface ChangeQuery extends ChangeFilter {
+  limit: number
+  /** Changes older than this id (the next page). */
+  before?: number
+}
+
+/**
+ * The log, newest first: `limit` changes older than the id `before`, by
+ * source, strip, time or group. AI Mixing: osc_list_changes.
+ */
+export function listChanges(query: ChangeQuery): ChangePage {
   const rows = getDatabase()
     .select()
     .from(mixingChanges)
-    .where(before === undefined ? undefined : lt(mixingChanges.id, before))
+    .where(pageCondition(query, query.before))
     .orderBy(desc(mixingChanges.id))
-    .limit(limit + 1)
+    .limit(query.limit + 1)
     .all()
-  const page = rows.slice(0, limit)
+  const page = rows.slice(0, query.limit)
   return {
     changes: withUndone(page),
-    nextBefore: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
+    nextBefore: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
   }
 }

@@ -343,7 +343,7 @@ export function ActionMenu({
         onKeyDown={handleTriggerKeyDown}
         className={
           size === 'compact'
-            ? `inline-flex items-center justify-center p-1.5 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+            ? `inline-flex items-center justify-center p-1.5 rounded-md transition-colors max-md:h-11 max-md:w-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                 isOpen
                   ? 'bg-selected text-fg'
                   : 'text-fg-label hover:bg-hover hover:text-fg'

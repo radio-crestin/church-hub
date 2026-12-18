@@ -5,6 +5,8 @@ import { lockParameter } from './locks/lockParameter'
 import { resumeLocks } from './locks/resumeLocks'
 import { upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
+import { catchUp, keepBaseline } from './watch/catchUp'
+import { isWatched, onWatchChange } from './watch/watchers'
 import { type OutsideChange, onOutsideChange } from '../console/outsideChanges'
 import { fromConsoleValue } from '../console/paramValue'
 import { emitMixingEvent, onMixingEvent } from '../mixingEvents'
@@ -52,9 +54,11 @@ let watching = false
 
 /**
  * The operator always wins: a parameter moved on the console or in
- * another app is locked from automation (Manual until resumed) and logged as
- * the operator's (`console`), one change per knob turn. Forgetting the
- * console (disconnect) ends the moves and resumes every lock.
+ * another app is locked from automation (Manual until resumed). While
+ * someone watches (the Changes view open, an agent's lease: CH-259) it is also
+ * logged as the operator's (`console`), one change per knob turn; when
+ * watching resumes, what changed meanwhile is logged at once (catchUp).
+ * Forgetting the console (disconnect) ends the moves and resumes every lock.
  */
 export function watchOperator(): void {
   if (watching) return
@@ -63,12 +67,21 @@ export function watchOperator(): void {
     const key = mixValueKey(change.target, change.param)
     params.set(key, change)
     lockParameter(change.target, change.param)
-    knobs.reported(key, change.before, change.value)
+    if (isWatched()) knobs.reported(key, change.before, change.value)
+  })
+  onWatchChange((watched) => {
+    if (watched) {
+      void catchUp()
+      return
+    }
+    knobs.flush()
+    void keepBaseline()
   })
   onMixingEvent((event) => {
     if (event.type !== 'status') return
     const { state, console: chosen } = event.status
     if (state !== 'connected') knobs.flush()
+    else if (!isWatched()) void keepBaseline()
     if (state === 'disconnected' && chosen === null) resumeLocks('all')
   })
 }

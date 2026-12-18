@@ -1,3 +1,4 @@
+import { parseChangeFilter } from './mixing-change-filter'
 import {
   applyTracked,
   getPreacherChannel,
@@ -41,7 +42,11 @@ function pageOf(url: URL) {
   if (before !== null && !Number.isInteger(Number(before))) {
     throw new MixingInputError('`before` must be a change id')
   }
-  return listChanges(limit, before === null ? undefined : Number(before))
+  return listChanges({
+    ...parseChangeFilter(url),
+    limit,
+    before: before === null ? undefined : Number(before),
+  })
 }
 
 /** 404 when there was nothing to undo, 409 when nothing could be undone. */
