@@ -273,8 +273,8 @@ impl<'a> PeqDesigner<'a> {
     }
 
     /// The chosen bands (sorted by frequency, with their reasons) and their summed response.
-    pub fn design(&self) -> (Vec<(BandSpec, String)>, Vec<f64>) {
-        let mut bands: Vec<(BandSpec, String)> = vec![];
+    pub fn design(&self) -> (Vec<(BandSpec, Reason)>, Vec<f64>) {
+        let mut bands: Vec<(BandSpec, Reason)> = vec![];
         let mut eq_db = vec![0.0; self.grid.len()];
         let mut current = self.cost(&eq_db);
         while bands.len() < self.max_bands {
@@ -307,17 +307,20 @@ impl<'a> PeqDesigner<'a> {
         (bands, eq_db)
     }
 
-    fn reason(&self, band: &BandSpec) -> String {
+    fn reason(&self, band: &BandSpec) -> Reason {
         let f = band.freq_hz;
-        match band.kind.as_str() {
-            "HShv" => format!("{} the top end above {f:.0} Hz", if band.gain_db < 0.0 { "tame" } else { "lift" }),
-            "LShv" => format!("{} the low end below {f:.0} Hz", if band.gain_db < 0.0 { "reduce" } else { "lift" }),
-            _ if band.gain_db < 0.0 => {
-                let region = if f <= self.transition { "room resonance" } else { "broad excess" };
-                format!("cut {region} around {f:.0} Hz")
+        let cut = band.gain_db < 0.0;
+        let (text, key) = match band.kind.as_str() {
+            "HShv" => (format!("{} the top end above {f:.0} Hz", if cut { "tame" } else { "lift" }), if cut { "tameTop" } else { "liftTop" }),
+            "LShv" => (format!("{} the low end below {f:.0} Hz", if cut { "reduce" } else { "lift" }), if cut { "reduceLow" } else { "liftLow" }),
+            _ if cut => {
+                let resonance = f <= self.transition;
+                let region = if resonance { "room resonance" } else { "broad excess" };
+                (format!("cut {region} around {f:.0} Hz"), if resonance { "cutResonance" } else { "cutExcess" })
             }
-            _ => format!("broad gentle lift of a wide dip around {f:.0} Hz"),
-        }
+            _ => (format!("broad gentle lift of a wide dip around {f:.0} Hz"), "liftDip"),
+        };
+        Reason { text, said: json!({"key": format!("measure.band.{key}"), "params": {"freq": f.round()}}) }
     }
 }
 
@@ -339,14 +342,23 @@ fn moving_average_same(x: &[f64], n: usize) -> Vec<f64> {
         .collect()
 }
 
-/// A designed band rounded like the Python's round_band.
-pub fn round_band(band: &BandSpec, reason: &str) -> (BandSpec, String) {
-    let rounded = BandSpec { kind: band.kind.clone(), freq_hz: round(band.freq_hz, 1), gain_db: round(band.gain_db, 1), q: round(band.q, 2) };
-    (rounded, reason.to_string())
+/// Why a band is there: in English (`text`, as the Python says it), and as the key and params the app says it
+/// with in the person's language (`said`, a PlanText under the client's `plan.measure.band.*`).
+#[derive(Debug, Clone)]
+pub struct Reason {
+    pub text: String,
+    pub said: Value,
 }
 
-pub fn band_json(band: &BandSpec, reason: &str) -> Value {
-    json!({"type": band.kind, "freqHz": band.freq_hz, "gainDb": band.gain_db, "q": band.q, "reason": reason})
+/// A designed band rounded like the Python's round_band.
+pub fn round_band(band: &BandSpec, reason: &Reason) -> (BandSpec, Reason) {
+    let rounded = BandSpec { kind: band.kind.clone(), freq_hz: round(band.freq_hz, 1), gain_db: round(band.gain_db, 1), q: round(band.q, 2) };
+    (rounded, reason.clone())
+}
+
+/// A band as the Python's dict: its reason in English only.
+pub fn band_json(band: &BandSpec, reason: &Reason) -> Value {
+    json!({"type": band.kind, "freqHz": band.freq_hz, "gainDb": band.gain_db, "q": band.q, "reason": reason.text})
 }
 
 /// A band from its JSON ({type: "PEQ" | "LShv" | "HShv", freqHz, gainDb, q}), checked for finite, positive values.
@@ -362,7 +374,7 @@ pub fn band_spec(band: &Value) -> Result<BandSpec> {
 /// design_peq's result.
 #[derive(Debug, Clone)]
 pub struct PeqResult {
-    pub bands: Vec<(BandSpec, String)>,
+    pub bands: Vec<(BandSpec, Reason)>,
     pub predicted_db: Vec<f64>,
     pub target_db: Vec<f64>,
     pub ref_level_db: f64,
@@ -386,7 +398,7 @@ impl PeqResult {
 pub fn design_peq(grid: &[f64], response_db: &[f64], transition_hz: f64, nulls: &[f64], options: &PeqOptions, ref_band: (f64, f64), sample_rate: f64) -> PeqResult {
     let designer = PeqDesigner::new(grid, response_db, transition_hz, nulls, options, ref_band, sample_rate);
     let (bands, eq_db) = designer.design();
-    let bands: Vec<(BandSpec, String)> = bands.iter().map(|(b, r)| round_band(b, r)).collect();
+    let bands: Vec<(BandSpec, Reason)> = bands.iter().map(|(b, r)| round_band(b, r)).collect();
     let specs: Vec<BandSpec> = bands.iter().map(|(b, _)| b.clone()).collect();
     let applied = bands_db(&specs, grid, sample_rate).expect("known filter types");
     PeqResult {

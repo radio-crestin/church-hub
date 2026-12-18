@@ -580,9 +580,14 @@ impl Analysis {
                 let mut reason = reason.clone();
                 let mode = if band.freq_hz <= transition { nearest_mode(band.freq_hz, &self.predicted, 1.0 / 12.0, coupling.as_deref()) } else { None };
                 if let Some(mode) = mode.filter(|_| band.gain_db < 0.0) {
-                    reason += &format!(" ({}, {:.0} Hz)", text(&mode, "label"), num(&mode, "freqHz"));
+                    reason.text += &format!(" ({}, {:.0} Hz)", text(&mode, "label"), num(&mode, "freqHz"));
+                    let plain = std::mem::take(&mut reason.said);
+                    reason.said = json!({"key": "measure.band.withMode", "params": {"reason": plain, "mode": text(&mode, "label"), "modeFreq": num(&mode, "freqHz").round()}});
                 }
-                band_json(band, &reason)
+                // Beside the Python's dict: the reason as the app says it.
+                let mut json = band_json(band, &reason);
+                json["reasonText"] = reason.said;
+                json
             })
             .collect();
 

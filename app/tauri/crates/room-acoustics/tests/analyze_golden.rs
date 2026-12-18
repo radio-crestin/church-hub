@@ -51,7 +51,8 @@ fn diffs(actual: &Value, expected: &Value, tol: f64, path: &str, out: &mut Vec<S
             }
         }
         (Value::Object(a), Value::Object(e)) => {
-            let keys_a: Vec<&String> = a.keys().collect();
+            // A band's reasonText (the reason's key for the app) is this port's own: the Python has none.
+            let keys_a: Vec<&String> = a.keys().filter(|k| *k != "reasonText").collect();
             let keys_e: Vec<&String> = e.keys().collect();
             if keys_a != keys_e {
                 out.push(format!("{path}: keys {keys_a:?} vs {keys_e:?}"));
