@@ -10,6 +10,7 @@ import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
+import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingConsoleSetups } from './add-mixing-console-setups'
@@ -23,6 +24,7 @@ import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRecordings } from './add-mixing-recordings'
+import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addMixingStage } from './add-mixing-stage'
@@ -589,6 +591,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_sound_notes',
     'Running add mixing sound notes migration',
     () => addMixingSoundNotes(rawDb),
+  )
+  // Rooms, the first one "main" (CH-294).
+  runStep('add_mixing_rooms', 'Running add mixing rooms migration', () =>
+    addMixingRooms(rawDb),
+  )
+  // Measurement mics' capture setups (CH-294).
+  runStep(
+    'add_mixing_capture_setups',
+    'Running add mixing capture setups migration',
+    () => addMixingCaptureSetups(rawDb),
   )
   // Mics and speakers from their datasheets, and mic calibrations (CH-291).
   runStep(

@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { waitForAgentWriteWindow } from './helpers/agent-write-window'
 import { setAppLanguage } from './helpers/app-language'
 import {
   fakeAgentCalls,
@@ -159,6 +160,7 @@ test.describe('Mixing › Agents: a conversation', () => {
     })
     expect(centred.ok(), await centred.text()).toBe(true)
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await waitForAgentWriteWindow(request)
     const since = await newestChangeId(request)
     await write(page, 'mix it')
     const mixing = page.getByTestId('mixing-conversation-tool').last()

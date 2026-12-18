@@ -5,7 +5,10 @@ import { analysisPaths } from './analysisPaths'
 import type { WorkspaceKind } from './types'
 import { MixingInputError } from '../console/mixingErrors'
 
-const FOLDER: Record<WorkspaceKind, string> = {
+/** What a workspace's folder may be named: one plain path segment. */
+export const WORKSPACE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+
+export const FOLDER: Record<WorkspaceKind, string> = {
   mixer: 'consoles',
   room: 'rooms',
 }
@@ -28,7 +31,7 @@ export function workspaceDir(
   id: string,
   name = id,
 ): string {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id) || id.includes('..')) {
+  if (!WORKSPACE_ID.test(id) || id.includes('..')) {
     throw new MixingInputError(`Not a ${kind} id: ${id}`)
   }
   const dir = join(analysisPaths().workspaces, FOLDER[kind], id)

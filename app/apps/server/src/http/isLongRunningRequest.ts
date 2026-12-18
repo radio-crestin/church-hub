@@ -24,6 +24,9 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['DELETE', /^\/api\/song-sources\/(shares|publications)\/\d+$/],
   // The phone line check waits for the person at the mic, then listens (minutes).
   ['POST', /^\/api\/mixing\/tools\/signal_phone_check$/],
+  // A measurement sweeps each speaker in turn (seconds to a minute each), and
+  // its analysis deconvolves every recording.
+  ['POST', /^\/api\/mixing\/tools\/measure_(speakers|analyze)$/],
   ['POST', /^\/api\/mixing\/mcp$/],
   // An open phone test-signal page's live stream.
   ['GET', /^\/api\/mixing\/signal\/[0-9a-f]{24}\/events$/],

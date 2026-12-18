@@ -80,11 +80,15 @@ const errors = {
   },
 }
 
-/** The tools whose REST twin answers a PNG image instead of JSON. */
-const IMAGE_TOOLS = new Set([
-  'osc_generate_spectrogram_png',
-  'recording_spectrogram',
-])
+/** The tools that can answer a picture (a ToolImage) over REST, and its type. */
+const IMAGE_TOOLS: Record<string, 'image/png' | 'image/jpeg'> = {
+  osc_generate_spectrogram_png: 'image/png',
+  recording_spectrogram: 'image/png',
+  room_predict_acoustics: 'image/png',
+  room_render_geometry: 'image/png',
+  room_screenshot: 'image/png',
+  room_read_image: 'image/jpeg',
+}
 
 /** One tool's REST twin, documented from its own input schema. */
 const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
@@ -102,13 +106,15 @@ const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
       responses: {
         '200': {
           description:
-            'The result (`{ data }`); a spectrogram tool answers a PNG image.',
+            'The result (`{ data }`); a tool that draws or reads a picture answers the image itself.',
           content: {
             'application/json': {
               schema: { type: 'object', properties: { data: {} } },
             },
-            ...(IMAGE_TOOLS.has(tool.name) && {
-              'image/png': { schema: { type: 'string', format: 'binary' } },
+            ...(tool.name in IMAGE_TOOLS && {
+              [IMAGE_TOOLS[tool.name] as string]: {
+                schema: { type: 'string', format: 'binary' },
+              },
             }),
           },
         },

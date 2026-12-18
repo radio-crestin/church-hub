@@ -1,5 +1,5 @@
-//! The modules, each serving its own action namespace (`devices.*` here; `record.*`, `fx.*`, `listen.*`,
-//! `monitor.*`, `measure.*` as their areas add them), and `process.*` for the process itself.
+//! The modules, each serving its own action namespace (`devices.*` and `acoustics.*` here; `record.*`, `fx.*`,
+//! `listen.*`, `monitor.*`, `measure.*` as their areas add them), and `process.*` for the process itself.
 
 use crate::engine::Engine;
 use crate::out::Out;
@@ -38,7 +38,6 @@ impl<'a> Ctx<'a> {
     /// Answers this request later instead of with what `handle` returns (an `Ok` is then ignored; an `Err` is still
     /// the answer). Hand the responder to the module's own thread; with no answer within `timeout` the caller gets
     /// a `timeout` error and `is_cancelled` turns true. Only while handling a request.
-    #[allow(dead_code)] // until the first slow action (fx.ping) defers
     pub fn defer(&mut self, timeout: Duration) -> Responder {
         let id = self
             .request

@@ -22,7 +22,7 @@ export const roomIdField = z
   .string()
   .min(1)
   .optional()
-  .describe('The room\'s id; default and only one for now: "main"')
+  .describe("The room's id (room_list); default: the active console's room")
 
 /** An observation's fields, with the topics to suggest. */
 export const observationFields = (topics: string) => ({
@@ -50,6 +50,6 @@ export const targetFields = {
     'For scope "device": the saved console\'s id; default: the chosen console',
   ),
   roomId: roomIdField.describe(
-    'For scope "room": the room\'s id; default "main"',
+    'For scope "room": the room\'s id; default: the active console\'s room',
   ),
 }

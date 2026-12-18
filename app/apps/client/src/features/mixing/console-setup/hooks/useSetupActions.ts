@@ -13,12 +13,12 @@ export function useSetupActions() {
   const apply = useMixingToolAction<{ setupId: string }>(
     'setup',
     'console_setup_apply',
-    WRITE_TIMEOUT_MS,
+    { timeoutMs: WRITE_TIMEOUT_MS },
   )
   const undo = useMixingToolAction<{ setupId: string }>(
     'setup',
     'console_setup_undo',
-    WRITE_TIMEOUT_MS,
+    { timeoutMs: WRITE_TIMEOUT_MS },
   )
   return { plan, apply, undo }
 }

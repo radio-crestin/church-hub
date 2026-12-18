@@ -34,7 +34,7 @@ export const soundNoteAddTool = defineTool({
       .string()
       .min(1)
       .optional()
-      .describe('Where it was heard (default and only one for now: "main")'),
+      .describe("Where it was heard (default: the active console's room)"),
     date: z
       .string()
       .optional()

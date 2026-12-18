@@ -1,7 +1,7 @@
 import type { ImportContext } from './types'
 import { currentSession, readMixState } from '../../console/consoleConnection'
 import { mixingLogger } from '../../logger'
-import { MAIN_ROOM } from '../../memory/requireRoom'
+import { requireRoom } from '../../rooms/requireRoom'
 import { readRouting } from '../../routing/readRouting'
 import { routingKindOf } from '../../routing/routingKindOf'
 import { USB_CHANNELS } from '../../routing/usbChannels'
@@ -11,8 +11,9 @@ import { channelNamesNow } from '../recorder/channelNamesNow'
 
 /**
  * What an import's channels are proposed against: the connected console's channel names (an X Air's aux return as
- * 17-18) and USB routing, in the main room. Church Hub keeps no mics or sources per channel yet, so tracks match
- * channel names only (`stage` stays empty). With no console connected: nothing but the chosen console's kind.
+ * 17-18) and USB routing, in the room the console mixes in. Church Hub keeps no mics or sources per channel yet, so
+ * tracks match channel names only (`stage` stays empty). With no console connected: nothing but the chosen console's
+ * kind.
  */
 export async function importContext(): Promise<ImportContext> {
   const session = currentSession()
@@ -44,9 +45,10 @@ export async function importContext(): Promise<ImportContext> {
     })
     return null
   })
+  const room = requireRoom()
   return {
     device: currentConsole().device,
-    room: MAIN_ROOM,
+    room: { id: room.id, name: room.name },
     routingKind,
     channels: USB_CHANNELS[routingKind],
     channelNames,

@@ -1035,16 +1035,6 @@
   },
   "places": {
     "holds": "Ce va fi aici",
-    "rooms": {
-      "title": "Săli",
-      "description": "Unelte care potrivesc sunetul cu sala în care se aude.",
-      "items": [
-        "Măsurarea sălii cu un microfon",
-        "Eliminarea microfoniei înainte de slujbă",
-        "Verificarea liniilor și semnale de test pentru fiecare intrare",
-        "EQ și întârziere sugerate pentru boxe"
-      ]
-    },
     "broadcast": {
       "title": "Mixajul transmisiunii",
       "description": "Ce aud transmisiunea și înregistrarea, separat de sală.",
@@ -2552,6 +2542,28 @@
       },
       "xairNoMatrix": "X Air nu are matrice: alimentează boxele de umplere sau un recorder dintr-un bus sau din ieșirile principale.",
       "noMatrix": "Nu mai e nicio matrice liberă pentru {{name}}."
+    },
+    "measure": {
+      "probeNotHeard": "Baleiajul de probă de {{probe}} dBFS nu s-a auzit peste zgomotul sălii (vârf {{peak, number}} dBFS, zgomotul dinainte a ajuns la {{noise, number}} dBFS), așa că baleiajul a cântat la {{level, number}} dBFS. Dacă înregistrarea nu are baleiajul în ea, verifică rutarea, amplificatorul și boxa.",
+      "framesLost": "Placa de sunet a pierdut cadre în timpul baleiajului ({{count}}): înregistrarea are goluri, așa că măsoară din nou dacă răspunsul arată ciudat.",
+      "probeClipped": "Microfonul a saturat ({{peak, number}} dBFS) la baleiajul încet de probă ({{probe}} dBFS): scade-i câștigul din verificarea nivelului și măsoară din nou.",
+      "sweepClipped": "Microfonul a saturat ({{peak, number}} dBFS) la baleiajul de {{level, number}} dBFS: scade câștigul microfonului și măsoară din nou.",
+      "alignment": {
+        "noisyIr": "{{name}} a fost înregistrată cu {{db}} dB între vârf și zgomot, sub cei {{min}} dB de care are nevoie sunetul direct",
+        "noisyRecording": "{{name}} a fost înregistrată cu un raport semnal-zgomot de {{db}} dB, sub {{min}} dB",
+        "unclearDirect": "sunetul direct de la {{name}} nu se distinge clar (încredere {{confidence, number}})",
+        "impossibleArrival": "sunetul de la {{name}} ajunge unde modelul sălii spune că nu poate ajunge"
+      },
+      "band": {
+        "tameTop": "atenuează înaltele peste {{freq}} Hz",
+        "liftTop": "ridică înaltele peste {{freq}} Hz",
+        "reduceLow": "redu basul sub {{freq}} Hz",
+        "liftLow": "ridică basul sub {{freq}} Hz",
+        "cutResonance": "taie o rezonanță a sălii în jur de {{freq}} Hz",
+        "cutExcess": "taie un exces larg în jur de {{freq}} Hz",
+        "liftDip": "ridică ușor un gol larg în jur de {{freq}} Hz",
+        "withMode": "{{reason}} ({{mode}}, {{modeFreq}} Hz)"
+      }
     }
   },
   "listen": {
@@ -2622,5 +2634,282 @@
     },
     "routeConflicted": "Nu s-a aplicat: ar strica altă rutare. Fă din nou planul ca să vezi de ce.",
     "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi."
+  },
+  "rooms": {
+    "list": {
+      "label": "Săli",
+      "new": "Sală nouă",
+      "active": "Sala acestei console",
+      "counts": "Boxe {{speakers}} · Poziții microfon {{mics}}"
+    },
+    "empty": {
+      "title": "Nicio sală încă",
+      "hint": "Adaugă sălile în care mixezi: dimensiunile lor, boxele și locurile unde stă microfonul de măsurare."
+    },
+    "form": {
+      "createTitle": "Sală nouă",
+      "editTitle": "Editează sala",
+      "message": "Dimensiunile desenează planul; le folosesc și măsurătorile, și agenții.",
+      "name": "Nume",
+      "namePlaceholder": "Sala mare",
+      "size": "Dimensiuni",
+      "length": "Lungime",
+      "width": "Lățime",
+      "height": "Înălțime",
+      "sizeHint": "În metri: lungimea de la peretele din față până în spate, lățimea de la stânga la dreapta.",
+      "sizeFromModel": "Dimensiunile vin din modelul 3D al sălii.",
+      "materials": "Materiale",
+      "materialsPlaceholder": "Parchet, pereți tencuiți, mochetă pe podium",
+      "create": "Adaugă sala",
+      "save": "Salvează"
+    },
+    "actions": {
+      "edit": "Editează",
+      "addSpeaker": "Adaugă boxă",
+      "addMic": "Adaugă poziție microfon",
+      "more": "Mai multe",
+      "use": "Folosește cu această consolă",
+      "useHint": "Agenții și măsurătorile lucrează în această sală.",
+      "delete": "Șterge sala",
+      "deleteLast": "Ultima sală rămâne; redenumește-o.",
+      "remove": "Elimină"
+    },
+    "confirmDelete": {
+      "title": "Ștergi această sală?",
+      "message": "Sala {{room}} se șterge cu pozele, măsurătorile și memoria ei.",
+      "confirm": "Șterge"
+    },
+    "tabs": {
+      "label": "Sală",
+      "plan": "Plan",
+      "view3d": "3D",
+      "pictures": "Poze",
+      "acoustics": "Acustică",
+      "measurement": "Măsurare"
+    },
+    "plan": {
+      "label": "Planul sălii {{room}}",
+      "speaker": "Boxa {{name}}",
+      "mic": "Poziția de microfon {{name}}",
+      "hint": "Trage o boxă sau un microfon ca să-l muți; săgețile îl mută cu 10 cm, cu Shift cu 1 cm.",
+      "noSize": "Fără dimensiuni",
+      "noSizeHint": "Dă sălii lungimea, lățimea și înălțimea ca să i se deseneze planul.",
+      "setSize": "Setează dimensiunile",
+      "front": "Față"
+    },
+    "detail": {
+      "label": "Detalii",
+      "empty": "Alege o boxă sau o poziție de microfon pe plan.",
+      "position": "Poziție",
+      "axis": {
+        "x": "Lateral",
+        "y": "Adâncime",
+        "z": "Înălțime"
+      },
+      "axisHint": "x lateral, y de la peretele din față spre spate, z în sus; metri de la colțul din față-stânga, de la podea."
+    },
+    "units": {
+      "metres": "m"
+    },
+    "speaker": {
+      "title": "Boxă",
+      "name": "Nume",
+      "role": "Rol",
+      "model": "Model",
+      "aim": "Orientare",
+      "tilt": "Înclinare",
+      "group": "Grup",
+      "fedBy": "Semnal din",
+      "noOutput": "Nesetat încă",
+      "remove": "Elimină boxa",
+      "removeQuestion": "Elimini {{name}} din această sală?",
+      "newName": "Boxa {{n}}",
+      "outputsOffline": "Nicio consolă conectată: acestea sunt ieșirile obișnuite ale consolei."
+    },
+    "roles": {
+      "main-left": "Principală stânga",
+      "main-right": "Principală dreapta",
+      "center": "Centru",
+      "sub": "Subwoofer",
+      "fill": "Completare",
+      "monitor": "Monitor",
+      "surround-left": "Surround stânga",
+      "surround-right": "Surround dreapta",
+      "other": "Alta"
+    },
+    "mic": {
+      "title": "Poziție microfon",
+      "name": "Nume",
+      "primary": "Locul principal de ascultare",
+      "primaryHint": "Măsurătorile și estimările pornesc de aici.",
+      "notes": "Note",
+      "remove": "Elimină poziția",
+      "removeQuestion": "Elimini {{name}} din această sală?",
+      "newName": "Poziția {{n}}"
+    },
+    "outputs": {
+      "kind": {
+        "main-l": "Main L",
+        "main-r": "Main R",
+        "main-c": "Main C",
+        "main-lr": "Main LR",
+        "bus": "Bus {{n}}",
+        "matrix": "Matrix {{n}}",
+        "output": "Ieșire {{n}}",
+        "usb-interface": "USB {{n}}"
+      },
+      "port": {
+        "local": "Ieșire locală {{n}}",
+        "aux": "Ieșire aux {{n}}",
+        "p16": "P16 {{n}}",
+        "main": "Ieșire main {{n}}"
+      }
+    },
+    "pictures": {
+      "hint": "Pozele sălii îi ajută pe agenți s-o descrie și să propună unde să stea microfonul.",
+      "add": "Adaugă poze",
+      "adding": "Se adaugă…",
+      "empty": "Nicio poză încă.",
+      "caption": "Descriere",
+      "remove": "Elimină poza",
+      "removeQuestion": "Elimini această poză din sală?"
+    },
+    "view3d": {
+      "label": "Sala {{room}} în 3D",
+      "fromModel": "Desenată din modelul 3D al sălii. Trage ca s-o rotești, derulează sau ciupește ca să mărești.",
+      "fromSize": "O cutie cu dimensiunile sălii, până când un agent îi modelează forma. Trage ca s-o rotești, derulează sau ciupește ca să mărești.",
+      "unavailable": "Vederea 3D nu se poate deschide aici",
+      "noGraphics": "Are nevoie de accelerare grafică, pe care acest calculator nu o are. Planul arată aceeași sală.",
+      "notLoaded": "Partea ei din aplicație nu s-a încărcat. Repornește aplicația ca să încerci din nou; planul arată aceeași sală.",
+      "showPlan": "Arată planul"
+    },
+    "acoustics": {
+      "measurement": "Măsurătoare",
+      "speaker": "Boxă",
+      "chart": "Răspuns în frecvență",
+      "point": "Punctul de egalizare {{n}}: {{freq}}, {{gain}} dB",
+      "type": "Formă",
+      "types": {
+        "PEQ": "Clopot",
+        "LShv": "Low shelf",
+        "HShv": "High shelf"
+      },
+      "freq": "Frecvență",
+      "gain": "Câștig",
+      "legend": {
+        "measured": "Măsurat",
+        "target": "Țintă",
+        "correction": "Corecție",
+        "after": "După"
+      },
+      "rt60": "Timp de reverberație (RT60)",
+      "seconds": "{{n}} s",
+      "rt60Hint": "Cât durează până se stinge un sunet, pe fiecare octavă.",
+      "rt60Target": "Pentru o sală de mărimea aceasta se potrivesc cam {{n}} s.",
+      "modes": "Vârfuri și goluri",
+      "mode": {
+        "peak": "{{freq}} vârf, {{gain}} dB",
+        "dip": "{{freq}} gol, {{gain}} dB"
+      },
+      "alignment": "Alinierea boxelor",
+      "delay": "{{ms}} ms",
+      "unreliable": "Încă nesigur: {{why}}",
+      "apply": "Aplică pe consolă",
+      "undo": "Anulează corecțiile",
+      "reset": "Înapoi la sugestii",
+      "appliedAt": "Corecțiile din această măsurătoare sunt pe consolă din {{time}}.",
+      "undone": "Consola are din nou valorile de dinainte.",
+      "skipped_one": "O valoare nu a fost scrisă: o ține operatorul sau a oprit-o o limită de siguranță.",
+      "skipped_few": "{{count}} valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
+      "skipped_other": "{{count}} de valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
+      "manual": "Setează manual întârzierea și polaritatea, în boxă, amplificator sau procesor: ieșirea acestei console nu le are.",
+      "extra": {
+        "label": "Aplicarea setează și: {{list}}.",
+        "gain": "nivel {{db}} dB",
+        "delay": "întârziere {{ms}} ms",
+        "polarity": "polaritate inversată"
+      },
+      "noMeasurement": "Încă nu există nicio măsurătoare. Măsoară sala în fila Măsurare și rezultatele apar aici.",
+      "notAnalysed": "Măsurătoarea aceasta nu a fost analizată încă.",
+      "noBands": "Nicio egalizare sugerată pentru această boxă.",
+      "moreModes_one": "Încă unul pe grafic.",
+      "moreModes_few": "Încă {{count}} pe grafic.",
+      "moreModes_other": "Încă {{count}} pe grafic."
+    },
+    "measure": {
+      "mic": {
+        "title": "Microfonul de măsurare",
+        "hint": "Microfonul pus într-o intrare a consolei și intrarea pregătită pentru el.",
+        "setup": "Microfon",
+        "model": "Modelul microfonului",
+        "input": "Intrarea consolei",
+        "device": "Placa de sunet a calculatorului",
+        "needsPhantom": "Are nevoie de phantom (48 V)",
+        "save": "Salvează microfonul",
+        "cancel": "Renunță",
+        "edit": "Schimbă",
+        "setupName": "{{mic}} pe intrarea {{input}}",
+        "none": "Încă nu e pregătit niciun microfon de măsurare. Îl adaugă aici cineva care are dreptul să configureze mixerul.",
+        "summary": "{{mic}} pe intrarea {{input}}, câștig {{gain}} dB",
+        "phantomOn": "phantom pornit",
+        "phantomOff": "phantom oprit",
+        "configured": "Consola e pregătită pentru el. Pune intrarea înapoi după ce termini măsurătorile.",
+        "notConfigured": "Intrarea {{input}} nu e încă pregătită pentru microfon.",
+        "configure": "Pregătește intrarea {{input}}",
+        "restore": "Pune intrarea înapoi",
+        "phantomWarning": "Asta pornește phantom pe intrarea {{input}}: verifică să nu mai fie altceva conectat la ea."
+      },
+      "level": {
+        "title": "Verificarea nivelului",
+        "hint": "Vorbește sau bate din palme la microfon, de la vreun metru, cât ascultă.",
+        "first": "Pregătește întâi intrarea consolei.",
+        "listen": "Ascultă {{n}} secunde",
+        "listening": "Ascultă…",
+        "peak": "vârf {{db}} dBFS",
+        "setGain": "Pune câștigul la {{db}} dB"
+      },
+      "speakers": {
+        "title": "Boxe",
+        "hint": "Fiecare boxă redă pe rând un baleiaj, iar microfonul îl înregistrează. După aceea, consola revine cum era.",
+        "noSetup": "Pregătește întâi microfonul de măsurare.",
+        "noPositions": "Adaugă întâi o poziție de microfon în fila Plan.",
+        "noSpeakers": "Setează întâi ieșirile de pe consolă ale boxelor, în fila Plan.",
+        "position": "Poziția microfonului",
+        "which": "Boxele de măsurat",
+        "channel": "Canalul semnalului de test",
+        "playback": "Ieșirea calculatorului",
+        "channelHint": "Un canal liber al consolei, pe care se aude semnalul de test de la calculator, și ieșirea calculatorului de unde vine (pe X Air se citește din consolă).",
+        "quiet": "Baleiaje încete, când sunt oameni în clădire: mai slabe și mai lungi",
+        "warning": "Prin boxe se vor auzi baleiaje puternice. Poartă protecție pentru urechi și nu lăsa pe nimeni lângă boxe. Cât cântă o boxă, tot ce mai intră în ea e oprit; apoi totul revine.",
+        "agree": "Toți cei din jur au fost anunțați",
+        "measure_one": "Măsoară o boxă",
+        "measure_few": "Măsoară {{count}} boxe",
+        "measure_other": "Măsoară {{count}} de boxe",
+        "measuring": "Se măsoară…",
+        "analyse": "Analizează și deschide",
+        "analysing": "Se analizează…",
+        "startNew": "Începe o măsurătoare nouă",
+        "shared": "Măsurată împreună cu {{name}}",
+        "positions_one": "O poziție de microfon măsurată. 3–5 poziții printre bănci ajută la bas: mută microfonul și măsoară din nou.",
+        "positions_few": "{{count}} poziții de microfon măsurate. 3–5 poziții printre bănci ajută la bas.",
+        "positions_other": "{{count}} de poziții de microfon măsurate. 3–5 poziții printre bănci ajută la bas."
+      },
+      "state": {
+        "running": "Pe această consolă rulează o măsurătoare din {{time}}. Măsoară după ce se termină.",
+        "leftRouting": "O măsurătoare oprită la {{time}} a lăsat rutarea de test pe consolă. Se pune înapoi la următoarea conectare a consolei sau la următoarea măsurătoare."
+      },
+      "history": {
+        "title": "Măsurători",
+        "hint": "Fiecare se deschide în Acustică, cu corecțiile ei.",
+        "empty": "Încă nu există măsurători în această sală.",
+        "open": "Deschide în Acustică"
+      },
+      "kinds": {
+        "sweep": "Baleiaj",
+        "level-check": "Verificare de nivel",
+        "verification": "Verificare",
+        "other": "Altele"
+      }
+    }
   }
 }
