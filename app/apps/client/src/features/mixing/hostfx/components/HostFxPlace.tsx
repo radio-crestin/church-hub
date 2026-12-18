@@ -124,6 +124,7 @@ export function HostFxPlace({ onBrowse }: HostFxPlaceProps) {
       {dialog?.kind === 'interface' && (
         <InterfaceDialog
           engine={live.data?.engine}
+          canSetup={canSetup}
           onClose={() => setDialog(null)}
         />
       )}

@@ -230,9 +230,27 @@ export interface AudioDevice {
   host: string
   inputs: number
   outputs: number
+  sampleRates: number[]
   defaultSampleRate: number | null
+  bufferSizes: { min: number; max: number } | null
   /** Looks like the console's USB interface. */
   mixer: boolean
+}
+
+/** The sound card Host FX plays through (host_fx_settings). */
+export interface HostFxInterface {
+  /** '' = automatic: the console's USB interface. */
+  deviceId: string
+  sampleRate: number | null
+  bufferFrames: number | null
+}
+
+/** Host FX's settings on this computer (host_fx_settings). */
+export interface HostFxSettings {
+  pluginsAllowed: boolean
+  interface: HostFxInterface
+  /** This person may allow installed plug-ins (an administrator). */
+  canAllow: boolean
 }
 
 /** An installed plug-in's parameter (host_fx_params), in its own units. */

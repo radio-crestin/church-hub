@@ -2,14 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 
 import { callMixingTool } from '../../agents/service/callMixingTool'
 import { hostFxKey } from '../constants'
+import type { HostFxSettings } from '../types'
 
-/** Whether installed plug-ins may run on this computer, and whether this person may allow them (an administrator). */
+/** Host FX's settings on this computer: its audio interface, whether installed plug-ins may run, and whether this person may allow them. */
 export function useHostFxSettings() {
   return useQuery({
     queryKey: hostFxKey('settings'),
-    queryFn: () =>
-      callMixingTool<{ pluginsAllowed: boolean; canAllow: boolean }>(
-        'host_fx_settings',
-      ),
+    queryFn: () => callMixingTool<HostFxSettings>('host_fx_settings'),
   })
 }

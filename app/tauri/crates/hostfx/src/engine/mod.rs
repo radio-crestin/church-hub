@@ -152,7 +152,7 @@ impl Engine {
                 return Err(format!("Buffer size {frames} is out of range (16-1024 samples)"));
             }
         }
-        if let Some(rate) = settings.sample_rate {
+        if let Some(rate) = settings.sample_rate.filter(|&rate| rate != 0) {
             if !(8_000..=384_000).contains(&rate) {
                 return Err(format!("Sample rate {rate} Hz is out of range"));
             }

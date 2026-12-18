@@ -8,6 +8,8 @@ const SAMPLE_RATE = 48000
 
 const slots = new Map<string, EngineSlot>()
 let scannedAt: number | null = null
+/** The device `fx.configure` chose last: the null device until one is. */
+let deviceId = 'null'
 
 const isPlugin = (effect: string) =>
   effect.startsWith('vst3:') || effect.startsWith('clap:')
@@ -16,7 +18,7 @@ function status(): EngineStatus {
   return {
     state: 'running',
     message: null,
-    device: { id: 'null', sampleRate: SAMPLE_RATE, bufferFrames: 64 },
+    device: { id: deviceId, sampleRate: SAMPLE_RATE, bufferFrames: 64 },
     slots: [...slots.values()].map((slot) => ({
       id: slot.id,
       active: true,
@@ -63,6 +65,9 @@ export function fakeEngine(action: string, args: unknown): unknown {
     case 'fx.status':
       return status()
     case 'fx.configure':
+      if (typeof input.deviceId === 'string')
+        deviceId = input.deviceId || 'null'
+      return {}
     case 'fx.meters':
       return {}
     case 'fx.upsertSlot': {

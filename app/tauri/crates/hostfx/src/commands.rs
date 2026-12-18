@@ -6,7 +6,7 @@
 //! |---|---|---|
 //! | `fx.status` | | the engine, its device and every slot |
 //! | `fx.effects` | | the built-in effects: parameters, presets, notes |
-//! | `fx.configure` | `{deviceId?, bufferFrames?, sampleRate?, ortLibPath?, modelPath?}` | `{}` |
+//! | `fx.configure` | `{deviceId?, bufferFrames?, sampleRate?, ortLibPath?, modelPath?}` (left out: unchanged; `deviceId: ""` none, `sampleRate: 0` the device's own) | `{}` |
 //! | `fx.upsertSlot` | `{slot}` (a `SlotConfig`) | `{}` |
 //! | `fx.removeSlot` | `{id}` | `{}` |
 //! | `fx.slot` | `{id}` | the slot as the engine has it |

@@ -16,7 +16,7 @@ export async function syncEngineSlot(slot: HostFxSlot): Promise<void> {
     if (running) await callEngine('fx.removeSlot', { id: slot.slotId })
   } else {
     if (activeEngineSlots.size === 0)
-      await callEngine('fx.configure', engineSettings())
+      await callEngine('fx.configure', await engineSettings())
     await callEngine('fx.upsertSlot', { slot: engineSlotOf(slot) })
   }
   await syncHostFxMeters()

@@ -2,15 +2,12 @@ import { downloadVoiceIsolator } from './downloadVoiceIsolator'
 import { installState } from './installState'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
-import { activeEngineSlots } from '../engine/activeEngineSlots'
-import { callEngine } from '../engine/callEngine'
-import { engineSettings } from '../engine/engineSettings'
+import { configureEngine } from '../engine/configureEngine'
 
 async function install(): Promise<void> {
   await downloadVoiceIsolator()
   // A running engine learns where the files are now; one that starts later is told as it gets its first slot.
-  if (activeEngineSlots.size > 0)
-    await callEngine('fx.configure', engineSettings())
+  await configureEngine()
   mixingLogger.info('Host FX: the voice isolator is installed')
 }
 

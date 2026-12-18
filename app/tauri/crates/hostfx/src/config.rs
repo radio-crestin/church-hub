@@ -16,7 +16,7 @@ pub struct Settings {
     pub device_id: Option<String>,
     /// Frames per period, 16-1024 (64 by default: 1.3 ms at 48 kHz).
     pub buffer_frames: Option<u32>,
-    /// None: the device's own rate.
+    /// None: the device's own rate (`0` in `fx.configure` goes back to it).
     pub sample_rate: Option<u32>,
     /// ONNX Runtime's library and the voice isolator's weights, as the server downloaded them.
     pub ort_lib_path: Option<PathBuf>,
@@ -30,7 +30,9 @@ impl Settings {
             self.device_id = device_id.filter(|d| !d.is_empty());
         }
         self.buffer_frames = buffer_frames.or(self.buffer_frames);
-        self.sample_rate = sample_rate.or(self.sample_rate);
+        if let Some(rate) = sample_rate {
+            self.sample_rate = (rate != 0).then_some(rate);
+        }
         self.ort_lib_path = ort_lib_path.or(self.ort_lib_path.take());
         self.model_path = model_path.or(self.model_path.take());
     }
@@ -109,5 +111,9 @@ mod tests {
         assert_eq!((settings.device_id.as_deref(), settings.buffer_frames), (Some("x"), Some(128)));
         settings.merge(Settings { device_id: Some(String::new()), ..Default::default() });
         assert_eq!(settings.device_id, None);
+        settings.merge(Settings { sample_rate: Some(44_100), ..Default::default() });
+        assert_eq!(settings.sample_rate, Some(44_100));
+        settings.merge(Settings { sample_rate: Some(0), ..Default::default() });
+        assert_eq!(settings.sample_rate, None);
     }
 }

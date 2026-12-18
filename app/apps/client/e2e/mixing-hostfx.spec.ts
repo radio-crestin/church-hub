@@ -163,6 +163,33 @@ test.describe('Mixing: Host FX in the Stream view', () => {
       .toBe(true)
   })
 
+  test('the audio interface dialog chooses the card and buffer the effects play through', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/mixing?view=stream')
+    await page.getByTestId('hostfx-interface').click()
+    const dialog = page.getByTestId('hostfx-interface-dialog')
+    // Automatic (the console's USB) until someone chooses.
+    await expect(dialog.getByTestId('hostfx-interface-card')).toHaveValue('')
+    await dialog.getByTestId('hostfx-interface-buffer').selectOption('128')
+    await dialog.getByTestId('hostfx-interface-save').click()
+    await expect(dialog).toHaveCount(0)
+    const saved = await tool<{ interface: { bufferFrames: number | null } }>(
+      request,
+      'host_fx_settings',
+    )
+    expect(saved.interface.bufferFrames).toBe(128)
+
+    await page.getByTestId('hostfx-interface').click()
+    await expect(dialog.getByTestId('hostfx-interface-buffer')).toHaveValue(
+      '128',
+    )
+    await dialog.getByTestId('hostfx-interface-buffer').selectOption('64')
+    await dialog.getByTestId('hostfx-interface-save').click()
+    await expect(dialog).toHaveCount(0)
+  })
+
   test('the console losing the routing shows a banner, and re-applying puts it back', async ({
     page,
     request,
