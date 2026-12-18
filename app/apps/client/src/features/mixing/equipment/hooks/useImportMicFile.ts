@@ -11,6 +11,9 @@ export type ImportKind = 'calibration' | 'response'
 /** Where the file comes from: picked in the browser, pasted, or an https link. */
 export type ImportSource = { file: File } | { text: string } | { url: string }
 
+/** The server fetches a link (up to 60 s) before it reads it. */
+const LINK_TIMEOUT_MS = 75_000
+
 const TOOL: Record<ImportKind, string> = {
   calibration: 'equipment_import_calibration',
   response: 'equipment_import_mic_response',
@@ -42,6 +45,7 @@ export function useImportMicFile(micId: string, kind: ImportKind) {
         'text' in source
           ? { micId, text: source.text, fileName: 'pasted.txt' }
           : { micId, source: source.url },
+        LINK_TIMEOUT_MS,
       )
     },
     onSettled: () =>

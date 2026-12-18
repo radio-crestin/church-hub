@@ -1818,6 +1818,11 @@
       "outside-the-inputs-freed": "eliberat, nu e pe lista de intrări"
     },
     "needsLook": "De verificat înainte să aplici",
+    "errors": {
+      "plan": "Scena nu poate fi așezată încă: verifică dacă fiecare microfon și DI are canalul lui în Scena.",
+      "apply": "Mixerul sau planul s-a schimbat de când a fost făcut, așa că nu s-a aplicat nimic. Planifică din nou.",
+      "undo": "Mixerul nu a primit înapoi toate valorile. Anulează din nou când răspunde."
+    },
     "scene": {
       "mainMono": "Main mono",
       "auxReturn": "Retur aux",

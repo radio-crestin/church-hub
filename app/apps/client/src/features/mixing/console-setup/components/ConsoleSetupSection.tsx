@@ -14,6 +14,7 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useConsoleSetup } from '../hooks/useConsoleSetup'
 import { useSetupActions } from '../hooks/useSetupActions'
 import type { PlanChoices } from '../types'
+import { setupErrorKey } from '../utils/setupErrorKey'
 
 const VIEWS = ['changes', 'layout'] as const
 type View = (typeof VIEWS)[number]
@@ -41,14 +42,22 @@ export function ConsoleSetupSection() {
   const x32 = status?.console?.kind !== 'xair'
   const busy =
     actions.plan.isPending || actions.apply.isPending || actions.undo.isPending
-  const error = actions.plan.error ?? actions.apply.error ?? actions.undo.error
+  const failed = (['plan', 'apply', 'undo'] as const).find(
+    (action) => actions[action].error !== null,
+  )
+  /** Starting an action clears an earlier one's error. */
+  const clearErrors = () => {
+    for (const action of Object.values(actions)) action.reset()
+  }
 
-  const planNow = () =>
+  const planNow = () => {
+    clearErrors()
     actions.plan.mutate({
       processing: choices.processing,
       ...(x32 && { reorder: choices.reorder, subgroups: choices.subgroups }),
       ...(choices.tempoBpm && { tempoBpm: choices.tempoBpm }),
     })
+  }
   const current = setup.data
 
   return (
@@ -83,9 +92,9 @@ export function ConsoleSetupSection() {
           {t('consoleSetup.offline')}
         </MixingNotice>
       )}
-      {error && (
+      {failed && (
         <MixingNotice testId="mixing-console-setup-error">
-          {error.message}
+          {t(setupErrorKey(failed, actions[failed].error))}
         </MixingNotice>
       )}
       {setup.isError && <MixingNotice>{t('consoleSetup.failed')}</MixingNotice>}
@@ -127,8 +136,14 @@ export function ConsoleSetupSection() {
                   ? 'undo'
                   : null
             }
-            onApply={() => actions.apply.mutate({ setupId: current.id })}
-            onUndo={() => actions.undo.mutate({ setupId: current.id })}
+            onApply={() => {
+              clearErrors()
+              actions.apply.mutate({ setupId: current.id })
+            }}
+            onUndo={() => {
+              clearErrors()
+              actions.undo.mutate({ setupId: current.id })
+            }}
           />
         </section>
       )}

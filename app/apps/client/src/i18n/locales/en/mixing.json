@@ -1791,6 +1791,11 @@
       "outside-the-inputs-freed": "freed, not on the input list"
     },
     "needsLook": "Needs a look before applying",
+    "errors": {
+      "plan": "The stage can’t be laid out yet: check that each mic and DI is on its own channel in Stage.",
+      "apply": "The console or this plan changed since it was made, so nothing was applied. Plan again.",
+      "undo": "The console didn’t take every value back. Undo again once it answers."
+    },
     "scene": {
       "mainMono": "Main mono",
       "auxReturn": "Aux return",
