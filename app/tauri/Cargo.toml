@@ -126,3 +126,11 @@ review-shell = []
 [profile.review]
 inherits = "release"
 incremental = true
+
+# Build scripts and proc macros stay unstripped: they never ship, and Xcode
+# 27.3's strip mis-aligns the LINKEDIT of a dylib linked for macOS 12+
+# (bundle.macOS.minimumSystemVersion, which Tauri passes on as
+# MACOSX_DEPLOYMENT_TARGET), so dyld refuses it and rustc reports "can't find
+# crate for `time_macros`" (T-311).
+[profile.release.build-override]
+strip = false
