@@ -143,7 +143,7 @@ async function answer(text, content) {
   if (/\bmix\b/.test(text)) {
     const input = {
       channels: [{ target: 'channel:5', pan: -20 }],
-      reason: 'Pan the choir a little to the left',
+      reason: 'Pan channel 5 a little to the left',
     }
     toolUse('tool-3', 'mcp__church-hub__mixing_channels', input)
     const res = await callTool('mixing_channels', input)
