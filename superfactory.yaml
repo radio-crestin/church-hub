@@ -25,7 +25,7 @@ setup:
   # Superfactory's processes see.
   macos: scripts/setup/macos.sh
   windows: scripts/setup/windows.ps1
-  # Linux: gitleaks, then WebKit's system libraries for Playwright and the Tauri shell's build libraries
+  # Linux: gitleaks, the CodeQL bundle (scripts/security-check.sh, which release.sh runs), then WebKit's system libraries for Playwright and the Tauri shell's build libraries
   # (WebKitGTK, ALSA…) for the review build.
   linux: scripts/setup/linux.sh
   inputs: [app/package.json, app/bun.lock]
