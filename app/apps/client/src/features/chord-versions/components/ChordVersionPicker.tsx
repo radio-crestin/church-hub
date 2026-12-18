@@ -120,32 +120,29 @@ export function ChordVersionPicker({
       )}
 
       <ChordVersionNameDialog
-        isOpen={action === 'new'}
-        title={t('chordVersions.newTitle')}
-        message={t('chordVersions.newMessage')}
-        confirmLabel={t('chordVersions.create')}
-        isLoading={actions.create.isPending}
+        isOpen={action === 'new' || (action === 'rename' && current !== null)}
+        title={t(
+          action === 'rename'
+            ? 'chordVersions.renameTitle'
+            : 'chordVersions.newTitle',
+        )}
+        message={action === 'rename' ? '' : t('chordVersions.newMessage')}
+        confirmLabel={t(
+          action === 'rename' ? 'chordVersions.save' : 'chordVersions.create',
+        )}
+        initialName={action === 'rename' ? current?.name : ''}
+        isLoading={actions.create.isPending || actions.rename.isPending}
         onConfirm={(newName) =>
-          run(() =>
-            actions.create.mutateAsync({
-              name: newName,
-              chordsBySlideId: pickedChords ?? undefined,
-            }),
-          )
-        }
-        onCancel={close}
-      />
-      <ChordVersionNameDialog
-        isOpen={action === 'rename' && current !== null}
-        title={t('chordVersions.renameTitle')}
-        confirmLabel={t('chordVersions.save')}
-        initialName={current?.name}
-        isLoading={actions.rename.isPending}
-        onConfirm={(newName) =>
-          current &&
-          run(() =>
-            actions.rename.mutateAsync({ id: current.id, name: newName }),
-          )
+          action === 'rename' && current
+            ? run(() =>
+                actions.rename.mutateAsync({ id: current.id, name: newName }),
+              )
+            : run(() =>
+                actions.create.mutateAsync({
+                  name: newName,
+                  chordsBySlideId: pickedChords ?? undefined,
+                }),
+              )
         }
         onCancel={close}
       />
