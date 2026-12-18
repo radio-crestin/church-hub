@@ -87,6 +87,22 @@ async function measure(request: APIRequestContext, start: object = {}) {
   }>(request, 'obs_sync_status', { waitSeconds: 60 })
 }
 
+/** The app's socket, as a page has it: what Church Hub tells every screen. */
+function listen(baseURL: string) {
+  const socket = new WebSocket(`${baseURL.replace(/^http/, 'ws')}/ws`)
+  const messages: { type: string; payload?: Record<string, unknown> }[] = []
+  socket.onmessage = (event) => messages.push(JSON.parse(String(event.data)))
+  const opened = new Promise<void>((resolve, reject) => {
+    socket.onopen = () => resolve()
+    socket.onerror = () => reject(new Error('The socket did not open'))
+  })
+  const scenes = () =>
+    messages
+      .filter((m) => m.type === 'obs_current_scene')
+      .map((m) => m.payload?.sceneName)
+  return { socket, opened, scenes }
+}
+
 const delayOf = (results: CameraResult[], name: string) =>
   results.find((r) => r.name === name)?.delayMs ?? Number.NaN
 
@@ -396,6 +412,158 @@ test.describe('OBS camera sync', () => {
       expect(wrong.status()).toBe(404)
     } finally {
       await phone.dispose()
+    }
+  })
+
+  test('OBS going away mid-recording fails the test; OBS is put back when it returns', async ({
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    await call(request, 'obs_sync_start', { cameras: ['Close-up'] })
+    await call(request, 'obs_sync_signal', { event: 'ready' })
+    expect(obs.program()).toBe(SYNC_SCENE)
+    expect(obs.recording()).toBe(true)
+
+    obs.dropClients()
+    await expect
+      .poll(
+        async () =>
+          (await call<{ status: string }>(request, 'obs_sync_status')).status,
+      )
+      .toBe('failed')
+    // Livestream connects again by itself; the test's changes go then.
+    await expect.poll(() => obs.recording(), { timeout: 30_000 }).toBe(false)
+    await expect.poll(() => obs.program(), { timeout: 30_000 }).toBe('Live')
+    expect(obs.scenes.has(SYNC_SCENE)).toBe(false)
+
+    const again = await call<{ status: string }>(request, 'obs_sync_start', {
+      cameras: ['Close-up'],
+    })
+    expect(again.status).toBe('waiting')
+    await call(request, 'obs_sync_cancel')
+  })
+
+  test('the test scene is never followed; the scene OBS goes back to is', async ({
+    request,
+    baseURL,
+  }) => {
+    const followedScene = async () =>
+      (await (await request.get('/api/mixing/following')).json()).data.moment
+        .obsScene as string | null
+    const ws = listen(baseURL as string)
+    await ws.opened
+    try {
+      await call(request, 'obs_sync_start', { cameras: ['Close-up'] })
+      expect(obs.program()).toBe(SYNC_SCENE)
+      expect(await followedScene()).not.toBe(SYNC_SCENE)
+      await call(request, 'obs_sync_cancel')
+      expect(obs.program()).toBe('Live')
+      await expect.poll(() => ws.scenes().at(-1)).toBe('Live')
+      expect(ws.scenes()).not.toContain(SYNC_SCENE)
+      // The mix follows the scene OBS went back to, never the test's.
+      expect(await followedScene()).toBe('Live')
+    } finally {
+      ws.socket.close()
+    }
+  })
+
+  test('presenting during a test switches no OBS scene', async ({
+    request,
+  }) => {
+    const sceneName = `E2E Sync hold ${Date.now()}`
+    const created = await request.post('/api/livestream/obs/scenes', {
+      data: { sceneName },
+    })
+    expect(created.status()).toBe(201)
+    const scene = (await created.json()).data as { id: number }
+    await request.put(`/api/livestream/obs/scenes/${scene.id}`, {
+      data: { contentTypes: ['announcement'] },
+    })
+    // The first scene for a content type wins: the default ones go after it.
+    const listed = (
+      await (await request.get('/api/livestream/obs/scenes')).json()
+    ).data as { id: number }[]
+    await request.put('/api/livestream/obs/scenes/reorder', {
+      data: {
+        sceneIds: [
+          scene.id,
+          ...listed.map((s) => s.id).filter((id) => id !== scene.id),
+        ],
+      },
+    })
+    await request.put('/api/livestream/obs/scene-automation', {
+      data: { enabled: true },
+    })
+    const switches = () =>
+      obs.requests.filter(
+        (r) =>
+          r.requestType === 'SetCurrentProgramScene' &&
+          r.requestData.sceneName === sceneName,
+      ).length
+    const announce = async () => {
+      const shown = await request.post(
+        '/api/presentation/temporary-announcement',
+        { data: { content: '<p>E2E sync hold</p>' } },
+      )
+      expect(shown.ok()).toBe(true)
+    }
+    try {
+      await call(request, 'obs_sync_start', { cameras: ['Close-up'] })
+      await announce()
+      // Scene automation runs after the answer: give it time to (not) switch.
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      expect(switches()).toBe(0)
+      expect(obs.program()).toBe(SYNC_SCENE)
+      await call(request, 'obs_sync_cancel')
+      expect(obs.program()).toBe('Live')
+
+      // After the test the same content switches as usual.
+      await request.post('/api/presentation/clear-temporary')
+      await announce()
+      await expect.poll(switches).toBe(1)
+    } finally {
+      await request.post('/api/presentation/clear-temporary')
+      await request.put('/api/livestream/obs/scene-automation', {
+        data: { enabled: false },
+      })
+      await request.delete(`/api/livestream/obs/scenes/${scene.id}`)
+    }
+  })
+
+  test('only mixing.control sees the flash page’s token', async ({
+    request,
+  }) => {
+    await call(request, 'obs_sync_start', { cameras: ['Close-up'] })
+    const view = await viewer()
+    try {
+      const status = (
+        await (
+          await view.post('/api/mixing/tools/obs_status', { data: {} })
+        ).json()
+      ).data
+      const waiting = (
+        await (
+          await view.post('/api/mixing/tools/obs_sync_status', { data: {} })
+        ).json()
+      ).data
+      for (const run of [status.lastTest, waiting]) {
+        expect(run.status).toBe('waiting')
+        expect(run).not.toHaveProperty('token')
+        expect(run).not.toHaveProperty('page')
+      }
+      expect(JSON.stringify([status, waiting])).not.toContain('/obs-sync/')
+
+      const own = await call<{
+        lastTest: { id: string; token: string; page: { path: string } }
+      }>(request, 'obs_status')
+      expect(own.lastTest.page.path).toBe(`/obs-sync/${own.lastTest.token}/`)
+      // The test's id, which viewers see, opens nothing.
+      expect((await view.get(`/obs-sync/${own.lastTest.id}/`)).status()).toBe(
+        404,
+      )
+    } finally {
+      await view.dispose()
+      await call(request, 'obs_sync_cancel')
     }
   })
 })

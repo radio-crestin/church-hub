@@ -24,6 +24,10 @@ export interface FakeObsSync {
   setStreaming: (active: boolean) => void
   /** Every request, in order. */
   requests: { requestType: string; requestData: Record<string, unknown> }[]
+  /** Whether it records now. */
+  recording: () => boolean
+  /** Cuts every client off, as OBS going away would; it keeps listening, recording and its scenes. */
+  dropClients: () => void
   close: () => Promise<void>
 }
 
@@ -507,6 +511,10 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       streaming = active
     },
     requests,
+    recording: () => recordingSince !== null,
+    dropClients: () => {
+      for (const ws of server.clients) ws.terminate()
+    },
     close: () =>
       new Promise<void>((resolve) => {
         for (const ws of server.clients) ws.terminate()
