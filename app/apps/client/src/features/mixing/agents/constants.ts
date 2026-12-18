@@ -18,10 +18,6 @@ export type AgentArea = (typeof AGENT_AREAS)[number]
 export const agentQueryKey = (area: AgentArea, ...rest: unknown[]) =>
   ['mixing', 'agents', area, ...rest] as const
 
-/** An area's write tools' mutations: while one is on its way, the area is read again only once the last settles. */
-export const agentWriteKey = (area: AgentArea) =>
-  ['mixing', 'agents', 'write', area] as const
-
 export const AGENT_CONNECTION_QUERY_KEY = [
   'mixing',
   'agents',

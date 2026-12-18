@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { resetPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Mixing › Rooms (CH-294): the room list beside the open room, a new room
@@ -124,6 +125,8 @@ test.describe('Mixing: the Rooms view', () => {
     await expect
       .poll(async () => (await getRoom(request)).speakers[0]?.position.x)
       .toBe(1)
+    // The key once the plan draws the typed place, as a person presses it.
+    await expect(speaker).toHaveAttribute('transform', /^translate\(1 /)
     await speaker.focus()
     await page.keyboard.press('ArrowRight')
     await expect
@@ -172,6 +175,60 @@ test.describe('Mixing: the Rooms view', () => {
     await expect(page.getByTestId('room-detail')).toContainText(
       'Select a speaker or a mic position',
     )
+  })
+
+  test('a console ping while a move is saved never puts the speaker back', async ({
+    page,
+    request,
+  }) => {
+    await tool(request, 'room_create', {
+      name: 'Youth room',
+      dimensions: { length: 8, width: 6.5, height: 3 },
+    })
+    await tool(request, 'room_set_speaker', {
+      roomId: 'youth-room',
+      name: 'Left',
+      position: { x: 3.25, y: 0.5, z: 2 },
+    })
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-list-youth-room').click()
+    await page.getByTestId('room-plan-speaker-left').click()
+
+    // The save held on its way, as on a slow network.
+    let held: (() => Promise<void>) | undefined
+    await page.route('**/api/mixing/tools/room_set_speaker', (route) => {
+      held = () => route.continue()
+    })
+    const roomReads: string[] = []
+    page.on('request', (r) => {
+      if (r.url().endsWith('/room_get')) roomReads.push(r.url())
+    })
+    const field = page.getByTestId('room-speaker-left-position-x')
+    await field.fill('1')
+    await field.press('Enter')
+    await expect.poll(() => held !== undefined).toBe(true)
+
+    // The console connects meanwhile: the page reads it again, not the room.
+    const statusRead = page.waitForResponse((r) =>
+      r.url().endsWith('/api/mixing/status'),
+    )
+    expect(
+      (
+        await request.post('/api/mixing/connect', {
+          data: { kind: 'practice' },
+        })
+      ).ok(),
+    ).toBe(true)
+    await statusRead
+    expect(roomReads).toEqual([])
+    await expect(field).toHaveValue('1')
+
+    await held?.()
+    await expect
+      .poll(async () => (await getRoom(request)).speakers[0]?.position.x)
+      .toBe(1)
+    await expect(field).toHaveValue('1')
+    await resetPracticeMixer(request)
   })
 
   test('pictures are added, captioned and removed', async ({

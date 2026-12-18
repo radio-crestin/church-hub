@@ -1,26 +1,27 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { type AgentArea, agentQueryKey, agentWriteKey } from '../constants'
+import { type AgentArea, agentQueryKey } from '../constants'
 import { callMixingTool } from '../service/callMixingTool'
+import { countAreaWrite } from '../utils/areaWrites'
 
 /**
- * A write tool as a mutation; its area is read again when the last of its
- * writes is done. Reading it after an earlier write while a later one is
- * still on its way would bring back the values before the later one, over
- * what the screen already shows (TanStack Query's concurrent optimistic
- * updates).
+ * A write tool as a mutation; its area is read again once the last of its
+ * writes is done. Until then the area's reads keep what the screen shows
+ * (useMixingTool): one started after an earlier write while a later one is
+ * still on its way would bring back the values before the later one.
  */
 export function useMixingToolAction<I extends object, T = unknown>(
   area: AgentArea,
   name: string,
 ) {
   const queryClient = useQueryClient()
-  const mutationKey = agentWriteKey(area)
   return useMutation({
-    mutationKey,
     mutationFn: (input: I) => callMixingTool<T>(name, input),
+    onMutate: () => {
+      countAreaWrite(queryClient, area, 1)
+    },
     onSettled: () =>
-      queryClient.isMutating({ mutationKey }) === 1
+      countAreaWrite(queryClient, area, -1) === 0
         ? queryClient.invalidateQueries({ queryKey: agentQueryKey(area) })
         : undefined,
   })
