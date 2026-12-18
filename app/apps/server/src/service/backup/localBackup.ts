@@ -6,6 +6,8 @@ import { buildBackupFileName, isBackupFile } from './constants'
 import { parseAppVersion } from './parseAppVersion'
 import { createLogger } from '../../utils/logger'
 import { checkpointAndExport } from '../database/database'
+import { getBackupAudio } from '../mixing/recordings/backup/backupAudioSetting'
+import { backupRecordingAudio } from '../mixing/recordings/backup/backupRecordingAudio'
 
 const logger = createLogger('backup')
 
@@ -134,6 +136,9 @@ export async function runLocalBackup(): Promise<LocalBackupResult> {
     // yet; a no-op when it does.
     await mkdir(dir, { recursive: true })
     await checkpointAndExport(destination)
+    // The recordings' notes and analyses are in the database; their audio
+    // only when the operator chose it (Mixing › Recordings › Settings).
+    if (getBackupAudio()) await backupRecordingAudio(dir)
 
     await upsertBackupConfig({ lastLocalBackupAt: Date.now() })
     await pruneLocalBackups()
