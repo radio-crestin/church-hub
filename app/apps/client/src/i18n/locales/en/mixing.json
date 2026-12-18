@@ -2354,6 +2354,8 @@
     "busy": {
       "recording": "\"{{name}}\" is recording. Stop it first.",
       "playback": "\"{{name}}\" is playing. Stop it first.",
+      "measurement": "A measurement is running in {{room}}. Wait for it to finish first.",
+      "measurementRouting": "A measurement in {{room}} still has its test routing on the console. Wait until it's put back first.",
       "routingHeld": "Playback can't start: {{list}}.",
       "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixing › Recordings first."
     },
@@ -2394,6 +2396,7 @@
       "channelNamed": "Channel {{channel}} is \"{{name}}\"",
       "micOn": "Mic \"{{name}}\" is on channel {{channel}}",
       "sourceOn": "Source \"{{name}}\" is on channel {{channel}}",
+      "performerOn": "{{name}} is on channel {{channel}}",
       "numbered": "Numbered {{n}}",
       "rightSide": "Right side, next to channel {{channel}}",
       "noChannelLeft": "No channel left",

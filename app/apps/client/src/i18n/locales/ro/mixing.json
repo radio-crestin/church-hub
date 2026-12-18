@@ -2402,6 +2402,8 @@
     "busy": {
       "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
+      "measurement": "Rulează o măsurătoare în {{room}}. Așteaptă întâi să se termine.",
+      "measurementRouting": "O măsurătoare din {{room}} are încă rutarea de test pe consolă. Așteaptă întâi să se refacă rutarea.",
       "routingHeld": "Redarea nu poate porni: {{list}}.",
       "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă."
     },
@@ -2443,6 +2445,7 @@
       "channelNamed": "Canalul {{channel}} se numește „{{name}}”",
       "micOn": "Microfonul „{{name}}” e pe canalul {{channel}}",
       "sourceOn": "Sursa „{{name}}” e pe canalul {{channel}}",
+      "performerOn": "{{name}} e pe canalul {{channel}}",
       "numbered": "Numerotată {{n}}",
       "rightSide": "Partea dreaptă, lângă canalul {{channel}}",
       "noChannelLeft": "Nu a mai rămas niciun canal",
