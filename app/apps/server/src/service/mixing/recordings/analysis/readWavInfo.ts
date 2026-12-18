@@ -12,7 +12,10 @@ type Format = Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationMs'>
 function readFormat(head: Buffer, at: number): Format | null {
   let tag = head.readUInt16LE(at)
   // WAVE_FORMAT_EXTENSIBLE: the real format is the sub-format GUID's first two bytes.
-  if (tag === EXTENSIBLE) tag = head.readUInt16LE(at + 24)
+  if (tag === EXTENSIBLE) {
+    if (head.length < at + 26) return null
+    tag = head.readUInt16LE(at + 24)
+  }
   if (tag !== PCM && tag !== FLOAT) return null
   return {
     channels: head.readUInt16LE(at + 2),
@@ -22,19 +25,27 @@ function readFormat(head: Buffer, at: number): Format | null {
   }
 }
 
+/** `length` bytes of the open file from `position` (fewer at its end). */
+function readAt(fd: number, length: number, position: number): Buffer {
+  const buf = Buffer.alloc(length)
+  return buf.subarray(0, readSync(fd, buf, 0, length, position))
+}
+
 /**
  * Reads a WAV's format and where its samples are: RIFF, and RF64 (the audio process's files over 4 GB) through its
- * ds64 sizes. An unfinished file's samples run to the end of the file. Null when it is missing or isn't a WAV this reads.
+ * ds64 sizes. The chunks are walked in the file, so any metadata before the samples (a DAW's bext, iXML or LIST)
+ * is skipped whatever its size. An unfinished file's samples run to the end of the file. Null when it is missing or
+ * isn't a WAV this reads.
  */
 export function readWavInfo(file: string): WavInfo | null {
   if (!existsSync(file)) return null
   const fd = openSync(file, 'r')
   try {
     const size = fstatSync(fd).size
-    const head = Buffer.alloc(Math.min(size, 8192))
-    readSync(fd, head, 0, head.length, 0)
+    const head = readAt(fd, 12, 0)
     const riff = head.toString('ascii', 0, 4)
     if (
+      head.length < 12 ||
       (riff !== 'RIFF' && riff !== 'RF64') ||
       head.toString('ascii', 8, 12) !== 'WAVE'
     ) {
@@ -43,13 +54,16 @@ export function readWavInfo(file: string): WavInfo | null {
     let offset = 12
     let format: Format | null = null
     let ds64Data: number | null = null
-    while (offset + 8 <= head.length) {
-      const id = head.toString('ascii', offset, offset + 4)
-      const chunkSize = head.readUInt32LE(offset + 4)
-      if (id === 'ds64' && offset + 24 <= head.length) {
-        ds64Data = Number(head.readBigUInt64LE(offset + 16))
+    while (offset + 8 <= size) {
+      const chunk = readAt(fd, 8, offset)
+      const id = chunk.toString('ascii', 0, 4)
+      const chunkSize = chunk.readUInt32LE(4)
+      if (id === 'ds64') {
+        const body = readAt(fd, 16, offset + 8)
+        if (body.length === 16) ds64Data = Number(body.readBigUInt64LE(8))
       } else if (id === 'fmt ') {
-        format = readFormat(head, offset + 8)
+        const body = readAt(fd, Math.min(chunkSize, 40), offset + 8)
+        format = body.length >= 16 ? readFormat(body, 0) : null
       } else if (id === 'data') {
         if (!format || format.channels === 0) return null
         const dataOffset = offset + 8

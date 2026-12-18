@@ -24,7 +24,7 @@ export function trackSpectrogram(
 } {
   const info = readWavInfo(file)
   if (!info) throw new Error(`Not a WAV file this reads: ${file}`)
-  const { count } = frameRange(info, fromMs, toMs)
+  const { first, count } = frameRange(info, fromMs, toMs)
   const durationMs = (count / info.sampleRate) * 1000
   const frequencies: number[] = []
   for (let hz = 20; hz <= 20000; hz *= 2 ** (1 / 6)) {
@@ -40,11 +40,22 @@ export function trackSpectrogram(
   try {
     for (let c = 0; c < slices; c++) {
       const t = (c * durationMs) / slices
-      const frame = readFrames(fd, info, fromMs + t, FFT_SIZE)
-      const spectrum =
-        frame.length === FFT_SIZE
-          ? magnitudes(frame)
-          : new Float64Array(FFT_SIZE / 2)
+      // The window around the column's middle, kept inside the range so the last columns are full too.
+      const middle = Math.floor(((c + 0.5) * count) / slices)
+      const at = Math.min(
+        Math.max(0, middle - FFT_SIZE / 2),
+        Math.max(0, count - FFT_SIZE),
+      )
+      const frame = new Float32Array(FFT_SIZE)
+      frame.set(
+        readFrames(
+          fd,
+          info,
+          ((first + at) / info.sampleRate) * 1000,
+          Math.min(FFT_SIZE, count),
+        ),
+      )
+      const spectrum = magnitudes(frame)
       const bins = frequencies.map((hz) => {
         const lo = Math.max(1, Math.floor(hz / 2 ** (1 / 12) / hzPerBin))
         const hi = Math.max(
