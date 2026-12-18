@@ -1,9 +1,9 @@
+import { WORSHIP_TEAM_ACCOUNT } from '@church-hub/permissions'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { withDatabase } from './helpers/plain-secrets'
-import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAccounts'
 
 /**
  * Messages are for the Worship team account and whoever runs the projection:
@@ -11,7 +11,8 @@ import { WORSHIP_TEAM_ACCOUNT } from '../../server/src/service/users/defaultAcco
  * gets it once on its update; one the church took away stays away. Messages
  * older than 30 days, and expired guest links, are deleted at start (and
  * daily). Messages from before the rooms go to General, and the last room
- * stays. On an install of its own (an ExtraServer), restarted between steps.
+ * stays. On an install of its own (an ExtraServer), restarted twice: as an
+ * update from before the chat, then with everything a later start cleans.
  */
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 })
@@ -76,129 +77,126 @@ test.afterAll(async () => {
   await pc.dispose()
 })
 
-test('an install from before the chat gives it to Worship team and the presenters, once', async () => {
-  expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
-  const presenter = await addUser(['control_room.view', 'control_room.control'])
-  const viewer = await addUser(['control_room.view', 'songs.view'])
+test('an old install gets the chat once; a start drops old messages and expired links; the last room stays', async () => {
+  let presenter = 0
+  await test.step('an install from before the chat gives it to Worship team and the presenters, once', async () => {
+    expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
+    presenter = await addUser(['control_room.view', 'control_room.control'])
+    const viewer = await addUser(['control_room.view', 'songs.view'])
 
-  // The database as a version without the chat left it.
-  await restartPc((db) =>
-    asOlderVersion(db, () => {
+    // The database as a version without the chat left it.
+    await restartPc((db) =>
+      asOlderVersion(db, () => {
+        db.prepare(
+          "DELETE FROM user_permissions WHERE permission = 'chat.use'",
+        ).run()
+        for (const item of CHAT_ITEMS)
+          db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(item)
+      }),
+    )
+    expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
+    expect(await permissionsOf(presenter)).toContain('chat.use')
+    expect(await permissionsOf(viewer)).not.toContain('chat.use')
+  })
+
+  await test.step('the Admin role manages the messages; Worship team only uses them', async () => {
+    const roles = (await (await api.get('/api/roles')).json()).data as {
+      name: string
+      permissions: string[]
+    }[]
+    const admin = roles.find((role) => role.name === 'admin')
+    expect(admin?.permissions).toContain('chat.manage')
+    expect(await permissionsOf(worshipTeamId())).not.toContain('chat.manage')
+  })
+
+  await test.step('the next start keeps chat.use away once the church took it, and drops messages older than 30 days and expired guest links', async () => {
+    const general = await firstRoomId()
+    const made = (
+      await (await api.post(`/api/chat/rooms/${general}/links`)).json()
+    ).data as { id: string; token: string }
+    const guestRoom = () =>
+      api.get('/api/chat/guest/room', {
+        headers: { 'X-User-Auth': made.token },
+      })
+    expect((await guestRoom()).status()).toBe(200)
+    withDatabase(pc.databasePath, (db) =>
+      db
+        .prepare('UPDATE chat_links SET expires_at = ? WHERE id = ?')
+        .run(Date.now() - 1000, made.id),
+    )
+    expect((await guestRoom()).status()).toBe(401)
+    const links = (
+      await (await api.get(`/api/chat/rooms/${general}/links`)).json()
+    ).data as { id: string }[]
+    expect(links.map((link) => link.id)).not.toContain(made.id)
+
+    const now = Date.now()
+    await restartPc((db) => {
+      // The church takes the chat away.
       db.prepare(
         "DELETE FROM user_permissions WHERE permission = 'chat.use'",
       ).run()
-      for (const item of CHAT_ITEMS)
-        db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(item)
-    }),
-  )
-  expect(await permissionsOf(worshipTeamId())).toContain('chat.use')
-  expect(await permissionsOf(presenter)).toContain('chat.use')
-  expect(await permissionsOf(viewer)).not.toContain('chat.use')
-
-  // The church takes it away again: the next start leaves it so.
-  await restartPc((db) =>
-    db
-      .prepare("DELETE FROM user_permissions WHERE permission = 'chat.use'")
-      .run(),
-  )
-  expect(await permissionsOf(worshipTeamId())).not.toContain('chat.use')
-  expect(await permissionsOf(presenter)).not.toContain('chat.use')
-})
-
-test('the Admin role manages the messages; Worship team only uses them', async () => {
-  const roles = (await (await api.get('/api/roles')).json()).data as {
-    name: string
-    permissions: string[]
-  }[]
-  const admin = roles.find((role) => role.name === 'admin')
-  expect(admin?.permissions).toContain('chat.manage')
-  expect(await permissionsOf(worshipTeamId())).not.toContain('chat.manage')
-})
-
-test('messages older than 30 days are deleted at start', async () => {
-  const now = Date.now()
-  await restartPc((db) => {
-    const insert = db.prepare(
-      `INSERT INTO chat_messages (sender_id, sender_name, text, created_at)
-       VALUES (NULL, '', ?, ?)`,
-    )
-    insert.run('From last month', now - 31 * DAY_MS)
-    insert.run('From yesterday', now - DAY_MS)
-  })
-  const kept = withDatabase(pc.databasePath, (db) =>
-    db.prepare('SELECT text FROM chat_messages ORDER BY id').all(),
-  )
-  expect(kept).toEqual([{ text: 'From yesterday' }])
-
-  const general = await firstRoomId()
-  const listed = (
-    await (await api.get(`/api/chat/rooms/${general}/messages`)).json()
-  ).data
-  expect(listed.map((m: { text: string }) => m.text)).toEqual([
-    'From yesterday',
-  ])
-})
-
-test('messages from before the rooms go to General; the last room stays', async () => {
-  const rooms = (await (await api.get('/api/chat/rooms')).json()).data as {
-    id: number
-    name: string
-  }[]
-  // The message written above without a room (as before rooms) is General's.
-  expect(rooms.map((room) => room.name)).toEqual(['General'])
-  const orphans = withDatabase(pc.databasePath, (db) =>
-    db
-      .prepare('SELECT COUNT(*) AS n FROM chat_messages WHERE room_id IS NULL')
-      .get(),
-  )
-  expect(orphans).toEqual({ n: 0 })
-
-  const refused = await api.delete(`/api/chat/rooms/${rooms[0].id}`)
-  expect(refused.status()).toBe(409)
-  const youth = (
-    await (
-      await api.post('/api/chat/rooms', { data: { name: 'Youth' } })
-    ).json()
-  ).data
-  // With another room, General may go too; Youth then stays.
-  expect((await api.delete(`/api/chat/rooms/${rooms[0].id}`)).status()).toBe(
-    200,
-  )
-  expect((await api.delete(`/api/chat/rooms/${youth.id}`)).status()).toBe(409)
-})
-
-test('an expired guest link is refused, and dropped at start', async () => {
-  const roomId = await firstRoomId()
-  const made = (
-    await (await api.post(`/api/chat/rooms/${roomId}/links`)).json()
-  ).data as { id: string; token: string }
-  const guestRoom = () =>
-    api.get('/api/chat/guest/room', {
-      headers: { 'X-User-Auth': made.token },
+      // Messages from before the rooms, one of them too old to keep.
+      const insert = db.prepare(
+        `INSERT INTO chat_messages (sender_id, sender_name, text, created_at)
+         VALUES (NULL, '', ?, ?)`,
+      )
+      insert.run('From last month', now - 31 * DAY_MS)
+      insert.run('From yesterday', now - DAY_MS)
     })
-  expect((await guestRoom()).status()).toBe(200)
+    expect(await permissionsOf(worshipTeamId())).not.toContain('chat.use')
+    expect(await permissionsOf(presenter)).not.toContain('chat.use')
 
-  withDatabase(pc.databasePath, (db) =>
-    db
-      .prepare('UPDATE chat_links SET expires_at = ? WHERE id = ?')
-      .run(Date.now() - 1000, made.id),
-  )
-  expect((await guestRoom()).status()).toBe(401)
-  const links = (
-    await (await api.get(`/api/chat/rooms/${roomId}/links`)).json()
-  ).data as { id: string }[]
-  expect(links.map((link) => link.id)).not.toContain(made.id)
+    const kept = withDatabase(pc.databasePath, (db) =>
+      db.prepare('SELECT text FROM chat_messages ORDER BY id').all(),
+    )
+    expect(kept).toEqual([{ text: 'From yesterday' }])
+    // The message without a room (as before rooms) is General's.
+    const listed = (
+      await (await api.get(`/api/chat/rooms/${general}/messages`)).json()
+    ).data
+    expect(listed.map((m: { text: string }) => m.text)).toEqual([
+      'From yesterday',
+    ])
+    const orphans = withDatabase(pc.databasePath, (db) =>
+      db
+        .prepare(
+          'SELECT COUNT(*) AS n FROM chat_messages WHERE room_id IS NULL',
+        )
+        .get(),
+    )
+    expect(orphans).toEqual({ n: 0 })
 
-  await restartPc()
-  const kept = withDatabase(pc.databasePath, (db) =>
-    db
-      .prepare('SELECT COUNT(*) AS n FROM chat_links WHERE id = ?')
-      .get(made.id),
-  )
-  expect(kept).toEqual({ n: 0 })
-  // Only its hash was ever kept.
-  const stored = withDatabase(pc.databasePath, (db) =>
-    db.prepare('SELECT * FROM chat_links').all(),
-  )
-  expect(JSON.stringify(stored)).not.toContain(made.token)
+    const keptLink = withDatabase(pc.databasePath, (db) =>
+      db
+        .prepare('SELECT COUNT(*) AS n FROM chat_links WHERE id = ?')
+        .get(made.id),
+    )
+    expect(keptLink).toEqual({ n: 0 })
+    // Only its hash was ever kept.
+    const stored = withDatabase(pc.databasePath, (db) =>
+      db.prepare('SELECT * FROM chat_links').all(),
+    )
+    expect(JSON.stringify(stored)).not.toContain(made.token)
+  })
+
+  await test.step('the last room stays', async () => {
+    const rooms = (await (await api.get('/api/chat/rooms')).json()).data as {
+      id: number
+      name: string
+    }[]
+    expect(rooms.map((room) => room.name)).toEqual(['General'])
+    const refused = await api.delete(`/api/chat/rooms/${rooms[0].id}`)
+    expect(refused.status()).toBe(409)
+    const youth = (
+      await (
+        await api.post('/api/chat/rooms', { data: { name: 'Youth' } })
+      ).json()
+    ).data
+    // With another room, General may go too; Youth then stays.
+    expect((await api.delete(`/api/chat/rooms/${rooms[0].id}`)).status()).toBe(
+      200,
+    )
+    expect((await api.delete(`/api/chat/rooms/${youth.id}`)).status()).toBe(409)
+  })
 })

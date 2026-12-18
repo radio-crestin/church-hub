@@ -326,8 +326,8 @@ export function ScreenExportModal({
 
         {/* Error State */}
         {isError && error && (
-          <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-3 mb-6">
-            <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
+          <div className="bg-danger-tint rounded-lg p-3 mb-6">
+            <p className="text-sm text-danger">{error}</p>
           </div>
         )}
 

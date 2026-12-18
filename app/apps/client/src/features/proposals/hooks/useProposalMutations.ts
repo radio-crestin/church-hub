@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { PROPOSALS_KEY } from './proposalsQueryKey'
+import { CREATE_PROPOSAL_KEY, PROPOSALS_KEY } from './proposalsQueryKey'
 import {
   acceptProposal,
   createProposal,
@@ -15,7 +15,11 @@ export function useProposalMutations() {
     queryClient.invalidateQueries({ queryKey: PROPOSALS_KEY })
 
   return {
-    create: useMutation({ mutationFn: createProposal, onSuccess }),
+    create: useMutation({
+      mutationKey: CREATE_PROPOSAL_KEY,
+      mutationFn: createProposal,
+      onSuccess,
+    }),
     withdraw: useMutation({ mutationFn: withdrawProposal, onSuccess }),
     accept: useMutation({ mutationFn: acceptProposal, onSuccess }),
     dismiss: useMutation({ mutationFn: dismissProposal, onSuccess }),

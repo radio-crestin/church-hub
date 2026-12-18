@@ -1,7 +1,8 @@
+import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
+
 import { seedOnce } from './seedOnce'
 import type { Database } from 'bun:sqlite'
 import { withTriggersSuppressed } from '../../service/sync/syncStateStore'
-import { DEFAULT_ACCOUNTS } from '../../service/users/defaultAccounts'
 import type { Permission } from '../../service/users/types'
 import { PAGE_PERMISSIONS_SINCE } from '../../service/users/upgradePermissions'
 
@@ -19,7 +20,13 @@ interface AddedPermission {
  * 2026-12-14 00:00 UTC: presentations, the chat, proposals and the screens
  * for Worship team.
  */
-const WORSHIP_TEAM_FOLLOWS_SERVICE = 1797206400
+export const WORSHIP_TEAM_FOLLOWS_SERVICE = 1797206400
+
+/**
+ * 2026-12-17 00:00 UTC: Worship team proposes changes to presentations,
+ * which a lead or an admin approves, instead of making them.
+ */
+export const WORSHIP_TEAM_PROPOSES = 1797465600
 
 function added(since: number, permissions: Permission[]): AddedPermission[] {
   return permissions.map((permission) => ({ permission, since }))
@@ -37,8 +44,6 @@ const ADDED_PERMISSIONS: Record<
   public: [],
   worship_team: [
     ...added(WORSHIP_TEAM_FOLLOWS_SERVICE, [
-      'programs.create',
-      'programs.edit',
       'control_room.view',
       'displays.view',
       'chat.use',
@@ -51,7 +56,10 @@ const ADDED_PERMISSIONS: Record<
       'live_translation.use',
       'mixing.use',
     ]),
+    ...added(WORSHIP_TEAM_PROPOSES, ['programs.propose']),
   ],
+  // Seeded with all of its own (seed-default-accounts).
+  worship_team_lead: [],
 }
 
 /**

@@ -107,7 +107,7 @@ export function AnimationRow({
           title={t('deckEditor.animations.remove')}
           aria-label={t('deckEditor.animations.remove')}
           onClick={onRemove}
-          className="rounded-lg p-1 text-fg-label hover:bg-hover hover:text-red-600"
+          className="rounded-lg p-1 text-fg-label hover:bg-hover hover:text-danger"
         >
           <Trash2 size={14} strokeWidth={1.75} />
         </button>

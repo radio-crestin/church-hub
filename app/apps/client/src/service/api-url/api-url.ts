@@ -5,7 +5,11 @@
  */
 
 import { stashChatKeysOfLink } from '~/features/chat-keys/service/stashChatKeysOfLink'
-import { storeRemotePairing } from '~/features/remote-access/service/remotePairing'
+import { forgetJoinedDevice } from '~/features/phone-join/service/joinedDevice'
+import {
+  forgetRemotePairing,
+  storeRemotePairing,
+} from '~/features/remote-access/service/remotePairing'
 import { apiFetch } from '~/utils/apiFetch'
 import { pastedLink } from '~/utils/pastedLink'
 import { toSafeHttpUrl } from '~/utils/toSafeHttpUrl'
@@ -91,20 +95,17 @@ export function setApiUrl(pasted: string): void {
 }
 
 /**
- * Clears the stored API URL and user token
+ * The phone leaves its computer (signing out: it has no account picker to
+ * land on): it forgets the address, its token, how to reach the computer
+ * away from the church Wi-Fi and the invite's device, so its next start
+ * asks for a computer again instead of signing back in.
  */
-export function clearApiUrl(): void {
-  if (typeof window === 'undefined') return
-
-  try {
-    localStorage.removeItem(API_URL_STORAGE_KEY)
-    localStorage.removeItem(USER_AUTH_STORAGE_KEY)
-    // Clear cookie
-    document.cookie =
-      'user_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
-  } catch {
-    // Silently fail - storage errors are not critical
-  }
+export function forgetComputer(): void {
+  localStorage.removeItem(API_URL_STORAGE_KEY)
+  localStorage.removeItem(USER_AUTH_STORAGE_KEY)
+  forgetRemotePairing()
+  forgetJoinedDevice()
+  document.cookie = 'user_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
 }
 
 /**

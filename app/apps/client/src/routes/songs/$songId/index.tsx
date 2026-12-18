@@ -28,6 +28,8 @@ import {
   OpenOnScreenButton,
   PhoneSlideControls,
   PhoneStage,
+  useCanPresent,
+  useCanSeeScreen,
   useClearTemporaryContent,
   useNavigateTemporary,
   usePresentationState,
@@ -103,6 +105,7 @@ import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
+  SIDE_PANEL_MAX_WIDTH,
   useDefaultLayoutMigration,
   useEditLayoutAction,
   Workspace,
@@ -288,7 +291,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const canEditSong = hasPermission('songs.edit')
   const canSetKey = hasPermission('song_key.edit')
   const canAddToProgram = hasPermission('programs.edit')
-  const canPresent = hasPermission('control_room.control')
+  const canPresent = useCanPresent()
+  // Who may not see the screens (Public) gets no preview of them: the
+  // slides take its place.
+  const canSeeScreen = useCanSeeScreen()
   const [editorLayout, setEditorLayout] = useSongEditorLayout()
   useDefaultLayoutMigration('song-detail', PREVIOUS_CLASSIC_WORKSPACE_LAYOUT)
   // Dedicated song-versions perms — split so an admin can grant view +
@@ -958,6 +964,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   const sidePanels: WorkspacePanel[] = [
     {
       id: 'bookmarks',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
       collapsed: !bookmarksOpen,
       render: () => (
@@ -977,6 +984,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     proposalsPanel,
     {
       id: 'schedules',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
       available: canViewSchedules,
       collapsed: !schedulesOpen,
@@ -1002,6 +1010,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     },
     {
       id: 'versions',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: isLargeScreen ? t('versions.title') : t('layout.versionsTab'),
       available: canViewSongVersions,
       collapsed: !versionsOpen,
@@ -1065,6 +1074,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           title: t('layout.controlPanel'),
           defaultSize: '62%',
           pinned: true,
+          available: canSeeScreen,
           render: () =>
             isLargeScreen ? (
               <SongControlPanel

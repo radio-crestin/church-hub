@@ -1,3 +1,4 @@
+import { isAdministrator } from '@church-hub/permissions'
 import { createContext, useContext, useEffect, useState } from 'react'
 
 import { rememberSignedInUser } from './signedInUser'
@@ -5,6 +6,9 @@ import { getCurrentUser } from '../features/users/service'
 import type { CurrentUser, Permission } from '../features/users/types'
 import { ALL_PERMISSIONS } from '../features/users/types'
 import { userHasPermission } from '../features/users/utils/userHasPermission'
+
+/** What the app itself (the church's computer) may do: everything. */
+const EVERY_PERMISSION: Permission[] = [...ALL_PERMISSIONS]
 
 interface PermissionsContextType {
   permissions: Permission[]
@@ -76,7 +80,7 @@ export function PermissionsProvider({
   const isApp = currentUser?.isApp ?? false
 
   // App auth has all permissions
-  const effectivePermissions = isApp ? ALL_PERMISSIONS : permissions
+  const effectivePermissions = isApp ? EVERY_PERMISSION : permissions
 
   const hasPermission = (permission: Permission | string): boolean =>
     userHasPermission(currentUser, permission)
@@ -91,9 +95,7 @@ export function PermissionsProvider({
     return perms.every((p) => hasPermission(p))
   }
 
-  const isAdmin =
-    isApp ||
-    ALL_PERMISSIONS.every((p) => effectivePermissions.includes(p as Permission))
+  const isAdmin = isApp || isAdministrator(effectivePermissions)
 
   const value: PermissionsContextType = {
     permissions: effectivePermissions,

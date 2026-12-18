@@ -432,9 +432,8 @@ test.describe('Request origins', () => {
             const asked = await rawRequest(base, path, { headers })
             expect(asked.status).toBe(200)
             expect(asked.headers['set-cookie']).toBeUndefined()
-            expect(asked.body).toContain(
-              `<form method="post" action="${path}">`,
-            )
+            // No action: it posts to the page's own address, fragment and all.
+            expect(asked.body).toContain('<form method="post">')
             expect(asked.body).toContain('&lt;b&gt;link&lt;/b&gt;')
             expect(asked.body).not.toContain('<b>link</b>')
           }

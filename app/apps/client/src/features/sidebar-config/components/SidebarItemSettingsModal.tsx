@@ -643,11 +643,11 @@ export function SidebarItemSettingsModal({
                       border text-fg text-sm rounded-[10px]
                       focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                       placeholder:text-fg-hint
-                      ${errors.title ? 'border-red-500' : 'border-transparent'}
+                      ${errors.title ? 'border-danger' : 'border-transparent'}
                     `}
                   />
                   {errors.title && (
-                    <p className="text-sm text-red-500">{errors.title}</p>
+                    <p className="text-sm text-danger">{errors.title}</p>
                   )}
                 </div>
 
@@ -670,11 +670,11 @@ export function SidebarItemSettingsModal({
                       border text-fg text-sm rounded-[10px]
                       focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                       placeholder:text-fg-hint
-                      ${errors.url ? 'border-red-500' : 'border-transparent'}
+                      ${errors.url ? 'border-danger' : 'border-transparent'}
                     `}
                   />
                   {errors.url && (
-                    <p className="text-sm text-red-500">{errors.url}</p>
+                    <p className="text-sm text-danger">{errors.url}</p>
                   )}
                 </div>
 
@@ -818,7 +818,7 @@ export function SidebarItemSettingsModal({
                 {/* Delete Section */}
                 {onDelete && (
                   <div className="pt-4 border-t border-line">
-                    <h4 className="text-sm font-medium text-red-600 dark:text-red-400 mb-2">
+                    <h4 className="text-sm font-medium text-danger mb-2">
                       {t('sections.sidebarItem.customPage.dangerZone')}
                     </h4>
                     <p className="text-xs text-fg-hint mb-3">
@@ -827,7 +827,7 @@ export function SidebarItemSettingsModal({
                     <button
                       type="button"
                       onClick={() => setShowDeleteConfirm(true)}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-hover rounded-lg transition-colors"
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-hover rounded-lg transition-colors"
                     >
                       <Trash2 strokeWidth={1.5} size={16} />
                       {t('sections.sidebar.modals.delete.confirm')}

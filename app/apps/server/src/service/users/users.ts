@@ -1,6 +1,6 @@
+import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm'
 
-import { DEFAULT_ACCOUNTS } from './defaultAccounts'
 import { generateUserToken } from './generateUserToken'
 import type {
   CreateUserInput,
@@ -12,7 +12,6 @@ import type {
   UpdateUserInput,
   UserWithPermissions,
 } from './types'
-import { ALL_PERMISSIONS } from './types'
 import { getDatabase } from '../../db'
 import { rolePermissions, roles, userPermissions, users } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
@@ -504,7 +503,7 @@ export function deleteUser(id: number): OperationResult {
  */
 export function updateUserPermissionsDb(
   userId: number,
-  permissions: Permission[],
+  permissions: readonly Permission[],
 ): OperationResult {
   try {
     logger.debug(`Updating permissions for user: ${userId}`)
@@ -795,11 +794,4 @@ export function hasAllPermissions(
   requiredPermissions: Permission[],
 ): boolean {
   return requiredPermissions.every((p) => permissions.includes(p))
-}
-
-/**
- * Checks if a user is an admin (has all permissions)
- */
-export function isAdmin(permissions: Permission[]): boolean {
-  return ALL_PERMISSIONS.every((p) => permissions.includes(p))
 }

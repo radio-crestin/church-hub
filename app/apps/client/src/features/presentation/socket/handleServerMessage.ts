@@ -170,6 +170,18 @@ export function handleServerMessage(
       // proposals feature's PROPOSALS_KEY), as this user may.
       void queryClient.invalidateQueries({ queryKey: ['proposals'] })
       break
+    case 'program_proposals_changed':
+      // A change to a program was proposed, answered or withdrawn: read
+      // them again (the program-proposals feature's key), as this user may.
+      void queryClient.invalidateQueries({ queryKey: ['program-proposals'] })
+      break
+    case 'schedule_changed':
+      // An approved proposal changed a program: pages showing it read it.
+      void queryClient.invalidateQueries({
+        queryKey: ['schedule', data.payload.scheduleId],
+      })
+      void queryClient.invalidateQueries({ queryKey: ['schedules'] })
+      break
     case 'chat_changed':
       // A message was sent (features/chat asks for the new ones), maybe
       // while a room's first load, read before it, is on its way.

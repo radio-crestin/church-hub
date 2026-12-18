@@ -62,6 +62,7 @@ test('a message is sent with its sender, listed after the last one a page has', 
     data: [message],
     oldestId: message.id,
     proposals: [],
+    programProposals: [],
   })
   expect(
     (await listMessages(base, singer.token, room.id, message.id)).data,

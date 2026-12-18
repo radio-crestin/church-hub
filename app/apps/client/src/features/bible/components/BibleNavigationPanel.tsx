@@ -36,7 +36,8 @@ const SEARCH_DEBOUNCE_MS = 500
 
 interface BibleNavigationPanelProps {
   navigation: UseBibleNavigationReturn
-  onSelectVerse: (verse: BibleVerse, index: number) => void
+  /** Picks a verse in the reader; without it the verses are only read. */
+  onSelectVerse?: (verse: BibleVerse, index: number) => void
   onSelectSearchResult: (result: BibleSearchResult) => void
   onPresentSearched?: () => void
   onNextVerse?: () => void
@@ -365,13 +366,13 @@ export function BibleNavigationPanel({
       }
       // Present the verse after navigation
       setTimeout(() => {
-        onSelectVerse(verse, index)
+        onSelectVerse?.(verse, index)
       }, 50)
       return
     }
 
     // Same chapter - use normal logic
-    onSelectVerse(verse, index)
+    onSelectVerse?.(verse, index)
   }
 
   // Show text search results only when user manually triggered full text search
@@ -683,7 +684,7 @@ export function BibleNavigationPanel({
             searchedIndex={state.searchedIndex}
             isLoading={isLoadingVerses}
             selectedTranslations={selectedTranslations}
-            onSelectVerse={handleSelectVerse}
+            onSelectVerse={onSelectVerse ? handleSelectVerse : undefined}
             onLoadPrevious={loadPrevious}
             onLoadNext={loadNext}
             canLoadPrevious={canLoadPrevious}

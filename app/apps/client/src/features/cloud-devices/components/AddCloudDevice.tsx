@@ -5,7 +5,13 @@ import {
   RemoteAccessTurnsOnNote,
   useRemoteAccessForLinks,
 } from '~/features/remote-access'
-import { AddUserButton, LinkQRCode, useUsers } from '~/features/users'
+import {
+  AddUserButton,
+  AdministratorInviteConfirm,
+  controlsEverything,
+  LinkQRCode,
+  useUsers,
+} from '~/features/users'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { Select } from '~/ui/select'
@@ -18,7 +24,8 @@ interface AddCloudDeviceProps {
 
 /**
  * "Add a device": the account it writes as and a name to tell it apart, then
- * the join link and its QR code (shown once: the token is in it).
+ * the join link and its QR code (shown once: the token is in it). A link for
+ * an administrator's account asks first: whoever opens it controls everything.
  */
 export function AddCloudDevice({ add }: AddCloudDeviceProps) {
   const { t } = useTranslation('settings')
@@ -28,6 +35,7 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
   const accounts = users.filter((user) => user.isActive)
   const [userId, setUserId] = useState<number | null>(null)
   const [name, setName] = useState('')
+  const [asking, setAsking] = useState(false)
   const account = accounts.find((user) => user.id === userId) ?? accounts[0]
 
   const create = async () => {
@@ -43,6 +51,11 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
           ),
       },
     )
+  }
+
+  const askOrCreate = () => {
+    if (account && controlsEverything(account)) setAsking(true)
+    else void create()
   }
 
   if (add.data) {
@@ -100,7 +113,7 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
       </div>
       {remoteAccess.isOff && <RemoteAccessTurnsOnNote />}
       <Button
-        onClick={() => void create()}
+        onClick={askOrCreate}
         disabled={!account || add.isPending || remoteAccess.isTurningOn}
         data-testid="cloud-device-create"
       >
@@ -108,6 +121,16 @@ export function AddCloudDevice({ add }: AddCloudDeviceProps) {
           ? t('sections.cloudDevices.creating')
           : t('sections.cloudDevices.create')}
       </Button>
+      {asking && account && (
+        <AdministratorInviteConfirm
+          name={account.name}
+          onConfirm={() => {
+            setAsking(false)
+            void create()
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </div>
   )
 }

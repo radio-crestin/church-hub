@@ -7,6 +7,7 @@ import {
   BACKUP_MIME_TYPE,
   buildBackupFileName,
 } from './constants'
+import { exportBackupCopy } from './exportBackupCopy'
 import {
   DRIVE_ROOT_URL,
   getDriveService,
@@ -15,7 +16,6 @@ import {
 import { getStorageInfo } from './getStorageInfo'
 import type { BackupFile } from './listBackups'
 import { pruneOldBackups } from './pruneOldBackups'
-import { exportWithoutSecrets } from './withoutSecrets'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('backup')
@@ -32,8 +32,8 @@ export interface BackupUploadResult {
 }
 
 /**
- * Creates a fresh, WAL-checkpointed copy of the database without its saved
- * sign-ins and keys (exportWithoutSecrets) and uploads it to the user's
+ * Creates a consistent, checked snapshot of the database without its saved
+ * sign-ins and keys, nor the chat (exportBackupCopy), and uploads it to the user's
  * private Google Drive app-data folder, then prunes old backups. Streams the
  * file to Drive to avoid loading the whole database into memory.
  */
@@ -48,7 +48,7 @@ export async function uploadBackup(): Promise<BackupUploadResult> {
   const tempPath = backupTempPath('backup-upload', 'db')
 
   try {
-    await exportWithoutSecrets(tempPath)
+    await exportBackupCopy(tempPath, { keepSecrets: false })
 
     const createdAtMs = Date.now()
     const sizeBytes = await stat(tempPath)

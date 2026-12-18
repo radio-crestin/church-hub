@@ -1,5 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
 import {
+  type DefaultAccount,
+  PUBLIC_ACCOUNT,
+  WORSHIP_TEAM_ACCOUNT,
+  WORSHIP_TEAM_LEAD_ACCOUNT,
+} from '@church-hub/permissions'
+import {
   type APIRequestContext,
   type Browser,
   expect,
@@ -10,18 +16,14 @@ import {
 import { asOlderVersion } from './helpers/as-older-version'
 import { ExtraServer } from './helpers/extra-server'
 import { withDatabase } from './helpers/plain-secrets'
-import {
-  type DefaultAccount,
-  PUBLIC_ACCOUNT,
-  WORSHIP_TEAM_ACCOUNT,
-} from '../../server/src/service/users/defaultAccounts'
 import en from '../src/i18n/locales/en/users.json' with { type: 'json' }
 import ro from '../src/i18n/locales/ro/users.json' with { type: 'json' }
 
 /**
- * Every desktop app starts with two passwordless accounts for the
+ * Every desktop app starts with three passwordless accounts for the
  * congregation's phones and links: "Public" sees the songs and the Bible,
- * "Worship team" the presentations too, and nothing else. Each is seeded
+ * "Worship team" the presentations too, read only (it proposes changes),
+ * and "Worship team lead" makes them and approves what is proposed. Each is seeded
  * once per database, named in the app's language, under the same sync uuid
  * on every install, so a church's PCs share one; one the admin deleted
  * stays deleted. A first start still opens straight as the admin. On a
@@ -43,9 +45,14 @@ interface ListedUser {
 const ACCOUNTS = [
   { account: PUBLIC_ACCOUNT, name: ro.defaultAccounts.public },
   { account: WORSHIP_TEAM_ACCOUNT, name: ro.defaultAccounts.worship_team },
+  {
+    account: WORSHIP_TEAM_LEAD_ACCOUNT,
+    name: ro.defaultAccounts.worship_team_lead,
+  },
 ]
 const PUBLIC_NAME = ro.defaultAccounts.public
 const WORSHIP_TEAM_NAME = ro.defaultAccounts.worship_team
+const LEAD_NAME = ro.defaultAccounts.worship_team_lead
 
 const pc = new ExtraServer()
 let api: APIRequestContext
@@ -115,11 +122,11 @@ test.afterAll(async () => {
   await pc.dispose()
 })
 
-test('Public and Worship team are passwordless, and each opens, sees and writes only its pages', async ({
+test('Public, Worship team and its lead are passwordless, and each opens, sees and writes only its pages', async ({
   playwright,
   browser,
 }) => {
-  await test.step('a new install has Public and Worship team, passwordless, named in its language', async () => {
+  await test.step('a new install has Public, Worship team and its lead, passwordless, named in its language', async () => {
     for (const { account, name } of ACCOUNTS) {
       const [user, ...others] = await usersNamed(name)
       expect(others, name).toEqual([])
@@ -138,7 +145,7 @@ test('Public and Worship team are passwordless, and each opens, sees and writes 
           .filter((entry) => entry.isDefaultAccount)
           .map((entry) => entry.name),
       ),
-    ).toEqual(sorted([PUBLIC_NAME, WORSHIP_TEAM_NAME]))
+    ).toEqual(sorted([PUBLIC_NAME, WORSHIP_TEAM_NAME, LEAD_NAME]))
   })
   await test.step('signed in as Public, the songs and the Bible open and everything else is refused', async () => {
     const guest = await signedInAs(playwright, PUBLIC_NAME)
@@ -162,7 +169,7 @@ test('Public and Worship team are passwordless, and each opens, sees and writes 
       await guest.dispose()
     }
   })
-  await test.step('signed in as Worship team, the presentations open too, and only they can be written', async () => {
+  await test.step('signed in as Worship team, the presentations open too, read only: a change is proposed', async () => {
     const guest = await signedInAs(playwright, WORSHIP_TEAM_NAME)
     try {
       const me = (await (await guest.get('/api/auth/me')).json()).data
@@ -178,12 +185,38 @@ test('Public and Worship team are passwordless, and each opens, sees and writes 
       expect(
         (await guest.get('/api/settings/app_settings/appearance')).status(),
       ).toBe(403)
-      // Presentations they make (worship-team-read-only.api.spec); songs not.
+      // Changes they propose (worship-team-read-only.api.spec), not make.
+      const program = await guest.post('/api/schedules', {
+        data: { title: `E2E Worship team may not make ${Date.now()}` },
+      })
+      expect(program.status()).toBe(403)
       const song = await guest.post('/api/songs', {
         data: {
           title: `E2E Worship team may not add ${Date.now()}`,
           slides: [],
         },
+      })
+      expect(song.status()).toBe(403)
+    } finally {
+      await guest.dispose()
+    }
+  })
+  await test.step('signed in as Worship team lead, the presentations can be made, and songs not', async () => {
+    const guest = await signedInAs(playwright, LEAD_NAME)
+    try {
+      const me = (await (await guest.get('/api/auth/me')).json()).data
+      expect(sorted(me.permissions)).toEqual(
+        sorted(WORSHIP_TEAM_LEAD_ACCOUNT.permissions),
+      )
+      const program = await guest.post('/api/schedules', {
+        data: { title: `E2E Worship team lead makes ${Date.now()}` },
+      })
+      expect(program.status()).toBe(201)
+      const id = (await program.json()).data.id as number
+      expect((await guest.delete(`/api/schedules/${id}`)).status()).toBe(403)
+      expect((await api.delete(`/api/schedules/${id}`)).ok()).toBe(true)
+      const song = await guest.post('/api/songs', {
+        data: { title: `E2E Lead may not add ${Date.now()}`, slides: [] },
       })
       expect(song.status()).toBe(403)
     } finally {
@@ -200,6 +233,11 @@ test('Public and Worship team are passwordless, and each opens, sees and writes 
       {
         // The control room too, to follow the screens.
         name: WORSHIP_TEAM_NAME,
+        shown: ['songs', 'bible', 'schedules', 'present'],
+        hidden: [],
+      },
+      {
+        name: LEAD_NAME,
         shown: ['songs', 'bible', 'schedules', 'present'],
         hidden: [],
       },
@@ -343,6 +381,33 @@ test('a first start opens as the admin and names the accounts; the seed runs onc
         expect(kept).not.toContain(permission)
       }
     })
+    await test.step('an update takes editing the presentations from Worship team once, unless the church edited it since', async () => {
+      // As a version where Worship team edited the presentations left it.
+      await restartPc((db) => giveEditing(db))
+      let permissions = await worshipTeamPermissions()
+      for (const permission of EDIT_PERMISSIONS)
+        expect(permissions).not.toContain(permission)
+      expect(permissions).toContain('programs.propose')
+
+      // The church gave it back afterwards: a restart doesn't take it again.
+      await restartPc((db) => giveEditing(db, { byTheChurch: true }))
+      permissions = await worshipTeamPermissions()
+      for (const permission of EDIT_PERMISSIONS)
+        expect(permissions).toContain(permission)
+
+      // An account the church edited since editing was given keeps it.
+      await restartPc((db) => {
+        giveEditing(db, { byTheChurch: true })
+        for (const permission of EDIT_PERMISSIONS) {
+          db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+            `user_permission_removed:${WORSHIP_TEAM_ACCOUNT.key}:${permission}`,
+          )
+        }
+      })
+      permissions = await worshipTeamPermissions()
+      for (const permission of EDIT_PERMISSIONS)
+        expect(permissions).toContain(permission)
+    })
   })
 })
 
@@ -381,6 +446,37 @@ function takeScreens(db: DatabaseSync, { neverGranted = false } = {}) {
   }
   if (neverGranted) asOlderVersion(db, take)
   else take()
+}
+
+/** Making and changing presentations, which Worship team no longer does. */
+const EDIT_PERMISSIONS = ['programs.create', 'programs.edit']
+
+/**
+ * Worship team able to edit the presentations: as a version before the
+ * proposals left it (never edited, the removal not yet run), or as the
+ * church set it (dated now).
+ */
+function giveEditing(db: DatabaseSync, { byTheChurch = false } = {}) {
+  const give = () => {
+    const id = worshipTeamId(db)
+    for (const permission of EDIT_PERMISSIONS) {
+      db.prepare(
+        'INSERT OR IGNORE INTO user_permissions (user_id, permission) VALUES (?, ?)',
+      ).run(id, permission)
+      if (!byTheChurch) {
+        db.prepare('DELETE FROM seeded_defaults WHERE item = ?').run(
+          `user_permission_removed:${WORSHIP_TEAM_ACCOUNT.key}:${permission}`,
+        )
+      }
+    }
+    // Unedited by the church, or edited by it now.
+    db.prepare('UPDATE users SET updated_at = ? WHERE id = ?').run(
+      byTheChurch ? Math.floor(Date.now() / 1000) : 0,
+      id,
+    )
+  }
+  if (byTheChurch) give()
+  else asOlderVersion(db, give)
 }
 
 async function worshipTeamPermissions(): Promise<string[]> {

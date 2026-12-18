@@ -7,14 +7,6 @@ import type { RenderChatCard } from './ChatMessageRow'
 import { ChatSendError } from '../service/sendChatMessage'
 import type { ChatMessage } from '../types'
 
-/** Where the composer sits: in its panel, or kept above a phone's tab bar. */
-const COMPOSER_CLASS = {
-  panel: 'flex flex-col gap-3',
-  page: 'flex flex-col gap-3 max-lg:sticky max-lg:bottom-0 max-lg:-mx-3 max-lg:-mb-3 max-lg:rounded-b-xl max-lg:border-t max-lg:border-line max-lg:bg-panel max-lg:p-3',
-}
-
-export type ChatConversationVariant = keyof typeof COMPOSER_CLASS
-
 interface ChatConversationViewProps {
   messages: ChatMessage[]
   isMine: (message: ChatMessage) => boolean
@@ -22,11 +14,6 @@ interface ChatConversationViewProps {
   /** Sends a message; a ChatSendError says why not. */
   send: (text: string) => Promise<unknown>
   isSending: boolean
-  /**
-   * `page`: a page that scrolls with the window on a phone: it follows the
-   * newest message and keeps the composer in view.
-   */
-  variant?: ChatConversationVariant
   renderCard?: RenderChatCard
 }
 
@@ -37,7 +24,6 @@ export function ChatConversationView({
   isError,
   send,
   isSending,
-  variant = 'panel',
   renderCard,
 }: ChatConversationViewProps) {
   const { t } = useTranslation('chat')
@@ -69,11 +55,10 @@ export function ChatConversationView({
         <ChatMessageList
           messages={messages}
           isMine={isMine}
-          followNewest={variant === 'page'}
           renderCard={renderCard}
         />
       )}
-      <div className={COMPOSER_CLASS[variant]}>
+      <div className="flex flex-col gap-3">
         {error && (
           <p role="alert" className="text-sm text-fg-label">
             {error}

@@ -16,6 +16,7 @@ import {
   deleteRooms,
   expectRoomOpen,
   markAllChatRead,
+  openRoom,
   roomTab,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
@@ -121,6 +122,12 @@ async function setHidden(page: Page, hidden: boolean) {
 
 const notices = (page: Page) => page.evaluate(() => window.notices)
 
+/** Back on Messages with every room read, as a member page starts. */
+async function readEverything(page: Page) {
+  await open(page, '/chat')
+  await listening(page, () => markAllChatRead(page))
+}
+
 /** A message from someone else, each from a user of its own (5 in 10 s each). */
 async function post(request: APIRequestContext, roomId: number, text: string) {
   const sender = await addChatUser(request, ['chat.use'], createdUsers)
@@ -145,153 +152,141 @@ async function ownRoom(request: APIRequestContext, name: string) {
   return room
 }
 
-test('the badges count messages from others, never one’s own, until the room is opened', async ({
+test('the badges count messages from others until a room is opened; a new one is told of in the app or by the system, never for the room on screen, and not at all once turned off', async ({
   browser,
   request,
 }) => {
-  const room = await ownRoom(request, 'E2E Unread')
+  // Three flows in one test, each with the usual 30 s.
+  test.setTimeout(3 * 30_000)
   const member = await addMember(request)
   const page = await memberPage(browser, member.token)
   try {
-    await open(page, '/songs')
-    const badge = page.getByTestId('sidebar-unread-chat')
-    await expect(badge).toHaveCount(0)
+    await test.step('the badges count messages from others, never one’s own, until the room is opened', async () => {
+      const room = await ownRoom(request, 'E2E Unread')
+      await open(page, '/songs')
+      const badge = page.getByTestId('sidebar-unread-chat')
+      await expect(badge).toHaveCount(0)
 
-    await post(request, room.id, 'One')
-    await post(request, room.id, 'Two')
-    await expect(badge).toHaveText('2')
+      await post(request, room.id, 'One')
+      await post(request, room.id, 'Two')
+      await expect(badge).toHaveText('2')
 
-    // One's own messages are never unread.
-    const own = await chatCall(
-      lanBaseUrl(),
-      member.token,
-      'POST',
-      `/api/chat/rooms/${room.id}/messages`,
-      { text: 'Mine' },
-    )
-    expect(own.status).toBe(201)
-    await open(page, '/chat')
-    await expect(
-      roomTab(page, room.name).getByTestId('chat-room-unread'),
-    ).toHaveText('2')
-    await expect(badge).toHaveText('2')
+      // One's own messages are never unread.
+      const own = await chatCall(
+        lanBaseUrl(),
+        member.token,
+        'POST',
+        `/api/chat/rooms/${room.id}/messages`,
+        { text: 'Mine' },
+      )
+      expect(own.status).toBe(201)
+      await open(page, '/chat')
+      await expect(
+        roomTab(page, room.name).getByTestId('chat-room-unread'),
+      ).toHaveText('2')
+      await expect(badge).toHaveText('2')
 
-    await roomTab(page, room.name).click()
-    await expect(
-      page.getByTestId('chat-message').filter({ hasText: 'Mine' }),
-    ).toBeVisible()
-    await expect(badge).toHaveCount(0)
-    await expect(
-      roomTab(page, room.name).getByTestId('chat-room-unread'),
-    ).toHaveCount(0)
+      await openRoom(page, room.name)
+      await expect(
+        page.getByTestId('chat-message').filter({ hasText: 'Mine' }),
+      ).toBeVisible()
+      await expect(badge).toHaveCount(0)
+      await expect(
+        roomTab(page, room.name).getByTestId('chat-room-unread'),
+      ).toHaveCount(0)
 
-    // Collapsed, the count stays on the Messages icon.
-    await open(page, '/songs')
-    await expect(badge).toHaveCount(0)
-    await post(request, room.id, 'While on songs')
-    await expect(badge).toHaveText('1')
-    await page.getByTestId('sidebar-collapse-toggle').click()
-    await expect(page.getByTestId('sidebar-unread-dot-chat')).toHaveText('1')
-    await page.getByTestId('sidebar-collapse-toggle').click()
-  } finally {
-    await page.context().close()
-  }
-})
+      // Collapsed, the count stays on the Messages icon.
+      await open(page, '/songs')
+      await expect(badge).toHaveCount(0)
+      await post(request, room.id, 'While on songs')
+      await expect(badge).toHaveText('1')
+      await page.getByTestId('sidebar-collapse-toggle').click()
+      await expect(page.getByTestId('sidebar-unread-dot-chat')).toHaveText('1')
+      await page.getByTestId('sidebar-collapse-toggle').click()
+    })
 
-test('a new message is told of in the app, or by the system while hidden; never for the room on screen', async ({
-  browser,
-  request,
-}) => {
-  const room = await ownRoom(request, 'E2E Notify')
-  const member = await addMember(request)
-  const page = await memberPage(browser, member.token)
-  try {
-    // Reading that very room (loaded first): nothing to tell.
-    const loaded = page.waitForResponse((response) =>
-      response.url().includes(`/api/chat/rooms/${room.id}/messages`),
-    )
-    await roomTab(page, room.name).click()
-    await loaded
-    await post(request, room.id, 'Seen here')
-    await expect(
-      page.getByTestId('chat-message').filter({ hasText: 'Seen here' }),
-    ).toBeVisible()
-    expect(await notices(page)).toEqual([])
-    await expect(page.getByText(`${room.name} ·`)).toHaveCount(0)
+    await test.step('a new message is told of in the app, or by the system while hidden; never for the room on screen', async () => {
+      const room = await ownRoom(request, 'E2E Notify')
+      await readEverything(page)
+      // Reading that very room (loaded first): nothing to tell.
+      const loaded = page.waitForResponse((response) =>
+        response.url().includes(`/api/chat/rooms/${room.id}/messages`),
+      )
+      await openRoom(page, room.name)
+      await loaded
+      await post(request, room.id, 'Seen here')
+      await expect(
+        page.getByTestId('chat-message').filter({ hasText: 'Seen here' }),
+      ).toBeVisible()
+      expect(await notices(page)).toEqual([])
+      await expect(page.getByText(`${room.name} ·`)).toHaveCount(0)
 
-    // Another page, in view: in the app, with a way to open the room.
-    await open(page, '/songs')
-    await expect(page.getByTestId('sidebar-link-chat')).toBeVisible()
-    const sender = await post(request, room.id, 'Come to the front')
-    const toast = page.getByText(
-      `${room.name} · ${sender.name}: Come to the front`,
-    )
-    await expect(toast).toBeVisible()
-    expect(await notices(page)).toEqual([])
-    await page.getByRole('button', { name: 'Open', exact: true }).click()
-    await expect(page).toHaveURL(/\/chat$/)
-    await expectRoomOpen(page, room.name)
+      // Another page, in view: in the app, with a way to open the room.
+      await open(page, '/songs')
+      await expect(page.getByTestId('sidebar-link-chat')).toBeVisible()
+      const sender = await post(request, room.id, 'Come to the front')
+      const toast = page.getByText(
+        `${room.name} · ${sender.name}: Come to the front`,
+      )
+      await expect(toast).toBeVisible()
+      expect(await notices(page)).toEqual([])
+      await page.getByRole('button', { name: 'Open', exact: true }).click()
+      await expect(page).toHaveURL(/\/chat$/)
+      await expectRoomOpen(page, room.name)
 
-    // Out of view: the system's notification.
-    await open(page, '/songs')
-    await expect(page.getByTestId('sidebar-link-chat')).toBeVisible()
-    await setHidden(page, true)
-    const late = await post(request, room.id, 'Starting now')
-    await expect
-      .poll(() => notices(page))
-      .toEqual([
-        {
-          title: `New message in ${room.name}`,
-          body: `${late.name}: Starting now`,
-          tag: `church-hub-chat-${room.id}`,
-          silent: false,
-        },
-      ])
-    await setHidden(page, false)
-  } finally {
-    await page.context().close()
-  }
-})
+      // Out of view: the system's notification.
+      await open(page, '/songs')
+      await expect(page.getByTestId('sidebar-link-chat')).toBeVisible()
+      await setHidden(page, true)
+      const late = await post(request, room.id, 'Starting now')
+      await expect
+        .poll(() => notices(page))
+        .toEqual([
+          {
+            title: `New message in ${room.name}`,
+            body: `${late.name}: Starting now`,
+            tag: `church-hub-chat-${room.id}`,
+            silent: false,
+          },
+        ])
+      await setHidden(page, false)
+    })
 
-test('with notifications off on this device, nothing is told; the sound follows its switch', async ({
-  browser,
-  request,
-}) => {
-  const room = await ownRoom(request, 'E2E Quiet')
-  const member = await addMember(request)
-  const page = await memberPage(browser, member.token)
-  try {
-    await page.getByTestId('chat-notify-button').click()
-    const modal = page.getByTestId('chat-notify-modal')
-    await modal.getByTestId('chat-notify-sound').click()
-    await page.getByTestId('chat-notify-done').click()
+    await test.step('with notifications off on this device, nothing is told; the sound follows its switch', async () => {
+      const room = await ownRoom(request, 'E2E Quiet')
+      await readEverything(page)
+      await page.getByTestId('chat-notify-button').click()
+      const modal = page.getByTestId('chat-notify-modal')
+      await modal.getByTestId('chat-notify-sound').click()
+      await page.getByTestId('chat-notify-done').click()
 
-    await open(page, '/songs')
-    await expect(page.getByTestId('sidebar-link-chat')).toBeVisible()
-    await setHidden(page, true)
-    await post(request, room.id, 'Without a sound')
-    await expect
-      .poll(async () => (await notices(page)).map((n) => n.silent))
-      .toEqual([true])
-    await setHidden(page, false)
+      await open(page, '/songs')
+      await expect(page.getByTestId('sidebar-link-chat')).toBeVisible()
+      await setHidden(page, true)
+      await post(request, room.id, 'Without a sound')
+      await expect
+        .poll(async () => (await notices(page)).map((n) => n.silent))
+        .toEqual([true])
+      await setHidden(page, false)
 
-    await open(page, '/chat')
-    await page.getByTestId('chat-notify-button').click()
-    await modal.getByTestId('chat-notify-enabled').click()
-    await page.getByTestId('chat-notify-done').click()
-    await expect(page.getByTestId('chat-notify-button')).toBeVisible()
+      await open(page, '/chat')
+      await page.getByTestId('chat-notify-button').click()
+      await modal.getByTestId('chat-notify-enabled').click()
+      await page.getByTestId('chat-notify-done').click()
+      await expect(page.getByTestId('chat-notify-button')).toBeVisible()
 
-    await open(page, '/songs')
-    const badge = page.getByTestId('sidebar-unread-chat')
-    await expect(badge).toHaveText('1')
-    await setHidden(page, true)
-    await post(request, room.id, 'Nobody is told')
-    // The count still moves; nothing else.
-    await expect(badge).toHaveText('2')
-    await setHidden(page, false)
-    // Since this page opened (the silent one was on the page before).
-    expect(await notices(page)).toEqual([])
-    await expect(page.getByText('Nobody is told')).toHaveCount(0)
+      await open(page, '/songs')
+      const badge = page.getByTestId('sidebar-unread-chat')
+      await expect(badge).toHaveText('1')
+      await setHidden(page, true)
+      await post(request, room.id, 'Nobody is told')
+      // The count still moves; nothing else.
+      await expect(badge).toHaveText('2')
+      await setHidden(page, false)
+      // Since this page opened (the silent one was on the page before).
+      expect(await notices(page)).toEqual([])
+      await expect(page.getByText('Nobody is told')).toHaveCount(0)
+    })
   } finally {
     await page.context().close()
   }

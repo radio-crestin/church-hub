@@ -1,3 +1,5 @@
+import { shareWithMinimums } from './shareWithMinimums'
+
 /**
  * How far past its header a row may reach and still count as showing nothing
  * else, as a percentage of the column. Covers the rounding between a header's
@@ -16,7 +18,9 @@ const HEADER_TOLERANCE = 0.5
  *     splits it in half;
  *   - otherwise the open rows keep their proportions, so closing a section
  *     hands its room to every section still open, each sized the way the
- *     operator left it.
+ *     operator left it;
+ *   - either way an open row gets at least the room it needs to show its
+ *     content, taken from the rows that have more than theirs.
  *
  * The whole column is laid out at once because a row cannot do this on its
  * own: collapsing or expanding one panel resizes it against the single row next
@@ -29,7 +33,7 @@ export function layoutColumnRows({
   headerShares,
   shutPanelIds,
   previouslyShut,
-  minOpenShare,
+  minOpenShares,
 }: {
   /** The group's layout right now, as panel id → percentage. */
   current: Record<string, number>
@@ -45,8 +49,8 @@ export function layoutColumnRows({
    * editing layout, which shares the song page's open/shut preferences.
    */
   previouslyShut: ReadonlyMap<string, boolean>
-  /** Smallest share a row may be given when a row is opened, as a percentage. */
-  minOpenShare: number
+  /** Each row → the smallest share it may get while open, as a percentage. */
+  minOpenShares: Record<string, number>
 }): Record<string, number> {
   const ids = Object.keys(current)
   const atHeader = (id: string) =>
@@ -77,11 +81,13 @@ export function layoutColumnRows({
   }
   budget = Math.max(0, budget)
 
-  const total = fillers.reduce((sum, id) => sum + current[id], 0)
-  for (const id of fillers) {
-    if (opening) next[id] = Math.max(minOpenShare, budget / fillers.length)
-    else if (total > 0) next[id] = (budget * current[id]) / total
-    else next[id] = budget / fillers.length
-  }
-  return next
+  // Opening a row shares the room equally; otherwise each keeps its proportion.
+  const wanted = Object.fromEntries(
+    fillers.map((id) => [id, opening ? 1 : current[id]]),
+  )
+  const open = fillers.filter((id) => !shutPanelIds.has(id))
+  const minimums = Object.fromEntries(
+    open.map((id) => [id, minOpenShares[id] ?? 0]),
+  )
+  return { ...next, ...shareWithMinimums(wanted, minimums, budget) }
 }

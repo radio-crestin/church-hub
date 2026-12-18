@@ -133,10 +133,16 @@ test.describe
             )
             .toBe(201)
           // The PC's bridge, idle while the log was off, wakes at its next
-          // message and reads the log.
-          const wake = await request.post('/api/chat/rooms/1/messages', {
-            data: { text: `Wakes the bridge ${Date.now()}` },
-          })
+          // message and reads the log. Any room: earlier specs on this
+          // worker's database may have deleted the first one.
+          const [room] = (await (await request.get('/api/chat/rooms')).json())
+            .data as Array<{ id: number }>
+          const wake = await request.post(
+            `/api/chat/rooms/${room.id}/messages`,
+            {
+              data: { text: `Wakes the bridge ${Date.now()}` },
+            },
+          )
           expect(wake.status()).toBe(201)
           await expect
             .poll(

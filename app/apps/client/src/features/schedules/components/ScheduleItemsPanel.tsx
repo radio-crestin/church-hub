@@ -96,6 +96,8 @@ interface ScheduleItemsPanelProps {
   collapseAllTrigger?: number
   /** Follow and present only, as in the control room: no dragging, no edit menu. */
   readOnly?: boolean
+  /** The edits are proposals (Worship team): the menu says so. */
+  proposing?: boolean
   /** Items already gone by on the screens read quieter (the control room). */
   quietPast?: boolean
 }
@@ -138,6 +140,7 @@ export function ScheduleItemsPanel({
   expandAllTrigger,
   collapseAllTrigger,
   readOnly = false,
+  proposing = false,
   quietPast = false,
 }: ScheduleItemsPanelProps) {
   const { t } = useTranslation('schedules')
@@ -356,10 +359,11 @@ export function ScheduleItemsPanel({
           onClose={handleCloseContextMenu}
           // A song's edit is its own editor's: none without onEditSong.
           onEdit={
-            contextMenu.item.itemType === 'song' && !onEditSong
+            !onEditItem || (contextMenu.item.itemType === 'song' && !onEditSong)
               ? undefined
               : handleEditFromContextMenu
           }
+          proposing={proposing}
           onDelete={handleDeleteFromContextMenu}
           onChangeSong={onChangeSong}
           onEditKeyLine={onEditKeyLine}
