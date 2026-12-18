@@ -71,6 +71,13 @@ impl Module for Measure {
     }
 
     fn tick(&mut self, ctx: &mut Ctx) {
+        self.remove_finished(ctx);
+    }
+}
+
+impl Measure {
+    /// Takes a finished sweep's node off its stream, so the next sweep can start.
+    fn remove_finished(&mut self, ctx: &mut Ctx) {
         let Some(running) = self.running.take_if(|r| r.done.load(Ordering::SeqCst)) else {
             return;
         };
@@ -78,9 +85,7 @@ impl Module for Measure {
             crate::log!(Warning, "measure: {error}");
         }
     }
-}
 
-impl Measure {
     /// The output or input asked for, when the device's stream has no such channel (the practice card isn't
     /// listed, so its channels are known only once its stream runs).
     fn outside(&self, ctx: &Ctx, a: &SweepArgs) -> Option<Failure> {
@@ -95,6 +100,8 @@ impl Measure {
     }
 
     fn sweep(&mut self, a: SweepArgs, ctx: &mut Ctx) -> Result<Value, Failure> {
+        // A sweep asked for right after the last one answered, before the tick took its node off.
+        self.remove_finished(ctx);
         if self.running.is_some() {
             return Err(Failure::bad_request("A sweep is already playing"));
         }

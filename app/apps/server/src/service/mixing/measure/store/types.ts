@@ -35,24 +35,47 @@ export interface IrSnr {
   unplayed?: string[]
 }
 
-/** One speaker captured at one mic position. */
+/** The sweep a capture played (room-acoustics' SweepSpec): what deconvolves its recording. */
+export interface SweepSettings {
+  f1: number
+  f2: number
+  durationS: number
+  levelDbfs: number
+  fadeS: number
+  silenceS: number
+}
+
+/**
+ * One speaker captured at one mic position. measure_speakers keeps the
+ * recording and its sweep (the analysis deconvolves it, and reads arrival
+ * and polarity off the result); sessions from AI Mixing kept the impulse
+ * response (`ir`) with its arrival, polarity and SNR.
+ */
 export interface CaptureRecord {
   speakerId: string
   micPositionId: string
-  dir: string
-  ir: string
+  /** The capture's folder (AI Mixing's sessions). */
+  dir?: string
+  /** The impulse response's WAV, relative to the measurement folder or absolute. */
+  ir?: string
+  /** The mic's recording (WAV), relative to the measurement folder or absolute. */
   recording: string
+  sweep?: SweepSettings
   sampleRate: number
-  levelDbfs: number
+  levelDbfs?: number
   peakDbfs: number
+  /** The recording's level before the sweep (dBFS RMS): the room's noise. */
+  noiseFloorDbfs?: number
   irSnrDb?: IrSnr
   recordingSnrDb?: number
   snrDb?: number
-  arrivalMs: number
-  polarity: { sign: string; confidence: number }
+  arrivalMs?: number
+  polarity?: { sign: string; confidence: number }
   chain?: CaptureChain
   synchronized: boolean
   simulated: boolean
+  /** Fed by the same mix as this speaker: measured once, together. */
+  sharedWith?: string
   warnings: string[]
   stimulus?: { strip: string; plays: string; note?: string }
   routing?: {
@@ -86,8 +109,8 @@ export interface MeasurementSession {
     type: string
     serial?: string
     orientationDeg?: number
-    source: string
-    importedAt: string
+    source?: string
+    importedAt?: string
   }
   kind: 'sweep' | 'verification'
   /** ISO time. */

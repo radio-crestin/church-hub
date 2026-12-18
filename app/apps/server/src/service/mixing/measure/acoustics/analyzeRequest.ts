@@ -7,9 +7,10 @@ import type { MeasurementSession } from '../store/types'
 
 /**
  * acoustics.analyze's request for a measurement: the room with only the
- * speakers and mic positions measured, every capture's impulse response (its
- * `ir` path, relative to the measurement folder or absolute) with what was
- * recorded about it, and `outDir`, where the results.json is written.
+ * speakers and mic positions measured, every capture's impulse response
+ * (its `ir`, or its `recording` with the sweep that played, deconvolved
+ * there; paths relative to the measurement folder or absolute) with what
+ * was recorded about it, and `outDir`, where the results.json is written.
  */
 export function analyzeRequest(
   room: Room,
@@ -30,7 +31,9 @@ export function analyzeRequest(
     captures: session.captures.map((c) => ({
       speakerId: c.speakerId,
       micPositionId: c.micPositionId,
-      irPath: resolve(dir, c.ir),
+      ...(c.ir
+        ? { irPath: resolve(dir, c.ir) }
+        : { recordingPath: resolve(dir, c.recording), sweep: c.sweep }),
       sampleRate: c.sampleRate,
       arrivalMs: c.arrivalMs,
       synchronized: c.synchronized,
