@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { PeqBand, SpeakerSuggestions } from '../store/types'
 
 /** One analysed speaker: its response at the mic positions, averaged, and what the analysis suggests. */
@@ -41,6 +42,8 @@ export interface MeasurementResultsView {
     delaysMs: Record<string, number>
     reliable: boolean
     unreliableBecause: string[]
+    /** The reasons as the app says them, in the same order (none in an older analysis). */
+    unreliableTexts: PlanText[]
   } | null
   /** ISO time of the last apply, while corrections from it are on the console. */
   correctionsAppliedAt: string | null

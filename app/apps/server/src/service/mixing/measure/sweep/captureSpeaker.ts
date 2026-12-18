@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { recordSweep } from './recordSweep'
 import { sweepLevel } from './sweepLevel'
 import type { LevelChoice, SweepRig } from './types'
-import { MixingInputError } from '../../console/mixingErrors'
+import { said } from '../said'
+import { SaidInputError } from '../saidInputError'
 import type { CaptureRecord } from '../store/types'
 
 /** The probe sweep: quiet enough for any route, loud enough to be heard over a quiet room. */
@@ -36,8 +37,12 @@ export async function captureSpeaker(
   })
   rmSync(probePath, { force: true })
   if (probe.peakDbfs >= CLIP_DBFS) {
-    throw new MixingInputError(
-      `The mic clipped (${probe.peakDbfs} dBFS) during the ${PROBE_DBFS} dBFS probe: turn its gain down (capture_level_check) and measure again.`,
+    throw new SaidInputError(
+      said(
+        `The mic clipped (${probe.peakDbfs} dBFS) during the ${PROBE_DBFS} dBFS probe: turn its gain down (capture_level_check) and measure again.`,
+        'probeClipped',
+        { peak: probe.peakDbfs, probe: PROBE_DBFS },
+      ),
     )
   }
   const played = sweepLevel(probe, PROBE_DBFS, level)
@@ -48,11 +53,27 @@ export async function captureSpeaker(
     levelDbfs: played.levelDbfs,
   })
   if (answer.peakDbfs >= CLIP_DBFS) {
-    throw new MixingInputError(
-      `The mic clipped (${answer.peakDbfs} dBFS) during the sweep at ${played.levelDbfs} dBFS: lower targetPeakDbfs or the mic's gain and measure again.`,
+    throw new SaidInputError(
+      said(
+        `The mic clipped (${answer.peakDbfs} dBFS) during the sweep at ${played.levelDbfs} dBFS: lower targetPeakDbfs or the mic's gain and measure again.`,
+        'sweepClipped',
+        { peak: answer.peakDbfs, level: played.levelDbfs },
+      ),
     )
   }
   const lost = answer.droppedFrames + answer.starvedFrames
+  const warnings = [
+    ...played.warnings,
+    ...(lost > 0
+      ? [
+          said(
+            `The sound card lost ${lost} frames during the sweep: the recording has gaps, so measure again if the response looks wrong.`,
+            'framesLost',
+            { count: lost },
+          ),
+        ]
+      : []),
+  ]
   return {
     playedDbfs: played.levelDbfs,
     record: {
@@ -64,14 +85,8 @@ export async function captureSpeaker(
       noiseFloorDbfs: answer.noiseFloorDbfs,
       synchronized: true,
       simulated: false,
-      warnings: [
-        ...played.warnings,
-        ...(lost > 0
-          ? [
-              `The sound card lost ${lost} frames during the sweep: the recording has gaps, so measure again if the response looks wrong.`,
-            ]
-          : []),
-      ],
+      warnings: warnings.map((w) => w.text),
+      warningTexts: warnings.map((w) => w.said),
       date: new Date().toISOString(),
     },
   }

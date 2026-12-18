@@ -1,4 +1,5 @@
 import type { LevelChoice, SweepAnswer } from './types'
+import { type Said, said } from '../said'
 
 /**
  * Under this much over the loudest noise before the sweep, the probe was
@@ -17,7 +18,7 @@ export function sweepLevel(
   probe: SweepAnswer,
   probeDbfs: number,
   level: LevelChoice,
-): { levelDbfs: number; warnings: string[] } {
+): { levelDbfs: number; warnings: Said[] } {
   const wanted = probeDbfs + level.targetPeakDbfs - probe.peakDbfs
   const levelDbfs = Math.round(Math.min(wanted, level.maxLevelDbfs) * 10) / 10
   const heard = probe.peakDbfs - probe.noisePeakDbfs >= HEARD_OVER_NOISE_DB
@@ -26,7 +27,16 @@ export function sweepLevel(
     warnings: heard
       ? []
       : [
-          `The ${probeDbfs} dBFS probe sweep was not heard over the room (peak ${probe.peakDbfs} dBFS, the noise before it peaked at ${probe.noisePeakDbfs} dBFS), so the sweep played at ${levelDbfs} dBFS: if the recording has no sweep in it, check the routing, the amp and the speaker.`,
+          said(
+            `The ${probeDbfs} dBFS probe sweep was not heard over the room (peak ${probe.peakDbfs} dBFS, the noise before it peaked at ${probe.noisePeakDbfs} dBFS), so the sweep played at ${levelDbfs} dBFS: if the recording has no sweep in it, check the routing, the amp and the speaker.`,
+            'probeNotHeard',
+            {
+              probe: probeDbfs,
+              peak: probe.peakDbfs,
+              noise: probe.noisePeakDbfs,
+              level: levelDbfs,
+            },
+          ),
         ],
   }
 }

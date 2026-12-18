@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { SweepSettings } from '../store/types'
 
 /** How loud the sweeps may be and how long they play. */
@@ -69,7 +70,15 @@ export type SpeakerOutcome =
       /** The stimulus level the sweep played at (dBFS). */
       playedDbfs?: number
       warnings: string[]
+      /** The warnings as the app says them, in the same order. */
+      warningTexts: PlanText[]
       sharedWith?: string
       routing?: unknown
     }
-  | { speakerId: string; ok: false; error: string }
+  | {
+      speakerId: string
+      ok: false
+      error: string
+      /** The error as the app says it, when it is one of the measurement's own. */
+      errorText?: PlanText
+    }

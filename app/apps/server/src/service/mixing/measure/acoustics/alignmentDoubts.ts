@@ -1,6 +1,7 @@
 import { timingDoubt } from './timingDoubt'
 import { TIMING_THRESHOLDS } from './timingThresholds'
 import type { AnalysisResults } from './types'
+import { type Said, said } from '../said'
 import type { CaptureRecord } from '../store/types'
 
 /**
@@ -11,13 +12,13 @@ import type { CaptureRecord } from '../store/types'
 export function alignmentDoubts(
   results: AnalysisResults,
   captures: CaptureRecord[],
-): string[] {
+): Said[] {
   const aligned = Object.keys(results.alignment?.delays ?? {})
   if (aligned.length < 2) return []
   return aligned.flatMap((id) => {
     const speaker = results.speakers[id]
     const name = speaker?.name ?? id
-    const doubts: string[] = []
+    const doubts: Said[] = []
     // A capture without its peak-to-noise (a sweep's recording) takes the one the analysis read from its IR.
     const noise = timingDoubt(
       name,
@@ -34,12 +35,23 @@ export function alignmentDoubts(
       typeof confidence === 'number' &&
       confidence < TIMING_THRESHOLDS.confidence
     ) {
+      const shown = confidence.toFixed(2)
       doubts.push(
-        `${name}'s direct sound is not clear (confidence ${confidence.toFixed(2)})`,
+        said(
+          `${name}'s direct sound is not clear (confidence ${shown})`,
+          'alignment.unclearDirect',
+          { name, confidence: Number(shown) },
+        ),
       )
     }
     if (speaker?.problems?.some((p) => p.kind === 'distance-mismatch')) {
-      doubts.push(`${name} arrives where the room model says it can't`)
+      doubts.push(
+        said(
+          `${name} arrives where the room model says it can't`,
+          'alignment.impossibleArrival',
+          { name },
+        ),
+      )
     }
     return doubts
   })

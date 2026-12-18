@@ -1,11 +1,14 @@
 import { z } from 'zod'
 
+import { planTextSchema } from '../../planText/planTextSchema'
+
 const peqBand = z.object({
   type: z.enum(['PEQ', 'LShv', 'HShv']),
   freqHz: z.number(),
   gainDb: z.number(),
   q: z.number(),
   reason: z.string().optional(),
+  reasonText: planTextSchema.optional(),
 })
 
 const speaker = z.object({
@@ -60,6 +63,7 @@ export const analysisSchema = z.object({
       delays: z.record(z.string(), z.number()).optional(),
       reliable: z.boolean().optional(),
       unreliableBecause: z.array(z.string()).optional(),
+      unreliableTexts: z.array(planTextSchema).optional(),
     })
     .nullish(),
 })

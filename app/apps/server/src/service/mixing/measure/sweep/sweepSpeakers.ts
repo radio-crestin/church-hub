@@ -11,6 +11,7 @@ import { mixingLogger } from '../../logger'
 import type { MicPosition, Room, Speaker } from '../../rooms/types'
 import type { MixWriter } from '../../tools/types'
 import { outputKey } from '../outputKey'
+import { SaidInputError } from '../saidInputError'
 import { measurementDir } from '../store/measurementDir'
 import { readMeasurementSession } from '../store/readMeasurementSession'
 import type { CaptureRecord } from '../store/types'
@@ -71,6 +72,7 @@ export async function sweepSpeakers(
         ok: true,
         peakDbfs: same.peakDbfs,
         warnings: [],
+        warningTexts: [],
         sharedWith: same.speakerId,
       })
       continue
@@ -111,6 +113,7 @@ export async function sweepSpeakers(
         }),
         playedDbfs,
         warnings: record.warnings,
+        warningTexts: record.warningTexts ?? [],
         routing,
       })
     } catch (error) {
@@ -122,6 +125,7 @@ export async function sweepSpeakers(
         speakerId: speaker.id,
         ok: false,
         error: error instanceof Error ? error.message : String(error),
+        ...(error instanceof SaidInputError && { errorText: error.said.said }),
       })
     }
   }

@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { MeasureStep } from '../types'
 
 /**
@@ -77,6 +78,8 @@ export interface CaptureRecord {
   /** Fed by the same mix as this speaker: measured once, together. */
   sharedWith?: string
   warnings: string[]
+  /** The warnings as the app says them, in the same order. */
+  warningTexts?: PlanText[]
   stimulus?: { strip: string; plays: string; note?: string }
   routing?: {
     bus?: number
@@ -125,6 +128,8 @@ export interface PeqBand {
   gainDb: number
   q: number
   reason?: string
+  /** The reason as the app says it (room-acoustics' key and params). */
+  reasonText?: PlanText
 }
 
 /** What the analysis suggests for one speaker. */
@@ -141,7 +146,12 @@ export interface SpeakerSuggestions {
  */
 export interface MeasurementResults {
   speakers: Record<string, { suggestions?: SpeakerSuggestions }>
-  alignment?: { reliable?: boolean; unreliableBecause?: string[] }
+  alignment?: {
+    reliable?: boolean
+    unreliableBecause?: string[]
+    /** The reasons as the app says them, in the same order. */
+    unreliableTexts?: PlanText[]
+  }
   [key: string]: unknown
 }
 

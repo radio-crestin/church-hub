@@ -1,5 +1,7 @@
 import { alignmentDoubts } from './alignmentDoubts'
 import type { AnalysisResults } from './types'
+import { rawText } from '../../planText/rawText'
+import type { Said } from '../said'
 import type { CaptureRecord } from '../store/types'
 
 /**
@@ -12,19 +14,24 @@ import type { CaptureRecord } from '../store/types'
 export function checkAlignment(
   results: AnalysisResults,
   captures: CaptureRecord[],
-): string[] {
+): Said[] {
   const doubts = alignmentDoubts(results, captures)
   if (doubts.length === 0 || !results.alignment) return doubts
   results.alignment.reliable = false
+  const earlier = results.alignment.unreliableBecause ?? []
   results.alignment.unreliableBecause = [
-    ...(results.alignment.unreliableBecause ?? []),
-    ...doubts,
+    ...earlier,
+    ...doubts.map((d) => d.text),
+  ]
+  results.alignment.unreliableTexts = [
+    ...(results.alignment.unreliableTexts ?? earlier.map(rawText)),
+    ...doubts.map((d) => d.said),
   ]
   results.problems ??= []
   results.problems.push({
     severity: 'medium',
     kind: 'timing',
-    message: `The delays between speakers are not reliable: ${doubts.join('; ')}. Measure again with more repeats or a longer sweep (then louder), and check the mic position, before aligning.`,
+    message: `The delays between speakers are not reliable: ${doubts.map((d) => d.text).join('; ')}. Measure again with more repeats or a longer sweep (then louder), and check the mic position, before aligning.`,
   })
   return doubts
 }

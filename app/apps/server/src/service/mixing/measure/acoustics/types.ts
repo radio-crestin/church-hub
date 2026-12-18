@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { IrSnr, MeasurementResults } from '../store/types'
 
 /** How measure_analyze reads the captures. */
@@ -22,6 +23,7 @@ export type AnalysisResults = MeasurementResults & {
     delays?: Record<string, number>
     reliable?: boolean
     unreliableBecause?: string[]
+    unreliableTexts?: PlanText[]
   }
   speakers: Record<
     string,

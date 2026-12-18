@@ -62,6 +62,7 @@ export function readResultsView(
           delaysMs: analysis.alignment.delays ?? {},
           reliable: analysis.alignment.reliable ?? true,
           unreliableBecause: analysis.alignment.unreliableBecause ?? [],
+          unreliableTexts: analysis.alignment.unreliableTexts ?? [],
         }
       : null,
     correctionsAppliedAt: corrections?.appliedAt ?? null,

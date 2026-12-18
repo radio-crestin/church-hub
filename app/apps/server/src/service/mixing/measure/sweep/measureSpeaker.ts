@@ -1,6 +1,7 @@
 import { captureSpeaker } from './captureSpeaker'
 import type { LevelChoice, SweepRig } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
+import { rawText } from '../../planText/rawText'
 import type { Speaker } from '../../rooms/types'
 import type { MixWriter } from '../../tools/types'
 import { restoreMeasurementRouting } from '../routing/restoreMeasurementRouting'
@@ -72,6 +73,10 @@ export async function measureSpeaker(
         routing: route.routing,
         ...(route.notes.length > 0 && { routingNotes: route.notes }),
         warnings: [...record.warnings, ...route.warnings],
+        warningTexts: [
+          ...(record.warningTexts ?? []),
+          ...route.warnings.map(rawText),
+        ],
       },
       playedDbfs,
       route,
