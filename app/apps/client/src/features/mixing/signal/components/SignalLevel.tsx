@@ -18,7 +18,7 @@ export function SignalLevel({ db }: { db: number }) {
           {t('signal.levelValue', { db: Math.round(db) })}
         </span>
       </div>
-      <div className="relative h-2 overflow-hidden rounded-full bg-field">
+      <div className="relative h-2 overflow-hidden rounded-full bg-field shadow-[inset_0_0_0_1px_var(--color-line)]">
         <div
           className="absolute inset-y-0 left-0 bg-meter"
           style={{ width: `${Math.min(level, hot)}%` }}
