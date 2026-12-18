@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Input } from '~/ui/input'
@@ -13,7 +13,6 @@ import { parseMetres } from '../../utils/parseMetres'
 interface RoomFormDialogProps {
   /** The room to edit; none adds a new one. */
   room?: Room
-  isOpen: boolean
   onClose: () => void
   onSaved: (room: Room) => void
 }
@@ -23,10 +22,9 @@ type Side = (typeof SIDES)[number]
 
 const textOf = (n: number | undefined) => (n === undefined ? '' : String(n))
 
-/** A new room, or a room's name, size and materials (the size comes from its 3D model once it has one). */
+/** Mount it to open it. A new room, or a room's name, size and materials (the size comes from its 3D model once it has one). */
 export function RoomFormDialog({
   room,
-  isOpen,
   onClose,
   onSaved,
 }: RoomFormDialogProps) {
@@ -35,27 +33,15 @@ export function RoomFormDialog({
   const create = useRoomAction<object, Room>('room_create')
   const update = useRoomAction<object, Room>('room_update')
   const action = room ? update : create
-  const [name, setName] = useState('')
+  // Mounted only while open, so each opening starts from the saved room.
+  const [name, setName] = useState(room?.name ?? '')
   const [size, setSize] = useState<Record<Side, string>>({
-    length: '',
-    width: '',
-    height: '',
+    length: textOf(room?.dimensions?.length),
+    width: textOf(room?.dimensions?.width),
+    height: textOf(room?.dimensions?.height),
   })
-  const [materials, setMaterials] = useState('')
+  const [materials, setMaterials] = useState(room?.materials ?? '')
   const sizeFromModel = room?.geometry !== undefined
-
-  useEffect(() => {
-    if (!isOpen) return
-    setName(room?.name ?? '')
-    setSize({
-      length: textOf(room?.dimensions?.length),
-      width: textOf(room?.dimensions?.width),
-      height: textOf(room?.dimensions?.height),
-    })
-    setMaterials(room?.materials ?? '')
-    create.reset()
-    update.reset()
-  }, [isOpen, room, create.reset, update.reset])
 
   const sides = SIDES.map((side) => parseMetres(size[side]))
   const sizeGiven = sides.every((n) => n !== null && n > 0)
@@ -81,7 +67,7 @@ export function RoomFormDialog({
 
   return (
     <ConfirmModal
-      isOpen={isOpen}
+      isOpen
       title={t(room ? 'rooms.form.editTitle' : 'rooms.form.createTitle')}
       message={t('rooms.form.message')}
       confirmLabel={t(room ? 'rooms.form.save' : 'rooms.form.create')}

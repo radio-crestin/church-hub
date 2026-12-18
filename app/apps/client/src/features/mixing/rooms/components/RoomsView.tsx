@@ -75,14 +75,15 @@ export function RoomsView() {
           )}
         </div>
       )}
-      <RoomFormDialog
-        isOpen={creating}
-        onClose={() => setCreating(false)}
-        onSaved={(created) => {
-          setCreating(false)
-          setChosen(created.id)
-        }}
-      />
+      {creating && (
+        <RoomFormDialog
+          onClose={() => setCreating(false)}
+          onSaved={(created) => {
+            setCreating(false)
+            setChosen(created.id)
+          }}
+        />
+      )}
     </div>
   )
 }

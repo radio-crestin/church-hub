@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useId, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
@@ -32,13 +32,20 @@ export function CommitField({
 }: CommitFieldProps) {
   const id = useId()
   const [text, setText] = useState(value)
-  useEffect(() => setText(value), [value])
+  // What was last sent: Enter then leaving the field saves it once.
+  const sent = useRef(value)
+  useEffect(() => {
+    setText(value)
+    sent.current = value
+  }, [value])
 
   const commit = () => {
     const next = parse(text)
     if (next === null) return setText(value)
     setText(next)
-    if (next !== value) onCommit(next)
+    if (next === sent.current) return
+    sent.current = next
+    onCommit(next)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

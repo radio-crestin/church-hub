@@ -6,15 +6,13 @@ import type { Room } from '../../types'
 
 interface DeleteRoomModalProps {
   room: Room
-  isOpen: boolean
   onClose: () => void
   onDeleted: () => void
 }
 
-/** Deleting a room with its pictures, measurements and memory, once asked. */
+/** Mounted to ask. Deleting a room with its pictures, measurements and memory, once asked. */
 export function DeleteRoomModal({
   room,
-  isOpen,
   onClose,
   onDeleted,
 }: DeleteRoomModalProps) {
@@ -22,7 +20,7 @@ export function DeleteRoomModal({
   const remove = useRoomAction<object>('room_delete')
   return (
     <ConfirmModal
-      isOpen={isOpen}
+      isOpen
       title={t('rooms.confirmDelete.title')}
       message={
         remove.error?.message ??

@@ -136,18 +136,20 @@ export function RoomHeader({
           {error}
         </MixingNotice>
       )}
-      <RoomFormDialog
-        room={room}
-        isOpen={editing}
-        onClose={() => setEditing(false)}
-        onSaved={() => setEditing(false)}
-      />
-      <DeleteRoomModal
-        room={room}
-        isOpen={deleting}
-        onClose={() => setDeleting(false)}
-        onDeleted={onDeleted}
-      />
+      {editing && (
+        <RoomFormDialog
+          room={room}
+          onClose={() => setEditing(false)}
+          onSaved={() => setEditing(false)}
+        />
+      )}
+      {deleting && (
+        <DeleteRoomModal
+          room={room}
+          onClose={() => setDeleting(false)}
+          onDeleted={onDeleted}
+        />
+      )}
     </div>
   )
 }

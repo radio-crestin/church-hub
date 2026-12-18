@@ -1,4 +1,5 @@
 import { useRoomAction } from './useRoomAction'
+import { useShowSaved } from './useShowSaved'
 import type { RoomItem } from '../types'
 
 /**
@@ -11,12 +12,16 @@ export function useItemWrite(roomId: string) {
   const removeSpeaker = useRoomAction<object>('room_remove_speaker')
   const removeMic = useRoomAction<object>('room_remove_mic_position')
 
-  const save = (item: RoomItem, fields: object) =>
-    (item.kind === 'speaker' ? setSpeaker : setMic).mutate({
+  const showSaved = useShowSaved(roomId)
+
+  const save = (item: RoomItem, fields: object) => {
+    showSaved(item, fields)
+    ;(item.kind === 'speaker' ? setSpeaker : setMic).mutate({
       roomId,
       id: item.id,
       ...fields,
     })
+  }
 
   const remove = (item: RoomItem, onRemoved: () => void) =>
     item.kind === 'speaker'
