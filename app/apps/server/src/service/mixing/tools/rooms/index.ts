@@ -8,6 +8,8 @@ import { roomReadImageTool } from './roomReadImage'
 import { roomRemoveMicPositionTool } from './roomRemoveMicPosition'
 import { roomRemovePictureTool } from './roomRemovePicture'
 import { roomRemoveSpeakerTool } from './roomRemoveSpeaker'
+import { roomRenderGeometryTool } from './roomRenderGeometry'
+import { roomScreenshotTool } from './roomScreenshot'
 import { roomSetDescriptionTool } from './roomSetDescription'
 import { roomSetGeometryTool } from './roomSetGeometry'
 import { roomSetMicPositionTool } from './roomSetMicPosition'
@@ -23,6 +25,8 @@ export const roomsTools = [
   roomUpdateTool,
   roomDeleteTool,
   roomSetGeometryTool,
+  roomRenderGeometryTool,
+  roomScreenshotTool,
   roomSetDescriptionTool,
   roomAttachPictureTool,
   roomUpdatePictureTool,

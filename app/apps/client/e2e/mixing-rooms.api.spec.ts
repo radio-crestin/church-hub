@@ -223,6 +223,51 @@ test.describe('Mixing: rooms', () => {
     ).toContain('3D model')
   })
 
+  test('the model and views of the room come back as pictures an agent can look at', async ({
+    request,
+  }) => {
+    const png = async (name: string, input: object) => {
+      const res = await request.post(`/api/mixing/tools/${name}`, {
+        data: input,
+      })
+      expect(res.status(), name).toBe(200)
+      expect(res.headers()['content-type']).toBe('image/png')
+      const body = await res.body()
+      expect([...body.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47])
+      // Something is drawn: a blank picture compresses to a few hundred bytes.
+      expect(body.length).toBeGreaterThan(10_000)
+      return { width: body.readUInt32BE(16), height: body.readUInt32BE(20) }
+    }
+
+    expect(
+      await png('room_render_geometry', {
+        roomId: 'sala-mare',
+        markers: [
+          { label: 'first reflection', position: { x: 0, y: 6, z: 2 } },
+        ],
+      }),
+    ).toEqual({ width: 1640, height: 1240 })
+    expect(await png('room_screenshot', { roomId: 'sala-mare' })).toEqual({
+      width: 1280,
+      height: 800,
+    })
+    expect(
+      await png('room_screenshot', {
+        roomId: 'sala-mare',
+        view: 'mix-position',
+        highlight: 'main-l',
+        width: 640,
+        height: 400,
+      }),
+    ).toEqual({ width: 640, height: 400 })
+    expect(
+      await refused(request, 'room_screenshot', {
+        roomId: 'sala-mare',
+        highlight: 'nowhere',
+      }),
+    ).toContain('Nothing in this room has the id "nowhere"')
+  })
+
   test('a picture is uploaded, shown downscaled, captioned and removed; only an agent attaches by path', async ({
     request,
   }) => {
