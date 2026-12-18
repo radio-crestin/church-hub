@@ -8,6 +8,7 @@ import { answerMixingMeters } from './mixing-meters'
 import { answerMixingMoments } from './mixing-moments'
 import { answerMixingConsoleSnapshots } from './mixing-console-snapshots'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
+import { answerMixingRouting } from './mixing-routing'
 import { answerMixingScenes } from './mixing-scenes'
 import { answerMixingWatch } from './mixing-watch'
 import {
@@ -137,6 +138,7 @@ async function answer(
         (await answerMixingLocators(req, url)) ??
         (await answerMixingMoments(req, url, userId)) ??
         (await answerMixingWatch(req, url)) ??
+        (await answerMixingRouting(req, url)) ??
         (await answerMixingMeters(req, url, () => readJson(req))) ??
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(req, url, () => readJson(req), userId)) ??
