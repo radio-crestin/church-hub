@@ -103,6 +103,15 @@ test.describe('Mixing: AI agents over MCP', () => {
         'map_highlight',
         'sound_note_add',
         'python_env',
+        // The Changes area (CH-280): snapshots, backups, sessions, app data.
+        'osc_take_snapshot',
+        'osc_restore_snapshot',
+        'osc_backup_restore',
+        'osc_backup_files',
+        'osc_diff_changes',
+        'osc_list_sessions',
+        'data_backup_create',
+        'app_data_backup_restore',
       ]) {
         expect(names).toContain(name)
       }

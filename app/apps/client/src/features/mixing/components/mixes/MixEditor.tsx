@@ -35,7 +35,7 @@ export function MixEditor({ layer, onClose }: MixEditorProps) {
     <section
       aria-labelledby="mixing-mix-editor-title"
       data-testid="mixing-mix-editor"
-      className="flex min-h-0 shrink-0 flex-col gap-3 rounded-xl border border-line bg-panel p-3"
+      className="@container flex min-h-0 shrink-0 flex-col gap-3 rounded-xl border border-line bg-panel p-3"
     >
       <div className="flex items-center gap-2">
         <h2
@@ -53,7 +53,7 @@ export function MixEditor({ layer, onClose }: MixEditorProps) {
           {t('notice.viewOnly')}
         </MixingNotice>
       )}
-      <div className="grid min-h-0 gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid min-h-0 gap-3 @3xl:grid-cols-[minmax(0,1fr)_20rem] @5xl:grid-cols-[minmax(0,1fr)_22rem]">
         <AddToLayer
           layer={layer}
           values={values}
