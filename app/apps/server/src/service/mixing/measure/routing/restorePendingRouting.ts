@@ -6,8 +6,8 @@ import { getActiveConsole } from '../../tools/getActiveConsole'
 
 /**
  * Puts back the routing a measurement left on the connected console when
- * the server stopped mid-measurement (at start-up, and before the next
- * measurement). A value someone moved since keeps its new value. Says what
+ * it was interrupted (the server stopped, the console was lost): each time
+ * the console connects, and before the next measurement. A value someone moved since keeps its new value. Says what
  * it did, or null when nothing was pending.
  */
 export async function restorePendingRouting(): Promise<string | null> {

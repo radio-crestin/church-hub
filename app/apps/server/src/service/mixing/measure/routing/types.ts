@@ -42,7 +42,7 @@ export interface RoutingPlan {
 
 /**
  * A measurement's routing on the console, kept on disk until it is put back:
- * a server stopped mid-measurement puts it back at its next start.
+ * an interrupted measurement's is put back when the console next connects.
  */
 export interface PendingRestore {
   consoleId: string

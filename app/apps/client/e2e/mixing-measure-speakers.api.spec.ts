@@ -84,7 +84,7 @@ interface Capture {
   speakerId: string
   micPositionId: string
   recording: string
-  sweep: { durationS: number; levelDbfs: number }
+  sweep: { durationS: number; levelDbfs: number; silenceS: number }
   sampleRate: number
   routing?: { bus?: number }
   sharedWith?: string
@@ -170,6 +170,75 @@ test.describe('Mixing: measuring speakers on the practice mixer', () => {
     expect((await unrouted.json()).error).toContain('stimulus.channel')
   })
 
+  test('one measurement at a time, its room kept, and a cancelled one stops its sweep and puts the routing back', async ({
+    request,
+    baseURL,
+  }) => {
+    await write(request, [
+      ['/bus/05/mix/on', true],
+      ['/bus/07/mix/on', true],
+      ['/bus/05/mix/fader', -10],
+      ['/bus/07/mix/fader', -10],
+    ])
+    const before = await read(request)
+    const input = {
+      roomId,
+      setupId,
+      micPositionId: 'mix',
+      measurementId: '2026-12-18-cancelled-sweep',
+      speakerIds: ['fill-l', 'fill-r'],
+      stimulus: { channel: 20, playbackChannel: 20 },
+      sweep: { durationS: 30 },
+      muteOtherSources: true,
+      userAgreed: true,
+    }
+    const running = async () =>
+      (
+        await tool<{ measurement: { running: { roomId: string } | null } }>(
+          request,
+          'capture_get_setup',
+          { setupId },
+        )
+      ).measurement.running
+    // The app's own request, cancelled as a closed tab or a stopped agent does.
+    const cookie = (await request.storageState()).cookies
+      .map((c) => `${c.name}=${c.value}`)
+      .join('; ')
+    const cancel = new AbortController()
+    const first = fetch(`${baseURL}/api/mixing/tools/measure_speakers`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      signal: cancel.signal,
+    }).catch((error: Error) => error.name)
+    await expect.poll(running).toMatchObject({ roomId })
+
+    const second = await request.post('/api/mixing/tools/measure_speakers', {
+      data: { ...input, measurementId: '2026-12-18-second' },
+    })
+    expect(second.status()).toBe(409)
+    expect((await second.json()).error).toContain('A measurement is running')
+    const deleted = await request.post('/api/mixing/tools/room_delete', {
+      data: { roomId, confirm: true },
+    })
+    expect(deleted.status()).toBe(409)
+    expect((await deleted.json()).error).toContain('being measured')
+
+    // Well into the first speaker's 30 s sweep (after the probe).
+    await new Promise((resolve) => setTimeout(resolve, 8000))
+    cancel.abort()
+    expect(await first).toBe('AbortError')
+    // Stopped at once: neither the rest of the sweep nor the second speaker plays.
+    await expect.poll(running, { timeout: 8000, intervals: [250] }).toBeNull()
+    expect(await read(request)).toEqual(before)
+    const state = await tool<{ measurement: { leftRouting: unknown } }>(
+      request,
+      'capture_get_setup',
+      { setupId },
+    )
+    expect(state.measurement.leftRouting).toBeNull()
+  })
+
   test('each speaker swept with only it routed, the routing put back, the captures analysed', async ({
     request,
   }) => {
@@ -233,6 +302,8 @@ test.describe('Mixing: measuring speakers on the practice mixer', () => {
       expect(capture.micPositionId).toBe('mix')
       expect(capture.sampleRate).toBe(48_000)
       expect(capture.sweep.durationS).toBe(1)
+      // The room's decay: 1.5 × its predicted RT60, at least 3 s.
+      expect(capture.sweep.silenceS).toBeGreaterThanOrEqual(3)
       expect(capture.recording).toMatch(/^captures\/fill-[lr]__mix\.wav$/)
       expect(existsSync(join(measured.folder, capture.recording))).toBe(true)
     }

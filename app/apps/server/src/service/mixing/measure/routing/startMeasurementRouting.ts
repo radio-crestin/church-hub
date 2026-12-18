@@ -44,7 +44,8 @@ function routedSpeaker(roomId: string | undefined, speakerId: string) {
  * written as ONE change set through the change log, as the user's rule so
  * its mutes pass the safety guard (an agent's level raises never do:
  * refuseRaisesPastGuard). The change set is recorded as pending first, so a
- * server stopped mid-measurement puts it back at its next start; a routing
+ * measurement interrupted (server stopped, console lost) is put back when
+ * the console next connects; a routing
  * an earlier measurement left is put back before. Anything skipped or
  * refused undoes the whole routing. restoreMeasurementRouting(groupId)
  * puts it back after the sweep. A speaker on an audio interface output
