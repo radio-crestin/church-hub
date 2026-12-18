@@ -11,7 +11,7 @@
  *
  * Each Mac's build is checked before it is kept: Gatekeeper's verdict on the
  * .app and the DMG, each executable's own entitlements, its native code all
- * built for that Mac's CPU, the
+ * built for that Mac's CPU, every `@rpath/` library it loads resolvable, the
  * updater signature against the app's pubkey, and the sidecar smoke run
  * from the signed bundle (the Intel one through Rosetta, skipped with a
  * warning where Rosetta is unavailable, as macOS 28 limits it).
@@ -49,6 +49,7 @@ import { releaseBuildEnv } from './releaseBuildEnv'
 import { signNestedCode } from './signNestedCode'
 import { verifyEntitlements } from './verifyEntitlements'
 import { verifyMacosArtifacts } from './verifyMacosArtifacts'
+import { verifyRpathLoads } from './verifyRpathLoads'
 import { verifyUpdaterSignature } from './verifyUpdaterSignature'
 import { bundleArchMismatches } from '../../apps/server/scripts/check-bundle-archs'
 import { APP_DIR, run } from '../mobile/run'
@@ -143,6 +144,7 @@ function buildTarget(target: MacosTarget, build: Build): void {
   const foreignCode = bundleArchMismatches(target.triple, [app])
   if (foreignCode.length > 0)
     throw new Error(`Not built for ${target.triple}: ${foreignCode.join('; ')}`)
+  verifyRpathLoads(app)
   smokeSignedApp(target, app, build)
 
   copyFileSync(dmg, join(build.outDir, names.versionedDmg))

@@ -101,6 +101,9 @@ dispatch2 = "0.3"
 # NSUserNotificationCenter, deprecated since macOS 11, even with notify-rust's
 # UNUserNotificationCenter backend on.
 mac-usernotifications = "0.3.1"
+# The updater asks `sysctl.proc_translated` whether the Intel build runs under
+# Rosetta (src/updater_plugin.rs).
+libc = "0.2"
 
 # Screen sharing on Windows: Windows.Graphics.Capture captures, Media
 # Foundation encodes H.264 for the browser screens (the GPU's encoder, else
@@ -131,3 +134,11 @@ review-shell = []
 [profile.review]
 inherits = "release"
 incremental = true
+
+# Build scripts and proc macros stay unstripped: they never ship, and Xcode
+# 27.3's strip mis-aligns the LINKEDIT of a dylib linked for macOS 12+
+# (bundle.macOS.minimumSystemVersion, which Tauri passes on as
+# MACOSX_DEPLOYMENT_TARGET), so dyld refuses it and rustc reports "can't find
+# crate for `time_macros`" (T-311).
+[profile.release.build-override]
+strip = false

@@ -683,6 +683,7 @@ dependencies = [
  "dirs 5.0.1",
  "dispatch2",
  "image",
+ "libc",
  "mac-usernotifications",
  "objc2",
  "objc2-core-foundation",
