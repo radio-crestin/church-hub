@@ -2683,7 +2683,8 @@
       "view3d": "3D",
       "pictures": "Pictures",
       "acoustics": "Acoustics",
-      "measurement": "Measurement"
+      "measurement": "Measurement",
+      "ringout": "Ring-out"
     },
     "plan": {
       "label": "Plan of {{room}}",
@@ -2903,6 +2904,127 @@
         "level-check": "Level check",
         "verification": "Verification",
         "other": "Other"
+      }
+    },
+    "ringout": {
+      "route": "{{mic}} → {{into}}",
+      "db": "{{db, number(signDisplay: exceptZero; maximumFractionDigits: 1)}} dB",
+      "dbfs": "{{db, number(maximumFractionDigits: 1)}} dBFS",
+      "q": "{{q, number(maximumFractionDigits: 1)}}",
+      "setup": {
+        "title": "Mic and speaker",
+        "hint": "The gain goes up in small steps until the mic rings in that mix, then a narrow cut goes on the mix's EQ at the frequency that rang.",
+        "mic": "Mic",
+        "into": "Rung out into",
+        "raise": "What goes up",
+        "max": "Never above",
+        "maxOption": "{{n, number(signDisplay: exceptZero)}} dB",
+        "finish": "When it ends",
+        "firstRing": "Stop at the first ring",
+        "more": "More limits",
+        "notches": "Most notches",
+        "notchesOption_one": "{{count}} notch",
+        "notchesOption_other": "{{count}} notches",
+        "safety": "Safety stop",
+        "safetyOption": "Mic above {{n, number}} dBFS",
+        "safetyHint": "If the mic's meter goes above this, the gain goes straight back to where it started.",
+        "start": "Ring out",
+        "running": "Ringing out…",
+        "connectFirst": "Connect a console first.",
+        "noControl": "Ringing out needs the right to control the mixer.",
+        "noChannels": "The console has no input channels to ring out."
+      },
+      "raise": {
+        "send": "The mic's send",
+        "channel": "The mic's fader",
+        "output": "The mix's fader"
+      },
+      "finish": {
+        "safe": "3 dB below the peak",
+        "start": "Where it started"
+      },
+      "finishHint": {
+        "safe": "Leaves the gain 3 dB under the most it held without ringing.",
+        "start": "Puts the gain back where it started; the notches stay."
+      },
+      "confirm": {
+        "title": "Ring out {{route}}?",
+        "message": "The gain goes up until the speaker howls, so it gets loud for a moment.",
+        "empty": "The room is empty.",
+        "protection": "Anyone still in it wears hearing protection.",
+        "stop": "Stop or Escape puts the gain back at once.",
+        "go": "Ring out"
+      },
+      "listening": {
+        "title": "Listening",
+        "hint": "What the mic hears, under the notches put in so far. Each ring is named by its frequency.",
+        "idle": "Starts when you ring out a mic.",
+        "spectrum": "{{route}}: what the mic hears, and the notches",
+        "from": "From {{db}}",
+        "limit": "Limit {{db}}",
+        "micPeak": "Mic peak",
+        "stop": "Stop"
+      },
+      "events": {
+        "nothing": "Nothing has rung yet.",
+        "ring": "Rang at {{hz}} at {{db}} → notch {{depth}}",
+        "deepened": "Rang again at {{hz}} at {{db}} → notch deepened to {{depth}}",
+        "safety": "Too loud at {{db}}: the mic reached {{level, number(maximumFractionDigits: 1)}} dBFS, so the gain went back to the start",
+        "notRing": "{{hz}}: not the loop ({{why}})",
+        "why": {
+          "hum": "mains hum",
+          "alreadyThere": "there before the first raise",
+          "notTheLoop": "it didn't follow the gain"
+        }
+      },
+      "outcome": {
+        "reached-max": "Reached the limit.",
+        "max-notches": "Ran out of notches.",
+        "first-ring": "Stopped at the first ring, as asked.",
+        "safety": "Safety stop: the mic got too loud, so the gain went back.",
+        "stopped": "Stopped. The gain went back to where it started.",
+        "live": "Stopped because a service went live.",
+        "timeout": "Timed out after 3 minutes.",
+        "meters-stale": "Stopped because the console's meters stopped coming.",
+        "error": "Stopped by an error.",
+        "interrupted": "Church Hub stopped in the middle of it. Undo it to be sure the gain is back.",
+        "gained": "Gain before feedback",
+        "nothingRang": "Nothing rang",
+        "firstRing": "First ring",
+        "at": "at {{db}}",
+        "leftAt": "left at {{db}}"
+      },
+      "notches": {
+        "none": "No notches.",
+        "frequency": "Frequency",
+        "depth": "Depth",
+        "q": "Q",
+        "band": "EQ band"
+      },
+      "undo": {
+        "label": "Undo",
+        "undoing": "Undoing…",
+        "done": "Undone: the gain and the EQ are back as they were.",
+        "restored_one": "Put back 1 value.",
+        "restored_other": "Put back {{count}} values.",
+        "refused_one": "1 value was moved since, so it was kept.",
+        "refused_other": "{{count}} values were moved since, so they were kept.",
+        "failed": "The console didn't take one back. Try again."
+      },
+      "history": {
+        "title": "Earlier ring-outs",
+        "hint": "Their notches stay on the mix's EQ until you undo them.",
+        "empty": "No ring-outs in this room yet.",
+        "notches_one": "1 notch",
+        "notches_other": "{{count}} notches",
+        "gained": "{{db}} gained",
+        "interrupted": "Cut short: undo it to be sure the gain is back."
+      },
+      "state": {
+        "running": "Running",
+        "done": "Done",
+        "undone": "Undone",
+        "interrupted": "Cut short"
       }
     }
   }

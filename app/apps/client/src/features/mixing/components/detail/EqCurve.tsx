@@ -146,7 +146,8 @@ export function EqCurve({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative block w-full touch-none select-none"
+        // A curve that can't be dragged leaves the page free to scroll under a finger.
+        className={`relative block w-full select-none ${disabled ? '' : 'touch-none'}`}
       >
         {GRID_F.map((f) => (
           <line

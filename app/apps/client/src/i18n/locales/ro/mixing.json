@@ -2739,7 +2739,8 @@
       "view3d": "3D",
       "pictures": "Poze",
       "acoustics": "Acustică",
-      "measurement": "Măsurare"
+      "measurement": "Măsurare",
+      "ringout": "Microfonie"
     },
     "plan": {
       "label": "Planul sălii {{room}}",
@@ -2963,6 +2964,131 @@
         "level-check": "Verificare de nivel",
         "verification": "Verificare",
         "other": "Altele"
+      }
+    },
+    "ringout": {
+      "route": "{{mic}} → {{into}}",
+      "db": "{{db, number(signDisplay: exceptZero; maximumFractionDigits: 1)}} dB",
+      "dbfs": "{{db, number(maximumFractionDigits: 1)}} dBFS",
+      "q": "{{q, number(maximumFractionDigits: 1)}}",
+      "setup": {
+        "title": "Microfon și boxă",
+        "hint": "Câștigul crește în pași mici până când microfonul intră în microfonie în acel mix, apoi pe EQ-ul mixului se pune o tăietură îngustă pe frecvența care a țiuit.",
+        "mic": "Microfon",
+        "into": "În mixul",
+        "raise": "Ce se ridică",
+        "max": "Niciodată peste",
+        "maxOption": "{{n, number(signDisplay: exceptZero)}} dB",
+        "finish": "La final",
+        "firstRing": "Oprește-te la prima microfonie",
+        "more": "Mai multe limite",
+        "notches": "Cel mult",
+        "notchesOption_one": "{{count}} tăietură",
+        "notchesOption_few": "{{count}} tăieturi",
+        "notchesOption_other": "{{count}} de tăieturi",
+        "safety": "Oprire de siguranță",
+        "safetyOption": "Microfonul peste {{n, number}} dBFS",
+        "safetyHint": "Dacă indicatorul microfonului trece de această valoare, câștigul revine imediat de unde a pornit.",
+        "start": "Elimină microfonia",
+        "running": "Se elimină microfonia…",
+        "connectFirst": "Conectează întâi o consolă.",
+        "noControl": "Ca să elimini microfonia, ai nevoie de dreptul de a controla mixerul.",
+        "noChannels": "Consola nu are canale de intrare."
+      },
+      "raise": {
+        "send": "Trimiterea microfonului",
+        "channel": "Faderul microfonului",
+        "output": "Faderul mixului"
+      },
+      "finish": {
+        "safe": "Cu 3 dB sub vârf",
+        "start": "De unde a pornit"
+      },
+      "finishHint": {
+        "safe": "Lasă câștigul cu 3 dB sub cel mai mare nivel la care nu a apărut microfonia.",
+        "start": "Readuce câștigul de unde a pornit; tăieturile rămân."
+      },
+      "confirm": {
+        "title": "Elimini microfonia pe {{route}}?",
+        "message": "Câștigul crește până când boxa începe să țiuie, așa că pentru o clipă se aude tare.",
+        "empty": "Sala e goală.",
+        "protection": "Cine mai e în sală poartă protecție pentru urechi.",
+        "stop": "Oprește sau Escape readuce imediat câștigul.",
+        "go": "Elimină microfonia"
+      },
+      "listening": {
+        "title": "Ascultare",
+        "hint": "Ce aude microfonul, sub tăieturile puse până acum. Fiecare microfonie e marcată cu frecvența ei.",
+        "idle": "Pornește când elimini microfonia pe un microfon.",
+        "spectrum": "{{route}}: ce aude microfonul și tăieturile",
+        "from": "De la {{db}}",
+        "limit": "Limită {{db}}",
+        "micPeak": "Vârful microfonului",
+        "stop": "Oprește"
+      },
+      "events": {
+        "nothing": "Încă nu a apărut nicio microfonie.",
+        "ring": "Microfonie la {{hz}}, la {{db}} → tăietură de {{depth}}",
+        "deepened": "Din nou microfonie la {{hz}}, la {{db}} → tăietura adâncită la {{depth}}",
+        "safety": "Prea tare la {{db}}: microfonul a ajuns la {{level, number(maximumFractionDigits: 1)}} dBFS, așa că câștigul a revenit de unde a pornit",
+        "notRing": "{{hz}}: nu e microfonie ({{why}})",
+        "why": {
+          "hum": "brum de la rețea",
+          "alreadyThere": "se auzea dinainte de prima ridicare",
+          "notTheLoop": "nu a urmat câștigul"
+        }
+      },
+      "outcome": {
+        "reached-max": "A ajuns la limită.",
+        "max-notches": "S-au terminat tăieturile permise.",
+        "first-ring": "S-a oprit la prima microfonie, cum ai cerut.",
+        "safety": "Oprire de siguranță: microfonul s-a auzit prea tare, așa că câștigul a revenit.",
+        "stopped": "Oprit. Câștigul a revenit de unde a pornit.",
+        "live": "Oprit pentru că a început un serviciu.",
+        "timeout": "Oprit după 3 minute.",
+        "meters-stale": "Oprit pentru că nu mai veneau indicatoarele de nivel de la consolă.",
+        "error": "Oprit de o eroare.",
+        "interrupted": "Church Hub s-a oprit în timpul ei. Anuleaz-o, ca să fii sigur că a revenit câștigul.",
+        "gained": "Câștig în plus înainte de microfonie",
+        "nothingRang": "Nu a apărut nicio microfonie",
+        "firstRing": "Prima microfonie",
+        "at": "la {{db}}",
+        "leftAt": "lăsat la {{db}}"
+      },
+      "notches": {
+        "none": "Nicio tăietură.",
+        "frequency": "Frecvență",
+        "depth": "Adâncime",
+        "q": "Q",
+        "band": "Banda EQ"
+      },
+      "undo": {
+        "label": "Anulează",
+        "undoing": "Se anulează…",
+        "done": "Anulat: câștigul și EQ-ul sunt cum erau.",
+        "restored_one": "A revenit o valoare.",
+        "restored_few": "Au revenit {{count}} valori.",
+        "restored_other": "Au revenit {{count}} de valori.",
+        "refused_one": "O valoare a fost mutată între timp, așa că a rămas.",
+        "refused_few": "{{count}} valori au fost mutate între timp, așa că au rămas.",
+        "refused_other": "{{count}} de valori au fost mutate între timp, așa că au rămas.",
+        "failed": "Consola nu a luat înapoi o valoare. Încearcă din nou."
+      },
+      "history": {
+        "title": "Eliminări anterioare",
+        "hint": "Tăieturile rămân pe EQ-ul mixului până le anulezi.",
+        "empty": "Încă nu s-a eliminat microfonia în această sală.",
+        "notches_one": "o tăietură",
+        "notches_few": "{{count}} tăieturi",
+        "notches_other": "{{count}} de tăieturi",
+        "gained": "{{db}} în plus",
+        "interrupted": "Întreruptă: anuleaz-o, ca să fii sigur că a revenit câștigul."
+      },
+      "state": {
+        "running": "Rulează",
+        "done": "Gata",
+        "undone": "Anulată",
+        "interrupted": "Întreruptă"
       }
     }
   }

@@ -6,6 +6,7 @@ import { RoomHeader } from './header/RoomHeader'
 import { MeasurementTab } from './measurement/MeasurementTab'
 import { PicturesTab } from './pictures/PicturesTab'
 import { PlanTab } from './plan/PlanTab'
+import { RingoutTab } from './ringout/RingoutTab'
 import { View3dTab } from './view3d/View3dTab'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
@@ -19,7 +20,7 @@ interface RoomPageProps {
   onDeleted: () => void
 }
 
-/** One room: its header, then its plan, 3D view, pictures, acoustics and measurement in tabs. */
+/** One room: its header, then its plan, 3D view, pictures, acoustics, measurement and ring-out in tabs. */
 export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
   const { t } = useTranslation('mixing')
   const [tab, setTab] = useState<RoomTab>('plan')
@@ -80,6 +81,7 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
           }}
         />
       )}
+      {tab === 'ringout' && <RingoutTab room={room} />}
       {tab === 'view3d' && (
         <View3dTab
           room={room}
