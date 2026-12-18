@@ -8,6 +8,7 @@ import { RenameField } from './RenameField'
 import { ToolError } from './ToolError'
 import { useRecordingAction } from '../hooks/useRecordingAction'
 import type { Recording } from '../types'
+import { recordingName } from '../utils/recordingName'
 
 interface RecordingListProps {
   recordings: Recording[]
@@ -77,7 +78,7 @@ export function RecordingList({
             renaming={
               renaming === recording.id && (
                 <RenameField
-                  name={recording.name}
+                  name={recordingName(recording, t)}
                   onCancel={() => setRenaming(null)}
                   onSave={(name) => {
                     setRenaming(null)

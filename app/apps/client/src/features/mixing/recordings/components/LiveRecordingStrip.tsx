@@ -11,6 +11,7 @@ import { useInfo } from '../../hooks/useInfoLine'
 import { useRecordingAction } from '../hooks/useRecordingAction'
 import { readRecordingLive } from '../service/recordingLiveStore'
 import type { Recording } from '../types'
+import { recordingName } from '../utils/recordingName'
 
 interface LiveRecordingStripProps {
   recording: Recording
@@ -46,7 +47,7 @@ export function LiveRecordingStrip({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 items-baseline gap-3">
           <h3 className="min-w-0 truncate text-base font-medium text-fg">
-            {recording.name}
+            {recordingName(recording, t)}
           </h3>
           <LiveClock
             timeAt={elapsed}

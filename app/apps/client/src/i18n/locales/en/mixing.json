@@ -1985,6 +1985,7 @@
   },
   "recordings": {
     "title": "Recordings",
+    "listenName": "Listen: {{label}}",
     "record": "Record",
     "close": "Close {{panel}}",
     "loading": "Loading…",
@@ -2043,6 +2044,8 @@
       "interruptedWhy": "Interrupted. {{why}}"
     },
     "row": {
+      "listen": "Listen",
+      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop",
       "tracks_one": "{{count}} track",
       "tracks_other": "{{count}} tracks",
       "notes_one": "{{count}} note",
@@ -2338,7 +2341,9 @@
       "insertPatchGuessed": "The console did not report its input patch: Ch {{channel}} is taken to be on In {{channel}} (the factory patch).",
       "noFreeReturnPair": "No free USB pair for FX return {{n}}: every one is played by a strip or written by another slot. Choose which one it may play.",
       "blockOnCard": "Channels {{block}} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries {{original}}.",
-      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take."
+      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take.",
+      "monitorRecorded": "{{usb}} is recorded by {{holder}}: its track records the monitor until you release it.",
+      "monitorPendingRestore": "{{holder}} still has routing to put back that this monitor uses: when it goes back, the monitor leaves USB, so send it to USB again then."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
@@ -2619,8 +2624,8 @@
   "listen": {
     "refused": "Not soloed: it would feed the phones back into the solo loop.",
     "noSoloSwitch": "This strip has no solo switch on this console.",
-    "restoreFailed_one": "{{count}} solo didn't come back on the console. Check the solos there.",
-    "restoreFailed_other": "{{count}} solos didn't come back on the console. Check the solos there."
+    "restoreFailed_one": "{{count}} solo didn't come back on the console, so the listen stays on. Stop it again to retry.",
+    "restoreFailed_other": "{{count}} solos didn't come back on the console, so the listen stays on. Stop it again to retry."
   },
   "monitor": {
     "title": "Monitor audio",
@@ -2668,8 +2673,9 @@
       "stopped": "The stream stopped.",
       "cantPlay": "This device couldn't play the stream.",
       "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
+      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
       "noConsole": "No console is connected.",
-      "noSoloLoop": "No solo loop is set up (Mixing › Settings › Solo loop).",
+      "noSoloLoop": "No solo loop is set up (Settings › Devices).",
       "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
       "noMix": "The console has no such mix.",
       "notOnUsb": "This mix isn't on USB any more. Route it again.",

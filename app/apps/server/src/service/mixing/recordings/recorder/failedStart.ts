@@ -24,8 +24,7 @@ export async function failedStart(
     error: text('recordingError.startFailed', { detail: rawText(why) }),
     updatedAt: new Date().toISOString(),
   })
-  if (recording.routing.changed.length) {
-    await restoreRouting(writer, { kind: 'recording', id: recording.id })
-  }
+  // Also when it changed nothing itself: a monitor released meanwhile may have handed it what to put back.
+  await restoreRouting(writer, { kind: 'recording', id: recording.id })
   emitMixingEvent({ type: 'recordings' })
 }

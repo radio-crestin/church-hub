@@ -16,11 +16,12 @@ const logger = createLogger('mixing:monitor')
 
 /** How much the jitter buffer holds to begin with: Wi-Fi's usual bursts; it grows after a dropout. */
 const START_TARGET_MS = 60
-/** Reconnects wait 0.5 s, then twice as long each time, up to 8 s. */
+/** Reconnects wait 0.5 s, then twice as long each time, up to 8 s; after 8 in a row (about 40 s) it stops. */
 const RETRY_FIRST_MS = 500
 const RETRY_MOST_MS = 8000
-/** Packets held while the decoder loads (1 s of 20 ms frames); later ones are dropped. */
-const EARLY_MOST = 50
+const RETRY_MOST_TRIES = 8
+/** Packets held while the decoder loads (1 s of the server's 10 ms frames); later ones are dropped. */
+const EARLY_MOST = 100
 /** The server's codes that may clear by themselves (the audio process or the USB device coming back); any other ends it. */
 const RETRY_CODES = new Set(['audioProcess', 'usbLost', 'noAudioDevice'])
 
@@ -101,6 +102,7 @@ export function startMonitorPlayer(
   let starting = Promise.resolve()
   let retry: ReturnType<typeof setTimeout> | null = null
   let retryMs = RETRY_FIRST_MS
+  let tries = 0
   let stopped = false
   const early: Uint8Array[] = []
 
@@ -183,26 +185,37 @@ export function startMonitorPlayer(
     else await setUp(start.channels)
     if (stopped) return
     retryMs = RETRY_FIRST_MS
+    tries = 0
     for (const packet of early.splice(0)) play(packet)
     events.onPlaying({ label: start.label, channels: start.channels })
   }
 
-  /** The stream dropped: back in a while, unless the server's `code` won't change by retrying. */
+  /**
+   * The stream dropped: back in a while, unless the server's `code` won't
+   * change by retrying, or it hasn't come back after `RETRY_MOST_TRIES`
+   * (the screen stays on while it tries).
+   */
   const dropped = (code?: string) => {
     if (stopped) return
     socket?.close()
     socket = null
     if (code !== undefined && !RETRY_CODES.has(code)) return fail(code)
+    tries += 1
+    if (tries > RETRY_MOST_TRIES) return fail('stopped')
     early.length = 0
     node?.port.postMessage('reset')
     events.onReconnecting(code)
     retry = setTimeout(connect, retryMs)
     retryMs = Math.min(retryMs * 2, RETRY_MOST_MS)
   }
-  /** It never opened: refused (no permission) ends it, anything else (the server away) retries. */
+  /**
+   * It never opened: a server that answers refused the socket itself, and
+   * so does one that refuses the user (no permission): retrying changes
+   * neither. Only a server away is retried.
+   */
   const neverOpened = () => {
     fetchMonitor().then(
-      () => dropped(),
+      () => fail('socketRefused'),
       (error: unknown) =>
         error instanceof MixingRequestError &&
         (error.status === 401 || error.status === 403)

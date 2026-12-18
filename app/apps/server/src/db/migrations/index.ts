@@ -34,6 +34,7 @@ import { addMixingStage } from './add-mixing-stage'
 import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
@@ -660,6 +661,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'recording_errors_as_plan_text',
     'Saving recording errors as plan texts',
     () => recordingErrorsAsPlanText(rawDb),
+  )
+  // A listen's take kept as a recording, with what it soloed and the loop it heard (CH-307).
+  runStep('add_recording_listen', 'Adding the listen take to recordings', () =>
+    addRecordingListen(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(

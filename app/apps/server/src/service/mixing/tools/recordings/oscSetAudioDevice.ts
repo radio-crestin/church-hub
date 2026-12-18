@@ -2,11 +2,11 @@ import { z } from 'zod'
 
 import { listAudioDevices } from '../../audio/listAudioDevices'
 import { MixingInputError } from '../../console/mixingErrors'
+import { PRACTICE_AUDIO_DEVICE } from '../../listen/practiceAudioDevice'
 import { defineTool } from '../../mcp/defineTool'
 import { emitMixingEvent } from '../../mixingEvents'
 import { upsertConsoleAudioDevice } from '../../recordings/consoleAudioDevices'
 import { currentConsole } from '../../recordings/currentConsole'
-import { PRACTICE_CARD } from '../../recordings/recorder/pickAudioDevice'
 import { checkDeviceId } from '../console/checkDeviceId'
 import { deviceIdArg } from '../console/schemas'
 
@@ -26,7 +26,7 @@ export const oscSetAudioDeviceTool = defineTool({
   run: async ({ deviceId, audioDevice, channels, sampleRate }) => {
     checkDeviceId(deviceId)
     const { key } = currentConsole()
-    const devices = [...(await listAudioDevices()), PRACTICE_CARD]
+    const devices = [...(await listAudioDevices()), PRACTICE_AUDIO_DEVICE]
     const device = devices.find(
       (d) => d.id === audioDevice || d.name === audioDevice,
     )

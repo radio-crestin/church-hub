@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import type { Recording } from '../types'
+import { recordingName } from '../utils/recordingName'
 
 interface RecordingRowMenuProps {
   recording: Recording
@@ -64,7 +65,9 @@ export function RecordingRowMenu({
   return (
     <ActionMenu
       items={items}
-      label={t('recordings.row.actions', { name: recording.name })}
+      label={t('recordings.row.actions', {
+        name: recordingName(recording, t),
+      })}
       size="compact"
       testId={`mixing-recordings-menu-${recording.id}`}
     />

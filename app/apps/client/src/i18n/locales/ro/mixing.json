@@ -2017,6 +2017,7 @@
   },
   "recordings": {
     "title": "Înregistrări",
+    "listenName": "Ascultare: {{label}}",
     "record": "Înregistrează",
     "close": "Închide {{panel}}",
     "loading": "Se încarcă…",
@@ -2077,6 +2078,8 @@
       "interruptedWhy": "Întreruptă. {{why}}"
     },
     "row": {
+      "listen": "Ascultare",
+      "listenHint": "Cum se auzea {{label}} în căști, prin bucla de solo",
       "tracks_one": "{{count}} pistă",
       "tracks_few": "{{count}} piste",
       "tracks_other": "{{count}} de piste",
@@ -2232,7 +2235,7 @@
   "plan": {
     "raw": "{{value}}",
     "label": {
-      "ch": "Canal {{n}}",
+      "ch": "Canalul {{n}}",
       "channels": "Canalele {{list}}",
       "fxReturn": "returul FX {{n}}",
       "auxReturn": "returul aux",
@@ -2273,7 +2276,7 @@
       "theSlot": "slotul",
       "fx": "FX {{n}}",
       "fxTyped": "FX {{n}} ({{type}})",
-      "fxSend": "trimiterea FX {{n}}",
+      "fxSend": "busul FX {{n}}",
       "stripPlays": "{{strip}} redă {{usb}}",
       "writesIt": "{{holder}} scrie pe ea",
       "list": "{{items}}",
@@ -2383,7 +2386,9 @@
       "insertPatchGuessed": "Consola nu a spus ce intrări au canalele: am luat Canalul {{channel}} pe In {{channel}} (ca din fabrică).",
       "noFreeReturnPair": "Nu e liberă nicio pereche USB pentru returul FX {{n}}: fiecare e redată de un canal sau scrisă de alt slot. Alege pe care o poate reda.",
       "blockOnCard": "Canalele {{block}} redau deja placa USB (o redare sau un DAW?): slotul le lasă pe ea, iar placa duce {{original}}.",
-      "noFreeMonitorSend": "Nu e liberă nicio trimitere USB pentru monitor: fiecare duce un canal cu nume sau legat, un mix sau sunetul altcuiva. Alege pe care o poate lua."
+      "noFreeMonitorSend": "Nu e liberă nicio trimitere USB pentru monitor: fiecare duce un canal cu nume sau legat, un mix sau sunetul altcuiva. Alege pe care o poate lua.",
+      "monitorRecorded": "{{usb}} e înregistrat de {{holder}}: pista lui înregistrează monitorul până îl eliberezi.",
+      "monitorPendingRestore": "{{holder}} are încă rutare de pus înapoi pe care o folosește acest monitor: când se pune înapoi, monitorul iese de pe USB, așa că trimite-l atunci din nou pe USB."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
@@ -2672,9 +2677,9 @@
   "listen": {
     "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo.",
     "noSoloSwitch": "Canalul acesta n-are buton de solo pe mixerul ăsta.",
-    "restoreFailed_one": "{{count}} solo nu s-a pus înapoi pe mixer. Verifică solo-urile acolo.",
-    "restoreFailed_few": "{{count}} solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo.",
-    "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo."
+    "restoreFailed_one": "{{count}} solo nu s-a pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci.",
+    "restoreFailed_few": "{{count}} solo-uri nu s-au pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci.",
+    "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci."
   },
   "monitor": {
     "title": "Monitor în căști",
@@ -2724,8 +2729,9 @@
       "stopped": "Transmisia s-a oprit.",
       "cantPlay": "Acest dispozitiv nu a putut reda transmisia.",
       "refused": "Nu ai acces la Mixaj aici. Cere acces celui care se ocupă de Church Hub.",
+      "socketRefused": "Serverul a refuzat transmisia pe acest dispozitiv. Actualizează aplicația sau întreabă-l pe cel care se ocupă de Church Hub.",
       "noConsole": "Niciun mixer nu e conectat.",
-      "noSoloLoop": "Bucla de solo nu e configurată (Mixaj › Setări › Buclă de solo).",
+      "noSoloLoop": "Bucla de solo nu e configurată (Setări › Dispozitive).",
       "soloNotOnUsb": "Bucla de solo nu ajunge pe niciun canal USB: trimite-o pe unul ca să auzi solo-ul.",
       "noMix": "Mixerul nu are acest mix.",
       "notOnUsb": "Mixul nu mai e pe USB. Trimite-l din nou pe USB.",

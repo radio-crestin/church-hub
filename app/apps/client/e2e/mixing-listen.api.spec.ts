@@ -32,6 +32,21 @@ async function set(
   expect(res.status(), await res.text()).toBe(200)
 }
 
+interface Kept {
+  id: string
+  name: string
+  durationMs: number
+  listen: unknown
+}
+
+async function recordings(request: APIRequestContext) {
+  const res = await request.post('/api/mixing/tools/recording_list', {
+    data: {},
+  })
+  expect(res.status(), await res.text()).toBe(200)
+  return (await res.json()).data.recordings as Kept[]
+}
+
 test.describe('Mixing: Listen (practice mixer)', () => {
   test.beforeAll(async ({ request }) => {
     expect((await connectFreshPracticeMixer(request)).status()).toBe(200)
@@ -154,6 +169,11 @@ test.describe('Mixing: Listen (practice mixer)', () => {
     expect(heard.findings).not.toContain('Silent at the loop.')
     expect(heard.seconds).toBeGreaterThan(0.5)
     expect(heard.spectrum.length).toBeGreaterThan(5)
+    // What it heard is kept as a recording by default, for the analysis tools.
+    expect(heard).toMatchObject({
+      recordingId: expect.any(String),
+      openWith: 'recording_analyze / recording_spectrogram',
+    })
     await expect.poll(() => solo(request, 5)).toBe(false)
     await expect.poll(() => solo(request, 2)).toBe(true)
     expect(
@@ -175,5 +195,97 @@ test.describe('Mixing: Listen (practice mixer)', () => {
     expect(deaf.status()).toBe(400)
     expect(await deaf.text()).toContain('No USB send carries Ch 31-32')
     await expect.poll(() => solo(request, 5)).toBe(false)
+  })
+  test('keeps what it heard as a Listen recording, none with record false, and is refused while a recording runs', async ({
+    request,
+  }) => {
+    await request.post('/api/mixing/tools/osc_set_parameter', {
+      data: {
+        params: [{ address: '/config/routing/CARD/25-32', value: 'AN25-32' }],
+        confirm: true,
+      },
+    })
+    const named = await request.post('/api/mixing/tools/listen', {
+      data: { strip: 'ch/05', seconds: 1, mode: 'afl', name: '  Kick check ' },
+    })
+    expect(named.status(), await named.text()).toBe(200)
+    const { recordingId } = (await named.json()).data as { recordingId: string }
+    const kept = (await recordings(request)).find((r) => r.id === recordingId)
+    expect(kept).toMatchObject({
+      name: 'Kick check',
+      status: 'done',
+      tracks: [
+        { index: 31, name: 'Solo loop L', channels: [31] },
+        { index: 32, name: 'Solo loop R', channels: [32] },
+      ],
+      routing: { changed: [] },
+      listen: {
+        target: {
+          kind: 'channel',
+          number: 5,
+          label: 'Ch 5',
+          soloSwitch: 5,
+        },
+        soloSettings: 'AFL: after the fader',
+        loop: { channels: [31, 32], usbSends: [31, 32] },
+        named: true,
+      },
+    })
+    expect(kept?.durationMs).toBeGreaterThan(500)
+    await expect.poll(() => solo(request, 5)).toBe(false)
+
+    // Left unnamed, it is named after the strip.
+    const unnamed = await request.post('/api/mixing/tools/listen', {
+      data: { strip: 'ch/05', seconds: 1 },
+    })
+    const unnamedId = (await unnamed.json()).data.recordingId as string
+    expect(
+      (await recordings(request)).find((r) => r.id === unnamedId),
+    ).toMatchObject({
+      name: 'Listen: Ch 5',
+      listen: {
+        soloSettings: "the console's own PFL/AFL setting",
+        named: false,
+      },
+    })
+
+    // record: false hears it all the same and keeps nothing.
+    const count = (await recordings(request)).length
+    const unkept = await request.post('/api/mixing/tools/listen', {
+      data: { strip: 'ch/05', seconds: 1, record: false },
+    })
+    expect(unkept.status(), await unkept.text()).toBe(200)
+    const unkeptData = (await unkept.json()).data
+    expect(unkeptData.recordingId).toBeUndefined()
+    expect(unkeptData.levels.peakDbfs).toBeGreaterThan(-70)
+    expect(await recordings(request)).toHaveLength(count)
+
+    // A multitrack recording holds the console: the take is refused before any solo moves.
+    const started = await request.post('/api/mixing/tools/recording_start', {
+      data: { name: 'Sunday', routing: 'keep' },
+    })
+    expect(started.status(), await started.text()).toBe(200)
+    const sunday = (await started.json()).data.recording.id as string
+    try {
+      const busy = await request.post('/api/mixing/tools/listen', {
+        data: { strip: 'ch/05', seconds: 1 },
+      })
+      expect(busy.status()).toBe(409)
+      expect((await busy.json()).data.text).toEqual({
+        key: 'busy.recording',
+        params: { name: 'Sunday' },
+      })
+      expect(await solo(request, 5)).toBe(false)
+      expect(
+        (await (await request.get('/api/mixing/listen')).json()).data,
+      ).toBeNull()
+    } finally {
+      await request.post('/api/mixing/tools/recording_stop', { data: {} })
+    }
+    for (const id of [recordingId, unnamedId, sunday]) {
+      await request.post('/api/mixing/tools/recording_delete', {
+        data: { recordingId: id },
+      })
+    }
   })
 })
