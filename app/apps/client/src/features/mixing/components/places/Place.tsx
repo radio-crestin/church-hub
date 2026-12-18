@@ -4,11 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PlaceShell } from '../workspace/PlaceShell'
 
 /** The places whose tools come later, by their key in `places.*`. */
-export type PlaceKey =
-  | 'recordings'
-  | 'broadcast'
-  | 'hostFx'
-  | 'terminals'
+export type PlaceKey = 'recordings' | 'broadcast' | 'hostFx' | 'terminals'
 
 interface PlaceProps {
   place: PlaceKey

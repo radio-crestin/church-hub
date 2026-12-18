@@ -18,17 +18,10 @@ interface Outputs {
  * when one is connected, else the saved console's usual outputs (live: false).
  */
 export function useRoomOutputs(roomId: string, enabled: boolean) {
-  const live = useMixingTool<Outputs>(
+  return useMixingTool<Outputs>(
     'rooms',
     'room_list_outputs',
     { roomId },
     enabled,
-  )
-  const catalogue = useMixingTool<Outputs>(
-    'rooms',
-    'room_list_outputs',
-    { roomId, mixerType: 'x32' },
-    enabled && live.isError,
-  )
-  return live.data ?? catalogue.data
+  ).data
 }

@@ -11,6 +11,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Room measurement on the console (CH-294, AI Mixing's measure-tools): an
  * analysed measurement's corrections applied as one change set and undone
@@ -184,7 +186,9 @@ test.describe('Mixing: room measurement on the console', () => {
   let original: Value[] = []
 
   test.beforeAll(async ({ request }) => {
-    await connect(request, { kind: 'practice' })
+    expect(
+      (await (await connectFreshPracticeMixer(request)).json()).data.state,
+    ).toBe('connected')
     original = await read(request, PRACTICE)
     const room = await tool<{ id: string }>(request, 'room_create', {
       name: 'Measure spec hall',

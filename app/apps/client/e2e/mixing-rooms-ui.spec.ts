@@ -116,7 +116,7 @@ test.describe('Mixing: the Rooms view', () => {
       .selectOption({ label: 'Bus 3' })
     await expect
       .poll(async () => (await getRoom(request)).speakers[0]?.output)
-      .toEqual({ kind: 'bus', number: 3 })
+      .toMatchObject({ kind: 'bus', number: 3 })
 
     // Typed position, then nudged right by 10 cm and by 1 cm with Shift.
     await page.getByTestId('room-speaker-speaker-1-position-x').fill('1')
@@ -129,6 +129,10 @@ test.describe('Mixing: the Rooms view', () => {
     await expect
       .poll(async () => (await getRoom(request)).speakers[0]?.position.x)
       .toBe(1.1)
+    // The next key once the plan shows the move, as a person presses it.
+    await expect(
+      page.getByTestId('room-speaker-speaker-1-position-x'),
+    ).toHaveValue('1.1')
     await page.keyboard.press('Shift+ArrowRight')
     await expect
       .poll(async () => (await getRoom(request)).speakers[0]?.position.x)

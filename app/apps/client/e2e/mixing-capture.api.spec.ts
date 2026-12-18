@@ -9,6 +9,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Measurement-mic capture setups (CH-294, AI Mixing's capture-tools): saved
  * setups, the console input configured for the mic through the change log
@@ -116,7 +118,9 @@ test.describe('Mixing: measurement-mic capture setups', () => {
   let emulator: Xr18Emulator | null = null
 
   test.afterAll(async ({ request }) => {
-    await connect(request, { kind: 'practice' })
+    expect(
+      (await (await connectFreshPracticeMixer(request)).json()).data.state,
+    ).toBe('connected')
     for (const setup of await setups(request)) {
       if (setup.mixer?.changeGroups?.length) {
         await tool(request, 'capture_restore_mixer_input', {

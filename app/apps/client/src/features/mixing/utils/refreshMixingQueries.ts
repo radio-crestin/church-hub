@@ -1,6 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query'
 
-import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
+import {
+  AGENT_AREAS,
+  type AgentArea,
+  agentQueryKey,
+  agentWriteKey,
+} from '../agents/constants'
 import {
   FOLLOW_STATUS_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
@@ -66,6 +71,15 @@ export function refreshMixingQueries(
       return
     default:
       if (AGENT_AREAS.includes(what as AgentArea)) {
+        // This screen's own writes still on their way: the last one's
+        // settling reads the area again, after all of them; a read now
+        // could bring back what the screen already moved past.
+        if (
+          queryClient.isMutating({
+            mutationKey: agentWriteKey(what as AgentArea),
+          }) > 0
+        )
+          return
         return refresh(agentQueryKey(what as AgentArea))
       }
       refresh(MIXING_QUERY_KEY)

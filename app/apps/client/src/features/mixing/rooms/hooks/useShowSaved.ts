@@ -11,9 +11,11 @@ import type { Room, RoomItem } from '../types'
 export function useShowSaved(roomId: string) {
   const queryClient = useQueryClient()
   const queryKey = agentQueryKey('rooms', 'room_get', { roomId })
-  return (item: RoomItem, fields: object) => {
-    // A read already on its way would bring back the place before this change.
-    void queryClient.cancelQueries({ queryKey })
+  return async (item: RoomItem, fields: object) => {
+    // A read already on its way would bring back the place before this
+    // change; cancelling it puts back the room as it was before that read,
+    // so the change is shown only once the cancel is done.
+    await queryClient.cancelQueries({ queryKey })
     queryClient.setQueryData<Room>(queryKey, (room) => {
       if (!room) return room
       const list = item.kind === 'speaker' ? 'speakers' : 'micPositions'

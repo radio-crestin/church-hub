@@ -15,7 +15,7 @@ export function useItemWrite(roomId: string) {
   const showSaved = useShowSaved(roomId)
 
   const save = (item: RoomItem, fields: object) => {
-    showSaved(item, fields)
+    void showSaved(item, fields)
     ;(item.kind === 'speaker' ? setSpeaker : setMic).mutate({
       roomId,
       id: item.id,
