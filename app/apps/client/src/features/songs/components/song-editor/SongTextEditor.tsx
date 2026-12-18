@@ -6,6 +6,7 @@ import { SongChordsView } from './SongChordsView'
 import { SongTextMirror } from './SongTextMirror'
 import { SongTextToolbar } from './SongTextToolbar'
 import type { LocalSlide } from '../../types'
+import { slideMarkRun } from '../../utils/slideMarkRun'
 import { slideSpanHasMark } from '../../utils/slideSpanHasMark'
 import { slidesToSongText } from '../../utils/slidesToSongText'
 import { songTextLayout } from '../../utils/songTextLayout'
@@ -149,7 +150,14 @@ export function SongTextEditor({
       textarea.selectionEnd,
     )
     if (!target) return
-    onSlidesChange(toggleSlideMark(current, target, mark))
+    // With no selection, B on a bold word takes off the whole bold phrase.
+    const caretOnly = textarea.selectionStart === textarea.selectionEnd
+    const slide = current[target.slide]
+    const span =
+      caretOnly && slideSpanHasMark(slide, target, mark)
+        ? slideMarkRun(slide, target, mark)
+        : target
+    onSlidesChange(toggleSlideMark(current, span, mark))
   }
 
   const handleChordsChange = (on: boolean) => {

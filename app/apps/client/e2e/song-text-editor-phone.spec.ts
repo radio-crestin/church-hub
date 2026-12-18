@@ -139,6 +139,18 @@ for (const phone of PHONES) {
         await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
         await page.getByTestId('song-text-underline').tap()
         await expect(marked(page, 'underline')).toHaveText(['suflet'])
+        // On one word of a bold phrase, B takes the whole phrase off.
+        await tapIntoWord(input, 'Doamne')
+        await expect(bold).toHaveAttribute('aria-pressed', 'true')
+        await bold.tap()
+        await expect(marked(page, 'bold')).toHaveCount(0)
+        // A selection is made bold as it is.
+        await input.evaluate((el: HTMLTextAreaElement) => {
+          const at = el.value.indexOf('Doamne mare')
+          el.setSelectionRange(at, at + 'Doamne mare'.length)
+        })
+        await bold.tap()
+        await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
       })
 
       await test.step('Chords shows them over the words; a tap on a word sets one', async () => {
