@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import {
   type APIRequestContext,
   expect,
@@ -6,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { TEST_DB_PATH } from '../playwright.config'
 
 /**
  * The Changes view on the practice mixer (CH-280): Capture takes a snapshot that
@@ -57,6 +60,24 @@ async function newestChangeId(request: APIRequestContext): Promise<number> {
     request.get('/api/mixing/changes?limit=1'),
   )
   return changes[0]?.id ?? 0
+}
+
+/**
+ * The practice mixer doesn't answer for `node` while `use` runs (its line is
+ * out of its scene file), like a desk whose replies get lost.
+ */
+async function unanswered<T>(node: string, use: () => Promise<T>): Promise<T> {
+  const file = join(dirname(TEST_DB_PATH), 'mixing', 'mock', 'practice.scn')
+  const lines = readFileSync(file, 'utf8').split('\n')
+  const line = lines.find((l) => l.startsWith(`${node} `))
+  expect(line, node).toBeTruthy()
+  writeFileSync(file, lines.filter((l) => l !== line).join('\n'))
+  try {
+    return await use()
+  } finally {
+    const now = readFileSync(file, 'utf8').split('\n')
+    writeFileSync(file, [line, ...now].join('\n'))
+  }
 }
 
 /** The Undo on the toast that says `message`. */
@@ -138,6 +159,48 @@ test.describe('Mixing: the Changes view', () => {
         .getByTestId('mixing-browser-snapshots')
         .getByTestId(`mixing-scene-${snapshot.id}`),
     ).toBeVisible()
+  })
+
+  test('a restore the mixer answers in part says what it left and keeps its Undo; a snapshot read in part says so', async ({
+    page,
+    request,
+  }) => {
+    await setLevels(request, { 12: -20 })
+    const full = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'All read' } }),
+    )
+    await setLevels(request, { 12: -6 })
+    await unanswered('/ch/12/eq/1', async () => {
+      await page.goto('/mixing?view=changes')
+      await page.getByTestId(`mixing-timeline-snapshot-${full.id}`).click()
+      const panel = page.getByTestId('mixing-compare')
+      await panel.getByTestId('mixing-compare-restore').click()
+      const toast =
+        /^Restored All read: 1 change\. The mixer didn't answer for 1 setting; it stays as it is\.$/
+      await expect(page.getByText(toast)).toBeVisible()
+      expect(await level(request, 12)).toBe(-20)
+      await toastUndo(page, toast).click()
+      await expect.poll(() => level(request, 12)).toBe(-6)
+
+      const partly = await data<Scene>(
+        request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
+      )
+      await page.getByTestId('mixing-view-service').click()
+      if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
+        await page.getByTestId('mixing-pane-toggle-browser').click()
+      }
+      const row = page
+        .getByTestId('mixing-browser-snapshots')
+        .getByTestId(`mixing-scene-${partly.id}`)
+      await expect(row).toContainText("Some settings weren't read")
+      await expect(
+        page
+          .getByTestId('mixing-browser-snapshots')
+          .getByTestId(`mixing-scene-${full.id}`),
+      ).not.toContainText("weren't read")
+      await data(request.delete(`/api/mixing/scenes/${partly.id}`))
+    })
+    await data(request.delete(`/api/mixing/scenes/${full.id}`))
   })
 
   test('A/B in the browser: one snapshot set as A, Compare with A on another opens their differences in the Changes view', async ({

@@ -1,8 +1,11 @@
-import { chmodSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
 import { dirname, join } from 'node:path'
-import { MockDriver, setWorkdir } from '@church-hub/mixer-osc'
+import { blankScene, MockDriver, setWorkdir } from '@church-hub/mixer-osc'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { lanBaseUrl, lanLookup } from './helpers/lan-address'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -21,6 +24,8 @@ interface Scene {
   family: string
   name: string
   nodeCount: number
+  /** Nodes the mixer didn't answer for when it was saved. */
+  missing: number
 }
 
 interface DiffEntry {
@@ -40,6 +45,7 @@ interface RestoreResult {
   failed: { address: string; error: string } | null
   partial: boolean
   held: { setup: string; count: number }[]
+  unread: string[]
 }
 
 interface Change {
@@ -137,6 +143,96 @@ async function activeConsoleId(request: APIRequestContext) {
   return id
 }
 
+/** The practice mixer's scene file: what it holds, as the console would answer. */
+const practiceScene = () => join(practiceDir(), 'mock', 'practice.scn')
+
+/**
+ * The practice mixer doesn't answer for `node` while `use` runs, like a desk
+ * whose replies get lost on a busy network: its line is out of the scene.
+ */
+async function unanswered<T>(node: string, use: () => Promise<T>): Promise<T> {
+  const file = practiceScene()
+  const lines = readFileSync(file, 'utf8').split('\n')
+  const line = lines.find((l) => l.startsWith(`${node} `))
+  expect(line, node).toBeTruthy()
+  writeFileSync(file, lines.filter((l) => l !== line).join('\n'))
+  try {
+    return await use()
+  } finally {
+    const now = readFileSync(file, 'utf8').split('\n')
+    writeFileSync(file, [line, ...now].join('\n'))
+  }
+}
+
+/** A user's sign-in token with just these permissions; removed after the suite. */
+const createdUsers: number[] = []
+async function tokenFor(request: APIRequestContext, permissions: string[]) {
+  const { user, token } = await data<{ user: { id: number }; token: string }>(
+    request.post('/api/users', {
+      data: { name: `E2E changes ${permissions} ${Date.now()}`, permissions },
+    }),
+    201,
+  )
+  createdUsers.push(user.id)
+  return token
+}
+
+/** A masked WebSocket text frame, as a client sends it. */
+function frame(text: string): Buffer {
+  const payload = Buffer.from(text)
+  const mask = randomBytes(4)
+  const head =
+    payload.length < 126
+      ? Buffer.from([0x81, 0x80 | payload.length])
+      : Buffer.from([
+          0x81,
+          0x80 | 126,
+          payload.length >> 8,
+          payload.length & 255,
+        ])
+  const body = Buffer.from(payload.map((byte, i) => byte ^ mask[i % 4]!))
+  return Buffer.concat([head, mask, body])
+}
+
+/**
+ * /ws opened from a device on the church network (not this computer), with
+ * `token` when given: sends `messages`, then a ping, and resolves once the
+ * pong says they were all read.
+ */
+function sendFromLan(messages: object[], token?: string): Promise<() => void> {
+  const url = new URL('/ws', lanBaseUrl())
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({
+      host: url.hostname,
+      port: url.port,
+      path: url.pathname,
+      lookup: lanLookup,
+      headers: {
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': randomBytes(16).toString('base64'),
+        ...(token && { 'X-User-Auth': token }),
+      },
+    })
+    req.on('upgrade', (_res, socket) => {
+      let read = ''
+      socket.on('data', (chunk: Buffer) => {
+        read += chunk.toString('latin1')
+        if (read.includes('"pong"')) resolve(() => socket.destroy())
+      })
+      for (const message of [...messages, { type: 'ping' }]) {
+        socket.write(frame(JSON.stringify(message)))
+      }
+    })
+    req.on('response', (res) =>
+      reject(new Error(`No upgrade: ${res.statusCode}`)),
+    )
+    req.on('error', reject)
+    req.end()
+  })
+}
+
 const watch = (request: APIRequestContext, seconds: number) =>
   data<{ watched: boolean }>(
     request.post('/api/mixing/watch', {
@@ -157,6 +253,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
 
   test.afterAll(async ({ request }) => {
     await watch(request, 0)
+    for (const id of createdUsers) await request.delete(`/api/users/${id}`)
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
@@ -400,6 +497,8 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       osc: (await onConsole('/config/osc/level')) as number,
       source: (await onConsole('/ch/06/config/source')) as number,
       output: (await onConsole('/outputs/main/01/src')) as number,
+      solo: (await onConsole('/config/solo/level')) as number,
+      phantom: (await onConsole('/headamp/005/phantom')) as string,
     }
     const scene = await data<Scene>(
       request.post('/api/mixing/scenes', { data: { name: 'Sound only' } }),
@@ -409,6 +508,11 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     await moveOnConsole('/config/osc/level', before.osc === -20 ? -30 : -20)
     await moveOnConsole('/ch/06/config/source', before.source === 7 ? 8 : 7)
     await moveOnConsole('/outputs/main/01/src', before.output === 5 ? 6 : 5)
+    await moveOnConsole('/config/solo/level', before.solo === -10 ? -20 : -10)
+    await moveOnConsole(
+      '/headamp/005/phantom',
+      before.phantom === 'ON' ? 'OFF' : 'ON',
+    )
 
     const diff = await data<DiffEntry[]>(
       request.get(`/api/mixing/scenes/${scene.id}/diff?against=now`),
@@ -418,6 +522,8 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     expect(setupOf('/config/osc/level')).toBe('console')
     expect(setupOf('/ch/06/config/source')).toBe('routing')
     expect(setupOf('/outputs/main/01/src')).toBe('routing')
+    expect(setupOf('/config/solo/level')).toBe('console')
+    expect(setupOf('/headamp/005/phantom')).toBe('phantom')
     expect(setupOf('/ch/06/mix/fader')).toBeUndefined()
     expect(diff.some((entry) => entry.address?.startsWith('/-'))).toBe(false)
 
@@ -432,12 +538,18 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       expect.arrayContaining([
         { setup: 'routing', count: expect.any(Number) },
         { setup: 'console', count: expect.any(Number) },
+        { setup: 'phantom', count: 1 },
       ]),
     )
     expect(await level(request, 6)).toBeCloseTo(before.level, 0)
     expect(await onConsole('/config/osc/level')).not.toBe(before.osc)
     expect(await onConsole('/ch/06/config/source')).not.toBe(before.source)
     expect(await onConsole('/outputs/main/01/src')).not.toBe(before.output)
+    expect(await onConsole('/config/solo/level')).not.toBe(before.solo)
+    expect(await onConsole('/headamp/005/phantom')).not.toBe(before.phantom)
+    // The console's state and preferences are never part of a restore.
+    expect(sound.planned.some((e) => e.address?.startsWith('/-'))).toBe(false)
+    expect(readFileSync(practiceScene(), 'utf8')).not.toMatch(/^\/-/m)
 
     // Asked for by name, the setup comes back too, as one change to undo.
     const setup = await data<RestoreResult>(
@@ -450,6 +562,8 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     expect(await onConsole('/config/osc/level')).toBe(before.osc)
     expect(await onConsole('/ch/06/config/source')).toBe(before.source)
     expect(await onConsole('/outputs/main/01/src')).toBe(before.output)
+    expect(await onConsole('/config/solo/level')).toBe(before.solo)
+    expect(await onConsole('/headamp/005/phantom')).toBe(before.phantom)
     await data(
       request.post(`/api/mixing/changes/groups/${setup.groupId}/undo`, {
         data: {},
@@ -461,6 +575,50 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
         data: { withSetup: true },
       }),
     )
+  })
+
+  test("an X Air's channel input, USB return, insert slot and phantom power are setup, not sound", async ({
+    request,
+  }) => {
+    const header = (name: string) =>
+      `#church-hub ${JSON.stringify({ kind: 'snapshot', family: 'xair', name })}`
+    const blank = blankScene('xair')
+    const changed = blank.map((line) =>
+      line
+        .replace(/^(\/ch\/01\/config "" 0) In01 /, '$1 In05 ')
+        .replace(/^(\/ch\/01\/preamp \S+) OFF /, '$1 ON ')
+        .replace(/^\/lr\/insert OFF OFF$/, '/lr/insert OFF Fx1')
+        .replace(/^\/headamp\/01 0\.0 OFF$/, '/headamp/01 0.0 ON')
+        .replace(/^(\/ch\/01\/mix OFF) -oo /, '$1 -10.0 '),
+    )
+    expect(changed.filter((line, i) => line !== blank[i])).toHaveLength(5)
+    const imported = async (name: string, lines: string[]) =>
+      data<Scene>(
+        request.post('/api/mixing/scenes/import', {
+          data: { text: [header(name), ...lines].join('\n') },
+        }),
+        201,
+      )
+    const a = await imported('X Air A', blank)
+    const b = await imported('X Air B', changed)
+    expect(a.family).toBe('xair')
+
+    const diff = await data<DiffEntry[]>(
+      request.get(`/api/mixing/scenes/${a.id}/diff?against=${b.id}`),
+    )
+    const setupOf = (address: string) => {
+      const entry = diff.find((e) => e.address === address)
+      expect(entry, address).toBeTruthy()
+      return entry?.setup
+    }
+    expect(setupOf('/ch/01/config/insrc')).toBe('routing')
+    expect(setupOf('/ch/01/preamp/rtnsw')).toBe('routing')
+    expect(setupOf('/lr/insert/sel')).toBe('routing')
+    expect(setupOf('/headamp/01/phantom')).toBe('phantom')
+    expect(setupOf('/ch/01/mix/fader')).toBeUndefined()
+    for (const scene of [a, b]) {
+      await data(request.delete(`/api/mixing/scenes/${scene.id}`))
+    }
   })
 
   test('an import keeps only the sound of a console Church Hub knows, its name capped, at most 1 MB', async ({
@@ -515,6 +673,14 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     }
     expect(kept).toContain('/ch/01/mix ')
 
+    // A damaged header is the file's fault: 400, not a server error.
+    for (const damaged of ['null', '[1]', '{"kind":']) {
+      const res = await request.post('/api/mixing/scenes/import', {
+        data: { text: [`#church-hub ${damaged}`, ...lines].join('\n') },
+      })
+      expect(res.status(), damaged).toBe(400)
+    }
+
     // A family Church Hub doesn't know is refused.
     const unknown = await request.post('/api/mixing/scenes/import', {
       data: { text: withHeader({ family: 'x99' }) },
@@ -563,6 +729,50 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     expect(again.partial).toBe(false)
     expect(again.groupId).toBeTruthy()
     expect(await level(request, 7)).toBeCloseTo(start, 0)
+  })
+
+  test("what the mixer doesn't answer is saved as unread, left alone on restore, and the rest keeps its Undo", async ({
+    request,
+  }) => {
+    const start = await level(request, 12)
+    const full = await data<Scene>(
+      request.post('/api/mixing/scenes', { data: { name: 'All read' } }),
+      201,
+    )
+    expect(full.missing).toBe(0)
+    await setLevels(request, { 12: start > -20 ? -30 : -10 })
+
+    await unanswered('/ch/12/eq/1', async () => {
+      // A snapshot still saves, with what wasn't read counted.
+      const partly = await data<Scene>(
+        request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
+        201,
+      )
+      expect(partly.missing).toBe(1)
+      expect(partly.nodeCount).toBe(full.nodeCount - 1)
+      await data(request.delete(`/api/mixing/scenes/${partly.id}`))
+
+      // A restore writes what it read and says what it left.
+      const result = await data<RestoreResult>(
+        request.post(`/api/mixing/scenes/${full.id}/restore`),
+      )
+      expect(result).toMatchObject({
+        partial: true,
+        failed: null,
+        applied: 1,
+        unread: ['/ch/12/eq/1'],
+      })
+      expect(result.groupId).toBeTruthy()
+      expect(await level(request, 12)).toBeCloseTo(start, 0)
+      await data(
+        request.post(`/api/mixing/changes/groups/${result.groupId}/undo`, {
+          data: {},
+        }),
+      )
+      expect(await level(request, 12)).not.toBeCloseTo(start, 0)
+    })
+    await data(request.post(`/api/mixing/scenes/${full.id}/restore`))
+    await data(request.delete(`/api/mixing/scenes/${full.id}`))
   })
 
   test('two undos of one group, or two restores at once, write it once', async ({
@@ -659,10 +869,10 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     )
 
     await setLevels(request, { 8: -1 })
-    const back = await data<{ groupId: string; applied: unknown[] }>(
+    const back = await data<RestoreResult>(
       request.post('/api/mixing/changes/moment', { data: { at: sermon.at } }),
     )
-    expect(back.applied).toHaveLength(1)
+    expect(back.applied).toBe(1)
     expect(await level(request, 8)).toBeCloseTo(-15, 0)
     await data(
       request.post(`/api/mixing/changes/groups/${back.groupId}/undo`, {
@@ -673,6 +883,15 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
 
     await data(request.delete(`/api/mixing/locators/${sermon.id}`))
     await data(request.delete(`/api/mixing/locators/${sermon.id}`), 404)
+    // Its Undo brings back the same flag: its id, name and moment.
+    expect(
+      await data(
+        request.post(`/api/mixing/locators/${sermon.id}/undelete`),
+        201,
+      ),
+    ).toMatchObject({ id: sermon.id, name: 'Sermon start', at: sermon.at })
+    await data(request.post(`/api/mixing/locators/${sermon.id}/undelete`), 404)
+    await data(request.delete(`/api/mixing/locators/${sermon.id}`))
   })
 
   test("the console's own moves are logged only while watched, and caught up after", async ({
@@ -729,5 +948,118 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
         )
       ).leases.map((lease) => lease.holder),
     ).toContain('e2e-timeline')
+  })
+
+  test('Back to a moment holds +48V phantom power changed since, until asked', async ({
+    request,
+  }) => {
+    expect((await watch(request, 60)).watched).toBe(true)
+    const phantom = '/headamp/010/phantom'
+    const was = (await onConsole(phantom)) as string
+    const start = await level(request, 10)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const at = Date.now()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await setLevels(request, { 10: start > -20 ? -30 : -10 })
+    // Someone switches +48V on the desk: logged, as the Changes view is open.
+    await moveOnConsole(phantom, was === 'ON' ? 'OFF' : 'ON')
+    await expect
+      .poll(
+        async () =>
+          (
+            await data<DiffEntry[]>(
+              request.get(`/api/mixing/changes/diff?since=${at}`),
+            )
+          ).find((entry) => entry.address === phantom)?.setup,
+        { timeout: 5000 },
+      )
+      .toBe('phantom')
+
+    // Back to: the sound only; +48V stays, counted.
+    const back = await data<RestoreResult>(
+      request.post('/api/mixing/changes/moment', { data: { at } }),
+    )
+    expect(back.applied).toBe(1)
+    expect(back.held).toEqual([{ setup: 'phantom', count: 1 }])
+    expect(back.planned.every((entry) => !entry.setup)).toBe(true)
+    expect(await level(request, 10)).toBeCloseTo(start, 0)
+    expect(await onConsole(phantom)).not.toBe(was)
+
+    // Asked for by name, it goes back too, as one change to undo.
+    const withSetup = await data<RestoreResult>(
+      request.post('/api/mixing/changes/moment', {
+        data: { at, withSetup: true },
+      }),
+    )
+    expect(withSetup.held).toEqual([])
+    expect(await onConsole(phantom)).toBe(was)
+    await data(
+      request.post(`/api/mixing/changes/groups/${withSetup.groupId}/undo`, {
+        data: {},
+      }),
+    )
+    expect(await onConsole(phantom)).not.toBe(was)
+    await moveOnConsole(phantom, was)
+  })
+
+  test('only a page with mixing.view watches over /ws; leases are capped and named briefly', async ({
+    request,
+  }) => {
+    await watch(request, 0)
+    const timelines = async () =>
+      (await data<{ timelines: number }>(request.get('/api/mixing/watch')))
+        .timelines
+    const before = await timelines()
+    const on = { type: 'mixing_watch', payload: { on: true } }
+
+    // A device on the network without mixing.view: ignored.
+    const stranger = await sendFromLan([on])
+    expect(await timelines()).toBe(before)
+    const lacking = await sendFromLan(
+      [on],
+      await tokenFor(request, ['control_room.view']),
+    )
+    expect(await timelines()).toBe(before)
+    // With mixing.view: it watches, until it closes.
+    const viewer = await sendFromLan(
+      [on],
+      await tokenFor(request, ['mixing.view']),
+    )
+    expect(await timelines()).toBe(before + 1)
+    for (const close of [stranger, lacking, viewer]) close()
+    await expect.poll(timelines, { timeout: 5000 }).toBe(before)
+
+    // A holder's name is at most 100 characters.
+    const long = await request.post('/api/mixing/watch', {
+      data: { holder: 'h'.repeat(101), seconds: 30 },
+    })
+    expect(long.status()).toBe(400)
+    // At most 20 leases at once; renewing one still works.
+    const held = (
+      await data<{ leases: unknown[] }>(request.get('/api/mixing/watch'))
+    ).leases.length
+    const mine = Array.from({ length: 20 - held }, (_, i) => `e2e-cap-${i}`)
+    try {
+      for (const holder of mine) {
+        await data(
+          request.post('/api/mixing/watch', { data: { holder, seconds: 30 } }),
+        )
+      }
+      const over = await request.post('/api/mixing/watch', {
+        data: { holder: 'e2e-cap-over', seconds: 30 },
+      })
+      expect(over.status()).toBe(400)
+      await data(
+        request.post('/api/mixing/watch', {
+          data: { holder: mine[0], seconds: 60 },
+        }),
+      )
+    } finally {
+      for (const holder of mine) {
+        await request.post('/api/mixing/watch', {
+          data: { holder, seconds: 0 },
+        })
+      }
+    }
   })
 })
