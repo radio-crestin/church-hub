@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path'
 import { MockDriver, setWorkdir } from '@church-hub/mixer-osc'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 import { TEST_DB_PATH } from '../playwright.config'
 
@@ -97,9 +98,7 @@ test.describe('Mixing: changes, undo and the operator', () => {
   test.describe.configure({ mode: 'serial' })
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.put('/api/mixing/safety', {
