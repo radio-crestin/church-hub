@@ -10,6 +10,8 @@ import { upsertSlot } from '../../hostfx/store/upsertSlot'
 import type { RestoreValue } from '../../hostfx/types'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
+import { type PlanText, text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { mixKeyOf } from '../plan/mixKeyOf'
 import { deleteMonitorRouting } from '../store/deleteMonitorRouting'
 import { readMonitorRoutings } from '../store/readMonitorRoutings'
@@ -26,7 +28,7 @@ export interface ReleasedMonitor {
   skipped: MixChange[]
   failed: { address: string; error: string } | null
   /** Values a Host FX slot or another monitor still needs: they stay, and that holder puts them back when it goes. */
-  handedOver: { address: string; to: string }[]
+  handedOver: { address: string; to: PlanText }[]
   /** True when every value is back and the routing is forgotten. */
   complete: boolean
 }
@@ -79,7 +81,9 @@ export async function releaseMonitor(
     }
     handedOver.push({
       address: step.address,
-      to: slot ? `Host FX "${slot.name}"` : `monitor ${monitor?.label}`,
+      to: slot
+        ? text('label.slot', { name: slot.name })
+        : text('label.monitorHolder', { what: rawText(monitor?.label ?? '') }),
     })
   }
   const result = await applyTracked({

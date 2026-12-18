@@ -4,12 +4,16 @@ import { slotContext } from './slotContext'
 import { hostFxExtraAddresses } from '../plan/hostFxExtraAddresses'
 import { planHostFxRouting } from '../plan/planHostFxRouting'
 import { slotIdFor } from '../plan/stripNames'
-import type { HostFxPlan, HostFxRequest } from '../types'
+import type { HostFxPlan, HostFxRequest, SlotClaim } from '../types'
 
-/** A slot's routing planned on the connected console as it is now: nothing is written. */
+/**
+ * A slot's routing planned on the connected console as it is now: nothing is
+ * written. `claims`: what other holders (monitors) hold on the console.
+ */
 export async function planHostFxSlot(
   request: HostFxRequest,
   slotId: string = slotIdFor(request.name),
+  claims: SlotClaim[] = [],
 ): Promise<HostFxPlan & { consoleId: string }> {
   const consoleId = activeConsoleId()
   const snapshot = await readConsoleRouting((kind) =>
@@ -19,7 +23,7 @@ export async function planHostFxSlot(
     snapshot,
     request,
     slotId,
-    slotContext(consoleId, slotId),
+    slotContext(consoleId, slotId, claims),
   )
   return { ...plan, consoleId }
 }

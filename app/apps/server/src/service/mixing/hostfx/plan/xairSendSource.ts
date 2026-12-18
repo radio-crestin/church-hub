@@ -1,4 +1,6 @@
 import type { PlanBuilder } from './PlanBuilder'
+import type { PlanText } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { describeSendCarries } from '../../routing/describeSendCarries'
 import { xairAddress } from '../../routing/xairAddresses'
 import { xairNamesOf } from '../../routing/xairNamesOf'
@@ -12,16 +14,15 @@ export function xairSendSource(
   usb: number,
   src: number,
   tap: string,
-  purpose: string,
+  purpose: PlanText,
 ): void {
   const snapshot = plan.snapshot
   const names = xairNamesOf(snapshot)
   const patch = xairPatchOf(snapshot)
   plan.want(xairAddress.sendSource(usb), src, purpose, true, {
-    from: describeSendCarries(xairSendOf(snapshot, usb, patch), names),
-    value: describeSendCarries(
-      xairSendCarries(src, tap, patch, snapshot),
-      names,
+    from: rawText(describeSendCarries(xairSendOf(snapshot, usb, patch), names)),
+    value: rawText(
+      describeSendCarries(xairSendCarries(src, tap, patch, snapshot), names),
     ),
   })
 }

@@ -22,8 +22,8 @@ interface Plan {
   label: string
   usbChannels: number[]
   changes: { address: string; value: string | number }[]
-  notes: string[]
-  conflicts: string[]
+  notes: { key: string; params?: Record<string, unknown> }[]
+  conflicts: unknown[]
   held: boolean
 }
 
@@ -178,7 +178,10 @@ test.describe('Mixing: monitor routing on an X Air (XR18 emulator)', () => {
     })
     expect(plan.usbChannels).toEqual([5])
     expect(plan.changes).toEqual([])
-    expect(plan.notes[0]).toContain('already on USB 5')
+    expect(plan.notes[0]).toMatchObject({
+      key: 'note.monitorOnUsb',
+      params: { usb: { key: 'label.usb', params: { list: '5' } } },
+    })
   })
 })
 

@@ -1,6 +1,7 @@
 import { pad2 } from '@church-hub/mixer-osc'
 
 import type { SlotClaim } from '../../hostfx/types'
+import { text } from '../../planText/planText'
 import { blockOf } from '../../routing/blockOf'
 import type { RoutingSnapshot } from '../../routing/types'
 import { activeSoloLoop } from '../../soloLoop/activeSoloLoop'
@@ -28,6 +29,7 @@ export function soloLoopClaim(snapshot: RoutingSnapshot): SlotClaim | null {
   return {
     slotId: 'solo-loop',
     name: 'the solo loop',
+    holder: text('label.soloLoop'),
     requires,
     engine: { inputs: sends, outputs: [], passthrough: [] },
   }

@@ -2,9 +2,10 @@ import { claimedXairSends } from '../../hostfx/plan/claimedXairSends'
 import { PlanBuilder } from '../../hostfx/plan/PlanBuilder'
 import { xairSendSource } from '../../hostfx/plan/xairSendSource'
 import type { PlanContext } from '../../hostfx/types'
+import { text } from '../../planText/planText'
+import { usbText } from '../../planText/usbText'
 import { pickUsbSend } from '../../routing/pickUsbSend'
 import type { RoutingSnapshot } from '../../routing/types'
-import { usbSendCandidatesText } from '../../routing/usbSendCandidatesText'
 import { xairAddress } from '../../routing/xairAddresses'
 import type { MixSource, MonitorPlan } from '../types'
 
@@ -35,7 +36,7 @@ export function planXairMonitor(
       links: context.links,
       levels: context.levels,
       claimed,
-      use: 'the monitor',
+      use: text('label.theMonitor'),
     })
     if (pick.usb === undefined) {
       const candidates = pick.needsChoice ?? []
@@ -45,13 +46,11 @@ export function planXairMonitor(
         requires: {},
         notes: [],
         needsChoice: candidates,
-        warnings: [
-          `No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Ask which to take (${usbSendCandidatesText(candidates)}), then plan again with usbSend.`,
-        ],
+        warnings: [text('warning.noFreeMonitorSend')],
       }
     }
     const usb = pick.usb
-    claimed.set(usb, `the monitor's ${label}`)
+    claimed.set(usb, text('label.monitorHolder', { what: label }))
     usbChannels.push(usb)
     plan.notes.push(...pick.notes)
     plan.warnings.push(...pick.warnings)
@@ -60,14 +59,14 @@ export function planXairMonitor(
       usb,
       source,
       'POST',
-      `USB ${usb} carries ${label} to this computer (monitor)`,
+      text('purpose.monitorCarries', { usb: usbText([usb]), what: label }),
     )
     const tap = xairAddress.sendTap(usb)
     if (tap in snapshot.values) {
       plan.want(
         tap,
         'POST',
-        `USB ${usb} takes ${label} post-fader (as the listener hears it)`,
+        text('purpose.monitorTap', { usb: usbText([usb]), what: label }),
       )
     }
   }

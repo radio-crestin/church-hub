@@ -10,14 +10,9 @@ export function monitorContext(
   mixKey: string,
   snapshot: RoutingSnapshot,
 ): PlanContext {
-  const context = slotContext(consoleId, `monitor:${mixKey}`)
   const loop = soloLoopClaim(snapshot)
-  return {
-    ...context,
-    otherSlots: [
-      ...(context.otherSlots ?? []),
-      ...monitorClaims(consoleId, mixKey),
-      ...(loop ? [loop] : []),
-    ],
-  }
+  return slotContext(consoleId, `monitor:${mixKey}`, [
+    ...monitorClaims(consoleId, mixKey),
+    ...(loop ? [loop] : []),
+  ])
 }

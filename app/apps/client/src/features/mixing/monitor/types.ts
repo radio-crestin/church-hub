@@ -1,3 +1,5 @@
+import type { PlanText } from '../types'
+
 /** The mix to listen to: Main L/R or a bus. */
 export type MonitorMixRef = { kind: 'main' } | { kind: 'bus'; number: number }
 
@@ -43,9 +45,9 @@ export interface MonitorPlanChange {
   address: string
   value: string | number
   from: string | number | null
-  purpose: string
-  fromText?: string
-  valueText?: string
+  purpose: PlanText
+  fromText?: PlanText
+  valueText?: PlanText
 }
 
 export interface MonitorPlan {
@@ -53,9 +55,9 @@ export interface MonitorPlan {
   label: string
   usbChannels: number[]
   changes: MonitorPlanChange[]
-  notes: string[]
-  warnings: string[]
-  conflicts: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
+  conflicts: PlanText[]
   needsChoice?: { usb: number; carries: string }[]
 }
 

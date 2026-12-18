@@ -9,6 +9,7 @@ import { routingMixValue } from '../../hostfx/slots/routingMixValue'
 import type { RestoreValue } from '../../hostfx/types'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
+import type { PlanText } from '../../planText/planText'
 import { usbSendCandidatesText } from '../../routing/usbSendCandidatesText'
 import { readMonitorRoutings } from '../store/readMonitorRoutings'
 import { upsertMonitorRouting } from '../store/upsertMonitorRouting'
@@ -26,8 +27,8 @@ export interface AppliedMonitor {
   failed: { address: string; error: string } | null
   /** True when the console took every value. */
   complete: boolean
-  notes: string[]
-  warnings: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
 }
 
 /**
@@ -45,7 +46,7 @@ export async function applyMonitor(
   const plan = await planMonitor(mix, usbSend)
   if (plan.conflicts.length) {
     throw new MixingInputError(
-      `This would break other routing: ${plan.conflicts.join(' ')}`,
+      'Not applied: it would break other routing (plan it to see the conflicts).',
     )
   }
   if (plan.needsChoice) {

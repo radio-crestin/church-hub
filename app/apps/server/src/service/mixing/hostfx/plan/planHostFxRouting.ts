@@ -10,6 +10,7 @@ import { x32Send } from './x32Send'
 import { xairInsert } from './xairInsert'
 import type { XairRouted } from './xairRouted'
 import { xairSend } from './xairSend'
+import { text } from '../../planText/planText'
 import type { RoutingSnapshot } from '../../routing/types'
 import { xairFxReturnOf } from '../../routing/xairFxReturnOf'
 import type { HostFxPlan, HostFxRequest, PlanContext } from '../types'
@@ -57,9 +58,7 @@ export function planHostFxRouting(
     nameReturns(plan, snapshot.kind, returns, label, request.rename === true)
   }
   if (label !== request.name.trim()) {
-    plan.notes.push(
-      `Channel names hold ${NAME_LIMIT} characters: the console shows "${label}".`,
-    )
+    plan.notes.push(text('note.nameShortened', { limit: NAME_LIMIT, label }))
   }
   // An FX return whose own effect the slot replaces (fed by the same FX send) is the slot's to take: no question.
   const takenOver = (strip: number) =>

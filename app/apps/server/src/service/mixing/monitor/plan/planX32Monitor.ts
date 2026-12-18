@@ -2,10 +2,13 @@ import type { PlannedRouting } from './planXairMonitor'
 import { PlanBuilder } from '../../hostfx/plan/PlanBuilder'
 import { x32SourceToCard } from '../../hostfx/plan/x32SourceToCard'
 import type { SlotClaim } from '../../hostfx/types'
+import { type PlanText, text } from '../../planText/planText'
 import type { RoutingSnapshot } from '../../routing/types'
 import type { MixSource } from '../types'
 
-const unique = (lines: string[]) => [...new Set(lines)]
+const unique = (lines: PlanText[]) => [
+  ...new Map(lines.map((line) => [JSON.stringify(line), line])).values(),
+]
 
 /**
  * Each source onto the X32 card in turn (x32SourceToCard, shared with Host
@@ -30,6 +33,7 @@ export function planX32Monitor(
         usbSend === undefined ? undefined : usbSend + i,
         [],
         others,
+        text('undo.releaseMonitor'),
       ),
     )
     for (const change of step.changes) {

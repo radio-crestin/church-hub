@@ -1,3 +1,4 @@
+import { text } from '../../planText/planText'
 import type { RoutingKind } from '../../routing/types'
 import type { MixRef, MixSource } from '../types'
 
@@ -8,20 +9,16 @@ import type { MixRef, MixSource } from '../types'
  */
 export function mixSources(kind: RoutingKind, mix: MixRef): MixSource[] {
   if (mix.kind === 'main') {
-    return kind === 'xair'
-      ? [
-          { source: 36, label: 'Main L' },
-          { source: 37, label: 'Main R' },
-        ]
-      : [
-          { source: 1, label: 'Main L' },
-          { source: 2, label: 'Main R' },
-        ]
+    const [left, right] = kind === 'xair' ? [36, 37] : [1, 2]
+    return [
+      { source: left as number, label: text('label.mainL') },
+      { source: right as number, label: text('label.mainR') },
+    ]
   }
   return [
     {
       source: kind === 'xair' ? 25 + mix.number : 3 + mix.number,
-      label: `Bus ${mix.number}`,
+      label: text('label.bus', { n: mix.number }),
     },
   ]
 }

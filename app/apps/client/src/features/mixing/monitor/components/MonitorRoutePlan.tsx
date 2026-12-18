@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { planText } from '../../utils/planText'
 import type { MonitorPlan } from '../types'
 
 interface MonitorRoutePlanProps {
@@ -34,12 +35,16 @@ export function MonitorRoutePlan({
         <ul className="flex flex-col gap-1.5">
           {plan.changes.map((change) => (
             <li key={change.address} className="text-sm text-fg-body">
-              <span className="block">{change.purpose}</span>
+              <span className="block">{planText(change.purpose, t)}</span>
               {(change.fromText ?? change.from) !== null && (
                 <span className="block text-xs text-fg-hint">
                   {t('monitor.routeChange', {
-                    from: change.fromText ?? String(change.from),
-                    to: change.valueText ?? String(change.value),
+                    from: change.fromText
+                      ? planText(change.fromText, t)
+                      : String(change.from),
+                    to: change.valueText
+                      ? planText(change.valueText, t)
+                      : String(change.value),
                   })}
                 </span>
               )}
@@ -47,11 +52,20 @@ export function MonitorRoutePlan({
           ))}
         </ul>
       )}
+      {plan.notes.map((note) => (
+        <p key={JSON.stringify(note)} className="text-xs text-fg-hint">
+          {planText(note, t)}
+        </p>
+      ))}
       {[
-        ...plan.warnings,
-        ...(plan.needsChoice ? [t('monitor.routeNeedsChoice')] : []),
+        // No free send: the plan's warning says so; the person is told whom to ask.
+        ...(plan.needsChoice
+          ? [t('monitor.routeNeedsChoice')]
+          : plan.warnings.map((w) => planText(w, t))),
         ...(plan.conflicts.length
-          ? [`${t('monitor.routeConflicts')} ${plan.conflicts.join(' ')}`]
+          ? [
+              `${t('monitor.routeConflicts')} ${plan.conflicts.map((c) => planText(c, t)).join(' ')}`,
+            ]
           : []),
       ].map((line) => (
         <p key={line} className="flex gap-2 text-sm text-fg-body">

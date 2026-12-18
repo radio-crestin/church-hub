@@ -5,6 +5,9 @@ import { hostFxExtraAddresses } from '../../hostfx/plan/hostFxExtraAddresses'
 import { PlanBuilder } from '../../hostfx/plan/PlanBuilder'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { readConsoleRouting } from '../../hostfx/slots/readConsoleRouting'
+import { text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
+import { usbText } from '../../planText/usbText'
 import { busNameAddress } from '../plan/busNameAddress'
 import { mixKeyOf } from '../plan/mixKeyOf'
 import { planMonitorRouting } from '../plan/planMonitorRouting'
@@ -39,7 +42,10 @@ export async function planMonitor(
       plan.want(
         address,
         value,
-        `${saved.label} on USB ${saved.usbChannels.join('/')} (monitor, set again)`,
+        text('purpose.monitorSetAgain', {
+          what: rawText(saved.label),
+          usb: usbText(saved.usbChannels),
+        }),
       )
     }
     return {

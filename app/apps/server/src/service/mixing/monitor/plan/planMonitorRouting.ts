@@ -2,16 +2,21 @@ import { alreadyOnUsb } from './alreadyOnUsb'
 import { checkMix } from './checkMix'
 import { mixKeyOf } from './mixKeyOf'
 import { mixLabel } from './mixLabel'
+import { mixLabelText } from './mixLabelText'
 import { mixSources } from './mixSources'
 import { planX32Monitor } from './planX32Monitor'
 import { planXairMonitor } from './planXairMonitor'
-import { requireConflicts } from './requireConflicts'
 import { check } from '../../hostfx/plan/check'
+import { conflictsWith } from '../../hostfx/plan/conflictsWith'
 import type { PlanContext } from '../../hostfx/types'
-import { compactList } from '../../routing/compactList'
+import { text } from '../../planText/planText'
+import { usbText } from '../../planText/usbText'
 import type { RoutingSnapshot } from '../../routing/types'
 import { USB_CHANNELS } from '../../routing/usbChannels'
 import type { MixRef, MonitorPlan } from '../types'
+
+/** A monitor plays nothing back into the console: only what it requires can clash. */
+const ENGINE = { inputs: [], outputs: [], passthrough: [] }
 
 export interface MonitorPlanOptions {
   /** The first USB send to use; chosen when omitted (Main R goes on the next one). */
@@ -62,9 +67,12 @@ export function planMonitorRouting(
       requires: found.requires,
       warnings: [],
       notes: [
-        `${base.label} is already on USB ${compactList(found.usbChannels)}: nothing changes.`,
+        text('note.monitorOnUsb', {
+          what: mixLabelText(mix, options.busName),
+          usb: usbText(found.usbChannels),
+        }),
       ],
-      conflicts: requireConflicts(kind, found.requires, others),
+      conflicts: conflictsWith(found.requires, ENGINE, others),
     }
   }
   const planned =
@@ -74,6 +82,6 @@ export function planMonitorRouting(
   return {
     ...base,
     ...planned,
-    conflicts: requireConflicts(kind, planned.requires, others),
+    conflicts: conflictsWith(planned.requires, ENGINE, others),
   }
 }

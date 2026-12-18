@@ -1,4 +1,5 @@
 import type { RestoreValue, RoutingChange } from '../hostfx/types'
+import type { PlanText } from '../planText/planText'
 import type { RoutingKind } from '../routing/types'
 import type { UsbSendCandidate } from '../routing/usbSendCandidate'
 
@@ -15,7 +16,7 @@ export type MixRef = { kind: 'main' } | { kind: 'bus'; number: number }
 export interface MixSource {
   source: number
   /** "Main L", "Bus 3" */
-  label: string
+  label: PlanText
 }
 
 export interface MonitorPlan {
@@ -31,10 +32,10 @@ export interface MonitorPlan {
   changes: RoutingChange[]
   /** Every routing value the monitor depends on, changed or already right: what status checks. */
   requires: Record<string, string | number>
-  notes: string[]
-  warnings: string[]
-  /** A Host FX slot or another monitor needs these set differently: applying would break it. */
-  conflicts: string[]
+  notes: PlanText[]
+  warnings: PlanText[]
+  /** A Host FX slot, another monitor or the solo loop needs these set differently: applying would break it. */
+  conflicts: PlanText[]
   /** X Air: no USB send is free, nothing changes: ask which to take, then plan again with usbSend. */
   needsChoice?: UsbSendCandidate[]
   /** True when a saved monitor routing holds the mix already. */
