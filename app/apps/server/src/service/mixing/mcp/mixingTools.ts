@@ -9,6 +9,7 @@ import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
 import { performersTools } from '../tools/performers'
 import { playbooksTools } from '../tools/playbooks'
+import { signalTools } from '../tools/signal'
 import { stageTools } from '../tools/stage'
 
 /** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
@@ -24,6 +25,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...performersTools,
   ...stageTools,
   ...equipmentTools,
+  ...signalTools,
 ]
 
 /** A tool by its name, or undefined. */

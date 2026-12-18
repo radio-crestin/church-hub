@@ -13,6 +13,7 @@ export const AGENT_AREAS = [
   'stage',
   'equipment',
   'setup',
+  'signal',
   // The console's input channels read live (room_list_inputs): no ping reads
   // them again, only opening the stage or its Refresh (no idle OSC traffic).
   'inputs',

@@ -16,6 +16,8 @@ export interface ToolCaller {
   permissions: readonly Permission[]
   /** A super admin or the system token: the only callers that may allow installs. */
   admin: boolean
+  /** Aborts when the caller gives up: the REST request closes, or the agent cancels the MCP call. */
+  signal?: AbortSignal
 }
 
 /**
