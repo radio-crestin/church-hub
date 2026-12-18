@@ -584,14 +584,16 @@ def check(recording: str = "latest", tracks: list[str] | None = None, seconds: f
             continue
         r = analyse_track(Path(t.file), t.name, seconds, start_s, end_s, link=t.link)
         r.update(channel=t.channel, index=t.index)
+        # Before the channel's filter and EQ: an X32 records its inputs off the card; an X Air send at tap AIN or IN.
+        r["_before_desk"] = t.tap in ("AIN", "IN") if rec.mixer_type == "xair" else rec.mixer_type == "x32"
         results.append(r)
 
     desk = _desk(rec)
     timeline = _mix_timeline(rec, desk) if desk else {}
     for r in results:
-        # Church Hub records each track before the channel's processing (X32 local inputs, X Air tap IN): for masking,
-        # tracks go through the desk's filter and EQ.
-        r["_pre"] = r.get("channel") in desk
+        # A track taken before the channel's processing goes through the desk's filter and EQ for masking; one
+        # taken after it (an X Air send at PREEQ or later) already has them.
+        r["_pre"] = r.get("channel") in desk and r.get("_before_desk", False)
     pairs = []
     if masking:
         voices = [r for r in results if r.get("role") in ("speech", "vocal") and not r.get("empty") and "error" not in r]
@@ -638,7 +640,7 @@ def check(recording: str = "latest", tracks: list[str] | None = None, seconds: f
                 if len(playing):
                     r["_over_share"] = {comp["thresholdDb"]: float(np.mean(playing > comp["thresholdDb"]))}
             r["findings"].extend(_against_desk(r, r["desk"]))
-        for key in ("_window_starts", "_levels", "_over_share", "_pre"):
+        for key in ("_window_starts", "_levels", "_over_share", "_pre", "_before_desk"):
             r.pop(key, None)
     result = {"recording": rec.id, "name": rec.name, "range": {"startS": start_s, "endS": end_s}, "tracks": results, "masking": pairs,
               "note": "Suggestions are starting points: apply them in small steps, listen, compare (method and safety rules)."}

@@ -318,7 +318,8 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     const folder = mkdtempSync(join(tmpdir(), 'ch-rec-backup-'))
     // A file where the audio folder goes: copying the audio fails.
     writeFileSync(join(folder, 'church-hub-recordings'), 'not a folder')
-    const startedAt = Date.now()
+    // The time is kept to the second.
+    const startedAt = Math.floor(Date.now() / 1000) * 1000
     try {
       await request.put('/api/backup/config', {
         data: { localBackupPath: folder, maxBackups: 1 },
@@ -602,11 +603,13 @@ test.describe('Mixing: recordings on the practice mixer', () => {
   test('a playback whose player does not start again ends, and its channels go back', async ({
     request,
   }) => {
-    const files = await tool<{ tracks: { index: number; file: string }[] }>(
-      request,
-      'recording_files',
-      { recordingId: id },
-    )
+    const files = await tool<{
+      mixerType: string | null
+      tracks: { index: number; file: string; tap?: string }[]
+    }>(request, 'recording_files', { recordingId: id })
+    // An X32 records its inputs off the card: no X Air tap (mixcheck takes them as before the desk).
+    expect(files.mixerType).toBe('x32')
+    expect(files.tracks.some((t) => t.tap !== undefined)).toBe(false)
     // Track 1 was made 44.1 kHz above: these play tracks 2 and 3.
     const second = files.tracks.find((t) => t.index === 2)?.file as string
     await tool(request, 'playback_start', { recordingId: id, only: [2, 3] })

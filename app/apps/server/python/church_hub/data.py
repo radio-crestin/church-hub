@@ -53,6 +53,9 @@ class Track:
     file: Path
     link: dict | None = None
     recording: "Recording | None" = field(default=None, repr=False)
+    tap: str | None = None
+    """X Air: the tap its USB send took it at (AIN, IN, PREEQ, POSTEQ, PRE, POST); None on an X32 (the card carries
+    the inputs) or an import."""
 
     def read(self, seconds: tuple[float, float] | None = None, dtype: str = "float32", mono: bool = True):
         """(samples, sample_rate) as numpy, optionally a (start, end) window in seconds. Needs soundfile."""
@@ -89,8 +92,14 @@ class Recording:
 
     @property
     def tracks(self) -> list[Track]:
-        return [Track(t["index"], t.get("channel", 0), t.get("name", ""), t.get("input", ""), Path(t["file"]), t.get("link"), self)
+        return [Track(t["index"], t.get("channel", 0), t.get("name", ""), t.get("input", ""), Path(t["file"]), t.get("link"), self,
+                      t.get("tap"))
                 for t in self.manifest.get("tracks", [])]
+
+    @property
+    def mixer_type(self) -> str | None:
+        """x32 or xair: the console it was recorded on; None for an import."""
+        return self.manifest.get("mixerType")
 
     def track(self, which: str | int) -> Track:
         """By name (case-insensitive), else channel number, else USB index."""
