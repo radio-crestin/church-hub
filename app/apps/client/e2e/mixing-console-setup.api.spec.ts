@@ -85,14 +85,19 @@ const entriesOf = (groups: DiffGroup[], strip: string) =>
 const NEVER =
   /\/(mix\/fader|mix\/on|preamp\/trim|preamp\/gain|preamp\/invert)$|\/headamp\/|phantom/
 
-test.describe('Mixing: the console setup', () => {
-  test.describe.configure({ mode: 'serial' })
+/** A fresh plan from the stage (it replaces the room's earlier one): its id. */
+async function planSetup(request: APIRequestContext): Promise<string> {
+  const plan = await tool<{ setupId: string }>(request, 'console_setup_plan', {
+    reorder: false,
+  })
+  return plan.setupId
+}
 
+test.describe('Mixing: the console setup', () => {
   const stage: { micIds: string[]; sourceIds: string[] } = {
     micIds: [],
     sourceIds: [],
   }
-  let setupId = ''
   let namesBefore: string[] = []
 
   test.beforeAll(async ({ request }) => {
@@ -168,7 +173,6 @@ test.describe('Mixing: the console setup', () => {
       setupId: string
       diff: { groups: DiffGroup[]; count: number }
     }>(request, 'console_setup_plan', { reorder: false, verbose: true })
-    setupId = full.setupId
     // The newer plan replaces the first one.
     const first = await tool<{ status: string }>(request, 'console_setup_get', {
       setupId: compact.setupId,
@@ -203,6 +207,7 @@ test.describe('Mixing: the console setup', () => {
   })
 
   test('reads the saved setup', async ({ request }) => {
+    const setupId = await planSetup(request)
     const setup = await tool<{
       id: string
       status: string
@@ -230,6 +235,7 @@ test.describe('Mixing: the console setup', () => {
   test("an agent's apply waits for the user, and a viewer may not apply", async ({
     request,
   }) => {
+    const setupId = await planSetup(request)
     const viewer = await contextWith()
     try {
       const refused = await viewer.post(
@@ -272,6 +278,7 @@ test.describe('Mixing: the console setup', () => {
   test('the user applies it in one change group, and undo puts it back', async ({
     request,
   }) => {
+    const setupId = await planSetup(request)
     const before = await channels(request)
     const applied = await tool<{
       status: string

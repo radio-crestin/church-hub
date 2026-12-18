@@ -37,9 +37,8 @@ async function failing(
 
 const unique = () => `${Date.now()}-${Math.round(Math.random() * 1e6)}`
 
+// Each test makes what it needs and takes it away: none waits on another.
 test.describe('Mixing: performers, bands, songs and the stage', () => {
-  test.describe.configure({ mode: 'serial' })
-
   test('a band plays a library song and a sound-only one; the library gives the key and tempo', async ({
     request,
   }) => {
@@ -123,6 +122,7 @@ test.describe('Mixing: performers, bands, songs and the stage', () => {
     expect(
       (await failing(request, 'band_get', { bandId: band.id })).status,
     ).toBe(400)
+    await request.delete(`/api/songs/${songId}`)
   })
 
   /** A library song with a key and tempo; its id. */
@@ -375,6 +375,7 @@ test.describe('Mixing: performers, bands, songs and the stage', () => {
     })
     stage = await tool(request, 'stage_get')
     expect(linkOf(elena.id)).toBeUndefined()
+    await tool(request, 'band_remove', { bandId: band.id, confirm: true })
   })
 
   test("a performer's channel is saved from the practice mixer", async ({
