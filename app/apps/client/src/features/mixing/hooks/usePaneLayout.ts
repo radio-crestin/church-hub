@@ -6,14 +6,14 @@ import { panesSetting, type ToggledPanes } from '../utils/mixingSettings'
 
 export type PaneLayout = Record<MixingPane, boolean>
 
-/** What each view opens with: the browser beside the service, the device chain under the desk. */
+/** What each view opens with: the browser beside the service and the effects, the device chain under the desk. */
 export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
   service: { browser: true, detail: false, agent: false },
   mixer: { browser: false, detail: true, agent: false },
   changes: { browser: false, detail: false, agent: false },
   recordings: { browser: false, detail: false, agent: false },
   rooms: { browser: false, detail: false, agent: false },
-  stream: { browser: false, detail: false, agent: false },
+  stream: { browser: true, detail: false, agent: false },
   setup: { browser: false, detail: false, agent: false },
 }
 

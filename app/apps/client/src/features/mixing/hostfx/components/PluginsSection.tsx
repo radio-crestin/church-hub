@@ -1,0 +1,83 @@
+import { useTranslation } from 'react-i18next'
+
+import { usePermissions } from '~/provider/permissions-provider'
+import { useToast } from '~/ui/toast'
+import { EffectBrowserItem } from './EffectBrowserItem'
+import { useHostFxAction } from '../hooks/useHostFxAction'
+import type { InstalledPlugin } from '../types'
+import { hostFxErrorText } from '../utils/hostFxErrorText'
+
+interface PluginsSectionProps {
+  plugins: InstalledPlugin[]
+  /** Why none show (not allowed, not scanned yet), in the server's words. */
+  note: string | undefined
+  disabled: boolean
+  onAdd: (effect: string) => void
+}
+
+/**
+ * The browser's VST3 and CLAP effects found on this computer. Only an
+ * administrator scans for them: a scan loads third-party code.
+ */
+export function PluginsSection({
+  plugins,
+  note,
+  disabled,
+  onAdd,
+}: PluginsSectionProps) {
+  const { t } = useTranslation('mixing')
+  const { isAdmin } = usePermissions()
+  const { showToast } = useToast()
+  const scan = useHostFxAction<object>('host_fx_plugins')
+
+  return (
+    <div data-testid="hostfx-browser-plugins">
+      <h3 className="px-2 pb-1 text-[13px] font-medium text-fg">
+        {t('hostFx.browser.plugins')}
+      </h3>
+      {plugins.length > 0 && (
+        <ul>
+          {plugins.map((plugin) => (
+            <EffectBrowserItem
+              key={plugin.id}
+              effect={plugin.id}
+              name={plugin.name}
+              tag={plugin.format.toUpperCase()}
+              info={`${plugin.name}: ${plugin.vendor}`}
+              disabled={disabled}
+              onAdd={() => onAdd(plugin.id)}
+            />
+          ))}
+        </ul>
+      )}
+      {plugins.length === 0 && (
+        <p className="px-2 text-xs text-fg-hint">
+          {note ?? t('hostFx.browser.noPlugins')}
+        </p>
+      )}
+      {isAdmin && (
+        <button
+          type="button"
+          disabled={scan.isPending}
+          onClick={() =>
+            scan.mutate(
+              { rescan: true },
+              {
+                onSuccess: () =>
+                  showToast(t('hostFx.browser.scanned'), 'success'),
+                onError: (error) =>
+                  showToast(hostFxErrorText(error, t), 'error'),
+              },
+            )
+          }
+          data-testid="hostfx-scan-plugins"
+          className="mt-1 flex h-8 w-full items-center rounded-lg px-2 text-left text-sm text-primary dark:text-focus hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 max-lg:h-11"
+        >
+          {scan.isPending
+            ? t('hostFx.browser.scanning')
+            : t('hostFx.browser.scan')}
+        </button>
+      )}
+    </div>
+  )
+}

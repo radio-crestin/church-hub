@@ -893,15 +893,6 @@
         "A meter for what goes out on the stream"
       ]
     },
-    "hostFx": {
-      "title": "Effects on this computer",
-      "description": "Effects that run on this computer, for the stream and the recordings.",
-      "items": [
-        "A chain of effects for the stream",
-        "VST3 and CLAP plugins",
-        "Voice clean-up on the preacher’s microphone"
-      ]
-    },
     "terminals": {
       "title": "Terminals",
       "description": "The assistants working on the mix, and what each one changed.",
@@ -1071,6 +1062,182 @@
       "connected_one": "{{count}} connected",
       "connected_other": "{{count}} connected",
       "none": "Not connected"
+    }
+  },
+  "hostFx": {
+    "title": "Host FX",
+    "close": "Close",
+    "cancel": "Cancel",
+    "back": "Back",
+    "done": "Done",
+    "reading": "Reading the console…",
+    "connectFirst": "Connect the console to add a slot or change its routing.",
+    "empty": {
+      "title": "No effects on this computer yet",
+      "text": "Add a slot: a bus sends its sound to this computer over USB and the effects come back on a channel, or a channel goes through them. Then add effects to it from the browser."
+    },
+    "kind": {
+      "send": "Send",
+      "insert": "Insert"
+    },
+    "category": {
+      "reverb": "Reverb",
+      "delay": "Delay",
+      "dynamics": "Dynamics",
+      "eq": "EQ",
+      "color": "Colour",
+      "modulation": "Modulation",
+      "utility": "Voice"
+    },
+    "route": {
+      "bus": "Bus {{n}}",
+      "fxSend": "FX send {{n}}",
+      "channel": "Ch {{n}}",
+      "channels": "Ch {{from}}–{{to}}",
+      "aux": "Aux return",
+      "fxReturn": "FX return {{n}}",
+      "anyReturn": "a free return",
+      "usb": "USB {{list}}",
+      "returnsOn": "returns on {{target}}",
+      "passthrough_one": "(1 more of its block passes through)",
+      "passthrough_other": "({{count}} more of its block pass through)"
+    },
+    "engine": {
+      "state": {
+        "stopped": "Engine off",
+        "starting": "Engine starting",
+        "running": "Engine on",
+        "error": "Engine stopped"
+      },
+      "runsWhile": "Runs while a slot has effects",
+      "interface": "Interface",
+      "cpu": "CPU",
+      "dropouts": "Dropouts",
+      "audioInterface": "Audio interface",
+      "addSlot": "Add slot"
+    },
+    "slot": {
+      "measure": "Measure latency",
+      "more": "More for {{name}}",
+      "remove": "Remove slot",
+      "removeHelp": "Puts the console back as it was",
+      "chainDelay": "Effects add {{ms}}"
+    },
+    "chain": {
+      "drop": "Drop effects here",
+      "addTo": "Add an effect to {{name}}",
+      "empty": "No effects yet"
+    },
+    "effect": {
+      "on": "{{name}} on",
+      "more": "More for {{name}}",
+      "remove": "Remove effect",
+      "onInfo": "{{name}}: on. Click to bypass it.",
+      "bypassedInfo": "{{name}}: bypassed, the sound passes through untouched. Click to turn it on."
+    },
+    "plugin": {
+      "idle": "Runs once the slot plays",
+      "state": "Plug-in {{state}}",
+      "openWindow": "Open window",
+      "closeWindow": "Close window",
+      "openWindowOf": "Open {{name}}'s window",
+      "closeWindowOf": "Close {{name}}'s window"
+    },
+    "meters": {
+      "in": "{{name}} in",
+      "out": "{{name}} out"
+    },
+    "lost": {
+      "text": "— the console lost this routing (a scene was loaded, or the console restarted).",
+      "review": "Review and re-apply"
+    },
+    "ping": {
+      "left": "A latency measurement was cut short: its return is still muted and looped back.",
+      "restore": "Put it back",
+      "restored": "The routing is back as it was"
+    },
+    "add": {
+      "title": "Add slot",
+      "description": "What feeds the effects and where they come back. Next you see what changes on the console; nothing changes before you apply.",
+      "kind": "Kind",
+      "kindHelp": {
+        "send": "A bus feeds the effects, which come back on a channel you mix like an FX return: reverbs, delays.",
+        "insert": "The channel's input goes through the effects before its EQ, dynamics and fader: voice clean-up, compression."
+      },
+      "source": "Fed by",
+      "returnTo": "Comes back on",
+      "channel": "Channel",
+      "stereo": "Stereo: comes back on Ch {{from}} and Ch {{to}}",
+      "name": "Name",
+      "namePlaceholder": {
+        "send": "Vocal plate",
+        "insert": "Voice clean-up"
+      },
+      "nameHelp": "An unnamed return channel is named after it on the console.",
+      "nameShort": "The console shows “{{name}}”.",
+      "review": "Show the changes",
+      "apply": "Apply to the console",
+      "needsChoice": "No USB send is free. Which one may the effects take?",
+      "needsReturnChoice": "No USB pair is free for the FX return. Which one may it play?",
+      "carries": "Carries {{what}} now",
+      "loses": "a recording loses {{list}}",
+      "occupied": "It comes back on a channel in use:",
+      "done": "{{name}} is on the console",
+      "partialTitle": "Added, with problems",
+      "partial": "The console didn't take every change. Check it is connected, then use Review and re-apply on the slot."
+    },
+    "changes": {
+      "none": "The console already has this routing: nothing changes.",
+      "count_one": "One value changes on the console. What it was is saved: removing the slot puts it back, and Undo takes it back at once.",
+      "count_other": "{{count}} values change on the console. What they were is saved: removing the slot puts them back, and Undo takes them back at once.",
+      "conflicts": "This would break another slot:"
+    },
+    "reapply": {
+      "title": "Re-apply {{name}}",
+      "apply": "Re-apply",
+      "done": "{{name}} is routed again"
+    },
+    "measure": {
+      "title": "Measure the latency of {{name}}",
+      "description": "A short ping goes out on the effects' USB return and comes straight back: the time it takes is what the slot delays its sound by.",
+      "explain": "For about a second the return is muted, so nobody hears the ping, and these values change. Right after, they are put back, also if the measurement fails.",
+      "run": "Measure",
+      "running": "Measuring…",
+      "result": "Round trip {{roundTrip}} at {{rate}} kHz with a {{buffer}}-sample buffer, effects included.",
+      "chain": "The effects add {{ms}} of that.",
+      "faint": "The ping came back faint: measure again when it is quieter.",
+      "restored": "The routing is back as it was."
+    },
+    "remove": {
+      "title": "Remove {{name}}?",
+      "message_one": "The console goes back to how it was before the slot: names, inputs and USB. Its effect goes too.",
+      "message_other": "The console goes back to how it was before the slot: names, inputs and USB. Its {{count}} effects go too.",
+      "confirm": "Remove",
+      "done": "{{name}} is removed; the console is back as it was",
+      "partial": "The console didn't take every value back: check it is connected and remove the slot again."
+    },
+    "interface": {
+      "title": "Audio interface",
+      "description": "The sound card the effects play through. The audio process opens the console's USB interface by itself.",
+      "now": "In use",
+      "none": "None: the engine runs only while a slot has effects.",
+      "cards": "Sound cards on this computer",
+      "noCards": "No sound cards found.",
+      "console": "The console's USB",
+      "channels": "{{host}} · {{inputs}} in, {{outputs}} out"
+    },
+    "browser": {
+      "search": "Search effects and plug-ins",
+      "addsTo": "Click to add to {{name}}, or drag onto a slot.",
+      "noSlot": "Add a slot first: effects go into a slot.",
+      "viewOnly": "You can look at the effects; changing them needs mixing control.",
+      "builtIn": "Built-in",
+      "plugins": "Plug-ins on this computer",
+      "noPlugins": "None found yet.",
+      "nothing": "No effect matches.",
+      "scan": "Scan for plug-ins",
+      "scanning": "Scanning…",
+      "scanned": "Scan finished"
     }
   }
 }

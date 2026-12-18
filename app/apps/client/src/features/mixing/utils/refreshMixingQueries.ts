@@ -11,6 +11,7 @@ import {
   MIXING_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
 } from '../constants'
+import { HOSTFX_QUERY_KEY, hostFxKey } from '../hostfx/constants'
 
 /** The `mixing_changed` ping's payload: what changed, and for `params` which blocks. */
 export interface MixingChanged {
@@ -46,7 +47,12 @@ export function refreshMixingQueries(
       }
       return
     case 'changes':
-      return refresh(MIX_CHANGES_QUERY_KEY)
+      // A change to the console may have taken a Host FX slot's routing (its banner shows it).
+      refresh(MIX_CHANGES_QUERY_KEY)
+      refresh(hostFxKey('routing'))
+      return
+    case 'hostfx':
+      return refresh(HOSTFX_QUERY_KEY)
     case 'locks':
       return refresh(MIX_LOCKS_QUERY_KEY)
     case 'mixes':

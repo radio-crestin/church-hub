@@ -1,0 +1,236 @@
+/**
+ * Host FX as the page reads it (server: service/mixing/hostfx/types.ts):
+ * effects this computer runs on the console's USB audio, each slot routed
+ * on the console and holding a chain of effects.
+ */
+
+export type HostFxKind = 'send' | 'insert'
+
+/** Which console family a slot is planned for: the practice mixer is an X32. */
+export type MixerFamily = 'x32' | 'xair'
+
+/** X Air FX return N (1-4). */
+export interface FxReturnTarget {
+  kind: 'fxreturn'
+  number: number
+}
+
+export type ReturnTo = number | 'aux' | FxReturnTarget
+
+export interface HostFxRequest {
+  kind: HostFxKind
+  name: string
+  bus?: number
+  fxSend?: number
+  channel?: number
+  returnTo?: ReturnTo
+  stereo?: boolean
+  usbSend?: number
+  usbReturn?: number
+  rename?: boolean
+}
+
+/** USB channels (1-based) the engine reads, writes and copies through. */
+export interface EngineMapping {
+  inputs: number[]
+  outputs: number[]
+  passthrough: number[]
+}
+
+/** One console value a plan writes, with what it was and why. */
+export interface RoutingChange {
+  address: string
+  value: string | number
+  from: string | number | null
+  purpose: string
+  fromText?: string
+  valueText?: string
+}
+
+/** A USB send the person may give a slot when none is free (X Air). */
+export interface UsbSendChoice {
+  usb: number
+  carries: string
+  rank: 1 | 2 | 3 | 4
+  why: string[]
+  loses: string[]
+}
+
+export interface HostFxPlan {
+  slotId: string
+  kind: HostFxKind
+  mixerKind: MixerFamily
+  name: string
+  label: string
+  changes: RoutingChange[]
+  engine: EngineMapping
+  notes: string[]
+  warnings: string[]
+  conflicts: string[]
+  occupied: string[]
+  needsChoice?: UsbSendChoice[]
+  needsReturnChoice?: { usb: number; carries: string }[]
+}
+
+export interface AppliedSlot {
+  slotId: string
+  name: string
+  groupId: string
+  applied: unknown[]
+  skipped: unknown[]
+  failed: { address: string; error: string } | null
+  complete: boolean
+  engine: EngineMapping
+  notes: string[]
+  warnings: string[]
+}
+
+export interface RemovedSlot {
+  slotId: string
+  failed: { address: string; error: string } | null
+  notes: string[]
+  complete: boolean
+}
+
+/** A saved slot and whether the console still has its routing. */
+export interface SlotRouting {
+  slotId: string
+  name: string
+  label: string
+  kind: HostFxKind
+  /** "FX return 2, USB 13-14". */
+  returnsOn: string
+  request: HostFxRequest
+  engine: EngineMapping
+  /** The effects in signal order: a built-in one's parameters by id (a choice by its index), unset ones at their defaults. */
+  chain: ChainEffect[]
+  groupId: string | null
+  updatedAt: number
+  state: 'ok' | 'lost' | 'unknown'
+  problems: string[]
+  pingLeft: boolean
+}
+
+export interface HostFxRouting {
+  consoleId: string
+  slots: SlotRouting[]
+}
+
+/** A latency ping's answer. */
+export interface SlotPing {
+  slotId: string
+  latency: {
+    ms: number
+    totalMs: number
+    sampleRate: number
+    bufferFrames: number
+    chainLatency: number
+    confidence: number
+  }
+}
+
+/** One effect of a slot's chain, as saved. */
+export interface ChainEffect {
+  /** Unique in its chain: "plate", "plate-2". */
+  id: string
+  /** A built-in effect's id ("plate"), or an installed plug-in's ("vst3:…"). */
+  effect: string
+  bypass: boolean
+  params: Record<string, number>
+}
+
+/** A built-in effect's parameter: a number in its unit, a choice, or a meter the effect writes. */
+export interface EffectParamInfo {
+  id: string
+  name: string
+  min?: number
+  max?: number
+  default?: number | string
+  unit?: string
+  choices?: string[]
+  meter?: boolean
+  help?: string
+}
+
+/** A built-in effect, as host_fx_effects describes it. */
+export interface EffectInfo {
+  id: string
+  name: string
+  category: string
+  description: string
+  useFor: string[]
+  params: EffectParamInfo[]
+  presets: { name: string; description: string }[]
+}
+
+/** One of this computer's VST3 or CLAP effects, found by a scan. */
+export interface InstalledPlugin {
+  /** "vst3:…", "clap:…". */
+  id: string
+  name: string
+  vendor: string
+  format: string
+  category: string
+}
+
+export interface EffectsCatalog {
+  effects: EffectInfo[]
+  installed: { plugins: InstalledPlugin[]; note?: string }
+}
+
+/** An installed plug-in's state in a running chain. */
+export interface PluginState {
+  state: string
+  message?: string
+  hasEditor?: boolean
+  editorOpen?: boolean
+  paramCount?: number
+}
+
+/** An effect as the engine runs it now (host_fx_slots). */
+export interface LiveEffect {
+  id: string
+  effect: string
+  name: string
+  bypass: boolean
+  /** Gain reduction and other meters the effect writes, in dB. */
+  meters: Record<string, number>
+  cpu: { average: number; peak: number }
+  latencyMs: number
+  installed?: true
+  format?: string
+  plugin?: PluginState | null
+}
+
+export interface LiveSlot {
+  slotId: string
+  running: boolean
+  problem: string | null
+  latencyMs: number
+  chain: LiveEffect[]
+}
+
+/** The engine (it runs only while a slot has effects) and what each slot runs. */
+export interface HostFxLive {
+  engine: {
+    state: 'stopped' | 'starting' | 'running' | 'error'
+    message: string | null
+    /** "X32 USB · 48 kHz · 64 samples". */
+    device: string | null
+    cpu?: { average: number; peak: number }
+    dropouts?: number
+  }
+  slots: LiveSlot[]
+}
+
+/** A sound card on this computer (osc_list_audio_devices). */
+export interface AudioDevice {
+  id: string
+  name: string
+  host: string
+  inputs: number
+  outputs: number
+  defaultSampleRate: number | null
+  /** Looks like the console's USB interface. */
+  mixer: boolean
+}

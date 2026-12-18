@@ -26,6 +26,7 @@ import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import { usePaneLayout } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useUndoRedo } from '../hooks/useUndoRedo'
+import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import type { LayerRef, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
 import { infoLineSetting } from '../utils/mixingSettings'
@@ -135,7 +136,11 @@ function MixingWorkspace({
             title={t('panes.browser')}
             onClose={() => toggle('browser', false)}
           >
-            <BrowserPane open={layer ?? null} onOpen={openLayer} />
+            {view === 'stream' ? (
+              <EffectsBrowser />
+            ) : (
+              <BrowserPane open={layer ?? null} onOpen={openLayer} />
+            )}
           </WorkspacePane>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
@@ -157,7 +162,9 @@ function MixingWorkspace({
             {view === 'changes' && <ChangesView />}
             {view === 'recordings' && <RecordingsView />}
             {view === 'rooms' && <RoomsView />}
-            {view === 'stream' && <StreamView />}
+            {view === 'stream' && (
+              <StreamView onBrowse={() => toggle('browser', true)} />
+            )}
             {view === 'setup' && <SetupView section={section} />}
           </div>
           {layout.detail && (

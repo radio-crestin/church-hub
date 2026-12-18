@@ -903,15 +903,6 @@
         "Un indicator pentru ce iese pe transmisiune"
       ]
     },
-    "hostFx": {
-      "title": "Efecte pe acest calculator",
-      "description": "Efecte care rulează pe acest calculator, pentru transmisiune și înregistrări.",
-      "items": [
-        "Un lanț de efecte pentru transmisiune",
-        "Pluginuri VST3 și CLAP",
-        "Curățarea vocii pe microfonul predicatorului"
-      ]
-    },
     "terminals": {
       "title": "Terminale",
       "description": "Asistenții care lucrează la mixaj și ce a schimbat fiecare.",
@@ -1084,6 +1075,185 @@
       "connected_few": "{{count}} conectați",
       "connected_other": "{{count}} de conectați",
       "none": "Neconectat"
+    }
+  },
+  "hostFx": {
+    "title": "Efecte pe calculator",
+    "close": "Închide",
+    "cancel": "Anulează",
+    "back": "Înapoi",
+    "done": "Gata",
+    "reading": "Se citește mixerul…",
+    "connectFirst": "Conectează mixerul ca să adaugi un slot sau să-i schimbi rutarea.",
+    "empty": {
+      "title": "Încă nu sunt efecte pe acest calculator",
+      "text": "Adaugă un slot: un bus trimite sunetul pe USB la acest calculator, iar efectele se întorc pe un canal, sau un canal trece prin ele. Apoi adaugă efecte din listă."
+    },
+    "kind": {
+      "send": "Trimitere",
+      "insert": "Insert"
+    },
+    "category": {
+      "reverb": "Reverb",
+      "delay": "Delay",
+      "dynamics": "Dinamică",
+      "eq": "EQ",
+      "color": "Culoare",
+      "modulation": "Modulație",
+      "utility": "Voce"
+    },
+    "route": {
+      "bus": "Bus {{n}}",
+      "fxSend": "Trimitere FX {{n}}",
+      "channel": "Canal {{n}}",
+      "channels": "Canal {{from}}–{{to}}",
+      "aux": "Retur aux",
+      "fxReturn": "Retur FX {{n}}",
+      "anyReturn": "un retur liber",
+      "usb": "USB {{list}}",
+      "returnsOn": "se întoarce pe {{target}}",
+      "passthrough_one": "(încă 1 canal din bloc trece neschimbat)",
+      "passthrough_few": "(încă {{count}} canale din bloc trec neschimbate)",
+      "passthrough_other": "(încă {{count}} de canale din bloc trec neschimbate)"
+    },
+    "engine": {
+      "state": {
+        "stopped": "Motor oprit",
+        "starting": "Motorul pornește",
+        "running": "Motor pornit",
+        "error": "Motorul s-a oprit"
+      },
+      "runsWhile": "Merge cât timp un slot are efecte",
+      "interface": "Interfață",
+      "cpu": "Procesor",
+      "dropouts": "Întreruperi",
+      "audioInterface": "Interfață audio",
+      "addSlot": "Adaugă slot"
+    },
+    "slot": {
+      "measure": "Măsoară întârzierea",
+      "more": "Mai multe pentru {{name}}",
+      "remove": "Șterge slotul",
+      "removeHelp": "Pune mixerul înapoi cum era",
+      "chainDelay": "Efectele adaugă {{ms}}"
+    },
+    "chain": {
+      "drop": "Trage efectele aici",
+      "addTo": "Adaugă un efect la {{name}}",
+      "empty": "Încă nu are efecte"
+    },
+    "effect": {
+      "on": "{{name}} pornit",
+      "more": "Mai multe pentru {{name}}",
+      "remove": "Scoate efectul",
+      "onInfo": "{{name}}: pornit. Apasă ca să-l ocolești.",
+      "bypassedInfo": "{{name}}: ocolit, sunetul trece neschimbat. Apasă ca să-l pornești."
+    },
+    "plugin": {
+      "idle": "Pornește când slotul cântă",
+      "state": "Plugin: {{state}}",
+      "openWindow": "Deschide fereastra",
+      "closeWindow": "Închide fereastra",
+      "openWindowOf": "Deschide fereastra {{name}}",
+      "closeWindowOf": "Închide fereastra {{name}}"
+    },
+    "meters": {
+      "in": "{{name}} intrare",
+      "out": "{{name}} ieșire"
+    },
+    "lost": {
+      "text": "— mixerul a pierdut această rutare (s-a încărcat o scenă sau mixerul a repornit).",
+      "review": "Verifică și aplică din nou"
+    },
+    "ping": {
+      "left": "O măsurare a întârzierii s-a întrerupt: returul e încă pe mute și buclat înapoi.",
+      "restore": "Pune înapoi",
+      "restored": "Rutarea e înapoi cum era"
+    },
+    "add": {
+      "title": "Adaugă slot",
+      "description": "Ce alimentează efectele și unde se întorc. Apoi vezi ce se schimbă pe mixer; nimic nu se schimbă până nu aplici.",
+      "kind": "Tip",
+      "kindHelp": {
+        "send": "Un bus alimentează efectele, care se întorc pe un canal pe care îl mixezi ca pe un retur FX: reverb, delay.",
+        "insert": "Intrarea canalului trece prin efecte înainte de EQ, dinamică și fader: curățarea vocii, compresie."
+      },
+      "source": "Alimentat de",
+      "returnTo": "Se întoarce pe",
+      "channel": "Canal",
+      "stereo": "Stereo: se întoarce pe canalul {{from}} și canalul {{to}}",
+      "name": "Nume",
+      "namePlaceholder": {
+        "send": "Reverb voce",
+        "insert": "Curățare voce"
+      },
+      "nameHelp": "Un canal de retur fără nume primește acest nume pe mixer.",
+      "nameShort": "Mixerul arată „{{name}}”.",
+      "review": "Arată schimbările",
+      "apply": "Aplică pe mixer",
+      "needsChoice": "Nicio trimitere USB nu e liberă. Pe care o pot lua efectele?",
+      "needsReturnChoice": "Nicio pereche USB nu e liberă pentru returul FX. Pe care o poate folosi?",
+      "carries": "Acum duce {{what}}",
+      "loses": "o înregistrare pierde {{list}}",
+      "occupied": "Se întoarce pe un canal folosit:",
+      "done": "{{name}} e pe mixer",
+      "partialTitle": "Adăugat, cu probleme",
+      "partial": "Mixerul n-a primit toate schimbările. Verifică dacă e conectat, apoi folosește „Verifică și aplică din nou” pe slot."
+    },
+    "changes": {
+      "none": "Mixerul are deja această rutare: nu se schimbă nimic.",
+      "count_one": "Se schimbă o valoare pe mixer. Ce era se păstrează: ștergerea slotului o pune înapoi, iar Anulare o readuce imediat.",
+      "count_few": "Se schimbă {{count}} valori pe mixer. Ce era se păstrează: ștergerea slotului le pune înapoi, iar Anulare le readuce imediat.",
+      "count_other": "Se schimbă {{count}} de valori pe mixer. Ce era se păstrează: ștergerea slotului le pune înapoi, iar Anulare le readuce imediat.",
+      "conflicts": "Asta ar strica alt slot:"
+    },
+    "reapply": {
+      "title": "Aplică din nou {{name}}",
+      "apply": "Aplică din nou",
+      "done": "{{name}} e rutat din nou"
+    },
+    "measure": {
+      "title": "Măsoară întârzierea pentru {{name}}",
+      "description": "Un semnal scurt iese pe returul USB al efectelor și se întoarce imediat: timpul lui e cât întârzie slotul sunetul.",
+      "explain": "Cam o secundă returul e pe mute, ca să nu se audă semnalul, și se schimbă aceste valori. Imediat după sunt puse înapoi, chiar dacă măsurarea nu reușește.",
+      "run": "Măsoară",
+      "running": "Se măsoară…",
+      "result": "Dus-întors {{roundTrip}} la {{rate}} kHz, cu buffer de {{buffer}} eșantioane, cu tot cu efecte.",
+      "chain": "Efectele adaugă {{ms}} din acest timp.",
+      "faint": "Semnalul s-a întors slab: măsoară din nou când e mai liniște.",
+      "restored": "Rutarea e înapoi cum era."
+    },
+    "remove": {
+      "title": "Ștergi {{name}}?",
+      "message_one": "Mixerul revine cum era înainte de slot: nume, intrări și USB. Efectul lui dispare și el.",
+      "message_few": "Mixerul revine cum era înainte de slot: nume, intrări și USB. Cele {{count}} efecte ale lui dispar și ele.",
+      "message_other": "Mixerul revine cum era înainte de slot: nume, intrări și USB. Cele {{count}} de efecte ale lui dispar și ele.",
+      "confirm": "Șterge",
+      "done": "{{name}} e șters; mixerul e înapoi cum era",
+      "partial": "Mixerul n-a primit toate valorile înapoi: verifică dacă e conectat și șterge slotul din nou."
+    },
+    "interface": {
+      "title": "Interfață audio",
+      "description": "Placa de sunet prin care cântă efectele. Procesul audio deschide singur interfața USB a mixerului.",
+      "now": "Folosită acum",
+      "none": "Niciuna: motorul merge doar cât timp un slot are efecte.",
+      "cards": "Plăci de sunet pe acest calculator",
+      "noCards": "Nu s-a găsit nicio placă de sunet.",
+      "console": "USB-ul mixerului",
+      "channels": "{{host}} · {{inputs}} intrări, {{outputs}} ieșiri"
+    },
+    "browser": {
+      "search": "Caută efecte și pluginuri",
+      "addsTo": "Apasă ca să adaugi la {{name}} sau trage pe un slot.",
+      "noSlot": "Adaugă întâi un slot: efectele intră într-un slot.",
+      "viewOnly": "Poți vedea efectele; ca să le schimbi îți trebuie control asupra mixajului.",
+      "builtIn": "Incluse",
+      "plugins": "Pluginuri pe acest calculator",
+      "noPlugins": "Încă nu s-a găsit niciunul.",
+      "nothing": "Niciun efect nu se potrivește.",
+      "scan": "Caută pluginuri",
+      "scanning": "Se caută…",
+      "scanned": "Căutarea s-a terminat"
     }
   }
 }
