@@ -23,7 +23,7 @@ export async function failedStart(
     updatedAt: new Date().toISOString(),
   })
   if (recording.routing.changed.length) {
-    await restoreRouting(writer)
+    await restoreRouting(writer, { kind: 'recording', id: recording.id })
   }
   emitMixingEvent({ type: 'recordings' })
 }

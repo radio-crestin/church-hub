@@ -158,6 +158,14 @@ export async function handleMixingAgentRoutes(
       })
     }
     const message = error instanceof Error ? error.message : String(error)
-    return handleCors(req, Response.json({ error: message }, { status }))
+    // A refusal the app says in the person's language (PlanText): `data.text`.
+    const text = error instanceof MixingConflictError ? error.text : undefined
+    return handleCors(
+      req,
+      Response.json(
+        { error: message, ...(text && { data: { text } }) },
+        { status },
+      ),
+    )
   }
 }

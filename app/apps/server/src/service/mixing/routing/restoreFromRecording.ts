@@ -1,3 +1,5 @@
+import { routingBusyError } from './routingBusyError'
+import { routingHolders } from './routingHolders'
 import type { RoutingWrite } from './types'
 import { writeRouting } from './writeRouting'
 import { MixingInputError } from '../console/mixingErrors'
@@ -5,12 +7,17 @@ import { currentConsole } from '../recordings/currentConsole'
 import { getRecording } from '../recordings/getRecording'
 import type { MixWriter } from '../tools/types'
 
-/** Sets the connected console's USB routing back to how it was before a recording changed it (its saved `before`). */
+/**
+ * Sets the connected console's USB routing back to how it was before a recording changed it (its saved `before`);
+ * refused while a recording or the playback runs on it.
+ */
 export async function restoreFromRecording(
   recordingId: string,
   writer: MixWriter,
 ): Promise<{ consoleId: string; restored: RoutingWrite[]; complete: boolean }> {
   const { key } = currentConsole()
+  const running = routingHolders.get(key)
+  if (running) throw routingBusyError(running)
   const recording = getRecording(recordingId)
   if (recording.device.consoleId !== key) {
     throw new MixingInputError(

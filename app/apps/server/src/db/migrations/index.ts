@@ -52,6 +52,7 @@ import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
 import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
+import { keyRoutingRestoresByOwner } from './key-routing-restores-by-owner'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
@@ -586,6 +587,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_recordings',
     'Running add mixing recordings migration',
     () => addMixingRecordings(rawDb),
+  )
+  // A restore point per console and owner, not one shared (CH-292's review).
+  runStep(
+    'key_routing_restores_by_owner',
+    'Keying the routing restore points by owner',
+    () => keyRoutingRestoresByOwner(rawDb),
   )
   // OBS camera sync profiles (CH-296).
   runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>

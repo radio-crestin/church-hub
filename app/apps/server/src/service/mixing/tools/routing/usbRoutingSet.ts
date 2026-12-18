@@ -4,6 +4,7 @@ import { recordSourceArg } from './schemas'
 import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
 import { writerOf } from '../../mcp/writerOf'
+import { PLAYBACK_OWNER } from '../../recordings/playback/playbackOwner'
 import { applyMultitrackRouting } from '../../routing/applyMultitrackRouting'
 import { applyRoutingWithRestore } from '../../routing/applyRoutingWithRestore'
 import { compactList } from '../../routing/compactList'
@@ -54,7 +55,7 @@ export const usbRoutingSetTool = defineTool({
     const label = `Channels ${compactList(channels)} on USB`
     const { applied } = await applyRoutingWithRestore({
       label,
-      owner: 'playback',
+      owner: PLAYBACK_OWNER,
       changes: plan.changes,
       writer: writerOf(caller, label),
     })

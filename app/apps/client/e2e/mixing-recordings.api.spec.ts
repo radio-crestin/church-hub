@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdtempSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -59,6 +60,34 @@ interface MixerChange {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** A tool the server refuses: its status and answer (`data.text`: the refusal in the person's words). */
+async function refused(
+  request: APIRequestContext,
+  name: string,
+  data: object = {},
+): Promise<{
+  status: number
+  error: string
+  text?: { key: string; params?: Record<string, unknown> }
+}> {
+  const res = await request.post(`/api/mixing/tools/${name}`, { data })
+  const body = await res.json()
+  return { status: res.status(), error: body.error, text: body.data?.text }
+}
+
+/** Restore points on the console connected now: one a stopped run left on another console doesn't count. */
+async function pendingCount(request: APIRequestContext): Promise<number> {
+  const { consoleId } = await tool<{ consoleId: string }>(
+    request,
+    'usb_routing_get',
+  )
+  const { pending } = await tool<{ pending: { consoleId: string }[] }>(
+    request,
+    'usb_routing_pending',
+  )
+  return pending.filter((p) => p.consoleId === consoleId).length
+}
 
 const setFader = (request: APIRequestContext, channel: number, value: number) =>
   tool(request, 'osc_set_parameter', {
@@ -151,10 +180,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(started.disk.secondsLeft).toBeGreaterThan(0)
     id = started.recording.id
 
-    const pending = (
-      await tool<{ pending: unknown[] }>(request, 'usb_routing_pending')
-    ).pending
-    expect(pending).toHaveLength(1)
+    expect(await pendingCount(request)).toBe(1)
 
     await expect(async () => {
       const recording = await recordingNamed(request, id)
@@ -212,10 +238,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     const stopped = await tool<Recording>(request, 'recording_stop')
     expect(stopped.status).toBe('done')
     expect(stopped.durationMs).toBeGreaterThan(1000)
-    expect(
-      (await tool<{ pending: unknown[] }>(request, 'usb_routing_pending'))
-        .pending,
-    ).toHaveLength(0)
+    expect(await pendingCount(request)).toBe(0)
 
     const files = await tool<{
       dir: string
@@ -293,10 +316,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     expect(playing.status).toBe('playing')
     expect(playing.tracks).toHaveLength(3)
     expect(playing.channels.length).toBeGreaterThan(0)
-    expect(
-      (await tool<{ pending: unknown[] }>(request, 'usb_routing_pending'))
-        .pending,
-    ).toHaveLength(1)
+    expect(await pendingCount(request)).toBe(1)
 
     const muted = await tool<{
       status: string
@@ -331,10 +351,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     )
     expect(stopped.status).toBe('stopped')
     expect(stopped.restoreError).toBeUndefined()
-    expect(
-      (await tool<{ pending: unknown[] }>(request, 'usb_routing_pending'))
-        .pending,
-    ).toHaveLength(0)
+    expect(await pendingCount(request)).toBe(0)
   })
 
   test('refuses to play a track at another rate than the recording', async ({
@@ -353,10 +370,91 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     })
     expect(res.ok()).toBe(false)
     expect(await res.text()).toContain('44100 Hz')
-    expect(
-      (await tool<{ pending: unknown[] }>(request, 'usb_routing_pending'))
-        .pending,
-    ).toHaveLength(0)
+    expect(await pendingCount(request)).toBe(0)
+  })
+
+  test('a recording and a playback never run together, and a restore waits for its owner', async ({
+    request,
+  }) => {
+    await tool(request, 'playback_start', { recordingId: id, only: [2, 3] })
+    expect(await pendingCount(request)).toBe(1)
+    const noRecording = await refused(request, 'recording_start', {
+      name: 'Second take',
+      routing: 'apply',
+    })
+    expect(noRecording.status).toBe(409)
+    expect(noRecording.error).toContain('"Sunday rehearsal" is playing')
+    expect(noRecording.text).toEqual({
+      key: 'busy.playback',
+      params: { name: 'Sunday rehearsal' },
+    })
+    for (const data of [{}, { discard: true }]) {
+      const restore = await refused(request, 'usb_routing_restore', data)
+      expect(restore.status).toBe(409)
+      expect(restore.text?.key).toBe('busy.playback')
+    }
+    await tool(request, 'playback_stop')
+    expect(await pendingCount(request)).toBe(0)
+
+    const second = await tool<{ recording: Recording }>(
+      request,
+      'recording_start',
+      { name: 'Second take', routing: 'apply' },
+    )
+    expect(await pendingCount(request)).toBe(1)
+    const noPlayback = await refused(request, 'playback_start', {
+      recordingId: id,
+      only: [2, 3],
+    })
+    expect(noPlayback.status).toBe(409)
+    expect(noPlayback.text).toEqual({
+      key: 'busy.recording',
+      params: { name: 'Second take' },
+    })
+    const restore = await refused(request, 'usb_routing_restore')
+    expect(restore.status).toBe(409)
+    expect(restore.text?.key).toBe('busy.recording')
+    const noSecondStart = await refused(request, 'recording_start', {
+      routing: 'apply',
+    })
+    expect(noSecondStart.text?.key).toBe('busy.recording')
+
+    const stopped = await tool<Recording>(request, 'recording_stop')
+    expect(stopped.id).toBe(second.recording.id)
+    expect(await pendingCount(request)).toBe(0)
+    await tool(request, 'recording_delete', {
+      recordingId: second.recording.id,
+    })
+  })
+
+  test('a playback whose player does not start again ends, and its channels go back', async ({
+    request,
+  }) => {
+    const files = await tool<{ tracks: { index: number; file: string }[] }>(
+      request,
+      'recording_files',
+      { recordingId: id },
+    )
+    // Track 1 was made 44.1 kHz above: these play tracks 2 and 3.
+    const second = files.tracks.find((t) => t.index === 2)?.file as string
+    await tool(request, 'playback_start', { recordingId: id, only: [2, 3] })
+    const beyond = await refused(request, 'playback_update', {
+      tracks: [{ index: 2, channel: 40 }],
+    })
+    expect(beyond.status).toBe(400)
+
+    renameSync(second, `${second}.aside`)
+    try {
+      const moved = await refused(request, 'playback_update', {
+        tracks: [{ index: 2, channel: 9 }],
+      })
+      expect(moved.status).not.toBe(200)
+    } finally {
+      renameSync(`${second}.aside`, second)
+    }
+    const status = await tool<{ playback: unknown }>(request, 'playback_status')
+    expect(status.playback).toBeNull()
+    expect(await pendingCount(request)).toBe(0)
   })
 
   test('renames and deletes it with its files', async ({ request }) => {

@@ -31,8 +31,8 @@ export interface PlaybackState {
   sampleRate: number
   loop: LoopRegion | null
   tracks: PlaybackTrack[]
-  /** The sound card it plays through. */
-  output: { deviceId: string; deviceName: string }
+  /** The sound card it plays through, and how many outputs it has (channels 1 to that). */
+  output: { deviceId: string; deviceName: string; channels: number }
   /** The channels switched to their USB returns for it (put back on stop). */
   channels: number[]
   changes: RoutingChange[]

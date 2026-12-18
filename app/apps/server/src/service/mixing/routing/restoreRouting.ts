@@ -1,6 +1,6 @@
 import { deleteRoutingRestore } from './deleteRoutingRestore'
-import { pendingRestore } from './pendingRestore'
-import type { RoutingWrite } from './types'
+import { listPendingRestores } from './listPendingRestores'
+import type { RestoreOwner, RoutingWrite } from './types'
 import { upsertRoutingRestore } from './upsertRoutingRestore'
 import { writeRouting } from './writeRouting'
 import { emitMixingEvent } from '../mixingEvents'
@@ -8,18 +8,23 @@ import { currentConsole } from '../recordings/currentConsole'
 import type { MixWriter } from '../tools/types'
 
 /**
- * Puts back the routing Church Hub changed on the connected console (a recording's or a playback's, or one a crash
- * left), newest change first, as one change-log group. It is an undo of Church Hub's own change, so the assistant's
- * rate limit and the operator's locks never keep it from going back. The restore point goes once every value reads
- * back; what didn't stays, to try again.
+ * Puts back the routing one owner (a recording, the playback) changed on the connected console, newest change
+ * first, as one change-log group; another owner's point stays as it is. It is an undo of Church Hub's own change, so
+ * the assistant's rate limit and the operator's locks never keep it from going back. The restore point goes once
+ * every value reads back; what didn't stays, to try again.
  */
-export async function restoreRouting(writer: MixWriter): Promise<{
+export async function restoreRouting(
+  writer: MixWriter,
+  owner: RestoreOwner,
+): Promise<{
   consoleId: string
   restored: RoutingWrite[]
   complete: boolean
 }> {
   const { key } = currentConsole()
-  const point = pendingRestore(key)
+  const point = listPendingRestores(key).find(
+    (p) => p.owner === owner.kind && p.ownerId === owner.id,
+  )
   if (!point) return { consoleId: key, restored: [], complete: true }
   const saved = Object.entries(point.before)
   const restored = await writeRouting(
@@ -35,7 +40,7 @@ export async function restoreRouting(writer: MixWriter): Promise<{
     restored.filter((r) => !r.verified).map((r) => r.address),
   )
   if (left.size === 0) {
-    deleteRoutingRestore(key)
+    deleteRoutingRestore(key, owner)
     emitMixingEvent({ type: 'recordings' })
   } else {
     upsertRoutingRestore({

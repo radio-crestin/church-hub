@@ -70,12 +70,14 @@ export function addMixingRecordings(db: Database): void {
   )
   db.run(`
     CREATE TABLE IF NOT EXISTS mixing_routing_restores (
-      console_id TEXT PRIMARY KEY,
+      console_id TEXT NOT NULL,
+      owner TEXT NOT NULL,
+      owner_id TEXT NOT NULL,
       label TEXT NOT NULL,
       before TEXT NOT NULL,
-      owner TEXT NOT NULL,
       recording_id TEXT,
-      created_at INTEGER NOT NULL
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (console_id, owner, owner_id)
     )
   `)
   db.run(`

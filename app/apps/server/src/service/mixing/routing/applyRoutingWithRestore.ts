@@ -1,5 +1,6 @@
-import { pendingRestore } from './pendingRestore'
-import type { RoutingChange } from './types'
+import { listPendingRestores } from './listPendingRestores'
+import { takeOverAddress } from './takeOverAddress'
+import type { RestoreOwner, RoutingChange } from './types'
 import { upsertRoutingRestore } from './upsertRoutingRestore'
 import { writeRouting } from './writeRouting'
 import { MixingConflictError } from '../console/mixingErrors'
@@ -8,36 +9,44 @@ import { currentConsole } from '../recordings/currentConsole'
 import type { MixWriter } from '../tools/types'
 
 /**
- * Changes the connected console's routing for a recording or a playback, saving what it was first, so it can be put
- * back (restoreRouting) even after a crash. A value already saved for an address (an earlier change not put back
- * yet) is kept: it is what the console had before Church Hub touched it. Throws when the console didn't take a
- * change; the restore point stays, to put back what was written.
+ * Changes the connected console's routing for its owner (a recording, the playback), saving what it was first in the
+ * owner's own restore point, so it can be put back (restoreRouting) even after a crash. A value already saved for an
+ * address is kept: it is what the console had before Church Hub touched it; one another owner's point holds (it ended
+ * and couldn't put it back) moves into this one, so each address goes back once, by one owner. Throws when the
+ * console didn't take a change; the restore point stays, to put back what was written.
  */
 export async function applyRoutingWithRestore(opts: {
   label: string
-  owner: 'recording' | 'playback'
+  owner: RestoreOwner
   recordingId?: string
   changes: RoutingChange[]
   writer: MixWriter
 }): Promise<{ applied: RoutingChange[] }> {
   if (opts.changes.length === 0) return { applied: [] }
   const { key } = currentConsole()
-  const existing = pendingRestore(key)
-  const before = { ...existing?.before }
+  const points = listPendingRestores(key)
+  const isOwn = (p: (typeof points)[number]) =>
+    p.owner === opts.owner.kind && p.ownerId === opts.owner.id
+  const own = points.find(isOwn)
+  const others = points.filter((p) => !isOwn(p))
+  const before = { ...own?.before }
   for (const change of opts.changes) {
-    if (change.from !== undefined && !(change.address in before)) {
-      before[change.address] = change.from
-    }
+    if (change.from === undefined || change.address in before) continue
+    const held = others.find((p) => change.address in p.before)
+    before[change.address] = held
+      ? takeOverAddress(held, change.address)
+      : change.from
   }
   upsertRoutingRestore({
     consoleId: key,
-    label: existing?.label ?? opts.label,
+    label: own?.label ?? opts.label,
     before,
-    owner: existing?.owner ?? opts.owner,
-    recordingId: existing ? existing.recordingId : (opts.recordingId ?? null),
-    createdAt: existing?.createdAt ?? new Date().toISOString(),
+    owner: opts.owner.kind,
+    ownerId: opts.owner.id,
+    recordingId: own ? own.recordingId : (opts.recordingId ?? null),
+    createdAt: new Date().toISOString(),
   })
-  if (!existing) emitMixingEvent({ type: 'recordings' })
+  if (!own) emitMixingEvent({ type: 'recordings' })
   const { source, userId, agent, reason } = opts.writer
   const written = await writeRouting(opts.changes, {
     source,

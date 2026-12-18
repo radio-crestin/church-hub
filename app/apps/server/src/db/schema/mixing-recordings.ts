@@ -101,16 +101,24 @@ export const mixingRecordingTimeline = sqliteTable(
  * USB routing the app switched and has yet to put back (playback on USB returns, a recording's sends), per
  * console: what each address was before. Kept until restored, so a crash leaves a banner to restore it.
  */
-export const mixingRoutingRestores = sqliteTable('mixing_routing_restores', {
-  consoleId: text('console_id').primaryKey(),
-  label: text('label').notNull(),
-  // address → value before the change
-  before: text('before', { mode: 'json' }).notNull(),
-  // 'playback' | 'recording'
-  owner: text('owner').notNull(),
-  recordingId: text('recording_id'),
-  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
-})
+export const mixingRoutingRestores = sqliteTable(
+  'mixing_routing_restores',
+  {
+    consoleId: text('console_id').notNull(),
+    // 'playback' | 'recording': who changed it, and puts it back
+    owner: text('owner').notNull(),
+    // the recording's id; '' for the playback
+    ownerId: text('owner_id').notNull(),
+    label: text('label').notNull(),
+    // address → value before the change
+    before: text('before', { mode: 'json' }).notNull(),
+    recordingId: text('recording_id'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.consoleId, table.owner, table.ownerId] }),
+  ],
+)
 
 /** The remembered choice about a console's USB sends for recording (X Air): approved and declined suggestions. */
 export const mixingRecordingPrefs = sqliteTable('mixing_recording_prefs', {

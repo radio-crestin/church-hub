@@ -1,12 +1,22 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
+import type { RestoreOwner } from './types'
 import { getDatabase } from '../../../db'
 import { mixingRoutingRestores } from '../../../db/schema/mixing-recordings'
 
-/** Forgets a console's restore point. */
-export function deleteRoutingRestore(consoleId: string): void {
+/** Forgets an owner's restore point on a console. */
+export function deleteRoutingRestore(
+  consoleId: string,
+  owner: RestoreOwner,
+): void {
   getDatabase()
     .delete(mixingRoutingRestores)
-    .where(eq(mixingRoutingRestores.consoleId, consoleId))
+    .where(
+      and(
+        eq(mixingRoutingRestores.consoleId, consoleId),
+        eq(mixingRoutingRestores.owner, owner.kind),
+        eq(mixingRoutingRestores.ownerId, owner.id),
+      ),
+    )
     .run()
 }

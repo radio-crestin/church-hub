@@ -2,6 +2,7 @@ import { activeRecordings } from './activeRecordings'
 import { closePauseNote } from './closePauseNote'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
+import { releaseRouting } from '../../routing/releaseRouting'
 import { restoreRouting } from '../../routing/restoreRouting'
 import type { MixWriter } from '../../tools/types'
 import { getRecording } from '../getRecording'
@@ -11,7 +12,8 @@ import { upsertRecording } from '../upsertRecording'
 
 /**
  * Ends a recording the audio process has stopped: its length from the frames written, done (or interrupted, with
- * why), and the USB routing it changed put back. A restore that fails stays pending, for the banner.
+ * why), and the USB routing it changed put back; the console is free again. A restore that fails stays pending, for
+ * the banner.
  */
 export async function finishRecording(
   id: string,
@@ -36,7 +38,7 @@ export async function finishRecording(
   })
   if (recording.routing.changed.length) {
     try {
-      await restoreRouting(writer)
+      await restoreRouting(writer, { kind: 'recording', id })
     } catch (error) {
       mixingLogger.warn(
         'The routing a recording changed could not be put back',
@@ -47,6 +49,7 @@ export async function finishRecording(
       )
     }
   }
+  releaseRouting({ kind: 'recording', id })
   mixingLogger.info('Recording finished', {
     id,
     frames: end.frames,
