@@ -24,6 +24,8 @@ export interface SoundNote {
   songId: number | null
   performerId: string | null
   bandId: string | null
+  /** A band's sound-only song (with bandId). */
+  bandSongId: string | null
   roomId: string | null
   createdAt: number
   editedAt: number | null
@@ -35,6 +37,7 @@ export interface NoteQuery {
   songId?: number
   performerId?: string
   bandId?: string
+  bandSongId?: string
   roomId?: string
   /** From and to this moment (unix ms), both included. */
   from?: number
@@ -55,6 +58,7 @@ export interface NoteInput {
   songId?: number
   performerId?: string
   bandId?: string
+  bandSongId?: string
   roomId?: string
 }
 

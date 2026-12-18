@@ -44,6 +44,7 @@ export {
   xairUsbSourceLabel,
 } from './drivers/xair/xair-constants.js'
 export { XairDriver } from './drivers/xair/xair-driver.js'
+export { fxParam, fxToken } from './drivers/xair/xair-fx.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
 export {
   decodeOscMessage,
@@ -59,18 +60,23 @@ export {
   diffScenes,
   type FieldChange,
   groupDiff,
+  mergeScene,
   type SceneSelection,
   selectScene,
   stripNames,
   toDiffEntry,
 } from './scene/scene-diff.js'
 export {
+  formatValue,
   getSceneSchema,
   nodeSection,
   type SceneSchema,
 } from './scene/scene-schema.js'
 export {
+  formatScnLine,
+  humanToScnToken,
   parseScene,
   sceneToLines,
   scnTokenToHuman,
+  unquote,
 } from './scene/scn-format.js'

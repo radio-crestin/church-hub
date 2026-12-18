@@ -38,7 +38,8 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
  * after, who, why, when); then `mixing_changed` pings with `what: 'changes'`.
  * A change that leaves its value as it was is written but never logged, so a
  * group keeps only its real changes, and one with none logs nothing.
- * An operator's write locks what it wrote from automation. Throws as applyMix
+ * An operator's write locks what it wrote from automation, unless
+ * `lock: false`. Throws as applyMix
  * does (not connected, a change the console doesn't have): nothing written,
  * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
@@ -145,7 +146,7 @@ export async function applyTracked(
     mixValueKey(change.target, change.param),
   )
   for (const key of keys) endOperatorMove(key)
-  if (input.source === 'operator') {
+  if (input.source === 'operator' && input.lock !== false) {
     for (const { change } of applied) lockParameter(change.target, change.param)
   }
   if (guarded) countAutomationWrites(keys, input.source === 'ai')

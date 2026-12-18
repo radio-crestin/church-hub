@@ -1,6 +1,6 @@
 import { round1 } from './levelStats'
 import type { InputVerdict } from './types'
-import { findMicProfile } from '../micProfiles/findMicProfile'
+import { findMicProfile } from '../../equipment/findMicProfile'
 
 /** One mic's result in a line check: enough to compare it with the others later. */
 export interface MicResult {
@@ -63,10 +63,12 @@ export function withResult(
   return [...results.filter((r) => !same(r)), result]
 }
 
+/** The library's mic for a model; null when it has none or there is no model. */
+const micOf = (model: string | undefined) =>
+  model ? findMicProfile(model) : null
+
 const modelKey = (result: MicResult) =>
-  (findMicProfile(result.model)?.name ?? result.model ?? '')
-    .trim()
-    .toLowerCase()
+  (micOf(result.model)?.name ?? result.model ?? '').trim().toLowerCase()
 
 /**
  * Compares every mic with the others: with two or more of its own model, with
@@ -120,7 +122,7 @@ function againstPrediction(
   result: ComparedMic,
   all: ComparedMic[],
 ): ComparedMic {
-  const mine = findMicProfile(result.model)?.sensitivityDbvPerPa
+  const mine = micOf(result.model)?.sensitivityDbvPerPa
   if (mine === undefined) return result
   const predictions: number[] = []
   for (const other of all) {
@@ -130,7 +132,7 @@ function againstPrediction(
       modelKey(other) === modelKey(result)
     )
       continue
-    const theirs = findMicProfile(other.model)?.sensitivityDbvPerPa
+    const theirs = micOf(other.model)?.sensitivityDbvPerPa
     if (theirs !== undefined)
       predictions.push(other.normalisedDbfs + mine - theirs)
   }

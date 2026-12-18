@@ -139,6 +139,12 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     permission: 'mixing.view',
   },
   { method: 'PUT', path: `${MX}/safety`, permission: 'mixing.setup' },
+  // A calibration or response file uploaded into a mic profile (CH-291).
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/equipment\/[^/]+\/(?:calibration|response)$/,
+    permission: 'mixing.setup',
+  },
   // Test servers only (CHURCH_HUB_TEST_MIXING_HOOKS): 404 elsewhere.
   {
     method: 'POST',

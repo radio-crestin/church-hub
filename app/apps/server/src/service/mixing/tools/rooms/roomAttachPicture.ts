@@ -2,11 +2,9 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, isAbsolute } from 'node:path'
 import { z } from 'zod'
 
-import {
-  MixingInputError,
-  MixingPermissionError,
-} from '../../console/mixingErrors'
+import { MixingInputError } from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
+import { requireAdminOrLocalAgent } from '../../mcp/requireAdminOrLocalAgent'
 import type { ToolCaller } from '../../mcp/types'
 import { attachPicture } from '../../rooms/attachPicture'
 import { checkPictureSize } from '../../rooms/checkPictureSize'
@@ -25,11 +23,10 @@ function pictureData(
   caller: ToolCaller,
 ): { fileName: string; data: Uint8Array } {
   if (input.path) {
-    if (!caller.admin && !caller.localAgent) {
-      throw new MixingPermissionError(
-        'Only an administrator or an agent on this computer can attach a picture by path; upload it instead (dataBase64 and fileName)',
-      )
-    }
+    requireAdminOrLocalAgent(
+      caller,
+      'attach a picture by path; upload it instead (dataBase64 and fileName)',
+    )
     if (
       !isAbsolute(input.path) ||
       !existsSync(input.path) ||

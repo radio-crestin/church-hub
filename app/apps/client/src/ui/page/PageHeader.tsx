@@ -7,6 +7,11 @@ interface PageHeaderProps {
   description?: string
   /** Buttons on the right: primary, secondary, then an ActionMenu. */
   actions?: ReactNode
+  /**
+   * Buttons on the description's line, right: the description is cut to that
+   * line to leave them room (whole, above them, on a phone).
+   */
+  descriptionActions?: ReactNode
 }
 
 /**
@@ -15,7 +20,12 @@ interface PageHeaderProps {
  * sits at the same height whether or not a description follows it. On a
  * phone it stays at the top while the page scrolls under it.
  */
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  descriptionActions,
+}: PageHeaderProps) {
   const ref = useStuckHeaderHeight<HTMLElement>()
   return (
     <header
@@ -25,7 +35,23 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
     >
       <div className="min-h-10 min-w-0 flex-1 basis-48 pt-2">
         <h1 className="truncate text-lg font-semibold text-fg">{title}</h1>
-        {description && <p className="text-sm text-fg-hint">{description}</p>}
+        {descriptionActions ? (
+          <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+            {description && (
+              <p
+                title={description}
+                className="min-w-0 basis-full text-sm text-fg-hint md:flex-1 md:basis-auto md:truncate"
+              >
+                {description}
+              </p>
+            )}
+            <div className="ml-auto flex shrink-0 flex-wrap gap-2">
+              {descriptionActions}
+            </div>
+          </div>
+        ) : (
+          description && <p className="text-sm text-fg-hint">{description}</p>
+        )}
       </div>
       {actions && (
         <div className="flex min-h-10 max-w-full shrink-0 flex-wrap items-center gap-2">

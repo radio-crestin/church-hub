@@ -13,15 +13,19 @@ import { addMixLayers } from './add-mix-layers'
 import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
+import { addMixingConsoleSetups } from './add-mixing-console-setups'
+import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
 import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
+import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
+import { addMixingStage } from './add-mixing-stage'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -594,11 +598,26 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add mixing capture setups migration',
     () => addMixingCaptureSetups(rawDb),
   )
-  // Host FX slots and the console routing each needs (CH-295).
+  // Mics and speakers from their datasheets, and mic calibrations (CH-291).
   runStep(
-    'add_mixing_hostfx_slots',
-    'Running add mixing Host FX slots migration',
-    () => addMixingHostFxSlots(rawDb),
+    'add_mixing_equipment_profiles',
+    'Running add mixing equipment profiles migration',
+    () => addMixingEquipmentProfiles(rawDb),
+  )
+  // Performers, bands and their songs, and a room's stage (CH-291).
+  runStep(
+    'add_mixing_performers',
+    'Running add mixing performers migration',
+    () => addMixingPerformers(rawDb),
+  )
+  runStep('add_mixing_stage', 'Running add mixing stage migration', () =>
+    addMixingStage(rawDb),
+  )
+  // Console setups: each proposed layout of the whole console, applied and undone (CH-291).
+  runStep(
+    'add_mixing_console_setups',
+    'Running add mixing console setups migration',
+    () => addMixingConsoleSetups(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(
@@ -609,6 +628,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // OBS camera sync profiles (CH-296).
   runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>
     addMixingObsSync(rawDb),
+  )
+  // Host FX slots and the console routing each needs (CH-295).
+  runStep(
+    'add_mixing_hostfx_slots',
+    'Running add mixing Host FX slots migration',
+    () => addMixingHostFxSlots(rawDb),
   )
 
   // Mixing's snapshots, console backups and the Changes view's locators.

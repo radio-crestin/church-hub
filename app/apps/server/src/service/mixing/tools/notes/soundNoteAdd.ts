@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   bandIdField,
+  bandSongIdField,
   kindField,
   NOTES,
   performerIdField,
@@ -28,6 +29,7 @@ export const soundNoteAddTool = defineTool({
     songId: songIdField,
     performerId: performerIdField,
     bandId: bandIdField,
+    bandSongId: bandSongIdField,
     roomId: z
       .string()
       .min(1)

@@ -16,7 +16,7 @@ export interface ToolCaller {
   permissions: readonly Permission[]
   /** A super admin or the system token: the only callers that may allow installs. */
   admin: boolean
-  /** Called with the Mixing agent token, which only works from this computer (an agent the app set up here). */
+  /** An agent with this computer's agent token (taken only from this computer): it may read files on it. */
   localAgent: boolean
   /** Aborts when the caller gives up: the REST request closes, or the agent cancels the MCP call. */
   signal?: AbortSignal

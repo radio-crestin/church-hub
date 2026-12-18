@@ -5,13 +5,15 @@ import { getRoom } from './getRoom'
 import { readRooms } from './readRooms'
 import { roomDir } from './roomDir'
 import { MixingConflictError, MixingInputError } from '../console/mixingErrors'
+import { deleteRoomConsoleSetups } from '../console-setup/store/deleteRoomConsoleSetups'
 import { listSavedConsoles } from '../consoles/listSavedConsoles'
 import { writeSavedConsoles } from '../consoles/writeSavedConsoles'
 import { measurementInRoom } from '../measure/sweep/measurementLocks'
 import { deleteMemory } from '../memory/deleteMemory'
+import { deleteStage } from '../stage/deleteStage'
 
 /**
- * Deletes a room with its pictures and its memory; consoles that mixed in
+ * Deletes a room with its pictures, memory, stage and console setups; consoles that mixed in
  * it go back to the first room. The last room stays: there is always one,
  * and a room being measured stays until the measurement ends (its
  * recordings would make its folder again).
@@ -38,6 +40,8 @@ export function deleteRoom(roomId: string): void {
     )
   }
   deleteMemory({ scope: 'room', key: roomId })
+  deleteStage(roomId)
+  deleteRoomConsoleSetups(roomId)
   rmSync(roomDir(roomId), { recursive: true, force: true })
   deleteRoomRow(roomId)
 }

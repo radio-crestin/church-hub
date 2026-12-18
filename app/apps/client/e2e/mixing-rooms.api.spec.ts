@@ -188,6 +188,29 @@ test.describe('Mixing: rooms', () => {
     ).toHaveLength(1)
   })
 
+  test('a deleted room takes its stage along: a new room by the same name starts with none', async ({
+    request,
+  }) => {
+    await freshHall(request)
+    await tool(request, 'room_set_mic', {
+      roomId: HALL,
+      name: 'Amvon',
+      micType: 'dynamic',
+    })
+    const before = await tool<{ mics: { name: string }[] }>(
+      request,
+      'stage_get',
+      { roomId: HALL },
+    )
+    expect(before.mics.map((m) => m.name)).toEqual(['Amvon'])
+
+    await freshHall(request)
+    const after = await tool<{ mics: unknown[] }>(request, 'stage_get', {
+      roomId: HALL,
+    })
+    expect(after.mics).toEqual([])
+  })
+
   test('a 3D model with a sloped ceiling sets the dimensions; a broken one is refused with every problem', async ({
     request,
   }) => {
