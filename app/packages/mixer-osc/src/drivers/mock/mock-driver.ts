@@ -38,10 +38,18 @@ export class MockDriver extends X32Driver {
   /** The practice room: the open mic rings when its wedge or the mains are pushed too far. */
   private readonly room = new MockFeedbackLoop();
   private lastScene: Map<string, string[]> | null = null;
+  /** The scene as this driver last read or wrote it, and its file's stamp then: read again only once the file changes. */
+  private scene: Map<string, string[]> | null = null;
+  private sceneStamp = '';
+  /** Write batches open: their writes change `scene` and reach the file once, when the last one ends. */
+  private batches = 0;
+  private unsaved = false;
 
   override async connect(config: ConnectionConfig): Promise<void> {
     const name = config.ip.replace(/[^a-zA-Z0-9_-]/g, '_') || 'demo';
     this.stateFile = path.join(getWorkdir(), 'mock', `${name}.scn`);
+    this.scene = null;
+    this.unsaved = false;
     if (!fs.existsSync(this.stateFile)) this.writeScene(buildDemoScene());
     else this.addMissingNodes();
     this.connected = true;
@@ -49,6 +57,7 @@ export class MockDriver extends X32Driver {
 
   override async disconnect(): Promise<void> {
     this.stopMonitoring();
+    this.saveScene();
     this.connected = false;
   }
 
@@ -76,11 +85,11 @@ export class MockDriver extends X32Driver {
     assertWritable(meta, options);
     const canonical = wireToHumanValue(humanToWireValue(value, meta), meta);
     const { node, index } = this.locate(address);
-    const scene = this.readScene();
+    const scene = new Map(this.readScene());
     const values = scene.get(node);
     if (!values) throw new Error(`Unknown node ${node}`);
-    values[index] = humanToScnToken(canonical, meta);
-    this.writeScene(sceneToLines(scene));
+    scene.set(node, values.with(index, humanToScnToken(canonical, meta)));
+    this.changeScene(scene);
     return this.getParameter(address);
   }
 
@@ -101,9 +110,20 @@ export class MockDriver extends X32Driver {
 
   override async pushSnapshotScn(lines: string[]): Promise<void> {
     this.ensureConnected();
-    const scene = this.readScene();
+    const scene = new Map(this.readScene());
     for (const [node, values] of parseScene(lines)) scene.set(node, values);
-    this.writeScene(sceneToLines(scene));
+    this.changeScene(scene);
+  }
+
+  /** The writes `run` makes reach the scene file in one write when it ends (a setup's hundreds, not one file write each). */
+  override async writeBatch<T>(run: () => Promise<T>): Promise<T> {
+    this.batches++;
+    try {
+      return await run();
+    } finally {
+      this.batches--;
+      if (this.batches === 0) this.saveScene();
+    }
   }
 
   /** Reports every value that changes in the shared scene (from any process), like /xremote on a real mixer. */
@@ -183,20 +203,17 @@ export class MockDriver extends X32Driver {
     return true;
   }
 
-  /** Runs with the scene as monitoring last read it (every 100 ms), or reads it once. */
+  /** Runs with the scene as it is now, this driver's last write included. */
   private withScene(use: (scene: Map<string, string[]>) => void): void {
-    try {
-      this.lastScene ??= this.readScene();
-    } catch {
-      return;
-    }
-    use(this.lastScene);
+    let scene: Map<string, string[]>;
+    try { scene = this.readScene(); } catch { return; }
+    use(scene);
   }
 
   private tick(): void {
     let scene: Map<string, string[]>;
     try { scene = this.readScene(); } catch { return; }
-    this.reportChanges(scene);
+    if (scene !== this.lastScene) this.reportChanges(scene);
   }
 
   private reportChanges(scene: Map<string, string[]>): void {
@@ -226,16 +243,18 @@ export class MockDriver extends X32Driver {
    * a placeholder where a number belongs: those get the demo's values.
    */
   private addMissingNodes(): void {
-    const scene = this.readScene();
+    const scene = new Map(this.readScene());
     const schema = getSceneSchema('x32');
     let added = false;
     for (const [node, demo] of parseScene(buildDemoScene())) {
-      const values = scene.get(node);
-      if (!values) {
+      const read = scene.get(node);
+      if (!read) {
         scene.set(node, demo);
         added = true;
         continue;
       }
+      const values = [...read];
+      scene.set(node, values);
       schema.fieldNames(node).forEach((field, i) => {
         const meta = schema.meta(field ? `${node}/${field}` : node);
         const numeric = meta && ['int', 'linf', 'logf', 'level'].includes(meta.type.kind);
@@ -245,7 +264,7 @@ export class MockDriver extends X32Driver {
         added = true;
       });
     }
-    if (added) this.writeScene(sceneToLines(scene));
+    if (added) this.changeScene(scene);
   }
 
   private locate(address: string): { node: string; index: number } {
@@ -254,8 +273,31 @@ export class MockDriver extends X32Driver {
     return located;
   }
 
+  /**
+   * The scene, read from its file only when another process (or a person) changed it since: a write batch's
+   * changes, not yet saved, win. Never changed in place: a change is a new scene, so monitoring tells them apart.
+   */
   private readScene(): Map<string, string[]> {
-    return parseScene(fs.readFileSync(this.stateFile, 'utf-8').split('\n'));
+    if (this.unsaved && this.scene) return this.scene;
+    const stamp = fileStamp(this.stateFile);
+    if (this.scene && stamp === this.sceneStamp) return this.scene;
+    this.scene = parseScene(fs.readFileSync(this.stateFile, 'utf-8').split('\n'));
+    this.sceneStamp = stamp;
+    return this.scene;
+  }
+
+  /** Makes `scene` the console's, saved now, or when the write batch ends. */
+  private changeScene(scene: Map<string, string[]>): void {
+    this.scene = scene;
+    this.unsaved = true;
+    if (this.batches === 0) this.saveScene();
+  }
+
+  private saveScene(): void {
+    if (!this.unsaved || !this.scene) return;
+    this.writeScene(sceneToLines(this.scene));
+    this.sceneStamp = fileStamp(this.stateFile);
+    this.unsaved = false;
   }
 
   /** Atomic write, so other processes never read a half-written scene. */
@@ -263,4 +305,10 @@ export class MockDriver extends X32Driver {
     fs.mkdirSync(path.dirname(this.stateFile), { recursive: true });
     writeAtomic(this.stateFile, lines.join('\n') + '\n');
   }
+}
+
+/** Changes whenever the file is written: an atomic write is a new file (inode), an edit in place moves its size or time. */
+function fileStamp(file: string): string {
+  const stat = fs.statSync(file);
+  return `${stat.ino}:${stat.size}:${stat.mtimeMs}`;
 }
