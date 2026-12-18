@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { type APIRequestContext, expect } from '@playwright/test'
 
@@ -16,9 +16,12 @@ import { TEST_DB_PATH } from '../../playwright.config'
 export async function resetPracticeMixer(request: APIRequestContext) {
   expect((await request.post('/api/mixing/disconnect')).ok()).toBe(true)
   await forgetSavedPracticeConsoles(request)
-  rmSync(join(dirname(TEST_DB_PATH), 'mixing', 'mock', 'practice.scn'), {
-    force: true,
-  })
+  // Each practice console keeps its own scene: practice.scn, practice-2.scn...
+  const mock = join(dirname(TEST_DB_PATH), 'mixing', 'mock')
+  const files = existsSync(mock) ? readdirSync(mock) : []
+  for (const file of files.filter((f) => /^practice(-\d+)?\.scn$/.test(f))) {
+    rmSync(join(mock, file), { force: true })
+  }
 }
 
 /** Connects the practice mixer, fresh from the demo band. */
