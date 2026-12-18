@@ -107,7 +107,7 @@ export function PhoneLiveBar({
             aria-label={t('controls.next')}
             title={t('controls.next')}
             data-testid={`${testId}-next`}
-            className={`${PRIMARY} h-13 ${showsWaiting || showsControlRoom ? 'w-14' : 'min-w-16 flex-1'}`}
+            className={`${PRIMARY} h-13 ${showsWaiting ? 'w-14' : showsControlRoom ? 'w-12' : 'min-w-16 flex-1'}`}
           >
             <ChevronRight size={26} strokeWidth={2} />
           </button>

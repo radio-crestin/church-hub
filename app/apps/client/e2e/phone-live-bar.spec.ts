@@ -151,12 +151,14 @@ test.describe('The live bar on a phone', () => {
         await expect(
           page.getByTestId('song-phone-live-thumbnail'),
         ).toHaveAccessibleName('Deschide pagina Proiecție')
-        // Its word where it fits whole (390 px), the picture alone else.
+        // Its word whole, at 360 px too (a smaller picture there).
         const word = page
           .getByTestId('song-phone-live-thumbnail')
           .getByText('Proiecție')
-        if (phone.width >= 390) await expect(word).toBeVisible()
-        else await expect(word).toBeHidden()
+        await expect(word).toBeVisible()
+        expect(
+          await word.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true)
 
         // Stop still takes what is live off the screens.
         await stop.click()
