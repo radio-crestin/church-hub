@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { AgentActivity } from './AgentActivity'
 import { BarIconButton } from './BarIconButton'
 import { ConsoleBadge } from './ConsoleBadge'
+import { EditLayoutButton } from './EditLayoutButton'
 import { PaneToggles } from './PaneToggles'
 import { SafetyBadge } from './SafetyBadge'
 import { UndoRedoButtons } from './UndoRedoButtons'
@@ -20,9 +21,11 @@ interface ControlBarProps {
   onTogglePane: (pane: MixingPane, open?: boolean) => void
   onOpenSetup: (section: SetupSection) => void
   history: ReturnType<typeof useUndoRedo>
+  /** A wide screen: the panes are toggled here and laid out with Edit layout; narrower, they are tabs. */
+  isWide: boolean
 }
 
-/** The top row, always in view: the console, the views, safety, agent activity, Monitor audio, the panes, undo and redo. */
+/** The top row, always in view: the console, the views, safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
 export function ControlBar({
   view,
   onView,
@@ -30,6 +33,7 @@ export function ControlBar({
   onTogglePane,
   onOpenSetup,
   history,
+  isWide,
 }: ControlBarProps) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
@@ -58,11 +62,13 @@ export function ControlBar({
           aria-hidden="true"
           className="mx-1 h-5 w-px bg-line max-md:hidden"
         />
-        <PaneToggles layout={layout} onToggle={onTogglePane} />
-        <span
-          aria-hidden="true"
-          className="mx-1 h-5 w-px bg-line max-md:hidden"
-        />
+        {isWide && (
+          <>
+            <PaneToggles layout={layout} onToggle={onTogglePane} />
+            <EditLayoutButton />
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
+          </>
+        )}
         <UndoRedoButtons history={history} />
       </div>
     </div>

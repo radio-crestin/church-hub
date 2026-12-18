@@ -4,8 +4,10 @@ const MX = '/api/mixing'
 
 /**
  * Who may use each Mixing route: reading the console, its parameters, saved
- * consoles, changes and locks needs `mixing.view`; changing its sound,
- * undoing and resuming `mixing.control`; choosing which console to connect
+ * consoles, changes, locks, snapshots, backups and locators, and watching
+ * it, needs `mixing.view`; changing its sound, undoing, resuming, taking,
+ * restoring, importing and deleting snapshots and backups, and marking
+ * locators `mixing.control`; choosing which console to connect
  * (finding, saving, connecting, disconnecting) and the preacher's channel
  * `mixing.setup`.
  */
@@ -54,6 +56,63 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: /^\/api\/mixing\/changes\/groups\/[\w-]+\/undo$/,
     permission: 'mixing.control',
   },
+  { method: 'GET', path: `${MX}/changes/diff`, permission: 'mixing.view' },
+  {
+    method: 'POST',
+    path: `${MX}/changes/moment`,
+    permission: 'mixing.control',
+  },
+  { method: 'GET', path: `${MX}/scenes`, permission: 'mixing.view' },
+  { method: 'POST', path: `${MX}/scenes`, permission: 'mixing.control' },
+  {
+    method: 'POST',
+    path: `${MX}/scenes/import`,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'GET',
+    path: /^\/api\/mixing\/scenes\/\d+(\/(diff|file))?$/,
+    permission: 'mixing.view',
+  },
+  {
+    method: 'PUT',
+    path: /^\/api\/mixing\/scenes\/\d+$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'DELETE',
+    path: /^\/api\/mixing\/scenes\/\d+$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/scenes\/\d+\/restore$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/scenes\/\d+\/undelete$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/locators\/\d+\/undelete$/,
+    permission: 'mixing.control',
+  },
+  { method: 'GET', path: `${MX}/locators`, permission: 'mixing.view' },
+  { method: 'POST', path: `${MX}/locators`, permission: 'mixing.control' },
+  {
+    method: 'PUT',
+    path: /^\/api\/mixing\/locators\/\d+$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'DELETE',
+    path: /^\/api\/mixing\/locators\/\d+$/,
+    permission: 'mixing.control',
+  },
+  { method: 'GET', path: `${MX}/watch`, permission: 'mixing.view' },
+  { method: 'POST', path: `${MX}/watch`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/locks`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/locks/resume`, permission: 'mixing.control' },
   { method: 'GET', path: `${MX}/safety`, permission: 'mixing.view' },

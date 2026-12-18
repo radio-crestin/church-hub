@@ -12,7 +12,7 @@ interface SavedConsolesCardProps {
   canSetup: boolean
 }
 
-/** Settings › Consoles: every console this computer knows; one is connected at a time. */
+/** Settings › Consoles: every console this computer knows, each with its backups; one is connected at a time. */
 export function SavedConsolesCard({ canSetup }: SavedConsolesCardProps) {
   const { t } = useTranslation('mixing')
   const { data } = useSavedConsoles()

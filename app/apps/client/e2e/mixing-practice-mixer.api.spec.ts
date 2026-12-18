@@ -54,6 +54,16 @@ test.describe('Mixing: the practice mixer', () => {
   test('applies a change, reports what it replaced, and reads it back', async ({
     request,
   }) => {
+    // A known start, so each of the three writes changes its value: one
+    // that leaves a value as it was is written but not logged.
+    await apply(request, [
+      { target: { kind: 'channel', number: 13 }, param: 'on', value: true },
+      {
+        target: { kind: 'send', channel: 13, bus: 5 },
+        param: 'level',
+        value: -8,
+      },
+    ])
     const before = (await state(request)).channels[12] as Strip
     const level = before.level === -20 ? -10 : -20
     const res = await apply(request, [

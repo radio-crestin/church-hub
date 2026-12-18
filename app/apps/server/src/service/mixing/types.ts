@@ -135,6 +135,10 @@ export type MixingEvent =
   | { type: 'consoles' }
   /** A listen started, moved to another strip or ended (service/mixing/listen). */
   | { type: 'listen' }
+  /** A snapshot or console backup was taken, renamed, imported or deleted. */
+  | { type: 'scenes' }
+  /** A locator was added, renamed, moved or removed (the Changes view). */
+  | { type: 'locators' }
   /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
   | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */

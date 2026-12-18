@@ -17,6 +17,7 @@ import { addMixingMemory } from './add-mixing-memory'
 import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
@@ -591,6 +592,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_monitor_routings',
     'Running add mixing monitor routings migration',
     () => addMixingMonitorRoutings(rawDb),
+  )
+
+  // Mixing's snapshots, console backups and the Changes view's locators.
+  runStep('add_mixing_scenes', 'Running add mixing scenes migration', () =>
+    addMixingScenes(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

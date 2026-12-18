@@ -136,7 +136,6 @@ export interface DiscoveredConsole {
 export type MixingView =
   | 'service'
   | 'mixer'
-  | 'changes'
   | 'recordings'
   | 'rooms'
   | 'stream'
@@ -145,8 +144,8 @@ export type MixingView =
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
 export type { SetupSection } from './components/setup/setupSections'
 
-/** The panes around a view: shown and hidden, remembered per view. */
-export type MixingPane = 'browser' | 'detail' | 'agent'
+/** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
+export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
@@ -280,4 +279,78 @@ export interface SoloLoopReport {
   problems: SoloLoopProblem[]
   safe: boolean
   usbSends: number[]
+}
+
+/** A snapshot (taken, captured, imported) or a console backup (on connect, on demand). */
+export type SceneKind = 'snapshot' | 'backup'
+
+/** A whole scene of the console, without its lines. */
+export interface MixScene {
+  id: number
+  kind: SceneKind
+  origin: 'manual' | 'capture' | 'connect' | 'import'
+  /** The saved console it was read from. */
+  consoleId: string | null
+  family: 'x32' | 'xair'
+  /** Empty: named by when and how it was made. */
+  name: string
+  nodeCount: number
+  /** Nodes the mixer never answered for when it was read (0: whole). */
+  missing: number
+  createdAt: number
+  updatedAt: number
+}
+
+/** One parameter that differs, from `before` to `after`; `count` changes took it there. */
+export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
+  address?: string
+  before: MixParamValue | null
+  after: MixParamValue | null
+  count: number
+  /** Scene diffs: setup rather than sound, which a restore leaves unless asked. */
+  setup?: SceneSetup
+}
+
+/** Setup a restore leaves as it is unless asked: routing, +48V, the console's own settings. */
+export type SceneSetup = 'routing' | 'phantom' | 'console'
+
+export interface RestoreResult {
+  planned: MixDiffEntry[]
+  /** Undo it as one; null on a dry run or with nothing to write. */
+  groupId: string | null
+  applied: number
+  skipped: number
+  /** The write the mixer didn't take: what came before it is in `groupId`. */
+  failed: { address: string; error: string } | null
+  /** Only part of it was written (`failed`, or `unread` nodes). */
+  partial: boolean
+  /** Scene nodes the mixer didn't answer for: left as they are. */
+  unread: string[]
+  /** Setup that differs and was left as it is. */
+  held: { setup: SceneSetup; count: number }[]
+}
+
+/** What a write through the change log did. */
+export interface TrackedResult {
+  groupId: string
+  applied: MixChange[]
+  skipped: MixChange[]
+  /** The write the mixer didn't take: what came before it is in `groupId`. */
+  failed: { change: MixValue; error: string } | null
+}
+
+/** A moment in the service marked in the Changes view. */
+export interface MixLocator {
+  id: number
+  name: string
+  at: number
+}
+
+/** Which changes the Changes view shows: by who, which strip, since when. */
+export interface ChangeFilter {
+  sources?: ChangeSource[]
+  /** Strip keys: `channel:3`. */
+  targets?: string[]
+  since?: number
+  until?: number
 }

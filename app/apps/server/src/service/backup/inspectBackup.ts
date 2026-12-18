@@ -33,6 +33,10 @@ export interface BackupCounts {
   bibleTranslations: number
   users: number
   screens: number
+  /** Mixing: the console's snapshots, its backups, and the change log. */
+  mixingSnapshots: number
+  mixingBackups: number
+  mixingChanges: number
 }
 
 export interface BackupSchedule {
@@ -197,6 +201,15 @@ export function readBackupContents(db: Database): BackupContents {
           .get()?.c ?? 0)
       : 0
 
+  const countScenes = (kind: 'snapshot' | 'backup'): number =>
+    tableExists('mixing_scenes')
+      ? (db
+          .query<{ c: number }, [string]>(
+            'SELECT COUNT(*) AS c FROM mixing_scenes WHERE kind = ?',
+          )
+          .get(kind)?.c ?? 0)
+      : 0
+
   const songs = tableExists('songs')
     ? db
         .query<{ title: string; category: string | null }, []>(
@@ -234,6 +247,9 @@ export function readBackupContents(db: Database): BackupContents {
       bibleTranslations: count('bible_translations'),
       users: count('users'),
       screens: count('screens'),
+      mixingSnapshots: countScenes('snapshot'),
+      mixingBackups: countScenes('backup'),
+      mixingChanges: count('mixing_changes'),
     },
     songs,
     schedules,

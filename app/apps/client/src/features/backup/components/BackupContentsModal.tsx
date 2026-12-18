@@ -24,6 +24,9 @@ const COUNT_KEYS: (keyof BackupCounts)[] = [
   'bibleTranslations',
   'users',
   'screens',
+  'mixingSnapshots',
+  'mixingBackups',
+  'mixingChanges',
 ]
 
 interface BackupContentsModalProps {
