@@ -1,5 +1,10 @@
 import { fileURLToPath } from 'node:url'
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { resetPracticeMixer } from './helpers/practice-mixer'
@@ -14,6 +19,13 @@ import { resetPracticeMixer } from './helpers/practice-mixer'
 const PICTURE = fileURLToPath(
   new URL('./fixtures/background-still.jpg', import.meta.url),
 )
+
+/** Whether this browser gives the page WebGL 2, which three.js draws with. */
+function hasWebGl2(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => !!document.createElement('canvas').getContext('webgl2'),
+  )
+}
 
 interface Vec3 {
   x: number
@@ -96,9 +108,14 @@ test.describe('Mixing: the Rooms view', () => {
     await expect(page.getByTestId('room-plan')).toBeVisible()
     await expect(page.getByTestId('room-plan')).toContainText('6.5 m')
 
-    // The 3D view loads on demand and draws the room's box.
+    // The 3D view loads on demand and draws the room's box, or, on a
+    // computer whose browser gives no WebGL, says so in place.
     await page.getByTestId('room-tab-view3d').click()
-    await expect(page.getByTestId('room-3d').locator('canvas')).toBeVisible()
+    if (await hasWebGl2(page)) {
+      await expect(page.getByTestId('room-3d').locator('canvas')).toBeVisible()
+    } else {
+      await expect(page.getByTestId('room-3d-unavailable')).toBeVisible()
+    }
     await page.getByTestId('room-tab-plan').click()
 
     // A speaker: added at the front, selected, its model typed.
@@ -257,6 +274,9 @@ test.describe('Mixing: the Rooms view', () => {
     expect(hit?.height).toBeGreaterThanOrEqual(44)
 
     await page.getByTestId('room-tab-view3d').click()
+    // The theme part needs a drawn canvas: without WebGL there is only the
+    // notice, which the next test covers.
+    test.skip(!(await hasWebGl2(page)), 'this browser gives no WebGL 2')
     const canvas = page.getByTestId('room-3d').locator('canvas')
     await expect(canvas).toBeVisible()
     await expect(page.locator('html')).toHaveClass(/dark/)
