@@ -1,4 +1,6 @@
-import { capitalized, channelLabel, nameAddress, userNamed } from './stripNames'
+import { nameAddress, userNamed } from './stripNames'
+import { type PlanText, text } from '../../planText/planText'
+import { stripText } from '../../planText/stripText'
 import type { ChannelLink } from '../../routing/channelLink'
 import type { RoutingSnapshot } from '../../routing/types'
 
@@ -8,7 +10,7 @@ export function occupiedReturns(
   returns: number[],
   label: string,
   links: ChannelLink[],
-): string[] {
+): PlanText[] {
   const channels =
     snapshot.kind === 'xair'
       ? [...new Set(returns.map((ch) => (ch === 18 ? 17 : ch)))]
@@ -16,12 +18,17 @@ export function occupiedReturns(
   return channels.flatMap((channel) => {
     const name = snapshot.values[nameAddress(snapshot.kind, channel)]
     const what = [
-      ...(userNamed(name) && name !== label ? [`named "${name}"`] : []),
+      ...(userNamed(name) && name !== label
+        ? [text('why.namedAs', { name })]
+        : []),
       ...links.filter((l) => l.channel === channel).map((l) => l.why),
     ]
     return what.length
       ? [
-          `${capitalized(channelLabel(snapshot.kind, channel))} is in use (${what.join('; ')}): the return would replace it.`,
+          text('occupied.returnChannel', {
+            what: stripText(snapshot.kind, channel),
+            why: what,
+          }),
         ]
       : []
   })

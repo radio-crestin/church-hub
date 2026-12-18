@@ -1,4 +1,5 @@
 import type { PlanBuilder } from './PlanBuilder'
+import { text } from '../../planText/planText'
 import { blockChannels } from '../../routing/blockChannels'
 import { blockOf } from '../../routing/blockOf'
 import { compactList } from '../../routing/compactList'
@@ -31,29 +32,26 @@ export function x32CardInputs(
         claimed ?? (/^(AN|A|B)\d/.test(onCard) ? onCard : `AN${block}`),
       )
       if (!others.some((s) => inAddress in s.requires)) {
-        plan.warnings.push(
-          `Channels ${block} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries ${original}.`,
-        )
+        plan.warnings.push(text('warning.blockOnCard', { block, original }))
       }
     }
     plan.want(
       cardAddress,
       original,
-      `Card ${block} carries ${original} to the computer (for the effect and the passthrough)`,
+      text('purpose.cardToComputer', { block, original }),
     )
-    plan.want(inAddress, `CARD${block}`, `Channels ${block} play card ${block}`)
+    plan.want(
+      inAddress,
+      `CARD${block}`,
+      text('purpose.blockPlaysCard', { block }),
+    )
   }
   if (set === 'PLAY') {
-    plan.notes.push(
-      'The console uses its PLAY input routing (routswitch), so that set is changed.',
-    )
+    plan.notes.push(text('note.playRouting'))
   }
   const passthrough = blocks
     .flatMap(blockChannels)
     .filter((c) => !channels.includes(c))
-  plan.notes.push(
-    `The X32 moves inputs in blocks of 8: channels ${compactList(passthrough)} also come back through the card. ` +
-      'The engine copies them through unchanged (passthrough), which adds its latency to them; a recording still gets them raw.',
-  )
+  plan.notes.push(text('note.passthrough', { list: compactList(passthrough) }))
   return passthrough
 }

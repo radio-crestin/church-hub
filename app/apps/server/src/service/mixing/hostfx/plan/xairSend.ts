@@ -1,7 +1,6 @@
 import { check, inRange } from './check'
 import { choiceNeeded } from './choiceNeeded'
 import { claimedXairSends } from './claimedXairSends'
-import { compactChannels } from './compactChannels'
 import { fxReturnTakeover } from './fxReturnTakeover'
 import { fxReturnTarget } from './fxReturnTarget'
 import type { PlanBuilder } from './PlanBuilder'
@@ -10,6 +9,8 @@ import { xairFxReturnStrip } from './xairFxReturnStrip'
 import { xairReturnRoute } from './xairReturnRoute'
 import type { XairRouted } from './xairRouted'
 import { xairSendSource } from './xairSendSource'
+import { channelsText } from '../../planText/channelsText'
+import { type PlanText, text } from '../../planText/planText'
 import { pickUsbSend } from '../../routing/pickUsbSend'
 import { xairAddress } from '../../routing/xairAddresses'
 import type { HostFxRequest, PlanContext } from '../types'
@@ -46,8 +47,8 @@ export function xairSend(
       : xairFxSendSource(request.fxSend as number)
   const sourceLabel =
     request.bus !== undefined
-      ? `Bus ${request.bus}`
-      : `FX send ${request.fxSend}`
+      ? text('label.bus', { n: request.bus })
+      : text('label.fxSend', { n: request.fxSend as number })
 
   check(
     request.returnTo !== undefined,
@@ -93,7 +94,7 @@ export function xairSend(
       : undefined
   if (pair && pair.usb === undefined) {
     plan.warnings.push(
-      `No free USB pair for FX return ${fxReturn}: every one is played by a strip or written by another slot. Ask which to take (${pair.candidates.map((c) => `USB ${c.usb}-${c.usb + 1}: ${c.carries}`).join('; ')}), then plan again with usbReturn.`,
+      text('warning.noFreeReturnPair', { n: fxReturn as number }),
     )
     return {
       engine: { inputs: [], outputs: [], passthrough: [] },
@@ -103,13 +104,14 @@ export function xairSend(
     }
   }
 
+  const effect = text('label.theEffect')
   const pick = pickUsbSend(plan.snapshot, {
     wants: (carries) => carries.kind === 'mix' && carries.src === source,
     usbSend: request.usbSend,
     links: context.links,
     levels: context.levels,
     claimed: claimedXairSends(context),
-    use: 'the slot',
+    use: text('label.theSlot'),
   })
   if (pick.usb === undefined)
     return choiceNeeded(plan, pick.needsChoice ?? [], returns)
@@ -121,19 +123,19 @@ export function xairSend(
     usb,
     source,
     'POST',
-    `USB ${usb} carries ${sourceLabel} to the host effect`,
+    text('purpose.sendSource', { usb, source: sourceLabel }),
   )
   const tap = xairAddress.sendTap(usb)
   if (tap in plan.snapshot.values) {
     plan.want(
       tap,
       'POST',
-      `USB ${usb} taps ${sourceLabel} post-fader (its master sets the send level)`,
+      text('purpose.sendTap', { usb, source: sourceLabel }),
     )
   }
 
   if (fxReturn !== undefined) {
-    const route = xairReturnRoute(plan, strip, 'the effect', pair?.usb)
+    const route = xairReturnRoute(plan, strip, effect, pair?.usb)
     const takeover = fxReturnTakeover(plan, fxReturn, route.plays, request)
     return {
       engine: { inputs: [usb], outputs: route.plays, passthrough: [] },
@@ -143,16 +145,18 @@ export function xairSend(
     }
   }
   const outputs: number[] = []
-  const occupied: string[] = []
+  const occupied: PlanText[] = []
   for (const channel of request.returnTo === 'aux' ? [17] : returns) {
-    const route = xairReturnRoute(plan, channel, 'the effect')
+    const route = xairReturnRoute(plan, channel, effect)
     outputs.push(...route.plays)
     occupied.push(...route.occupied)
   }
   if (request.returnTo !== 'aux') {
-    const many = returns.length > 1
     plan.notes.push(
-      `${compactChannels(returns)} ${many ? 'stop' : 'stops'} hearing ${many ? 'their inputs' : 'its input'}: ${many ? 'they mix' : 'it mixes'} the effect like an FX return.`,
+      text('note.returnsMix', {
+        channels: channelsText(returns),
+        count: returns.length,
+      }),
     )
   }
   return {
