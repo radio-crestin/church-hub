@@ -1,18 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SlideNumberGutter } from './SlideNumberGutter'
+import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { SongChordsView } from './SongChordsView'
+import { SongTextMirror } from './SongTextMirror'
+import { SongTextToolbar } from './SongTextToolbar'
 import type { LocalSlide } from '../../types'
-import { findSlideStartLines } from '../../utils/findSlideStartLines'
+import { slideSpanHasMark } from '../../utils/slideSpanHasMark'
 import { slidesToSongText } from '../../utils/slidesToSongText'
+import { songTextLayout } from '../../utils/songTextLayout'
+import { songTextLineAt } from '../../utils/songTextLineAt'
+import {
+  SONG_TEXT_MARKS,
+  type SongTextMark,
+  songTextMarks,
+} from '../../utils/songTextMarks'
+import { songTextSpanOnSlide } from '../../utils/songTextSpanOnSlide'
 import { songTextToSlides } from '../../utils/songTextToSlides'
+import { toggleSlideMark } from '../../utils/toggleSlideMark'
 
 /** Pause in typing after which the text is turned back into slides. */
 const PARSE_DELAY_MS = 200
-const LINE_HEIGHT_PX = 24
-const PADDING_TOP_PX = 12
-/** Room under the last line for the textarea's own sideways scrollbar. */
-const SCROLLBAR_ROOM_PX = 16
+
+/** Shared by the textarea and the text drawn under it, so both wrap alike. */
+const TEXT_BOX =
+  'col-start-1 row-start-1 whitespace-pre-wrap break-words py-3 pl-12 pr-3 text-[15px] leading-6'
 
 interface SongTextEditorProps {
   slides: LocalSlide[]
@@ -20,17 +32,16 @@ interface SongTextEditorProps {
 }
 
 /**
- * The whole song as one text: a blank line between slides, chords in brackets
- * before their word, `#C1` for a slide's label.
+ * The whole song as one text: a blank line between slides, `#C1` for a
+ * slide's label. Bold, italic and underline show in the text the way the
+ * screens show them, and the toolbar's buttons put them on the selection (or
+ * the word at the caret). Its Chords button shows the chords over the words,
+ * where a tap on a word sets its chord.
  *
- * Built to stay instant on a long song: the textarea keeps its own text, so a
- * keystroke renders nothing; the slide numbers in the gutter render only when
- * a slide starts or ends; the text is turned back into slides once typing
- * pauses (and when the editor closes), not on every key.
- *
- * The textarea grows with its text and scrolls together with the numbers in
- * one container, so the numbers can never drift from their lines, even in the
- * middle of a fast scroll.
+ * The textarea's own letters are transparent over a copy of the text that
+ * carries the styling (`SongTextMirror`), so typing stays a plain textarea's.
+ * The text is turned back into slides once typing pauses (and before a style
+ * is applied or the editor closes), not on every key.
  */
 export function SongTextEditor({
   slides,
@@ -38,56 +49,121 @@ export function SongTextEditor({
 }: SongTextEditorProps) {
   const { t } = useTranslation('songs')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const [initialText] = useState(() => slidesToSongText(slides))
-  const [startLines, setStartLines] = useState(() =>
-    findSlideStartLines(initialText),
+  const [chordsOn, setChordsOn] = usePersistedBoolean(
+    'song-text-editor:chords',
+    false,
   )
-  const [activeSlide, setActiveSlide] = useState(0)
+  const [initialText, setInitialText] = useState(() => slidesToSongText(slides))
+  const [text, setText] = useState(initialText)
+  const [selection, setSelection] = useState({ start: 0, end: 0 })
+  const [autoFocus] = useState(
+    () => window.matchMedia('(pointer: fine)').matches,
+  )
 
   // What the parent last had, so an edit is turned into slides against it.
   const slidesRef = useRef(slides)
   slidesRef.current = slides
   const onSlidesChangeRef = useRef(onSlidesChange)
   onSlidesChangeRef.current = onSlidesChange
-  const startLinesRef = useRef(startLines)
-  startLinesRef.current = startLines
   const parsedTextRef = useRef(initialText)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const flush = useCallback(() => {
+  /** Hands what was typed to the parent; returns the slides it now has. */
+  const flush = useCallback((): LocalSlide[] => {
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = null
-    const text = textareaRef.current?.value
-    if (text === undefined || text === parsedTextRef.current) return
-    parsedTextRef.current = text
-    onSlidesChangeRef.current(songTextToSlides(text, slidesRef.current))
+    const value = textareaRef.current?.value
+    if (value === undefined || value === parsedTextRef.current) {
+      return slidesRef.current
+    }
+    parsedTextRef.current = value
+    const next = songTextToSlides(value, slidesRef.current)
+    slidesRef.current = next
+    onSlidesChangeRef.current(next)
+    return next
   }, [])
 
   // Closing the editor (back to the slides) keeps what was typed last.
-  useEffect(() => flush, [flush])
+  useEffect(
+    () => () => {
+      flush()
+    },
+    [flush],
+  )
 
-  const trackCaret = useCallback(() => {
+  const layout = useMemo(() => songTextLayout(text), [text])
+  const marks = useMemo(() => songTextMarks(layout, slides), [layout, slides])
+  const caretLine = songTextLineAt(layout, selection.start)
+  const activeSlide =
+    caretLine.slide ??
+    // On a blank line between slides: the slide it is about to start.
+    layout.lines.find((l) => l.start > selection.start && l.slide !== null)
+      ?.slide ??
+    null
+
+  const span = songTextSpanOnSlide(
+    layout,
+    slides,
+    selection.start,
+    selection.end,
+  )
+  const pressed = Object.fromEntries(
+    SONG_TEXT_MARKS.map((mark) => [
+      mark,
+      !!span && slideSpanHasMark(slides[span.slide], span, mark),
+    ]),
+  ) as Record<SongTextMark, boolean>
+
+  const trackSelection = useCallback(() => {
     const textarea = textareaRef.current
     if (!textarea) return
-    const caretLine = countLines(textarea.value, textarea.selectionStart)
-    const starts = startLinesRef.current
-    let slide = 0
-    while (slide + 1 < starts.length && starts[slide + 1] <= caretLine) {
-      slide += 1
-    }
-    setActiveSlide(slide)
+    setSelection({ start: textarea.selectionStart, end: textarea.selectionEnd })
   }, [])
 
+  // A caret moved by the phone's handles or by script fires no key or pointer
+  // event, only the document's selectionchange.
+  useEffect(() => {
+    const onSelectionChange = () => {
+      if (document.activeElement === textareaRef.current) trackSelection()
+    }
+    document.addEventListener('selectionchange', onSelectionChange)
+    return () =>
+      document.removeEventListener('selectionchange', onSelectionChange)
+  }, [trackSelection])
+
   const handleInput = useCallback(() => {
-    const textarea = textareaRef.current
-    const text = textarea?.value ?? ''
-    if (textarea) textarea.style.height = `${textHeight(text)}px`
-    const starts = findSlideStartLines(text)
-    if (!sameLines(starts, startLinesRef.current)) setStartLines(starts)
-    trackCaret()
+    setText(textareaRef.current?.value ?? '')
+    trackSelection()
     if (timerRef.current) clearTimeout(timerRef.current)
     timerRef.current = setTimeout(flush, PARSE_DELAY_MS)
-  }, [flush, trackCaret])
+  }, [flush, trackSelection])
+
+  const handleMark = (mark: SongTextMark) => {
+    const textarea = textareaRef.current
+    if (!textarea) return
+    const current = flush()
+    const target = songTextSpanOnSlide(
+      songTextLayout(textarea.value),
+      current,
+      textarea.selectionStart,
+      textarea.selectionEnd,
+    )
+    if (!target) return
+    onSlidesChange(toggleSlideMark(current, target, mark))
+  }
+
+  const handleChordsChange = (on: boolean) => {
+    if (on) {
+      flush()
+    } else {
+      // The text comes back from the slides, chords placed since and all.
+      const next = slidesToSongText(slidesRef.current)
+      parsedTextRef.current = next
+      setInitialText(next)
+      setText(next)
+    }
+    setChordsOn(on)
+  }
 
   return (
     <div
@@ -96,72 +172,58 @@ export function SongTextEditor({
     >
       <div
         data-testid="song-text-scroll"
-        className="relative flex min-h-0 flex-1 overflow-y-auto rounded-xl border border-line bg-panel focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/20 scrollbar-thin"
+        className="relative min-h-0 flex-1 overflow-y-auto rounded-xl border border-line bg-panel focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/20 scrollbar-thin"
       >
-        <div
-          aria-hidden
-          className="relative w-9 shrink-0 self-stretch border-r border-line bg-field"
-        >
-          <SlideNumberGutter
-            startLines={startLines}
-            activeSlide={activeSlide}
-            lineHeight={LINE_HEIGHT_PX}
-            paddingTop={PADDING_TOP_PX}
-          />
-        </div>
-        <textarea
-          ref={textareaRef}
-          data-testid="song-text-input"
-          defaultValue={initialText}
-          onInput={handleInput}
-          onSelect={trackCaret}
-          onBlur={flush}
-          placeholder={t('textEditor.placeholder')}
-          spellCheck={false}
-          autoFocus
-          wrap="off"
-          style={{
-            height: textHeight(initialText),
-            lineHeight: `${LINE_HEIGHT_PX}px`,
-            paddingTop: PADDING_TOP_PX,
-            paddingBottom: PADDING_TOP_PX,
-          }}
-          className="min-h-full min-w-0 flex-1 shrink-0 resize-none overflow-x-auto overflow-y-hidden whitespace-pre border-0 bg-transparent px-3 text-[15px] text-fg placeholder:text-fg-hint outline-none focus:ring-0"
+        {chordsOn ? (
+          <SongChordsView slides={slides} onSlidesChange={onSlidesChange} />
+        ) : (
+          <div className="relative grid min-h-full">
+            <div
+              aria-hidden
+              className="absolute inset-y-0 left-0 w-9 border-r border-line bg-field"
+            />
+            <SongTextMirror
+              lines={layout.lines}
+              marks={marks}
+              activeSlide={activeSlide}
+              className={`${TEXT_BOX} text-fg`}
+            />
+            <textarea
+              ref={textareaRef}
+              data-testid="song-text-input"
+              defaultValue={initialText}
+              onInput={handleInput}
+              onSelect={trackSelection}
+              onBlur={flush}
+              placeholder={t('textEditor.placeholder')}
+              aria-label={t('songEditor.mode.text')}
+              spellCheck={false}
+              autoFocus={autoFocus}
+              rows={1}
+              className={`${TEXT_BOX} relative resize-none overflow-hidden border-0 bg-transparent text-transparent caret-fg outline-none placeholder:text-fg-hint focus:ring-0`}
+            />
+          </div>
+        )}
+      </div>
+      <div className="sticky bottom-0 z-10 bg-app pb-1 md:static md:order-first md:pb-0">
+        <SongTextToolbar
+          pressed={chordsOn ? null : pressed}
+          onMark={handleMark}
+          chordsOn={chordsOn}
+          onChordsChange={handleChordsChange}
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs text-fg-hint">
         <span data-testid="song-text-slide-count" className="tabular-nums">
-          {t('textEditor.slideCount', { count: startLines.length })}
+          {t('textEditor.slideCount', { count: layout.blocks.length })}
         </span>
         <span className="flex flex-wrap gap-x-3 gap-y-1">
           <span>{t('textEditor.help.newSlide')}</span>
           <span>
-            <code className="text-key">[G]</code> {t('textEditor.help.chord')}
-          </span>
-          <span>
             <code className="text-fg">#C1</code> {t('textEditor.help.label')}
-          </span>
-          <span>
-            <code>**{t('textEditor.help.bold')}**</code>
           </span>
         </span>
       </div>
     </div>
   )
-}
-
-/** The textarea's height for all of its lines, so it never scrolls itself. */
-function textHeight(text: string): number {
-  const lines = countLines(text, text.length) + 1
-  return lines * LINE_HEIGHT_PX + 2 * PADDING_TOP_PX + SCROLLBAR_ROOM_PX
-}
-
-function countLines(text: string, end: number): number {
-  let lines = 0
-  for (let i = 0; i < end; i += 1) if (text[i] === '\n') lines += 1
-  return lines
-}
-
-function sameLines(a: number[], b: number[]): boolean {
-  return a.length === b.length && a.every((line, i) => line === b[i])
 }

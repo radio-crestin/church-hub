@@ -1,0 +1,225 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+
+/**
+ * Editing a song on a phone (T-321): the editor opens on the text, where the
+ * bold, italic and underline the screens show are drawn in place and put on
+ * or taken off a word with a tap on it and one on B / I / U. The Chords button
+ * shows the chords over the words; a tap on a word picks, changes or removes
+ * its chord. A typo fixed in the text keeps every chord and style on its word,
+ * and the text read back from the slides is the text that was saved.
+ */
+
+test.use({ hasTouch: true, isMobile: true })
+
+const PHONES = [
+  { name: 'iPhone', width: 390, height: 844 },
+  { name: 'Android', width: 360, height: 780 },
+]
+
+interface StoredSong {
+  slides: Array<{
+    content: string
+    label: string | null
+    chords: Array<{ wordIndex: number; chord: string }> | null
+    styleOverrides: {
+      ranges?: Array<{ start: number; end: number; bold?: boolean }>
+    } | null
+  }>
+}
+
+async function storedSong(request: APIRequestContext, songId: number) {
+  const { data } = await (await request.get(`/api/songs/${songId}`)).json()
+  return data as StoredSong
+}
+
+async function createSong(request: APIRequestContext) {
+  const response = await request.post('/api/songs', {
+    data: {
+      title: `E2E Phone text editor ${Date.now()}`,
+      slides: [
+        {
+          content:
+            '<p>O Doamne mare când privesc</p><p>La tot ce mâna Ta a făcut</p>',
+          sortOrder: 0,
+          label: 'V1',
+          chords: [
+            { wordIndex: 0, chord: 'G' },
+            { wordIndex: 4, chord: 'C' },
+          ],
+          // "Doamne mare" in bold.
+          styleOverrides: { ranges: [{ start: 2, end: 13, bold: true }] },
+        },
+        {
+          content: '<p>Atunci cântă al meu suflet</p>',
+          sortOrder: 1,
+          label: 'C1',
+        },
+      ],
+    },
+  })
+  expect(response.status()).toBe(201)
+  return ((await response.json()).data as { id: number }).id
+}
+
+/** Puts the caret inside a word of the text, the way a tap on it does. */
+async function tapIntoWord(input: Locator, word: string) {
+  await input.tap()
+  await input.evaluate((el: HTMLTextAreaElement, w) => {
+    const at = el.value.indexOf(w) + 1
+    el.setSelectionRange(at, at)
+  }, word)
+}
+
+/** The chords view's button for a word, whatever chord sits over it. */
+const chordWord = (page: Page, word: string) =>
+  page
+    .getByTestId('slide-chord-word')
+    .filter({ has: page.getByText(word, { exact: true }) })
+
+const marked = (page: Page, mark: string) =>
+  page.getByTestId('song-text-editor').locator(`[data-mark~="${mark}"]`)
+
+for (const phone of PHONES) {
+  test(`on an ${phone.name} (${phone.width} wide) a song is edited as text, with its highlights and chords`, {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize({ width: phone.width, height: phone.height })
+    const songId = await createSong(request)
+    const input = page.getByTestId('song-text-input')
+
+    try {
+      await test.step('Edit opens the text, with the slide numbers, labels and bold drawn in it', async () => {
+        await page.goto(`/songs/${songId}`)
+        await page.getByTestId('song-edit').tap()
+        await expect(page).toHaveURL(new RegExp(`/songs/${songId}\\?edit=text`))
+        await expect(input).toHaveValue(
+          '#V1\nO Doamne mare când privesc\nLa tot ce mâna Ta a făcut\n\n#C1\nAtunci cântă al meu suflet',
+        )
+        await expect(page.getByTestId('song-text-slide-number')).toHaveText([
+          '1',
+          '2',
+        ])
+        await expect(page.getByTestId('song-text-label')).toHaveText([
+          '#V1',
+          '#C1',
+        ])
+        await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
+      })
+
+      await test.step('a typo is fixed by typing', async () => {
+        await tapIntoWord(input, 'privesc')
+        await input.evaluate((el: HTMLTextAreaElement) => {
+          const at = el.value.indexOf('când')
+          el.setSelectionRange(at, at)
+        })
+        await page.keyboard.type('Tu, ')
+        await expect(input).toHaveValue(/O Doamne mare Tu, când privesc/)
+        await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
+      })
+
+      await test.step('a tap on a word and on B makes it bold; again takes it off', async () => {
+        const bold = page.getByTestId('song-text-bold')
+        await tapIntoWord(input, 'suflet')
+        await expect(bold).toHaveAttribute('aria-pressed', 'false')
+        await bold.tap()
+        await expect(marked(page, 'bold')).toHaveText(['Doamne mare', 'suflet'])
+        await expect(bold).toHaveAttribute('aria-pressed', 'true')
+        // The text kept its caret: the keyboard stays up.
+        await expect(input).toBeFocused()
+        await bold.tap()
+        await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
+        await page.getByTestId('song-text-underline').tap()
+        await expect(marked(page, 'underline')).toHaveText(['suflet'])
+      })
+
+      await test.step('Chords shows them over the words; a tap on a word sets one', async () => {
+        await page.getByTestId('song-text-chords-toggle').tap()
+        await expect(page.getByTestId('song-chords-view')).toBeVisible()
+        // The typo fix moved no chord: G on "O", C on "privesc".
+        await expect(page.getByTestId('slide-chord')).toHaveText(['G', 'C'])
+        await chordWord(page, 'cântă').tap()
+        const picker = page.getByTestId('slide-chord-picker')
+        await expect(picker).toBeVisible()
+        // The filter does not pop the keyboard over the list.
+        await expect(page.getByTestId('slide-chord-filter')).not.toBeFocused()
+        await picker
+          .getByTestId('slide-chord-option')
+          .filter({ hasText: /^Am$/ })
+          .tap()
+        await expect(page.getByTestId('slide-chord')).toHaveText([
+          'G',
+          'C',
+          'Am',
+        ])
+      })
+
+      await test.step('a tap on a chord changes it, or removes it', async () => {
+        await chordWord(page, 'cântă').tap()
+        const picker = page.getByTestId('slide-chord-picker')
+        // The song's own chords come first.
+        await expect(
+          picker.getByTestId('slide-chord-option').first(),
+        ).toHaveText('G')
+        await picker
+          .getByTestId('slide-chord-option')
+          .filter({ hasText: /^D$/ })
+          .tap()
+        await expect(page.getByTestId('slide-chord')).toHaveText([
+          'G',
+          'C',
+          'D',
+        ])
+        await chordWord(page, 'privesc').tap()
+        await page.getByTestId('slide-chord-remove').tap()
+        await expect(page.getByTestId('slide-chord')).toHaveText(['G', 'D'])
+      })
+
+      let text = ''
+      await test.step('back to the text, it reads as before, and as slides and back too', async () => {
+        await page.getByTestId('song-text-chords-toggle').tap()
+        await expect(input).toHaveValue(
+          '#V1\nO Doamne mare Tu, când privesc\nLa tot ce mâna Ta a făcut\n\n#C1\nAtunci cântă al meu suflet',
+        )
+        text = await input.inputValue()
+        await page.getByTestId('song-editor-mode-slides').tap()
+        await expect(page.getByTestId('stage-thumbnail')).toHaveCount(2)
+        await page.getByTestId('song-editor-mode-text').tap()
+        await expect(input).toHaveValue(text)
+        await expect(marked(page, 'underline')).toHaveText(['suflet'])
+      })
+
+      await test.step('Save keeps the text, the highlights and the chords', async () => {
+        await page.getByTestId('song-editor-save').tap()
+        await expect(page.getByTestId('song-editor')).toHaveCount(0, {
+          timeout: 10000,
+        })
+        const song = await storedSong(request, songId)
+        expect(song.slides.map((s) => s.label)).toEqual(['V1', 'C1'])
+        expect(song.slides[0].chords).toEqual([{ wordIndex: 0, chord: 'G' }])
+        expect(song.slides[1].chords).toEqual([{ wordIndex: 1, chord: 'D' }])
+        expect(song.slides[0].styleOverrides?.ranges).toEqual([
+          { start: 2, end: 13, bold: true },
+        ])
+      })
+
+      await test.step('reopened, the editor shows the saved song, in the mode last used', async () => {
+        await page.getByTestId('song-edit').tap()
+        await expect(page).toHaveURL(/edit=text/)
+        await expect(input).toHaveValue(text)
+        await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
+        await expect(marked(page, 'underline')).toHaveText(['suflet'])
+      })
+    } finally {
+      await request.delete(`/api/songs/${songId}`)
+    }
+  })
+}
