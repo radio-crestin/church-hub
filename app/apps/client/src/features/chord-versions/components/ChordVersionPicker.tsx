@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useSong } from '~/features/songs/hooks/useSong'
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
+import { useMenuArrowKeys } from '~/hooks/useMenuArrowKeys'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast/useToast'
@@ -40,6 +41,7 @@ export function ChordVersionPicker({
   const [open, setOpen] = useState(false)
   const [action, setAction] = useState<ChordVersionAction | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -50,6 +52,7 @@ export function ChordVersionPicker({
     return () => document.removeEventListener('pointerdown', closeOutside)
   }, [open])
   useCloseOnEscape(open, () => setOpen(false))
+  useMenuArrowKeys(open, menuRef)
 
   if (!userId) return null
 
@@ -75,7 +78,7 @@ export function ChordVersionPicker({
         aria-expanded={open}
         aria-label={t('chordVersions.chip', { name })}
         onClick={() => setOpen((value) => !value)}
-        className={`flex h-8 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-sm text-fg-label transition-colors hover:bg-hover hover:text-fg ${
+        className={`flex h-11 md:h-8 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-sm text-fg-label transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${
           open ? 'bg-selected text-fg' : 'bg-field'
         }`}
       >
@@ -90,14 +93,15 @@ export function ChordVersionPicker({
       </button>
       {open && (
         <div
+          ref={menuRef}
           role="menu"
           aria-label={t('chordVersions.label')}
           // On a phone a sheet at the bottom, in thumb's reach and never cut
           // off by the pinned preview it opens from.
-          className={`fixed inset-x-2 bottom-2 z-50 max-h-[70vh] overflow-y-auto rounded-[10px] border border-line bg-panel p-1 shadow-popover sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:z-30 sm:w-72 ${
+          className={`fixed inset-x-2 bottom-2 z-50 max-h-[70vh] overflow-y-auto rounded-[10px] border border-line bg-panel p-1 shadow-popover md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:z-30 md:w-72 ${
             placement === 'up'
-              ? 'sm:bottom-full sm:mb-2'
-              : 'sm:top-full sm:mt-2'
+              ? 'md:bottom-full md:mb-2'
+              : 'md:top-full md:mt-2'
           }`}
         >
           <ChordVersionMenu

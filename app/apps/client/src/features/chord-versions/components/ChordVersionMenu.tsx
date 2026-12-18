@@ -21,7 +21,7 @@ interface ChordVersionMenuProps {
 }
 
 const ROW =
-  'flex min-h-11 sm:min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors hover:bg-hover'
+  'flex min-h-11 md:min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors hover:bg-hover focus-visible:outline-none focus-visible:bg-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus'
 
 function ChoiceRow({
   label,

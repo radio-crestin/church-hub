@@ -1360,6 +1360,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           data-testid="song-phone-slides"
           className="flex-1 min-h-0 overflow-y-auto"
         >
+          {/* The chords this user sees in their previews (the control room
+              a tap on the live picture opens). */}
+          {canSeeScreen && (
+            <div className="flex pb-2">
+              <ChordVersionPicker songId={numericId} />
+            </div>
+          )}
           {slidesPanel.render()}
         </div>
       ) : (

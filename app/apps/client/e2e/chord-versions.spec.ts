@@ -157,6 +157,17 @@ test.describe('Chord versions', () => {
     ).json()
     const adminVersion = data.versions[0].id as number
     expect(data.chordVersionId).toBe(adminVersion)
+    // The menu works from the keyboard: it opens on the pick, the arrows
+    // move between its rows, and Escape closes it.
+    await page.getByTestId('chord-version-picker').focus()
+    await page.keyboard.press('Enter')
+    await expect(
+      page.getByTestId(`chord-version-option-${adminVersion}`),
+    ).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(page.getByTestId('chord-version-option-default')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toBeHidden()
     // It started from the song's chords; its owner changes them.
     expect(data.versions[0].chordsBySlideId[slideId]).toEqual(
       chordsOf(DEFAULT_CHORD),
