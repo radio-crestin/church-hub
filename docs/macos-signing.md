@@ -23,7 +23,7 @@ If CI's macOS jobs are re-run after step 3, they upload unsigned files again: ru
 
 ## What the build does
 
-`app/scripts/release/buildMacosSigned.ts` builds the Intel Mac, then Apple Silicon, the same way CI does (`build-desktop.yml`). It runs in CI's environment: `CI=true`, and the backend from the `BACKEND_PUBLIC_URL` repo variable, read with `gh` at build time. For each Mac it:
+`app/scripts/release/buildMacosSigned.ts` builds the Intel Mac, then Apple Silicon, the same way CI does (`build-desktop.yml`). It runs in CI's environment: `CI=true`, and the backend from the `BACKEND_PUBLIC_URL` repo variable, read with `gh` at build time (a `gh` token without admin rights on the repo gets HTTP 403; set `CHURCH_HUB_BUILD_BACKEND_URL` to the same address instead). For each Mac it:
 
 1. compiles the sidecar for that target (`apps/server/scripts/compile.ts <triple>`), with that target's MIDI module and FFmpeg;
 2. signs every Mach-O file among the bundle's resources (today `midi-native/midi.node`) with the Developer ID. Tauri signs the app and its `externalBin` (sidecar, FFmpeg) but not resources, and Apple refuses unsigned code anywhere in the bundle;
@@ -33,6 +33,8 @@ If CI's macOS jobs are re-run after step 3, they upload unsigned files again: ru
 6. copies the DMG, the updater archive and its signature to `~/Library/Caches/church-hub-dev/macos-release/v<version>/`, under CI's names: `church-hub-macos-<arm64|x64>-v-<version>.dmg`, `Church.Hub_<version>_<aarch64|x64>.dmg`, `Church.Hub_<version>_<aarch64|x64>.app.tar.gz[.sig]` (Tauri names its files after the product name, Church Hub, and GitHub turns the space into a dot). `build-info.json` there records the commit it was built from.
 
 `--arch arm64` or `--arch x64` builds one Mac only (the publish step wants both). On an Apple Silicon Mac the Intel build's smoke run needs Rosetta, which macOS 28 limits to old games (Apple's support article 102527). Where `arch -x86_64 /usr/bin/true` fails, the build skips only that smoke run, with a warning: the Intel bundle is then checked by `check-bundle-archs` and the signature and notarization checks alone, which stay required. Intel Macs run the x64 app natively, and the arm64 app holds no Intel code. `SMOKE_PORT` moves the smoke run off port 3098.
+
+`--no-notarize` signs without notarizing, for a Mac of our own (the team's laptop): it needs no App Store Connect key, skips steps 4 and the `spctl`/`stapler` checks of step 5, and leaves its files in `v<version>-unnotarized/`, with no `build-info.json`, so the publish step can never pick it up. `spctl` calls it `Unnotarized Developer ID`: it opens as installed from its own DMG, but not from one downloaded through a browser.
 
 ## What the publish step does
 
