@@ -10,9 +10,9 @@ import { resetHostFxMeters } from '../meters/syncHostFxMeters'
 
 /**
  * Follows the engine's events: its meters go to the pages watching them; an
- * installed plug-in's new state is saved with its slot; its state, a crash, an
- * effect that went NaN (silenced and reset) and a scan's end tell the Mixing
- * pages (`hostfx`); when the audio process stops while slots run, they run again
+ * installed plug-in's new state is saved with its slot; its state, a plug-in's
+ * status, a crash, an effect that went NaN (silenced and reset) and a scan's
+ * end tell the Mixing pages (`hostfx`); when the audio process stops while slots run, they run again
  * (recoverEngine).
  */
 export function watchEngineEvents(): void {
@@ -37,6 +37,7 @@ export function watchEngineEvents(): void {
         emitMixingEvent({ type: 'hostfx' })
         return
       case 'fx.state':
+      case 'fx.pluginStatus':
       case 'fx.scanDone':
         emitMixingEvent({ type: 'hostfx' })
         return
