@@ -62,7 +62,8 @@ pub trait Module {
     fn handle(&mut self, action: &str, args: Value, ctx: &mut Ctx) -> Result<Value, Failure>;
     /// A device's stream died (`reason`: gone, invalidated): stop what ran there (its nodes are gone with it).
     fn stream_lost(&mut self, _device: &str, _reason: &str, _ctx: &mut Ctx) {}
-    /// The process's regular round, twice a second (fx frees what its audio thread gave back and retries a device).
+    /// Twice a second: let go of what ended on its own (a file that failed to write, a playback that ran out; fx
+    /// frees what its audio thread gave back and retries a device).
     fn tick(&mut self, _ctx: &mut Ctx) {}
     /// Work the module keeps going with no stream open (a plug-in scan, a slot waiting for its device): the
     /// process is busy and stays.

@@ -177,8 +177,8 @@ impl Server {
             let mut ctx = Ctx::new(&mut self.engine, &self.out);
             self.registry.stream_lost(&device, why, &mut ctx);
         }
-        self.registry
-            .tick(&mut Ctx::new(&mut self.engine, &self.out));
+        let mut ctx = Ctx::new(&mut self.engine, &self.out);
+        self.registry.tick(&mut ctx);
         let (out, now) = (&self.out, Instant::now());
         self.deferred.retain(|deferred| deferred.waits(out, now));
         self.say_if_busy_changed();
