@@ -3,6 +3,7 @@ import { getSceneSchema, parseScene } from '@church-hub/mixer-osc'
 import { sceneFamily } from './sceneFamily'
 import type { SceneFamily } from './types'
 import { connectedSession } from '../console/consoleConnection'
+import { seedValues } from '../console/seedValues'
 import { sameAddress } from '../consoles/sameAddress'
 import { mixingLogger } from '../logger'
 import { getSavedConsole } from '../savedConsole'
@@ -24,7 +25,8 @@ function missingNodes(lines: string[], family: SceneFamily): string[] {
 
 /**
  * Reads every node of the connected console, asks once more for those that
- * didn't answer (a busy network), and says which still never did; throws
+ * didn't answer (a busy network), and says which still never did; the
+ * session learns the values it didn't know (seedValues). Throws
  * MixingNotConnectedError when none answers.
  */
 export async function readConsoleScene(): Promise<ConsoleScene> {
@@ -42,6 +44,7 @@ export async function readConsoleScene(): Promise<ConsoleScene> {
       first: missing.slice(0, 5),
     })
   }
+  seedValues(session, lines, family)
   const saved = getSavedConsole()
   return {
     lines,

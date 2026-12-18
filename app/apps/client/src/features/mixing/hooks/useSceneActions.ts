@@ -59,18 +59,15 @@ export function useSceneActions() {
         i18n.language,
       )
       const { groupId } = toast
-      showToast(
-        toast.message,
-        toast.kind,
-        groupId
+      showToast(toast.message, toast.kind, {
+        duration: toast.duration,
+        action: groupId
           ? {
-              action: {
-                label: t('changes.undo'),
-                onClick: () => undo.mutate({ target: { groupId } }),
-              },
+              label: t('changes.undo'),
+              onClick: () => undo.mutate({ target: { groupId } }),
             }
           : undefined,
-      )
+      })
       return result
     },
     'mixing-write',

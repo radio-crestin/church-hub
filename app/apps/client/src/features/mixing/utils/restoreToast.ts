@@ -22,7 +22,13 @@ export interface RestoreToast {
   kind: 'success' | 'info' | 'error'
   /** The group to undo; null when nothing was written. */
   groupId: string | null
+  /** How long it shows: a warning longer, to read it and still reach Undo. */
+  duration: number
 }
+
+/** How long a restore's toast shows, ms: the app's usual, and a warning's. */
+const SHOWN_MS = 3000
+const WARNING_SHOWN_MS = 8000
 
 /**
  * What a restore or a Back to says it did: done, done in part (the mixer
@@ -35,6 +41,19 @@ export function restoreToast(
   t: TFunction<'mixing'>,
   language: string,
 ): RestoreToast {
+  const toast = toastOf(result, texts, t, language)
+  return {
+    ...toast,
+    duration: toast.kind === 'error' ? WARNING_SHOWN_MS : SHOWN_MS,
+  }
+}
+
+function toastOf(
+  result: RestoreResult,
+  texts: RestoreTexts,
+  t: TFunction<'mixing'>,
+  language: string,
+): Omit<RestoreToast, 'duration'> {
   const kept = setupKinds(
     result.held.map((held) => held.setup),
     t,
