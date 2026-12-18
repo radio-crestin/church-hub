@@ -1,4 +1,4 @@
-import { activeEngineSlots } from './activeEngineSlots'
+import { engineExited } from './recoverEngine'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
@@ -10,7 +10,8 @@ import { resetHostFxMeters } from '../meters/syncHostFxMeters'
 /**
  * Follows the engine's events: its meters go to the pages watching them; an
  * installed plug-in's new state is saved with its slot; its state, a crash and a scan's end tell the Mixing pages
- * (`hostfx`); when the audio process stops, no slot runs any more.
+ * (`hostfx`); when the audio process stops while slots run, they run again
+ * (recoverEngine).
  */
 export function watchEngineEvents(): void {
   onAudioEvent((event) => {
@@ -31,9 +32,7 @@ export function watchEngineEvents(): void {
         return
       case 'process.exited':
         resetHostFxMeters()
-        if (activeEngineSlots.size === 0) return
-        activeEngineSlots.clear()
-        emitMixingEvent({ type: 'hostfx' })
+        engineExited()
     }
   })
 }

@@ -10,6 +10,15 @@ const slots = new Map<string, EngineSlot>()
 let scannedAt: number | null = null
 /** The device `fx.configure` chose last: the null device until one is. */
 let deviceId = 'null'
+/** `fx.upsertSlot` calls still to refuse, as a restarting audio process that fails would. */
+let failingUpserts = 0
+
+/** The fake's audio process died: it forgets its slots, and refuses the next `fail` slots. */
+export function killFakeEngine(fail: number): void {
+  slots.clear()
+  deviceId = 'null'
+  failingUpserts = fail
+}
 
 const isPlugin = (effect: string) =>
   effect.startsWith('vst3:') || effect.startsWith('clap:')
@@ -71,6 +80,10 @@ export function fakeEngine(action: string, args: unknown): unknown {
     case 'fx.meters':
       return {}
     case 'fx.upsertSlot': {
+      if (failingUpserts > 0) {
+        failingUpserts -= 1
+        throw new Error('The audio process stopped (fake)')
+      }
       const slot = input.slot as EngineSlot
       slots.set(slot.id, slot)
       return {}

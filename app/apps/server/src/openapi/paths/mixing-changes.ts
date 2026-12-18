@@ -339,4 +339,34 @@ export const mixingChangesPaths = {
       },
     },
   },
+  '/api/mixing/test/hostfx-engine-exit': {
+    post: {
+      tags: ['Mixing'],
+      summary: "Kill Host FX's fake audio engine (test servers only)",
+      description:
+        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true, with the fake audio engine), 404 elsewhere: the fake audio process dies as a real one can, its slots gone, so the e2e specs see the server run them again. `failRestarts`: how many of the next tries to run a slot fail. Needs `mixing.setup`.',
+      security,
+      requestBody: {
+        required: false,
+        content: json({
+          type: 'object',
+          properties: { failRestarts: { type: 'integer', minimum: 0 } },
+        }),
+      },
+      responses: {
+        '200': {
+          description: 'It died',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'object',
+                properties: { exited: { type: 'boolean' } },
+              },
+            },
+          }),
+        },
+      },
+    },
+  },
 }

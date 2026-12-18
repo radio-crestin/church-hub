@@ -2,6 +2,7 @@ import { runConsoleSlots } from './runConsoleSlots'
 import { mixingLogger } from '../../logger'
 import { onMixingEvent } from '../../mixingEvents'
 import { getActiveConsole } from '../../tools/getActiveConsole'
+import { endEngineRecovery } from '../engine/recoverEngine'
 
 let started = false
 
@@ -13,6 +14,7 @@ export function runSlotsOnConnect(): void {
     if (event.type !== 'status' || event.status.state !== 'connected') return
     const consoleId = getActiveConsole().console?.id
     if (!consoleId) return
+    endEngineRecovery()
     runConsoleSlots(consoleId).catch((error) =>
       mixingLogger.error('Host FX: the effect chains did not start', {
         consoleId,
