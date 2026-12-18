@@ -1,0 +1,403 @@
+{
+ "surfaces": [
+  {
+   "id": "floor",
+   "name": "floor",
+   "kind": "floor",
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    {
+     "x": 4.2,
+     "y": 0,
+     "z": 0
+    },
+    {
+     "x": 4.2,
+     "y": 6,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 6,
+     "z": 0
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": 0,
+    "z": 1
+   },
+   "areaM2": 25.2,
+   "material": "wood floor",
+   "boundary": true
+  },
+  {
+   "id": "front-wall",
+   "name": "front wall",
+   "kind": "wall",
+   "points": [
+    {
+     "x": 0,
+     "y": 0,
+     "z": 2.4
+    },
+    {
+     "x": 4.2,
+     "y": 0,
+     "z": 2.4
+    },
+    {
+     "x": 4.2,
+     "y": 0,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": 1,
+    "z": 0
+   },
+   "areaM2": 10.08,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "right-wall",
+   "name": "right wall",
+   "kind": "wall",
+   "points": [
+    {
+     "x": 4.2,
+     "y": 0,
+     "z": 2.4
+    },
+    {
+     "x": 4.2,
+     "y": 2.2,
+     "z": 2.4
+    },
+    {
+     "x": 4.2,
+     "y": 3.6,
+     "z": 3.3
+    },
+    {
+     "x": 4.2,
+     "y": 3.6,
+     "z": 3.6
+    },
+    {
+     "x": 4.2,
+     "y": 6,
+     "z": 3.6
+    },
+    {
+     "x": 4.2,
+     "y": 6,
+     "z": 0
+    },
+    {
+     "x": 4.2,
+     "y": 0,
+     "z": 0
+    }
+   ],
+   "normal": {
+    "x": -1,
+    "y": 0,
+    "z": 0
+   },
+   "areaM2": 17.91,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "back-wall",
+   "name": "back wall",
+   "kind": "wall",
+   "points": [
+    {
+     "x": 4.2,
+     "y": 6,
+     "z": 3.6
+    },
+    {
+     "x": 0,
+     "y": 6,
+     "z": 3.6
+    },
+    {
+     "x": 0,
+     "y": 6,
+     "z": 0
+    },
+    {
+     "x": 4.2,
+     "y": 6,
+     "z": 0
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": -1,
+    "z": 0
+   },
+   "areaM2": 15.12,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "left-wall",
+   "name": "left wall",
+   "kind": "wall",
+   "points": [
+    {
+     "x": 0,
+     "y": 6,
+     "z": 3.6
+    },
+    {
+     "x": 0,
+     "y": 3.6,
+     "z": 3.6
+    },
+    {
+     "x": 0,
+     "y": 3.6,
+     "z": 3.3
+    },
+    {
+     "x": 0,
+     "y": 2.2,
+     "z": 2.4
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 2.4
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 6,
+     "z": 0
+    }
+   ],
+   "normal": {
+    "x": 1,
+    "y": 0,
+    "z": 0
+   },
+   "areaM2": 17.91,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "low",
+   "name": "low ceiling",
+   "kind": "ceiling",
+   "points": [
+    {
+     "x": 0,
+     "y": 2.2,
+     "z": 2.4
+    },
+    {
+     "x": 4.2,
+     "y": 2.2,
+     "z": 2.4
+    },
+    {
+     "x": 4.2,
+     "y": 0,
+     "z": 2.4
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 2.4
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": 0,
+    "z": -1
+   },
+   "areaM2": 9.24,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "slope",
+   "name": "sloped ceiling",
+   "kind": "ceiling",
+   "points": [
+    {
+     "x": 0,
+     "y": 3.6,
+     "z": 3.3
+    },
+    {
+     "x": 4.2,
+     "y": 3.6,
+     "z": 3.3
+    },
+    {
+     "x": 4.2,
+     "y": 2.2,
+     "z": 2.4
+    },
+    {
+     "x": 0,
+     "y": 2.2,
+     "z": 2.4
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": 0.541,
+    "z": -0.841
+   },
+   "areaM2": 6.99,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "high",
+   "name": "high ceiling",
+   "kind": "ceiling",
+   "points": [
+    {
+     "x": 0,
+     "y": 6,
+     "z": 3.6
+    },
+    {
+     "x": 4.2,
+     "y": 6,
+     "z": 3.6
+    },
+    {
+     "x": 4.2,
+     "y": 3.6,
+     "z": 3.6
+    },
+    {
+     "x": 0,
+     "y": 3.6,
+     "z": 3.6
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": 0,
+    "z": -1
+   },
+   "areaM2": 10.08,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "step-between-sloped-ceiling-and-high-ceiling",
+   "name": "step between sloped ceiling and high ceiling",
+   "kind": "step",
+   "points": [
+    {
+     "x": 4.2,
+     "y": 3.6,
+     "z": 3.3
+    },
+    {
+     "x": 0,
+     "y": 3.6,
+     "z": 3.3
+    },
+    {
+     "x": 0,
+     "y": 3.6,
+     "z": 3.6
+    },
+    {
+     "x": 4.2,
+     "y": 3.6,
+     "z": 3.6
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": 1,
+    "z": 0
+   },
+   "areaM2": 1.26,
+   "material": "drywall",
+   "boundary": true
+  },
+  {
+   "id": "desk",
+   "name": "desk",
+   "kind": "extra",
+   "points": [
+    {
+     "x": 1.3,
+     "y": 1,
+     "z": 0.75
+    },
+    {
+     "x": 2.9,
+     "y": 1,
+     "z": 0.75
+    },
+    {
+     "x": 2.9,
+     "y": 1.8,
+     "z": 0.75
+    },
+    {
+     "x": 1.3,
+     "y": 1.8,
+     "z": 0.75
+    }
+   ],
+   "normal": {
+    "x": 0,
+    "y": 0,
+    "z": 1
+   },
+   "areaM2": 1.28,
+   "material": "wood",
+   "boundary": false
+  }
+ ],
+ "stats": {
+  "volumeM3": 75.22,
+  "floorAreaM2": 25.2,
+  "surfaceAreaM2": 113.79,
+  "minHeightM": 2.4,
+  "maxHeightM": 3.6,
+  "bounds": {
+   "min": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "max": {
+    "x": 4.2,
+    "y": 6,
+    "z": 3.6
+   }
+  }
+ }
+}
