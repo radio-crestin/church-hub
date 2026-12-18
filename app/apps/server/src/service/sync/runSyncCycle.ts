@@ -1,3 +1,5 @@
+import type { drive_v3 } from 'googleapis'
+
 import { adoptRemoteIdentities } from './adoptRemoteIdentities'
 import { applyRemoteChanges } from './applyRemoteChanges'
 import { runCloudSyncCycle } from './cloud/runCloudSyncCycle'
@@ -24,32 +26,40 @@ import { getDriveService } from '../backup/getDriveService'
 
 const logger = createLogger('sync')
 
-let isRunning = false
+let running: Promise<SyncCycleResult> | null = null
 
 /**
  * Runs one sync cycle on the configured transport: the cloud sync service
  * (runCloudSyncCycle) or, as the backup option, the shared Drive library file:
  * download → adopt identities → merge (last-writer-wins) → apply remote
- * changes locally → upload the merged file. Concurrent calls coalesce into a
- * no-op (on the cloud, one that `waitsItsTurn` runs after the current one);
- * failures are recorded on sync_config.lastError for the UI.
+ * changes locally → upload the merged file. A call while a cycle runs waits
+ * for it and returns its result (on the cloud, one that `waitsItsTurn` runs
+ * its own after it); failures are recorded on sync_config.lastError for the UI.
  */
 export async function runSyncCycle(
   options: { waitsItsTurn?: boolean } = {},
 ): Promise<SyncCycleResult> {
-  if (isRunning) return { success: true, skipped: 'no_changes' }
+  if (running) return running
 
   const config = await getSyncConfig()
   if (!config.syncEnabled) return { success: false, skipped: 'disabled' }
   if (config.transport === 'cloud') return runCloudSyncCycle(options)
 
   const drive = await getDriveService()
+  // Another call may have started a cycle while this one read the config.
+  if (running) return running
   if (!drive) {
     await upsertSyncConfig({ lastError: 'not_connected' })
     return { success: false, skipped: 'not_connected', error: 'not_connected' }
   }
 
-  isRunning = true
+  running = driveSyncCycle(drive).finally(() => {
+    running = null
+  })
+  return running
+}
+
+async function driveSyncCycle(drive: drive_v3.Drive): Promise<SyncCycleResult> {
   const db = getRawDatabase()
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
@@ -118,7 +128,5 @@ export async function runSyncCycle(
     return { success: true, applied: appliedCount, pushed: uploadNeeded }
   } catch (error) {
     return { success: false, error: await recordSyncFailure(error) }
-  } finally {
-    isRunning = false
   }
 }
