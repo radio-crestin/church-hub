@@ -6,24 +6,32 @@ import {
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
-import { MixingPermissionError } from '../service/mixing/console/mixingErrors'
+import {
+  MixingInputError,
+  MixingPermissionError,
+} from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
-import type { ToolCaller } from '../service/mixing/mcp/types'
 import {
   AGENT_PERMISSION_MODES,
   type AgentPermissionMode,
   agentAvailability,
+  canChangeTerminalSettings,
   canRunShell,
   issueTerminalTicket,
   killTerminal,
   listTerminals,
   openPath,
+  readTerminalSettings,
+  requireShellRunner,
+  requireWatcher,
   restartTerminal,
   spawnTerminal,
   TERMINAL_AGENTS,
   type TerminalAgent,
+  type TerminalCaller,
   TerminalError,
   terminalRegistry,
+  upsertTerminalSettings,
 } from '../service/mixing/terminals'
 
 type HandleCors = (req: Request, res: Response) => Response
@@ -44,7 +52,7 @@ const size = (value: unknown, fallback: number) => {
 }
 
 /** POST /api/mixing/terminals: who runs, where, how much it may do, and its first size. */
-async function spawnFrom(req: Request, caller: ToolCaller) {
+async function spawnFrom(req: Request, caller: TerminalCaller) {
   const body = await readBody(req)
   const agent = body.agent as TerminalAgent
   if (!TERMINAL_AGENTS.includes(agent)) {
@@ -78,16 +86,31 @@ async function answer(
   context: RequestContext | null,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
-  const caller = callerOf(req, context, false)
+  const caller: TerminalCaller = {
+    ...callerOf(req, context, false),
+    local: isLocalhost(req),
+  }
   switch (route) {
     case 'GET /api/mixing/terminals':
       return Response.json({
         data: {
-          terminals: listTerminals(),
+          terminals: listTerminals(caller),
           canRun: canRunShell(caller),
+          otherDevices: readTerminalSettings().otherDevices,
+          canChangeSettings: canChangeTerminalSettings(caller),
         },
       })
+    case 'PUT /api/mixing/terminals/settings': {
+      const { otherDevices } = await readBody(req)
+      if (typeof otherDevices !== 'boolean') {
+        throw new TerminalError('otherDevices is true or false')
+      }
+      return Response.json({
+        data: upsertTerminalSettings({ otherDevices }, caller),
+      })
+    }
     case 'GET /api/mixing/terminals/agents':
+      requireShellRunner(caller, 'Choosing an agent')
       return Response.json({ data: agentAvailability() })
     case 'POST /api/mixing/terminals':
       return Response.json(
@@ -95,7 +118,7 @@ async function answer(
         { status: 201 },
       )
     case 'POST /api/mixing/terminals/open-path': {
-      // The path opens on this computer's screen: only its own windows ask.
+      // The path opens on this computer's screen: only a request from it asks.
       if (!isLocalhost(req)) {
         return Response.json(
           { error: 'Paths open only on the computer the terminal runs on' },
@@ -111,6 +134,7 @@ async function answer(
   if (!terminalRegistry.has(id))
     throw new TerminalError('No such terminal', 404)
   if (req.method === 'POST' && action === 'ticket') {
+    requireWatcher(caller, 'Watching a terminal')
     const canInput = canRunShell(caller)
     return Response.json({
       data: { ticket: issueTerminalTicket(id, canInput), canInput },
@@ -159,7 +183,9 @@ export async function handleMixingTerminalRoutes(
         ? error.status
         : error instanceof MixingPermissionError
           ? 403
-          : 500
+          : error instanceof MixingInputError
+            ? 400
+            : 500
     if (status === 500) {
       mixingLogger.error('Terminal request failed', {
         route: url.pathname,

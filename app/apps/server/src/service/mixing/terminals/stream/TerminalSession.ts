@@ -1,12 +1,10 @@
+import { endProcessTree } from './endProcessTree'
 import { Scrollback } from './Scrollback'
 import { windowsPty } from './windowsPty'
 import { mixingLogger } from '../../logger'
-import {
-  KILL_GRACE_MS,
-  SCROLLBACK_BYTES,
-  VIEWER_MAX_PENDING,
-} from '../constants'
+import { SCROLLBACK_BYTES, VIEWER_MAX_PENDING } from '../constants'
 import type {
+  AgentPermissionMode,
   LaunchPlan,
   TerminalAgent,
   TerminalInfo,
@@ -27,6 +25,8 @@ export interface TerminalSessionInit {
   label: string
   sessionDir: string
   cwd: string
+  /** What the agent may do without asking, for a restart's new plan. */
+  permissions: AgentPermissionMode
   plan: LaunchPlan
   cols: number
   rows: number
@@ -46,6 +46,7 @@ export class TerminalSession {
   readonly label: string
   readonly sessionDir: string
   readonly cwd: string
+  readonly permissions: AgentPermissionMode
   readonly plan: LaunchPlan
   readonly createdAt = Date.now()
   private readonly onChange: () => void
@@ -66,6 +67,7 @@ export class TerminalSession {
     this.label = init.label
     this.sessionDir = init.sessionDir
     this.cwd = init.cwd
+    this.permissions = init.permissions
     this.plan = init.plan
     this.cols = init.cols
     this.rows = init.rows
@@ -187,9 +189,10 @@ export class TerminalSession {
   }
 
   /**
-   * Ends the program and its children: SIGHUP to its process group, SIGKILL
-   * after a grace period (no grace when Church Hub quits). Viewers get
-   * `closed` (or `replaced` when a restart takes its place).
+   * Ends the program and what it started (endProcessTree: SIGHUP to its
+   * group, about 2 s, then SIGKILL; taskkill on Windows), with no grace when
+   * Church Hub quits. Viewers get `closed` at once (or `replaced` when a
+   * restart takes its place); resolves once the program is gone.
    */
   close({
     grace = true,
@@ -197,34 +200,16 @@ export class TerminalSession {
   }: {
     grace?: boolean
     replaced?: boolean
-  } = {}): void {
-    this.signal(grace ? 'SIGHUP' : 'SIGKILL')
-    if (grace && !this.exited) {
-      setTimeout(() => {
-        if (!this.exited) this.signal('SIGKILL')
-      }, KILL_GRACE_MS)
-    }
-    if (process.platform !== 'win32' || this.exited) {
-      this.proc?.terminal?.close()
-    }
+  } = {}): Promise<void> {
     for (const viewer of this.viewers.values()) {
       viewer.sink.control({ t: replaced ? 'replaced' : 'closed' })
       viewer.sink.close()
     }
     this.viewers.clear()
     this.owner = null
-  }
-
-  private signal(signal: 'SIGHUP' | 'SIGKILL'): void {
     const proc = this.proc
-    if (!proc || this.exited) return
-    try {
-      // The PTY makes the program a session leader: its group is its pid.
-      if (process.platform === 'win32') proc.kill()
-      else process.kill(-proc.pid, signal)
-    } catch {
-      proc.kill(signal)
-    }
+    if (!proc) return Promise.resolve()
+    return endProcessTree(proc, () => proc.terminal?.close(), grace)
   }
 
   private publish(bytes: Uint8Array): void {

@@ -136,6 +136,42 @@ test.describe('Setup › Terminals', () => {
     )
   })
 
+  test("a program copies to this screen's clipboard, but can't read it back into the shell", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: baseURL,
+      })
+    const id = await startShell(page)
+    await expect
+      .poll(async () => printed(request, baseURL as string, id), {
+        timeout: 15_000,
+      })
+      .toMatch(/\$|#|%|>/)
+    // OSC 52 write: what the program copies lands on the clipboard.
+    await page.keyboard.type(
+      `printf '\\e]52;c;%s\\a' "$(printf hymn-412 | base64)"`,
+    )
+    await page.keyboard.press('Enter')
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe('hymn-412')
+    // OSC 52 read: no answer reaches the shell (it would read the clipboard back).
+    await page.keyboard.type(
+      `printf '\\e]52;c;?\\a'; IFS= read -rs -t 3 -d $'\\a' r; echo "osc[\${#r}]"`,
+    )
+    await page.keyboard.press('Enter')
+    await expect
+      .poll(async () => printed(request, baseURL as string, id), {
+        timeout: 15_000,
+      })
+      .toContain('osc[0]')
+  })
+
   test.describe('on a phone', () => {
     test.use({
       viewport: { width: 390, height: 844 },

@@ -57,9 +57,6 @@ const ALL_PERMISSIONS = [
   'mixing.view',
   'mixing.control',
   'mixing.setup',
-  // Terminals in Mixing: watch one, or start agents and type (admins only).
-  'mixing.terminals_watch',
-  'mixing.terminals_run',
 ]
 
 const ROLE_TEMPLATES: Record<string, string[]> = {

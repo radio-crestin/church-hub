@@ -948,6 +948,12 @@
       "close": "Închide căutarea"
     },
     "external": "Folosiți un agent din afara aplicației",
+    "otherDevices": {
+      "label": "Terminale de pe alte dispozitive",
+      "hint": "Telefoanele și alte calculatoare pot urmări sesiunile, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
+      "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Configurare › Terminale."
+    },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",
       "sessionIn": "{{label}}: {{status}}, în {{folder}}. Apăsați ca să o vedeți.",

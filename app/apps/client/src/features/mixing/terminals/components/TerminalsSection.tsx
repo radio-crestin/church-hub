@@ -5,10 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
 import { NewTerminalCard } from './NewTerminalCard'
+import { OtherDevicesRow } from './OtherDevicesRow'
 import { TerminalPane } from './TerminalPane'
 import { TerminalStatusBar } from './TerminalStatusBar'
 import { ConnectAgentCard } from '../../agents/components/connect/ConnectAgentCard'
 import { MixingNotice } from '../../components/MixingNotice'
+import { MixingRequestError } from '../../service/MixingRequestError'
 import { SELECTED_TERMINAL_KEY } from '../constants'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
@@ -65,6 +67,14 @@ export function TerminalsSection() {
       </MixingNotice>
     )
   }
+  // Another device while "Terminals from other devices" is off.
+  if (list.error instanceof MixingRequestError && list.error.status === 403) {
+    return (
+      <MixingNotice testId="mixing-terminals-other-devices-off">
+        {t('terminals.otherDevices.off')}
+      </MixingNotice>
+    )
+  }
 
   const showForm = canRun && (adding || terminals.length === 0)
   return (
@@ -112,6 +122,12 @@ export function TerminalsSection() {
             />
           </div>
         </div>
+      )}
+      {list.data && (
+        <OtherDevicesRow
+          on={list.data.otherDevices}
+          canChange={list.data.canChangeSettings}
+        />
       )}
       {hasPermission('mixing.setup') && (
         <div className="flex flex-col gap-3">

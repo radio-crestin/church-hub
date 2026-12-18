@@ -1,10 +1,19 @@
-export { canRunShell } from './canRunShell'
+export { canRunShell } from './access/canRunShell'
+export { canWatch } from './access/canWatch'
+export { reachesTerminals } from './access/reachesTerminals'
+export { requireShellRunner } from './access/requireShellRunner'
+export { requireWatcher } from './access/requireWatcher'
+export type { TerminalCaller } from './access/TerminalCaller'
+export { readTerminalSettings } from './access/terminalSettings'
+export {
+  canChangeTerminalSettings,
+  upsertTerminalSettings,
+} from './access/upsertTerminalSettings'
 export { killAllTerminals } from './killAllTerminals'
 export { killTerminal } from './killTerminal'
 export { agentAvailability } from './launch/agentAvailability'
 export { listTerminals } from './listTerminals'
 export { openPath } from './openPath'
-export { requireShellRunner } from './requireShellRunner'
 export { restartTerminal } from './restartTerminal'
 export { spawnTerminal } from './spawnTerminal'
 export { startTerminals } from './startTerminals'

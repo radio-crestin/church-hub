@@ -9,6 +9,8 @@ import type { TerminalControl, ViewerSink } from '../types'
 export interface TerminalSocketData {
   terminalId: string
   canInput: boolean
+  /** Opened from another device (not a loopback request). */
+  remote: boolean
   from: number | null
   cols: number
   rows: number
@@ -17,6 +19,18 @@ export interface TerminalSocketData {
 }
 
 type Socket = ServerWebSocket<{ terminal?: TerminalSocketData }>
+
+/** Viewers on other devices, let go when an administrator turns that off. */
+const remoteSockets = new Set<Socket>()
+
+/** "Terminals from other devices" was turned off: every viewer elsewhere is let go. */
+export function closeRemoteViewers(): void {
+  for (const ws of remoteSockets) {
+    ws.send(JSON.stringify({ t: 'closed' } satisfies TerminalControl))
+    ws.close(1000, 'closed')
+  }
+  remoteSockets.clear()
+}
 
 const clampSize = (value: unknown, fallback: number) => {
   const number = Math.round(Number(value))
@@ -53,6 +67,7 @@ function sinkOf(ws: Socket): ViewerSink {
 export function openTerminalSocket(ws: Socket): void {
   const data = ws.data.terminal
   if (!data) return
+  if (data.remote) remoteSockets.add(ws)
   const session = terminalRegistry.get(data.terminalId)
   if (!session) {
     ws.send(JSON.stringify({ t: 'closed' } satisfies TerminalControl))
@@ -112,14 +127,13 @@ export function terminalSocketMessage(
     case 'activate':
       session.activate(data.viewerId)
       return
-    case 'ping':
-      ws.send(JSON.stringify({ t: 'pong' }))
   }
 }
 
 /** The viewer left (AI Mixing's detach_terminal): the terminal keeps running. */
 export function closeTerminalSocket(ws: Socket): void {
   const data = ws.data.terminal
+  remoteSockets.delete(ws)
   if (!data || data.viewerId === undefined) return
   terminalRegistry.get(data.terminalId)?.detach(data.viewerId)
 }

@@ -12,7 +12,7 @@ export interface StartTerminal {
   rows: number
 }
 
-/** Start, restart and close terminals; the list is read again after each. */
+/** Start, restart and close terminals, and allow other devices; the list is read again after each. */
 export function useTerminalActions() {
   const queryClient = useQueryClient()
   const refresh = () =>
@@ -32,5 +32,10 @@ export function useTerminalActions() {
       mixingRequest<null>(`terminals/${id}`, undefined, 'DELETE'),
     onSettled: refresh,
   })
-  return { start, restart, close }
+  const otherDevices = useMutation({
+    mutationFn: (on: boolean) =>
+      mixingRequest('terminals/settings', { otherDevices: on }, 'PUT'),
+    onSettled: refresh,
+  })
+  return { start, restart, close, otherDevices }
 }

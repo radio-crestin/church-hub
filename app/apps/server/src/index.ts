@@ -759,10 +759,10 @@ async function shutdown() {
     endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS),
     stopLiveSync(),
     closeRemoteAccess(),
+    killAllTerminals(),
   ])
   try {
     clearHistory()
-    killAllTerminals()
     shutdownMusicPlayer()
     shutdownMIDI()
     closeDatabase()

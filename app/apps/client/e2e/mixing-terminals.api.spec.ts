@@ -299,6 +299,8 @@ test.describe('Mixing terminals', () => {
       ['POST', '/api/mixing/terminals'],
       ['POST', `/api/mixing/terminals/${id}/restart`],
       ['POST', '/api/mixing/terminals/open-path'],
+      // Closing too: a member must not end an administrator's session.
+      ['DELETE', `/api/mixing/terminals/${id}`],
     ]
 
     // View rights (a cookie-less request from this computer): nothing at all.
@@ -307,7 +309,6 @@ test.describe('Mixing terminals', () => {
       ['GET', '/api/mixing/terminals'],
       ['POST', `/api/mixing/terminals/${id}/ticket`],
       ...changes,
-      ['DELETE', `/api/mixing/terminals/${id}`],
     ]) {
       expect(
         (await viewer(method, path)).status,
@@ -355,5 +356,157 @@ test.describe('Mixing terminals', () => {
     expect(
       own.terminals.find((t: { id: string }) => t.id === id)?.running,
     ).toBe(true)
+  })
+
+  test('a watch-only viewer types nothing, binary or not, and a ticket opens only its own terminal', async ({
+    request,
+    baseURL,
+  }) => {
+    const base = baseURL as string
+    const a = await startShell(request)
+    const b = await startShell(request)
+    started.push(a, b)
+    const admin = await attach(base, request, a)
+    await ready(admin)
+    const other = await attach(base, request, b)
+    await ready(other)
+    other.type('echo only-in-$((2*2))b\r')
+    await expect.poll(() => other.output).toContain('only-in-4b')
+
+    const token = await signedInUser(request, base, [
+      'mixing.view',
+      'mixing.terminals_watch',
+    ])
+    const issued = await rawRequest(base, `/api/mixing/terminals/${a}/ticket`, {
+      method: 'POST',
+      headers: { Cookie: `user_auth=${token}` },
+    })
+    expect(issued.status).toBe(200)
+    const { ticket: watchTicket, canInput } = JSON.parse(issued.body).data
+    expect(canInput).toBe(false)
+    const watcher = await attach(base, request, a, { ticket: watchTicket })
+    expect(watcher.hello).toMatchObject({ canInput: false })
+    // The ticket was for A: it shows A's scrollback, never B's.
+    await expect.poll(() => watcher.output).toContain('ready-42')
+    expect(watcher.output).not.toContain('only-in-4b')
+
+    // Typed as JSON: refused, and said so.
+    watcher.type('echo leaked-$((3*3))j\r')
+    await expect
+      .poll(() => watcher.controls)
+      .toContainEqual({ t: 'error', message: 'read-only' })
+    // As a binary frame: dropped.
+    watcher.socket.send(new TextEncoder().encode('echo leaked-$((3*3))b\r'))
+    admin.type('echo after-$((5*5))\r')
+    await expect.poll(() => admin.output).toContain('after-25')
+    expect(admin.output).not.toContain('leaked-9')
+    watcher.socket.close()
+  })
+
+  test("a shell sees the person's environment, never the server's own values and secrets", async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+    const viewer = await attach(baseURL as string, request, id)
+    await ready(viewer)
+    // The test server runs with PORT and CHURCH_HUB_TEST_LAN_PORT set.
+    viewer.type(
+      'echo "env[${PORT-}|${CHURCH_HUB_TEST_LAN_PORT-}|${NODE_ENV-}|${DATABASE_PATH-}]" "home[${HOME:+set}]"\r',
+    )
+    await expect.poll(() => viewer.output).toContain('env[|||]')
+    expect(viewer.output).toContain('home[set]')
+  })
+
+  test('a restart runs with the agent token as it is now', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request)
+    started.push(id)
+    const rotated = await request.post('/api/mixing/agents/token')
+    const token = (await rotated.json()).data.token as string
+    const restarted = await request.post(`/api/mixing/terminals/${id}/restart`)
+    expect(restarted.status()).toBe(200)
+    const viewer = await attach(baseURL as string, request, id)
+    await ready(viewer)
+    viewer.type('echo "token[${CHURCH_HUB_AGENT_TOKEN: -8}]"\r')
+    await expect
+      .poll(() => viewer.output)
+      .toContain(`token[${token.slice(-8)}]`)
+  })
+
+  test('another device reaches the terminals only while an administrator allows it here', async ({
+    request,
+  }) => {
+    const { cookies } = await request.storageState()
+    const session = cookies.find((cookie) => cookie.name === 'user_auth')
+    const lan = (method: string, path: string, body?: string) =>
+      rawRequest(lanBaseUrl(), path, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          Cookie: `user_auth=${session?.value}`,
+        },
+        body,
+      })
+    const setting = (on: boolean) =>
+      request.put('/api/mixing/terminals/settings', {
+        data: { otherDevices: on },
+      })
+    const id = await startShell(request)
+    started.push(id)
+    try {
+      // Off (the default): the administrator's own cookie, from the LAN, gets nothing.
+      expect((await setting(false)).status()).toBe(200)
+      const list = (await request.get('/api/mixing/terminals')).json()
+      expect((await list).data).toMatchObject({
+        otherDevices: false,
+        canChangeSettings: true,
+      })
+      for (const [method, path, body] of [
+        ['GET', '/api/mixing/terminals'],
+        ['POST', `/api/mixing/terminals/${id}/ticket`],
+        ['POST', '/api/mixing/terminals', '{"agent":"shell"}'],
+        ['DELETE', `/api/mixing/terminals/${id}`],
+      ]) {
+        const res = await lan(method as string, path as string, body)
+        expect(res.status, `off: ${method} ${path}`).toBe(403)
+      }
+      // Nor can it turn the setting on from there.
+      expect(
+        (
+          await lan(
+            'PUT',
+            '/api/mixing/terminals/settings',
+            '{"otherDevices":true}',
+          )
+        ).status,
+      ).toBe(403)
+
+      // On, here: the administrator works from the LAN too.
+      expect((await setting(true)).status()).toBe(200)
+      const there = JSON.parse(
+        (await lan('GET', '/api/mixing/terminals')).body,
+      ).data
+      expect(there).toMatchObject({ canRun: true, canChangeSettings: false })
+      const spawned = await lan(
+        'POST',
+        '/api/mixing/terminals',
+        '{"agent":"shell"}',
+      )
+      expect(spawned.status).toBe(201)
+      const remoteId = JSON.parse(spawned.body).data.id as string
+      expect(
+        (await lan('DELETE', `/api/mixing/terminals/${remoteId}`)).status,
+      ).toBe(204)
+      const ticket = JSON.parse(
+        (await lan('POST', `/api/mixing/terminals/${id}/ticket`)).body,
+      ).data
+      expect(ticket.canInput).toBe(true)
+    } finally {
+      await setting(false)
+    }
   })
 })

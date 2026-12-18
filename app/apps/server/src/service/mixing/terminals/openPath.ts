@@ -2,9 +2,9 @@ import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { dirname, extname, isAbsolute } from 'node:path'
 
-import { requireShellRunner } from './requireShellRunner'
+import { requireShellRunner } from './access/requireShellRunner'
+import type { TerminalCaller } from './access/TerminalCaller'
 import { TerminalError } from './TerminalError'
-import type { ToolCaller } from '../mcp/types'
 
 /** Files opened in their app; anything else (a program, an unknown type) is shown in its folder. */
 const VIEWABLE = new Set([
@@ -33,6 +33,24 @@ const VIEWABLE = new Set([
   'm4a',
 ])
 
+/**
+ * Folders macOS runs rather than shows (an app, an installer, a plug-in):
+ * they are revealed in Finder, never opened.
+ */
+const BUNDLES = new Set([
+  'app',
+  'bundle',
+  'pkg',
+  'mpkg',
+  'framework',
+  'plugin',
+  'kext',
+  'prefpane',
+  'appex',
+  'xpc',
+  'workflow',
+])
+
 function run(command: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     execFile(command, args, { timeout: 10_000, windowsHide: true }, (error) => {
@@ -56,11 +74,12 @@ function opener(path: string, reveal: boolean): [string, string[]] {
 
 /**
  * A path a terminal printed, on this computer (AI Mixing's open_path): a
- * folder or a viewable file opens, anything else is shown in its folder.
+ * folder or a viewable file opens; anything else (a program, an app or
+ * installer bundle) is shown in its folder.
  */
 export async function openPath(
   path: unknown,
-  caller: ToolCaller,
+  caller: TerminalCaller,
 ): Promise<'opened' | 'revealed'> {
   requireShellRunner(caller, 'Opening a path')
   if (typeof path !== 'string') throw new TerminalError('path is a string')
@@ -74,7 +93,7 @@ export async function openPath(
   const extension = extname(path).slice(1).toLowerCase()
   const executable = process.platform !== 'win32' && (stats.mode & 0o111) !== 0
   const open = stats.isDirectory()
-    ? true
+    ? !BUNDLES.has(extension)
     : VIEWABLE.has(extension) && !executable
   const [command, args] = opener(path, !open)
   await run(command, args)

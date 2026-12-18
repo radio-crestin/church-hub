@@ -937,6 +937,12 @@
       "close": "Close search"
     },
     "external": "Use an agent from outside the app",
+    "otherDevices": {
+      "label": "Terminals from other devices",
+      "hint": "Phones and other computers can watch the sessions, and an administrator can start them and type in them. Off, only this computer can.",
+      "adminOnly": "Only an administrator at this computer can change this.",
+      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Setup › Terminals."
+    },
     "info": {
       "session": "{{label}}: {{status}}. Click to show it.",
       "sessionIn": "{{label}}: {{status}}, in {{folder}}. Click to show it.",

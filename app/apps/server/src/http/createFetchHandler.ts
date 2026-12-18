@@ -164,7 +164,11 @@ import {
 import { clearLogs, openLogsFolder, readRecentLogs } from '../service/logs'
 import { correctLyrics } from '../service/lyrics-correction'
 import { loadMIDIShortcuts } from '../service/midi/shortcuts'
-import { redeemTerminalTicket, socketSize } from '../service/mixing/terminals'
+import {
+  readTerminalSettings,
+  redeemTerminalTicket,
+  socketSize,
+} from '../service/mixing/terminals'
 import { getExternalInterfaces } from '../service/network'
 import {
   addSlideHighlight,
@@ -493,7 +497,9 @@ export function createFetchHandler(): (
     // only key; a client without one is refused.
     if (url.pathname === '/ws/terminal') {
       const ticket = redeemTerminalTicket(url.searchParams.get('ticket'))
-      if (!ticket) {
+      const remote = !isLocalhost(req)
+      // Other devices turned off since the ticket was issued: refused too.
+      if (!ticket || (remote && !readTerminalSettings().otherDevices)) {
         logResponse(req, 403, requestStartTime)
         return handleCors(
           req,
@@ -509,6 +515,7 @@ export function createFetchHandler(): (
           terminal: {
             terminalId: ticket.terminalId,
             canInput: ticket.canInput,
+            remote,
             ...socketSize(url),
           },
         },

@@ -48,7 +48,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'The terminals',
       description:
-        "Every terminal, oldest first, and whether this caller may start and type in them (`canRun`: an administrator (a super admin or this computer's own window) holding `mixing.terminals_run`; never the agent token). Needs `mixing.terminals_watch` or `mixing.terminals_run`.",
+        'Every terminal, oldest first; whether this caller may start, type in and close them (`canRun`: an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token); whether other devices are allowed (`otherDevices`), and whether this caller may change that (`canChangeSettings`: an administrator at this computer). Needs `mixing.terminals_watch` or `mixing.terminals_run`, from this computer or with other devices allowed (else 403).',
       security,
       responses: {
         '200': {
@@ -58,16 +58,19 @@ export const mixingTerminalsPaths = {
             properties: {
               terminals: { type: 'array', items: terminal },
               canRun: { type: 'boolean' },
+              otherDevices: { type: 'boolean' },
+              canChangeSettings: { type: 'boolean' },
             },
           }),
         },
+        '403': error('From another device while other devices are off'),
       },
     },
     post: {
       tags,
       summary: 'Start a terminal',
       description:
-        "Creates a session folder (Claude Code's `church-hub.mcp.json` and know-how plugin, Codex's `AGENTS.md` and skills), then runs the agent or this computer's shell in a PTY there, or in `folder`. Every terminal gets the agent token in `CHURCH_HUB_AGENT_TOKEN`, never in a file. A terminal runs a shell on this computer, so only an administrator (a super admin or this computer's own window) holding `mixing.terminals_run`; never the agent token may start one.",
+        "Creates a session folder (Claude Code's `church-hub.mcp.json` and know-how plugin, Codex's `AGENTS.md` and skills), then runs the agent or this computer's shell in a PTY there, or in `folder`. Every terminal gets the agent token in `CHURCH_HUB_AGENT_TOKEN`, never in a file. A terminal runs a shell on this computer, so only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token may start one.",
       security,
       requestBody: {
         required: true,
@@ -108,12 +111,44 @@ export const mixingTerminalsPaths = {
       },
     },
   },
+  '/api/mixing/terminals/settings': {
+    put: {
+      tags,
+      summary: 'Allow terminals from other devices',
+      description:
+        'Whether phones and other computers (the LAN, the remote-access tunnel) may watch the terminals, and an administrator start and type in them from there. Off by default; only an administrator at this computer may change it, and turning it off lets every viewer elsewhere go at once.',
+      security,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['otherDevices'],
+              properties: { otherDevices: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'The settings',
+          content: data({
+            type: 'object',
+            properties: { otherDevices: { type: 'boolean' } },
+          }),
+        },
+        '400': error('otherDevices is not true or false'),
+        '403': error('Not an administrator at this computer'),
+      },
+    },
+  },
   '/api/mixing/terminals/agents': {
     get: {
       tags,
       summary: 'Which agents this computer can run',
       description:
-        "Claude Code (`claude`) and Codex (`codex`) when found on this computer's PATH, and its shell. Needs `mixing.terminals_run`.",
+        "Claude Code (`claude`) and Codex (`codex`) when found on this computer's PATH, and its shell. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.",
       security,
       responses: {
         '200': {
@@ -139,7 +174,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: "A ticket to attach to a terminal's socket",
       description:
-        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` (an administrator holding `mixing.terminals_run`) the viewer may type; with only `mixing.terminals_watch` it watches read-only. A socket without a valid ticket is refused (403).',
+        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` the viewer may type; anyone else with a terminal permission watches read-only. From another device only with other devices allowed; turning them off lets every such viewer go. A socket without a valid ticket, for another terminal, or from another device while they are off is refused (403).',
       security,
       parameters: [idParam],
       responses: {
@@ -153,6 +188,7 @@ export const mixingTerminalsPaths = {
             },
           }),
         },
+        '403': error('From another device while other devices are off'),
         '404': error('No such terminal'),
       },
     },
@@ -162,11 +198,12 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Run a terminal again',
       description:
-        "Ends its program and runs it again in its place, with the same folder and label; its viewers get `replaced` and attach again. Only an administrator (a super admin or this computer's own window) holding `mixing.terminals_run`; never the agent token.",
+        'Ends its program and runs it again in its place, with the same folder and label; its viewers get `replaced` and attach again. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.',
       security,
       parameters: [idParam],
       responses: {
         '200': { description: 'It runs again', content: data(terminal) },
+        '400': error("The agent isn't installed any more"),
         '403': error('Not an administrator holding `mixing.terminals_run`'),
         '404': error('No such terminal'),
       },
@@ -177,12 +214,12 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Close a terminal',
       description:
-        'Ends its program (SIGHUP to its process group, SIGKILL after 0.5 s) and takes it off the list; its viewers get `closed`. Needs `mixing.terminals_run`.',
+        'Ends its program and what it started (SIGHUP to its process group, SIGKILL about 2 s later; on Windows the ConPTY closes and `taskkill /T /F` ends the tree) and takes it off the list; its viewers get `closed`. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.',
       security,
       parameters: [idParam],
       responses: {
         '204': { description: 'Closed' },
-        '403': error('Without `mixing.terminals_run`'),
+        '403': error('Not an administrator holding `mixing.terminals_run`'),
         '404': error('No such terminal'),
       },
     },
@@ -192,7 +229,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: 'Open a path a terminal printed',
       description:
-        "On this computer, and asked only from it: a folder or a viewable file (text, JSON, PDF, images, audio) opens in its app; anything else is shown in its folder. Only an administrator (a super admin or this computer's own window) holding `mixing.terminals_run`; never the agent token.",
+        'On this computer, and asked only from it: a folder or a viewable file (text, JSON, PDF, images, audio) opens in its app; anything else is shown in its folder. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed (`PUT /api/mixing/terminals/settings`); never the agent token.',
       security,
       requestBody: {
         required: true,

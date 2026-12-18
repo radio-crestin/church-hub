@@ -33,8 +33,12 @@ export interface TerminalInfo {
 
 export interface TerminalList {
   terminals: TerminalInfo[]
-  /** This person may start terminals and type in them. */
+  /** This person may start terminals and type in them (an administrator, here or with other devices allowed). */
   canRun: boolean
+  /** "Terminals from other devices" is on. */
+  otherDevices: boolean
+  /** This person may change it: an administrator at this computer. */
+  canChangeSettings: boolean
 }
 
 export interface AgentAvailability {
@@ -71,4 +75,3 @@ export type TerminalControl =
   | { t: 'closed' }
   | { t: 'replaced' }
   | { t: 'error'; message: string }
-  | { t: 'pong' }

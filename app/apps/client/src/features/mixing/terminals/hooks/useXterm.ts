@@ -1,4 +1,3 @@
-import { ClipboardAddon } from '@xterm/addon-clipboard'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
@@ -12,6 +11,7 @@ import { openExternalUrl } from '~/features/livestream/utils/openInBrowser'
 import { mixingRequest } from '../../service/mixingRequest'
 import { TERMINAL_FONT } from '../constants'
 import { loadRenderer, type TerminalRenderer } from '../utils/loadRenderer'
+import { oscClipboard } from '../utils/oscClipboard'
 import { pathLinks } from '../utils/pathLinks'
 import { terminalTheme } from '../utils/terminalTheme'
 
@@ -30,7 +30,8 @@ interface XtermOptions {
 
 /**
  * An xterm.js terminal in `container`, with AI Mixing's addons: fit, search,
- * web links (opened in the browser), unicode 11, the clipboard (OSC 52), and
+ * web links (opened in the browser), unicode 11, copying to the clipboard
+ * (OSC 52, write only: oscClipboard), and
  * WebGL with a canvas fallback. On this computer, paths it prints are links
  * too. Gone with the component.
  */
@@ -61,7 +62,7 @@ export function useXterm(
     term.loadAddon(new Unicode11Addon())
     term.unicode.activeVersion = '11'
     term.loadAddon(search)
-    term.loadAddon(new ClipboardAddon())
+    oscClipboard(term)
     term.loadAddon(
       new WebLinksAddon((_event, uri) => void openExternalUrl(uri)),
     )

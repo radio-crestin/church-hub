@@ -3,16 +3,24 @@ import type { RoutePermission } from '../middleware/route-permissions'
 const TERMINAL = /^\/api\/mixing\/terminals\/t[a-z0-9]+$/
 
 /**
- * Who may use the terminals: seeing them and watching one read-only needs
- * `mixing.terminals_watch`; starting, typing, restarting, closing and opening
- * a path `mixing.terminals_run`. Neither ends in `.view`, so no cookie-less
- * window gets them, and the agent token holds neither.
+ * Who may reach the terminal routes: seeing them and watching one
+ * read-only needs `mixing.terminals_watch`; starting, typing, restarting,
+ * closing, opening a path and the settings `mixing.terminals_run`. Neither
+ * ends in `.view`, so no cookie-less window gets them, and the agent token
+ * holds neither. The service checks the rest (access/): only an
+ * administrator runs a shell, and from another device only with other
+ * devices allowed.
  */
 export const MIXING_TERMINAL_PERMISSIONS: RoutePermission[] = [
   {
     method: 'GET',
     path: '/api/mixing/terminals',
     permission: ['mixing.terminals_watch', 'mixing.terminals_run'],
+  },
+  {
+    method: 'PUT',
+    path: '/api/mixing/terminals/settings',
+    permission: 'mixing.terminals_run',
   },
   {
     method: 'GET',

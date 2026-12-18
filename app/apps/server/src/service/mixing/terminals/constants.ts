@@ -4,8 +4,11 @@ export const SCROLLBACK_BYTES = 4 * 1024 * 1024
 /** A viewer this far behind is resynced instead of buffered further (VIEWER_MAX_PENDING). */
 export const VIEWER_MAX_PENDING = 2 * 1024 * 1024
 
-/** After SIGHUP, a terminal's processes get this long before SIGKILL. */
-export const KILL_GRACE_MS = 500
+/** After SIGHUP, a terminal's process group gets this long before SIGKILL. */
+export const KILL_GRACE_MS = 2000
+
+/** How long closing a terminal waits for its program to be gone. */
+export const KILL_WAIT_MS = 3000
 
 /** A session folder untouched this long is removed at start-up. */
 export const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
