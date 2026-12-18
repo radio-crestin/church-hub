@@ -23,6 +23,8 @@ pub mod server;
 #[cfg(desktop)]
 pub mod updater;
 #[cfg(desktop)]
+mod updater_plugin;
+#[cfg(desktop)]
 pub mod webview;
 #[cfg(target_os = "macos")]
 mod webcrypto_key;
@@ -234,12 +236,11 @@ pub fn run() {
         b
     };
 
-    // In-app updates: endpoint, public key and Windows install mode come
-    // from `plugins.updater` in tauri.conf.json.
+    // In-app updates (an Intel build under Rosetta asks for Apple Silicon's).
     #[cfg(desktop)]
     let builder = {
         let t = Instant::now();
-        let b = builder.plugin(tauri_plugin_updater::Builder::new().build());
+        let b = builder.plugin(updater_plugin::updater_plugin());
         println!("[startup] plugin_updater: {:?}", t.elapsed());
         b
     };

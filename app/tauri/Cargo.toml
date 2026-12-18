@@ -99,6 +99,9 @@ objc2-io-surface = "0.3"
 objc2-metal = { version = "0.3", features = ["objc2-io-surface"] }
 objc2-video-toolbox = "0.3"
 dispatch2 = "0.3"
+# The updater asks `sysctl.proc_translated` whether the Intel build runs under
+# Rosetta (src/updater_plugin.rs).
+libc = "0.2"
 
 # Screen sharing on Windows: Windows.Graphics.Capture captures, Media
 # Foundation encodes H.264 for the browser screens (the GPU's encoder, else
