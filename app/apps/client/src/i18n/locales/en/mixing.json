@@ -272,20 +272,8 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Service",
     "mixer": "Mixer",
-    "timeline": "Timeline",
-    "room": "Room",
     "stream": "Stream",
     "setup": "Setup",
-    "later": {
-      "room": {
-        "title": "Room tools come next",
-        "hint": "Measuring the room, ringing out feedback, the line check and test tones will be here."
-      },
-      "stream": {
-        "title": "The stream mix comes next",
-        "hint": "The broadcast mix, its loudness and the effects on the stream will be here."
-      }
-    },
     "changes": "Changes",
     "recordings": "Recordings",
     "rooms": "Rooms"
@@ -304,7 +292,6 @@
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
-    "infoLine": "Info line",
     "backTo": "{{what}}, back to {{value}}"
   },
   "panes": {
@@ -324,9 +311,6 @@
     "fader": "{{name}}: how loud it is in the mix",
     "faderHint": "Drag, arrows for 1 dB, Shift for fine steps, double-click for 0 dB.",
     "typeLabel": "Type a value for {{name}}"
-  },
-  "timeline": {
-    "hint": "Every change to the mixer, whoever made it. The selected strip’s changes are highlighted."
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",

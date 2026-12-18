@@ -278,20 +278,8 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Slujbă",
     "mixer": "Mixer",
-    "timeline": "Cronologie",
-    "room": "Sală",
     "stream": "Transmisiune",
     "setup": "Configurare",
-    "later": {
-      "room": {
-        "title": "Uneltele pentru sală vin în curând",
-        "hint": "Aici vor fi măsurarea sălii, eliminarea microfoniei, verificarea liniilor și semnalele de test."
-      },
-      "stream": {
-        "title": "Mixajul transmisiunii vine în curând",
-        "hint": "Aici vor fi mixajul transmisiunii, volumul lui și efectele de pe transmisiune."
-      }
-    },
     "changes": "Modificări",
     "recordings": "Înregistrări",
     "rooms": "Săli"
@@ -310,7 +298,6 @@
     "nothingToUndo": "Nimic de anulat",
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
-    "infoLine": "Linia de ajutor",
     "backTo": "{{what}}, înapoi la {{value}}"
   },
   "panes": {
@@ -330,9 +317,6 @@
     "fader": "{{name}}: cât de tare se aude în mixaj",
     "faderHint": "Trage, săgețile pentru 1 dB, Shift pentru pași fini, dublu clic pentru 0 dB.",
     "typeLabel": "Scrie o valoare pentru {{name}}"
-  },
-  "timeline": {
-    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Modificările canalului selectat sunt evidențiate."
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
