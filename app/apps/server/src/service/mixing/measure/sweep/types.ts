@@ -26,6 +26,8 @@ export interface MeasureSpeakersInput {
   maxLevelDbfs?: number
   muteOtherSources: boolean
   userAgreed: boolean
+  /** The user confirmed measuring while the service is streamed or recorded. */
+  allowWhileLive: boolean
 }
 
 /** measure.sweep's answer: the recording written, and how it went. */
@@ -34,7 +36,9 @@ export interface SweepAnswer {
   sampleRate: number
   frames: number
   peakDbfs: number
+  /** The noise's RMS and peak in the silence before the sweep. */
   noiseFloorDbfs: number
+  noisePeakDbfs: number
   droppedFrames: number
   starvedFrames: number
   sweep: SweepSettings
@@ -49,6 +53,10 @@ export interface SweepRig {
   /** The device's input carrying the mic (1-based). */
   input: number
   sampleRate: number
+  /** Recorded after each sweep: long enough for the room's reverberation to die away (s). */
+  silenceS: number
+  /** Stops the sweep playing when the caller gives up. */
+  signal?: AbortSignal
 }
 
 /** One speaker's sweep, as measure_speakers reports it. */

@@ -1,7 +1,11 @@
 import type { LevelChoice, SweepAnswer } from './types'
 
-/** Under this much over the room's noise, the probe was not heard: its peak says nothing about the speaker. */
-const HEARD_OVER_NOISE_DB = 10
+/**
+ * Under this much over the loudest noise before the sweep, the probe was
+ * not heard: its peak says nothing about the speaker. Against the noise's
+ * peak, not its RMS: a noise's peak is ~13 dB over its RMS on its own.
+ */
+const HEARD_OVER_NOISE_DB = 6
 
 /**
  * The stimulus level that brings the mic to the target peak, from a quiet
@@ -16,13 +20,13 @@ export function sweepLevel(
 ): { levelDbfs: number; warnings: string[] } {
   const wanted = probeDbfs + level.targetPeakDbfs - probe.peakDbfs
   const levelDbfs = Math.round(Math.min(wanted, level.maxLevelDbfs) * 10) / 10
-  const heard = probe.peakDbfs - probe.noiseFloorDbfs >= HEARD_OVER_NOISE_DB
+  const heard = probe.peakDbfs - probe.noisePeakDbfs >= HEARD_OVER_NOISE_DB
   return {
     levelDbfs,
     warnings: heard
       ? []
       : [
-          `The ${probeDbfs} dBFS probe sweep was not heard over the room (peak ${probe.peakDbfs} dBFS, noise ${probe.noiseFloorDbfs} dBFS), so the sweep played at ${levelDbfs} dBFS: if the recording has no sweep in it, check the routing, the amp and the speaker.`,
+          `The ${probeDbfs} dBFS probe sweep was not heard over the room (peak ${probe.peakDbfs} dBFS, the noise before it peaked at ${probe.noisePeakDbfs} dBFS), so the sweep played at ${levelDbfs} dBFS: if the recording has no sweep in it, check the routing, the amp and the speaker.`,
         ],
   }
 }
