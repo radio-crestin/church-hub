@@ -1,16 +1,3 @@
-/** One `fx.*` action and its arguments, as the audio daemon takes it on stdin. */
-export interface EngineRequest {
-  id: number
-  action: string
-  args: unknown
-}
-
-/** The daemon's answer to a request, or an id-less event (meters, slot state, a plug-in crash). */
-export type EngineLine =
-  | { id: number; result: unknown }
-  | { id: number; error: { code: string; message: string } | string }
-  | { event: unknown }
-
 /** The engine's view of a slot: its USB channels and its effects. */
 export interface EngineSlot {
   id: string
