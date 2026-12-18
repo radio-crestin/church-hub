@@ -153,6 +153,83 @@ test.describe('Mixing: the phone line check', () => {
     expect(page.status).toBe('done')
   })
 
+  test('the page names the mic a misplugged one is heard on, never its channel', async ({
+    request,
+  }) => {
+    const id = await start(request)
+    const checked = await tool(request, 'signal_phone_check', {
+      sessionId: id,
+      step: 1,
+      gainDb: 30,
+      until: 'once',
+      simulate: { levelDbfs: -90, louderOn: { channel: 14, levelDbfs: -25 } },
+    })
+    // The desk and the agent get the channel...
+    expect(JSON.stringify(checked)).toContain('14')
+    // ...the public page only the mic's name.
+    const page = (await phone(`/api/mixing/signal/${id}`)).json()
+    expect(page.message.key).toBe('patching')
+    expect(page.message.values).toEqual({ mic: 'Vocal Ion' })
+    expect(page.message.text).not.toMatch(/channel \d/i)
+    await tool(request, 'signal_phone_update', {
+      sessionId: id,
+      status: 'cancelled',
+    })
+  })
+
+  test('ending the page stops a running check at once, closes its stream, and a second check meanwhile gets 409', async ({
+    request,
+  }) => {
+    const id = await start(request)
+    const page = async () => (await phone(`/api/mixing/signal/${id}`)).json()
+    // The phone's live stream: it ends only when the server closes it.
+    const stream = rawRequest(lanBaseUrl(), `/api/mixing/signal/${id}/events`)
+
+    const checking = request.post('/api/mixing/tools/signal_phone_check', {
+      data: { sessionId: id, step: 1, seconds: 20, until: 'once' },
+      timeout: 60_000,
+    })
+    await expect.poll(async () => (await page()).message?.key).toBe('goToAtMic')
+    for (const state of ['playing', 'at-mic']) {
+      const res = await phone(`/api/mixing/signal/${id}/phone`, {
+        state,
+        step: 0,
+        source: 'signal',
+      })
+      expect(res.status).toBe(200)
+    }
+    await expect.poll(async () => (await page()).message?.key).toBe('listening')
+
+    const second = await request.post('/api/mixing/tools/signal_phone_check', {
+      data: { sessionId: id, step: 2, simulate: { levelDbfs: -30 } },
+    })
+    expect(second.status()).toBe(409)
+    expect(await second.text()).toContain('already running')
+
+    const endedAt = Date.now()
+    await tool(request, 'signal_phone_update', {
+      sessionId: id,
+      status: 'cancelled',
+    })
+    const res = await checking
+    expect(res.status()).toBe(200)
+    expect((await res.json()).data.cancelled).toBe(true)
+    // At once, not at the end of its 20 s window.
+    expect(Date.now() - endedAt).toBeLessThan(3_000)
+
+    const closed = await stream
+    expect(closed.status).toBe(200)
+    expect(closed.body).toContain('"status":"cancelled"')
+    const after = await page()
+    expect(after.status).toBe('cancelled')
+    expect(after.message?.key).toBe('listening')
+    // Nothing was written: the summary has no mic.
+    const summary = await tool(request, 'signal_phone_summary', {
+      sessionId: id,
+    })
+    expect(summary.mics).toHaveLength(0)
+  })
+
   test('over MCP, a check waits past the idle timeout for the phone, listens on the channel and writes on the page', async ({
     request,
   }) => {
