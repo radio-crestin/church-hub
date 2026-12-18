@@ -1,8 +1,8 @@
 import { pad2 } from '@church-hub/mixer-osc'
 
-import { xairStripLabel } from '../usb/xairStripLabel'
-import { xairStripNameAddress } from '../usb/xairStripNameAddress'
-import type { RoutingKind } from '../types'
+import type { RoutingKind } from '../../routing/types'
+import { xairAddress } from '../../routing/xairAddresses'
+import { xairStripLabel } from '../../routing/xairStripLabel'
 
 /** X Air and X32 channel names hold 12 characters. */
 export const NAME_LIMIT = 12
@@ -23,7 +23,7 @@ export function slotIdFor(name: string): string {
 /** A strip's name address: 1-32 the channels; on X Air 17 the aux return, 21-24 its FX returns. */
 export function nameAddress(kind: RoutingKind, strip: number): string {
   return kind === 'xair' && strip > 16
-    ? xairStripNameAddress(strip)
+    ? xairAddress.name(strip)
     : `/ch/${pad2(strip)}/config/name`
 }
 

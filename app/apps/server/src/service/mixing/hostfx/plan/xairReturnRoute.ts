@@ -1,7 +1,7 @@
 import type { PlanBuilder } from './PlanBuilder'
 import { capitalized, nameAddress, userNamed } from './stripNames'
-import { planXairUsbReturn } from '../usb/planXairUsbReturn'
-import { xairStripLabel } from '../usb/xairStripLabel'
+import { planXairUsbReturn } from './planXairUsbReturn'
+import { xairStripLabel } from '../../routing/xairStripLabel'
 
 /**
  * The return strip (Ch 1-16, or 17 the aux return) plays its own USB return

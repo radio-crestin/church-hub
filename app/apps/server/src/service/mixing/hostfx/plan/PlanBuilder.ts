@@ -1,5 +1,6 @@
 import { valueText } from './valueText'
-import type { RoutingChange, RoutingSnapshot } from '../types'
+import type { RoutingSnapshot } from '../../routing/types'
+import type { RoutingChange } from '../types'
 
 /** Collects a plan's changes and requirements against a snapshot. */
 export class PlanBuilder {

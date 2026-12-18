@@ -5,7 +5,7 @@ import {
   nameAddress,
   userNamed,
 } from './stripNames'
-import type { RoutingKind } from '../types'
+import type { RoutingKind } from '../../routing/types'
 
 /**
  * Names an unnamed return channel after the slot. A channel the person named

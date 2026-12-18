@@ -1,8 +1,8 @@
 import { xairUsbSourceLabel } from '@church-hub/mixer-osc'
 
 import { x32OutputSourceLabel } from './x32OutputSourceLabel'
-import { usbOfReturnSource } from '../usb/usbOfReturnSource'
-import type { RoutingKind } from '../types'
+import type { RoutingKind } from '../../routing/types'
+import { usbOfReturnSource } from '../../routing/usbOfReturnSource'
 
 const TAP_TEXT: Record<string, string> = {
   AIN: 'Analog in (raw)',

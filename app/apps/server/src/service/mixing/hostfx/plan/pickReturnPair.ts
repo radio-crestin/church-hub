@@ -1,7 +1,7 @@
 import { check } from './check'
 import type { PlanBuilder } from './PlanBuilder'
-import { usbReturnListeners } from '../usb/usbReturnListeners'
-import { xairNamesOf } from '../usb/xairNamesOf'
+import { usbReturnListeners } from '../../routing/usbReturnListeners'
+import { xairNamesOf } from '../../routing/xairNamesOf'
 import type { PlanContext } from '../types'
 
 /**

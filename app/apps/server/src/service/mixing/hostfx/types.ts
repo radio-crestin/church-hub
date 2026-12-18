@@ -1,3 +1,6 @@
+import type { ChannelLink } from '../routing/channelLink'
+import type { RoutingKind } from '../routing/types'
+import type { UsbSendCandidate } from '../routing/usbSendCandidate'
 import type { MixParamValue } from '../types'
 
 /**
@@ -5,9 +8,6 @@ import type { MixParamValue } from '../types'
  * and played back through its USB returns. Routing values are the console's
  * own (`'ON'`, `'AN1-8'`, `8`), as it reports them, keyed by OSC address.
  */
-
-/** X32/M32 (and the practice mixer) or X Air: the two routing models. */
-export type RoutingKind = 'x32' | 'xair'
 
 export type HostFxKind = 'send' | 'insert'
 
@@ -49,12 +49,6 @@ export interface EngineMapping {
   passthrough: number[]
 }
 
-/** A console's routing as read: address → value; addresses that didn't answer are missing. */
-export interface RoutingSnapshot {
-  kind: RoutingKind
-  values: Record<string, string | number>
-}
-
 /** One routing value to write, with what it was and why. */
 export interface RoutingChange {
   address: string
@@ -74,12 +68,6 @@ export interface SlotClaim {
   engine: EngineMapping
 }
 
-/** A channel something else depends on (the preacher's channel). */
-export interface ChannelLink {
-  channel: number
-  why: string
-}
-
 export interface PlanContext {
   /** The console's other saved slots. */
   otherSlots?: SlotClaim[]
@@ -87,19 +75,6 @@ export interface PlanContext {
   links?: ChannelLink[]
   /** Input meter levels now (dBFS) by channel, for the USB send picker. */
   levels?: Record<number, number>
-}
-
-/** 1 already carries it, 2 free and silent, 3 free with a signal (or level unknown), 4 in use: only when named. */
-export type PickRank = 1 | 2 | 3 | 4
-
-export interface UsbSendCandidate {
-  usb: number
-  /** "In 14 → Ch 11 'Vox'", "Main L" */
-  carries: string
-  rank: PickRank
-  why: string[]
-  /** The named or linked channels whose USB track a recording loses on it. */
-  loses: string[]
 }
 
 export interface HostFxPlan {

@@ -4,7 +4,8 @@ import {
   nameAddress,
   userNamed,
 } from './stripNames'
-import type { ChannelLink, RoutingSnapshot } from '../types'
+import type { ChannelLink } from '../../routing/channelLink'
+import type { RoutingSnapshot } from '../../routing/types'
 
 /** What a send's return channels carry now, when it is more than an unused input (a name other than the slot's, a link). */
 export function occupiedReturns(

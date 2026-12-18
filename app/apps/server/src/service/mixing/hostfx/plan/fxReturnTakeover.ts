@@ -2,7 +2,7 @@ import { pad2 } from '@church-hub/mixer-osc'
 
 import { FALLBACK_NAME } from './fallbackPlate'
 import type { PlanBuilder } from './PlanBuilder'
-import { compactList } from '../usb/compactList'
+import { compactList } from '../../routing/compactList'
 import type { HostFxRequest } from '../types'
 
 /**
