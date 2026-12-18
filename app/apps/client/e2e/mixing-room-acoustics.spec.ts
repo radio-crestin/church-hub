@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
 
 /**
  * Mixing › Rooms › Acoustics (CH-294): an analysed measurement shown per
@@ -122,7 +125,7 @@ test.describe('Mixing: a room’s acoustics', () => {
       },
     })
     await tool(request, 'room_delete', { roomId: ROOM, confirm: true })
-    await request.post('/api/mixing/disconnect')
+    await resetPracticeMixer(request)
   })
 
   test('a room with no measurement says where to measure it', async ({

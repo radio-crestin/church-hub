@@ -148,7 +148,7 @@ test.describe('Mixing workspace', () => {
     )
     await expect(page.getByTestId('mixing-pane-changes')).toHaveCount(0)
     await page.keyboard.press('4')
-    await expect(page.getByTestId('mixing-place-rooms')).toBeVisible()
+    await expect(page.getByTestId('mixing-rooms')).toBeVisible()
     await page.keyboard.press('5')
     await expect(page.getByTestId('mixing-place-broadcast')).toBeVisible()
     await expect(page.getByTestId('mixing-place-hostFx')).toBeVisible()

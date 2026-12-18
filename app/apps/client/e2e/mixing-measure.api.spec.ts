@@ -11,7 +11,10 @@ import {
   test,
 } from '@playwright/test'
 
-import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
 
 /**
  * Room measurement on the console (CH-294, AI Mixing's measure-tools): an
@@ -226,14 +229,14 @@ test.describe('Mixing: room measurement on the console', () => {
     )
     await tool(request, 'room_delete', { roomId: ROOM, confirm: true })
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
-    await request.post('/api/mixing/disconnect')
+    await resetPracticeMixer(request)
     await emulator?.close()
   })
 
   test('corrections: a dry run writes nothing, a real one needs the user, the shared main EQ needs a choice, view rights are refused', async ({
     request,
   }) => {
-    await connect(request, { kind: 'practice' })
+    await connectFreshPracticeMixer(request)
     const dir = await writeResults(request)
     const input = { roomId: ROOM, measurementId: MEASUREMENT }
 
@@ -318,7 +321,7 @@ test.describe('Mixing: room measurement on the console', () => {
   test('corrections: applied as one change set, the console holds them, and the undo puts back exactly what was there', async ({
     request,
   }) => {
-    await connect(request, { kind: 'practice' })
+    await connectFreshPracticeMixer(request)
     const dir = await writeResults(request)
     await write(request, [['/bus/05/mix/fader', -10]])
     const before = await read(request, X32_BUS5)
@@ -396,7 +399,7 @@ test.describe('Mixing: room measurement on the console', () => {
   test('routing: only the speaker under test plays, as one change set, put back exactly; an interrupted one is put back before the next', async ({
     request,
   }) => {
-    await connect(request, { kind: 'practice' })
+    await connectFreshPracticeMixer(request)
     // The monitor bus up, the stimulus channel down: an agent may not raise it.
     await write(request, [
       ['/bus/05/mix/on', true],

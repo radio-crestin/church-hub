@@ -218,7 +218,7 @@ test.describe('Mixing: measurement-mic capture setups', () => {
   test('the practice X32: configuring the mic input is one logged change set, and restoring puts back exactly what was there', async ({
     request,
   }) => {
-    await connect(request, { kind: 'practice' })
+    await connectFreshPracticeMixer(request)
     const addresses = [
       '/headamp/004/gain',
       '/headamp/004/phantom',

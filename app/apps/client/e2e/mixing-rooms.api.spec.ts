@@ -7,6 +7,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Rooms for real (CH-294): the first room is "main", more can be added, each
  * saved console mixes in its own, and the room tools (AI Mixing's
@@ -340,9 +342,7 @@ test.describe('Mixing: rooms', () => {
   test('each console mixes in its own room, and the memory and workspace follow it', async ({
     request,
   }) => {
-    const connected = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const connected = await connectFreshPracticeMixer(request)
     expect((await connected.json()).data.state).toBe('connected')
     expect((await rooms(request)).find((r) => r.active)?.id).toBe('main')
 

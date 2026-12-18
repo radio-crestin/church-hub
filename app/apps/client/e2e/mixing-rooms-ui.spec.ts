@@ -190,6 +190,7 @@ test.describe('Mixing: the Rooms view', () => {
       name: 'Left',
       position: { x: 3.25, y: 0.5, z: 2 },
     })
+    await resetPracticeMixer(request)
     await page.goto('/mixing?view=rooms')
     await page.getByTestId('room-list-youth-room').click()
     await page.getByTestId('room-plan-speaker-left').click()
