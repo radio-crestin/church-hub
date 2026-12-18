@@ -16,13 +16,13 @@
         "Gallery files keep the name they were uploaded with, a Bible reading in a program no longer needs a reader's name, and \"Add user\" is there wherever you pick a user."
       ],
       "bugFixes": [
+        "Church Hub opens again on Macs with an Intel processor, and a Mac with an Apple chip that has the Intel version installed moves to its own version at the next update, so it keeps opening on later versions of macOS.",
         "Joining a church from a phone with an invite no longer hangs on \"Connecting…\"; if the computer can't be reached, it stops after 45 seconds and says so.",
         "A song's Amen, key and title now fade out together with its lyrics.",
         "A gallery file deleted while it is shown comes off every screen and the preview, and deleted files no longer come back.",
         "Bible: \"Psalmul 23\" opens Psalms 23, reloading keeps the chapter you were on, Back stays on the books, and Next and Previous on a topic's verse walk that topic's passages.",
         "Backups are sturdier: each one is a consistent, checked copy, even while songs update, and never holds chat messages; a cloud backup no longer fails when its last answer is lost, one bad change can't stop a church's sync, and starting up no longer hangs on the cloud check.",
-        "Each device keeps its own language and theme, and opens in the current light or dark from the first moment.",
-        "Every remaining English error, dialog and server page now reads in the app's language.",
+        "Each device keeps its own language and theme and opens in the current light or dark from the first moment, and every remaining English error, dialog and server page now reads in the app's language.",
         "A deleted song disappears from every connected app, and a device joining the church keeps showing what is live while it loads the church.",
         "On a phone, tabs keep their whole names (scrolling sideways when needed), the Versions sheet shows its whole title, and the invite's checkbox stays visible after you tick it.",
         "After a restart, Play plays the track shown, and the volume stays where you last set it.",
@@ -46,13 +46,13 @@
         "Fișierele din galerie își păstrează numele cu care au fost încărcate, o citire din Biblie într-un program nu mai cere numele cititorului, iar „Adaugă utilizator” apare oriunde alegi un utilizator."
       ],
       "bugFixes": [
+        "Church Hub se deschide din nou pe Mac-urile cu procesor Intel, iar un Mac cu cip Apple pe care e instalată versiunea pentru Intel trece la versiunea lui la următoarea actualizare, ca să se deschidă și pe versiunile viitoare de macOS.",
         "Conectarea la biserică de pe telefon printr-o invitație nu mai rămâne blocată la „Se conectează…”; dacă nu ajunge la calculator, se oprește după 45 de secunde și îți spune.",
         "„Amin”, tonalitatea și titlul unei cântări dispar acum odată cu versurile.",
         "Un fișier din galerie șters cât timp e pe ecran dispare de pe toate ecranele și din previzualizare, iar fișierele șterse nu mai reapar.",
         "Biblia: „Psalmul 23” deschide Psalmii 23, la reîncărcare rămâi la capitolul deschis, Înapoi rămâne la cărți, iar Înainte și Înapoi pe un verset dintr-o temă merg prin pasajele temei.",
         "Copiile de siguranță sunt mai sigure: fiecare e o copie întreagă și verificată, chiar și cât se actualizează cântările, și nu conține niciodată mesaje din chat; o copie în cloud nu mai eșuează când se pierde ultimul răspuns, o modificare greșită nu mai oprește sincronizarea bisericii, iar pornirea nu se mai blochează la verificarea cloudului.",
-        "Fiecare dispozitiv își păstrează limba și tema și se deschide din prima clipă în modul luminos sau întunecat ales.",
-        "Toate erorile, dialogurile și paginile de server rămase în engleză apar acum în limba aplicației.",
+        "Fiecare dispozitiv își păstrează limba și tema și se deschide din prima clipă în modul luminos sau întunecat ales, iar toate erorile, dialogurile și paginile de server rămase în engleză apar acum în limba aplicației.",
         "O cântare ștearsă dispare din toate aplicațiile conectate, iar un dispozitiv care se alătură bisericii arată în continuare ce e pe ecran cât timp încarcă datele bisericii.",
         "Pe telefon, filele își păstrează numele întreg (derulând lateral când e nevoie), panoul Versiuni își arată titlul întreg, iar bifa din invitație rămâne vizibilă după ce o bifezi.",
         "După o repornire, butonul de pornire redă piesa afișată, iar volumul rămâne cel setat ultima dată.",
