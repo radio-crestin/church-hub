@@ -29,6 +29,7 @@ export function soloMix(
     loopChannels,
     ...(missing.length > 0 && {
       problem: text('problem.soloNotOnUsb', {
+        count: missing.length,
         channels:
           missing.length === 1
             ? text('label.ch', { n: missing[0] as number })

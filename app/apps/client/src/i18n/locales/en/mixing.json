@@ -1684,7 +1684,8 @@
       "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
       "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
       "value": "{{address}} is {{now}}, the slot needs {{wanted}}.",
-      "soloNotOnUsb": "{{channels}} reaches no USB send: route it to one to hear the solo."
+      "soloNotOnUsb_one": "{{channels}} reaches no USB send: route it to one to hear the solo.",
+      "soloNotOnUsb_other": "{{channels}} reach no USB send: route them to one to hear the solo."
     }
   }
 }

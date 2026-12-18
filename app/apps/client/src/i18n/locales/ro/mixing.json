@@ -1711,7 +1711,9 @@
       "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
       "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}.",
-      "soloNotOnUsb": "{{channels}} nu ajunge pe niciun canal USB: trimite-l pe unul ca să auzi solo-ul."
+      "soloNotOnUsb_one": "{{channels}} nu ajunge pe niciun canal USB: trimite-l pe unul ca să auzi solo-ul.",
+      "soloNotOnUsb_few": "{{channels}} nu ajung pe niciun canal USB: trimite-le pe unul ca să auzi solo-ul.",
+      "soloNotOnUsb_other": "{{channels}} nu ajung pe niciun canal USB: trimite-le pe unul ca să auzi solo-ul."
     }
   }
 }
