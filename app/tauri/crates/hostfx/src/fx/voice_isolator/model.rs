@@ -4,14 +4,16 @@
 //!   (from Hugging Face at `WEIGHTS_URL`, an admin's choice) and says where (`set_paths`); the engine checks
 //!   its SHA-256. Never bundled, never downloaded by the engine.
 //! - **Graph**: one streaming hop as ONNX (`models/voice-isolator-{cpu,gpu}.onnx`, compiled in, 1.4 MB
-//!   each), exported from Inworld's model. It has no weights of its own: each initializer
-//!   points into the safetensors file by byte offset, so it is written out beside it and ONNX Runtime
-//!   reads both as one model. The CPU graph scans the bands one by one (a small state that stays in
-//!   cache), the GPU one in six wide log-steps (few dispatches).
+//!   each, pinned by SHA-256; how they were made: `models/README.md`), exported from Inworld's model. It
+//!   has no weights of its own: each initializer points into the safetensors file by byte offset, so it is
+//!   written out beside it (and checked byte for byte before every load) and ONNX Runtime reads both as
+//!   one model. The CPU graph scans the bands one by one (a small state that stays in cache), the GPU one
+//!   in six wide log-steps (few dispatches).
 //! - **Runtime**: ONNX Runtime's shared library, loaded when the first isolator starts (never at engine
 //!   start: the engine runs without it), from where the server downloaded it (1.24 with DirectML.dll on
-//!   Windows; the engine asks for the 1.24 API). DirectML on Windows (any DirectX 12 GPU), CoreML on macOS
-//!   (Apple's GPU and Neural Engine), else its CPU.
+//!   Windows; the engine asks for the 1.24 API), each file checked against the SHA-256 the server pins too
+//!   (`models/onnxruntime.json`) before it is loaded. DirectML on Windows (any DirectX 12 GPU), CoreML on
+//!   macOS (Apple's GPU and Neural Engine), else its CPU.
 
 use ort::ep;
 use ort::session::builder::GraphOptimizationLevel;
@@ -31,6 +33,11 @@ pub const WEIGHTS_BYTES: u64 = 232_780_800;
 
 static GRAPH_CPU: &[u8] = include_bytes!("../../../models/voice-isolator-cpu.onnx");
 static GRAPH_GPU: &[u8] = include_bytes!("../../../models/voice-isolator-gpu.onnx");
+/// The graphs as `models/export.py` writes them: a test holds the compiled-in bytes to these.
+pub const GRAPH_CPU_SHA256: &str = "02b139b28b12b899f639d0960232ab19be8b44e7880371523c2df33c15836d3d";
+pub const GRAPH_GPU_SHA256: &str = "16beed14f5e320e46888081ddeafbb9cf878a7c094cc2548727065c9d7173976";
+/// ONNX Runtime's files by platform (Node's `process.platform-process.arch`), as the server downloads them.
+static RUNTIME_SHA256: &str = include_str!("../../../models/onnxruntime.json");
 
 pub const N_FFT: usize = 2048;
 pub const HOP: usize = 480;
@@ -99,24 +106,48 @@ pub fn installed() -> bool {
     configured(&WEIGHTS_PATH, "HOSTFX_VOICE_ISOLATOR_MODEL").is_some_and(|p| p.is_file()) && library_path().is_some_and(|p| p.is_file())
 }
 
-static VERIFIED: Mutex<Option<PathBuf>> = Mutex::new(None);
+/// A file as it was when its checksum was last checked: a file replaced or changed since is checked again.
+#[derive(PartialEq)]
+struct Stamp {
+    path: PathBuf,
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+}
 
-/// The weights file, checked by its size and SHA-256 (once per path). Blocks: run it off the audio threads.
+impl Stamp {
+    fn of(path: &Path) -> std::io::Result<Self> {
+        let meta = std::fs::metadata(path)?;
+        Ok(Self { path: path.to_owned(), len: meta.len(), modified: meta.modified().ok() })
+    }
+}
+
+static VERIFIED: Mutex<Option<Stamp>> = Mutex::new(None);
+
+/// The weights file, checked by its size and SHA-256 (again whenever its path, size or modification time
+/// changes). Blocks: run it off the audio threads.
 pub fn weights() -> Result<PathBuf, String> {
     let path = configured(&WEIGHTS_PATH, "HOSTFX_VOICE_ISOLATOR_MODEL").filter(|p| p.is_file()).ok_or(NOT_INSTALLED)?;
+    let stamp = Stamp::of(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut verified = VERIFIED.lock().unwrap_or_else(|e| e.into_inner());
-    if verified.as_ref() == Some(&path) {
+    if verified.as_ref() == Some(&stamp) {
         return Ok(path);
     }
-    if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) != WEIGHTS_BYTES {
+    *verified = None;
+    if stamp.len != WEIGHTS_BYTES {
         return Err(format!("{NOT_INSTALLED}: {} isn't the whole model", path.display()));
     }
-    let sum = sha256_file(&path).map_err(|e| e.to_string())?;
-    if sum != WEIGHTS_SHA256 {
-        return Err(format!("{NOT_INSTALLED}: {} has checksum {sum}, expected {WEIGHTS_SHA256}", path.display()));
-    }
-    *verified = Some(path.clone());
+    check_sha256(&path, WEIGHTS_SHA256).map_err(|e| format!("{NOT_INSTALLED}: {e}"))?;
+    *verified = Some(stamp);
     Ok(path)
+}
+
+/// The file's SHA-256 is `expected`.
+fn check_sha256(path: &Path, expected: &str) -> Result<(), String> {
+    let sum = sha256_file(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if sum != expected {
+        return Err(format!("{} has checksum {sum}, expected {expected}", path.display()));
+    }
+    Ok(())
 }
 
 fn sha256_file(path: &Path) -> std::io::Result<String> {
@@ -131,17 +162,22 @@ fn sha256_file(path: &Path) -> std::io::Result<String> {
         }
         hasher.update(&buffer[..n]);
     }
-    Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
+    Ok(hex(&hasher.finalize()))
 }
 
-/// The graph for a device, written beside the weights (its initializers name the weights file).
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The graph for a device, written beside the weights (its initializers name the weights file): rewritten
+/// unless the file there is the compiled-in graph byte for byte (1.4 MB: cheap to read on every load).
 fn graph_file(dir: &Path, gpu: bool) -> Result<PathBuf, String> {
     let (bytes, name) = if gpu { (GRAPH_GPU, "voice-isolator-gpu") } else { (GRAPH_CPU, "voice-isolator-cpu") };
-    // By content, so an app update with a new graph never reads an old one.
+    // Named by content, so an app update with a new graph never reads an old one.
     use sha2::Digest;
-    let tag: String = sha2::Sha256::digest(bytes).iter().take(6).map(|b| format!("{b:02x}")).collect();
+    let tag = hex(&sha2::Sha256::digest(bytes)[..6]);
     let path = dir.join(format!("{name}-{tag}.onnx"));
-    if std::fs::metadata(&path).map(|m| m.len()).ok() != Some(bytes.len() as u64) {
+    if std::fs::read(&path).ok().as_deref() != Some(bytes) {
         let part = dir.join(format!("{name}-{tag}.onnx.part"));
         std::fs::write(&part, bytes).and_then(|()| std::fs::rename(&part, &path)).map_err(|e| format!("{}: {e}", path.display()))?;
     }
@@ -162,6 +198,38 @@ pub fn library_path() -> Option<PathBuf> {
     configured(&LIBRARY_PATH, "HOSTFX_ONNXRUNTIME")
 }
 
+/// This platform's key in `models/onnxruntime.json`, as Node names it (the server writes the same file).
+fn platform_key() -> String {
+    let os = match std::env::consts::OS {
+        "macos" => "darwin",
+        "windows" => "win32",
+        other => other,
+    };
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        "x86_64" => "x64",
+        other => other,
+    };
+    format!("{os}-{arch}")
+}
+
+/// The pinned SHA-256 of ONNX Runtime's file `name` (`onnxruntime.dll`, `DirectML.dll`…) on this platform.
+fn runtime_sha256(name: &str) -> Result<String, String> {
+    let pins: serde_json::Value = serde_json::from_str(RUNTIME_SHA256).map_err(|e| format!("models/onnxruntime.json: {e}"))?;
+    let key = platform_key();
+    pins.get(&key)
+        .and_then(|files| files.get(name))
+        .and_then(|sum| sum.as_str())
+        .map(str::to_owned)
+        .ok_or_else(|| format!("{NOT_INSTALLED} (ONNX Runtime has no {name} for {key})"))
+}
+
+/// A file of ONNX Runtime's, checked against its pin before it is loaded (loading a library runs its code).
+fn check_runtime_file(path: &Path) -> Result<(), String> {
+    let name = path.file_name().and_then(|n| n.to_str()).ok_or_else(|| format!("{}: not a file name", path.display()))?;
+    check_sha256(path, &runtime_sha256(name)?)
+}
+
 static RUNTIME: OnceLock<Result<ort::environment::Environment, String>> = OnceLock::new();
 
 /// ONNX Runtime, loaded once per process.
@@ -169,9 +237,11 @@ pub fn runtime() -> Result<&'static ort::environment::Environment, String> {
     RUNTIME
         .get_or_init(|| {
             let path = library_path().filter(|p| p.is_file()).ok_or_else(|| format!("{NOT_INSTALLED} (ONNX Runtime, {LIBRARY})"))?;
+            check_runtime_file(&path)?;
             // Its DirectML.dll first, from the same folder: by name, Windows would find the older one in System32.
             #[cfg(windows)]
             if let Some(dml) = path.parent().map(|d| d.join("DirectML.dll")).filter(|p| p.is_file()) {
+                check_runtime_file(&dml)?;
                 // SAFETY: loading a DLL runs its initialisation; DirectML's is the vendor's, and it stays loaded.
                 if let Ok(library) = unsafe { libloading::Library::new(&dml) } {
                     std::mem::forget(library);
@@ -389,4 +459,76 @@ pub fn time_hop(model: &mut Model, hops: usize) -> Result<std::time::Duration, S
     model.reset();
     times.sort();
     Ok(times[times.len() / 2])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_compiled_in_graphs_are_the_pinned_ones() {
+        use sha2::Digest;
+        assert_eq!(hex(&sha2::Sha256::digest(GRAPH_CPU)), GRAPH_CPU_SHA256);
+        assert_eq!(hex(&sha2::Sha256::digest(GRAPH_GPU)), GRAPH_GPU_SHA256);
+    }
+
+    #[test]
+    fn every_platform_the_server_installs_on_has_its_runtime_pinned() {
+        let pins: serde_json::Value = serde_json::from_str(RUNTIME_SHA256).unwrap();
+        for (platform, files) in [
+            ("win32-x64", &["onnxruntime.dll", "DirectML.dll"][..]),
+            ("win32-arm64", &["onnxruntime.dll", "DirectML.dll"]),
+            ("darwin-arm64", &["libonnxruntime.dylib"]),
+            ("linux-x64", &["libonnxruntime.so"]),
+            ("linux-arm64", &["libonnxruntime.so"]),
+        ] {
+            for file in files {
+                let sum = pins[platform][file].as_str().unwrap_or_else(|| panic!("no pin for {platform} {file}"));
+                assert!(sum.len() == 64 && sum.bytes().all(|b| b.is_ascii_hexdigit()), "{platform} {file}: {sum}");
+            }
+        }
+        // The key the engine looks itself up by is Node's, as the server wrote it.
+        if pins.get(platform_key()).is_some() || cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+            assert!(runtime_sha256(LIBRARY).is_ok(), "{}", platform_key());
+        }
+    }
+
+    #[test]
+    fn a_runtime_library_that_isnt_the_pinned_one_is_refused() {
+        let dir = std::env::temp_dir().join(format!("hostfx-ort-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let library = dir.join(LIBRARY);
+        std::fs::write(&library, b"not onnxruntime").unwrap();
+        let refused = check_runtime_file(&library);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(refused.unwrap_err().contains("checksum"));
+    }
+
+    #[test]
+    fn a_graph_changed_on_disk_is_written_again() {
+        let dir = std::env::temp_dir().join(format!("hostfx-graph-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = graph_file(&dir, false).unwrap();
+        // Same length, other bytes: what a length check would have let through.
+        let mut tampered = GRAPH_CPU.to_vec();
+        tampered[100] ^= 0xff;
+        std::fs::write(&path, &tampered).unwrap();
+        assert_eq!(graph_file(&dir, false).unwrap(), path);
+        let back = std::fs::read(&path).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(back == GRAPH_CPU);
+    }
+
+    #[test]
+    fn a_weights_file_changed_since_it_was_checked_is_checked_again() {
+        let dir = std::env::temp_dir().join(format!("hostfx-weights-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(WEIGHTS_FILE);
+        std::fs::write(&path, b"x").unwrap();
+        let before = Stamp::of(&path).unwrap();
+        std::fs::write(&path, b"xy").unwrap();
+        let after = Stamp::of(&path).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(before != after, "a new size is a new stamp");
+    }
 }
