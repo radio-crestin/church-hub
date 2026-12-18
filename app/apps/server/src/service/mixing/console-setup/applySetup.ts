@@ -1,3 +1,7 @@
+import { consoleHolders } from './held/consoleHolders'
+import { heldAddresses } from './held/heldAddresses'
+import { inSetupTurn } from './held/inSetupTurn'
+import { withoutHeld } from './held/withoutHeld'
 import { readSetupBackup } from './readSetupBackup'
 import { requireOpenSetup } from './requireOpenSetup'
 import { requirePlanCurrent } from './requirePlanCurrent'
@@ -8,8 +12,8 @@ import { saveSetupPerformers } from './stage/saveSetupPerformers'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { toConsoleChanges } from './toConsoleChanges'
 import { applyTracked } from '../changes/applyTracked'
-import { inConsoleTurn } from '../changes/consoleTurn'
 import { takeScene } from '../scenes/takeSnapshot'
+import { getActiveConsole } from '../tools/getActiveConsole'
 import type { MixValue } from '../types'
 
 export interface AppliedSetup {
@@ -37,8 +41,10 @@ export interface AppliedSetup {
 }
 
 /**
- * Applies a setup, as the person who approved it, in the console's turn (a
- * second Apply waits, then finds it applied): takes a console backup, reads
+ * Applies a setup, as the person who approved it, in the console's routing
+ * turn and then its console turn (a second Apply waits, then finds it
+ * applied; no Host FX slot or monitor is put on meanwhile, and none of what
+ * they hold is written): takes a console backup, reads
  * the scene nodes it touches and keeps them (what undo restores), refuses
  * when they moved since the plan, writes only what differs in one change
  * group (a person's layout, so no agent rate limit and no locks), reads them
@@ -51,7 +57,7 @@ export function applySetup(
   userId: number | null,
   sceneName?: string,
 ): Promise<AppliedSetup> {
-  return inConsoleTurn(async () => {
+  return inSetupTurn(async () => {
     const setup = requireOpenSetup(setupId)
     const session = setupSession(setup)
     const kind = session.address.kind
@@ -61,7 +67,11 @@ export function applySetup(
       kind: 'backup',
       name: 'Before console setup',
     })
-    const changes = changedSettings(beforeLines, setup.settings, kind)
+    // What a Host FX slot or a monitor came to hold since the plan stays theirs.
+    const changes = withoutHeld(
+      changedSettings(beforeLines, setup.settings, kind),
+      heldAddresses(consoleHolders(getActiveConsole().console?.id)),
+    ).free
     const result = await applyTracked({
       changes: toConsoleChanges(changes),
       source: 'operator',

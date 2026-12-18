@@ -1761,7 +1761,11 @@
         "soundsLikeOutput": "“{{name}}” sounds like an output of this console coming back"
       },
       "xairNoMatrix": "X Air has no matrices: feed fills or a recorder from a bus, or from the main outputs.",
-      "noMatrix": "No matrix left for {{name}}."
+      "noMatrix": "No matrix left for {{name}}.",
+      "heldKeepsOrder": "The inputs stay on their channels: {{channels}}. Moving an input would take it away from the effect or the monitor set on it. To put the inputs in stage order, take those off these channels first.",
+      "heldChannel": "Ch {{channel}} ({{holder}})",
+      "heldLeft_one": "One setting stays as it is: {{holder}} needs it.",
+      "heldLeft_other": "{{count}} settings stay as they are: {{holder}} needs them."
     },
     "refused": {
       "conflicts": "Not applied: it would break other routing. Review the changes again to see what.",

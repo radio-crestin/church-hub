@@ -1789,7 +1789,12 @@
         "soundsLikeOutput": "„{{name}}” sună a ieșire a acestui mixer care se întoarce"
       },
       "xairNoMatrix": "X Air nu are matrice: alimentează boxele de umplere sau un recorder dintr-un bus sau din ieșirile principale.",
-      "noMatrix": "Nu mai e nicio matrice liberă pentru {{name}}."
+      "noMatrix": "Nu mai e nicio matrice liberă pentru {{name}}.",
+      "heldKeepsOrder": "Intrările rămân pe canalele lor: {{channels}}. Dacă ar fi mutată, o intrare ar pleca de sub efectul sau monitorul pus pe ea. Ca să pui intrările în ordinea de pe scenă, scoate-le întâi de pe aceste canale.",
+      "heldChannel": "Ch {{channel}} ({{holder}})",
+      "heldLeft_one": "O setare rămâne cum e: are nevoie de ea {{holder}}.",
+      "heldLeft_few": "{{count}} setări rămân cum sunt: are nevoie de ele {{holder}}.",
+      "heldLeft_other": "{{count}} de setări rămân cum sunt: are nevoie de ele {{holder}}."
     },
     "refused": {
       "conflicts": "Nu s-a aplicat: ar strica altă rutare. Verifică din nou modificările ca să vezi ce.",

@@ -1,3 +1,7 @@
+import { consoleHolders } from './held/consoleHolders'
+import { heldAddresses } from './held/heldAddresses'
+import { inSetupTurn } from './held/inSetupTurn'
+import { withoutHeld } from './held/withoutHeld'
 import { readSetupBackup } from './readSetupBackup'
 import { restoreSetupBackup } from './restoreSetupBackup'
 import { changedSettings } from './settings/changedSettings'
@@ -6,10 +10,10 @@ import { moveStageBack } from './stage/moveStageBack'
 import { undoSetupPerformers } from './stage/undoSetupPerformers'
 import { requireConsoleSetup } from './store/requireConsoleSetup'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
-import { inConsoleTurn } from '../changes/consoleTurn'
 import { undoGroupNow } from '../changes/undo/undoGroupNow'
 import { MixingConflictError, MixingInputError } from '../console/mixingErrors'
 import { takeScene } from '../scenes/takeSnapshot'
+import { getActiveConsole } from '../tools/getActiveConsole'
 
 export interface UndoneSetup {
   setupId: string
@@ -34,11 +38,12 @@ export interface SetupUndoer {
 }
 
 /**
- * Puts the console back as it was before a setup, in the console's turn (a
- * second Undo waits, then finds it undone): a console backup first, then its
- * change group undone when none of its parameters moved since, else the
- * values it kept written back (in one change group of its own, undoable from
- * Mixing › Changes); only once the console took all of it do the stage's
+ * Puts the console back as it was before a setup, in the console's routing
+ * turn and then its console turn (a second Undo waits, then finds it
+ * undone): a console backup first, then its change group undone when none
+ * of its parameters moved since and no Host FX slot or monitor holds one
+ * now, else the values it kept written back, except what those hold (in
+ * one change group of its own, undoable from Mixing › Changes); only once the console took all of it do the stage's
  * mics go back to their channels and the performers part is taken back.
  * When the console refuses a write, the setup stays applied (undo it again)
  * and MixingConflictError says what was left.
@@ -47,7 +52,7 @@ export function undoSetup(
   setupId: string,
   by: SetupUndoer,
 ): Promise<UndoneSetup> {
-  return inConsoleTurn(async () => {
+  return inSetupTurn(async () => {
     const setup = requireConsoleSetup(setupId)
     const { written, beforeLines, changeGroupId } = setup
     if (
@@ -66,14 +71,21 @@ export function undoSetup(
       name: 'Before undoing console setup',
     })
     const current = await readSetupBackup(session, written)
-    const untouched = changedSettings(current, written, kind).length === 0
+    // What a Host FX slot or a monitor holds now stays theirs: then only the backup's other values go back.
+    const free = withoutHeld(
+      written,
+      heldAddresses(consoleHolders(getActiveConsole().console?.id)),
+    ).free
+    const untouched =
+      free.length === written.length &&
+      changedSettings(current, written, kind).length === 0
     const grouped = untouched
       ? await undoGroupNow(changeGroupId, { force: false, ...by })
       : null
     const restored =
       grouped && grouped.refused.length === 0 && grouped.failed === null
         ? null
-        : await restoreSetupBackup(beforeLines, written, current, kind, by)
+        : await restoreSetupBackup(beforeLines, free, current, kind, by)
     const failed = restored ? restored.failed : (grouped?.failed ?? null)
     if (failed)
       throw new MixingConflictError(
