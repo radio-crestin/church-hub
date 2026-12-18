@@ -7,15 +7,6 @@ export const TERMINAL_AGENTS: readonly TerminalAgent[] = [
   'shell',
 ]
 
-/** How much an agent may do without asking. */
-export type AgentPermissionMode = 'ask' | 'edits' | 'full'
-
-export const AGENT_PERMISSION_MODES: readonly AgentPermissionMode[] = [
-  'ask',
-  'edits',
-  'full',
-]
-
 export interface TerminalInfo {
   id: string
   agent: TerminalAgent

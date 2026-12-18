@@ -2,19 +2,18 @@ import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { createLogger } from '~/utils/logger'
+import { AgentModeLine } from './AgentModeLine'
 import { CopyButton } from '../../agents/components/connect/CopyButton'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
-import { SetupCard } from '../../components/setup/SetupCard'
 import { DEFAULT_COLS, DEFAULT_ROWS, INSTALL_HINTS } from '../constants'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminalAgents } from '../hooks/useTerminalAgents'
 import {
-  AGENT_PERMISSION_MODES,
-  type AgentPermissionMode,
   TERMINAL_AGENTS,
   type TerminalAgent,
   type TerminalInfo,
@@ -31,8 +30,8 @@ interface NewTerminalCardProps {
 /**
  * A new session (AI Mixing's agent picker): Claude Code, Codex or this
  * computer's shell, working in a folder of its own (with the MCP config and
- * the know-how) or one the person names, and, for an agent, how much it may
- * do without asking.
+ * the know-how) or one the person names. An agent starts in the permission
+ * mode Settings › Mixing › AI agents sets for it.
  */
 const logger = createLogger('mixing:terminals')
 
@@ -47,7 +46,6 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
   )
   const [folderMode, setFolderMode] = useState<(typeof FOLDERS)[number]>('own')
   const [folder, setFolder] = useState('')
-  const [permissions, setPermissions] = useState<AgentPermissionMode>('edits')
   const chosen = agents.data?.find((entry) => entry.agent === agent)
   const missing = chosen !== undefined && !chosen.available
 
@@ -61,7 +59,6 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
       .mutateAsync({
         agent,
         folder: folderMode === 'choose' ? folder : null,
-        permissions,
         cols: DEFAULT_COLS,
         rows: DEFAULT_ROWS,
       })
@@ -73,7 +70,7 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
   }
 
   return (
-    <SetupCard
+    <SettingsSection
       title={t('terminals.new.title')}
       description={t('terminals.new.description')}
       testId="mixing-terminal-new-card"
@@ -135,17 +132,7 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
         </Field>
         {agent !== 'shell' && (
           <Field label={t('terminals.new.permissions')}>
-            <SegmentedTabs
-              label={t('terminals.new.permissions')}
-              options={AGENT_PERMISSION_MODES}
-              value={permissions}
-              onChange={setPermissions}
-              optionLabel={(option) => t(`terminals.permissions.${option}`)}
-              testId="mixing-terminal-permissions"
-            />
-            <p className="text-sm text-fg-hint">
-              {t(`terminals.permissions.hint.${permissions}`)}
-            </p>
+            <AgentModeLine agent={agent} />
           </Field>
         )}
         {start.error && (
@@ -176,7 +163,7 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
           )}
         </div>
       </form>
-    </SetupCard>
+    </SettingsSection>
   )
 }
 

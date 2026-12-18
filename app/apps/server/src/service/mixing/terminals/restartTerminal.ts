@@ -23,7 +23,6 @@ export function restartTerminal(
   const { cols, rows } = old.info()
   const plan = planFor({
     agent: old.agent,
-    permissions: old.permissions,
     terminalId: id,
     label: old.label,
     sessionDir: old.sessionDir,
@@ -35,7 +34,6 @@ export function restartTerminal(
     label: old.label,
     sessionDir: old.sessionDir,
     cwd: old.cwd,
-    permissions: old.permissions,
     plan,
     cols,
     rows,

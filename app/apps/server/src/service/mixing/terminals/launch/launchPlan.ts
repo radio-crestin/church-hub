@@ -2,26 +2,23 @@ import { join } from 'node:path'
 
 import { checkBatchArgs } from './checkBatchArgs'
 import { defaultShell } from './defaultShell'
-import { permissionArgs } from './permissionArgs'
-import { resolveProgram } from './resolveProgram'
 import { terminalEnv } from './terminalEnv'
+import { AGENT_PROGRAMS } from '../../agents/cli/agentIds'
+import { findAgentProgram } from '../../agents/cli/findAgentProgram'
+import { agentPermissionArgs } from '../../agents/permissions/agentPermissionArgs'
+import type { AgentPermissionModes } from '../../agents/permissions/agentPermissionModes'
 import {
   CLAUDE_MCP_FILE,
   MCP_SERVER_NAME,
   TOKEN_ENV,
   TOOL_TIMEOUT_SEC,
 } from '../constants'
-import type { AgentPermissionMode, LaunchPlan, TerminalAgent } from '../types'
-
-/** The CLI each agent is, by name on the search PATH. */
-export const AGENT_PROGRAMS: Record<Exclude<TerminalAgent, 'shell'>, string> = {
-  'claude-code': 'claude',
-  codex: 'codex',
-}
+import type { LaunchPlan, TerminalAgent } from '../types'
 
 export interface LaunchContext {
   agent: TerminalAgent
-  permissions: AgentPermissionMode
+  /** Settings › Mixing › AI agents: how much each agent may do without asking. */
+  modes: AgentPermissionModes
   terminalId: string
   label: string
   sessionDir: string
@@ -65,14 +62,18 @@ export function launchPlan(ctx: LaunchContext): LaunchPlan {
     const shell = defaultShell()
     return { command: shell.program, args: shell.args, env }
   }
-  const command = resolveProgram(AGENT_PROGRAMS[ctx.agent])
+  const command = findAgentProgram(ctx.agent)
   if (!command) {
-    throw new Error(`${AGENT_PROGRAMS[ctx.agent]} is not installed`)
+    throw new Error(
+      `${AGENT_PROGRAMS[ctx.agent]} is not installed on this computer`,
+    )
   }
+  // Its permission mode's flags come right after the program's name.
+  const modeArgs = agentPermissionArgs(ctx.agent, ctx.modes)
   const args =
     ctx.agent === 'claude-code'
       ? [
-          ...permissionArgs('claude-code', ctx.permissions),
+          ...modeArgs,
           '--mcp-config',
           join(ctx.sessionDir, CLAUDE_MCP_FILE),
           '--plugin-dir',
@@ -80,7 +81,7 @@ export function launchPlan(ctx: LaunchContext): LaunchPlan {
           '--allowedTools',
           `mcp__${MCP_SERVER_NAME}`,
         ]
-      : [...permissionArgs('codex', ctx.permissions), ...codexConfig(ctx)]
+      : [...modeArgs, ...codexConfig(ctx)]
   checkBatchArgs(command, args)
   return {
     command,

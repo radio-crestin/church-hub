@@ -21,3 +21,11 @@ export const AGENT_CONNECTION_QUERY_KEY = [
   'agents',
   'connection',
 ] as const
+
+export const AGENT_STATUS_QUERY_KEY = ['mixing', 'agents', 'status'] as const
+
+export const AGENT_PERMISSIONS_QUERY_KEY = [
+  'mixing',
+  'agents',
+  'permissions',
+] as const

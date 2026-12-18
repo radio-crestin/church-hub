@@ -6,9 +6,7 @@ import { createAgentSession } from './agent-sessions/createAgentSession'
 import { checkWorkingFolder } from './checkWorkingFolder'
 import { MAX_TERMINALS } from './constants'
 import { defaultShell } from './launch/defaultShell'
-import { AGENT_PROGRAMS } from './launch/launchPlan'
 import { planFor } from './launch/planFor'
-import { resolveProgram } from './launch/resolveProgram'
 import { sessionFiles } from './launch/sessionFiles'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
 import { TerminalSession } from './stream/TerminalSession'
@@ -40,14 +38,6 @@ export function spawnTerminal(
   }
   const folder =
     request.folder === null ? null : checkWorkingFolder(request.folder)
-  if (
-    request.agent !== 'shell' &&
-    !resolveProgram(AGENT_PROGRAMS[request.agent])
-  ) {
-    throw new TerminalError(
-      `${AGENT_PROGRAMS[request.agent]} is not installed on this computer`,
-    )
-  }
   const id = newTerminalId()
   const label = terminalLabel(request.agent, defaultShell().label)
   const sessionDir = createAgentSession(sessionFiles(agentConnection().url))
@@ -56,7 +46,6 @@ export function spawnTerminal(
   try {
     plan = planFor({
       agent: request.agent,
-      permissions: request.permissions,
       terminalId: id,
       label,
       sessionDir,
@@ -73,7 +62,6 @@ export function spawnTerminal(
     label,
     sessionDir,
     cwd,
-    permissions: request.permissions,
     plan,
     cols: request.cols,
     rows: request.rows,

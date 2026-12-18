@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +9,6 @@ import { NewTerminalCard } from './NewTerminalCard'
 import { OtherDevicesRow } from './OtherDevicesRow'
 import { TerminalPane } from './TerminalPane'
 import { TerminalStatusBar } from './TerminalStatusBar'
-import { ConnectAgentCard } from '../../agents/components/connect/ConnectAgentCard'
 import { MixingNotice } from '../../components/MixingNotice'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { SELECTED_TERMINAL_KEY } from '../constants'
@@ -21,7 +21,7 @@ import type { TerminalInfo } from '../types'
  * computer, already connected to Mixing. Sessions keep running when this
  * closes and come back when it opens, here or on another screen; the list
  * of sessions runs along the terminal's edge. Agents outside the app
- * connect with the card that opens below.
+ * connect in Settings › Mixing › AI agents, linked below.
  */
 export function TerminalsSection() {
   const { t } = useTranslation('mixing')
@@ -40,7 +40,6 @@ export function TerminalsSection() {
   const [closing, setClosing] = useState<TerminalInfo | null>(null)
   const [searching, setSearching] = useState(false)
   const [startedHere, setStartedHere] = useState<string | null>(null)
-  const [external, setExternal] = useState(false)
   const current =
     terminals.find((terminal) => terminal.id === selected) ?? terminals.at(-1)
 
@@ -129,26 +128,14 @@ export function TerminalsSection() {
           canChange={list.data.canChangeSettings}
         />
       )}
-      {hasPermission('mixing.setup') && (
-        <div className="flex flex-col gap-3">
-          <button
-            type="button"
-            aria-expanded={external}
-            data-testid="mixing-terminals-external"
-            onClick={() => setExternal(!external)}
-            className="flex h-8 w-fit items-center gap-1.5 rounded-md text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
-          >
-            <ChevronRight
-              size={14}
-              strokeWidth={1.75}
-              aria-hidden
-              className={external ? 'rotate-90' : undefined}
-            />
-            {t('terminals.external')}
-          </button>
-          {external && <ConnectAgentCard canSetup />}
-        </div>
-      )}
+      <Link
+        to="/settings/mixing/agents"
+        data-testid="mixing-terminals-external"
+        className="flex h-8 w-fit items-center gap-1.5 rounded-md text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
+      >
+        {t('terminals.external')}
+        <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
+      </Link>
       <ConfirmModal
         isOpen={closing !== null}
         title={t('terminals.confirmClose.title', { label: closing?.label })}

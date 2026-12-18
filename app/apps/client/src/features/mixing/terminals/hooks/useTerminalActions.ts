@@ -2,12 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { mixingRequest } from '../../service/mixingRequest'
 import { TERMINALS_QUERY_KEY } from '../constants'
-import type { AgentPermissionMode, TerminalAgent, TerminalInfo } from '../types'
+import type { TerminalAgent, TerminalInfo } from '../types'
 
 export interface StartTerminal {
   agent: TerminalAgent
   folder: string | null
-  permissions: AgentPermissionMode
   cols: number
   rows: number
 }

@@ -12,8 +12,6 @@ import {
 } from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
 import {
-  AGENT_PERMISSION_MODES,
-  type AgentPermissionMode,
   agentAvailability,
   canChangeTerminalSettings,
   canRunShell,
@@ -51,18 +49,12 @@ const size = (value: unknown, fallback: number) => {
   return Number.isFinite(number) ? Math.min(500, Math.max(2, number)) : fallback
 }
 
-/** POST /api/mixing/terminals: who runs, where, how much it may do, and its first size. */
+/** POST /api/mixing/terminals: who runs, where, and its first size (an agent's permission mode is Settings › Mixing › AI agents'). */
 async function spawnFrom(req: Request, caller: TerminalCaller) {
   const body = await readBody(req)
   const agent = body.agent as TerminalAgent
   if (!TERMINAL_AGENTS.includes(agent)) {
     throw new TerminalError(`agent is one of ${TERMINAL_AGENTS.join(', ')}`)
-  }
-  const permissions = (body.permissions ?? 'edits') as AgentPermissionMode
-  if (!AGENT_PERMISSION_MODES.includes(permissions)) {
-    throw new TerminalError(
-      `permissions is one of ${AGENT_PERMISSION_MODES.join(', ')}`,
-    )
   }
   const folder =
     typeof body.folder === 'string' && body.folder.trim()
@@ -72,7 +64,6 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
     {
       agent,
       folder,
-      permissions,
       cols: size(body.cols, 100),
       rows: size(body.rows, 30),
     },

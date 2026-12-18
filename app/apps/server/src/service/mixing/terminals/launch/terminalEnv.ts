@@ -1,4 +1,4 @@
-import { searchPath } from './searchPath'
+import { agentSearchPath } from '../../agents/cli/agentSearchPath'
 
 /**
  * What a terminal takes from Church Hub's own environment: who and where the
@@ -101,7 +101,7 @@ export function terminalEnv(
   }
   return {
     ...env,
-    PATH: searchPath(),
+    PATH: agentSearchPath(),
     TERM: 'xterm-256color',
     COLORTERM: 'truecolor',
     LANG: base.LANG || 'en_US.UTF-8',

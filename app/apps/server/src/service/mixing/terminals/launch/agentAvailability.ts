@@ -1,6 +1,6 @@
 import { defaultShell } from './defaultShell'
-import { AGENT_PROGRAMS } from './launchPlan'
-import { resolveProgram } from './resolveProgram'
+import { CLI_AGENTS } from '../../agents/cli/agentIds'
+import { findAgentProgram } from '../../agents/cli/findAgentProgram'
 import type { TerminalAgent } from '../types'
 
 export interface AgentAvailability {
@@ -15,13 +15,9 @@ export interface AgentAvailability {
 /** Which agents this computer can run in a terminal (AI Mixing's detectAgents). */
 export function agentAvailability(): AgentAvailability[] {
   const shell = defaultShell()
-  const agents = Object.entries(AGENT_PROGRAMS) as [
-    Exclude<TerminalAgent, 'shell'>,
-    string,
-  ][]
   return [
-    ...agents.map(([agent, program]) => {
-      const path = resolveProgram(program)
+    ...CLI_AGENTS.map((agent) => {
+      const path = findAgentProgram(agent)
       return { agent, program: path, available: path !== null, label: null }
     }),
     {

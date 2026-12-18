@@ -7,21 +7,11 @@ export const TERMINAL_AGENTS: readonly TerminalAgent[] = [
   'shell',
 ]
 
-/** How much an agent may do without asking (AI Mixing's agent-permissions). */
-export type AgentPermissionMode = 'ask' | 'edits' | 'full'
-
-export const AGENT_PERMISSION_MODES: readonly AgentPermissionMode[] = [
-  'ask',
-  'edits',
-  'full',
-]
-
 /** What starts a terminal: who runs, where, and its first size. */
 export interface TerminalRequest {
   agent: TerminalAgent
   /** A folder of the person's to work in; null works in the session's own folder. */
   folder: string | null
-  permissions: AgentPermissionMode
   cols: number
   rows: number
 }

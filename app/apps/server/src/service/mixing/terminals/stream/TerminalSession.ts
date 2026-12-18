@@ -8,7 +8,6 @@ import {
   VIEWER_MAX_PENDING,
 } from '../constants'
 import type {
-  AgentPermissionMode,
   LaunchPlan,
   TerminalAgent,
   TerminalInfo,
@@ -29,8 +28,6 @@ export interface TerminalSessionInit {
   label: string
   sessionDir: string
   cwd: string
-  /** What the agent may do without asking, for a restart's new plan. */
-  permissions: AgentPermissionMode
   plan: LaunchPlan
   cols: number
   rows: number
@@ -50,7 +47,6 @@ export class TerminalSession {
   readonly label: string
   readonly sessionDir: string
   readonly cwd: string
-  readonly permissions: AgentPermissionMode
   readonly plan: LaunchPlan
   readonly createdAt = Date.now()
   private readonly onChange: () => void
@@ -71,7 +67,6 @@ export class TerminalSession {
     this.label = init.label
     this.sessionDir = init.sessionDir
     this.cwd = init.cwd
-    this.permissions = init.permissions
     this.plan = init.plan
     this.cols = init.cols
     this.rows = init.rows

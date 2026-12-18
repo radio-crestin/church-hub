@@ -54,10 +54,8 @@ async function startShell(page: Page): Promise<string> {
   const card = page.getByTestId('mixing-terminal-new-card')
   await expect(card).toBeVisible()
   await page.getByTestId('mixing-terminal-agent-shell').click()
-  // A shell asks nothing, so it has no permissions to choose.
-  await expect(
-    page.getByTestId('mixing-terminal-permissions-edits'),
-  ).toHaveCount(0)
+  // A shell has no permission mode.
+  await expect(page.getByTestId('mixing-terminal-mode')).toHaveCount(0)
   await page.getByTestId('mixing-terminal-start').click()
   const terminal = page.getByTestId('mixing-terminal')
   await expect(terminal).toHaveAttribute('data-connected', 'true')
@@ -103,7 +101,7 @@ test.describe('Setup › Terminals', () => {
     await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Away and back: the same session, still running.
-    await page.getByTestId('mixing-setup-section-settings').click()
+    await page.getByTestId('mixing-setup-section-playbooks').click()
     await expect(page.getByTestId('mixing-terminal')).toHaveCount(0)
     await page.getByTestId('mixing-setup-section-terminals').click()
     const terminal = page.getByTestId('mixing-terminal')
@@ -212,8 +210,9 @@ test.describe('Setup › Terminals', () => {
       await page.keyboard.type('c')
       await expect(screen.locator('.xterm-rows')).toContainText('^C')
 
-      // Away and back: the scrollback is still on screen.
-      await page.getByTestId('mixing-setup-section-settings').tap()
+      // Away and back (a phone's Setup shows one section, with a way back
+      // to the list): the scrollback is still on screen.
+      await page.getByTestId('mixing-setup-back').tap()
       await page.getByTestId('mixing-setup-section-terminals').tap()
       await expect(
         page.getByTestId('mixing-terminal-screen').locator('.xterm-rows'),
