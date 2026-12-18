@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsShell, SettingsSubpage } from '~/features/settings'
+import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
 import { SetupNav } from './SetupNav'
 import { SETUP_SECTIONS, type SetupSection } from './setupSections'
@@ -17,6 +18,8 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
   const { canSetup } = useMixingConsole()
+  // Side by side, the first section opens with no choice made; a phone's list marks none.
+  const isWide = useMediaQuery('(min-width: 768px)')
   const entry =
     SETUP_SECTIONS.find((candidate) => candidate.key === section) ??
     SETUP_SECTIONS[0]
@@ -26,7 +29,7 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
     <SettingsShell
       title={t('setup.title')}
       titleAs="h2"
-      rail={<SetupNav value={section ?? entry.key} />}
+      rail={<SetupNav value={section ?? (isWide ? entry.key : undefined)} />}
       showsRail={!section}
       className="min-h-0 flex-1"
       railLabel={t('setup.sections.label')}

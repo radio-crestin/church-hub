@@ -613,7 +613,7 @@
         "connected": "Connected",
         "notConnected": "Not connected",
         "active": "Working now",
-        "byHand": "Set up by hand, in its own config"
+        "byHand": "Copy its setup into Claude Desktop"
       },
       "connect": "Connect",
       "connectAgain": "Connect again",

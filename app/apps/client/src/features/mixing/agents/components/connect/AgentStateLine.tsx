@@ -7,6 +7,8 @@ interface StatePart {
   key: string
   label: string
   on: boolean
+  /** Green is a working connection only; being installed is grey. */
+  tone: 'ok' | 'busy' | 'off'
 }
 
 /** What an agent is now: installed, connected, active; each with its dot. */
@@ -27,6 +29,7 @@ export function AgentStateLine({
           : 'agents.connect.state.notInstalled',
       ),
       on: status.installed,
+      tone: status.installed ? 'busy' : 'off',
     })
   }
   if (status.installed && status.connected !== null) {
@@ -38,6 +41,7 @@ export function AgentStateLine({
           : 'agents.connect.state.notConnected',
       ),
       on: status.connected,
+      tone: status.connected ? 'ok' : 'off',
     })
   }
   if (status.active) {
@@ -45,6 +49,7 @@ export function AgentStateLine({
       key: 'active',
       label: t('agents.connect.state.active'),
       on: true,
+      tone: 'ok',
     })
   }
   if (parts.length === 0) {
@@ -61,7 +66,7 @@ export function AgentStateLine({
           data-on={part.on}
           className="flex items-center gap-1.5"
         >
-          <SettingsStatusDot tone={part.on ? 'ok' : 'off'} />
+          <SettingsStatusDot tone={part.tone} />
           {part.label}
         </li>
       ))}

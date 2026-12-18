@@ -153,7 +153,11 @@ test.describe('Mixing: AI agents in the app', () => {
       await expect(claudeCode).toContainText('/api/mixing/mcp')
       // The token never shows in full.
       await expect(claudeCode).not.toContainText(token)
-      // Claude Desktop is set up by hand only: its snippet shows at once.
+      // Claude Desktop is set up by hand only: Copy is on its row.
+      await expect(
+        page.getByTestId('mixing-agent-claude-desktop-copy-setup'),
+      ).toBeVisible()
+      await page.getByTestId('mixing-agent-claude-desktop-by-hand').click()
       await expect(
         page.getByTestId('mixing-agent-claude-desktop-snippet'),
       ).toContainText('"mcpServers"')

@@ -595,7 +595,7 @@
   "agents": {
     "connect": {
       "title": "Conectează un agent",
-      "description": "Butonul Conectează configurează agentul pe acest calculator în locul tău, sau poți copia configurarea de mână.",
+      "description": "Cu Conectează, Church Hub configurează agentul pe acest calculator. Sau copiază configurarea și pune-o tu.",
       "clients": {
         "claude-code": "Claude Code",
         "claude-desktop": "Claude Desktop",
@@ -619,7 +619,7 @@
         "connected": "Conectat",
         "notConnected": "Neconectat",
         "active": "Lucrează acum",
-        "byHand": "Se configurează de mână, în setările lui"
+        "byHand": "Copiază configurarea în Claude Desktop"
       },
       "connect": "Conectează",
       "connectAgain": "Conectează din nou",
@@ -933,7 +933,7 @@
   },
   "settingsPages": {
     "rail": {
-      "layout": "Aspect",
+      "layout": "Afișare",
       "agents": "Agenți AI",
       "memory": "Memoria agenților",
       "python": "Python"
