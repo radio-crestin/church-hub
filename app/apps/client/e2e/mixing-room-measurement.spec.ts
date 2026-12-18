@@ -1,13 +1,18 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import {
+  connectFreshPracticeMixer,
+  resetPracticeMixer,
+} from './helpers/practice-mixer'
 
 /**
  * Mixing › Rooms › Measurement (CH-294): a measurement mic saved on a console
  * input, that input set up for it on the practice X32 and put back exactly,
- * its level heard on the console's meter, and the room's measurements opened
- * in Acoustics.
+ * its level heard on the console's meter, a speaker swept on the practice
+ * card and analysed, and the room's measurements opened in Acoustics. The
+ * practice card's outputs go nowhere and its inputs play a band, so the
+ * sweep is checked for what the screen shows, not its values.
  */
 
 type Value = boolean | number | string
@@ -78,6 +83,8 @@ test.describe('Mixing: measuring a room', () => {
   test.afterAll(async ({ request }) => {
     await removeSetups(request)
     await tool(request, 'room_delete', { roomId: ROOM, confirm: true })
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await resetPracticeMixer(request)
     await request.post('/api/mixing/disconnect')
   })
 
@@ -130,5 +137,78 @@ test.describe('Mixing: measuring a room', () => {
       'true',
     )
     await expect(page.getByTestId('room-acoustics-pending')).toBeVisible()
+  })
+
+  test('a speaker swept from the app, analysed and opened in Acoustics', async ({
+    page,
+    request,
+  }) => {
+    await removeSetups(request)
+    // The practice card's input 25 plays the room's tone: the quietest.
+    await tool(request, 'capture_save_setup', {
+      name: 'Practice card mic',
+      mic: { name: 'Behringer ECM8000', needsPhantom: true },
+      route: 'mixer',
+      mixer: { input: 25 },
+      computer: { inputDevice: 'practice' },
+    })
+    await tool(request, 'room_set_mic_position', {
+      roomId: ROOM,
+      name: 'Mix',
+      position: { x: 4, y: 8, z: 1.2 },
+      primary: true,
+    })
+    await tool(request, 'room_set_speaker', {
+      roomId: ROOM,
+      name: 'Fill',
+      role: 'fill',
+      position: { x: 1, y: 0.5, z: 2 },
+      output: { kind: 'bus', number: 5 },
+    })
+    // A measurement never raises a speaker's feed itself.
+    const on = await request.post('/api/mixing/apply', {
+      data: {
+        changes: [
+          ['/bus/05/mix/on', true],
+          ['/bus/05/mix/fader', -10],
+        ].map(([param, value]) => ({
+          target: { kind: 'console' },
+          param,
+          value,
+        })),
+      },
+    })
+    expect(on.status(), await on.text()).toBe(200)
+
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId(`room-list-${ROOM}`).click()
+    await page.getByTestId('room-tab-measurement').click()
+    const step = page.getByTestId('room-measure-speakers')
+    await expect(step.getByLabel('Fill')).toBeChecked()
+    await page.getByTestId('room-sweep-channel').fill('20')
+    await page.getByTestId('room-sweep-channel').press('Enter')
+    await page.getByTestId('room-sweep-playback').fill('20')
+    await page.getByTestId('room-sweep-playback').press('Enter')
+    const measure = page.getByTestId('room-sweep-measure')
+    await expect(measure).toHaveText('Measure 1 speaker')
+    await expect(measure).toBeDisabled()
+    await step.getByLabel('Everyone nearby has been warned').check()
+    await measure.click()
+
+    await expect(page.getByTestId('room-sweep-outcome-fill')).toContainText(
+      'peak',
+      { timeout: 60_000 },
+    )
+    await expect(page.getByTestId('room-sweep-positions')).toContainText(
+      '1 mic position measured',
+    )
+    await page.getByTestId('room-sweep-analyze').click()
+    await expect(page.getByTestId('room-tab-acoustics')).toHaveAttribute(
+      'aria-selected',
+      'true',
+      { timeout: 60_000 },
+    )
+    await expect(page.getByTestId('room-response-chart')).toBeVisible()
   })
 })

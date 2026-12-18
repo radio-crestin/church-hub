@@ -9,7 +9,7 @@ interface HistoryStepProps {
   onOpen: (measurementId: string) => void
 }
 
-/** Step 3: the room's measurements, newest first, each opened in the Acoustics tab. */
+/** Step 4: the room's measurements, newest first, each opened in the Acoustics tab. */
 export function HistoryStep({ room, onOpen }: HistoryStepProps) {
   const { t, i18n } = useTranslation('mixing')
   const measurements = [...room.measurements].sort((a, b) =>
@@ -17,7 +17,7 @@ export function HistoryStep({ room, onOpen }: HistoryStepProps) {
   )
   return (
     <StepCard
-      number={3}
+      number={4}
       title={t('rooms.measure.history.title')}
       hint={t('rooms.measure.history.hint')}
       testId="room-measure-history"

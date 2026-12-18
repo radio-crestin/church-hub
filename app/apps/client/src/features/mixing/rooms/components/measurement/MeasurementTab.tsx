@@ -4,6 +4,7 @@ import { useHasPermission } from '~/ui/PermissionGate'
 import { HistoryStep } from './HistoryStep'
 import { LevelStep } from './LevelStep'
 import { MicStep } from './MicStep'
+import { SpeakersStep } from './SpeakersStep'
 import { PhoneLineCheckCard } from '../../../signal/components/PhoneLineCheckCard'
 import { useCaptureSetups } from '../../hooks/useCaptureSetups'
 import type { Room } from '../../types'
@@ -16,7 +17,8 @@ interface MeasurementTabProps {
 
 /**
  * Measuring a room: the measurement mic and its console input, its level
- * checked, then the room's measurements, each opened in Acoustics. The
+ * checked, the speakers swept and analysed, then the room's measurements,
+ * each opened in Acoustics. The
  * phone line check sits below: it checks the stage mics, not the room.
  */
 export function MeasurementTab({
@@ -39,6 +41,13 @@ export function MeasurementTab({
         canControl={canControl}
       />
       <LevelStep setup={setup} canControl={canControl} />
+      <SpeakersStep
+        key={room.id}
+        room={room}
+        setup={setup}
+        canControl={canControl}
+        onOpenResults={onOpenResults}
+      />
       <HistoryStep room={room} onOpen={onOpenResults} />
       <PhoneLineCheckCard />
     </div>
