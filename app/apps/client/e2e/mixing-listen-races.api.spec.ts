@@ -1,13 +1,29 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { TEST_DB_PATH } from '../playwright.config'
 
 /**
- * Listen holds up under a double tap and a reconnect: two listens started
- * at once run one after the other, so the first one's solo is never taken
- * for the person's own; a listen outlives its connection, so ending it after
- * a reconnect still puts the person's solos back.
+ * Listen holds up under a double tap, a reconnect and a console that stops
+ * taking values: two listens started at once run one after the other, so
+ * the first one's solo is never taken for the person's own; a listen
+ * outlives its connection, so ending it after a reconnect still puts the
+ * person's solos back; a listen is kept before its first write and until
+ * every solo is back, so a console that fails midway loses none of them.
  */
+
+const SCENE = join(dirname(TEST_DB_PATH), 'mixing', 'mock', 'practice.scn')
+
+/** The practice console stops taking the solo settings (`/config/solo/...`), as a console dropping mid-write would. */
+function refuseSoloSettings() {
+  const lines = readFileSync(SCENE, 'utf8').split('\n')
+  writeFileSync(
+    SCENE,
+    lines.filter((line) => !line.startsWith('/config/solo ')).join('\n'),
+  )
+}
 
 test.describe.configure({ mode: 'serial' })
 
@@ -50,6 +66,63 @@ test.describe('Mixing: Listen races (practice mixer)', () => {
   test.afterAll(async ({ request }) => {
     await request.delete('/api/mixing/listen')
     await request.post('/api/mixing/disconnect')
+  })
+
+  /** A reconnect puts the solo settings the practice console lost back, at their defaults. */
+  const reconnect = async (request: APIRequestContext) => {
+    expect((await request.post('/api/mixing/disconnect')).ok()).toBe(true)
+    const again = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect(again.status(), await again.text()).toBe(200)
+  }
+
+  test("a listen whose writes fail midway keeps the person's solos, and ending it puts them back", async ({
+    request,
+  }) => {
+    refuseSoloSettings()
+    // The other solos are cleared, then PFL can't be set.
+    const res = await request.post('/api/mixing/listen', {
+      data: { strip: 'ch/05', mode: 'pfl' },
+    })
+    expect(res.ok()).toBe(false)
+    await expect.poll(() => solo(request, 2)).toBe(false)
+    expect(await listening(request)).toMatchObject({
+      strip: 'ch/05',
+      clearedSolos: ['Ch 2'],
+    })
+
+    await reconnect(request)
+    const ended = await request.delete('/api/mixing/listen')
+    expect((await ended.json()).data.restoreFailed).toEqual([])
+    await expect.poll(() => solo(request, 2)).toBe(true)
+    expect(await listening(request)).toBeNull()
+  })
+
+  test('a restore the console fails midway keeps the listen, and ending it again finishes it', async ({
+    request,
+  }) => {
+    await set(request, [{ address: '/config/solo/chmode', value: 'AFL' }])
+    const res = await request.post('/api/mixing/listen', {
+      data: { strip: 'ch/05', mode: 'pfl' },
+    })
+    expect(res.status(), await res.text()).toBe(200)
+    await expect.poll(() => value(request, '/config/solo/chmode')).toBe('PFL')
+
+    refuseSoloSettings()
+    const failed = await request.delete('/api/mixing/listen')
+    expect(failed.status(), await failed.text()).toBe(200)
+    expect((await failed.json()).data.restoreFailed).not.toEqual([])
+    // What the console took is back; the listen stays on for the rest.
+    await expect.poll(() => solo(request, 2)).toBe(true)
+    expect(await listening(request)).toMatchObject({ strip: 'ch/05' })
+
+    await reconnect(request)
+    expect(await listening(request)).toMatchObject({ strip: 'ch/05' })
+    const ended = await request.delete('/api/mixing/listen')
+    expect((await ended.json()).data.restoreFailed).toEqual([])
+    expect(await value(request, '/config/solo/chmode')).toBe('AFL')
+    expect(await listening(request)).toBeNull()
   })
 
   test("two listens at once never keep the first one's solo as the person's own", async ({

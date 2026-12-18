@@ -12,6 +12,7 @@ const CODES = new Set([
   'stopped',
   'cantPlay',
   'refused',
+  'socketRefused',
   'noConsole',
   'noSoloLoop',
   'soloNotOnUsb',
@@ -86,7 +87,11 @@ export function MonitorNowPlaying({
           <button
             type="button"
             onClick={player.stop}
-            aria-label={t('monitor.stopLabel', { name: playing?.label ?? '' })}
+            aria-label={
+              playing
+                ? t('monitor.stopLabel', { name: playing.label })
+                : undefined
+            }
             data-testid="monitor-stop"
             className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-4 text-sm font-medium text-fg hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
           >

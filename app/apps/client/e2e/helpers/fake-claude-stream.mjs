@@ -7,6 +7,8 @@
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
 // - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
+// - "playbook": starts power-up, reports its step 1 done, then asks the
+//   user about step 2 with ask_user, in its own Church Hub chat;
 // - anything else: echoes it back in Markdown.
 // It keeps a transcript where Claude Code does, so `--resume` finds it.
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
@@ -35,13 +37,16 @@ const transcript = join(dir, `${sessionId}.jsonl`)
 const callTool = (name, input) => {
   const config = JSON.parse(readFileSync(flag('--mcp-config'), 'utf8'))
   const server = config.mcpServers['church-hub']
+  // The config's headers, `${VAR}` read from the environment as Claude Code does.
+  const headers = Object.fromEntries(
+    Object.entries(server.headers).map(([key, value]) => [
+      key,
+      value.replace(/\$\{(\w+)\}/g, (_, name) => process.env[name] ?? ''),
+    ]),
+  )
   return fetch(new URL(`/api/mixing/tools/${name}`, server.url), {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.CHURCH_HUB_AGENT_TOKEN}`,
-      'X-Church-Hub-Agent': server.headers['X-Church-Hub-Agent'],
-      'Content-Type': 'application/json',
-    },
+    headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
 }
@@ -104,6 +109,50 @@ const ask = (request) =>
 let interrupted = null
 
 async function answer(text, content) {
+  if (/\bplaybook\b/.test(text)) {
+    const steps = [
+      [
+        'playbook_progress',
+        { playbookId: 'power-up', step: 1, status: 'running' },
+      ],
+      [
+        'playbook_progress',
+        {
+          playbookId: 'power-up',
+          step: 1,
+          status: 'step-done',
+          note: 'Everything is on, the amps last.',
+        },
+      ],
+      [
+        'ask_user',
+        {
+          question: 'Is the console on and on the network?',
+          header: 'Console',
+          options: [
+            {
+              label: 'Yes, connect to it (Recommended)',
+              description: 'I connect and read its state.',
+            },
+            { label: 'Not yet', description: 'I wait until it is on.' },
+          ],
+          playbookId: 'power-up',
+          step: 2,
+        },
+      ],
+    ]
+    for (const [name, input] of steps) {
+      const res = await callTool(name, input)
+      if (!res.ok) {
+        say(`${name} failed: ${await res.text()}`)
+        done()
+        return
+      }
+    }
+    say('I asked you about the console.')
+    done()
+    return
+  }
   if (/\bslow\b/.test(text)) {
     say('Working on it…')
     await new Promise((resolve) => {

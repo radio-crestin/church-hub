@@ -2,6 +2,7 @@ import TauriWebSocket from '@tauri-apps/plugin-websocket'
 
 import { isMobile } from '~/config'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
+import { getAuthHeaders } from '~/utils/getAuthHeaders'
 
 export interface BinarySocketHandlers {
   onOpen: () => void
@@ -40,14 +41,18 @@ function openBrowserSocket(
   }
 }
 
-/** The phone app's socket without its tunnel: Tauri's plugin, as /ws uses (WebSocketContext). */
+/**
+ * The phone app's socket without its tunnel: Tauri's plugin, as /ws uses
+ * (WebSocketContext). It sends no cookie of its own, so the user's goes as
+ * a header, as every request of the app does (getAuthHeaders).
+ */
 function openTauriSocket(
   url: string,
   handlers: BinarySocketHandlers,
 ): BinarySocket {
   let socket: TauriWebSocket | null = null
   let closed = false
-  TauriWebSocket.connect(url)
+  TauriWebSocket.connect(url, { headers: getAuthHeaders() })
     .then((ws) => {
       if (closed) return void ws.disconnect()
       socket = ws

@@ -1,8 +1,11 @@
 import type { AgentProtocol, ConversationHost } from './AgentProtocol'
+import { answerText } from './answerText'
 import type {
+  AgentQuestion,
   ConversationAnswer,
   ConversationControl,
   ConversationItem,
+  QuestionContext,
 } from './types'
 import { mixingLogger } from '../../logger'
 import {
@@ -18,7 +21,11 @@ import type {
   TerminalAgent,
   TerminalInfo,
   ViewerSink,
+  WaitingPrompt,
 } from '../types'
+
+/** The request ids of questions asked with ask_user: answered here, then said to the agent. */
+const ASK_USER_PREFIX = 'ask-user-'
 
 export interface ConversationSessionInit {
   id: string
@@ -148,7 +155,57 @@ export class ConversationSession {
       viewers: this.viewers.size,
       mode: this.mode,
       busy: this.busy,
+      waiting: this.waiting(),
     }
+  }
+
+  /** The newest question or permission prompt still waiting on the person; null when none. */
+  waiting(): WaitingPrompt | null {
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const item = this.items[i]!
+      if (item.kind === 'question' && item.status === 'pending') {
+        return {
+          requestId: item.requestId,
+          kind: 'question',
+          text: item.questions[0]?.question ?? '',
+          context: item.context ?? null,
+        }
+      }
+      if (item.kind === 'ask' && item.status === 'pending') {
+        return {
+          requestId: item.requestId,
+          kind: 'ask',
+          text: item.name,
+          context: null,
+        }
+      }
+    }
+    return null
+  }
+
+  /** Church Hub's own item in the chat (a playbook step done). */
+  post(item: ConversationItem): void {
+    this.upsert(item)
+  }
+
+  /**
+   * A question the agent asked with ask_user, as a card in the chat: the
+   * person's answer goes to the agent as their next message. Returns its
+   * request id; false when the session has ended.
+   */
+  ask(question: AgentQuestion, context: QuestionContext): string | false {
+    if (this.exited) return false
+    const requestId = `${ASK_USER_PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+    this.upsert({
+      id: requestId,
+      kind: 'question',
+      requestId,
+      questions: [question],
+      answers: null,
+      status: 'pending',
+      context,
+    })
+    return requestId
   }
 
   /** The conversation so far, for a session replacing this one. */
@@ -191,9 +248,33 @@ export class ConversationSession {
     return this.protocol.say(text, given)
   }
 
+  /** The first message, said for the person who started it (Start on a playbook). */
+  begin(prompt: string): void {
+    if (!this.exited) this.protocol.say(prompt, [])
+  }
+
   /** An answer to a permission prompt or a question. */
   answer(viewerId: number, answer: ConversationAnswer): boolean {
-    return this.mayAct(viewerId) && this.protocol.answer(answer)
+    if (!this.mayAct(viewerId)) return false
+    if (answer.requestId.startsWith(ASK_USER_PREFIX)) {
+      return this.answerAskUser(answer)
+    }
+    return this.protocol.answer(answer)
+  }
+
+  /** An ask_user card answered: marked so, and said to the agent. */
+  private answerAskUser(answer: ConversationAnswer): boolean {
+    const i = this.index.get(answer.requestId)
+    const item = i === undefined ? undefined : this.items[i]
+    if (
+      item?.kind !== 'question' ||
+      item.status !== 'pending' ||
+      !('answers' in answer)
+    ) {
+      return false
+    }
+    this.upsert({ ...item, answers: answer.answers, status: 'answered' })
+    return this.protocol.say(answerText(item.questions, answer.answers), [])
   }
 
   /** Stops the turn running now; the session stays. */
@@ -236,6 +317,8 @@ export class ConversationSession {
       this.items[i] = item
     }
     this.broadcast({ t: 'item', item })
+    // The app's notice follows what waits on the person.
+    if (item.kind === 'question' || item.kind === 'ask') this.onChange()
   }
 
   /** More words of a text item: kept whole here, only the words sent. */

@@ -18,6 +18,7 @@ import {
   applyTracked,
   discoverConsoles,
   getMixingStatus,
+  MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
   MixingNotFoundError,
@@ -138,6 +139,7 @@ function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
   if (error instanceof MixingNotFoundError) return 404
   if (error instanceof MixingNotConnectedError) return 409
+  if (error instanceof MixingConflictError) return 409
   if (error instanceof MixingTooLargeError) return 413
   return 500
 }
