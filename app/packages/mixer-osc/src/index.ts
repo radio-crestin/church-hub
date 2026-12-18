@@ -13,9 +13,23 @@ export type { MeterBankData, MeterSnapshot } from './device/meter-state.js'
 export { getRtaFrequencies, type RtaSnapshot } from './device/rta-state.js'
 export { setWorkdir } from './device/workdir.js'
 export { MockDriver } from './drivers/mock/mock-driver.js'
-export { X32_PORT } from './drivers/x32/x32-constants.js'
+export {
+  CARD_ROUTING_BLOCKS,
+  pad2,
+  X32_PORT,
+} from './drivers/x32/x32-constants.js'
 export { X32Driver } from './drivers/x32/x32-driver.js'
-export { XAIR_PORT } from './drivers/xair/xair-constants.js'
+export {
+  XAIR_CH_RTNSRC_VALUES,
+  XAIR_INSRC_VALUES,
+  XAIR_PORT,
+  XAIR_RTN_RTNSRC_VALUES,
+  type XairPatch,
+  xairChannelsOnSocket,
+  xairEnumIndex,
+  xairTapIsSocket,
+  xairUsbSourceLabel,
+} from './drivers/xair/xair-constants.js'
 export { XairDriver } from './drivers/xair/xair-driver.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
 export { decodeOscMessage, encodeOscMessage, OscClient } from './osc/osc-client.js'
