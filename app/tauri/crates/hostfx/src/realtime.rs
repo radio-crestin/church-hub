@@ -2,8 +2,9 @@
 //!
 //! - `ProAudio`: the calling thread runs ahead of ordinary work, so a busy OBS, browser or GPU driver can't starve
 //!   it. On Windows it joins the multimedia class scheduler (MMCSS) as "Pro Audio" (plain thread priority when the
-//!   service is off); on macOS it takes the user-interactive QoS class; on Linux SCHED_FIFO when the user may have
-//!   it without a CPU-time limit (an audio group's rtprio), else a higher nice when allowed. Never root, never an
+//!   service is off); on macOS it takes the user-interactive QoS class; on Linux a higher nice for a worker (never a
+//!   realtime policy, which could outrank the device threads), SCHED_FIFO for a critical thread when the user may
+//!   have it without a CPU-time limit (an audio group's rtprio), else a higher nice when allowed. Never root, never an
 //!   error: a thread the system won't raise runs at normal priority.
 //! - `RamHold`: while the engine runs, the process keeps a hard minimum working set (what it uses now plus a share
 //!   of the free RAM), so Windows can't page out what the audio threads touch when memory gets tight.
@@ -75,8 +76,11 @@ mod linux {
         Nice(libc::c_int),
     }
 
-    /// SCHED_FIFO when RLIMIT_RTPRIO allows it and RLIMIT_RTTIME can't kill the process for a long model run (as
-    /// RealtimeKit's grant could), else a lower nice value when RLIMIT_NICE allows it. None: neither.
+    /// A `critical` thread: SCHED_FIFO when RLIMIT_RTPRIO allows it and RLIMIT_RTTIME can't kill the process for a
+    /// long model run (as RealtimeKit's grant could). A worker never takes a realtime policy: the device threads'
+    /// priority isn't ours to read (cpal promotes its own, to FIFO 10 or not at all), and a FIFO worker at or above
+    /// it, or above an unpromoted device thread, would keep the callback off its core through a long model frame.
+    /// It takes a lower nice value instead, when RLIMIT_NICE allows it. None: neither.
     pub fn raise(critical: bool) -> Option<Previous> {
         // SAFETY: reads limits and changes the calling thread's own scheduling; failures are returned, not raised.
         unsafe {
@@ -85,13 +89,11 @@ mod linux {
                 (libc::getrlimit(resource, &mut limit) == 0).then_some(limit.rlim_cur)
             };
             let rtprio = limit(libc::RLIMIT_RTPRIO).unwrap_or(0);
-            if rtprio > 0 && limit(libc::RLIMIT_RTTIME) == Some(libc::RLIM_INFINITY) {
+            if critical && rtprio > 0 && limit(libc::RLIMIT_RTTIME) == Some(libc::RLIM_INFINITY) {
                 let thread = libc::pthread_self();
                 let (mut policy, mut param) = (0, std::mem::zeroed::<libc::sched_param>());
                 if libc::pthread_getschedparam(thread, &mut policy, &mut param) == 0 {
-                    // Under the device threads (which take the high FIFO priorities): a worker has slack.
-                    let wanted = if critical { 40 } else { 10 };
-                    let priority = (wanted as libc::rlim_t).min(rtprio).min(libc::sched_get_priority_max(libc::SCHED_FIFO).max(1) as libc::rlim_t) as libc::c_int;
+                    let priority = (40 as libc::rlim_t).min(rtprio).min(libc::sched_get_priority_max(libc::SCHED_FIFO).max(1) as libc::rlim_t) as libc::c_int;
                     let fifo = libc::sched_param { sched_priority: priority };
                     if libc::pthread_setschedparam(thread, libc::SCHED_FIFO, &fifo) == 0 {
                         return Some(Previous::Scheduler(policy, param));
