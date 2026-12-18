@@ -24,6 +24,8 @@ pub mod server;
 pub mod updater;
 #[cfg(desktop)]
 pub mod webview;
+#[cfg(desktop)]
+mod notifications;
 #[cfg(target_os = "macos")]
 mod webcrypto_key;
 
@@ -249,9 +251,14 @@ pub fn run() {
     let builder = builder.plugin(autostart_plugin());
 
     // New messages as the system's notifications; only the main window may
-    // send them (capabilities/notifications.json).
+    // send them (capabilities/notifications.json). Left out where they can't
+    // be sent (src/notifications/: macOS outside a .app bundle).
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_notification::init());
+    let builder = if notifications::notifications_available() {
+        builder.plugin(tauri_plugin_notification::init())
+    } else {
+        builder
+    };
 
     // Window state plugin is desktop-only
     #[cfg(desktop)]
@@ -621,7 +628,9 @@ pub fn run() {
         screen_capture::commands::screen_share_surface_hide,
         file_dialogs::save_file::save_file_with_dialog,
         file_dialogs::save_folder::save_files_to_folder_with_dialog,
-        file_dialogs::pick_path::pick_path_with_dialog
+        file_dialogs::pick_path::pick_path_with_dialog,
+        notifications::permission::notification_permission,
+        notifications::permission::request_notification_permission
     ]);
 
     // Mobile: only basic commands (no webview management)
