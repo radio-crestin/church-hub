@@ -139,3 +139,5 @@ export type MixingEvent =
   | { type: 'pages'; targets: string[] }
   /** A phone test-signal page changed: its step, message, results or the phone's last action. */
   | { type: 'signal' }
+  /** Recordings changed: one started, stopped, was renamed, imported or deleted, a note, a playback or a pending routing restore. */
+  | { type: 'recordings' }

@@ -15,6 +15,7 @@ import { addMixingChanges } from './add-mixing-changes'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
@@ -577,6 +578,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_sound_notes',
     'Running add mixing sound notes migration',
     () => addMixingSoundNotes(rawDb),
+  )
+  runStep(
+    'add_mixing_recordings',
+    'Running add mixing recordings migration',
+    () => addMixingRecordings(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

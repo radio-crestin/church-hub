@@ -51,3 +51,11 @@ export interface UsbSendRow {
   /** The X Air send's tap: AIN, IN, PREEQ, POSTEQ, PRE or POST (+M: muted with the channel). */
   tap?: string
 }
+
+/** One routing write a recording or playback makes: the address, the value it sets, what it was, and why. */
+export interface RoutingChange {
+  address: string
+  value: string | number
+  from?: string | number
+  purpose: string
+}
