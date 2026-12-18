@@ -1578,6 +1578,8 @@
       "remove": "Take {{name}} off the band",
       "removed": "{{name}} was taken off the band.",
       "empty": "No songs yet.",
+      "undoExpired": "It’s too late to bring that song back: add it again.",
+      "undoTaken": "The band has that song again, so it wasn’t brought back.",
       "hint": "A library song’s key and tempo come from the song library; change them there. Only the sound is kept here."
     }
   },

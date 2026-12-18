@@ -9,6 +9,7 @@ import { useMixingToolAction } from '../../agents/hooks/useMixingToolAction'
 import { MixingNotice } from '../../components/MixingNotice'
 import { useRemoveBandSong } from '../hooks/useRemoveBandSong'
 import type { Band } from '../types'
+import { restoreErrorKey } from '../utils/restoreErrorKey'
 
 interface BandSongsProps {
   band: Band
@@ -86,10 +87,15 @@ export function BandSongs({ band, canEdit }: BandSongsProps) {
           onDone={() => setEditing(null)}
         />
       )}
-      {(link.error || removal.remove.error || removal.undo.error) && (
+      {(link.error || removal.remove.error) && (
         <p className="text-sm text-fg" role="alert">
-          {(link.error ?? removal.remove.error ?? removal.undo.error)?.message}
+          {(link.error ?? removal.remove.error)?.message}
         </p>
+      )}
+      {removal.undo.error && (
+        <MixingNotice testId="mixing-band-song-undo-failed">
+          {t(restoreErrorKey(removal.undo.error))}
+        </MixingNotice>
       )}
       {band.songs.length === 0 ? (
         <p className="text-xs text-fg-hint">{t('people.songs.empty')}</p>

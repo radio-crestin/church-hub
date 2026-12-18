@@ -1600,6 +1600,8 @@
       "remove": "Scoate {{name}} din formație",
       "removed": "{{name}} a fost scoasă din formație.",
       "empty": "Nicio cântare încă.",
+      "undoExpired": "E prea târziu ca să aduci înapoi cântarea: adaug-o din nou.",
+      "undoTaken": "Formația are din nou cântarea, așa că nu a fost adusă înapoi.",
       "hint": "Gama și tempoul unei cântări din bibliotecă vin din bibliotecă; se schimbă acolo. Aici se păstrează doar sunetul."
     }
   },

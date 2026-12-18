@@ -5,7 +5,11 @@ import { agentQueryKey } from '../../agents/constants'
 import { callMixingTool } from '../../agents/service/callMixingTool'
 import type { BandSong } from '../types'
 
-/** Takes a song off its band at once, and keeps it so Undo can put it back (no confirm). */
+/**
+ * Takes a song off its band at once (no confirm); Undo puts it back whole
+ * (song_restore: its id, target, notes, saved settings and singer changes)
+ * within 10 minutes.
+ */
 export function useRemoveBandSong() {
   const queryClient = useQueryClient()
   const [removed, setRemoved] = useState<BandSong | null>(null)
@@ -20,18 +24,18 @@ export function useRemoveBandSong() {
       })
       return song
     },
+    onMutate: () => {
+      undo.reset()
+    },
     onSuccess: setRemoved,
     onSettled: refresh,
   })
   const undo = useMutation({
     mutationFn: (song: BandSong) =>
-      callMixingTool('song_set', {
-        bandId: song.bandId,
-        target: song.target,
-        ...(song.songId === null
-          ? { name: song.name, key: song.key, tempoBpm: song.tempoBpm }
-          : { songId: song.songId }),
-      }),
+      callMixingTool('song_restore', { bandId: song.bandId, id: song.id }),
+    onMutate: () => {
+      remove.reset()
+    },
     onSuccess: () => setRemoved(null),
     onSettled: refresh,
   })
