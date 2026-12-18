@@ -58,7 +58,7 @@ const SETTLE_STRETCH_MS = 10_000
 const SETTLE_TIMEOUT_MS = 180_000
 
 const server = new ExtraServer()
-const probeFile = sidecarProbeFile(server.dataDir)
+const probeFile = () => sidecarProbeFile(server.dataDir)
 let api: APIRequestContext
 
 const WINDOWS_START_MS = 10_000
@@ -75,10 +75,10 @@ interface FirstBoot {
 /** Waits for a fresh install's start-up work (seeding, indexes) to settle. */
 async function settledFirstBoot(): Promise<FirstBoot> {
   const deadline = Date.now() + SETTLE_TIMEOUT_MS
-  let before = readSidecarProbe(probeFile)
+  let before = readSidecarProbe(probeFile())
   while (Date.now() < deadline) {
     await sleep(SETTLE_STRETCH_MS)
-    const now = readSidecarProbe(probeFile)
+    const now = readSidecarProbe(probeFile())
     if (
       before &&
       now &&
@@ -159,7 +159,12 @@ async function runCycle(
   const phases: PhaseResult[] = []
   const goLiveMs: Cycle['goLiveMs'] = { song: [], verse: [] }
   const measure = async (phase: PhaseName, windows: MeteredWindow[]) => {
-    const result = await measurePhase(phase, probeFile, windows, PHASE_SECONDS)
+    const result = await measurePhase(
+      phase,
+      probeFile(),
+      windows,
+      PHASE_SECONDS,
+    )
     process.stdout.write(`[resource-budgets] ${JSON.stringify(result)}\n`)
     phases.push(result)
   }
@@ -318,7 +323,7 @@ test.describe
     test.beforeAll(async () => {
       await server.start(
         {
-          SIDECAR_PROBE_FILE: probeFile,
+          SIDECAR_PROBE_FILE: probeFile(),
           // Offline, like the suite's server: the library checks run on demand.
           CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
         },
