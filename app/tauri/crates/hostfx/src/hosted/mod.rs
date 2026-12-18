@@ -30,16 +30,23 @@ pub fn set_host_command(program: PathBuf, prefix: Vec<String>) {
     *HOST_COMMAND.write().unwrap_or_else(|p| p.into_inner()) = Some((program, prefix));
 }
 
-/// The plug-in host program: as set, else `church-hub-plugin-host` beside this executable (the
-/// sidecar layout on every OS: macOS keeps it in `Contents/MacOS` with the engine).
+/// The plug-in host program: as set, else `church-hub-plugin-host` beside this executable, named as it is: Tauri's
+/// `externalBin` layout on every OS (macOS `Contents/MacOS`, Windows the install folder, Linux `usr/bin`), and
+/// `app/tauri/bin` in development, where `church-hub-audio-<triple>` finds `church-hub-plugin-host-<triple>`.
 pub fn host_command() -> Option<(PathBuf, Vec<String>)> {
     if let Some(set) = HOST_COMMAND.read().unwrap_or_else(|p| p.into_inner()).clone() {
         return Some(set);
     }
     let exe = std::env::current_exe().ok()?;
-    let name = if cfg!(windows) { "church-hub-plugin-host.exe" } else { "church-hub-plugin-host" };
-    let beside = exe.parent()?.join(name);
+    let beside = exe.parent()?.join(host_file_name(exe.file_name()?.to_str()?));
     beside.is_file().then(|| (beside, Vec::new()))
+}
+
+/// `church-hub-audio-x86_64-pc-windows-msvc.exe` → `church-hub-plugin-host-x86_64-pc-windows-msvc.exe`; any
+/// other executable → `church-hub-plugin-host[.exe]`.
+fn host_file_name(exe: &str) -> String {
+    let plain = if cfg!(windows) { "church-hub-plugin-host.exe" } else { "church-hub-plugin-host" };
+    exe.strip_prefix("church-hub-audio").map_or_else(|| plain.to_owned(), |suffix| format!("church-hub-plugin-host{suffix}"))
 }
 
 /// An installed plug-in's effect id ("vst3:…", "clap:…"), not a built-in effect.
@@ -59,3 +66,14 @@ pub static HOSTED_INFO: PluginInfo = PluginInfo {
     params: &[],
     presets: &[],
 };
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_plugin_host_is_named_like_the_audio_process() {
+        assert_eq!(super::host_file_name("church-hub-audio"), "church-hub-plugin-host");
+        assert_eq!(super::host_file_name("church-hub-audio.exe"), "church-hub-plugin-host.exe");
+        assert_eq!(super::host_file_name("church-hub-audio-aarch64-apple-darwin"), "church-hub-plugin-host-aarch64-apple-darwin");
+        assert!(super::host_file_name("hostfx-tests-1a2b").starts_with("church-hub-plugin-host"));
+    }
+}

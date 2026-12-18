@@ -5,7 +5,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Church Hub streams the camera you pick as the livestream's video.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Church Hub streams the microphone you pick as the livestream's sound.</string>
+	<string>Church Hub uses the microphone or mixer you pick for the livestream's sound, and the mixer's USB audio for recordings and effects.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

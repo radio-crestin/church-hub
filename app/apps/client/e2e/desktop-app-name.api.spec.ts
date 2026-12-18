@@ -38,6 +38,7 @@ test.describe('Desktop app name', () => {
       'bin/church-hub-sidecar',
       'bin/church-hub-ffmpeg',
       'bin/church-hub-audio',
+      'bin/church-hub-plugin-host',
     ])
   })
 

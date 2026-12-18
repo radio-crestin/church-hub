@@ -102,16 +102,23 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
 ## Build and bundle
 
 - `bun run build:audio` in `app/apps/server` builds it into `app/tauri/bin/church-hub-audio-<triple>[.exe]`, where the
-  server finds it in development and e2e. `bun install` runs it with `--if-cargo` (a machine without Rust, or whose build
+  server finds it in development and e2e, and Host FX's plug-in host next to it as
+  `church-hub-plugin-host-<triple>[.exe]`. The fx module looks for the plug-in host beside its own executable, named
+  as it is (`church-hub-audio-<triple>` → `church-hub-plugin-host-<triple>`, the bundle's `church-hub-audio` →
+  `church-hub-plugin-host`). `bun install` runs it with `--if-cargo` (a machine without Rust, or whose build
   fails, gets a warning), and the e2e global setup runs it before every suite.
 - `compile.ts` builds it with `--release` for the target it compiles the sidecar for; `tauri.conf.json` ships it as
-  `externalBin`, next to the sidecar, where `getAudioProcessPath` looks in the bundle.
+  `externalBin`, next to the sidecar, where `getAudioProcessPath` looks in the bundle; `church-hub-plugin-host` ships
+  beside it the same way.
 - The crates have their own workspace and lockfile (`app/tauri/crates`): cpal 0.18 there, while the Tauri shell keeps
   rodio's cpal.
 - Windows: with `CPAL_ASIO_DIR` pointing at Steinberg's ASIO SDK (fetched at build time, never committed), the build
   adds the ASIO host.
-- macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input.
-- `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards.
+- macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input; the plug-in
+  host with `plugin-host.plist` (library validation off, for the user's plug-ins), kept out of the audio process. The
+  app's `Info.plist` gives the microphone prompt's reason.
+- `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards, and that
+  it finds the plug-in host next to itself.
 
 ## Debugging by hand
 
