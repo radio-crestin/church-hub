@@ -5,10 +5,23 @@ import { requireFileExtension } from './requireFileExtension'
 import type { EquipmentFile } from './types'
 import { MixingInputError } from '../console/mixingErrors'
 
-/** A file on this computer the person picked: an absolute path, an allowed extension, 20 MB at most. */
+/**
+ * Two separators first, or the NT prefix: a network share (`\\host\share`,
+ * `//host/share`) or a Windows device path (`\\?\`, `\\.\`, `\??\`). Opening
+ * one on Windows reaches out over SMB and hands the share this computer's
+ * credentials, so it is never read, on any system.
+ */
+const NETWORK_PATH = /^(?:[\\/]{2}|[\\/]\?\?[\\/])/
+
+/** A file on this computer the person picked: an absolute local path, an allowed extension, 20 MB at most. */
 export async function readLocalEquipmentFile(
   path: string,
 ): Promise<EquipmentFile> {
+  if (NETWORK_PATH.test(path)) {
+    throw new MixingInputError(
+      `Give a file on this computer, not a network or device path: ${path}`,
+    )
+  }
   if (!isAbsolute(path)) {
     throw new MixingInputError(`Give the file's full path, not ${path}`)
   }

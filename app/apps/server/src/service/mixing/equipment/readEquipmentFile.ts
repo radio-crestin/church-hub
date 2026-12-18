@@ -7,6 +7,7 @@ import {
   TEXT_FILE_EXTENSIONS,
 } from './calibrationLimits'
 import { downloadEquipmentFile } from './downloadEquipmentFile'
+import { isUrl } from './isUrl'
 import { readLocalEquipmentFile } from './readLocalEquipmentFile'
 import { requireFileExtension } from './requireFileExtension'
 import type { EquipmentFile, EquipmentFileSource } from './types'
@@ -36,7 +37,7 @@ export async function readEquipmentFile(
     return { ...from, source: `uploaded ${from.fileName}` }
   }
   const source = from.source.trim()
-  return /^[a-z][a-z0-9+.-]*:\/\//i.test(source)
+  return isUrl(source)
     ? downloadEquipmentFile(source)
     : readLocalEquipmentFile(source)
 }

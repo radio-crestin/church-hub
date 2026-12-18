@@ -34,11 +34,14 @@ export const equipmentImportCalibrationTool = defineTool({
       ),
   }),
   permission: 'mixing.setup',
-  run: async ({ micId, remove, orientationDeg, type, serial, ...file }) => {
+  run: async (
+    { micId, remove, orientationDeg, type, serial, ...file },
+    caller,
+  ) => {
     if (remove) return { profile: setMicCalibration(micId, null) }
     const { mic, calibration } = await importCalibration(
       micId,
-      fileSourceOf(file),
+      fileSourceOf(file, caller),
       { orientationDeg, type, serial },
     )
     return {

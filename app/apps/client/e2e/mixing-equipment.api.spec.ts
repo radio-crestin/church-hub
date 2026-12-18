@@ -323,6 +323,86 @@ test.describe('Mixing: equipment profiles, mic responses and calibrations', () =
     expect(wrongType.status()).toBe(400)
   })
 
+  test('a file path is read only for an administrator or an agent on this computer, never a network share', async ({
+    request,
+  }) => {
+    const micId = 'ecm8000'
+    const missing = '/no/such/folder/umik.cal'
+    // A person with setup rights, signed in on a phone: uploads, never reads the PC's files.
+    const created = await request.post('/api/users', {
+      data: {
+        name: `E2E equipment setup ${RUN}`,
+        permissions: ['mixing.view', 'mixing.setup'],
+      },
+    })
+    expect(created.status()).toBe(201)
+    const { user, token } = (await created.json()).data as {
+      user: { id: number }
+      token: string
+    }
+    const person = await playwrightRequest.newContext({
+      baseURL: test.info().project.use.baseURL,
+      storageState: { cookies: [], origins: [] },
+      extraHTTPHeaders: { 'X-User-Auth': token },
+    })
+    const agentToken = (
+      await (await request.get('/api/mixing/agents/connection')).json()
+    ).data.token as string
+    const agent = await playwrightRequest.newContext({
+      baseURL: test.info().project.use.baseURL,
+      storageState: { cookies: [], origins: [] },
+      extraHTTPHeaders: {
+        Authorization: `Bearer ${agentToken}`,
+        'X-Church-Hub-Agent': 'claude-code',
+      },
+    })
+    try {
+      for (const tool of [
+        'equipment_import_calibration',
+        'equipment_import_mic_response',
+      ]) {
+        const refused = await person.post(`/api/mixing/tools/${tool}`, {
+          data: { micId, source: missing },
+        })
+        expect(refused.status(), tool).toBe(403)
+        expect((await refused.json()).error).toContain('upload it instead')
+      }
+      // The person's text and links still go through the permission.
+      const pasted = await person.post(
+        '/api/mixing/tools/equipment_import_calibration',
+        { data: { micId, source: 'http://example.com/umik.cal' } },
+      )
+      expect(pasted.status()).toBe(400)
+
+      // An agent on this computer may give a path: it is looked for.
+      const looked = await agent.post(
+        '/api/mixing/tools/equipment_import_calibration',
+        { data: { micId, source: missing } },
+      )
+      expect(looked.status()).toBe(400)
+      expect((await looked.json()).error).toContain('File not found')
+
+      for (const share of [
+        '\\\\fileserver\\share\\umik.cal',
+        '//fileserver/share/umik.cal',
+        '\\\\?\\C:\\umik.cal',
+        '\\\\.\\pipe\\umik.cal',
+      ]) {
+        const res = await tool(
+          request,
+          'equipment_import_calibration',
+          { micId, source: share },
+          400,
+        )
+        expect(res.error, share).toContain('network or device path')
+      }
+    } finally {
+      await person.dispose()
+      await agent.dispose()
+      await request.delete(`/api/users/${user.id}`)
+    }
+  })
+
   test('view rights read the equipment but never import or change it', async () => {
     const viewer = await anonymous()
     try {

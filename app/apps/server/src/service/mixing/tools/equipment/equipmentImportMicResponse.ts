@@ -23,11 +23,11 @@ export const equipmentImportMicResponseTool = defineTool({
       ),
   }),
   permission: 'mixing.setup',
-  run: async ({ micId, remove, curveSource, ...file }) => {
+  run: async ({ micId, remove, curveSource, ...file }, caller) => {
     if (remove) return { profile: setMicResponse(micId, null) }
     const { mic, curve, warnings } = await importMicResponse(
       micId,
-      fileSourceOf(file),
+      fileSourceOf(file, caller),
       curveSource,
     )
     return {

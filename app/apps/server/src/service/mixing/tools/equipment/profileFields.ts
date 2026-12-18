@@ -268,7 +268,7 @@ export const fileFields = {
     .min(1)
     .optional()
     .describe(
-      'The https URL of the file, or the full path of a file on this computer the person picked',
+      'The https URL of the file, or the full path of a file on this computer the person picked (an agent on this computer or an administrator only; never a network share)',
     ),
   text: z
     .string()
