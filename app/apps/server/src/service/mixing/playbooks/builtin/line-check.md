@@ -15,7 +15,7 @@ Rules for the whole run:
 - Read levels with `osc_get_meters` (category `input`) several times while the source plays; judge the loudest reading, not a single sample.
 - Healthy input peaks sit around -18 to -12 dBFS. Below -40 is too low, above -6 is hot, 0 is clipping. Nothing at all means no signal: cable, input, mute on the source, or missing phantom power.
 - Never switch phantom power (`/headamp/NN/phantom` of the channel's input; `hpon` is the low cut) on or off without warning the user first: it pops through the speakers. Ribbon mics must never get phantom: ask what mic it is before switching it on.
-- On an X Air console a channel can take any input: gain and phantom belong to the input the channel's source points at (`osc_get_parameter` on the channel's `config/insrc`), so two channels on one input change together.
+- On an X Air console a channel can take any input: gain and phantom belong to the input the channel takes (`input` in `room_list_inputs`), so the channels in its `sharesInputWith` change together.
 - Don't touch faders, EQ or sends: a line check is about inputs only.
 - The preacher's channel and the main mix are protected: Church Hub never lets an agent mute or lower them. Ask the user to do it by hand when the check needs it.
 
@@ -30,7 +30,7 @@ Rules for the whole run:
 **User:** Store a scene on the console if you want one.
 
 ### 3. Agree on the inputs to check
-**Agent:** From `osc_get_state`, list the channels in use (named, or with a fader up) by their names, in stage order (drums, bass, guitars, keys, playback, then the singers and the pulpit), with each one's gain and phantom (`osc_get_parameter` on `preamp` or the input's `headamp`). Ask which ones to check. For a channel with no name, ask what is plugged in, and save what you learn with `device_memory_add_observation` (topic `channel`).
+**Agent:** Call `room_list_inputs`: every channel with its live name, the input it takes, its gain and phantom, and what the stage has on it (`linked`: "mic \"Vocal Ana\" (SM58) on Ana"). List the channels in use (something linked, a name, or a fader up) by their mic and source, in stage order (drums, bass, guitars, keys, playback, then the singers and the pulpit). Ask which ones to check. For a channel with nothing linked, ask what is plugged in, and save it on the stage with `room_set_mic` (`input`, `profileId` from `equipment_mic_library`) or `room_set_source` (DI `inputs`): the next check calls it by name. `room_find_input` on a channel warns when its mic and its phantom don't match (a condenser without 48V, a ribbon with it).
 **User:** Confirm the list, or say which inputs to add or skip.
 
 ### 4. Check each input
@@ -39,7 +39,7 @@ Rules for the whole run:
 With nobody to play, the user can walk the mics with a test signal on their phone instead: the `phone-line-check` playbook.
 
 ### 5. Fix what needs fixing
-**Agent:** Show a short table: channel, source, peak, verdict, proposed fix (trim change in dB, phantom on or off). Ask the user to approve the fixes; apply only the approved ones with `osc_set_parameter`, warning before any phantom change. Church Hub moves a level at most 10 dB per change for an agent: a bigger gain change goes in two steps. Check again any input you changed by asking for sound again.
+**Agent:** Show a short table: channel, source, peak, verdict, proposed fix (trim change in dB, phantom on or off). Ask the user to approve the fixes; apply only the approved ones with `mixing_input` (gain, phantom), warning before any phantom change. Church Hub moves a level at most 10 dB per change for an agent: a bigger gain change goes in two steps. Check again any input you changed by asking for sound again.
 **User:** Approve, change or skip the proposed fixes.
 
 ### 6. Report what is left
@@ -47,4 +47,4 @@ With nobody to play, the user can walk the mics with a test signal on their phon
 **User:** Say whether anything needs checking again.
 
 ### 7. Wrap up
-**Agent:** Add each finding to the memories, one row each: `device_memory_add_observation` for the console (a dead input, a noisy preamp: topic `channel` or `preamp`; a mic that needs more gain than expected: topic `works`). Polarity, EQ and feedback come next in the `stage-inputs` playbook. Call `playbook_progress` with status "done".
+**Agent:** Add a dated line to the notes of every mic and source you changed (`room_set_mic` / `room_set_source` `appendNote`: the gain it ended at, phantom). Add each finding to the memories, one row each: `device_memory_add_observation` for the console (a dead input, a noisy preamp: topic `channel` or `preamp`; a mic that needs more gain than expected: topic `works`). Polarity, EQ and feedback come next in the `stage-inputs` playbook. Call `playbook_progress` with status "done".

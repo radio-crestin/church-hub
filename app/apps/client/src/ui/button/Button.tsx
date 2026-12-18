@@ -1,6 +1,12 @@
 import { forwardRef } from 'react'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline'
+type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'raised'
+  | 'ghost'
+  | 'danger'
+  | 'outline'
 type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -12,6 +18,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 const variantStyles: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-white hover:bg-indigo-700',
   secondary: 'bg-field text-fg hover:bg-hover',
+  /** A header's secondary action, raised off the page's background (DESIGN.md). */
+  raised:
+    'bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover',
   ghost: 'bg-transparent text-fg-label hover:bg-hover hover:text-fg',
   danger: 'bg-red-600 text-white hover:bg-red-700',
   outline:

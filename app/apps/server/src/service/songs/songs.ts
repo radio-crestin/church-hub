@@ -24,6 +24,7 @@ import { getDatabase, getRawDatabase } from '../../db'
 import { songSlides, songs } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
 import { emitMixingEvent } from '../mixing/mixingEvents'
+import { detachLibrarySongs } from '../mixing/performers/detachLibrarySongs'
 import { generateExpandedPresentationOrder } from '../presentation/expand-song-slides'
 
 const logger = createLogger('songs')
@@ -638,6 +639,8 @@ export function deleteSong(id: number): OperationResult {
     // `ON DELETE SET NULL`, so after the delete we can't ask "which group
     // did this song belong to?" any more.
     const affectedGroupIds = getGroupIdsForSongs([id])
+    // A band's song linked to it keeps its title, key and tempo, sound-only.
+    detachLibrarySongs(eq(songs.id, id))
 
     // Slides are deleted automatically via CASCADE
     db.delete(songs).where(eq(songs.id, id)).run()
@@ -674,6 +677,7 @@ export function deleteSongsByIds(
 
     // Snapshot membership BEFORE the delete; see `deleteSong` for why.
     const affectedGroupIds = getGroupIdsForSongs(ids)
+    detachLibrarySongs(inArray(songs.id, ids))
 
     // Slides are deleted automatically via CASCADE
     const deletedCount = db

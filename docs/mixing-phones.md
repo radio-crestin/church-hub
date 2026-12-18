@@ -47,7 +47,7 @@ Someone walks the stage with a phone that plays a test signal into each mic; Chu
 | The desktop app asking its local host for data | Not needed: the mixing service runs in Church Hub's own server |
 | The native test-signal and join pages, the mobile host-discovery plugin, and the separate host and join programs | `routes/mixing-signal.ts` and the React `/signal/$id` page; joining is Church Hub's pairing; the phone app is Church Hub's Tauri mobile shell |
 | Signal sessions kept in files | `service/mixing/signal/sessions/` (in memory, three hours, pushed over SSE) |
-| The phone levels check, the mic library and the test signals | `service/mixing/signal/levels/`, `signal/micProfiles/` (the stage mics the check compares), `signal/testSignal/` |
+| The phone levels check, the mic library and the test signals | `service/mixing/signal/levels/`, `equipment/findMicProfile.ts` (the mic library the check compares against), `signal/testSignal/` |
 | The four `signal_phone_*` tools | Same names, under `tools/signal/` |
 | Its remote-access, remote-session and mobile docs | This page, [mobile-apps.md](mobile-apps.md) |
 | Its scripts to run, screenshot and benchmark the signal page | The e2e specs `mixing-signal-phone.api.spec.ts` and `mixing-signal-page.spec.ts` |

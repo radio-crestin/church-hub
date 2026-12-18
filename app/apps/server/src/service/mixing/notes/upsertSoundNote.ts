@@ -16,6 +16,7 @@ export function upsertSoundNote(note: SoundNote): void {
     songId: note.songId,
     performerId: note.performerId,
     bandId: note.bandId,
+    bandSongId: note.bandSongId,
     roomId: note.roomId,
     editedAt: note.editedAt === null ? null : new Date(note.editedAt),
   }
