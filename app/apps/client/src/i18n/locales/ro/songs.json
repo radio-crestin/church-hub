@@ -336,7 +336,10 @@
     "useCustom": "Folosește „{{chord}}”",
     "guitar": "Chitară",
     "piano": "Pian",
-    "noChordData": "Nu există diagramă"
+    "noChordData": "Nu există diagramă",
+    "chordFor": "Acord pentru „{{word}}”",
+    "inThisSong": "Din această cântare",
+    "allChords": "Toate acordurile"
   },
   "resetCountDialog": {
     "title": "Resetează numărul de afișări",
@@ -411,6 +414,8 @@
     "hideBackgroundDescription": "Folosește un fundal negru în previzualizare. Ecranele își păstrează fundalul.",
     "toggleLayoutDescription": "Treci de la aspectul cu panou la cel PowerPoint sau invers.",
     "editDescription": "Deschide editorul ca să schimbi versurile și slide-urile",
+    "addToScheduleDescription": "Pune cântarea într-o prezentare.",
+    "setKeyLineDescription": "Notează gama în care se cântă.",
     "versionsDescription": "Alte variante ale cântării și cântări care par aceleași."
   },
   "selection": {
@@ -434,16 +439,17 @@
     }
   },
   "textEditor": {
-    "placeholder": "#V1\n[G]Primul vers de pe primul slide\nAl doilea vers\n\n#C1\nAici începe refrenul",
+    "placeholder": "#V1\nPrimul vers de pe primul slide\nAl doilea vers\n\n#C1\nAici începe refrenul",
     "slideCount_one": "{{count}} slide",
     "slideCount_few": "{{count}} slide-uri",
     "slideCount_other": "{{count}} de slide-uri",
     "help": {
       "newSlide": "Rând gol: slide nou",
-      "chord": "Acord înainte de cuvânt",
-      "label": "Etichetă slide",
-      "bold": "îngroșat"
-    }
+      "label": "Etichetă slide"
+    },
+    "toolbar": "Stilul textului și acordurile",
+    "chordsHint": "Atinge un cuvânt pentru acord",
+    "inputLabel": "Textul cântării"
   },
   "contextMenu": {
     "open": "Deschide",

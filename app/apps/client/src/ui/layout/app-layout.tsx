@@ -1,5 +1,5 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ChatNotifier } from '~/features/chat'
 import { MusicBar } from '~/features/music'
@@ -21,12 +21,19 @@ import { followKeyboard } from './follow-keyboard'
 import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
-import { PhoneMenuContext } from './phone-menu-button'
+import { PhoneMenuButton, PhoneMenuContext } from './phone-menu-button'
 import { Sidebar } from '../sidebar/sidebar'
 
 interface AppLayoutProps {
   children: React.ReactNode
 }
+
+/**
+ * Hides a part of a phone's bottom stack while a message input
+ * (`data-message-input`) holds the focus, so the keyboard and the message
+ * get the room; it comes back on blur.
+ */
+const TYPING_HIDES = 'group-has-[[data-message-input]:focus-within]/main:hidden'
 
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
@@ -58,12 +65,20 @@ export function AppLayout({ children }: AppLayoutProps) {
   useWarmPagesWhenIdle()
 
   // A page's menu button (PhoneMenuButton) opens the phone's menu drawer.
+  // The tab bar has no "More": a page drawing no header gets the button from
+  // here, so the menu is never out of reach.
+  const [menuButtons, setMenuButtons] = useState(0)
+  const onButtonMount = useCallback(() => {
+    setMenuButtons((count) => count + 1)
+    return () => setMenuButtons((count) => count - 1)
+  }, [])
   const phoneMenu = useMemo(
     () => ({
       isOpen: isMobileMenuOpen,
       open: () => setIsMobileMenuOpen(true),
+      onButtonMount,
     }),
-    [isMobileMenuOpen],
+    [isMobileMenuOpen, onButtonMount],
   )
 
   // The window ends above a phone's on-screen keyboard (.app-shell).
@@ -106,7 +121,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           area's top sits under the status bar, not behind it; the bottom
           under the phone's bars (they paint behind the home indicator),
           else here. */}
-      <main className="flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-top safe-area-right max-md:pl-[env(safe-area-inset-left,0px)] lg:pb-(--bottom-inset) overflow-hidden">
+      <main className="group/main flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-top safe-area-right max-md:pl-[env(safe-area-inset-left,0px)] lg:pb-(--bottom-inset) overflow-hidden">
         <div
           data-page-scroll
           className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain flex flex-col bg-app"
@@ -123,6 +138,12 @@ export function AppLayout({ children }: AppLayoutProps) {
             className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0"
           >
             <PhoneMenuContext.Provider value={phoneMenu}>
+              {isPhone && menuButtons === 0 && (
+                // Over the page's top-left corner, taking no room of its own.
+                <div className="sticky top-0 z-30 h-0">
+                  <PhoneMenuButton standalone />
+                </div>
+              )}
               <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
                 <LiveProgramContext.Provider value={liveProgram}>
                   {children}
@@ -141,16 +162,21 @@ export function AppLayout({ children }: AppLayoutProps) {
             phone layout, and so its bar, up to `lg`; the tab bar gives way to
             the sidebar from `md`. */}
         <div className="group lg:hidden shrink-0 pb-(--bottom-inset) has-[[data-testid=mobile-tab-bar],[data-phone-bottom-bar]]:bg-panel">
-          <div ref={setPhoneBottomBarSlot} />
+          {/* While a message is typed, the page's controls and the live strip
+              step aside for it; while the on-screen keyboard shows, the tab
+              bar steps aside too (followKeyboard). */}
+          <div ref={setPhoneBottomBarSlot} className={TYPING_HIDES} />
           {isPhone && (
-            <div className="group-has-[[data-replaces-tab-bar]]:hidden">
+            <div className="group-has-[[data-replaces-tab-bar]]:hidden [:root[data-keyboard-open]_&]:hidden">
               {/* The control room is all about what is live already. */}
               {location.pathname !== '/present' && (
-                <div className="group-has-[[data-phone-bottom-bar]]:hidden">
+                <div
+                  className={`group-has-[[data-phone-bottom-bar]]:hidden ${TYPING_HIDES}`}
+                >
                   <MobileLiveStrip liveProgram={liveProgram} />
                 </div>
               )}
-              <MobileTabBar onOpenMore={() => setIsMobileMenuOpen(true)} />
+              <MobileTabBar />
             </div>
           )}
         </div>

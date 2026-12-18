@@ -136,8 +136,8 @@ async function signedInAs(page: Page): Promise<string | null> {
 
 /** The sidebar's Admin row (its drawer, on a phone). */
 async function adminRow(page: Page) {
-  if (await page.getByTestId('mobile-tab-more').isVisible()) {
-    await page.getByTestId('mobile-tab-more').click()
+  if (await page.getByTestId('phone-menu-button').isVisible()) {
+    await page.getByTestId('phone-menu-button').click()
   }
   return page.getByTestId('sidebar-link-admin')
 }

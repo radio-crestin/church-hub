@@ -115,13 +115,10 @@ test.describe('The Bible keeps the song page layout', () => {
             // The menu first, then the way back, as on the song page.
             const menu = await boxOf(page, 'phone-menu-button')
             expect(menu.x).toBeLessThan(bibleBack.x)
-            // The actions on their own line under the title.
-            expect(actions.y).toBeGreaterThan(bibleTitle.y + bibleTitle.height)
-          } else {
-            // The actions at the right of the same line.
-            expect(actions.x).toBeGreaterThan(size.width / 2)
-            expect(Math.abs(actions.y - bibleBack.y)).toBeLessThanOrEqual(8)
           }
+          // The actions at the right of the same line, a phone's too.
+          expect(actions.x).toBeGreaterThan(size.width / 2)
+          expect(Math.abs(actions.y - bibleBack.y)).toBeLessThanOrEqual(8)
         })
       }
     } finally {

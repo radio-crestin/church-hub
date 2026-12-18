@@ -9,9 +9,9 @@ import { selectOption } from './helpers/select-option'
 
 /**
  * The one song editor (T-201). Edit, the last button of the song page's top
- * bar, opens the PowerPoint-style slide editor right there; "Text" turns the
- * whole song into one text (chords in brackets, #labels, a blank line between
- * slides) and back; the song's details sit beside it; Save stores it all, and
+ * bar, opens the PowerPoint-style slide editor right there (on a computer;
+ * a phone opens the text); "Text" turns the whole song into one text (#labels,
+ * a blank line between slides, the chords kept on their words) and back; the song's details sit beside it; Save stores it all, and
  * never the fields it was not given (the key once went missing on a verses
  * edit); Cancel asks before throwing changes away.
  */
@@ -126,10 +126,12 @@ test('a song edited as slides and as text keeps its chords, labels, notes and ke
       await page.getByTestId('song-editor-mode-text').click()
       const textarea = page.getByTestId('song-text-input')
       await expect(textarea).toHaveValue(
-        '#V1\n[G]Har minunat [D]ce m-a salvat\n\n#C2\nRefrenul [Am]cântării',
+        '#V1\nHar minunat ce m-a salvat\n\n#C2\nRefrenul cântării',
       )
+      // Chords stay off the text and on their words; one typed in brackets
+      // still lands on its word.
       await textarea.fill(
-        '#V1\n[G]Har minunat ce [Em]m-a salvat\n\n#C2\nRefrenul [Am]cântării nou\n\n#V2\n[C]A doua strofă',
+        '#V1\nHar minunat ce [Em]m-a salvat\n\n#C2\nRefrenul cântării nou\n\n#V2\n[C]A doua strofă',
       )
       await expect(page.getByTestId('song-text-slide-number')).toHaveCount(3)
       await page.getByTestId('song-editor-mode-slides').click()
@@ -156,6 +158,7 @@ test('a song edited as slides and as text keeps its chords, labels, notes and ke
         notes: 'Încet',
         chords: [
           { wordIndex: 0, chord: 'G' },
+          { wordIndex: 2, chord: 'D' },
           { wordIndex: 3, chord: 'Em' },
         ],
       })

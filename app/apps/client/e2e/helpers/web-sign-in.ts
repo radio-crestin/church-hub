@@ -44,8 +44,8 @@ export async function openChurchMenu(page: Page): Promise<Locator> {
     return box.right > 0 && box.left < window.innerWidth
   })
   if (!onScreen) {
-    // A phone: the sidebar is a drawer, under the tab bar's More.
-    await page.getByTestId('mobile-tab-more').click()
+    // A phone: the sidebar is a drawer, behind the menu button.
+    await page.getByTestId('phone-menu-button').click()
     await expect(trigger).toBeInViewport()
     // Settled: the drawer has stopped sliding in.
     await expect
