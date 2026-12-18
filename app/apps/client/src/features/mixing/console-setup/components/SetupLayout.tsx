@@ -54,7 +54,7 @@ export function SetupLayout({ plan }: { plan: ConsolePlan }) {
                 <td className={`${cell} text-fg-label`}>
                   {c.kept?.length
                     ? t('consoleSetup.kept')
-                    : channelProcessing(c) || '—'}
+                    : channelProcessing(c, t) || '—'}
                 </td>
               </tr>
             ))}

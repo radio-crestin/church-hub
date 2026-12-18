@@ -1,6 +1,7 @@
 // The plan of one FX slot: the user's, left alone, a send effect, or X Air's wedge GEQ.
 import type { Draft } from './draft'
 import type { FxPreset } from './fxPreset'
+import { setupText } from './setupText'
 import { fxReturnStrips } from './stripPaths'
 import type { FxPlan, FxSlotNow, FxUse } from '../types'
 
@@ -83,13 +84,9 @@ export function sendFx(draft: Draft, slot: number, preset: FxPreset): FxPlan {
 
 /** X Air has no insert-only slots: a send slot becomes the wedge GEQ, inserted by hand. */
 export function xairWedgeGeq(draft: Draft, slot: number): FxPlan {
-  draft.manualSteps.push(
-    `X Air: insert FX${slot} (graphic EQ) on the lead singer's wedge bus by hand (X Air Edit → that bus → Insert → FX${slot}); it is set to GEQ here.`,
-  )
+  draft.manualSteps.push(setupText('xairWedgeGeq', { slot }))
   if (draft.inputs.some((x) => x.role === 'lead-vocal'))
-    draft.warnings.push(
-      `X Air: no slot left for a de-esser: FX${slot} is the wedge GEQ (feedback control matters more on wedges). Tame sibilance with -2 dB at 6–8 kHz on the lead vocal if needed.`,
-    )
+    draft.warnings.push(setupText('xairNoDeEsser', { slot }))
   return {
     slot,
     type: 'GEQ',

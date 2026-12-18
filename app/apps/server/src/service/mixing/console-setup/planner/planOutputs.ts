@@ -1,5 +1,6 @@
 import { consoleName } from './consoleName'
 import type { Draft } from './draft'
+import { setupText } from './setupText'
 import { mainStrip } from './stripPaths'
 import type { BusPlan, MatrixPlan, OutputPlan } from '../types'
 
@@ -10,15 +11,13 @@ const LIMITER_WHY =
 function planMatrices(draft: Draft): MatrixPlan[] {
   const wanted = draft.request.options?.matrices ?? []
   if (wanted.length && draft.limits.matrices === 0) {
-    draft.manualSteps.push(
-      'X Air has no matrices: feed fills or a recorder from a bus, or from the main outputs.',
-    )
+    draft.manualSteps.push(setupText('xairNoMatrix'))
     return []
   }
   return wanted.flatMap((w, i): MatrixPlan[] => {
     const matrix = i + 1
     if (matrix > draft.limits.matrices) {
-      draft.warnings.push(`No matrix left for ${w.name}.`)
+      draft.warnings.push(setupText('noMatrix', { name: w.name }))
       return []
     }
     return [

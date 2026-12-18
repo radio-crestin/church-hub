@@ -1,5 +1,6 @@
 import type { Draft } from './draft'
 import { usersFxPlan } from './fxSlotPlans'
+import { setupText } from './setupText'
 import type { BusPlan, ChannelPlan, FxPlan } from '../types'
 
 /** X32 insert slots (FX 5-8): a dual de-esser on the lead vocals, a dual GEQ per two wedges; an insert slot the user uses stays theirs. */
@@ -24,7 +25,9 @@ export function addInserts(
   if (slots.length === 0) {
     if (users.length)
       draft.manualSteps.push(
-        `The insert slots (FX${draft.limits.insertFx.join(', FX')}) keep the user's effects: no de-esser or wedge GEQs are set up.`,
+        setupText('insertsKept', {
+          slots: `FX${draft.limits.insertFx.join(', FX')}`,
+        }),
       )
     return
   }
@@ -34,10 +37,7 @@ export function addInserts(
     leads.slice(0, 2).forEach((c, i) => {
       c.deEsser = { slot: deEsser, side: i === 0 ? 'L' : 'R' }
     })
-    if (leads.length > 2)
-      draft.warnings.push(
-        'Only the first two lead vocals get the de-esser (one dual de-esser slot).',
-      )
+    if (leads.length > 2) draft.warnings.push(setupText('deEsserTwoOnly'))
     fx.push({
       slot: deEsser,
       type: 'DES2',
@@ -57,10 +57,12 @@ export function addInserts(
     const slot = slots.shift()
     if (slot === undefined) {
       draft.warnings.push(
-        `No insert slot left for a GEQ on ${wedges
-          .slice(i)
-          .map((b) => b.name)
-          .join(', ')}.`,
+        setupText('noGeqSlot', {
+          buses: wedges
+            .slice(i)
+            .map((b) => b.name)
+            .join(', '),
+        }),
       )
       break
     }

@@ -1,5 +1,7 @@
 import { channelNow, type Draft } from './draft'
 import { DCA_LAYOUT, fxMembers, inGroup } from './groupLayouts'
+import { setupText } from './setupText'
+import { namedText } from '../../planText/namedText'
 import type { ChannelPlan, FxPlan, GroupPlan } from '../types'
 
 /**
@@ -35,7 +37,12 @@ export function planDcas(
     if (number === undefined) {
       if (users.length)
         draft.warnings.push(
-          `No DCA left for ${spec.name}: ${users.map((d) => `DCA ${d.number} "${d.name}"`).join(', ')} keep the user's names.`,
+          setupText('noDca', {
+            group: spec.name,
+            dcas: users.map((d) =>
+              namedText(setupText('dca', { n: d.number }), d.name),
+            ),
+          }),
         )
       continue
     }

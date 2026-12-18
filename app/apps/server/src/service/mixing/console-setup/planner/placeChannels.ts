@@ -1,5 +1,6 @@
 import { consoleName } from './consoleName'
 import type { Draft, Input } from './draft'
+import { setupText } from './setupText'
 import type { ChannelPlan } from '../types'
 
 interface Placed {
@@ -37,9 +38,7 @@ function reordered(draft: Draft, units: Input[][]): Placed[] {
     next += unit.length
   }
   if (next - 1 <= draft.limits.channels) return placed
-  draft.warnings.push(
-    `The inputs need ${next - 1} channels in stage order (stereo pairs start on odd channels): kept where they are.`,
-  )
+  draft.warnings.push(setupText('noRoomInStageOrder', { count: next - 1 }))
   return []
 }
 
@@ -51,7 +50,9 @@ function keepInPlace(draft: Draft, units: Input[][]): Placed[] {
       .map((i) => i.name)
       .join(', ')
     draft.manualSteps.push(
-      `Channels kept where they are; the stage order would be: ${names}.${draft.reorderDefaulted ? ' On a console in use, re-patch by hand or plan again with reorder: true (each input then takes its sends, fader, mute and processing to its new channel).' : ''}`,
+      setupText(draft.reorderDefaulted ? 'keptInPlaceInUse' : 'keptInPlace', {
+        names,
+      }),
     )
   }
   return draft.inputs.map((input) => {
@@ -63,7 +64,7 @@ function keepInPlace(draft: Draft, units: Input[][]): Placed[] {
       pair.channel === input.channel + 1
     if (input.side === 'L' && !pairedHere)
       draft.warnings.push(
-        `${input.name} and ${pair?.name} are not on an odd/even channel pair, so they can't be linked.`,
+        setupText('notPaired', { left: input.name, right: pair?.name ?? '' }),
       )
     return { input, channel: input.channel, linked: pairedHere }
   })

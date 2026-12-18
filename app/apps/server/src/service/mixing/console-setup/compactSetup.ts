@@ -1,3 +1,4 @@
+import { setupNotesInEnglish } from './setupNotesInEnglish'
 import { summarizeDiff } from './summarizeDiff'
 import { summarizePlan } from './summarizePlan'
 import type { ConsoleSetup } from './types'
@@ -12,8 +13,7 @@ export function compactSetup(setup: ConsoleSetup) {
     setupId: setup.id,
     roomId: setup.roomId,
     status: setup.status,
-    warnings: setup.plan.warnings,
-    manualSteps: setup.plan.manualSteps,
+    ...setupNotesInEnglish(setup),
     skipped: setup.skipped,
     plan: summarizePlan(setup.plan),
     diff: summarizeDiff(setup.diff.groups, setup.plan),

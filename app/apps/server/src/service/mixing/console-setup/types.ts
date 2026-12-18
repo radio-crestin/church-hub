@@ -9,6 +9,7 @@
 import type { DiffGroup } from '@church-hub/mixer-osc'
 
 import type { PerformerRole } from '../performers'
+import type { PlanText } from '../planText/planText'
 
 export type { DiffGroup }
 
@@ -394,9 +395,10 @@ export interface ConsolePlan {
   kept: string[]
   /** Who applying it saves in the performer book and on the stage. */
   performers?: PlannedPerformer[]
-  warnings: string[]
+  /** What to know before applying, said in the person's language (plan.setup.* in the client's mixing namespace). */
+  warnings: PlanText[]
   /** What the setup can't do over OSC on this model: the user does it by hand. */
-  manualSteps: string[]
+  manualSteps: PlanText[]
 }
 
 /** One console parameter the plan sets, in human units ("ON", -18, "Vox Plate"). */

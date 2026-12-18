@@ -1377,8 +1377,10 @@
     "unplugged": "Neconectat",
     "nothingPlugged": "Nimic de pe scenă aici",
     "di": "{{name}} (DI)",
+    "via": "{{name}} prin {{mic}}",
     "phantom": "48V",
     "off": "oprit",
+    "phantomOff": "48V oprit",
     "empty": "Nimic pe scenă încă. Adaugă microfoanele și instrumentele, apoi spune la ce intrare e conectat fiecare.",
     "nothing": "Nimic",
     "nobody": "Nimeni",
@@ -1401,7 +1403,7 @@
       "input": "Conectat la",
       "source": "Îndreptat spre",
       "singer": "Cine cântă de obicei",
-      "singerHint": "Altcineva pentru o cântare sau un serviciu: cere-i unui agent (room_set_singer).",
+      "singerHint": "Cântă altcineva la el doar la o cântare sau la un serviciu? Spune-i unui agent.",
       "notesPlaceholder": "Unde stă, ce s-a setat pe canalul lui"
     },
     "source": {
@@ -1449,7 +1451,7 @@
     }
   },
   "people": {
-    "description": "Cine cântă, cântă la instrument și predică, cum se poartă vocea lor și ce vor să audă; formațiile, cu sunetul spre care țintesc și cântările lor. Agenții le citesc înainte să umble la o voce.",
+    "description": "Cine cântă, cântă la instrument și predică, cum sună vocea lor și ce vor să audă; formațiile, cu sunetul spre care țintesc și cântările lor. Agenții le citesc înainte să umble la o voce.",
     "loading": "Se citește…",
     "failed": "Oamenii și formațiile nu s-au putut citi. Încearcă din nou.",
     "tabs": {
@@ -1667,8 +1669,8 @@
       "hint": "Jumătate din fiecare vârf și gol, niciodată peste 6 dB. Un punct de plecare, nu o regulă.",
       "types": {
         "peq": "Clopot",
-        "low-shelf": "Raft jos",
-        "high-shelf": "Raft sus",
+        "low-shelf": "Shelving pe joase",
+        "high-shelf": "Shelving pe înalte",
         "hpf": "Tăiere joase"
       }
     },
@@ -1815,7 +1817,49 @@
       "outside-the-inputs": "nu e pe lista de intrări",
       "outside-the-inputs-freed": "eliberat, nu e pe lista de intrări"
     },
-    "needsLook": "De verificat înainte să aplici"
+    "needsLook": "De verificat înainte să aplici",
+    "scene": {
+      "mainMono": "Main mono",
+      "auxReturn": "Retur aux",
+      "routing": "Rutare",
+      "category": {
+        "config": "Nume și culoare",
+        "input": "Intrare",
+        "gate": "Gate",
+        "dynamics": "Compresor",
+        "eq": "EQ",
+        "insert": "Insert",
+        "mix": "Fader și pan",
+        "sends": "Trimiteri",
+        "groups": "Grupuri",
+        "automix": "Automix",
+        "fx": "Efect",
+        "geq": "EQ grafic",
+        "console": "Mixer",
+        "routing": "Rutare"
+      },
+      "field": {
+        "channelOn": "Pornit (fără mute)",
+        "st": "În Main LR",
+        "mono": "În busul mono",
+        "mlevel": "Nivel mono",
+        "icon": "Pictogramă",
+        "source": "Sursa intrării",
+        "send": "Trimitere spre {{target}}: {{what}}",
+        "sendPart": {
+          "on": "pornită",
+          "level": "nivel",
+          "pan": "pan",
+          "type": "punct de preluare",
+          "panFollow": "panul urmează canalul",
+          "grpon": "grup"
+        }
+      }
+    },
+    "processingShort": {
+      "lowCut": "Filtru trece-sus {{hz}} Hz",
+      "comp": "Compresor {{ratio}}:1"
+    }
   },
   "cameras": {
     "title": "Camere",
@@ -2145,6 +2189,60 @@
       "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
       "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
+    },
+    "setup": {
+      "processingReplaced": "Punctele de pornire înlocuiesc EQ-ul sau dinamica setate pe {{strips}}. Alege „Păstrează ce e setat” la EQ și dinamica canalelor ca să le păstrezi.",
+      "processingOn": "{{channel}} ({{sections}})",
+      "section": {
+        "hpf": "filtrul trece-sus",
+        "eq": "EQ",
+        "gate": "gate",
+        "comp": "compresorul"
+      },
+      "cutsKept": "Tăieturile înguste de EQ rămân pe benzile lor: {{cuts}}.",
+      "cutsOn": "{{channel}} {{cuts}}",
+      "noEqBand": "{{channel}}: nu mai e nicio bandă de EQ liberă pentru {{gain}} la {{hz}} Hz din punctul de pornire; tăieturile înguste își păstrează benzile.",
+      "noRoomInStageOrder": "Intrările au nevoie de {{count}} canale în ordinea de pe scenă (perechile stereo încep pe canale impare), așa că rămân unde sunt.",
+      "keptInPlace": "Canalele rămân unde sunt. În ordinea de pe scenă ar fi: {{names}}.",
+      "keptInPlaceInUse": "Canalele rămân unde sunt. În ordinea de pe scenă ar fi: {{names}}. Pe un mixer folosit deja, mută intrările de mână sau planifică din nou cu „Pune intrările în ordinea de pe scenă” bifat: fiecare intrare își ia atunci trimiterile, faderul, mute-ul și procesarea pe noul canal.",
+      "notPaired": "{{left}} și {{right}} nu sunt pe o pereche de canale impar/par, deci nu pot fi legate.",
+      "ambienceOff": "{{channel}} e un microfon de ambianță: trimiterile lui spre {{buses}} se opresc. Rămâne în Main LR și în înregistrare.",
+      "ambienceFeeds": "{{channel}} e un microfon de ambianță și trimite în {{buses}}: în monitoare aduce microfonie și sunet încărcat. Mai bine oprești acele trimiteri și îl lași în Main LR (transmisiunea) și în înregistrare.",
+      "xairWedgeGeq": "X Air: inserează de mână FX{{slot}} (EQ grafic) pe busul monitorului solistului (X Air Edit → acel bus → Insert → FX{{slot}}). Aici e setat ca GEQ.",
+      "xairNoDeEsser": "X Air: nu mai e loc pentru un de-esser, pentru că FX{{slot}} e GEQ-ul monitorului (controlul microfoniei contează mai mult la monitoare). Dacă e nevoie, îmblânzește sâsâiturile cu −2 dB la 6–8 kHz pe vocea principală.",
+      "xairNoHall": "X Air: nu mai e loc pentru un hall, pentru că FX4 e GEQ-ul monitorului (controlul microfoniei contează mai mult la monitoare).",
+      "noFxSlot": "Nu mai e niciun slot de efect pentru {{fx}}: setează-l de mână pe un slot de care te poți lipsi.",
+      "usersSlotFx": "FX{{slot}} își păstrează {{what}}, deci {{fx}} din plan nu se setează. Setează-l de mână pe un slot de care te poți lipsi.",
+      "usersSlotGeq": "FX{{slot}} își păstrează {{what}}, deci {{fx}} din plan nu se setează. Ca să elimini microfonia din monitor, inserează de mână un EQ grafic pe un slot de care te poți lipsi.",
+      "fx": {
+        "vocal-plate": "placa pentru voce",
+        "drum-room": "camera pentru tobe",
+        "vocal-delay": "delay-ul pentru voce",
+        "hall": "hall-ul",
+        "wedge-geq": "GEQ-ul monitorului"
+      },
+      "dca": "DCA {{n}}",
+      "noDca": "Nu mai e niciun DCA liber pentru {{group}}: {{dcas}} își păstrează numele date de tine.",
+      "iemMono": "Căștile in-ear ale lui {{name}} primesc un mix mono: nu sunt destule busuri pentru câte o pereche stereo.",
+      "busNotFree": "Busul {{bus}} pentru {{name}} nu e liber pe acest mixer.",
+      "noMonitorBus": "Nu mai e niciun bus liber pentru monitorul lui {{name}}: folosește alt mix sau eliberează un bus.",
+      "channelIs": "{{channel}}",
+      "channelBlank": "Can. {{n}} e gol (intrarea lui s-a mutat pe Can. {{to}})",
+      "usbTrackMoved": "USB {{usb}} înregistra {{carries}}; acum înregistrează {{after}}. O înregistrare multitrack pe USB {{usb}} primește asta în loc.",
+      "move": "{{name}} Can. {{from}} → {{to}}",
+      "repatched": "Intrări mutate: {{moves}}. Mixul implicit, mixurile de scenă și de cântare și înregistrările care numesc canalele după număr numesc încă vechile canale: actualizează-le în Mixaj.",
+      "noSubgroupBus": "Nu mai e niciun bus liber pentru un subgrup {{group}}: acele canale merg direct în mixul principal (DCA-ul lor le grupează în continuare).",
+      "subgroupCompKept": "Sugestie: busul {{bus}} (subgrupul {{group}}) are deja un compresor pornit; rămâne cum este.",
+      "insertsKept": "Sloturile de insert ({{slots}}) își păstrează efectele tale, deci nu se setează niciun de-esser și niciun GEQ de monitor.",
+      "deEsserTwoOnly": "Doar primele două voci principale primesc de-esser (un singur slot de de-esser dublu).",
+      "noGeqSlot": "Nu mai e niciun slot de insert pentru un GEQ pe {{buses}}.",
+      "loopKept": "{{channel}}: {{why}}, deci atribuirile la Main, la busuri și trimiterile lui rămân cum sunt (atribuirea ar putea trimite un mix înapoi în el însuși).",
+      "loop": {
+        "usbReturn": "redă un retur USB",
+        "soundsLikeOutput": "„{{name}}” sună a ieșire a acestui mixer care se întoarce"
+      },
+      "xairNoMatrix": "X Air nu are matrice: alimentează boxele de umplere sau un recorder dintr-un bus sau din ieșirile principale.",
+      "noMatrix": "Nu mai e nicio matrice liberă pentru {{name}}."
     }
   }
 }

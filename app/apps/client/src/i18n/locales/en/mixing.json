@@ -1357,8 +1357,10 @@
     "unplugged": "Not plugged in",
     "nothingPlugged": "Nothing on the stage here",
     "di": "{{name}} (DI)",
+    "via": "{{name}} via {{mic}}",
     "phantom": "48V",
     "off": "off",
+    "phantomOff": "48V off",
     "empty": "Nothing on the stage yet. Add the mics and the instruments, then say which input each one is plugged into.",
     "nothing": "Nothing",
     "nobody": "Nobody",
@@ -1381,7 +1383,7 @@
       "input": "Plugged into",
       "source": "Points at",
       "singer": "Usual singer",
-      "singerHint": "Someone else for one song or one service: ask an agent (room_set_singer).",
+      "singerHint": "Someone else sings into it for one song or one service? Ask an agent.",
       "notesPlaceholder": "Where it stands, what was set on its channel"
     },
     "source": {
@@ -1788,7 +1790,49 @@
       "outside-the-inputs": "not on the input list",
       "outside-the-inputs-freed": "freed, not on the input list"
     },
-    "needsLook": "Needs a look before applying"
+    "needsLook": "Needs a look before applying",
+    "scene": {
+      "mainMono": "Main mono",
+      "auxReturn": "Aux return",
+      "routing": "Routing",
+      "category": {
+        "config": "Name and colour",
+        "input": "Input",
+        "gate": "Gate",
+        "dynamics": "Compressor",
+        "eq": "EQ",
+        "insert": "Insert",
+        "mix": "Fader and pan",
+        "sends": "Sends",
+        "groups": "Groups",
+        "automix": "Automix",
+        "fx": "Effect",
+        "geq": "Graphic EQ",
+        "console": "Mixer",
+        "routing": "Routing"
+      },
+      "field": {
+        "channelOn": "On (not muted)",
+        "st": "In Main LR",
+        "mono": "In the mono bus",
+        "mlevel": "Mono level",
+        "icon": "Icon",
+        "source": "Input source",
+        "send": "{{target}} send {{what}}",
+        "sendPart": {
+          "on": "on",
+          "level": "level",
+          "pan": "pan",
+          "type": "tap",
+          "panFollow": "pan follows",
+          "grpon": "group"
+        }
+      }
+    },
+    "processingShort": {
+      "lowCut": "Low cut {{hz}} Hz",
+      "comp": "Compressor {{ratio}}:1"
+    }
   },
   "cameras": {
     "title": "Cameras",
@@ -2112,6 +2156,60 @@
       "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
       "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
       "value": "{{address}} is {{now}}, the slot needs {{wanted}}."
+    },
+    "setup": {
+      "processingReplaced": "The starting points replace the EQ or dynamics set on {{strips}}. Choose “Keep what is set” under Channel EQ and dynamics to keep them.",
+      "processingOn": "{{channel}} ({{sections}})",
+      "section": {
+        "hpf": "low cut",
+        "eq": "EQ",
+        "gate": "gate",
+        "comp": "compressor"
+      },
+      "cutsKept": "Narrow EQ cuts kept on their bands: {{cuts}}.",
+      "cutsOn": "{{channel}} {{cuts}}",
+      "noEqBand": "{{channel}}: no EQ band left for the starting point’s {{gain}} at {{hz}} Hz; the narrow cuts keep their bands.",
+      "noRoomInStageOrder": "The inputs need {{count}} channels in stage order (stereo pairs start on odd channels), so they stay where they are.",
+      "keptInPlace": "The channels stay where they are. In stage order they would be: {{names}}.",
+      "keptInPlaceInUse": "The channels stay where they are. In stage order they would be: {{names}}. On a console in use, re-patch by hand, or plan again with “Put the inputs in stage order” ticked: each input then takes its sends, fader, mute and processing to its new channel.",
+      "notPaired": "{{left}} and {{right}} are not on an odd/even channel pair, so they can’t be linked.",
+      "ambienceOff": "{{channel}} is an ambience mic: its sends to {{buses}} go off. It stays in Main LR and the recording.",
+      "ambienceFeeds": "{{channel}} is an ambience mic and feeds {{buses}}: in the wedges it adds feedback and mud. Better: turn those sends off and keep it in Main LR (the stream) and the recording.",
+      "xairWedgeGeq": "X Air: insert FX{{slot}} (graphic EQ) on the lead singer’s wedge bus by hand (X Air Edit → that bus → Insert → FX{{slot}}). It is set to GEQ here.",
+      "xairNoDeEsser": "X Air: no slot left for a de-esser, because FX{{slot}} is the wedge GEQ (feedback control matters more on wedges). If needed, tame sibilance with −2 dB at 6–8 kHz on the lead vocal.",
+      "xairNoHall": "X Air: no slot left for a hall, because FX4 is the wedge GEQ (feedback control matters more on wedges).",
+      "noFxSlot": "No FX slot left for the {{fx}}: set it up by hand on a slot you can spare.",
+      "usersSlotFx": "FX{{slot}} keeps your {{what}}, so the plan’s {{fx}} is not set up. Set it up by hand on a slot you can spare.",
+      "usersSlotGeq": "FX{{slot}} keeps your {{what}}, so the plan’s {{fx}} is not set up. To ring out the wedge, insert a graphic EQ by hand on a slot you can spare.",
+      "fx": {
+        "vocal-plate": "vocal plate",
+        "drum-room": "drum room",
+        "vocal-delay": "vocal delay",
+        "hall": "hall",
+        "wedge-geq": "wedge GEQ"
+      },
+      "dca": "DCA {{n}}",
+      "noDca": "No DCA left for {{group}}: {{dcas}} keep your names.",
+      "iemMono": "{{name}}’s in-ears get a mono mix: not enough buses for a stereo pair each.",
+      "busNotFree": "Bus {{bus}} for {{name}} is not free on this console.",
+      "noMonitorBus": "No bus left for {{name}}’s monitor mix: they share another mix, or free a bus.",
+      "channelIs": "{{channel}}",
+      "channelBlank": "Ch {{n}} is empty (its input moved to Ch {{to}})",
+      "usbTrackMoved": "USB {{usb}} recorded {{carries}}; now it records {{after}}. A multitrack recording on USB {{usb}} gets that instead.",
+      "move": "{{name}} Ch {{from}} → {{to}}",
+      "repatched": "Re-patched: {{moves}}. The default mix, the scene and song mixes and the recordings that name channels by number still name the old ones: update them in Mixing.",
+      "noSubgroupBus": "No bus left for a {{group}} subgroup: those channels go straight to the main mix (their DCA still groups them).",
+      "subgroupCompKept": "Suggestion: bus {{bus}} (the {{group}} subgroup) already has a compressor on; it stays as it is.",
+      "insertsKept": "The insert slots ({{slots}}) keep your effects, so no de-esser or wedge GEQs are set up.",
+      "deEsserTwoOnly": "Only the first two lead vocals get the de-esser (one dual de-esser slot).",
+      "noGeqSlot": "No insert slot left for a GEQ on {{buses}}.",
+      "loopKept": "{{channel}}: {{why}}, so its main and bus assignments and sends stay as they are (assigning it could feed a mix back into itself).",
+      "loop": {
+        "usbReturn": "it plays a USB return",
+        "soundsLikeOutput": "“{{name}}” sounds like an output of this console coming back"
+      },
+      "xairNoMatrix": "X Air has no matrices: feed fills or a recorder from a bus, or from the main outputs.",
+      "noMatrix": "No matrix left for {{name}}."
     }
   }
 }

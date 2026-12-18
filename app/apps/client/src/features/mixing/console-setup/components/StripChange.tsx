@@ -2,8 +2,10 @@ import { ChevronRight, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { DiffGroup } from '../types'
+import { fieldText } from '../utils/fieldText'
 import { readableValue } from '../utils/readableValue'
 import { riskKey } from '../utils/riskKey'
+import { stripText } from '../utils/stripText'
 
 interface StripChangeProps {
   group: DiffGroup
@@ -25,7 +27,7 @@ export function StripChange({ group, risks }: StripChangeProps) {
             className="h-3.5 w-3.5 shrink-0 text-fg-hint transition-transform group-open:rotate-90"
           />
           <span className="w-20 shrink-0 text-sm text-fg">
-            {group.stripLabel}
+            {stripText(group.strip, group.stripLabel, t)}
           </span>
           <span className="min-w-0 flex-1 truncate text-sm text-fg-label">
             {group.stripName}
@@ -55,7 +57,11 @@ export function StripChange({ group, risks }: StripChangeProps) {
         <div className="flex flex-col gap-2 px-2 pb-3 pl-8">
           {group.categories.map((c) => (
             <div key={c.category}>
-              <h3 className="text-xs text-fg-hint">{c.categoryLabel}</h3>
+              <h3 className="text-xs text-fg-hint">
+                {t(`consoleSetup.scene.category.${c.category}`, {
+                  defaultValue: c.categoryLabel,
+                })}
+              </h3>
               <ul className="text-sm">
                 {c.entries.map((e) => (
                   <li
@@ -63,7 +69,7 @@ export function StripChange({ group, risks }: StripChangeProps) {
                     className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-0.5"
                   >
                     <span className="truncate text-fg-label">
-                      {e.fieldLabel}
+                      {fieldText(e, t)}
                     </span>
                     <span className="tabular-nums text-fg">
                       <span className="text-fg-hint">

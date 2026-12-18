@@ -1,5 +1,6 @@
 import { carry, SECTION_FIELD } from './carry'
 import { channelNow, type Draft } from './draft'
+import { channelText, setupText } from './setupText'
 import type {
   ChannelNow,
   ChannelPlan,
@@ -53,7 +54,11 @@ function keepNarrowCuts(draft: Draft, c: ChannelPlan, strip: ChannelNow): void {
     const free = spare.shift()
     if (free === undefined) {
       draft.warnings.push(
-        `Ch ${c.channel} ${c.name}: no EQ band left for the starting point's ${dbText(b.gainDb)} at ${b.hz} Hz (${b.why}): the narrow cuts keep their bands.`,
+        setupText('noEqBand', {
+          channel: channelText(c.channel, c.name),
+          gain: dbText(b.gainDb),
+          hz: b.hz,
+        }),
       )
       continue
     }
@@ -69,7 +74,10 @@ function keepNarrowCuts(draft: Draft, c: ChannelPlan, strip: ChannelNow): void {
     `narrow EQ cut${cuts.length > 1 ? 's' : ''} kept: ${cuts.map((b) => `band ${b.band} ${cutText(b)}`).join(', ')} (a hum or feedback notch found by ear)`,
   )
   draft.processing.cuts.push(
-    `ch ${c.channel} ${c.name} ${cuts.map(cutText).join(', ')}`,
+    setupText('cutsOn', {
+      channel: channelText(c.channel, c.name),
+      cuts: cuts.map(cutText).join(', '),
+    }),
   )
 }
 
@@ -120,7 +128,10 @@ export function planProcessing(
   const replaced = inUse.filter((s) => s !== 'hpf' && !kept.includes(s))
   if (replaced.length)
     draft.processing.replaced.push(
-      `ch ${c.channel} ${c.name} (${replaced.map((s) => SECTION_LABEL[s]).join(', ')})`,
+      setupText('processingOn', {
+        channel: channelText(c.channel, c.name),
+        sections: replaced.map((s) => setupText(`section.${s}`)),
+      }),
     )
   if (!kept.includes('eq')) keepNarrowCuts(draft, c, strip)
 }

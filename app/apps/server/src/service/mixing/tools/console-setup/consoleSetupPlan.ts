@@ -1,7 +1,11 @@
 import { z } from 'zod'
 
 import { inputSchema, performerSchema } from './setupInputs'
-import { compactSetup, proposeSetup } from '../../console-setup'
+import {
+  compactSetup,
+  proposeSetup,
+  setupNotesInEnglish,
+} from '../../console-setup'
 import { defineTool } from '../../mcp/defineTool'
 import { roomIdField } from '../performers/performerInputs'
 import { writerName } from '../stage/writerName'
@@ -96,8 +100,7 @@ export const consoleSetupPlanTool = defineTool({
       setupId: setup.id,
       roomId: setup.roomId,
       status: setup.status,
-      warnings: setup.plan.warnings,
-      manualSteps: setup.plan.manualSteps,
+      ...setupNotesInEnglish(setup),
       skipped: setup.skipped,
       plan: setup.plan,
       diff: setup.diff,

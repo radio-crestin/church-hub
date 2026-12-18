@@ -1,4 +1,7 @@
 import { channelNow, type Draft, type Input, inputOf } from './draft'
+import { channelText, setupText } from './setupText'
+import { englishText } from '../../planText/englishText'
+import type { PlanText } from '../../planText/planText'
 import type { ChannelPlan, InputRole } from '../types'
 
 /** Outputs of this console coming back on a channel (phones, a monitor or bus loopback, a USB return). */
@@ -7,10 +10,10 @@ const LOOP_NAME =
 
 const VOCAL_ROLES: InputRole[] = ['lead-vocal', 'backing-vocal', 'speech']
 
-function leaveRouting(draft: Draft, c: ChannelPlan, why: string): void {
-  c.leaveRouting = why
+function leaveRouting(draft: Draft, c: ChannelPlan, why: PlanText): void {
+  c.leaveRouting = englishText(why)
   draft.warnings.push(
-    `Ch ${c.channel} ${c.name}: ${why}, so its main and bus assignments and sends stay as they are (assigning it could feed a mix back into itself).`,
+    setupText('loopKept', { channel: channelText(c.channel, c.name), why }),
   )
 }
 
@@ -34,7 +37,7 @@ function realSource(draft: Draft, input: Input): string | undefined {
 export function loopCheck(draft: Draft, c: ChannelPlan): void {
   const input = inputOf(draft, c)
   if (channelNow(draft, c.fromChannel)?.usbReturn) {
-    leaveRouting(draft, c, 'it plays a USB return')
+    leaveRouting(draft, c, setupText('loop.usbReturn'))
     return
   }
   if (!LOOP_NAME.test(input.name)) return
@@ -48,6 +51,6 @@ export function loopCheck(draft: Draft, c: ChannelPlan): void {
   leaveRouting(
     draft,
     c,
-    `"${input.name}" sounds like an output of this console coming back`,
+    setupText('loop.soundsLikeOutput', { name: input.name }),
   )
 }

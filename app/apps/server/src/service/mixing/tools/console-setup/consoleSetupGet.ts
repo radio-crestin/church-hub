@@ -4,6 +4,7 @@ import { setupIdField } from './setupInputs'
 import {
   listConsoleSetups,
   requireConsoleSetup,
+  setupNotesInEnglish,
   stripRisks,
   summarizeDiff,
 } from '../../console-setup'
@@ -24,11 +25,12 @@ export const consoleSetupGetTool = defineTool({
   run: ({ setupId, roomId }) => {
     const setup = setupId
       ? requireConsoleSetup(setupId)
-      : listConsoleSetups(requireRoom(roomId).id)[0]
+      : listConsoleSetups(requireRoom(roomId).id, { limit: 1 })[0]
     if (!setup) return null
     const { beforeLines, written, ...rest } = setup
     return {
       ...rest,
+      ...setupNotesInEnglish(setup),
       written: written?.length ?? null,
       backupLines: beforeLines?.length ?? null,
       summary: summarizeDiff(setup.diff.groups, setup.plan),

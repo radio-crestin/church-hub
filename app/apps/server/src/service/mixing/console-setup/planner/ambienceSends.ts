@@ -1,4 +1,5 @@
 import { channelNow, type Draft, inputOf } from './draft'
+import { busText, channelText, setupText } from './setupText'
 import type { BusPlan, ChannelPlan, InputRole } from '../types'
 
 const AMBIENCE_NAME = /\b(room|ambi(ence)?|hall|audience|crowd)\b/i
@@ -28,7 +29,7 @@ export function ambienceSends(
   for (const b of buses.filter((x) => x.kind === 'monitor'))
     for (const n of b.stereo ? [b.bus, b.bus + 1] : [b.bus])
       monitors.set(n, b.name)
-  const label = (bus: number) => `Bus ${bus} (${monitors.get(bus)})`
+  const label = (bus: number) => busText(bus, monitors.get(bus))
   for (const c of channels.filter((x) => !x.leaveRouting)) {
     if (c.role !== 'drum-room' && c.role !== 'other') continue
     if (!AMBIENCE_NAME.test(inputOf(draft, c).name)) continue
@@ -46,11 +47,17 @@ export function ambienceSends(
       c.sendsOff = fed
       c.monitorSends = []
       draft.warnings.push(
-        `Ch ${c.channel} ${c.name} is an ambience mic: its sends to ${fed.map(label).join(', ')} go off (ambienceSends); it stays in Main LR and the recording.`,
+        setupText('ambienceOff', {
+          channel: channelText(c.channel, c.name),
+          buses: fed.map(label),
+        }),
       )
     } else {
       draft.warnings.push(
-        `Ch ${c.channel} ${c.name} is an ambience mic and feeds ${fed.map(label).join(', ')}: in the wedges it adds feedback and mud. Suggested: those sends off, the mic kept to Main LR (the stream) and the recording (plan again with ambienceSends: "off").`,
+        setupText('ambienceFeeds', {
+          channel: channelText(c.channel, c.name),
+          buses: fed.map(label),
+        }),
       )
     }
   }

@@ -1,3 +1,5 @@
+import type { PlanText } from '../types'
+
 /** The console setup as console_setup_get returns it (only what the review shows). */
 export type SetupStatus =
   | 'proposed'
@@ -80,8 +82,8 @@ export interface ConsolePlan {
   dcas: GroupPlan[]
   muteGroups: GroupPlan[]
   fx: FxPlan[]
-  warnings: string[]
-  manualSteps: string[]
+  warnings: PlanText[]
+  manualSteps: PlanText[]
 }
 
 export interface ConsoleSetup {

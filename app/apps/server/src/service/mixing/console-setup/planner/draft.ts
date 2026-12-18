@@ -1,5 +1,6 @@
 import type { ModelLimits } from './modelLimits'
 import type { SourceRule } from './sourceRules'
+import type { PlanText } from '../../planText/planText'
 import type {
   ChannelNow,
   ChannelPlan,
@@ -26,8 +27,8 @@ export interface Draft {
   model: ConsoleModel
   limits: ModelLimits
   inputs: Input[]
-  warnings: string[]
-  manualSteps: string[]
+  warnings: PlanText[]
+  manualSteps: PlanText[]
   reorder: boolean
   /** `reorder` was left out: the stage order is offered as a manual step. */
   reorderDefaulted: boolean
@@ -37,7 +38,7 @@ export interface Draft {
   occupied: Map<number, string>
   keep: Required<KeepExisting>
   /** What planProcessing found, for one warning each. */
-  processing: { replaced: string[]; cuts: string[] }
+  processing: { replaced: PlanText[]; cuts: PlanText[] }
 }
 
 /** The strip a planned channel's input comes from, as it is now. */

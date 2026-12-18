@@ -1,5 +1,6 @@
 import type { BusPool } from './busPool'
 import type { Draft } from './draft'
+import { setupText } from './setupText'
 import type { BusPlan, ChannelPlan, InputRole } from '../types'
 
 interface SubgroupSpec {
@@ -76,9 +77,7 @@ export function planSubgroups(
     if (sourceCount(members) < spec.min) continue
     const bus = pool.free(spec.stereo, from)
     if (bus === undefined) {
-      draft.warnings.push(
-        `No bus left for a ${spec.name} subgroup: those channels go straight to the main mix (their DCA still groups them).`,
-      )
+      draft.warnings.push(setupText('noSubgroupBus', { group: spec.name }))
       continue
     }
     from = bus
@@ -88,7 +87,7 @@ export function planSubgroups(
     )
     if (comp)
       draft.manualSteps.push(
-        `Suggestion: bus ${bus} (the ${spec.name} subgroup) has a compressor on, kept as it is; the planner would use ${spec.comp}.`,
+        setupText('subgroupCompKept', { bus, group: spec.name }),
       )
     buses.push({
       bus,

@@ -1,7 +1,6 @@
 import type { Draft } from './draft'
 import { fxPreset } from './fxPreset'
 import {
-  FX_LABEL,
   sendFx,
   slotLabel,
   unusedFx,
@@ -9,6 +8,9 @@ import {
   xairWedgeGeq,
 } from './fxSlotPlans'
 import { monitorsOf } from './monitorsOf'
+import { setupText } from './setupText'
+import type { PlanText } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import type { FxPlan, FxSlotNow, FxUse } from '../types'
 
 /** Each send effect's own slot (X32: fed by buses 13-16), in order of what the audience misses most. */
@@ -39,18 +41,18 @@ function usersFx(draft: Draft): Map<number, FxSlotNow> {
   )
 }
 
-function noSlotFor(draft: Draft, wish: FxWish): string {
+function noSlotFor(draft: Draft, wish: FxWish): PlanText {
   if (draft.model === 'xair' && wish.use === 'hall')
-    return 'X Air: no slot left for a hall: FX4 is the wedge GEQ (feedback control matters more on wedges).'
-  return `No FX slot left for the ${FX_LABEL[wish.use]}: set it up by hand on a slot you can spare.`
+    return setupText('xairNoHall')
+  return setupText('noFxSlot', { fx: setupText(`fx.${wish.use}`) })
 }
 
-function usersSlotStep(wish: FxWish, f: FxSlotNow): string {
-  const what =
-    wish.use === 'wedge-geq'
-      ? 'To ring out the wedge, insert a graphic EQ by hand on a slot you can spare.'
-      : 'Set it up by hand on a slot you can spare, or plan again with keepExisting: { fx: false } to replace the slot.'
-  return `FX${f.slot} keeps the user's ${slotLabel(f)}, so the plan's ${FX_LABEL[wish.use]} is not set up. ${what}`
+function usersSlotStep(wish: FxWish, f: FxSlotNow): PlanText {
+  return setupText(wish.use === 'wedge-geq' ? 'usersSlotGeq' : 'usersSlotFx', {
+    slot: f.slot,
+    what: rawText(slotLabel(f)),
+    fx: setupText(`fx.${wish.use}`),
+  })
 }
 
 /**

@@ -1,4 +1,6 @@
 import type { Draft } from './draft'
+import { channelText, setupText } from './setupText'
+import { rawText } from '../../planText/rawText'
 import type { ChannelPlan } from '../types'
 
 /**
@@ -19,13 +21,24 @@ export function movedWarnings(
     const now = at(n)
     if (!freed.includes(n) && (!now || now.fromChannel === n)) continue
     const after = now
-      ? `Ch ${n} is "${now.name}"`
-      : `Ch ${n} is blank (its input moved to Ch ${channels.find((c) => c.fromChannel === n)?.channel})`
+      ? setupText('channelIs', { channel: channelText(n, now.name) })
+      : setupText('channelBlank', {
+          n,
+          to: channels.find((c) => c.fromChannel === n)?.channel ?? '',
+        })
     draft.warnings.push(
-      `USB ${send.usb} recorded ${send.carries}; now ${after}: a multitrack on USB ${send.usb} records that instead.`,
+      setupText('usbTrackMoved', {
+        usb: send.usb,
+        carries: rawText(send.carries),
+        after,
+      }),
     )
   }
   draft.warnings.push(
-    `Re-patched: ${moved.map((c) => `${c.name} Ch ${c.fromChannel} → ${c.channel}`).join(', ')}. The default mix, scene and song mixes and recordings that name channels by number still name the old ones: update them in Mixing.`,
+    setupText('repatched', {
+      moves: moved.map((c) =>
+        setupText('move', { name: c.name, from: c.fromChannel, to: c.channel }),
+      ),
+    }),
   )
 }

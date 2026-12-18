@@ -2,6 +2,7 @@ import type { BusPool } from './busPool'
 import type { Draft } from './draft'
 import { monitorBus } from './monitorBus'
 import { monitorsOf } from './monitorsOf'
+import { setupText } from './setupText'
 import type { BusPlan, SetupPerformer } from '../types'
 
 /** In-ears are stereo (two buses) while the buses last; when they don't, in-ears go mono before anyone loses a mix. */
@@ -14,9 +15,7 @@ function stereoInEars(
   for (const p of [...stereo].reverse()) {
     if (performers.length + stereo.size <= free) break
     stereo.delete(p)
-    draft.warnings.push(
-      `${p.name}'s in-ears get a mono mix: not enough buses for a stereo pair each.`,
-    )
+    draft.warnings.push(setupText('iemMono', { name: p.name }))
   }
   return stereo
 }
@@ -28,9 +27,7 @@ export function planMonitors(draft: Draft, pool: BusPool): BusPlan[] {
   for (const p of performers) {
     if (p.bus === undefined) continue
     if (!pool.take(p.bus)) {
-      draft.warnings.push(
-        `Bus ${p.bus} for ${p.name} is not free on this console.`,
-      )
+      draft.warnings.push(setupText('busNotFree', { bus: p.bus, name: p.name }))
       continue
     }
     const stereo =
@@ -45,9 +42,7 @@ export function planMonitors(draft: Draft, pool: BusPool): BusPlan[] {
   for (const p of ordered) {
     const bus = pool.free(stereo.has(p))
     if (bus === undefined) {
-      draft.warnings.push(
-        `No bus left for ${p.name}'s monitor mix: they share another mix, or free a bus.`,
-      )
+      draft.warnings.push(setupText('noMonitorBus', { name: p.name }))
       continue
     }
     buses.push(monitorBus(draft, p, bus, stereo.has(p)))
