@@ -8,8 +8,9 @@ import type { StandIn } from '../workerTarget'
 /**
  * What the demo's server puts in place of the church PC, so a visitor can
  * try its music and live stream: the sample hymns, played by the server's
- * own music player on a silent stand-in for the PC's audio server, and a
- * stand-in OBS and YouTube (demoLivestream), whose routes it answers.
+ * own music player on a stand-in for the PC's audio server (the page plays
+ * their sound: DemoMusicSound), and a stand-in OBS and YouTube
+ * (demoLivestream), whose routes it answers.
  */
 export function startDemoStandIns(): StandIn {
   seedDemoMusic()

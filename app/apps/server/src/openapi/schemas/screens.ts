@@ -128,6 +128,11 @@ export const screenSchemas = {
         description:
           "Open this screen's window automatically when the app launches. Independent of isActive: when false the window stays closed at launch but still opens as soon as content is presented. Defaults to true.",
       },
+      showChords: {
+        type: 'boolean',
+        description:
+          "Draw a song's chords above its lyrics on this screen (a musicians' screen). Per screen, not per template; the chord size is the template's song layout chordScale.",
+      },
       monitorName: {
         type: 'string',
         nullable: true,
@@ -208,6 +213,11 @@ export const screenSchemas = {
         type: 'boolean',
         description:
           "Open this screen's window automatically when the app launches",
+      },
+      showChords: {
+        type: 'boolean',
+        description:
+          'Chords above the lyrics of songs on this screen. New screens default to false.',
       },
       monitorName: {
         type: 'string',

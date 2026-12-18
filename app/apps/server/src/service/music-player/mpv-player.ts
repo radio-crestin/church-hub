@@ -12,6 +12,7 @@ import {
   type MusicPlayerCommand,
   type MusicPlayerState,
   type NowPlayingItem,
+  PLAY_FAILED,
   QUEUE_ORDERS,
   type QueueItemSummary,
   type QueueOrder,
@@ -372,8 +373,27 @@ async function seekTo(time: number): Promise<void> {
   updateState({ currentTime: time })
 }
 
+/**
+ * Starts a file on the audio server. One it cannot open or decode (moved,
+ * deleted, not audio) stops the player with PLAY_FAILED, shown in the
+ * player, instead of seeming to play while the track before goes on.
+ */
 async function loadAndPlayFile(filePath: string): Promise<void> {
-  await audioRequest('POST', '/play', { path: filePath })
+  const answer = (await audioRequest('POST', '/play', {
+    path: filePath,
+  })) as { error?: string } | null
+  if (answer && !answer.error) {
+    updateState({ error: null })
+    return
+  }
+  // biome-ignore lint/suspicious/noConsole: Server-side logging for audio
+  console.error(
+    LOG_PREFIX,
+    `Cannot play ${filePath}: ${answer?.error ?? 'no answer from the audio server'}`,
+  )
+  // The audio server keeps playing the track before: stop it too.
+  await audioRequest('POST', '/stop')
+  updateState({ isPlaying: false, currentTime: 0, error: PLAY_FAILED })
 }
 
 // The queue is kept in its chosen order (see setQueueOrder), so the next

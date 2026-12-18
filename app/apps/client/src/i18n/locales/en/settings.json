@@ -1522,6 +1522,13 @@
         "disabled": "Window stays open",
         "error": "Couldn’t save the window closing setting. Try again."
       },
+      "showChords": {
+        "label": "Show chords",
+        "description": "Chords above the lyrics of songs",
+        "enabled": "Chords now show on this screen",
+        "disabled": "Chords no longer show on this screen",
+        "error": "Couldn’t save the chords setting. Try again."
+      },
       "previewScreen": {
         "label": "Use in previews",
         "description": "The previews in the Control room, Bible, Songs, and Presentations show this screen. Choose a different screen, or leave the main screen as the default.",
@@ -1897,6 +1904,11 @@
       "bibleTopics": {
         "title": "Bible verses by topic",
         "attribution": "The topics and their verses come from the <source>OpenBible.info topical Bible</source> under the <licence>CC BY 4.0</licence> license. We translated the topic titles into Romanian. Verse text comes from the Bible translations you’ve installed."
+      },
+      "sampleHymns": {
+        "title": "Sample hymns",
+        "attribution": "The recordings in the music library’s Sample Hymns folder, which every new library starts with:",
+        "source": "Source"
       },
       "ffmpeg": {
         "title": "FFmpeg",

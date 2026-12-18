@@ -1,4 +1,5 @@
-import { getSlideWords } from './getSlideWords'
+import { slideWords } from '@church-hub/song-formats'
+
 import { buildOffsetMap } from './remapStyleRanges'
 import type { ChordMapping } from '../types'
 
@@ -15,8 +16,8 @@ export function remapChords(
   afterHtml: string,
 ): ChordMapping[] {
   if (chords.length === 0) return []
-  const before = wordLayout(getSlideWords(beforeHtml))
-  const after = wordLayout(getSlideWords(afterHtml))
+  const before = wordLayout(slideTokens(beforeHtml))
+  const after = wordLayout(slideTokens(afterHtml))
   if (after.starts.length === 0) return []
   const map = buildOffsetMap(before.text, after.text)
 
@@ -31,6 +32,11 @@ export function remapChords(
     moved.push({ wordIndex: target, chord })
   }
   return moved.sort((a, b) => a.wordIndex - b.wordIndex)
+}
+
+/** The slide's words, with a `'\n'` token taking each line break's position. */
+function slideTokens(html: string): string[] {
+  return slideWords(html).flatMap((line, i) => (i > 0 ? ['\n', ...line] : line))
 }
 
 interface WordLayout {

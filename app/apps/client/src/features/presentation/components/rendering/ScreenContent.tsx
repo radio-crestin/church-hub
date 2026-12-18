@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { DeckSlideRenderer } from '~/features/slides-deck/components/DeckSlideRenderer'
 import { ChordDiagram } from '~/features/songs/components/ChordDiagram'
 import { AnimatedText } from './AnimatedText'
-import { ChordsOverlay } from './ChordsOverlay'
+import { ChordedText } from './ChordedText'
 import { ClockText } from './ClockText'
 import { EditableMainText } from './EditableMainText'
 import { ScreenImage } from './ScreenImage'
@@ -116,17 +116,16 @@ export function ScreenContent({
 
   const currentConfig = screen.contentConfigs[contentType]
 
-  // Check if chords display is enabled. Chord settings live on the `song`
-  // config as a single source of truth, so the dedicated first/last slide
-  // layouts ("song_first_slide" / "song_last_slide") read them from `song` too —
-  // the operator only toggles chords in one place.
+  // Chords are shown per screen (its own switch, whatever template it draws
+  // with); their size comes from the `song` layout, which the first and last
+  // slide layouts share, so the operator sets it in one place.
   const songConfig =
     contentType === 'song' ||
     contentType === 'song_first_slide' ||
     contentType === 'song_last_slide'
       ? (screen.contentConfigs.song as SongContentConfig | undefined)
       : null
-  const displayChordsEnabled = songConfig?.displayChords ?? false
+  const displayChordsEnabled = !!songConfig && screen.showChords
 
   // Cache the previous config when visible so we can use it for exit animations
   const cachedConfigRef = useRef<{
@@ -170,7 +169,8 @@ export function ScreenContent({
   const scaleX = containerWidth / canvasWidth
   const scaleY = containerHeight / canvasHeight
   const fontScale = Math.min(scaleX, scaleY)
-  // The slide's text fits its box; the clock and chords keep the screen's scale.
+  // The slide's text (with its chords) fits its box; the clock keeps the
+  // screen's scale.
   const textScale = fitText ? Math.max(scaleX, scaleY) : fontScale
 
   // Helper to scale bounds
@@ -240,7 +240,7 @@ export function ScreenContent({
       )
     }
 
-    // Render chords overlay instead of plain text when chords are enabled
+    // The lyrics with their chords over the words, when the screen shows them
     if (
       displayChordsEnabled &&
       contentData?.chords &&
@@ -248,21 +248,17 @@ export function ScreenContent({
       elementVisible
     ) {
       return (
-        <ChordsOverlay
+        <ChordedText
           key="mainText-chords"
           content={contentData.mainText ?? ''}
           chords={contentData.chords}
+          style={scaleTextStyle(mainStyle, textScale)}
           width={scaledBounds.width}
           height={scaledBounds.height}
           left={scaledBounds.x}
           top={scaledBounds.y}
-          baseFontSize={
-            mainStyle.maxFontSize * fontScale * 0.6 * slideFontScale
-          }
-          chordFontSize={(songConfig?.chordFontSize ?? 32) * fontScale}
-          color={mainStyle.color}
-          fontFamily={mainStyle.fontFamily}
-          alignment={mainStyle.alignment ?? 'center'}
+          contentScale={slideFontScale}
+          chordScale={songConfig?.chordScale}
           onChordClick={setActiveChord}
         />
       )

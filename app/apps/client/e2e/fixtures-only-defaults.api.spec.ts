@@ -246,6 +246,7 @@ test.describe('installs', () => {
           alwaysOnTop: true,
           isPreviewScreen: true,
           openOnStartup: true,
+          showChords: false,
           sortOrder: expect.any(Number),
         })
         expect(

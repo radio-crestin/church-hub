@@ -269,9 +269,8 @@
       "title": "Song settings",
       "displayKeyLine": "Show song key",
       "displayKeyLineDescription": "Shows the song key on the first slide.",
-      "displayChords": "Show chords",
-      "displayChordsDescription": "Shows chords above the lyrics on screen.",
-      "chordFontSize": "Chord size"
+      "chordScale": "Chord size",
+      "chordScaleHint": "Share of the lyrics size"
     },
     "bibleOptions": {
       "title": "Bible settings",
@@ -468,6 +467,7 @@
     "bundled": {
       "classic": "Classic",
       "stage": "Stage",
+      "chords": "Chords",
       "lower_third": "Bottom banner",
       "kiosk": "Kiosk",
       "verses_evening": "Verses · evening",
