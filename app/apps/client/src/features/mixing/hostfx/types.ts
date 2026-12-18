@@ -218,6 +218,8 @@ export interface LiveSlot {
   latencyMs: number
   /** Installed plug-ins of the chain the engine skips: plug-ins are off on this computer. */
   pluginsOff: string[]
+  /** Effects whose output went NaN or infinite in the last ten minutes: the engine silenced and reset them. */
+  faulted: string[]
   chain: LiveEffect[]
 }
 

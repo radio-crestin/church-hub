@@ -226,6 +226,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
       body.data.slots = body.data.slots.map((slot: object) => ({
         ...slot,
         problem: 'Uses USB 40 but the device has 32 in / 32 out',
+        faulted: ['plate'],
       }))
       return route.fulfill({ response, json: body })
     })
@@ -235,6 +236,10 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     )
     await expect(page.getByTestId(`hostfx-problem-${SLOT}`)).toHaveText(
       'Slotul folosește USB 40, dar interfața audio are 32 intrări și 32 ieșiri.',
+    )
+    // An effect the engine silenced and reset after a NaN (fx.effectFault).
+    await expect(page.getByTestId(`hostfx-faulted-${SLOT}`)).toHaveText(
+      'Sunetul unui efect s-a stricat (o valoare greșită): motorul l-a oprit o clipă și l-a pornit din nou. Dacă se repetă, scoate efectul.',
     )
     await page.unroute('**/api/mixing/tools/host_fx_slots')
     await page.route('**/api/mixing/tools/host_fx_ping_routing', (route) =>

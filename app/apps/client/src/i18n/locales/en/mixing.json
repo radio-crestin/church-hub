@@ -1374,6 +1374,8 @@
       "in": "{{name}} in",
       "out": "{{name}} out"
     },
+    "effectFault_one": "An effect's sound broke (an invalid value): the engine muted it for a moment and restarted it. If it keeps happening, remove that effect.",
+    "effectFault_other": "{{count}} effects' sound broke (an invalid value): the engine muted them for a moment and restarted them. If it keeps happening, remove those effects.",
     "pluginsOff_one": "Installed plug-ins are off on this computer: 1 effect in this chain doesn't run, the rest do.",
     "pluginsOff_other": "Installed plug-ins are off on this computer: {{count}} effects in this chain don't run, the rest do.",
     "lost": {

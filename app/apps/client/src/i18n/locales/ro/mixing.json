@@ -1396,6 +1396,9 @@
       "in": "{{name}} intrare",
       "out": "{{name}} ieșire"
     },
+    "effectFault_one": "Sunetul unui efect s-a stricat (o valoare greșită): motorul l-a oprit o clipă și l-a pornit din nou. Dacă se repetă, scoate efectul.",
+    "effectFault_few": "Sunetul a {{count}} efecte s-a stricat (o valoare greșită): motorul le-a oprit o clipă și le-a pornit din nou. Dacă se repetă, scoate-le.",
+    "effectFault_other": "Sunetul a {{count}} de efecte s-a stricat (o valoare greșită): motorul le-a oprit o clipă și le-a pornit din nou. Dacă se repetă, scoate-le.",
     "pluginsOff_one": "Pluginurile instalate sunt oprite pe acest calculator: un efect din lanț nu pornește, celelalte merg.",
     "pluginsOff_few": "Pluginurile instalate sunt oprite pe acest calculator: {{count}} efecte din lanț nu pornesc, celelalte merg.",
     "pluginsOff_other": "Pluginurile instalate sunt oprite pe acest calculator: {{count}} de efecte din lanț nu pornesc, celelalte merg.",

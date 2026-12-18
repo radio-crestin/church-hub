@@ -1,6 +1,7 @@
 import { describeEffect } from './describeEffect'
 import { skippedPlugins } from './skippedPlugins'
 import { round } from '../effects/round'
+import { recentEffectFaults } from '../engine/effectFaults'
 import { liveEngineStatus } from '../engine/liveEngineStatus'
 import { engineRecovery } from '../engine/recoverEngine'
 import type { EngineStatus } from '../engine/statusTypes'
@@ -36,7 +37,8 @@ function engineSummary(status: EngineStatus | null) {
  * The chosen console's Host FX slots with their chains, and, while the
  * engine runs, each slot's and effect's live state: running, problem,
  * meters, CPU, latency; the installed plug-ins it skips while they are off
- * (pluginsOff); the engine's comeback after its audio process died
+ * (pluginsOff); the effects it silenced and reset for a NaN in the last ten
+ * minutes (faulted); the engine's comeback after its audio process died
  * (recovery). Reading never starts the engine.
  */
 export async function describeSlots() {
@@ -57,6 +59,7 @@ export async function describeSlots() {
         problem: live?.problem ?? null,
         latencyMs: round(((live?.latency ?? 0) / sampleRate) * 1000),
         pluginsOff,
+        faulted: recentEffectFaults(slot.slotId),
         chain: slot.chain.map((effect) =>
           describeEffect(
             effect,
