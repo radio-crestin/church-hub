@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Multitrack recording and the virtual soundcheck on the practice mixer: its
  * USB card (the audio process's `practice` device) plays a band on 32 inputs.
@@ -57,9 +59,7 @@ test.describe('Mixing: recordings on the practice mixer', () => {
   let id = ''
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
   })
 

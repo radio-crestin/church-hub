@@ -4,6 +4,8 @@ import {
 } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The routing a recording or a playback changes, and puts back: on the
  * practice mixer (an X32) the multitrack changes usb_routing_get offers,
@@ -83,9 +85,7 @@ async function set(
 
 test.describe('Mixing: recording and playback routing on the practice mixer (X32)', () => {
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
     // The demo scene's routing: the card carries the inputs on 1-16 and outputs on 17-32.
     await set(request, [

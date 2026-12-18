@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * The Recordings view (Mixing › Recordings) on the practice mixer: record
@@ -75,9 +76,7 @@ test.describe('Mixing: the Recordings view', () => {
   const renamed = `${name} (rehearsal)`
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
     // Nothing left running by another spec on this server.
     await request.post('/api/mixing/tools/playback_stop', { data: {} })

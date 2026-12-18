@@ -2,6 +2,8 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * A recording's mixer timeline and the analysis of its audio, on the practice
  * mixer: the console's state when it starts, every change while it records
@@ -89,9 +91,7 @@ test.describe("Mixing: a recording's mixer timeline and analysis", () => {
   let recording: Recording
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
     await setFader(request, 1, -10)
     await setFader(request, 2, -10)
