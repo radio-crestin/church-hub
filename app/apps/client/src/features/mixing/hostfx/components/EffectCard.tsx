@@ -46,7 +46,7 @@ export function EffectCard({
   const items: ActionMenuItem[] = [
     ...(info?.presets ?? []).map((preset) => ({
       id: `preset-${preset.name}`,
-      label: preset.name,
+      label: preset.label ?? preset.name,
       description: preset.description,
       icon: <ListRestart size={18} strokeWidth={1.5} />,
       onSelect: () => onSet({ preset: preset.name }),

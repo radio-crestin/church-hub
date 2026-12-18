@@ -163,7 +163,8 @@ export interface EffectInfo {
   description: string
   useFor: string[]
   params: EffectParamInfo[]
-  presets: { name: string; description: string }[]
+  /** `name`: what the server takes; `label`: what a person reads (utils/effectInLanguage). */
+  presets: { name: string; label?: string; description: string }[]
 }
 
 /** One of this computer's VST3 or CLAP effects, found by a scan. */
@@ -178,7 +179,12 @@ export interface InstalledPlugin {
 
 export interface EffectsCatalog {
   effects: EffectInfo[]
-  installed: { plugins: InstalledPlugin[]; note?: string }
+  installed: {
+    plugins: InstalledPlugin[]
+    /** Why none show, for agents; `said`: the same for a person. */
+    note?: string
+    said?: PlanText
+  }
 }
 
 /** An installed plug-in's state in a running chain. */
@@ -210,6 +216,8 @@ export interface LiveSlot {
   running: boolean
   problem: string | null
   latencyMs: number
+  /** Installed plug-ins of the chain the engine skips: plug-ins are off on this computer. */
+  pluginsOff: string[]
   chain: LiveEffect[]
 }
 
@@ -222,6 +230,12 @@ export interface HostFxLive {
     device: { id: string; sampleRate: number; bufferFrames: number } | null
     cpu?: { average: number; peak: number }
     dropouts?: number
+    /** The audio process died: the slots run again (`restarting`), or it gave up (`failed`). */
+    recovery: {
+      state: 'restarting' | 'failed'
+      attempt: number
+      max: number
+    } | null
   }
   slots: LiveSlot[]
 }
