@@ -227,4 +227,34 @@ test.describe('Mixing: monitor routing on the practice mixer (X32)', () => {
     expect(await value(request, '/config/routing/CARD/25-32')).toBe('AN25-32')
     expect((await status(request)).routings).toEqual([])
   })
+
+  test('a solo loop heard on USB 31-32 keeps its card block: Main L/R takes another', async ({
+    request,
+  }) => {
+    const { consoles } = (
+      await (await request.get('/api/mixing/consoles')).json()
+    ).data as { consoles: { id: string; active: boolean }[] }
+    const deviceId = consoles.find((c) => c.active)?.id
+    await tool(request, 'device_update', {
+      deviceId,
+      soloLoop: { channels: [31, 32] },
+    })
+    try {
+      const plan = await tool<Plan>(request, 'monitor_routing_plan', {
+        mix: { kind: 'main' },
+      })
+      expect(plan.conflicts).toEqual([])
+      expect(plan.usbChannels).not.toContain(31)
+      expect(plan.usbChannels).not.toContain(32)
+      expect(plan.changes.map((c) => c.address)).not.toContain(
+        '/config/routing/CARD/25-32',
+      )
+      await tool(request, 'monitor_routing_apply', { mix: { kind: 'main' } })
+      expect(await value(request, '/config/routing/CARD/25-32')).toBe('AN25-32')
+      await tool(request, 'monitor_routing_release', { mix: { kind: 'main' } })
+      expect((await status(request)).routings).toEqual([])
+    } finally {
+      await tool(request, 'device_update', { deviceId, soloLoop: null })
+    }
+  })
 })

@@ -68,19 +68,24 @@ export async function applyMonitor(
     restore.push({ address, value: before })
   }
   const now = Date.now()
-  upsertMonitorRouting({
-    consoleId: plan.consoleId,
-    mixKey: plan.mixKey,
-    mix: plan.mix,
-    mixerKind: plan.mixerKind,
-    label: plan.label,
-    usbChannels: plan.usbChannels,
-    requires: plan.requires,
-    restore,
-    groupId: result.applied.length ? result.groupId : (saved?.groupId ?? null),
-    createdAt: saved?.createdAt ?? now,
-    updatedAt: now,
-  })
+  // Nothing reached the console (the guard held it back): no routing to hold or release.
+  const nothingApplied = plan.changes.length > 0 && result.applied.length === 0
+  if (saved || !nothingApplied)
+    upsertMonitorRouting({
+      consoleId: plan.consoleId,
+      mixKey: plan.mixKey,
+      mix: plan.mix,
+      mixerKind: plan.mixerKind,
+      label: plan.label,
+      usbChannels: plan.usbChannels,
+      requires: plan.requires,
+      restore,
+      groupId: result.applied.length
+        ? result.groupId
+        : (saved?.groupId ?? null),
+      createdAt: saved?.createdAt ?? now,
+      updatedAt: now,
+    })
   const failed = result.failed && {
     address: changeAddress(result.failed.change),
     error: result.failed.error,

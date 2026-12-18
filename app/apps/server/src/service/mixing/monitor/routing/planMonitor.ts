@@ -1,4 +1,5 @@
 import { monitorContext } from './monitorContext'
+import { soloLoopConflicts } from './soloLoopConflicts'
 import { MixingInputError } from '../../console/mixingErrors'
 import { hostFxExtraAddresses } from '../../hostfx/plan/hostFxExtraAddresses'
 import { PlanBuilder } from '../../hostfx/plan/PlanBuilder'
@@ -52,7 +53,7 @@ export async function planMonitor(
       requires: saved.requires,
       notes: [],
       warnings: [],
-      conflicts: [],
+      conflicts: await soloLoopConflicts(plan.changes),
       held: true,
     }
   }
@@ -63,7 +64,11 @@ export async function planMonitor(
   const plan = planMonitorRouting(snapshot, mix, {
     usbSend,
     ...(busName && { busName: String(busName) }),
-    context: monitorContext(consoleId, mixKey),
+    context: monitorContext(consoleId, mixKey, snapshot),
   })
-  return { ...plan, consoleId }
+  return {
+    ...plan,
+    consoleId,
+    conflicts: [...plan.conflicts, ...(await soloLoopConflicts(plan.changes))],
+  }
 }

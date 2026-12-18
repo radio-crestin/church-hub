@@ -9,7 +9,7 @@ import { deviceIdArg } from '../console/schemas'
 export const monitorRoutingPlanTool = defineTool({
   name: 'monitor_routing_plan',
   description:
-    "Plan putting a mix (Main L/R or a bus) on the console's USB sends, so this computer hears it and streams it to phones (Monitor audio); nothing changes. Returns the USB channels it would use, each change with what it was, notes, warnings (a recording losing a track, an output that plays it too), conflicts with Host FX slots or other monitors, and, on an X Air with no free send, `needsChoice`: ask which send it may take, then plan again with usbSend. A mix already on USB needs no change. Show the plan to the person before monitor_routing_apply.",
+    "Plan putting a mix (Main L/R or a bus) on the console's USB sends, so this computer hears it and streams it to phones (Monitor audio); nothing changes. Returns the USB channels it would use, each change with what it was, notes, warnings (a recording losing a track, an output that plays it too), conflicts with Host FX slots, other monitors or the solo loop, and, on an X Air with no free send, `needsChoice`: ask which send it may take, then plan again with usbSend. A mix already on USB needs no change. Show the plan to the person before monitor_routing_apply.",
   input: z.object({
     deviceId: deviceIdArg,
     mix: mixArg,
