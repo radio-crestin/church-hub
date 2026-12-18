@@ -31,6 +31,7 @@ interface Recording {
   id: string
   name: string
   status: string
+  durationMs: number
   notes: { text: string }[]
 }
 
@@ -50,6 +51,46 @@ interface Playback {
 async function playback(request: APIRequestContext) {
   return (await tool<{ playback: Playback | null }>(request, 'playback_status'))
     .playback
+}
+
+/** A take of a few seconds recorded through the tools, for the player's tests. */
+async function shortTake(request: APIRequestContext, name: string) {
+  const started = await tool<{ recording: Recording }>(
+    request,
+    'recording_start',
+    { name, routing: 'apply' },
+  )
+  await expect
+    .poll(async () => (await recordingNamed(request, name))?.durationMs, {
+      timeout: 10_000,
+    })
+    .toBeGreaterThan(2500)
+  await tool(request, 'recording_stop', {
+    recordingId: started.recording.id,
+  })
+  return started.recording
+}
+
+/** Opens a recording in the player from its row. */
+async function openInPlayer(page: Page, recording: Recording) {
+  await page
+    .getByTestId(`mixing-recordings-row-${recording.id}`)
+    .locator('button[aria-pressed]')
+    .click()
+  const player = page.getByTestId('mixing-recordings-player')
+  await expect(player).toBeVisible()
+  return player
+}
+
+/** The lane headers start where the waveforms do: under the timeline's head (band, ruler and its 1px border). */
+async function expectLanesAligned(page: Page) {
+  const ruler = (await page
+    .getByTestId('mixing-recordings-ruler')
+    .boundingBox())!
+  const lane = (await page
+    .getByTestId('mixing-recordings-lane-1')
+    .boundingBox())!
+  expect(Math.abs(lane.y - (ruler.y + ruler.height + 1))).toBeLessThan(0.5)
 }
 
 /** How many of a canvas's pixels are clearly green: the `meter` colour. */
@@ -130,7 +171,12 @@ test.describe('Mixing: the Recordings view', () => {
       .poll(async () => (await recordingNamed(request, name))?.notes.length)
       .toBe(1)
 
-    await page.waitForTimeout(2000)
+    // Long enough to play back: two seconds of audio.
+    await expect
+      .poll(async () => (await recordingNamed(request, name))?.durationMs, {
+        timeout: 10_000,
+      })
+      .toBeGreaterThan(2000)
     await page.getByTestId('mixing-recordings-live-stop').click()
     await expect(live).toBeHidden({ timeout: 20_000 })
 
@@ -183,6 +229,99 @@ test.describe('Mixing: the Recordings view', () => {
     await confirm.getByRole('button', { name: 'Delete' }).click()
     await expect(row).toHaveCount(0)
     expect(await recordingNamed(request, renamed)).toBeUndefined()
+  })
+
+  test('the loop band, Space and the lanes from the keyboard', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const take = await shortTake(request, `Keys ${Date.now()}`)
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/?view=recordings')
+    await openInPlayer(page, take)
+    await expectLanesAligned(page)
+
+    // No loop: the band is a button that sets one at the playhead; its start then has the focus.
+    const set = page.getByTestId('mixing-recordings-loop-set')
+    await set.focus()
+    await page.keyboard.press('Enter')
+    await expect(
+      page.getByTestId('mixing-recordings-loop-region'),
+    ).toBeVisible()
+    const start = page.getByRole('slider', { name: 'Loop start' })
+    await expect(start).toBeFocused()
+    await expect(start).toHaveAttribute('aria-valuenow', '0')
+    await page.keyboard.press('ArrowRight')
+    await expect(start).toHaveAttribute('aria-valuenow', '1000')
+    const end = page.getByRole('slider', { name: 'Loop end' })
+    const endMs = Number(await end.getAttribute('aria-valuenow'))
+    await end.focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(end).toHaveAttribute('aria-valuenow', String(endMs - 1000))
+    await expect(page.getByTestId('mixing-recordings-loop')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // Delete clears it, and the focus goes back to the band.
+    await page.keyboard.press('Delete')
+    await expect(page.getByTestId('mixing-recordings-loop-region')).toHaveCount(
+      0,
+    )
+    await expect(set).toBeFocused()
+
+    // A button reached with the keyboard keeps Space: it toggles M, nothing plays.
+    const mute1 = page.getByTestId('mixing-recordings-mute-1')
+    await mute1.focus()
+    await page.keyboard.press('Space')
+    await expect(mute1).toHaveAttribute('aria-pressed', 'true')
+    expect(await playback(request)).toBeNull()
+
+    // A button clicked with the pointer leaves Space to play, as in Ableton.
+    const mute2 = page.getByTestId('mixing-recordings-mute-2')
+    await mute2.click()
+    await expect(mute2).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Space')
+    await expect
+      .poll(async () => (await playback(request))?.status)
+      .toBe('playing')
+    await expect(mute2).toHaveAttribute('aria-pressed', 'true')
+    await tool(request, 'playback_stop')
+    await tool(request, 'recording_delete', { recordingId: take.id })
+  })
+
+  test('on a phone the player keeps 44px targets', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const take = await shortTake(request, `Phone ${Date.now()}`)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/?view=recordings')
+    const player = await openInPlayer(page, take)
+    for (const testId of [
+      'mixing-recordings-loop-band',
+      'mixing-recordings-ruler',
+      'mixing-recordings-play',
+      'mixing-recordings-mute-1',
+      'mixing-recordings-solo-1',
+    ]) {
+      const box = (await player.getByTestId(testId).boundingBox())!
+      expect(box.height, testId).toBeGreaterThanOrEqual(44)
+    }
+    await expectLanesAligned(page)
+    // The player fits the phone: nothing in it scrolls sideways.
+    expect(
+      await player.evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true)
+    // Play from the phone.
+    await player.getByTestId('mixing-recordings-play').click()
+    await expect
+      .poll(async () => (await playback(request))?.status)
+      .toBe('playing')
+    await tool(request, 'playback_stop')
+    await tool(request, 'recording_delete', { recordingId: take.id })
   })
 
   test('Import opens in a modal whose browser goes up to the top of the disk', async ({

@@ -91,7 +91,7 @@ export function TimeRuler({
         onSeek(at(event))
       }}
       onPointerCancel={() => onScrub(null)}
-      className="relative h-8 cursor-text touch-none select-none overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus max-md:h-9"
+      className="relative min-h-0 flex-1 cursor-text touch-none select-none overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
     >
       {ticks.map((tick) => (
         <span

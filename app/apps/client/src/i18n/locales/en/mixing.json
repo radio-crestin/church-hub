@@ -1496,7 +1496,14 @@
       "channelOf": "Channel {{name}} plays into",
       "mute": "Mute {{name}}",
       "solo": "Solo {{name}}",
-      "notFinished": "It can be played once it is finished."
+      "notFinished": "It can be played once it is finished.",
+      "playKey": "Play (Space)",
+      "pauseKey": "Pause (Space)",
+      "loopSet": "Set a loop of 10 s at the playhead",
+      "loopEdge": {
+        "start": "Loop start",
+        "end": "Loop end"
+      }
     },
     "notes": {
       "title": "Notes",
@@ -1570,7 +1577,8 @@
       "play": "Play or pause the recording (Space)",
       "stop": "Stop the playback",
       "loop": "Loop is on: the chosen part repeats; click to turn it off",
-      "note": "Note: {{note}}. Click to go to it"
+      "note": "Note: {{note}}. Click to go to it",
+      "loopEdge": "Loop edge: the arrow keys move it 1 s, with Shift 10 s; Delete clears the loop"
     }
   },
   "plan": {

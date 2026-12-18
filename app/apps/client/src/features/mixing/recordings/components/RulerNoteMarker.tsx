@@ -27,7 +27,7 @@ export function RulerNoteMarker({ note, left, onSeek }: RulerNoteMarkerProps) {
           {...info}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onSeek(at)}
-          className="relative -ml-1 block h-2.5 w-2 rounded-t-sm bg-fg-label outline-none after:absolute after:-inset-2 focus-visible:ring-1 focus-visible:ring-focus [@media(pointer:coarse)]:after:-inset-x-4 [@media(pointer:coarse)]:after:-inset-y-3"
+          className="relative -ml-1 block h-2.5 w-2 rounded-t-sm bg-fg-label outline-none after:absolute after:-inset-2 focus-visible:ring-1 focus-visible:ring-focus max-md:after:-inset-x-[18px] max-md:after:-top-[34px] max-md:after:bottom-0"
         />
       </Tooltip>
     </span>

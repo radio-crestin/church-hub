@@ -41,7 +41,7 @@ export function NoteRow({
       className="flex min-h-10 items-center gap-3 px-3 py-1 text-sm max-md:min-h-11"
     >
       {note.atMs === null ? (
-        <span className="w-16 shrink-0 text-xs text-fg-hint">
+        <span className="w-24 shrink-0 text-xs leading-tight text-fg-hint">
           {t('recordings.notes.wholeTake')}
         </span>
       ) : (
@@ -51,7 +51,7 @@ export function NoteRow({
           aria-label={t('recordings.notes.goTo', {
             time: formatDuration(note.atMs),
           })}
-          className="w-16 shrink-0 self-stretch rounded text-left text-fg-label tabular-nums hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:min-h-11"
+          className="w-24 shrink-0 self-stretch rounded text-left text-fg-label tabular-nums hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:min-h-11"
         >
           {formatDuration(note.atMs)}
         </button>
@@ -70,7 +70,7 @@ export function NoteRow({
             if (e.key === 'Enter') save()
             if (e.key === 'Escape') setEditing(null)
           }}
-          className="h-8 min-w-0 flex-1 rounded-lg bg-field px-2 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus max-md:h-10 max-md:text-base"
+          className="h-8 min-w-0 flex-1 rounded-lg bg-field px-2 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus max-md:h-11 max-md:text-base"
         />
       ) : (
         <span className="min-w-0 flex-1 text-fg-body">{note.text}</span>

@@ -15,6 +15,7 @@ import { useRecordingPeaks } from '../hooks/useRecordingPeaks'
 import { useViewKey } from '../hooks/useViewKey'
 import type { PlaybackState, Recording } from '../types'
 import { isLaneDimmed } from '../utils/isLaneDimmed'
+import { TIMELINE_HEAD_HEIGHT } from '../utils/timelineHeadHeight'
 
 interface PlayerPanelProps {
   recording: Recording
@@ -76,7 +77,9 @@ export function PlayerPanel({
       <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin max-lg:max-h-[70dvh]">
         <div className="flex">
           <div className="w-72 shrink-0 border-r border-line max-md:w-[8.5rem]">
-            <div className="sticky top-0 z-20 flex h-[46px] items-center border-b border-line bg-panel px-3 text-xs text-fg-hint tabular-nums max-md:h-[62px]">
+            <div
+              className={`sticky top-0 z-20 flex items-center border-b border-line bg-panel px-3 text-xs text-fg-hint tabular-nums ${TIMELINE_HEAD_HEIGHT}`}
+            >
               {t('recordings.row.tracks', { count: recording.tracks.length })}
             </div>
             {recording.tracks.map((track) => {
@@ -95,12 +98,15 @@ export function PlayerPanel({
             })}
           </div>
           <div ref={timeline} className="relative min-w-0 flex-1">
-            <div className="sticky top-0 z-20 border-b border-line bg-panel">
+            <div
+              className={`sticky top-0 z-20 flex flex-col border-b border-line bg-panel ${TIMELINE_HEAD_HEIGHT}`}
+            >
               <LoopBand
                 durationMs={durationMs}
                 loop={player.loop}
                 loopOn={player.loopOn}
                 onLoop={player.setLoop}
+                positionAt={player.positionAt}
               />
               <TimeRuler
                 durationMs={durationMs}

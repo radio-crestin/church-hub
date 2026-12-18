@@ -33,7 +33,7 @@ export function LaneNoteMarker({
           {...info}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onSeek(at)}
-          className="relative block h-2.5 w-2 rounded-br-sm bg-fg-label outline-none after:absolute after:-inset-2 focus-visible:ring-1 focus-visible:ring-focus [@media(pointer:coarse)]:after:-inset-4"
+          className="relative block h-2.5 w-2 rounded-br-sm bg-fg-label outline-none after:absolute after:-inset-2 focus-visible:ring-1 focus-visible:ring-focus max-md:after:-inset-x-[18px] max-md:after:top-0 max-md:after:-bottom-[34px]"
         />
       </Tooltip>
     </span>

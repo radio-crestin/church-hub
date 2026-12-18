@@ -1523,7 +1523,14 @@
       "channelOf": "Canalul în care se redă {{name}}",
       "mute": "Mut: {{name}}",
       "solo": "Solo: {{name}}",
-      "notFinished": "Se poate reda după ce se termină."
+      "notFinished": "Se poate reda după ce se termină.",
+      "playKey": "Redă (Spațiu)",
+      "pauseKey": "Pauză (Spațiu)",
+      "loopSet": "Pune o buclă de 10 s de la cursorul de redare",
+      "loopEdge": {
+        "start": "Începutul buclei",
+        "end": "Sfârșitul buclei"
+      }
     },
     "notes": {
       "title": "Notițe",
@@ -1601,10 +1608,11 @@
       "mute": "Mut {{name}}: pista nu se aude la redare",
       "solo": "Solo {{name}}: se aud doar pistele cu solo",
       "channel": "Canalul mixerului în care se redă {{name}}",
-      "play": "Redă sau pune pauză (Space)",
+      "play": "Redă sau pune pauză (Spațiu)",
       "stop": "Oprește redarea",
       "loop": "Bucla e pornită: partea aleasă se repetă; un clic o oprește",
-      "note": "Notiță: {{note}}. Dă clic ca să mergi la ea"
+      "note": "Notiță: {{note}}. Dă clic ca să mergi la ea",
+      "loopEdge": "Capătul buclei: săgețile îl mută cu 1 s, cu Shift 10 s; Delete șterge bucla"
     }
   },
   "plan": {

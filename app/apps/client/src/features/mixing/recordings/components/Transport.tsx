@@ -46,7 +46,9 @@ export function Transport({
           title={
             blocked
               ? undefined
-              : `${playing ? t('recordings.player.pause') : t('recordings.player.play')} (Space)`
+              : playing
+                ? t('recordings.player.pauseKey')
+                : t('recordings.player.playKey')
           }
           disabled={disabled}
           {...playInfo}
