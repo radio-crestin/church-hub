@@ -11,6 +11,7 @@ export const equipmentMicResponseTool = defineTool({
   input: z.object({
     id: z
       .string()
+      .max(200)
       .min(1)
       .describe('Mic id or model name, e.g. "shure-sm58", "SM58", "e609"'),
     pattern: polarPatternField.optional(),

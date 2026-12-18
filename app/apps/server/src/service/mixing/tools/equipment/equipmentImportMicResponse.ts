@@ -12,11 +12,13 @@ export const equipmentImportMicResponseTool = defineTool({
   input: z.object({
     micId: z
       .string()
+      .max(200)
       .min(1)
       .describe('Mic profile id or name (built-in or added)'),
     ...fileFields,
     curveSource: z
       .string()
+      .max(5000)
       .optional()
       .describe(
         'Where the curve comes from, e.g. "Shure SM58 user guide p. 6, https://..."',

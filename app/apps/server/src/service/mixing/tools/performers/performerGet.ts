@@ -16,7 +16,7 @@ export const performerGetTool = defineTool({
   name: 'performer_get',
   description: `One performer in full: role, the Church Hub user they are (when linked), voice (type, level, problem areas, mic technique), monitor wishes, bands, the mics, channels and instruments they use on the stage, the settings saved for them (a readable summary per channel and song) and their latest sound notes (soundNotes). ${NOTES}`,
   input: z.object({
-    performerId: z.string().min(1),
+    performerId: z.string().max(200).min(1),
     roomId: roomIdField,
     noteLimit: noteLimitField,
   }),

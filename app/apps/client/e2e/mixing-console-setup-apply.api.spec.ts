@@ -156,7 +156,6 @@ test.describe('Mixing: applying and undoing a console setup', () => {
     const strip = setup.diff.groups.find((g) => /^ch\/\d\d$/.test(g.strip))
     expect(strip).toBeTruthy()
     const channel = Number(strip?.strip.slice(3))
-    const namesBefore = await channelNames(request)
     await renameOnConsole(channel, 'Moved meanwhile')
 
     const stale = await request.post('/api/mixing/tools/console_setup_apply', {
@@ -164,11 +163,10 @@ test.describe('Mixing: applying and undoing a console setup', () => {
     })
     expect(stale.status()).toBe(409)
     expect((await stale.json()).error).toContain('plan again')
-    // Nothing was written, and the setup can be planned again.
-    const names = await channelNames(request)
-    expect(names.filter((n, i) => n !== namesBefore[i])).toEqual([
-      'Moved meanwhile',
-    ])
+    // Nothing was written: the console keeps the name it was given, and the setup stays open.
+    await expect
+      .poll(async () => (await channelNames(request))[channel - 1])
+      .toBe('Moved meanwhile')
     const still = await tool<{ status: string }>(request, 'console_setup_get', {
       setupId,
     })

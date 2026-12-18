@@ -18,12 +18,14 @@ export const consoleSetupPlanTool = defineTool({
     roomId: roomIdField,
     inputs: z
       .array(inputSchema)
+      .max(100)
       .optional()
       .describe(
         "The input list; default: the stage's mics and DIs on channels, then the named channels",
       ),
     performers: z
       .array(performerSchema)
+      .max(100)
       .optional()
       .describe(
         "Who gets a monitor mix; default: the stage's performers with their monitors, else a wedge per singer",
@@ -49,10 +51,11 @@ export const consoleSetupPlanTool = defineTool({
     matrices: z
       .array(
         z.object({
-          name: z.string().trim().min(1),
+          name: z.string().max(200).trim().min(1),
           kind: z.enum(['fill', 'record']),
         }),
       )
+      .max(100)
       .optional()
       .describe(
         'X32 matrix outputs fed from the main mix, for fills or a recorder',

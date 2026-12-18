@@ -15,18 +15,21 @@ export const commonFields = {
     ),
   name: z
     .string()
+    .max(200)
     .min(1)
     .describe(
       'The model as people say it, e.g. "Behringer ECM8000" or "Behringer B215D". The profile id is its slug (a built-in model keeps its own id).',
     ),
-  manufacturer: z.string().optional(),
-  model: z.string().optional(),
+  manufacturer: z.string().max(200).optional(),
+  model: z.string().max(200).optional(),
   specSources: z
-    .array(z.string())
+    .array(z.string().max(200))
+    .max(100)
     .optional()
     .describe('Datasheet URLs or document names the values came from'),
   notes: z
     .string()
+    .max(5000)
     .optional()
     .describe(
       'Anything else worth knowing; say which values the datasheet does not give',
@@ -45,6 +48,7 @@ export const commonFields = {
 
 const responsePoints = z
   .array(z.tuple([z.number().positive(), z.number()]))
+  .max(1000)
   .min(8)
 
 /** A mic's datasheet fields. */
@@ -65,24 +69,27 @@ export const micFields = {
     .describe('mic: condensers, small (pencil) or large (1 inch or more)'),
   capsule: z
     .string()
+    .max(5000)
     .optional()
     .describe('mic: e.g. "moving coil", "electret condenser", "MEMS"'),
   pattern: z
     .string()
+    .max(5000)
     .optional()
     .describe(
       'mic: the polar pattern as the datasheet words it; measurement mics are "omnidirectional"',
     ),
   polarPatterns: z
     .array(polarPatternField)
+    .max(100)
     .optional()
     .describe(
       'mic: its patterns, the main one first (several for a multi-pattern condenser)',
     ),
   rejection: z
     .object({
-      nullsDeg: z.array(z.number().min(0).max(180)),
-      note: z.string().optional(),
+      nullsDeg: z.array(z.number().min(0).max(180)).max(100),
+      note: z.string().max(5000).optional(),
     })
     .optional()
     .describe(
@@ -91,8 +98,8 @@ export const micFields = {
   frequencyResponse: z
     .object({
       points: responsePoints,
-      source: z.string().min(3),
-      note: z.string().optional(),
+      source: z.string().max(5000).min(3),
+      note: z.string().max(5000).optional(),
     })
     .optional()
     .describe(
@@ -104,14 +111,17 @@ export const micFields = {
     .describe('mic'),
   lowEnd: z
     .string()
+    .max(5000)
     .optional()
     .describe('mic: bass roll-off, low-cut switch, proximity effect'),
   switches: z
-    .array(z.string())
+    .array(z.string().max(200))
+    .max(100)
     .optional()
     .describe('mic: pads, low-cut, contour'),
   typicalUses: z
-    .array(z.string())
+    .array(z.string().max(200))
+    .max(100)
     .optional()
     .describe('mic: what the maker suggests it for'),
   connection: z
@@ -123,6 +133,7 @@ export const micFields = {
   frequencyRange: range.optional().describe('mic: frequency range'),
   sensitivity: z
     .string()
+    .max(5000)
     .optional()
     .describe('mic: as the datasheet states it, e.g. "-60 dB re 1 V/µbar"'),
   sensitivityDbvPerPa: z
@@ -140,6 +151,7 @@ export const micFields = {
   selfNoiseDbA: z.number().optional().describe('mic'),
   responseDeviations: z
     .string()
+    .max(5000)
     .optional()
     .describe('mic: known deviations from flat and how much units vary'),
   levelReference: z
@@ -153,7 +165,7 @@ export const micFields = {
         .describe(
           'The preamp gain when it was taken; it holds only at that gain',
         ),
-      note: z.string().optional(),
+      note: z.string().max(5000).optional(),
     })
     .optional()
     .describe(
@@ -189,9 +201,10 @@ export const speakerFields = {
           'other',
         ]),
         sizeInches: z.number().optional(),
-        description: z.string().optional(),
+        description: z.string().max(5000).optional(),
       }),
     )
+    .max(100)
     .optional()
     .describe(
       'speaker: e.g. [{role:"woofer",sizeInches:15},{role:"compression-driver",sizeInches:1.35}]',
@@ -200,16 +213,19 @@ export const speakerFields = {
   frequencyRange10Db: range.optional().describe('speaker: −10 dB limits'),
   frequencyRangeStated: z
     .string()
+    .max(5000)
     .optional()
     .describe(
       'speaker: the range as stated when no tolerance is given, e.g. "65 Hz - 20 kHz"',
     ),
   maxSplNote: z
     .string()
+    .max(5000)
     .optional()
     .describe('speaker: how max SPL is specified, e.g. "peak @ 1 m"'),
   amplifierPower: z
     .string()
+    .max(5000)
     .optional()
     .describe(
       'speaker (active): as stated, e.g. "345 W RMS / 550 W peak, bi-amped"',
@@ -232,29 +248,32 @@ export const speakerFields = {
     .describe('speaker: coverage angles H x V'),
   crossover: z
     .object({
-      frequenciesHz: z.array(z.number()),
-      note: z.string().optional(),
+      frequenciesHz: z.array(z.number()).max(100),
+      note: z.string().max(5000).optional(),
     })
     .optional()
     .describe(
       'speaker: its internal crossover(s); for a sub, its low-pass and the high-pass it gives the tops',
     ),
   dspControls: z
-    .array(z.string())
+    .array(z.string().max(200))
+    .max(100)
     .optional()
     .describe(
       'speaker: built-in switches and DSP, e.g. "low-cut 100 Hz", "contour EQ", "limiter"',
     ),
   weightKg: z.number().optional().describe('speaker'),
-  dimensionsMm: z.string().optional().describe('speaker'),
+  dimensionsMm: z.string().max(200).optional().describe('speaker'),
   mounting: z
     .string()
+    .max(5000)
     .optional()
     .describe(
       'speaker: e.g. "35 mm pole socket, fly points", "wedge angle 45°"',
     ),
   recommendedPlacement: z
     .string()
+    .max(5000)
     .optional()
     .describe(
       'speaker: what the manual recommends (distance to walls, height, angles)',
@@ -265,6 +284,7 @@ export const speakerFields = {
 export const fileFields = {
   source: z
     .string()
+    .max(5000)
     .min(1)
     .optional()
     .describe(
@@ -272,12 +292,14 @@ export const fileFields = {
     ),
   text: z
     .string()
+    .max(8 * 1024 * 1024)
     .optional()
     .describe(
       "The file's contents pasted as text (2 MB at most), instead of source",
     ),
   fileName: z
     .string()
+    .max(200)
     .optional()
     .describe(
       'With text: the file name, whose extension picks the reader (.txt, .cal, .frd, .csv, .rtf)',

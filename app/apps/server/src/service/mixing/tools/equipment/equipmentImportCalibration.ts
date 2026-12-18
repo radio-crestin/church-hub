@@ -17,7 +17,7 @@ export const equipmentImportCalibrationTool = defineTool({
   description:
     "Import a measurement mic's calibration file into its profile: from an https URL (a maker's download link), a file on this computer the person picked (its full path), or the file's text pasted. Formats: REW/miniDSP .cal/.txt/.frd (\"freq dB [phase]\", an optional \"Sens Factor\" header and serial), .csv, .rtf, .ods, .xlsx, or a .zip holding one (orientationDeg picks the 0° or the 90° file of a pair). 20 MB at most. It is validated (increasing frequencies, at least 8 rows, corrections within ±30 dB) and normalised to one table; measurements with this mic are then corrected by it. A per-unit file (with the mic's serial) beats a generic one; importing again replaces the one before. orientationDeg is how the file was made: 0 = capsule pointing at the speaker, 90 = pointing at the ceiling; measure with the mic pointing the same way. remove: true drops the calibration. A file from the person's browser goes to POST /api/mixing/equipment/{micId}/calibration instead.",
   input: z.object({
-    micId: z.string().min(1).describe('Mic profile id or name'),
+    micId: z.string().max(200).min(1).describe('Mic profile id or name'),
     ...fileFields,
     orientationDeg: z.union([z.literal(0), z.literal(90)]).optional(),
     type: z
@@ -28,6 +28,7 @@ export const equipmentImportCalibrationTool = defineTool({
       ),
     serial: z
       .string()
+      .max(200)
       .optional()
       .describe(
         "The mic's serial number, for a per-unit file that does not state it",

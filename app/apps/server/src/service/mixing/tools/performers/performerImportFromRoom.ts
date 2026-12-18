@@ -18,7 +18,8 @@ export const performerImportFromRoomTool = defineTool({
         'Only list what would be created; false creates and links them',
       ),
     sourceIds: z
-      .array(z.string())
+      .array(z.string().max(200))
+      .max(100)
       .optional()
       .describe(
         'Only these vocalist sources (or performer ids); all of them when left out',

@@ -9,7 +9,10 @@ import { NOTES } from '../notes/noteInputs'
 export const bandGetTool = defineTool({
   name: 'band_get',
   description: `A band with its members, its songs (each with its own target; a Church Hub song's key and tempo come from the library) and its latest sound notes (soundNotes: the band's and its songs'). ${NOTES}`,
-  input: z.object({ bandId: z.string().min(1), noteLimit: noteLimitField }),
+  input: z.object({
+    bandId: z.string().max(200).min(1),
+    noteLimit: noteLimitField,
+  }),
   permission: 'mixing.view',
   readOnly: true,
   run: ({ bandId, noteLimit }) => {

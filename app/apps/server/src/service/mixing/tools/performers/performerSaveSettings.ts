@@ -9,7 +9,7 @@ export const performerSaveSettingsTool = defineTool({
   description:
     "Save what a performer's channel is set to now (low cut, EQ, compressor, gate, fader, sends, read from the console) as their settings for this channel and song: the next service starts from it. Do it when the user is happy with a voice. The console's lines are kept, and a readable summary is returned.",
   input: z.object({
-    performerId: z.string().min(1),
+    performerId: z.string().max(200).min(1),
     channel: z
       .number()
       .int()
@@ -18,10 +18,11 @@ export const performerSaveSettingsTool = defineTool({
       .optional()
       .describe('Default: the channel of their mic on the stage'),
     roomId: roomIdField,
-    bandId: z.string().min(1).optional(),
+    bandId: z.string().max(200).min(1).optional(),
     songId: bandSongRef.optional().describe('Saved for this song of bandId'),
     why: z
       .string()
+      .max(5000)
       .optional()
       .describe('What this setting is for: "her voice in the loud songs"'),
   }),

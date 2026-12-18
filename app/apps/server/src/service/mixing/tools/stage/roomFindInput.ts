@@ -12,8 +12,8 @@ export const roomFindInputTool = defineTool({
   input: z.object({
     roomId: roomIdField,
     channel: z.number().int().min(1).max(32).optional(),
-    micId: z.string().min(1).optional(),
-    sourceId: z.string().min(1).optional(),
+    micId: z.string().max(200).min(1).optional(),
+    sourceId: z.string().max(200).min(1).optional(),
   }),
   permission: 'mixing.view',
   readOnly: true,

@@ -25,12 +25,14 @@ const INPUT_ROLES = [
 
 export const setupIdField = z
   .string()
+  .max(200)
   .min(1)
   .describe('The setup console_setup_plan returned (setupId)')
 
 export const inputSchema = z.object({
   name: z
     .string()
+    .max(200)
     .trim()
     .min(1)
     .describe(
@@ -43,6 +45,7 @@ export const inputSchema = z.object({
     .describe('What it is; guessed from the name when left out'),
   performer: z
     .string()
+    .max(200)
     .trim()
     .min(1)
     .optional()
@@ -55,18 +58,20 @@ export const inputSchema = z.object({
     .describe('Where it stands, audience view: -100 left … +100 right'),
   micId: z
     .string()
+    .max(200)
     .min(1)
     .optional()
     .describe('The stage mic on it: its channel follows when the input moves'),
   sourceId: z
     .string()
+    .max(200)
     .min(1)
     .optional()
     .describe("The stage's DI'd source on it"),
 })
 
 export const performerSchema = z.object({
-  name: z.string().trim().min(1),
+  name: z.string().max(200).trim().min(1),
   role: z
     .enum(PERFORMER_ROLES)
     .optional()
@@ -91,7 +96,8 @@ export const performerSchema = z.object({
       'With bus: keep the mix they hear now (default true); false makes a new mix there',
     ),
   hears: z
-    .array(z.string())
+    .array(z.string().max(200))
+    .max(100)
     .optional()
     .describe(
       'Others sharing this mix (one wedge for several singers): their channels get the "own" level too',

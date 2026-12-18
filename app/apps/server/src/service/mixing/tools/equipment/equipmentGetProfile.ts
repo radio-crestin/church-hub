@@ -8,7 +8,11 @@ export const equipmentGetProfileTool = defineTool({
   description:
     "Get an equipment profile, built-in or saved, with all its datasheet values (and a measurement mic's calibration summary).",
   input: z.object({
-    id: z.string().min(1).describe('Profile id or name: "shure-sm58", "SM58"'),
+    id: z
+      .string()
+      .max(200)
+      .min(1)
+      .describe('Profile id or name: "shure-sm58", "SM58"'),
   }),
   permission: 'mixing.view',
   readOnly: true,

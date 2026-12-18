@@ -24,19 +24,21 @@ export const roomSetMicTool = defineTool({
     roomId: roomIdField,
     id: z
       .string()
+      .max(200)
       .min(1)
       .optional()
       .describe('The mic to change; leave out to add one'),
-    name: z.string().trim().min(1).optional(),
+    name: z.string().max(200).trim().min(1).optional(),
     profileId: z
       .string()
+      .max(200)
       .min(1)
       .nullable()
       .optional()
       .describe(
         'Mic library id or profile id, e.g. "shure-sm58"; null unlinks',
       ),
-    model: z.string().min(1).nullable().optional(),
+    model: z.string().max(200).min(1).nullable().optional(),
     micType: micTypeSchema.nullable().optional(),
     pattern: polarPatternSchema.nullable().optional(),
     position: vec3Schema.optional(),
@@ -44,13 +46,14 @@ export const roomSetMicTool = defineTool({
     tiltDeg: z.number().min(-90).max(90).optional(),
     sourceId: z
       .string()
+      .max(200)
       .min(1)
       .nullable()
       .optional()
       .describe('The source it is aimed at; null unlinks'),
     input: stageInputSchema.nullable().optional(),
-    notes: z.string().optional().describe(NOTES_FIELD),
-    appendNote: z.string().min(1).optional().describe(APPEND_NOTE),
+    notes: z.string().max(5000).optional().describe(NOTES_FIELD),
+    appendNote: z.string().max(5000).min(1).optional().describe(APPEND_NOTE),
   }),
   permission: 'mixing.setup',
   run: ({ roomId, ...input }, caller) => {

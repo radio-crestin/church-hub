@@ -13,11 +13,11 @@ export const roomSetSingerTool = defineTool({
     'Someone other than the usual singer on a mic for one song (bandId + songId) or one event ("Christmas service"); performerId null puts the usual singer back. vocal_blend_context with that song or event then uses them.',
   input: z.object({
     roomId: roomIdField,
-    micId: z.string().min(1),
-    performerId: z.string().min(1).nullable(),
-    bandId: z.string().min(1).optional(),
+    micId: z.string().max(200).min(1),
+    performerId: z.string().max(200).min(1).nullable(),
+    bandId: z.string().max(200).min(1).optional(),
     songId: bandSongRef.optional(),
-    event: z.string().trim().min(1).optional(),
+    event: z.string().max(200).trim().min(1).optional(),
   }),
   permission: 'mixing.setup',
   run: ({ roomId, micId, performerId, bandId, songId, event }) => {

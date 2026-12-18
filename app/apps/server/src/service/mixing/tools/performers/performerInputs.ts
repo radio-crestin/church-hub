@@ -11,17 +11,18 @@ import {
 
 const clearable = <T extends z.ZodType>(schema: T) =>
   schema.nullable().optional()
-const text = z.string().trim()
+const text = z.string().max(5000).trim()
 
 export const roomIdField = z
   .string()
+  .max(200)
   .min(1)
   .optional()
   .describe('The room (default and only one for now: "main")')
 
 /** A band's song: its band-song id ("song-12", "intro-jam") or its Church Hub song id (12). */
 export const bandSongRef = z
-  .union([z.number().int().positive(), z.string().min(1)])
+  .union([z.number().int().positive(), z.string().max(200).min(1)])
   .describe(
     "One of bandId's songs: its id from band_get, or its Church Hub song id",
   )
@@ -33,7 +34,7 @@ export const voiceSchema = z.object({
   level: clearable(z.enum(LOUDNESS)).describe(
     'How loud they usually sing into the mic',
   ),
-  problems: clearable(z.array(z.enum(VOICE_PROBLEMS))).describe(
+  problems: clearable(z.array(z.enum(VOICE_PROBLEMS)).max(100)).describe(
     'What to watch for in this voice',
   ),
   problemNotes: clearable(text).describe(
@@ -60,7 +61,7 @@ export const monitorSchema = z.object({
 
 export const targetSchema = z.object({
   genre: clearable(text),
-  references: clearable(z.array(z.string().min(1))).describe(
+  references: clearable(z.array(z.string().max(200).min(1)).max(100)).describe(
     'Recordings that sound the way it should',
   ),
   vocalPlace: clearable(text).describe(
@@ -73,7 +74,7 @@ export const targetSchema = z.object({
 })
 
 export const performerInputSchema = z.object({
-  id: z.string().min(1).optional().describe('The performer to change'),
+  id: z.string().max(200).min(1).optional().describe('The performer to change'),
   name: text
     .min(1)
     .optional()
@@ -85,7 +86,8 @@ export const performerInputSchema = z.object({
   voice: voiceSchema.optional(),
   monitor: monitorSchema.optional(),
   bandIds: z
-    .array(z.string().min(1))
+    .array(z.string().max(200).min(1))
+    .max(100)
     .optional()
     .describe('Every band they sing or play in (replaces the list)'),
   notes: clearable(text),

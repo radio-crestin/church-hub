@@ -22,11 +22,13 @@ export const roomSetSourceTool = defineTool({
     roomId: roomIdField,
     id: z
       .string()
+      .max(200)
       .min(1)
       .optional()
       .describe('The source to change; leave out to add one'),
     name: z
       .string()
+      .max(200)
       .trim()
       .min(1)
       .optional()
@@ -44,18 +46,20 @@ export const roomSetSourceTool = defineTool({
       .describe('{width, depth} in metres; null removes it'),
     partOfId: z
       .string()
+      .max(200)
       .min(1)
       .nullable()
       .optional()
       .describe('The kit a drum belongs to; null detaches it'),
     inputs: z
       .array(stageInputSchema)
+      .max(100)
       .optional()
       .describe(
         'Channels it reaches without a mic (DI, line out); [] removes them',
       ),
-    notes: z.string().optional().describe(NOTES_FIELD),
-    appendNote: z.string().min(1).optional().describe(APPEND_NOTE),
+    notes: z.string().max(5000).optional().describe(NOTES_FIELD),
+    appendNote: z.string().max(5000).min(1).optional().describe(APPEND_NOTE),
   }),
   permission: 'mixing.setup',
   run: ({ roomId, ...input }, caller) => {
