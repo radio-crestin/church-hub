@@ -1428,7 +1428,7 @@
     "record": "Înregistrează",
     "close": "Închide {{panel}}",
     "loading": "Se încarcă…",
-    "empty": "Nicio înregistrare încă. Înregistrează un serviciu sau importă unul din editorul audio.",
+    "empty": "Nicio înregistrare încă. Înregistrează o slujbă sau importă una din editorul audio.",
     "choose": "Alege o înregistrare ca s-o asculți prin mixer.",
     "listLabel": "Înregistrări",
     "noConsole": "Conectează un mixer ca să înregistrezi sau să asculți.",
@@ -1592,14 +1592,14 @@
       "noChoice": "Nicio alegere memorată: următoarea înregistrare întreabă.",
       "askAgain": "Întreabă din nou data viitoare",
       "connectFirst": "Conectează un mixer ca să-i alegi placa de sunet.",
-      "backups": "Include sunetul în copiile de siguranță",
-      "backupsHint": "Copiază și sunetul înregistrărilor în copiile de siguranță locale (notițele și analizele se salvează mereu).",
+      "backups": "Include sunetul în copiile de rezervă",
+      "backupsHint": "Copiază și sunetul înregistrărilor în copiile de rezervă locale (notițele și analizele se salvează mereu).",
       "approvedCount_one": "{{count}} schimbare făcută de fiecare dată,",
       "approvedCount_few": "{{count}} schimbări făcute de fiecare dată,",
       "approvedCount_other": "{{count}} de schimbări făcute de fiecare dată,",
-      "declinedCount_one": "{{count}} sărită.",
-      "declinedCount_few": "{{count}} sărite.",
-      "declinedCount_other": "{{count}} de sărite."
+      "declinedCount_one": "{{count}} schimbare sărită.",
+      "declinedCount_few": "{{count}} schimbări sărite.",
+      "declinedCount_other": "{{count}} de schimbări sărite."
     },
     "info": {
       "ruler": "Cronologie: dă clic sau trage ca să muți cursorul de redare; săgețile sar 5 s, cu Shift 50 s",
