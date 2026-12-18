@@ -120,7 +120,7 @@ test.describe('Mixing: the Monitor audio page', () => {
     await page.getByTestId('monitor-stop').click()
   })
 
-  test('Settings › About credits Opus and arrayref, with their licences word for word', async ({
+  test('Settings › About credits Opus and arrayref, with their licences word for word, and the GPLv3 audio process', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
@@ -139,6 +139,16 @@ test.describe('Mixing: the Monitor audio page', () => {
     await credit.getByText('arrayref license text').click()
     await expect(credit.locator('pre').nth(1)).toContainText(
       'Copyright (c) 2015 David Roundy',
+    )
+    // The audio process is GPLv3, as the ASIO SDK it is built with on Windows asks (CH-313).
+    const audio = page.getByTestId('credits-audio-process')
+    await expect(audio).toContainText('GNU GPL v3')
+    await expect(audio).toContainText('ASIO')
+    await expect(
+      audio.getByRole('link', { name: 'source code' }),
+    ).toHaveAttribute(
+      'href',
+      /github\.com\/radio-crestin\/church-hub\/tree\/main\/app\/tauri\/crates/,
     )
   })
 })

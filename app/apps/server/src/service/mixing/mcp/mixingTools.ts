@@ -10,6 +10,7 @@ import { listenTools } from '../tools/listen'
 import { mapTools } from '../tools/map'
 import { measureTools } from '../tools/measure'
 import { memoryTools } from '../tools/memory'
+import { mixAnalysisTools } from '../tools/mixAnalysis'
 import { monitorTools } from '../tools/monitor'
 import { notesTools } from '../tools/notes'
 import { obsTools } from '../tools/obs'
@@ -54,6 +55,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...recordingImportTools,
   ...recordingTimelineTools,
   ...recordingAnalysisTools,
+  ...mixAnalysisTools,
   ...signalTools,
   ...ringoutTools,
 ]
