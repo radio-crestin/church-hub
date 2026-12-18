@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePairingChatKeys } from '~/features/chat-keys'
+import { LanLinkGate } from '~/features/lan-access'
 import { Select, type SelectOption } from '~/ui/select'
 import { createLogger } from '~/utils/logger'
 import { LinkQRCode } from './LinkQRCode'
@@ -68,23 +69,25 @@ export function PairingQRCode({
       : getUserAuthUrl(token)) + (params.size > 0 ? `#${params}` : '')
 
   return (
-    <div className="flex flex-col gap-4">
-      {interfaces.length > 0 && (
-        <div>
-          <label className="mb-2 block text-sm font-medium text-fg-body">
-            {t('sections.users.modals.qrCode.networkInterface')}
-          </label>
-          <Select
-            options={options}
-            value={selected?.address ?? null}
-            onChange={(value) =>
-              setSelected(interfaces.find((i) => i.address === value) ?? null)
-            }
-          />
-        </div>
-      )}
+    <LanLinkGate anywhere={params.has('remote')}>
+      <div className="flex flex-col gap-4">
+        {interfaces.length > 0 && (
+          <div>
+            <label className="mb-2 block text-sm font-medium text-fg-body">
+              {t('sections.users.modals.qrCode.networkInterface')}
+            </label>
+            <Select
+              options={options}
+              value={selected?.address ?? null}
+              onChange={(value) =>
+                setSelected(interfaces.find((i) => i.address === value) ?? null)
+              }
+            />
+          </div>
+        )}
 
-      <LinkQRCode url={authUrl} />
-    </div>
+        <LinkQRCode url={authUrl} />
+      </div>
+    </LanLinkGate>
   )
 }

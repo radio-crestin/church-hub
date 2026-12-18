@@ -8,9 +8,10 @@ import {
   roomRegistered,
   unregisterRoom,
 } from '../signal/hostSeen'
-import { heldOffers, holdMs } from '../signal/heldOffers'
 import { isHostedRoom } from '../signal/isHostedRoom'
 import { refuseOverLimit } from '../signal/refuseOverLimit'
+import { holdMs } from '../signal/holdMs'
+import { takeOffers } from '../signal/takeOffers'
 import {
   ANSWER_TTL,
   MAX_PENDING_OFFERS,
@@ -157,18 +158,20 @@ signal.post('/signal/:secret/offer', async (c) => {
   await c.env.SIGNALING_KV.put(pendingKey, JSON.stringify(pendingList), {
     expirationTtl: OFFER_TTL,
   })
+  await c.env.SIGNAL_OFFER_BELL?.ring(secret)
 
   return c.json({ sessionId })
 })
 
 /**
- * GET /signal/:secret/offers (host)
- * Takes the pending SDP offers. With `?wait=N` the request is held up to
- * N seconds (8 at most) until an offer comes, and says so with
- * `held: true`: the host then asks again at once. Without it, or on a relay
- * from before, it answers at once and the host polls every few seconds.
+ * GET /signal/:secret/offers[?wait=<seconds>] (host)
+ * Takes the pending SDP offers. With `wait`, where the relay can hold it
+ * (holdMs.ts), an empty answer is held until a phone leaves an offer or the
+ * time is up, so an idle host asks a few times a minute instead of every
+ * 2 s; such an answer says `held: true`, and whether the room is still
+ * `registered` (a restarted relay forgot it: the host opens it again).
  * Header, for a hosted room: Authorization: Bearer <hostKey>
- * Returns: { offers: Array<{ sessionId: string, offer: string }>, held?: true }
+ * Returns: { offers: Array<{ sessionId: string, offer: string }>, held?, registered? }
  */
 signal.get('/signal/:secret/offers', async (c) => {
   const secret = roomSecret(c)
@@ -177,8 +180,24 @@ signal.get('/signal/:secret/offers', async (c) => {
   if (refused) return refused
   await markHostPolled(c, secret)
 
-  const offers = await heldOffers(c, secret)
-  return c.json(holdMs(c.req.query('wait')) ? { offers, held: true } : { offers })
+  const ms = holdMs(c)
+  if (ms === 0) return c.json({ offers: await takeOffers(c.env, secret) })
+  if (!(await roomRegistered(c.env, secret))) {
+    return c.json({ offers: [], registered: false })
+  }
+  const waiting = c.env.SIGNAL_OFFER_BELL?.wait(secret, ms)
+  if (!waiting) return c.json({ offers: await takeOffers(c.env, secret) })
+  // Listening before the first look: an offer left in between still rings.
+  c.req.raw.signal.addEventListener('abort', waiting.stop)
+  try {
+    let offers = await takeOffers(c.env, secret)
+    if (offers.length === 0 && (await waiting.rung)) {
+      offers = await takeOffers(c.env, secret)
+    }
+    return c.json({ offers, held: true, registered: true })
+  } finally {
+    waiting.stop()
+  }
 })
 
 /**

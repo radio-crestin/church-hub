@@ -34,6 +34,7 @@ import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
@@ -345,6 +346,7 @@ import {
   listPendingChanges,
   listSyncUpdates,
   markSyncUpdatesSeen,
+  noteLocalWrite,
   pendingPreviewLimit,
   runSyncCycle,
   signOutUserDevices,
@@ -380,6 +382,9 @@ import { socketTokens } from '../websocket/socketAuth'
  * talking to updated servers.
  */
 const LOGIN_SUCCESS_MARKER = 'signed-in'
+
+/** Methods that change nothing: they never wake the sync scheduler. */
+const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /**
  * The server's whole HTTP API as one fetch handler. Bun.serve runs it on the
@@ -466,7 +471,10 @@ export function createFetchHandler(): (
     return res
   }
 
-  return async function handleRequest(req: Request, server: FetchServer) {
+  const route = async function handleRequest(
+    req: Request,
+    server: FetchServer,
+  ) {
     const requestStartTime = performance.now()
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
@@ -7938,6 +7946,14 @@ export function createFetchHandler(): (
     )
     if (accessLinkResponse) return handleCors(req, accessLinkResponse)
 
+    // LAN access (the church network reaching this computer, T-286)
+    const lanAccessResponse = await handleLanAccessRoutes(
+      req,
+      url,
+      checkPermission,
+    )
+    if (lanAccessResponse) return handleCors(req, lanAccessResponse)
+
     // Remote access (phones reaching this computer over WebRTC)
     if (url.pathname.startsWith('/api/remote-access')) {
       const remoteAccessResponse = await handleRemoteAccessRoutes(
@@ -8129,5 +8145,15 @@ export function createFetchHandler(): (
     }
 
     return handleCors(req, new Response('Not Found', { status: 404 }))
+  }
+
+  return (req: Request, server: FetchServer) => {
+    const response = route(req, server)
+    // A request that may have changed synced data wakes the sync scheduler,
+    // on the church PC and in a browser alike.
+    if (!READ_ONLY_METHODS.has(req.method)) {
+      void response.then(noteLocalWrite, noteLocalWrite)
+    }
+    return response
   }
 }

@@ -6,6 +6,8 @@
 	<string>Church Hub streams the camera you pick as the livestream's video.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Church Hub streams the microphone you pick as the livestream's sound.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Church Hub connects to the phones, screens and mixing consoles on your church's network when you invite them.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

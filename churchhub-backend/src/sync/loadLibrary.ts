@@ -2,6 +2,7 @@ import { applySegment, type LibraryState } from './applySegment'
 import { churchPrefix } from './churchPrefix'
 import type { Bucket } from './createBucket'
 import { gunzipJson } from './gzipJson'
+import { pruneVersions } from './pruneVersions'
 import type { ChurchState } from './state/ChurchState'
 import {
   COLLECTION_BY_TYPE,
@@ -10,7 +11,10 @@ import {
   type Snapshot,
 } from './types'
 
-/** Tombstones older than this leave the snapshot (the app prunes them too). */
+/**
+ * Tombstones older than this leave the snapshot, their versions with them
+ * (the app prunes them too).
+ */
 const TOMBSTONE_RETENTION_SECONDS = 90 * 24 * 3600
 
 async function readObject<T>(bucket: Bucket, key: string): Promise<T> {
@@ -57,6 +61,9 @@ export async function loadLibrary(
   }
 
   const cutoff = Math.floor(Date.now() / 1000) - TOMBSTONE_RETENTION_SECONDS
+  const tombstones = [...state.tombstones.values()].filter(
+    (tomb) => tomb.deletedAt > cutoff
+  )
   return {
     schemaVersion: 1,
     updatedByDevice: 'Church Hub sync',
@@ -67,9 +74,7 @@ export async function loadLibrary(
         [...rows.values()],
       ])
     ) as Record<CollectionName, Record<string, unknown>[]>),
-    tombstones: [...state.tombstones.values()].filter(
-      (tomb) => tomb.deletedAt > cutoff
-    ),
-    versions: state.versions,
+    tombstones,
+    versions: pruneVersions(state.versions, { seq: state.seq, tombstones }),
   }
 }

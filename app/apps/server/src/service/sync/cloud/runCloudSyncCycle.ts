@@ -132,7 +132,7 @@ async function syncRound(
     remote?.fromSnapshot && !firstRead
       ? undefined
       : keysToMerge(dirtyKeys, remote?.library ?? null, { firstRead })
-  const local = serializeLibrary(
+  const local = await serializeLibrary(
     state.deviceId,
     state.deviceName,
     dirtyKeys,

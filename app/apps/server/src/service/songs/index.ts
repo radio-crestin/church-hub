@@ -17,6 +17,7 @@ export {
 } from './categories'
 // Discovery (external-source import)
 export {
+  createLibraryMatcher,
   keepNotInLibrary,
   matchCandidatesAgainstLibrary,
 } from './discovery'

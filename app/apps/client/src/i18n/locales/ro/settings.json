@@ -2042,5 +2042,15 @@
     "connection": "Verifică legătura cu calculatorul bisericii și încearcă din nou.",
     "unsupported": "Acest browser nu acceptă MIDI. Încearcă aplicația desktop.",
     "access": "Permite accesul la dispozitivele MIDI în browser și încearcă din nou."
+  },
+  "lanAccess": {
+    "why": "Ca telefoanele și ecranele din rețeaua Wi-Fi a bisericii să poată deschide acest link, calculatorul va cere voie ca Church Hub să găsească dispozitive în rețeaua locală.",
+    "allow": "Permite în rețeaua bisericii",
+    "blocked": {
+      "title": "Telefoanele din rețeaua Wi-Fi nu pot ajunge la acest calculator",
+      "macos": "Church Hub nu are voie în rețeaua locală. Activează-l în Configurări sistem › Confidențialitate și securitate › Rețea locală, apoi revino aici.",
+      "windows": "Paravanul de protecție Windows blochează Church Hub. Permite-l în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție, pentru rețele private, apoi revino aici.",
+      "anywhere": "Până atunci, folosește linkul care merge de oriunde."
+    }
   }
 }

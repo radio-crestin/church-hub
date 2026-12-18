@@ -7,16 +7,17 @@ import { deleteChannel, putBlob, putMediaKey, putSnapshot } from './relayClient'
 import { sharedScreenChannel } from './sharedScreenChannel'
 import {
   forgetRevoked,
+  isAnythingShared,
   readRevokedShares,
   readSharedScreens,
 } from './sharedScreenStore'
-import { shareRoomId, syncShareRoom } from './shareRoom'
+import { isShareRoomOpen, shareRoomId, syncShareRoom } from './shareRoom'
 import { refreshShareQr } from './showShareQr'
 import type { SharedScreen } from './types'
 import { log } from '../../utils/fileLogger'
 import { onDisplayChange, onPresentationStateBroadcast } from '../../websocket'
 import { obsConnection } from '../livestream/obs/websocket-client'
-import { getPresentationState } from '../presentation'
+import { getPresentationState, shareQrScreenIds } from '../presentation'
 import type { PresentationState } from '../presentation/types'
 
 const logger = {
@@ -237,12 +238,39 @@ async function sendRevokes() {
   }
 }
 
+/** Nothing shared, to revoke, to end or shown as a QR code: nothing to do. */
+function isIdle(): boolean {
+  return (
+    !isAnythingShared() &&
+    channels.size === 0 &&
+    !isShareRoomOpen() &&
+    shareQrScreenIds().length === 0
+  )
+}
+
+let keepalive: ReturnType<typeof setInterval> | undefined
+
+/** Sent again unchanged every KEEPALIVE_MS, only while something is shared. */
+function keepAlive(on: boolean) {
+  if (on && !keepalive) {
+    keepalive = setInterval(publishSharedScreens, KEEPALIVE_MS)
+  } else if (!on && keepalive) {
+    clearInterval(keepalive)
+    keepalive = undefined
+  }
+}
+
 async function publishAll() {
+  if (isIdle()) {
+    keepAlive(false)
+    return
+  }
   await sendRevokes()
   await refreshShareQr()
   const shares = readSharedScreens()
   syncShareRoom(shares.length > 0)
   dropEnded(new Set(shares.map(sharedScreenChannel)))
+  keepAlive(shares.length > 0 || readRevokedShares().length > 0)
   if (shares.length === 0) return
   seq += 1
   const presentation = getPresentationState()
@@ -307,7 +335,6 @@ export function startSharedScreens(): void {
   started = true
   onPresentationStateBroadcast(publishSharedScreens)
   onDisplayChange(publishSharedScreens)
-  setInterval(publishSharedScreens, KEEPALIVE_MS)
   publishSharedScreens()
   logger.info('Shared screens follow the presentation')
 }
