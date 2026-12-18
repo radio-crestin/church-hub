@@ -1,6 +1,11 @@
 import { getSignalSession } from './getSignalSession'
 import { upsertSignalSession } from './signalSessionStore'
-import type { MessageTone, SignalMessageKey, SignalSession } from './types'
+import type {
+  MessageTone,
+  SignalMessageKey,
+  SignalPrompt,
+  SignalSession,
+} from './types'
 import { MixingInputError } from '../../console/mixingErrors'
 import { type MicResult, withResult } from '../levels/compareMics'
 import type { SignalSpec } from '../testSignal/signalKinds'
@@ -14,6 +19,8 @@ export interface SignalSessionPatch {
     key?: SignalMessageKey
     values?: Record<string, string | number>
   } | null
+  /** The one-button prompt; null takes it down. */
+  prompt?: SignalPrompt | null
   status?: SignalSession['status']
   signal?: SignalSpec
   /** A check to remember for the comparison table (a mic checked again replaces its result). */
@@ -50,6 +57,8 @@ export function updateSignalSession(
       ...(values && { values }),
     }
   }
+  if (patch.prompt === null) delete session.prompt
+  else if (patch.prompt) session.prompt = patch.prompt
   if (patch.addResult)
     session.results = withResult(session.results, patch.addResult)
   if (patch.status) session.status = patch.status

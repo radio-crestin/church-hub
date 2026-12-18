@@ -16,6 +16,7 @@ export function toSignalPageView(
     step: session.step,
     status: session.status,
     message: session.message ?? null,
+    prompt: session.prompt ?? null,
     allowOwnFile: session.allowOwnFile,
     phone,
     expiresInS: Math.max(

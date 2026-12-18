@@ -32,7 +32,7 @@ const phone = {
   properties: {
     state: {
       type: 'string',
-      enum: ['playing', 'stopped', 'ended', 'at-mic'],
+      enum: ['playing', 'stopped', 'ended', 'at-mic', 'tapped', 'skipped'],
     },
     step: { type: 'integer', description: '0-based' },
     source: { type: 'string', enum: ['signal', 'own-file'] },
@@ -68,6 +68,18 @@ const view = {
     step: { type: 'integer', description: 'The step shown, 0-based' },
     status: { type: 'string', enum: ['active', 'done', 'cancelled'] },
     message,
+    prompt: {
+      type: 'object',
+      nullable: true,
+      description:
+        'A one-button prompt from the sound desk: tapping it reports the phone state "tapped", and the listening window starts there (after countdownS)',
+      properties: {
+        text: { type: 'string' },
+        button: { type: 'string' },
+        countdownS: { type: 'integer' },
+        seconds: { type: 'number' },
+      },
+    },
     allowOwnFile: { type: 'boolean' },
     phone,
     expiresInS: { type: 'integer' },

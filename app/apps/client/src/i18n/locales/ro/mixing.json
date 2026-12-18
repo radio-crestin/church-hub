@@ -1144,7 +1144,20 @@
       "clipping": "Prea tare, distorsionează. Dă telefonul mai încet cu o treaptă sau îndepărtează-l.",
       "patching": "Aici nu vine nimic, dar îl aude canalul pentru {{mic}}: microfonul e conectat în altă parte.",
       "patchingElsewhere": "Aici nu vine nimic, dar îl aude alt canal: microfonul e conectat în altă parte.",
-      "outlier": "Microfonul acesta e cu aproximativ {{db}} dB mai încet decât celelalte {{model}}. Verifică microfonul, apoi cablul, apoi intrarea."
+      "outlier": "Microfonul acesta e cu aproximativ {{db}} dB mai încet decât celelalte {{model}}. Verifică microfonul, apoi cablul, apoi intrarea.",
+      "listenDone": "Gata, mulțumim.",
+      "listenSkipped": "Am sărit peste.",
+      "listenMissed": "Nu ai atins butonul la timp: masa de sunet te va ruga din nou."
+    },
+    "prompt": {
+      "start": "Începe",
+      "skip": "Sari peste",
+      "countdown_one": "Începe în {{count}}…",
+      "countdown_few": "Începe în {{count}}…",
+      "countdown_other": "Începe în {{count}}…",
+      "listening_one": "Se ascultă… mai e {{count}} s",
+      "listening_few": "Se ascultă… mai sunt {{count}} s",
+      "listening_other": "Se ascultă… mai sunt {{count}} s"
     }
   },
   "lineCheck": {
@@ -2190,6 +2203,28 @@
       "loop": "Bucla e pornită: partea aleasă se repetă; un clic o oprește",
       "note": "Notiță: {{note}}. Dă clic ca să mergi la ea",
       "loopEdge": "Capătul buclei: săgețile îl mută cu 1 s, cu Shift 10 s; Delete șterge bucla"
+    },
+    "align": {
+      "open": "Aliniază două microfoane",
+      "title": "Aliniază două microfoane",
+      "hint": "Două microfoane pe aceeași sursă (toba mare în față și în spate, toba mică sus și jos): pune în buclă o parte în care cântă doar sursa aceea.",
+      "trackA": "Microfonul A",
+      "trackB": "Microfonul B",
+      "measure": "Măsoară",
+      "measuring": "Se măsoară…",
+      "overLoop": "Pe buclă",
+      "overPlayhead": "Pe 5 s de la cursor (sau pune o parte în buclă)",
+      "measured": "măsurat {{from}}–{{to}}",
+      "later": "{{late}} ajunge cu {{ms, number}} ms după {{early}} (cam {{cm}} cm)",
+      "together": "Ajung în același timp",
+      "inverted": "Polaritate opusă",
+      "samePolarity": "Aceeași polaritate",
+      "match": "Potrivire {{percent}}%",
+      "onConsole": "Pe consolă",
+      "nothing": "Nimic de setat pe consolă.",
+      "apply": "Aplică",
+      "applied": "Aplicat ca o singură modificare.",
+      "undo": "Anulează"
     }
   },
   "plan": {
@@ -2609,6 +2644,25 @@
         "liftDip": "ridică ușor un gol larg în jur de {{freq}} Hz",
         "withMode": "{{reason}} ({{mode}}, {{modeFreq}} Hz)"
       }
+    },
+    "align": {
+      "unsure": "Prea nesigur ca să setez ceva: pune în buclă o parte în care cântă doar sursa aceasta.",
+      "notConnected": "Conectează {{console}} ca să setezi de aici.",
+      "otherConsole": "A fost înregistrat pe {{console}}, nu pe consola conectată acum: setează-l acolo.",
+      "oneChannel": "Fiecare pistă trebuie să intre într-un singur canal ca să setezi de aici: inversează și întârzie canalele manual.",
+      "noDelay": "Consola aceasta nu are întârziere pe canal: mută microfonul {{early}} cu cam {{cm}} cm mai departe de sursă, sau microfonul {{late}} mai aproape.",
+      "tooShort": "{{ms, number}} ms e sub cea mai mică întârziere a consolei ({{min}} ms): las-o așa.",
+      "invert": "{{name}}: polaritate opusă față de {{other}}",
+      "delayOn": "{{name}}: întârziere pornită",
+      "delayTime": "{{name}}: întârziat cu {{ms, number}} ms, ca să ajungă odată cu {{other}}"
+    },
+    "ringout": {
+      "running": "Rulează eliminarea microfoniei pe canalul {{channel}} în {{into}}: așteaptă să se termine sau oprește-o.",
+      "measuring": "Rulează o măsurătoare a sălii: așteaptă să se termine.",
+      "stillRunning": "Eliminarea microfoniei încă rulează: oprește-o întâi.",
+      "otherConsole": "S-a făcut pe {{console}}, nu pe consola conectată acum: conecteaz-o ca s-o anulezi.",
+      "bus": "busul {{number}}",
+      "main": "mixul principal"
     }
   },
   "listen": {

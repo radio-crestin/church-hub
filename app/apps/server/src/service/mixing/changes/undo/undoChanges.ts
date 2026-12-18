@@ -1,3 +1,4 @@
+import { effectTypesFirst } from './effectTypesFirst'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
 import { readMixValues } from '../../console/readMixValues'
@@ -49,8 +50,9 @@ export async function undoChanges(
     return false
   })
   if (writable.length === 0) return { undone: [], refused, failed: null }
-  // Newest first, so a parameter changed twice ends where it was before both.
-  const newestFirst = [...writable].reverse()
+  // Newest first, so a parameter changed twice ends where it was before both;
+  // an effect's type before the parameters set on it.
+  const newestFirst = effectTypesFirst([...writable].reverse())
   const result = await applyTracked(
     {
       changes: newestFirst.map(restoring),

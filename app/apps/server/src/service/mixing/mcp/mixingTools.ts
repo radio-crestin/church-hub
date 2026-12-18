@@ -21,6 +21,7 @@ import { recordingAnalysisTools } from '../tools/recordingAnalysis'
 import { recordingImportTools } from '../tools/recordingImport'
 import { recordingsTools } from '../tools/recordings'
 import { recordingTimelineTools } from '../tools/recordingTimeline'
+import { ringoutTools } from '../tools/ringout'
 import { roomsTools } from '../tools/rooms'
 import { routingTools } from '../tools/routing'
 import { scenesTools } from '../tools/scenes'
@@ -56,6 +57,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...recordingTimelineTools,
   ...recordingAnalysisTools,
   ...signalTools,
+  ...ringoutTools,
 ]
 
 /** A tool by its name, or undefined. */

@@ -25,6 +25,7 @@ import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRecordings } from './add-mixing-recordings'
+import { addMixingRingouts } from './add-mixing-ringouts'
 import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
@@ -657,6 +658,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The Listen on now, kept across a reconnect or a restart (CH-303).
   runStep('add_mixing_listens', 'Running add mixing listens migration', () =>
     addMixingListens(rawDb),
+  )
+  // Ring-outs: a mic's gain raised into a mix until it rang, and the notches that held it (CH-298).
+  runStep('add_mixing_ringouts', 'Running add mixing ring-outs migration', () =>
+    addMixingRingouts(rawDb),
   )
   // OBS camera sync profiles (CH-296).
   runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>

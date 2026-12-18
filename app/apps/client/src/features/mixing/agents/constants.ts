@@ -15,6 +15,7 @@ export const AGENT_AREAS = [
   'equipment',
   'setup',
   'obs_sync',
+  'ringout',
   'agent_pane',
   'signal',
   'recordings',

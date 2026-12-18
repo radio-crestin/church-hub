@@ -1569,6 +1569,7 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'recordings',
   'rooms',
   'obs_sync',
+  'ringout',
   'agent_pane',
 ])
 

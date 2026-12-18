@@ -6,6 +6,7 @@ import type { ConnectionConfig, ParameterValue, SetOptions } from '../../device/
 import { assertWritable } from '../../device/write-guard.js';
 import { X32Driver } from '../x32/x32-driver.js';
 import { getX32MeterBanks } from '../x32/x32-meters.js';
+import { MockFeedbackLoop, PRACTICE_MIC, powerSumDb } from './mock-feedback.js';
 import { simulateBanks } from './mock-meters.js';
 import { simulateRta } from './mock-rta.js';
 import { getWorkdir } from '../../device/workdir.js';
@@ -34,6 +35,8 @@ export class MockDriver extends X32Driver {
   private meterTimer: ReturnType<typeof setInterval> | null = null;
   private rtaTimer: ReturnType<typeof setInterval> | null = null;
   private rtaSource = 'main/st';
+  /** The practice room: the open mic rings when its wedge or the mains are pushed too far. */
+  private readonly room = new MockFeedbackLoop();
   private lastScene: Map<string, string[]> | null = null;
 
   override async connect(config: ConnectionConfig): Promise<void> {
@@ -129,7 +132,11 @@ export class MockDriver extends X32Driver {
     this.ensureConnected();
     this.stopMeters();
     this.meterTimer = setInterval(() => this.withScene((scene) => {
-      for (const [address, bank] of simulateBanks(scene, getX32MeterBanks(), Date.now() / 1000)) this.meterState.update(address, bank);
+      const rings = this.room.rings(scene, Date.now());
+      const ringing = new Map(rings.length > 0 ? [[PRACTICE_MIC, powerSumDb(rings.map((r) => r.db))]] : []);
+      for (const [address, bank] of simulateBanks(scene, getX32MeterBanks(), Date.now() / 1000, ringing)) {
+        this.meterState.update(address, bank);
+      }
     }), METER_INTERVAL_MS);
     this.meterTimer.unref();
   }
@@ -149,7 +156,8 @@ export class MockDriver extends X32Driver {
     this.ensureConnected();
     this.stopRta();
     this.rtaTimer = setInterval(() => this.withScene((scene) => {
-      this.rtaState.update(simulateRta(scene, this.rtaSource, Date.now() / 1000));
+      const rings = this.room.rings(scene, Date.now());
+      this.rtaState.update(simulateRta(scene, this.rtaSource, Date.now() / 1000, this.rtaSource === PRACTICE_MIC ? rings : []));
     }), METER_INTERVAL_MS);
     this.rtaTimer.unref();
   }
