@@ -27,6 +27,7 @@ import { addScheduleItemSung } from './add-schedule-item-sung'
 import { addScheduleNesting } from './add-schedule-nesting'
 import { addScreenMonitor } from './add-screen-monitor'
 import { addScreenOpenOnStartup } from './add-screen-open-on-startup'
+import { addScreenShowChords } from './add-screen-show-chords'
 import { addSlideTemplates } from './add-slide-templates'
 import { addSongBackground } from './add-song-background'
 import { addSongBookmarkSung } from './add-song-bookmark-sung'
@@ -55,6 +56,7 @@ import { grantDefaultAccountPermissions } from './grant-default-account-permissi
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
+import { moveChordsToScreens } from './move-chords-to-screens'
 import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
 import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
@@ -287,6 +289,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_screen_monitor',
     'Running add screen monitor_name migration',
     () => addScreenMonitor(rawDb),
+  )
+
+  // show_chords on screens: chords above the lyrics, per screen. Before
+  // seed_screens so the seed can set it.
+  runStep(
+    'add_screen_show_chords',
+    'Running add screen show_chords migration',
+    () => addScreenShowChords(rawDb),
   )
 
   // Screens are always on top by default now: switch existing ones on, once.
@@ -648,6 +658,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'smooth_factory_slide_dissolve',
     'Smoothing the factory slide dissolve',
     () => smoothFactorySlideDissolve(rawDb),
+  )
+
+  // Chords per screen: the templates' chord switch moves to their screens and
+  // the chord size becomes a share of the lyrics (after the layouts moved
+  // into templates).
+  runStep('move_chords_to_screens', 'Moving the chords switch to screens', () =>
+    moveChordsToScreens(rawDb),
   )
 
   // Song typos are found through the songs_fts vocabulary now (T-128).

@@ -2,6 +2,7 @@ import { devices, expect, test } from '@playwright/test'
 
 import { selectAction } from './helpers/actions-menu'
 import { setAppLanguage } from './helpers/app-language'
+import { expectChordsAligned } from './helpers/chord-alignment'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
@@ -128,6 +129,15 @@ test.describe('Share a song by link', () => {
       const chords = song.getByTestId('shared-song-chord')
       await expect(chords.filter({ hasText: /^G$/ })).toHaveCount(1)
       await expect(chords.filter({ hasText: /^D7$/ })).toHaveCount(1)
+      // Each chord starts on its word's first letter (T-314).
+      await expectChordsAligned(
+        slides.first(),
+        '[data-testid="shared-song-chord"]',
+        [
+          ['G', 'Glory'],
+          ['D7', 'highest'],
+        ],
+      )
       // Chords hide for those who only sing.
       await visit.getByTestId('shared-song-chords-toggle').click()
       await expect(chords).toHaveCount(0)

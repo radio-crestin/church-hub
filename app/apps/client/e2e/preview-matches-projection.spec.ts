@@ -79,9 +79,8 @@ async function serveScreen(page: Page, screenId: number) {
     const response = await route.fetch()
     const body = await response.json()
     const screen = body.data
-    const song = screen.contentConfigs.song
     const lastSlide = screen.contentConfigs.song_last_slide
-    song.displayChords = false
+    screen.showChords = false
     lastSlide.mainText.hidden = false
     lastSlide.amen = { ...lastSlide.amen, hidden: false, text: AMEN_LABEL }
     if (screen.nextSlideConfig) {

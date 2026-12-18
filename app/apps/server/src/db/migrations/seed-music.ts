@@ -1,9 +1,8 @@
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 
 import type { Database } from 'bun:sqlite'
 import { syncFolder } from '../../service/music/syncFolder'
-import { getResourcesDir } from '../../utils/paths'
 
 const DEBUG = process.env.DEBUG === 'true'
 
@@ -14,25 +13,33 @@ function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
 }
 
 const SAMPLE_FOLDER_NAME = 'Sample Hymns'
+const SAMPLE_DIR = 'sample-hymns'
+/** Where the hymns were before they moved into the client (v0.1.114). */
+const LEGACY_SAMPLE_DIR = 'sample-music'
 
 /**
- * The bundled sample hymns (public domain, see LICENSES.txt next to them):
- * the app's resources when packaged, app/tauri/resources/sample-music in
- * development (this file is app/apps/server/src/db/migrations/seed-music.ts).
+ * The bundled sample hymns (openly licensed, see LICENSES.txt next to them),
+ * shipped with the client so the demo plays them too: the client the server
+ * serves (CLIENT_DIST_PATH, the app's resources when packaged), else
+ * app/apps/client/public in development (this file is
+ * app/apps/server/src/db/migrations/seed-music.ts).
  */
 function getSampleMusicDir(): string | null {
-  const resourcesDir = getResourcesDir()
-  const dir = resourcesDir
-    ? join(resourcesDir, 'sample-music')
-    : join(import.meta.dir, '../../../../../tauri/resources/sample-music')
+  const clientDist = process.env.CLIENT_DIST_PATH
+  const dir = clientDist
+    ? resolve(clientDist, SAMPLE_DIR)
+    : join(import.meta.dir, '../../../../client/public', SAMPLE_DIR)
   return existsSync(dir) ? dir : null
 }
 
 /**
- * A fresh install's music library starts with the bundled sample hymns. An
- * install that already has that folder gets it rescanned, so a release that
- * changes the bundled hymns replaces the old ones in the library too. Users
- * who have their own folders and never had the sample one get nothing added.
+ * A fresh install's music library starts with the bundled sample hymns, and
+ * so does one whose library is still empty. The sample folder is pointed at
+ * this run's copy and rescanned on every start: the app's own folder moves
+ * (a Linux AppImage mounts at a new path each launch, macOS may run a moved
+ * app from a random path, an update replaces the hymns), and a library left
+ * on the old path lists hymns that no longer play. Users with their own
+ * folders and no sample one get nothing added.
  */
 export function seedSampleMusic(db: Database): void {
   const musicDir = getSampleMusicDir()
@@ -59,20 +66,21 @@ function getOrCreateSampleFolder(
   db: Database,
   musicDir: string,
 ): number | null {
-  const existing = db
-    .query<{ id: number }, [string]>(
-      'SELECT id FROM music_folders WHERE path = ?',
+  const folders = db
+    .query<{ id: number; path: string }, []>(
+      'SELECT id, path FROM music_folders',
     )
-    .get(musicDir)
-  if (existing) return existing.id
+    .all()
+  const current = folders.find((folder) => folder.path === musicDir)
+  if (current) return current.id
 
-  const folderCount =
-    db
-      .query<{ count: number }, []>(
-        'SELECT COUNT(*) as count FROM music_folders',
-      )
-      .get()?.count ?? 0
-  if (folderCount > 0) {
+  const moved = folders.find(isOldSampleFolder)
+  if (moved) {
+    moveSampleFolder(db, moved, musicDir)
+    return moved.id
+  }
+
+  if (folders.length > 0) {
     log('debug', 'The user has their own music folders, skipping sample hymns')
     return null
   }
@@ -84,4 +92,42 @@ function getOrCreateSampleFolder(
        VALUES (?, ?, 0, 0, unixepoch(), unixepoch()) RETURNING id`,
     )
     .get(musicDir, SAMPLE_FOLDER_NAME)!.id
+}
+
+/**
+ * The sample folder of an earlier run: the legacy resources folder, or a
+ * copy of the app's that is gone (an AppImage's old mount). A user's own
+ * folder of that name that still exists stays theirs.
+ */
+function isOldSampleFolder({ path }: { path: string }): boolean {
+  const name = basename(path)
+  return (
+    name === LEGACY_SAMPLE_DIR || (name === SAMPLE_DIR && !existsSync(path))
+  )
+}
+
+/**
+ * Points the sample folder and its files at this run's copy, keeping their
+ * ids, so playlists and programs that hold a hymn still play it.
+ */
+function moveSampleFolder(
+  db: Database,
+  folder: { id: number; path: string },
+  musicDir: string,
+): void {
+  log('info', `Moving the sample hymns from ${folder.path} to ${musicDir}`)
+  db.transaction(() => {
+    db.query(
+      'UPDATE music_folders SET path = ?, updated_at = unixepoch() WHERE id = ?',
+    ).run(musicDir, folder.id)
+    const files = db
+      .query<{ id: number; path: string }, [number]>(
+        'SELECT id, path FROM music_files WHERE folder_id = ?',
+      )
+      .all(folder.id)
+    const setPath = db.query('UPDATE music_files SET path = ? WHERE id = ?')
+    for (const file of files) {
+      setPath.run(join(musicDir, basename(file.path)), file.id)
+    }
+  })()
 }

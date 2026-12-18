@@ -102,6 +102,7 @@ import { warmSongPage } from '~/features/songs/loaders/warmSongPage'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
+import { preferredSongEditorMode } from '~/features/songs/utils/preferredSongEditorMode'
 import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
@@ -211,7 +212,9 @@ function SongPage() {
   const navigate = useNavigate()
   const local = useLocalId('songs', songId)
   if (songId === 'new') {
-    return <SongEditorPage songId={null} mode={edit ?? 'slides'} />
+    return (
+      <SongEditorPage songId={null} mode={edit ?? preferredSongEditorMode()} />
+    )
   }
   return (
     <LinkedItemGate
@@ -674,7 +677,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     navigate({
       to: '/songs/$songId',
       params: { songId },
-      search: { q: searchQuery, edit: 'slides' },
+      search: { q: searchQuery, edit: preferredSongEditorMode() },
     })
   }, [navigate, songId, searchQuery])
 

@@ -3,36 +3,15 @@ import {
   musicFiles,
   musicFolders,
 } from '../../../../../../server/src/db'
+import { SAMPLE_HYMNS } from '../../../music/sampleHymns'
 
 const FOLDER = '/demo/Sample Hymns'
 
 /**
- * The sample hymns a new church PC's library starts with
- * (app/tauri/resources/sample-music, seed-music.ts), as their tags read.
- * The demo plays none of their sound: its player only keeps their time.
+ * The demo's music library: the sample hymns a new church PC's library
+ * starts with, in their folder. The page plays their sound
+ * (DemoMusicSound), the demo's player keeps their time (demoAudioServer).
  */
-const SAMPLE_HYMNS = [
-  {
-    filename: '01-amazing-grace.mp3',
-    title: 'Amazing Grace',
-    artist: 'United States Air Force Band, Strolling Strings',
-    duration: 125,
-  },
-  {
-    filename: '02-ein-feste-burg-ist-unser-gott.mp3',
-    title: 'Ein feste Burg ist unser Gott',
-    artist: 'Wolfgang Kindl',
-    duration: 58,
-  },
-  {
-    filename: '03-nearer-my-god-to-thee.mp3',
-    title: 'Nearer, My God, to Thee',
-    artist: 'United States Air Force Band, Ceremonial Brass',
-    duration: 153,
-  },
-]
-
-/** The demo's music library: the sample hymns, in their folder. */
 export function seedDemoMusic(): void {
   const db = getDatabase()
   const folder = db
@@ -47,10 +26,13 @@ export function seedDemoMusic(): void {
     .get()
   db.insert(musicFiles)
     .values(
-      SAMPLE_HYMNS.map((hymn, i) => ({
-        ...hymn,
+      SAMPLE_HYMNS.map(({ filename, title, artist, duration }, i) => ({
+        filename,
+        title,
+        artist,
+        duration,
         folderId: folder.id,
-        path: `${FOLDER}/${hymn.filename}`,
+        path: `${FOLDER}/${filename}`,
         album: 'Sample Hymns',
         trackNumber: i + 1,
         format: 'mp3' as const,

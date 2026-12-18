@@ -6,8 +6,8 @@
  *   church computer off (features/browser-server)
  * - `guest`: a server in this browser for a guest, with no church
  * - `demo`: the demo's server in this browser, a guest that stands in for
- *   the church computer's music player and live stream (simulated: no
- *   sound, no OBS), so a visitor can try those pages
+ *   the church computer's music player and live stream (simulated: the
+ *   hymns play in the page, no OBS), so a visitor can try those pages
  *
  * Fixed for the page's life: a change of server reloads the page.
  */
