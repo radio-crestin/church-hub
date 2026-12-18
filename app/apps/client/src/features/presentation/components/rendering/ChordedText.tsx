@@ -2,13 +2,14 @@ import { slideChordLines } from '@church-hub/song-formats'
 import { Fragment, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ChordLead } from '~/features/songs/components/ChordLead'
 import type { ChordMapping } from '~/features/songs/types'
 import { localizeChordName } from '~/features/songs/utils/localizeChordName'
-import { chordColorFor } from './utils/chordColorFor'
+import { chordCss } from './utils/chordCss'
 import { fitChordedText } from './utils/fitChordedText'
 import { getTextStyles } from './utils/getTextStyles'
 import { useFontsLoadedVersion } from '../../hooks/useFontsLoadedVersion'
-import type { TextStyle } from '../../types'
+import type { ChordStyle, TextStyle } from '../../types'
 
 /** The chord size's share of the lyrics size when the template sets none. */
 export const DEFAULT_CHORD_SCALE = 0.6
@@ -27,6 +28,8 @@ interface ChordedTextProps {
   contentScale: number
   /** The chord size as a share of the lyrics size */
   chordScale?: number
+  /** The screen's chord look (SongContentConfig.chordStyle) */
+  chordLook?: ChordStyle
   onChordClick?: (chord: string) => void
 }
 
@@ -53,12 +56,16 @@ export function ChordedText({
   top,
   contentScale,
   chordScale = DEFAULT_CHORD_SCALE,
+  chordLook,
   onChordClick,
 }: ChordedTextProps) {
   const { i18n } = useTranslation()
   const language = i18n.language?.split('-')[0] || 'en'
   const textRef = useRef<HTMLDivElement>(null)
   const fontsLoadedVersion = useFontsLoadedVersion(style.fontFamily)
+  const chordFontsVersion = useFontsLoadedVersion(
+    chordLook?.fontFamily ?? style.fontFamily,
+  )
 
   const lines = useMemo(
     () => slideChordLines(content, chords),
@@ -87,19 +94,13 @@ export function ChordedText({
     style.bold,
     style.italic,
     style.lineHeight,
+    chordLook,
     fontsLoadedVersion,
+    chordFontsVersion,
   ])
 
-  const chordStyle: React.CSSProperties = {
-    fontSize: `${chordScale}em`,
-    lineHeight: 1.15,
-    fontWeight: 700,
-    fontStyle: 'normal',
-    color: chordColorFor(style.color),
-    // Keeps a chord wider than its word clear of the next one.
-    paddingRight: '0.35em',
-    whiteSpace: 'pre',
-  }
+  const chordStyle = chordCss(chordLook, style, chordScale)
+  const spacing = `${chordLook?.spacing ?? 0}em`
 
   return (
     <div
@@ -131,7 +132,7 @@ export function ChordedText({
           const withChords = line.some((word) => word.chord)
           return (
             <div key={lineIndex} data-chord-line>
-              {line.map(({ word, wordIndex, chord }, index) => (
+              {line.map(({ word, wordIndex, chord, charIndex }, index) => (
                 <Fragment key={wordIndex}>
                   {index > 0 && ' '}
                   <span
@@ -143,22 +144,29 @@ export function ChordedText({
                     }}
                   >
                     {withChords && (
-                      <span
-                        data-chord={chord}
-                        onClick={
-                          chord
-                            ? (event) => {
-                                event.stopPropagation()
-                                onChordClick?.(chord)
-                              }
-                            : undefined
-                        }
-                        style={{
-                          ...chordStyle,
-                          cursor: chord && onChordClick ? 'pointer' : undefined,
-                        }}
-                      >
-                        {chord ? localizeChordName(chord, language) : '\u00a0'}
+                      <span style={{ display: 'flex', paddingBottom: spacing }}>
+                        <ChordLead letters={word.slice(0, charIndex ?? 0)} />
+                        <span
+                          data-chord={chord}
+                          data-chord-at={charIndex ?? 0}
+                          onClick={
+                            chord
+                              ? (event) => {
+                                  event.stopPropagation()
+                                  onChordClick?.(chord)
+                                }
+                              : undefined
+                          }
+                          style={{
+                            ...chordStyle,
+                            cursor:
+                              chord && onChordClick ? 'pointer' : undefined,
+                          }}
+                        >
+                          {chord
+                            ? localizeChordName(chord, language)
+                            : '\u00a0'}
+                        </span>
                       </span>
                     )}
                     <span data-chord-word={wordIndex}>{word}</span>

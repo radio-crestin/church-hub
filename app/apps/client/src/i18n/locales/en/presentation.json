@@ -270,7 +270,12 @@
       "displayKeyLine": "Show song key",
       "displayKeyLineDescription": "Shows the song key on the first slide.",
       "chordScale": "Chord size",
-      "chordScaleHint": "Share of the lyrics size"
+      "chordScaleHint": "Share of the lyrics size",
+      "chordFont": "Chord font",
+      "chordFontSameAsLyrics": "Same as the lyrics",
+      "chordColor": "Chord color",
+      "chordColorAuto": "Automatic (gold that reads on the slide)",
+      "chordSpacing": "Space above the words"
     },
     "bibleOptions": {
       "title": "Bible settings",

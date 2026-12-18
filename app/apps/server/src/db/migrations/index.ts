@@ -56,6 +56,7 @@ import { grantDefaultAccountPermissions } from './grant-default-account-permissi
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
+import { moveAmenBottomRight } from './move-amen-bottom-right'
 import { moveChordsToScreens } from './move-chords-to-screens'
 import { moveFocusOnlyToKeyScopes } from './move-focus-only-to-key-scopes'
 import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
@@ -665,6 +666,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // into templates).
   runStep('move_chords_to_screens', 'Moving the chords switch to screens', () =>
     moveChordsToScreens(rawDb),
+  )
+
+  // "Amin" sits bottom-right on every screen: the stage design's top-left one
+  // moves there, its last slide's lyrics ending above it.
+  runStep('move_amen_bottom_right', 'Moving "Amin" to the bottom right', () =>
+    moveAmenBottomRight(rawDb),
   )
 
   // Song typos are found through the songs_fts vocabulary now (T-128).
