@@ -9,7 +9,7 @@
 //! state (`model::Model`); the decoder's output for that frame bounds a complex mask and a residual that
 //! are applied to the spectrum two frames back (its 20 ms look-ahead), and the change is overlap-added
 //! onto the dry signal: output = input + Isolation × change. Its delay is fixed: the window and the
-//! look-ahead, 3008 samples (62.7 ms), plus the offload's one hop.
+//! look-ahead, 3008 samples (62.7 ms), plus the offload's hand-over (`offload::Offload::handover`).
 //!
 //! It always runs offloaded (`fx::offload`, built on its worker; the runtime allocates per run). The
 //! model loads on a thread of its own (the weights and runtime the server installed): until it's ready, and
@@ -61,7 +61,7 @@ pub static INFO: PluginInfo = PluginInfo {
     category: "voice",
     description: "Inworld Voice Isolator on the GPU: keeps the speaking voice and removes everything else (noise, rustle, room echo, music under the words) in real time, keeping the voice's own timbre.",
     tags: &["speech", "preacher", "sermon", "readings", "voice isolation", "noise", "denoise", "reverb removal", "broadcast", "livestream", "gpu"],
-    notes: "The second option for a speech mic, beside Speech denoise: stronger (it also takes out room echo and music under the voice) and heavier, so it runs on the GPU. Put it first on the preacher's mic (after a high-pass, before the dynamics). Isolation 100 % is the model's full effect; 75-90 % lets a little room back for a natural sound. It adds 73 ms (the 2048-sample window, its 20 ms look-ahead and one 10 ms hand-over), compensated by the mix. Runs on shows where it runs: a DirectX 12 GPU on Windows or Apple's GPU and Neural Engine on a Mac take a few ms a hop; a CPU usually can't keep up live, and then the voice passes through untouched (offline renders still process it). Its model (233 MB) and ONNX Runtime aren't part of the app: an admin installs them once, and until then the voice passes through. Speech mics only; one voice per insert (on a stereo insert it listens to both sides summed and takes the same out of each). 48 kHz only.",
+    notes: "The second option for a speech mic, beside Speech denoise: stronger (it also takes out room echo and music under the voice) and heavier, so it runs on the GPU. Put it first on the preacher's mic (after a high-pass, before the dynamics). Isolation 100 % is the model's full effect; 75-90 % lets a little room back for a natural sound. It adds 75-90 ms at the usual buffer sizes (the 2048-sample window, its 20 ms look-ahead and the hand-over to its own thread), compensated by the mix. Runs on shows where it runs: a DirectX 12 GPU on Windows or Apple's GPU and Neural Engine on a Mac take a few ms a hop; a CPU usually can't keep up live, and then the voice passes through untouched (offline renders still process it). Its model (233 MB) and ONNX Runtime aren't part of the app: an admin installs them once, and until then the voice passes through. Speech mics only; one voice per insert (on a stereo insert it listens to both sides summed and takes the same out of each). 48 kHz only.",
     source: "Inworld Voice Isolator, voice-isolator-v1-realtime (Inworld AI; Apache-2.0), weights unchanged (installed from Hugging Face by an admin, checked by SHA-256), its streaming step exported to ONNX (compiled in) and run by ONNX Runtime (Microsoft; MIT; installed with the model) with DirectML or CoreML; the wrapper is ours.",
     params: &PARAMS,
     presets: &PRESETS,

@@ -27,6 +27,7 @@ pub mod voice_isolator;
 mod tests;
 
 use crate::plugin::{AudioBlock, Plugin, PluginInfo};
+use std::time::Duration;
 
 /// Samples between filter-coefficient updates while a control moves (0.33 ms at 48 kHz).
 pub const CONTROL_STEP: usize = 16;
@@ -54,12 +55,14 @@ pub fn create(id: &str) -> Option<Box<dyn Plugin>> {
         "chorus" => Box::<chorus::Chorus>::default(),
         "loudness-leveler" => Box::<loudness_leveler::LoudnessLeveler>::default(),
         "ai-analyzer" => Box::<analyzer::Analyzer>::default(),
-        // WebRTC allocates per frame: it runs on a worker thread of its own.
-        "speech-agc" => Box::new(offload::Offload::new(&speech_agc::INFO, || Box::new(speech_agc::SpeechAgc::default()), 480)),
-        // DeepFilterNet allocates per hop and takes ~15 % of a core: on a worker thread too.
-        "speech-denoise" => Box::new(offload::Offload::new(&speech_denoise::INFO, || Box::new(speech_denoise::SpeechDenoise::default()), 480)),
-        // Inworld's voice isolator: a GPU model through ONNX Runtime, on a worker thread too.
-        "voice-isolator" => Box::new(offload::Offload::new(&voice_isolator::INFO, || Box::new(voice_isolator::VoiceIsolator::default()), 480)),
+        // WebRTC allocates per frame: it runs on a worker thread of its own, a frame in well under 5 ms.
+        "speech-agc" => Box::new(offload::Offload::new(&speech_agc::INFO, || Box::new(speech_agc::SpeechAgc::default()), 480, Duration::from_millis(5))),
+        // DeepFilterNet allocates per hop and takes ~15 % of a core, in bursts: on a worker thread too, a hop's
+        // time (10 ms) for each hop.
+        "speech-denoise" => Box::new(offload::Offload::new(&speech_denoise::INFO, || Box::new(speech_denoise::SpeechDenoise::default()), 480, Duration::from_millis(10))),
+        // Inworld's voice isolator: a GPU model through ONNX Runtime, on a worker thread too; a device slower than
+        // a hop's 10 ms can't run it live (`voice_isolator::LIVE_BUDGET`).
+        "voice-isolator" => Box::new(offload::Offload::new(&voice_isolator::INFO, || Box::new(voice_isolator::VoiceIsolator::default()), 480, Duration::from_millis(10))),
         _ => return signalsmith::create(id).or_else(|| airwindows::create(id)),
     })
 }

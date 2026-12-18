@@ -38,7 +38,7 @@ pub static INFO: PluginInfo = PluginInfo {
     category: "dynamics",
     description: "WebRTC AGC2: brings speech to a set level with a voice detector, holding still between phrases and never lifting the noise past a ceiling.",
     tags: &["speech", "preacher", "sermon", "readings", "prayer", "room mic", "broadcast", "livestream", "leveler", "agc"],
-    notes: "For spoken voices only (it is trained on speech; on singing or instruments its voice detector is unreliable). It raises a quiet voice towards the speech level at the set speed and holds between phrases, so pauses aren't pulled up; the noise ceiling stops it before the rustle or room would rise above that level. It never turns a voice down: place it after the EQ and before a compressor, and let the master leveler handle loud passages. Latency 10 ms (one WebRTC frame), compensated by the mix. Changing a setting restarts its estimate for a moment.",
+    notes: "For spoken voices only (it is trained on speech; on singing or instruments its voice detector is unreliable). It raises a quiet voice towards the speech level at the set speed and holds between phrases, so pauses aren't pulled up; the noise ceiling stops it before the rustle or room would rise above that level. It never turns a voice down: place it after the EQ and before a compressor, and let the master leveler handle loud passages. Latency 22-30 ms at the usual buffer sizes (one 10 ms WebRTC frame and the hand-over to its own thread), compensated by the mix. Changing a setting restarts its estimate for a moment.",
     source: "WebRTC's AGC2 (Google, BSD-3-Clause), from `sonora` (Rust port, BSD-3-Clause), unchanged; the wrapper is ours.",
     params: &PARAMS,
     presets: &PRESETS,

@@ -3243,7 +3243,7 @@
       "leveler",
       "agc"
     ],
-    "notes": "For spoken voices only (it is trained on speech; on singing or instruments its voice detector is unreliable). It raises a quiet voice towards the speech level at the set speed and holds between phrases, so pauses aren't pulled up; the noise ceiling stops it before the rustle or room would rise above that level. It never turns a voice down: place it after the EQ and before a compressor, and let the master leveler handle loud passages. Latency 10 ms (one WebRTC frame), compensated by the mix. Changing a setting restarts its estimate for a moment.",
+    "notes": "For spoken voices only (it is trained on speech; on singing or instruments its voice detector is unreliable). It raises a quiet voice towards the speech level at the set speed and holds between phrases, so pauses aren't pulled up; the noise ceiling stops it before the rustle or room would rise above that level. It never turns a voice down: place it after the EQ and before a compressor, and let the master leveler handle loud passages. Latency 22-30 ms at the usual buffer sizes (one 10 ms WebRTC frame and the hand-over to its own thread), compensated by the mix. Changing a setting restarts its estimate for a moment.",
     "source": "WebRTC's AGC2 (Google, BSD-3-Clause), from `sonora` (Rust port, BSD-3-Clause), unchanged; the wrapper is ours.",
     "params": [
       {
@@ -3378,7 +3378,7 @@
       "broadcast",
       "livestream"
     ],
-    "notes": "For speech mics only: on singing or instruments it will remove what it takes for noise. Put it first on the speech mic (after a high-pass, before the dynamics), so the expander and the levelers see a clean voice. Max reduction bounds how far noise is taken down: 15-24 dB sounds natural, more sounds dry. It adds 40 ms (its 30 ms lookahead and one 10 ms hand-over), compensated by the mix; about 15 % of one core per voice on a 4-core desktop CPU, on its own thread. 48 kHz only.",
+    "notes": "For speech mics only: on singing or instruments it will remove what it takes for noise. Put it first on the speech mic (after a high-pass, before the dynamics), so the expander and the levelers see a clean voice. Max reduction bounds how far noise is taken down: 15-24 dB sounds natural, more sounds dry. It adds 50-65 ms at the usual buffer sizes (its 40 ms window and lookahead, and the hand-over to its own thread), compensated by the mix; about 15 % of one core per voice on a 4-core desktop CPU, on its own thread. 48 kHz only.",
     "source": "DeepFilterNet 3 (Hendrik Schröter, Tobias Rosenkranz, Alberto N. Escalante-B., Andreas Maier; MIT or Apache-2.0), model and code unchanged, run by tract (MIT or Apache-2.0); the wrapper is ours.",
     "params": [
       {
@@ -3470,7 +3470,7 @@
       "livestream",
       "gpu"
     ],
-    "notes": "The second option for a speech mic, beside Speech denoise: stronger (it also takes out room echo and music under the voice) and heavier, so it runs on the GPU. Put it first on the preacher's mic (after a high-pass, before the dynamics). Isolation 100 % is the model's full effect; 75-90 % lets a little room back for a natural sound. It adds 73 ms (the 2048-sample window, its 20 ms look-ahead and one 10 ms hand-over), compensated by the mix. Runs on shows where it runs: a DirectX 12 GPU on Windows or Apple's GPU and Neural Engine on a Mac take a few ms a hop; a CPU usually can't keep up live, and then the voice passes through untouched (offline renders still process it). Its model (233 MB) and ONNX Runtime aren't part of the app: an admin installs them once, and until then the voice passes through. Speech mics only; one voice per insert (on a stereo insert it listens to both sides summed and takes the same out of each). 48 kHz only.",
+    "notes": "The second option for a speech mic, beside Speech denoise: stronger (it also takes out room echo and music under the voice) and heavier, so it runs on the GPU. Put it first on the preacher's mic (after a high-pass, before the dynamics). Isolation 100 % is the model's full effect; 75-90 % lets a little room back for a natural sound. It adds 75-90 ms at the usual buffer sizes (the 2048-sample window, its 20 ms look-ahead and the hand-over to its own thread), compensated by the mix. Runs on shows where it runs: a DirectX 12 GPU on Windows or Apple's GPU and Neural Engine on a Mac take a few ms a hop; a CPU usually can't keep up live, and then the voice passes through untouched (offline renders still process it). Its model (233 MB) and ONNX Runtime aren't part of the app: an admin installs them once, and until then the voice passes through. Speech mics only; one voice per insert (on a stereo insert it listens to both sides summed and takes the same out of each). 48 kHz only.",
     "source": "Inworld Voice Isolator, voice-isolator-v1-realtime (Inworld AI; Apache-2.0), weights unchanged (installed from Hugging Face by an admin, checked by SHA-256), its streaming step exported to ONNX (compiled in) and run by ONNX Runtime (Microsoft; MIT; installed with the model) with DirectML or CoreML; the wrapper is ours.",
     "params": [
       {
