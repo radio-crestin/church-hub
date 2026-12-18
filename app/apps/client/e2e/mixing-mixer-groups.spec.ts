@@ -5,6 +5,8 @@ import {
 } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
+
 /**
  * The Mixer view on an X Air (an XR18 emulator on UDP): the console's mute
  * groups as buttons with the strips each holds, a DCA's name and colour
@@ -47,6 +49,7 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
   test('a mute group mutes and unmutes on the console, naming its strips', async ({
     page,
   }) => {
+    await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=mixer')
     const group = page.getByTestId('mixing-mute-group-1')
     await expect(group).toHaveAttribute('aria-pressed', 'false')
@@ -62,6 +65,9 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     await group.click()
     await expect(group).toHaveAttribute('aria-pressed', 'false')
     await expect.poll(() => scene('/config/mute')[0]).toBe('OFF')
+    await expect(page.getByTestId('mixing-pane-changes')).toContainText(
+      'Mute group 1',
+    )
   })
 
   test("a DCA's name and colour are edited from its strip, its meter streamed while shown", async ({

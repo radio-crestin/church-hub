@@ -2,10 +2,10 @@ import { Hand } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { ParamName } from './ParamName'
 import { useResumeMixLocks } from '../../hooks/useResumeMixLocks'
 import type { MixLock, MixState } from '../../types'
 import { formatClock } from '../../utils/formatClock'
-import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface LocksSectionProps {
@@ -60,7 +60,7 @@ export function LocksSection({ locks, mix, canResume }: LocksSectionProps) {
               {targetLabel(lock.target, mix, t)}
               <span className="text-fg-hint">
                 {' · '}
-                {paramLabel(lock.param, t)}
+                <ParamName target={lock.target} param={lock.param} />
                 {' · '}
                 <span className="tabular-nums">
                   {formatClock(lock.since, i18n.language)}

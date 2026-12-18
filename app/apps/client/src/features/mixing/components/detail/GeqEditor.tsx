@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ParamWrite } from './paramWrite'
 import { GraphicEqBands } from '../../routing-fx/effects/GraphicEqBands'
 import type { MixParamInfo } from '../../types'
+import { geqBandName } from '../../utils/geqBandName'
 
 interface GeqEditorProps {
   /** The mix's `geq/<band>` parameters, lowest band first. */
@@ -12,8 +13,7 @@ interface GeqEditorProps {
 }
 
 /** "1k25" → "1.25k": a band's frequency as it is written under its fader. */
-const shortOf = (info: MixParamInfo) =>
-  (info.param.split('/')[1] ?? '').replace(/^(\d+)k(\d+)$/, '$1.$2k')
+const shortOf = (info: MixParamInfo) => geqBandName(info.param)
 
 /**
  * The 31-band graphic EQ of a bus or the main mix (GEQ or TEQ mode), a fader

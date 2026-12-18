@@ -440,7 +440,8 @@
     "name": "Name",
     "color": "Colour",
     "mix": {
-      "pan": "Pan"
+      "pan": "Pan",
+      "lr": "To main"
     },
     "grp": {
       "dca": "DCAs",
@@ -510,11 +511,29 @@
     "insert": {
       "on": "Insert",
       "pos": "Position",
-      "sel": "Effect slot"
+      "sel": "Effect slot",
+      "fxslot": "Effect slot"
     },
     "delay": {
       "on": "Delay",
       "time": "Delay time"
+    },
+    "config": {
+      "insrc": "Input",
+      "rtnsrc": "USB return source"
+    },
+    "automix": {
+      "group": "Automix group",
+      "weight": "Automix weight"
+    },
+    "tap": "Tap point",
+    "pan": "Pan",
+    "grpon": "Follows the groups",
+    "fxInsert": "Used as an insert",
+    "geqBand": "Graphic EQ {{band}}",
+    "console": {
+      "chlink": "Ch {{pair}} stereo link",
+      "buslink": "Bus {{pair}} stereo link"
     }
   },
   "detail": {

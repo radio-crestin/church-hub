@@ -449,7 +449,8 @@
     "name": "Nume",
     "color": "Culoare",
     "mix": {
-      "pan": "Pan"
+      "pan": "Pan",
+      "lr": "Spre principal"
     },
     "grp": {
       "dca": "DCA-uri",
@@ -519,11 +520,29 @@
     "insert": {
       "on": "Insert",
       "pos": "Poziție",
-      "sel": "Slot de efect"
+      "sel": "Slot de efect",
+      "fxslot": "Slot de efect"
     },
     "delay": {
       "on": "Întârziere",
       "time": "Timp de întârziere"
+    },
+    "config": {
+      "insrc": "Intrare",
+      "rtnsrc": "Sursa returului USB"
+    },
+    "automix": {
+      "group": "Grupul automix",
+      "weight": "Ponderea automix"
+    },
+    "tap": "Punctul de preluare",
+    "pan": "Pan",
+    "grpon": "Urmează grupurile",
+    "fxInsert": "Folosit ca insert",
+    "geqBand": "EQ grafic {{band}}",
+    "console": {
+      "chlink": "Legătura stereo, canalele {{pair}}",
+      "buslink": "Legătura stereo, busurile {{pair}}"
     }
   },
   "detail": {

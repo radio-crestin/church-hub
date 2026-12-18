@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { PrefsGroup } from './PrefsGroup'
+import { PREF_LABEL_KEYS } from './prefLabelKeys'
 import { ReadOnlyValue } from './ReadOnlyValue'
 import { ParamControl } from '../../components/detail/ParamControl'
 import { MixingNotice } from '../../components/MixingNotice'
@@ -60,7 +61,7 @@ export function PreferencesSection() {
     )
   }
   const disabled = !canControl || prefs.isLoading
-  const control = (address: string, labelKey: string) => {
+  const control = (address: string) => {
     const info = byAddress(prefs.data, address)
     return (
       info && (
@@ -69,7 +70,7 @@ export function PreferencesSection() {
           info={info}
           disabled={disabled}
           onWrite={onWrite}
-          label={t(`routingFx.preferences.${labelKey}`)}
+          label={t(`routingFx.preferences.${PREF_LABEL_KEYS[address]}`)}
         />
       )
     )
@@ -87,10 +88,10 @@ export function PreferencesSection() {
         description={t('routingFx.preferences.linkHelp')}
         testId="mixing-preferences-link"
       >
-        {control('/config/linkcfg/preamp', 'linkPreamp')}
-        {control('/config/linkcfg/eq', 'linkEq')}
-        {control('/config/linkcfg/dyn', 'linkDyn')}
-        {control('/config/linkcfg/fdrmute', 'linkFader')}
+        {control('/config/linkcfg/preamp')}
+        {control('/config/linkcfg/eq')}
+        {control('/config/linkcfg/dyn')}
+        {control('/config/linkcfg/fdrmute')}
       </PrefsGroup>
       <PrefsGroup
         title={t('routingFx.preferences.solo')}
@@ -119,36 +120,36 @@ export function PreferencesSection() {
             />
           </div>
         )}
-        {control('/config/solo/level', 'soloLevel')}
-        {control('/config/solo/sourcetrim', 'soloTrim')}
-        {control('/config/solo/chmode', 'soloChannels')}
-        {control('/config/solo/busmode', 'soloBuses')}
-        {control('/config/solo/dim', 'dim')}
-        {control('/config/solo/dimatt', 'dimAmount')}
-        {control('/config/solo/dimpfl', 'dimPfl')}
-        {control('/config/solo/mono', 'mono')}
-        {control('/config/solo/mute', 'soloMute')}
+        {control('/config/solo/level')}
+        {control('/config/solo/sourcetrim')}
+        {control('/config/solo/chmode')}
+        {control('/config/solo/busmode')}
+        {control('/config/solo/dim')}
+        {control('/config/solo/dimatt')}
+        {control('/config/solo/dimpfl')}
+        {control('/config/solo/mono')}
+        {control('/config/solo/mute')}
       </PrefsGroup>
       <PrefsGroup
         title={t('routingFx.preferences.automix')}
         description={t('routingFx.preferences.automixHelp')}
         testId="mixing-preferences-automix"
       >
-        {control('/config/amixenable/X', 'automixX')}
-        {control('/config/amixlock/X', 'automixXLock')}
-        {control('/config/amixenable/Y', 'automixY')}
-        {control('/config/amixlock/Y', 'automixYLock')}
+        {control('/config/amixenable/X')}
+        {control('/config/amixlock/X')}
+        {control('/config/amixenable/Y')}
+        {control('/config/amixlock/Y')}
       </PrefsGroup>
       <PrefsGroup
         title={t('routingFx.preferences.console')}
         description={t('routingFx.preferences.consoleHelp')}
         testId="mixing-preferences-console"
       >
-        {control('/-prefs/ponmute', 'powerOnMute')}
-        {control('/-prefs/hardmute', 'hardMute')}
-        {control('/-prefs/dcamute', 'dcaMute')}
-        {control('/-prefs/playnext', 'playNext')}
-        {control('/-prefs/rta/det', 'rtaDetector')}
+        {control('/-prefs/ponmute')}
+        {control('/-prefs/hardmute')}
+        {control('/-prefs/dcamute')}
+        {control('/-prefs/playnext')}
+        {control('/-prefs/rta/det')}
       </PrefsGroup>
       <PrefsGroup
         title={t('routingFx.preferences.audio')}

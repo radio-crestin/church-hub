@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
+import { ParamName } from './ParamName'
 import type { MixDiffEntry, MixState } from '../../types'
 import { mixValueText } from '../../utils/mixValueText'
-import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface DiffRowProps {
@@ -19,7 +19,10 @@ export function DiffRow({ entry, mix, selected, onSelect }: DiffRowProps) {
     <>
       <span className="min-w-0 flex-1 truncate text-sm text-fg">
         {targetLabel(entry.target, mix, t)}
-        <span className="text-fg-hint"> · {paramLabel(entry.param, t)}</span>
+        <span className="text-fg-hint">
+          {' '}
+          · <ParamName target={entry.target} param={entry.param} />
+        </span>
         {entry.setup && (
           <span
             className="text-fg-hint"

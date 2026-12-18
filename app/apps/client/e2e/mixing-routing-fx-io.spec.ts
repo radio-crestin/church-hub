@@ -127,6 +127,13 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     await expect(phones.locator('option:checked')).toHaveText(
       'Solo (the phones’ mix)',
     )
+
+    // Changes names each out as In/Out does, never by its address.
+    const changes = page.getByTestId('mixing-pane-changes')
+    await expect(changes).toContainText('USB 3 tap point')
+    await expect(changes).toContainText('USB 3 source')
+    await expect(changes).toContainText('Phones source')
+    await expect(changes).not.toContainText('/routing/')
   })
 
   test('Preferences switch a link and a solo setting and read them back; the network is only shown', async ({
@@ -141,6 +148,9 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
       timeout: 15_000,
     })
     await linkEq.click()
+    await expect(page.getByTestId('mixing-pane-changes')).toContainText(
+      'Linked channels: EQ',
+    )
     await expect.poll(() => onConsole('/config/linkcfg/eq')).toBe(1)
     await expect(linkEq).toHaveAttribute('aria-pressed', 'true')
 

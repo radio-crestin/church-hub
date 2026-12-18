@@ -1,13 +1,12 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { ParamName } from './ParamName'
 import { useFxParamInfo } from '../../hooks/useFxParamInfo'
-import { fxParamName } from '../../routing-fx/effects/fxParamName'
 import type { MixChange, MixState } from '../../types'
 import { formatParamNumber } from '../../utils/formatParamNumber'
 import { isUndoable } from '../../utils/isUndoable'
 import { mixValueText } from '../../utils/mixValueText'
-import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface ChangeRowProps {
@@ -45,7 +44,7 @@ export function ChangeRow({
         {targetLabel(target, mix, t)}
         <span className="text-fg-hint">
           {' · '}
-          {fx ? fxParamName(fx.description) : paramLabel(param, t)}
+          <ParamName target={target} param={param} />
         </span>
       </p>
       <p className="text-xs tabular-nums text-fg-label">
