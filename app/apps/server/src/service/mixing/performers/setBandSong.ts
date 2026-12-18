@@ -44,21 +44,27 @@ export function setBandSong(bandId: string, input: BandSongInput): BandSong {
         : null
   const songId = input.songId ?? existing?.songId ?? null
   if (songId !== null) {
-    requireSong(songId)
+    const song = requireSong(songId)
     refuseLibraryFields(input)
+    const twin = band.songs.find(
+      (s) => s.songId === songId && s.id !== existing?.id,
+    )
+    if (twin)
+      throw new MixingInputError(
+        `${band.name} has "${song.title}" already (${twin.id}): change that one`,
+      )
   }
   const name = input.name?.trim()
   if (!existing && songId === null && !name)
     throw new MixingInputError(
       'Give songId (a song from the library) or a name (a sound-only song)',
     )
+  // A sound-only song keeps "song-12" when library song 12 is deleted: a new link to 12 takes "song-12-2".
   const id =
     existing?.id ??
-    (songId !== null
-      ? `song-${songId}`
-      : uniqueId(slugify(name ?? ''), (c) =>
-          band.songs.some((s) => s.id === c),
-        ))
+    uniqueId(songId !== null ? `song-${songId}` : slugify(name ?? ''), (c) =>
+      band.songs.some((s) => s.id === c),
+    )
   const row = {
     songId,
     name: songId === null ? (name ?? existing?.name ?? null) : null,
