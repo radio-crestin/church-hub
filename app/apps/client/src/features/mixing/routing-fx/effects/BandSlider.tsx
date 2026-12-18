@@ -52,7 +52,7 @@ export function BandSlider({
     t('routingFx.effects.bandInfo', { band: label, value: text }),
   )
   return (
-    <div className="flex w-6 shrink-0 flex-col items-center gap-1">
+    <div className="flex w-7 shrink-0 flex-col items-center gap-1">
       <div
         ref={gesture.ref}
         role="slider"
@@ -102,7 +102,7 @@ export function BandSlider({
         </span>
         <DragReadout pointer={gesture.pointer} text={text} />
       </div>
-      <span className="text-[10px] leading-none text-fg-hint tabular-nums">
+      <span className="text-[11px] leading-none text-fg-hint tabular-nums">
         {label}
       </span>
     </div>

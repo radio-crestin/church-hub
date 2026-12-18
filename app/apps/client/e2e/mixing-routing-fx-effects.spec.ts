@@ -73,7 +73,9 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     const type3 = page.getByTestId('mixing-detail-fx:3-type')
     await type3.selectOption('DLY')
     await expect.poll(() => fxType(3)).toBe('DLY')
-    const mode = page.getByTestId('mixing-detail-fx:3-par-03')
+    // Once the slot reads back as a delay, its Mode is a list.
+    const mode = page.locator('select[data-testid="mixing-detail-fx:3-par-03"]')
+    await expect(mode).toHaveValue('X')
     await mode.selectOption('M')
     await expect.poll(() => fxPar(3, 3)).toBe('M')
     await expect(mode).toHaveValue('M')
