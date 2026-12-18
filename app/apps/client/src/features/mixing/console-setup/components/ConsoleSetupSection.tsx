@@ -1,0 +1,134 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Button } from '~/ui/button'
+import { PlanOptions } from './PlanOptions'
+import { SetupChanges } from './SetupChanges'
+import { SetupLayout } from './SetupLayout'
+import { SetupNotes } from './SetupNotes'
+import { SetupStatusLine } from './SetupStatusLine'
+import { MixingNotice } from '../../components/MixingNotice'
+import { SetupCard } from '../../components/setup/SetupCard'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { useConsoleSetup } from '../hooks/useConsoleSetup'
+import { useSetupActions } from '../hooks/useSetupActions'
+import type { PlanChoices } from '../types'
+
+type View = 'layout' | 'changes'
+
+const DEFAULT_CHOICES: PlanChoices = {
+  reorder: false,
+  subgroups: true,
+  processing: 'keep',
+  tempoBpm: null,
+}
+
+/**
+ * Setup › Console setup: the whole console planned from the stage, reviewed
+ * as a layout and as every change it writes (the risky strips first), then
+ * applied by a person in one undoable step. An agent's plan waits here for
+ * that person's yes.
+ */
+export function ConsoleSetupSection() {
+  const { t } = useTranslation('mixing')
+  const { canSetup, canControl, isConnected, status } = useMixingConsole()
+  const setup = useConsoleSetup()
+  const actions = useSetupActions()
+  const [choices, setChoices] = useState(DEFAULT_CHOICES)
+  const [view, setView] = useState<View>('changes')
+  const x32 = status?.console?.kind !== 'xair'
+  const busy =
+    actions.plan.isPending || actions.apply.isPending || actions.undo.isPending
+  const error = actions.plan.error ?? actions.apply.error ?? actions.undo.error
+
+  const planNow = () =>
+    actions.plan.mutate({
+      processing: choices.processing,
+      ...(x32 && { reorder: choices.reorder, subgroups: choices.subgroups }),
+      ...(choices.tempoBpm && { tempoBpm: choices.tempoBpm }),
+    })
+  const current = setup.data
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="mixing-console-setup">
+      <SetupCard
+        title={t('consoleSetup.title')}
+        description={t('consoleSetup.description')}
+        actions={
+          <Button
+            variant={current ? 'secondary' : 'primary'}
+            className="h-11 md:h-9"
+            disabled={!canSetup || !isConnected || busy}
+            onClick={planNow}
+            data-testid="mixing-console-setup-plan"
+          >
+            {actions.plan.isPending
+              ? t('consoleSetup.planning')
+              : current
+                ? t('consoleSetup.planAgain')
+                : t('consoleSetup.plan')}
+          </Button>
+        }
+      >
+        <PlanOptions
+          value={choices}
+          x32={x32}
+          disabled={!canSetup || busy}
+          onChange={setChoices}
+        />
+      </SetupCard>
+      {!isConnected && (
+        <MixingNotice testId="mixing-console-setup-offline">
+          {t('consoleSetup.offline')}
+        </MixingNotice>
+      )}
+      {error && (
+        <MixingNotice testId="mixing-console-setup-error">
+          {error.message}
+        </MixingNotice>
+      )}
+      {setup.isError && <MixingNotice>{t('consoleSetup.failed')}</MixingNotice>}
+      {current && (
+        <section
+          className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5"
+          aria-label={t('consoleSetup.review')}
+        >
+          <SetupNotes
+            warnings={current.plan.warnings}
+            manualSteps={current.plan.manualSteps}
+          />
+          <div className="flex gap-1" role="tablist">
+            {(['changes', 'layout'] as const).map((v) => (
+              <Button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                variant="ghost"
+                className={`h-11 md:h-8 ${view === v ? 'bg-selected text-fg' : 'text-fg-label'}`}
+                onClick={() => setView(v)}
+                data-testid={`mixing-console-setup-view-${v}`}
+              >
+                {v === 'changes'
+                  ? t('consoleSetup.changes', { count: current.diff.count })
+                  : t('consoleSetup.layout')}
+              </Button>
+            ))}
+          </div>
+          {view === 'changes' ? (
+            <SetupChanges setup={current} />
+          ) : (
+            <SetupLayout plan={current.plan} />
+          )}
+          <SetupStatusLine
+            setup={current}
+            canControl={canControl}
+            isConnected={isConnected}
+            busy={busy}
+            onApply={() => actions.apply.mutate({ setupId: current.id })}
+            onUndo={() => actions.undo.mutate({ setupId: current.id })}
+          />
+        </section>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,122 @@
+import {
+  type APIRequestContext,
+  expect,
+  request as playwrightRequest,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+
+/**
+ * Setup › Console setup (CH-291): an agent plans the whole console from the
+ * stage and asks to apply it; the person finds it waiting, reads the changes
+ * strip by strip (the risky ones first, values in plain words), applies it
+ * in one step and undoes it.
+ */
+
+async function tool<T>(
+  request: APIRequestContext,
+  name: string,
+  input: object = {},
+): Promise<T> {
+  const res = await request.post(`/api/mixing/tools/${name}`, { data: input })
+  expect(res.status(), `${name}: ${await res.text()}`).toBe(200)
+  return (await res.json()).data as T
+}
+
+test.describe('Mixing setup: the console setup review', () => {
+  test.describe.configure({ mode: 'serial' })
+  const micIds: string[] = []
+
+  test.beforeAll(async ({ request }) => {
+    const res = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect((await res.json()).data.state).toBe('connected')
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    const mic = await tool<{ id: string }>(request, 'room_set_mic', {
+      name: `Review vox ${Date.now()}`,
+      profileId: 'shure-sm58',
+      input: { channel: 21 },
+    })
+    micIds.push(mic.id)
+  })
+
+  test.afterAll(async ({ request }) => {
+    for (const micId of micIds)
+      await request.post('/api/mixing/tools/room_remove_mic', {
+        data: { micId },
+      })
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test("an agent's plan waits for the person, who reviews, applies and undoes it", async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'en')
+    const res = await request.get('/api/mixing/agents/connection')
+    const { token } = (await res.json()).data as { token: string }
+    const agent = await playwrightRequest.newContext({
+      baseURL: test.info().project.use.baseURL,
+      storageState: { cookies: [], origins: [] },
+      extraHTTPHeaders: {
+        Authorization: `Bearer ${token}`,
+        'X-Church-Hub-Agent': 'claude-code',
+      },
+    })
+    let setupId = ''
+    try {
+      setupId = (
+        await tool<{ setupId: string }>(agent, 'console_setup_plan', {
+          processing: 'replace',
+        })
+      ).setupId
+      await tool(agent, 'console_setup_apply', { setupId })
+    } finally {
+      await agent.dispose()
+    }
+    const saved = await tool<{
+      diff: { count: number; groups: { strip: string }[] }
+      risks: Record<string, string[]>
+    }>(request, 'console_setup_get', { setupId })
+
+    await page.goto('/mixing?view=setup&section=console-setup')
+    const status = page.getByTestId('mixing-console-setup-status')
+    await expect(status).toHaveAttribute('data-status', 'awaiting-approval')
+    await expect(status).toContainText('asks to apply this setup')
+
+    // The changes: one row per strip, the risky strips first.
+    const rows = page.locator('[data-testid^="mixing-console-setup-strip-"]')
+    await expect(rows).toHaveCount(saved.diff.groups.length)
+    const risky = Object.keys(saved.risks)
+    if (risky.length > 0)
+      await expect(rows.first()).toHaveAttribute(
+        'data-testid',
+        `mixing-console-setup-strip-${risky[0]}`,
+      )
+    const strip = page.getByTestId('mixing-console-setup-strip-ch/21')
+    await strip.locator('summary').click()
+    await expect(strip).toContainText('→')
+    await expect(strip).not.toContainText('%0')
+
+    await page.getByTestId('mixing-console-setup-view-layout').click()
+    await expect(page.getByTestId('mixing-console-setup-layout')).toBeVisible()
+
+    const apply = page.getByTestId('mixing-console-setup-apply')
+    await expect(apply).toHaveText(`Apply ${saved.diff.count} changes`)
+    await apply.click()
+    await expect(status).toHaveAttribute('data-status', 'applied')
+    await expect(status).toContainText('parameters written')
+
+    await page.getByTestId('mixing-console-setup-undo').click()
+    await expect(status).toHaveAttribute('data-status', 'undone')
+    const undone = await tool<{ status: string }>(
+      request,
+      'console_setup_get',
+      { setupId },
+    )
+    expect(undone.status).toBe('undone')
+  })
+})
