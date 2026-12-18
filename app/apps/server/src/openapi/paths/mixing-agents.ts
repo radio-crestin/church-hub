@@ -37,11 +37,19 @@ const connection = {
 const errors = {
   '400': { description: 'Not a valid input for the tool', content: errorBody },
   '403': {
-    description: "The tool's permission is missing",
+    description:
+      "The tool's permission is missing, or the input asks for more (an administrator's)",
     content: errorBody,
   },
-  '404': { description: 'No such tool', content: errorBody },
+  '404': {
+    description: 'No such tool, or nothing by the id it was given',
+    content: errorBody,
+  },
   '409': { description: 'No console connected', content: errorBody },
+  '413': {
+    description: 'A file over its limit (a scene file: 1 MB)',
+    content: errorBody,
+  },
 }
 
 /** One tool's REST twin, documented from its own input schema. */

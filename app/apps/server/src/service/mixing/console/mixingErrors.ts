@@ -13,3 +13,9 @@ export class MixingNotConnectedError extends Error {
 
 /** The call can't run in the state things are in now (a second check on one signal page, a test already running, OBS live, nothing to undo). */
 export class MixingConflictError extends Error {}
+
+/** No snapshot, backup, locator or file by that id: 404. */
+export class MixingNotFoundError extends Error {}
+
+/** A file bigger than a scene ever is: 413, refused before it is read. */
+export class MixingTooLargeError extends Error {}

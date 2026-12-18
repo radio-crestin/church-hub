@@ -4,5 +4,6 @@ import type { MixingPane } from '../../types'
 export const PANE_KEYS: Record<MixingPane, string> = {
   browser: 'b',
   detail: 'd',
+  changes: 'c',
   agent: 'a',
 }

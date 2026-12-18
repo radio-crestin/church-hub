@@ -133,6 +133,10 @@ export type MixingEvent =
   | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Setup › Consoles). */
   | { type: 'consoles' }
+  /** A snapshot or console backup was taken, renamed, imported or deleted. */
+  | { type: 'scenes' }
+  /** A locator was added, renamed, moved or removed (the Changes view). */
+  | { type: 'locators' }
   /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), or the OBS camera sync (a test's progress, its profiles, the last apply). */
   | {
       type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' | 'obs_sync'

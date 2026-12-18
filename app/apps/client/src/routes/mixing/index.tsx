@@ -18,10 +18,12 @@ interface MixingSearch {
 }
 
 export const Route = createFileRoute('/mixing/')({
+  // Each key is set, to undefined when it isn't valid: a key left out would
+  // keep the raw value the router parsed (an old `view=changes` link).
   validateSearch: (search: Record<string, unknown>): MixingSearch => ({
-    ...(isMixingView(search.view) ? { view: search.view } : {}),
-    ...(layerFromParam(search.layer) ? { layer: String(search.layer) } : {}),
-    ...(isSetupSection(search.section) ? { section: search.section } : {}),
+    view: isMixingView(search.view) ? search.view : undefined,
+    layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
+    section: isSetupSection(search.section) ? search.section : undefined,
   }),
   component: MixingRoute,
 })
