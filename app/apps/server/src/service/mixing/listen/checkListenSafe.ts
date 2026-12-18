@@ -30,6 +30,7 @@ export function checkListenSafe(
   ) {
     throw new MixingInputError(
       `Ch ${number} is the solo loop itself: soloing it feeds the loop into the loop. Pick the strip you want to hear.`,
+      'listenFeedsLoop',
     )
   }
   for (const channel of channels) {
@@ -41,6 +42,7 @@ export function checkListenSafe(
     ) {
       throw new MixingInputError(
         `${loopIs} is assigned to the main: soloing the main feeds the phones back into themselves.`,
+        'listenFeedsLoop',
       )
     }
     const sendIndex =
@@ -56,6 +58,7 @@ export function checkListenSafe(
       const what = soloLoopSends(kind)[sendIndex - 1]?.what ?? sw.label
       throw new MixingInputError(
         `${loopIs} sends to ${what}: soloing it feeds the phones back into themselves.`,
+        'listenFeedsLoop',
       )
     }
     if (
@@ -65,6 +68,7 @@ export function checkListenSafe(
     ) {
       throw new MixingInputError(
         `${loopIs} is in DCA ${number}: soloing that DCA solos the loop.`,
+        'listenFeedsLoop',
       )
     }
   }

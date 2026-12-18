@@ -1,12 +1,14 @@
+import { beginListen } from './beginListen'
 import { captureLoop } from './captureLoop'
 import { currentListen } from './currentListen'
+import { endListen } from './endListen'
 import { listenFindings, NOISE_FLOOR_DBFS } from './listenFindings'
+import { listenStatusOf } from './listenStatusOf'
 import { loopAudioDevice } from './loopAudioDevice'
 import { planLoopListen } from './planLoopListen'
-import { startListen } from './startListen'
-import { stopListen } from './stopListen'
 import { stripLevelOver } from './stripLevelOver'
 import type { Listener, ListenMode, LoopHeard } from './types'
+import { inConsoleTurn } from '../changes/consoleTurn'
 import { connectedSession } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
 import { activeSoloLoop } from '../soloLoop/activeSoloLoop'
@@ -28,20 +30,25 @@ export interface ListenRequest {
  * meter for it, and puts every solo back. AI Mixing: listen.
  */
 export async function listenThroughLoop(request: ListenRequest, by: Listener) {
-  const held = currentListen()
-  if (held && held.by.agent === null) {
-    throw new MixingInputError(
-      `Someone is listening to ${held.label} on the phones now: ask them before listening to something else.`,
-    )
-  }
   const session = connectedSession()
   const loop = activeSoloLoop()
   const plan = await planLoopListen(session, loop)
   const device = await loopAudioDevice(request.audioDevice)
-  const status = await startListen(request.strip, request.mode, by)
+  const mine = await inConsoleTurn(() => {
+    const held = currentListen()
+    if (held && held.by.agent === null) {
+      throw new MixingInputError(
+        `Someone is listening to ${held.label} on the phones now: ask them before listening to something else.`,
+      )
+    }
+    return beginListen(request.strip, request.mode, by)
+  })
+  const status = listenStatusOf(mine)
   let heard: LoopHeard
   let meter: Awaited<ReturnType<typeof stripLevelOver>>
   let restoreFailed: string[] = []
+  // A person who took the phones during the capture keeps them: only this capture's own listen ends.
+  let takenOver: string | null = null
   try {
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
     ;[heard, meter] = await Promise.all([
@@ -49,7 +56,14 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
       stripLevelOver(status.strip, request.seconds),
     ])
   } finally {
-    restoreFailed = (await stopListen()).restoreFailed
+    await inConsoleTurn(async () => {
+      const now = currentListen()
+      if (now?.id === mine.id) {
+        restoreFailed = (await endListen(mine)).restoreFailed
+      } else {
+        takenOver = now?.label ?? null
+      }
+    })
   }
   const loudest = heard.channels.reduce((a, b) =>
     b.peakDbfs > a.peakDbfs ? b : a,
@@ -104,6 +118,11 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
       ...(restoreFailed.length > 0
         ? [
             "Some solo switches didn't go back: check the console's solo buttons.",
+          ]
+        : []),
+      ...(takenOver
+        ? [
+            `Someone started listening to ${takenOver} during the capture: their listen stays on, and the console's solos go back when it ends.`,
           ]
         : []),
     ],

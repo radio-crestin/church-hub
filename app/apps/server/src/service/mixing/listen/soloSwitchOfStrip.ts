@@ -21,5 +21,6 @@ export function soloSwitchOfStrip(
   const kinds = [...new Set(soloSwitches(model).map((s) => s.strip.kind))]
   throw new MixingInputError(
     `${strip} has no solo switch on this console. It solos: ${kinds.join(', ')}`,
+    'noSoloSwitch',
   )
 }

@@ -61,7 +61,7 @@ export interface WebSocketData {
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
   /** A Monitor audio socket (routes/mixing-monitor.ts): the mix it hears, not a client. */
-  monitor?: { mixKey: string; audioDevice?: string }
+  monitor?: { mixKey: string }
   /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
   terminal?: TerminalSocketData
   /** Opened by the app's own windows or someone with `mixing.view`: it may follow the mixer and watch it (`mixing_subscribe`, `mixing_watch`), like /api/mixing. */

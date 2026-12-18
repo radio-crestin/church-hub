@@ -2209,7 +2209,10 @@
     }
   },
   "listen": {
-    "refused": "Not soloed: it would feed the phones back into the solo loop."
+    "refused": "Not soloed: it would feed the phones back into the solo loop.",
+    "noSoloSwitch": "This strip has no solo switch on this console.",
+    "restoreFailed_one": "{{count}} solo didn't come back on the console. Check the solos there.",
+    "restoreFailed_other": "{{count}} solos didn't come back on the console. Check the solos there."
   },
   "monitor": {
     "title": "Monitor audio",
@@ -2248,8 +2251,28 @@
     "release": "Release",
     "releaseLabel": "Take {{name}} off USB and put the console back",
     "connectFirst": "Connect a console first (Settings › Devices).",
-    "failed": "Can't play it: {{message}}",
-    "lost": "The console lost this routing (a scene load?). Route it again."
+    "lost": "The console lost this routing (a scene load?). Route it again.",
+    "player": {
+      "reconnecting": "Reconnecting…",
+      "tapToResume": "Tap to resume",
+      "resumeHint": "The phone paused the sound.",
+      "noServer": "No server to listen to: connect this app to Church Hub first.",
+      "stopped": "The stream stopped.",
+      "cantPlay": "This device couldn't play the stream.",
+      "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
+      "noConsole": "No console is connected.",
+      "noSoloLoop": "No solo loop is set up (Mixing › Settings › Solo loop).",
+      "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
+      "noMix": "The console has no such mix.",
+      "notOnUsb": "This mix isn't on USB any more. Route it again.",
+      "noAudioDevice": "The console's USB audio isn't reaching this computer.",
+      "audioProcess": "The audio process stopped.",
+      "usbLost": "The console's USB audio dropped out.",
+      "released": "Someone took this mix off USB.",
+      "lost": "The console lost this routing (a scene load?). Route it again."
+    },
+    "routeConflicted": "Not applied: it would break other routing. Plan it again to see why.",
+    "routeAlready": "This mix is on USB already. Release it first."
   },
   "plan": {
     "raw": "{{value}}",
@@ -2395,7 +2418,18 @@
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
       "playsInto": "{{holder}} already plays into USB return {{list}}.",
       "listener": "{{strip}} plays {{usb}} for {{holder}}: the effect would play into it too.",
-      "feedsItself": "FX return {{n}} sends to {{feed}}, which feeds the effect: it would feed itself. Turn that send off first."
+      "feedsItself": "FX return {{n}} sends to {{feed}}, which feeds the effect: it would feed itself. Turn that send off first.",
+      "soloLoop": {
+        "usbSend": "USB send {{list}} carries the solo loop: re-routing it leaves Listen deaf.",
+        "inBlock": "{{strip}} is the solo loop: input block {{from}}-{{to}} carries it, and re-patching the block takes the phones loop away.",
+        "solo": "{{strip}} is the solo loop: soloing it feeds the phones into the loop itself, which rings up to full scale.",
+        "main": "{{strip}} is the solo loop: assigning it to the main feeds the phones back into themselves.",
+        "send": "{{strip}} is the solo loop: a send to {{to}} feeds the phones back round (a pre-fader send does it even while the channel is muted).",
+        "sendOn": "{{strip}} is the solo loop: switching on its send to {{to}} feeds the phones back round.",
+        "usbReturn": "{{strip}} is the solo loop: playing its USB return instead of its input leaves nothing listening to the phones.",
+        "input": "{{strip}} is the solo loop: re-patching its input takes the phones loop away.",
+        "dca": "{{strip}} is the solo loop: in a DCA, unmuting that DCA unmutes the loop."
+      }
     },
     "why": {
       "alreadyCarries": "already carries it",
@@ -2425,7 +2459,9 @@
       "playsOther": "{{strip}} plays {{playing}}, the slot writes {{wanted}}.",
       "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
       "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
-      "value": "{{address}} is {{now}}, the slot needs {{wanted}}."
+      "value": "{{address}} is {{now}}, the slot needs {{wanted}}.",
+      "soloNotOnUsb_one": "{{channels}} reaches no USB send: route it to one to hear the solo.",
+      "soloNotOnUsb_other": "{{channels}} reach no USB send: route them to one to hear the solo."
     },
     "measure": {
       "probeNotHeard": "The {{probe}} dBFS probe sweep wasn't heard over the room (peak {{peak, number}} dBFS, the noise before it peaked at {{noise, number}} dBFS), so the sweep played at {{level, number}} dBFS. If the recording has no sweep in it, check the routing, the amp and the speaker.",
