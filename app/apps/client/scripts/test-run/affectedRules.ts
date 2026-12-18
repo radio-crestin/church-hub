@@ -1,0 +1,125 @@
+/** A kept unit-test suite: where it runs and how. */
+export interface UnitSuite {
+  name: string
+  cwd: string
+  command: string[]
+}
+
+export const UNIT_SUITES = {
+  serverSync: {
+    name: 'server sync merge (bun test)',
+    cwd: 'app/apps/server',
+    command: ['bun', 'run', 'test'],
+  },
+  backend: {
+    name: 'churchhub-backend (bun test)',
+    cwd: 'churchhub-backend',
+    command: ['bun', 'test'],
+  },
+} satisfies Record<string, UnitSuite>
+
+/**
+ * What the file names and imports don't say: which specs and kept unit tests
+ * cover a changed path. `specs` matches spec file names; `smoke` adds the
+ * @smoke set, for files every screen runs on.
+ */
+export interface AffectedRule {
+  files: RegExp
+  specs?: RegExp
+  smoke?: boolean
+  unit?: UnitSuite
+}
+
+export const AFFECTED_RULES: AffectedRule[] = [
+  // The suite's own setup and the app's shell: every screen runs on them.
+  {
+    files:
+      /^app\/(package\.json|bun\.lock|tsconfig\.json|biome\.json|bunfig\.toml)$|^app\/apps\/client\/(package\.json|vite\.config\.ts|playwright\.config\.ts|index\.html|e2e\/(auth\.setup|global-setup|global-teardown)\.ts|src\/(router|config|publicApp)\.tsx?|src\/routes\/__root\.tsx|src\/provider\/|src\/styles)/,
+    smoke: true,
+  },
+  {
+    files:
+      /^app\/apps\/server\/(package\.json|src\/(index|middleware)\.ts|src\/(http|middleware)\/)/,
+    specs:
+      /startup|boot-server|request-origins|api-auth-guards|http-caching|sidecar|route-permissions/,
+    smoke: true,
+  },
+  {
+    files: /^app\/apps\/server\/src\/websocket\//,
+    specs: /socket|live-presentation-sync|presentation-controls/,
+    smoke: true,
+  },
+  {
+    files: /^app\/apps\/server\/src\/db\/(migrations|schema)/,
+    specs:
+      /upgrade-keeps-data|embedded-migrations-stable|sync-upgrade-from-released|seeds-keep-church-edits|fixtures-only-defaults|-migration\.spec/,
+    unit: UNIT_SUITES.serverSync,
+  },
+  {
+    files: /^app\/apps\/server\/src\/db\/fixtures\//,
+    specs:
+      /fixtures-only-defaults|seeds-keep-church-edits|sample-hymns|default-accounts/,
+  },
+  {
+    files: /^app\/apps\/server\/src\/service\/(sync|cloud-media)\//,
+    unit: UNIT_SUITES.serverSync,
+  },
+  {
+    files:
+      /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke-compiled-sidecar)|src\/utils\/(port|process))/,
+    specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
+  },
+  {
+    files: /^app\/apps\/client\/src\/i18n\//,
+    specs: /i18n-keys-exist/,
+  },
+  {
+    files: /^app\/apps\/client\/src\/features\/presentation\//,
+    specs:
+      /preview-matches-projection|live-presentation-sync|multi-screen|screen-late-socket|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+  },
+  {
+    files: /^app\/apps\/client\/src\/features\/browser-server\//,
+    specs: /web-app-|instant-pages/,
+  },
+  { files: /^app\/apps\/landing\//, specs: /landing-/ },
+  {
+    files: /^app\/(tauri|tauri-plugins)\//,
+    specs:
+      /tauri-plugins-js-match-rust|desktop-app-name|sidecar-exits-with-shell|macos-data-key-file|phone-app-icon-and-name/,
+  },
+  {
+    files: /^app\/packages\/song-formats\//,
+    specs:
+      /song-format|song-import|song-export|song-print|chords|slides-pptx|file-drop-import|song-editor\.spec/,
+  },
+  {
+    files: /^app\/packages\/permissions\//,
+    specs: /permission|role-templates|route-permissions|api-auth-guards/,
+  },
+  { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
+  { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
+  {
+    files: /^churchhub-backend\/src\/(signal|live)\//,
+    specs: /signal|webrtc|live-mesh|shared-screen|relay/,
+  },
+  {
+    files: /^churchhub-backend\/src\/(accounts|sync|backup|admin|cdn)\//,
+    specs: /cloud|sync|web-accounts|super-admin-web|account-deletion/,
+  },
+  {
+    files:
+      /^app\/apps\/client\/scripts\/(test-run\/|test-affected|test-full|test-smoke|ensure-client-build)/,
+    specs: /test-affected/,
+  },
+  {
+    files:
+      /^(scripts\/release|docs\/release-notes|app\/scripts\/generate-changelog)/,
+    specs: /release-notes-written/,
+  },
+]
+
+/** Changes that need no test run when nothing else claims them: docs, agent and CI settings. */
+export const NO_TESTS_NEEDED =
+  /\.md$|^docs\/|^\.claude\/|^\.github\/|^superfactory\.yaml$|^skills-lock\.json$|(^|\/)\.gitignore$/
