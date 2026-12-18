@@ -1,5 +1,7 @@
 /** A ring-out as the ringout_* tools return it (service/mixing/ringout/run/ringOutView.ts). */
 
+import type { MixerTag } from '../../types'
+
 export type RingOutInto = { kind: 'bus'; number: number } | { kind: 'main' }
 
 export type RingOutRaise = 'send' | 'output'
@@ -58,6 +60,8 @@ export interface RingOutView {
   ringOutId: string
   state: 'running' | 'done' | 'undone' | 'interrupted'
   roomId: string
+  /** The console it ran on. */
+  mixer: MixerTag | null
   micChannel: number
   into: RingOutInto
   raise: RingOutRaise

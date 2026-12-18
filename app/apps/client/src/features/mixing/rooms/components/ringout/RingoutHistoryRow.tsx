@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { UndoResultText } from './UndoResultText'
+import { MixerTag } from '../../../mixers/components/MixerTag'
+import { useActiveMixerId } from '../../../mixers/hooks/useActiveMixerId'
 import { ToolError } from '../../../recordings/components/ToolError'
 import type { MixState } from '../../../types'
 import { useRingOutAction } from '../../hooks/useRingOutAction'
@@ -24,6 +26,7 @@ export function RingoutHistoryRow({
   const undo = useRingOutAction<{ ringOutId: string }, RingOutUndo>(
     'ringout_undo',
   )
+  const activeMixerId = useActiveMixerId()
   const undoable = run.state === 'done' || run.state === 'interrupted'
   const meta = [
     new Date(run.startedAt).toLocaleString(i18n.language, {
@@ -58,6 +61,13 @@ export function RingoutHistoryRow({
           )}
         </div>
         <div className="flex items-center gap-2">
+          {run.mixer && (
+            <MixerTag
+              kind={run.mixer.kind}
+              name={run.mixer.name}
+              showName={run.mixer.id !== activeMixerId}
+            />
+          )}
           <span
             className="rounded-md bg-field px-2 py-0.5 text-xs text-fg-label"
             data-testid="room-ringout-run-state"

@@ -53,6 +53,7 @@ interface RingOut {
   ringOutId: string
   state: string
   summary: string
+  mixer: { kind: string; id: string; name: string | null } | null
   stoppedBecause: string
   startDb: number
   firstRingDb: number | null
@@ -157,6 +158,9 @@ test.describe('Mixing: ring-out', () => {
     const list = await tool<RingOut[]>(request, 'ringout_list')
     expect(list[0]?.ringOutId).toBe(run.ringOutId)
     expect(list[0]?.state).toBe('done')
+    // Tagged with the console it ran on, as changes name their mixer.
+    expect(list[0]?.mixer?.kind).toBe('console')
+    expect(list[0]?.mixer?.name).toBeTruthy()
     const memory = await tool(request, 'room_memory_get')
     expect(JSON.stringify(memory)).toContain('Ring-out of Ch 13 into Bus 1')
 

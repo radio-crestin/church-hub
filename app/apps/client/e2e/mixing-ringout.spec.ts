@@ -175,6 +175,12 @@ test.describe('Mixing: ring-out tab', () => {
       await expect(
         tab.getByTestId(`room-ringout-run-${run!.ringOutId}`),
       ).toContainText('Undone')
+      // Its console, as a grey tag like the changes'.
+      await expect(
+        tab
+          .getByTestId(`room-ringout-run-${run!.ringOutId}`)
+          .getByTestId('mixer-tag'),
+      ).toHaveAttribute('data-mixer', 'console')
     })
   }
 
