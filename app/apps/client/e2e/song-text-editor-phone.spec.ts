@@ -12,8 +12,8 @@ import { setAppLanguage } from './helpers/app-language'
  * Editing a song on a phone (T-321): the editor opens on the text, where the
  * bold, italic and underline the screens show are drawn in place and put on
  * or taken off a word with a tap on it and one on B / I / U. The Chords button
- * shows the chords over the words; a tap on a word picks, changes or removes
- * its chord. A typo fixed in the text keeps every chord and style on its word,
+ * shows the chords over the words; a tap on a word opens the chord picker, a
+ * modal with its search focused, to pick, change or remove its chord. A typo fixed in the text keeps every chord and style on its word,
  * and the text read back from the slides is the text that was saved.
  */
 
@@ -191,20 +191,33 @@ for (const phone of PHONES) {
         await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
       })
 
-      await test.step('Chords shows them over the words; a tap on a word sets one', async () => {
+      await test.step('Chords shows them over the words; a tap on a word opens the picker, ready to search', async () => {
         await page.getByTestId('song-text-chords-toggle').tap()
         await expect(page.getByTestId('song-chords-view')).toBeVisible()
         // The typo fix moved no chord: G on "O", C on "privesc".
         await expect(page.getByTestId('slide-chord')).toHaveText(['G', 'C'])
         await chordWord(page, 'cântă').tap()
-        const picker = page.getByTestId('slide-chord-picker')
+        const picker = page.getByRole('dialog', { name: 'Chord for “cântă”' })
         await expect(picker).toBeVisible()
-        // The filter does not pop the keyboard over the list.
-        await expect(page.getByTestId('slide-chord-filter')).not.toBeFocused()
+        await expect(picker.getByTestId('slide-chord-filter')).toBeFocused()
+        // With the keyboard up, the list ends above it.
+        await setKeyboard(page, KEYBOARD_PX)
+        const keyboardTop = page.viewportSize()!.height - KEYBOARD_PX
+        await expect(async () => {
+          const box = (await picker.boundingBox())!
+          expect(box.y).toBeGreaterThanOrEqual(0)
+          expect(box.y + box.height).toBeLessThanOrEqual(keyboardTop)
+        }).toPass()
+        await page.keyboard.type('am')
+        await expect(
+          picker.getByTestId('slide-chord-option').first(),
+        ).toHaveText('Am')
+        await setKeyboard(page, 0)
         await picker
           .getByTestId('slide-chord-option')
           .filter({ hasText: /^Am$/ })
           .tap()
+        await expect(picker).toHaveCount(0)
         await expect(page.getByTestId('slide-chord')).toHaveText([
           'G',
           'C',
@@ -228,14 +241,14 @@ for (const phone of PHONES) {
           'C',
           'D',
         ])
-        // One picker at a time: a word on another slide takes it over.
+        // Closed without a pick, the chord stays; then a word on another slide.
         await chordWord(page, 'cântă').tap()
+        await picker.getByRole('button', { name: 'Close' }).tap()
+        await expect(picker).toHaveCount(0)
         await chordWord(page, 'privesc').tap()
-        await expect(page.getByTestId('slide-chord-picker')).toHaveCount(1)
-        await expect(page.getByTestId('slide-chord-filter')).toHaveAttribute(
-          'placeholder',
-          /privesc/,
-        )
+        await expect(
+          page.getByRole('dialog', { name: 'Chord for “privesc”' }),
+        ).toBeVisible()
         await page.getByTestId('slide-chord-remove').tap()
         await expect(page.getByTestId('slide-chord')).toHaveText(['G', 'D'])
       })

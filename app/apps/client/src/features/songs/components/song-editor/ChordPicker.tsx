@@ -1,5 +1,5 @@
 import { Trash2, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LetterChoice } from './LetterChoice'
@@ -28,9 +28,11 @@ interface ChordPickerProps {
 }
 
 /**
- * The chord list for one word: big enough to hit with a thumb, the song's own
- * chords on top. The filter takes focus only with a mouse, so a tap on a word
- * never pops the phone's keyboard over the list.
+ * The chord list for one word, in a modal with its search field focused, so a
+ * chord can be typed at once: the song's own chords on top, then the common
+ * ones, each big enough to hit with a thumb. On a phone it hangs from the top
+ * and ends above the on-screen keyboard (followKeyboard), so the list stays in
+ * sight while the keyboard is up.
  */
 export function ChordPicker({
   word,
@@ -43,28 +45,16 @@ export function ChordPicker({
   const { t, i18n } = useTranslation('songs')
   const language = i18n.language?.split('-')[0] || 'en'
   const [filter, setFilter] = useState('')
-  const rootRef = useRef<HTMLDivElement>(null)
-  const [autoFocus] = useState(
-    () => window.matchMedia('(pointer: fine)').matches,
-  )
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const pressedOn = useRef<EventTarget | null>(null)
+  const titleId = useId()
 
-  // Opened low on the screen, the list would run under the toolbar: the
-  // word moves to the top, with the list right under it.
-  // The word and its list in sight, under the header and above the toolbar;
-  // after the frame, so a picker just closed above has stopped moving the page.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const root = rootRef.current
-      if (!root) return
-      const word = root.parentElement?.parentElement?.querySelector(
-        '[data-selected-word]',
-      )
-      const top = (word ?? root).getBoundingClientRect().top
-      const bottom = root.getBoundingClientRect().bottom
-      if (top >= 64 && bottom <= window.innerHeight - 140) return
-      ;(word ?? root).scrollIntoView({ block: 'start' })
-    })
-    return () => cancelAnimationFrame(frame)
+  // Open as soon as it is drawn, still in the tap that asked for it, so a
+  // phone brings its keyboard up for the search.
+  useLayoutEffect(() => {
+    dialogRef.current?.showModal()
+    searchRef.current?.focus()
   }, [])
 
   const matching = useMemo(() => {
@@ -91,9 +81,9 @@ export function ChordPicker({
       onClick={() => onPick(chord)}
       aria-pressed={chord === current}
       data-testid="slide-chord-option"
-      className={`min-h-11 rounded-md px-1 text-sm font-semibold transition-colors sm:min-h-8 ${
+      className={`min-h-11 rounded-md px-1 text-sm font-semibold transition-colors sm:min-h-9 ${
         chord === current
-          ? 'bg-panel text-key ring-2 ring-inset ring-key'
+          ? 'bg-field text-key ring-2 ring-inset ring-key'
           : 'text-fg hover:bg-hover'
       }`}
     >
@@ -102,91 +92,117 @@ export function ChordPicker({
   )
 
   return (
-    <div
-      ref={rootRef}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
       data-testid="slide-chord-picker"
-      className="rounded-lg border border-line bg-field p-2"
+      className="inset-x-0 top-0 mx-auto mt-[calc(var(--top-inset)+0.75rem)] max-h-[calc(100dvh-var(--keyboard-height,0px)-var(--top-inset)-1.5rem)] w-[calc(100%-1.5rem)] max-w-md flex-col overflow-hidden rounded-xl border border-line bg-panel p-0 text-fg shadow-popover backdrop:bg-black/50 open:flex sm:mt-[12vh]"
+      // Escape asks to close; the editor closes it by taking it away.
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      // Escape stays in the picker: the editor around it has its own.
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') event.stopPropagation()
+      }}
+      // A press that starts and ends on the backdrop closes it.
+      onPointerDown={(event) => {
+        pressedOn.current = event.target
+      }}
+      onClick={(event) => {
+        const dialog = dialogRef.current
+        if (event.target === dialog && pressedOn.current === dialog) onClose()
+      }}
     >
-      <div className="mb-2 flex items-center gap-2">
-        <input
-          type="text"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              const chord = matching[0] ?? custom
-              if (chord) onPick(chord)
-            }
-            if (e.key === 'Escape') {
-              e.stopPropagation()
-              onClose()
-            }
-          }}
-          placeholder={t('chords.chordFor', { word })}
-          aria-label={t('chords.chordFor', { word })}
-          data-testid="slide-chord-filter"
-          autoFocus={autoFocus}
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-focus sm:min-h-8 sm:text-sm"
-        />
+      <div className="flex items-center gap-2 py-2 pr-2 pl-4">
+        <h2
+          id={titleId}
+          className="min-w-0 flex-1 truncate text-base font-semibold"
+        >
+          {t('chords.chordFor', { word })}
+        </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={t('common:buttons.close')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-label hover:bg-hover sm:size-8"
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-label hover:bg-hover sm:size-9"
         >
-          <X size={16} />
+          <X size={18} />
         </button>
+      </div>
+      <div className="px-3 pb-2">
+        <input
+          ref={searchRef}
+          type="search"
+          enterKeyHint="done"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            const chord = matching[0] ?? custom
+            if (chord) onPick(chord)
+          }}
+          placeholder={t('chords.searchChord')}
+          aria-label={t('chords.searchChord')}
+          data-testid="slide-chord-filter"
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          className="min-h-11 w-full rounded-md border border-line bg-field px-3 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-2 focus:ring-focus sm:min-h-9 sm:text-sm"
+        />
       </div>
 
-      {ownCount > 0 && (
-        <>
-          <p className="mb-1 px-1 text-xs text-fg-hint">
-            {t('chords.inThisSong')}
-          </p>
-          <div className="mb-2 grid grid-cols-5 gap-1 sm:grid-cols-10">
-            {matching.slice(0, ownCount).map(chordButton)}
-          </div>
-        </>
-      )}
-      {ownCount > 0 && (
-        <p className="mb-1 px-1 text-xs text-fg-hint">
-          {t('chords.allChords')}
-        </p>
-      )}
-      <div className="grid max-h-48 grid-cols-5 gap-1 overflow-y-auto overscroll-contain sm:max-h-36 sm:grid-cols-10">
-        {matching.slice(ownCount).map(chordButton)}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+        {ownCount > 0 && (
+          <>
+            <p className="mb-1 px-1 text-xs text-fg-hint">
+              {t('chords.inThisSong')}
+            </p>
+            <div className="mb-2 grid grid-cols-5 gap-1 sm:grid-cols-6">
+              {matching.slice(0, ownCount).map(chordButton)}
+            </div>
+            <p className="mb-1 px-1 text-xs text-fg-hint">
+              {t('chords.allChords')}
+            </p>
+          </>
+        )}
+        <div className="grid grid-cols-5 gap-1 sm:grid-cols-6">
+          {matching.slice(ownCount).map(chordButton)}
+        </div>
+        {filter.trim() && matching.length === 0 && (
+          <button
+            type="button"
+            onClick={() => onPick(custom)}
+            className="min-h-11 w-full rounded-md bg-field px-2 text-sm font-medium text-fg hover:bg-hover sm:min-h-9"
+          >
+            {t('chords.useCustom', { chord: filter.trim() })}
+          </button>
+        )}
       </div>
-      {filter.trim() && matching.length === 0 && (
-        <button
-          type="button"
-          onClick={() => onPick(custom)}
-          className="mt-1 min-h-11 w-full rounded-md bg-panel px-2 text-sm font-medium text-fg hover:bg-hover sm:min-h-8"
-        >
-          {t('chords.useCustom', { chord: filter.trim() })}
-        </button>
-      )}
-      {current && letters && (
-        <LetterChoice
-          word={letters.word}
-          at={letters.at}
-          onPick={letters.onPick}
-        />
-      )}
+
       {current && (
-        <button
-          type="button"
-          onClick={() => onPick(null)}
-          data-testid="slide-chord-remove"
-          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md text-sm font-medium text-danger hover:bg-hover sm:min-h-8"
-        >
-          <Trash2 size={14} />
-          {t('chords.removeChord')}
-        </button>
+        <div className="border-t border-line px-3 pb-2">
+          {letters && (
+            <LetterChoice
+              word={letters.word}
+              at={letters.at}
+              onPick={letters.onPick}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => onPick(null)}
+            data-testid="slide-chord-remove"
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md text-sm font-medium text-danger hover:bg-hover sm:min-h-9"
+          >
+            <Trash2 size={14} />
+            {t('chords.removeChord')}
+          </button>
+        </div>
       )}
-    </div>
+    </dialog>
   )
 }
