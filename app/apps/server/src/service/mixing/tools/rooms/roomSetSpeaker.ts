@@ -13,6 +13,6 @@ export const roomSetSpeakerTool = defineTool({
   run: ({ roomId, ...speaker }) => {
     const id = requireRoom(roomId).id
     const saved = upsertSpeaker(id, speaker)
-    return withPositionCheck(saved, getRoom(id))
+    return withPositionCheck(saved, getRoom(id), saved.id)
   },
 })

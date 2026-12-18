@@ -17,9 +17,7 @@ export function deleteMemory(target: MemoryTarget): void {
     mixingMemorySections,
   ]) {
     db.delete(table)
-      .where(
-        and(eq(table.scope, target.scope), eq(table.scopeKey, target.key)),
-      )
+      .where(and(eq(table.scope, target.scope), eq(table.scopeKey, target.key)))
       .run()
   }
 }

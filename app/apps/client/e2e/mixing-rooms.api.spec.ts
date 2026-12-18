@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-
 import {
   type APIRequestContext,
   expect,
@@ -128,7 +127,11 @@ test.describe('Mixing: rooms', () => {
     const fixed = await tool<{ positionWarnings?: string[] }>(
       request,
       'room_set_mic_position',
-      { roomId: hall.id, id: 'mix-position', position: { x: 6, y: 14, z: 1.2 } },
+      {
+        roomId: hall.id,
+        id: 'mix-position',
+        position: { x: 6, y: 14, z: 1.2 },
+      },
     )
     expect(fixed.positionWarnings).toBeUndefined()
 

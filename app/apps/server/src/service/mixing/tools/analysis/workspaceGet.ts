@@ -29,9 +29,7 @@ export const workspaceGetTool = defineTool({
     roomId: z
       .string()
       .optional()
-      .describe(
-        "A room id from room_list (default the active console's room)",
-      ),
+      .describe("A room id from room_list (default the active console's room)"),
     limit: z
       .number()
       .int()

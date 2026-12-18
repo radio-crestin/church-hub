@@ -7,14 +7,16 @@ export function geometrySummary(room: Room) {
   return {
     stats: g.stats,
     warnings: g.warnings,
-    surfaces: g.surfaces.map(({ id, name, kind, areaM2, normal, material }) => ({
-      id,
-      name,
-      kind,
-      areaM2,
-      normal,
-      material,
-    })),
+    surfaces: g.surfaces.map(
+      ({ id, name, kind, areaM2, normal, material }) => ({
+        id,
+        name,
+        kind,
+        areaM2,
+        normal,
+        material,
+      }),
+    ),
     dimensions: room.dimensions,
   }
 }

@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, isAbsolute } from 'node:path'
-
 import { z } from 'zod'
 
 import { MixingInputError } from '../../console/mixingErrors'
@@ -50,7 +49,9 @@ export const roomAttachPictureTool = defineTool({
     path: z
       .string()
       .optional()
-      .describe('Absolute path of an image on this computer (jpg, png, heic, webp…)'),
+      .describe(
+        'Absolute path of an image on this computer (jpg, png, heic, webp…)',
+      ),
     dataBase64: z
       .string()
       .optional()

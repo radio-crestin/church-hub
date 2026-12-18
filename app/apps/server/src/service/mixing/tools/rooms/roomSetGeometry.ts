@@ -7,8 +7,8 @@ import { compileGeometry } from '../../rooms/geometry'
 import { geometrySummary } from '../../rooms/geometrySummary'
 import { requireRoom } from '../../rooms/requireRoom'
 import {
-  ceilingSectionInput,
   COORDINATES,
+  ceilingSectionInput,
   extraSurfaceInput,
   point2Input,
   roomIdInput,
@@ -50,7 +50,9 @@ export const roomSetGeometryTool = defineTool({
     extraSurfaces: z
       .array(extraSurfaceInput)
       .optional()
-      .describe('{id, name, points:[{x,y,z}], material?}, e.g. a balcony front'),
+      .describe(
+        '{id, name, points:[{x,y,z}], material?}, e.g. a balcony front',
+      ),
     source: z
       .string()
       .optional()

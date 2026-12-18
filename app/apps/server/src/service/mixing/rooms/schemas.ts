@@ -138,7 +138,9 @@ export const speakerInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe('The speaker to change; omit to add one, its id made from the name'),
+    .describe(
+      'The speaker to change; omit to add one, its id made from the name',
+    ),
   name: z.string().min(1).optional().describe('e.g. "Main L"'),
   role: speakerRoleInput.optional(),
   model: z.string().optional().describe('e.g. "QSC K12.2"'),
@@ -147,7 +149,9 @@ export const speakerInput = z.object({
     .min(1)
     .nullable()
     .optional()
-    .describe('Its speaker profile (equipment, kind "speaker"); null removes it'),
+    .describe(
+      'Its speaker profile (equipment, kind "speaker"); null removes it',
+    ),
   position: positionInput.optional(),
   aimDeg: z
     .number()
@@ -176,7 +180,7 @@ export const speakerInput = z.object({
     .nullable()
     .optional()
     .describe(
-      'The mic position it is meant for (a monitor\'s performer spot); null removes it',
+      "The mic position it is meant for (a monitor's performer spot); null removes it",
     ),
   output: mixerOutputInput.optional(),
   notes: z.string().optional(),
@@ -187,7 +191,9 @@ export const micPositionInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe('The mic position to change; omit to add one, its id made from the name'),
+    .describe(
+      'The mic position to change; omit to add one, its id made from the name',
+    ),
   name: z
     .string()
     .min(1)

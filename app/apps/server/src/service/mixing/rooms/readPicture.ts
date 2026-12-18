@@ -18,7 +18,9 @@ export async function readPicture(
   maxSize: number,
 ): Promise<Uint8Array> {
   const picture = requirePicture(getRoom(roomId), pictureId)
-  const scale = `scale='min(${maxSize},iw)':'min(${maxSize},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2`
+  // Its own factor, never below 1 px a side: a strip or a 1-px picture still scales.
+  const k = `min(1,${maxSize}/max(iw,ih))`
+  const scale = `scale='max(1,round(iw*${k}))':'max(1,round(ih*${k}))'`
   const { stdout } = await execFileAsync(
     requireFfmpeg(),
     [

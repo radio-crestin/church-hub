@@ -16,6 +16,7 @@ export function activeRoomId(): string {
     getSetting('app_settings', NO_CONSOLE_ROOM_KEY)?.value
   const rooms = readRooms()
   const room = rooms.find((r) => r.id === chosen) ?? rooms[0]
-  if (!room) throw new Error('No room: the add_mixing_rooms migration made none')
+  if (!room)
+    throw new Error('No room: the add_mixing_rooms migration made none')
   return room.id
 }
