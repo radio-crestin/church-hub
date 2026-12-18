@@ -12,6 +12,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 hound = "3"
 realfft = "3"
+# BS.1770 / EBU R128 loudness and true peak for the mix analysis (pure Rust, MIT)
+ebur128 = "0.1"
 rustfft = "6"
 # Mic calibration files: the "freq dB [phase]" rows and the sensitivity/serial lines.
 regex = "1"
