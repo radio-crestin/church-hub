@@ -146,6 +146,9 @@ fn text(p: *const c_char) -> String {
     unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
 }
 
+/// Help the vendored headers get wrong (they stay unchanged): by parameter id.
+const HELP_FIXES: &[(&str, &str)] = &[("gate.hysteresis", "How far above its limit the level must rise to open the gate again once it closed: stops it chattering on a level near the limit.")];
+
 fn describe(index: usize) -> &'static PluginInfo {
     INFOS[index].get_or_init(|| {
         let spec = &SPECS[index];
@@ -160,7 +163,8 @@ fn describe(index: usize) -> &'static PluginInfo {
             unsafe { signalsmith_param_info(raw, i, &mut id, &mut name, &mut help, &mut unit, &mut labels, &mut low, &mut default, &mut high, &mut steps) };
             let (id, name, help, unit, labels) = (text(id), text(name), text(help), text(unit), text(labels));
             let label = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
-            let mut info = ParamInfo::new(leak(&id), leak(&label), low as f32, high as f32, default as f32, leak(unit.trim())).help(leak(&help));
+            let help = HELP_FIXES.iter().find(|(fixed, _)| *fixed == id).map_or(leak(&help), |(_, help)| *help);
+            let mut info = ParamInfo::new(leak(&id), leak(&label), low as f32, high as f32, default as f32, leak(unit.trim())).help(help);
             let mut offset = 0.0;
             if !labels.is_empty() {
                 // Choices are numbered from 0 here; the library may start its steps elsewhere.

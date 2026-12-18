@@ -2604,7 +2604,7 @@
         "max": 12.0,
         "default": 3.0,
         "unit": "dB",
-        "help": "expander ratio"
+        "help": "How far above its limit the level must rise to open the gate again once it closed: stops it chattering on a level near the limit."
       },
       {
         "id": "kneeDb",
