@@ -8,6 +8,9 @@ export const QUEUE_ORDERS: QueueOrder[] = [
   'least_played',
 ]
 
+/** The player's error when the audio server could not play a track. */
+export const PLAY_FAILED = 'play_failed'
+
 export interface QueueItemSummary {
   id: number
   fileId: number
@@ -32,7 +35,8 @@ export interface MusicPlayerState {
   queueLength: number
   currentTrack: CurrentTrack | null
   queue: QueueItemSummary[]
-  error: string | null
+  /** PLAY_FAILED: the audio server could not play the current track. */
+  error: typeof PLAY_FAILED | null
   updatedAt: number
 }
 

@@ -127,7 +127,8 @@ export interface ServerPlayerState {
     duration?: number
   } | null
   queue: QueueItemSummary[]
-  error: string | null
+  /** 'play_failed': the computer could not play the current track. */
+  error: 'play_failed' | null
   updatedAt: number
 }
 

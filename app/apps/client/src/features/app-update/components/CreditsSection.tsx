@@ -1,6 +1,7 @@
 import { Heart } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 
+import { SAMPLE_HYMNS } from '../../music/sampleHymns'
 import { SettingsSection } from '../../settings'
 
 const linkClass = 'text-focus hover:underline'
@@ -46,6 +47,41 @@ export function CreditsSection() {
             }}
           />
         </p>
+      </div>
+      <div
+        data-testid="credits-sample-hymns"
+        className="mt-3 p-4 border border-line rounded-xl"
+      >
+        <p className="text-sm font-medium text-fg">
+          {t('sections.credits.sampleHymns.title')}
+        </p>
+        <p className="text-sm text-fg-label mt-1">
+          {t('sections.credits.sampleHymns.attribution')}
+        </p>
+        <ul className="mt-2 space-y-1.5">
+          {SAMPLE_HYMNS.map((hymn) => (
+            <li key={hymn.filename} className="text-sm text-fg-label">
+              <span className="text-fg">{hymn.title}</span>, {hymn.artist} ·{' '}
+              <a
+                href={hymn.licence.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                {hymn.licence.name}
+              </a>{' '}
+              ·{' '}
+              <a
+                href={hymn.source}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                {t('sections.credits.sampleHymns.source')}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
       <div
         data-testid="credits-ffmpeg"
