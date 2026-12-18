@@ -1,4 +1,4 @@
-import { activeRecordings } from './activeRecordings'
+import { activeRecordings, countFrames } from './activeRecordings'
 import { closePauseNote } from './closePauseNote'
 import { audioRequest } from '../../audio/audioSidecarClient'
 import { MixingConflictError } from '../../console/mixingErrors'
@@ -27,6 +27,7 @@ export async function pauseRecording(
     paused,
   })
   const now = Date.now()
+  countFrames(active, frames, now)
   if (paused) {
     active.pausedAt = now
     upsertRecordingNote({

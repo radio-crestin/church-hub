@@ -3,23 +3,41 @@ export interface ActiveRecording {
   id: string
   consoleKey: string
   sampleRate: number
-  /** When audio started (epoch ms). */
-  startedAt: number
   pausedMs: number
   pausedAt: number | null
   levels: number[]
+  /** Frames in the tracks (pauses left out), as the audio process last counted them. */
   frames: number
+  /** When `frames` was counted (epoch ms). */
+  framesAt: number
 }
+
+/** How far the clock runs on past the last count: a little over the 100 ms between the audio process's counts. */
+const AHEAD_MS = 250
 
 /** The recordings running in this server, by id. */
 export const activeRecordings = new Map<string, ActiveRecording>()
 
-/** Ms into a running recording at `epochMs` (pauses left out); null while paused or when not running. */
+/** The audio process counted `frames` in the tracks at `epochMs`. */
+export function countFrames(
+  active: ActiveRecording,
+  frames: number,
+  epochMs: number,
+): void {
+  active.frames = frames
+  active.framesAt = epochMs
+}
+
+/**
+ * Ms into a running recording's audio at `epochMs`: its last frame count, plus the time since (at most `AHEAD_MS`),
+ * so a note and a mixer change at the same moment of the audio get the same time. Null while paused or not running.
+ */
 export function recordingPositionAt(
   id: string,
   epochMs: number,
 ): number | null {
   const active = activeRecordings.get(id)
   if (!active || active.pausedAt !== null) return null
-  return Math.max(0, epochMs - active.startedAt - active.pausedMs)
+  const since = Math.min(Math.max(0, epochMs - active.framesAt), AHEAD_MS)
+  return (active.frames / active.sampleRate) * 1000 + since
 }

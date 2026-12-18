@@ -158,11 +158,11 @@ export async function startRecording(
     id,
     consoleKey: key,
     sampleRate: started.sampleRate,
-    startedAt,
     pausedMs: 0,
     pausedAt: null,
     levels: [],
     frames: 0,
+    framesAt: startedAt,
   })
   upsertRecording({
     ...recording,

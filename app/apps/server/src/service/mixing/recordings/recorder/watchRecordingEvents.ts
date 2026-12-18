@@ -1,4 +1,8 @@
-import { activeRecordings, recordingPositionAt } from './activeRecordings'
+import {
+  activeRecordings,
+  countFrames,
+  recordingPositionAt,
+} from './activeRecordings'
 import { finishRecording } from './finishRecording'
 import { systemWriter } from './systemWriter'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
@@ -15,7 +19,7 @@ export function watchRecordingEvents(): void {
       const active = activeRecordings.get(String(event.id))
       if (!active) return
       active.levels = event.peaks as number[]
-      active.frames = Number(event.frames)
+      countFrames(active, Number(event.frames), Date.now())
       emitRecordingLive({
         kind: 'recording',
         id: active.id,
