@@ -2314,7 +2314,9 @@
       "insertPatchGuessed": "Consola nu a spus ce intrări au canalele: am luat Canalul {{channel}} pe In {{channel}} (ca din fabrică).",
       "noFreeReturnPair": "Nu e liberă nicio pereche USB pentru returul FX {{n}}: fiecare e redată de un canal sau scrisă de alt slot. Alege pe care o poate reda.",
       "blockOnCard": "Canalele {{block}} redau deja placa USB (o redare sau un DAW?): slotul le lasă pe ea, iar placa duce {{original}}.",
-      "noFreeMonitorSend": "Nu e liberă nicio trimitere USB pentru monitor: fiecare duce un canal cu nume sau legat, un mix sau sunetul altcuiva. Alege pe care o poate lua."
+      "noFreeMonitorSend": "Nu e liberă nicio trimitere USB pentru monitor: fiecare duce un canal cu nume sau legat, un mix sau sunetul altcuiva. Alege pe care o poate lua.",
+      "monitorRecorded": "{{usb}} e înregistrat de {{holder}}: pista lui înregistrează monitorul până îl eliberezi.",
+      "monitorPendingRestore": "{{holder}} are încă rutare de pus înapoi pe care o folosește acest monitor: când se pune înapoi, monitorul iese de pe USB, așa că trimite-l atunci din nou pe USB."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",

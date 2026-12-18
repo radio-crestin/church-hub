@@ -2269,7 +2269,9 @@
       "insertPatchGuessed": "The console did not report its input patch: Ch {{channel}} is taken to be on In {{channel}} (the factory patch).",
       "noFreeReturnPair": "No free USB pair for FX return {{n}}: every one is played by a strip or written by another slot. Choose which one it may play.",
       "blockOnCard": "Channels {{block}} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries {{original}}.",
-      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take."
+      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take.",
+      "monitorRecorded": "{{usb}} is recorded by {{holder}}: its track records the monitor until you release it.",
+      "monitorPendingRestore": "{{holder}} still has routing to put back that this monitor uses: when it goes back, the monitor leaves USB, so send it to USB again then."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",

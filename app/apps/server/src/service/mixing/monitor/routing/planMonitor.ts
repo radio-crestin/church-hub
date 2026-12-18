@@ -1,6 +1,8 @@
 import { monitorContext } from './monitorContext'
+import { recordingWarnings } from './recordingWarnings'
 import { soloLoopConflicts } from './soloLoopConflicts'
 import { MixingInputError } from '../../console/mixingErrors'
+import { conflictsWith } from '../../hostfx/plan/conflictsWith'
 import { hostFxExtraAddresses } from '../../hostfx/plan/hostFxExtraAddresses'
 import { PlanBuilder } from '../../hostfx/plan/PlanBuilder'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
@@ -8,11 +10,15 @@ import { readConsoleRouting } from '../../hostfx/slots/readConsoleRouting'
 import { text } from '../../planText/planText'
 import { rawText } from '../../planText/rawText'
 import { usbText } from '../../planText/usbText'
+import { recordingClaims } from '../../routing/recordingClaims'
 import { busNameAddress } from '../plan/busNameAddress'
 import { mixKeyOf } from '../plan/mixKeyOf'
 import { planMonitorRouting } from '../plan/planMonitorRouting'
 import { readMonitorRoutings } from '../store/readMonitorRoutings'
 import type { MixRef, MonitorPlan } from '../types'
+
+/** A monitor plays nothing back into the console: only what it requires can clash. */
+const NO_ENGINE = { inputs: [], outputs: [], passthrough: [] }
 
 /**
  * A mix's monitor routing planned on the connected console as it is now;
@@ -59,8 +65,16 @@ export async function planMonitor(
       changes: plan.changes,
       requires: saved.requires,
       notes: [],
-      warnings: [],
-      conflicts: await soloLoopConflicts(plan.changes),
+      warnings: recordingWarnings(consoleId, snapshot, saved),
+      conflicts: [
+        // What the console lost is set again only where no recording holds it now.
+        ...conflictsWith(
+          Object.fromEntries(plan.changes.map((c) => [c.address, c.value])),
+          NO_ENGINE,
+          recordingClaims(consoleId, snapshot),
+        ),
+        ...(await soloLoopConflicts(plan.changes)),
+      ],
       held: true,
     }
   }
@@ -76,6 +90,10 @@ export async function planMonitor(
   return {
     ...plan,
     consoleId,
+    warnings: [
+      ...plan.warnings,
+      ...recordingWarnings(consoleId, snapshot, plan),
+    ],
     conflicts: [...plan.conflicts, ...(await soloLoopConflicts(plan.changes))],
   }
 }

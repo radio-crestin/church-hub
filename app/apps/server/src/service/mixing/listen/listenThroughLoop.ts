@@ -33,7 +33,7 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
   const session = connectedSession()
   const loop = activeSoloLoop()
   const plan = await planLoopListen(session, loop)
-  const device = await loopAudioDevice(request.audioDevice)
+  const card = await loopAudioDevice(request.audioDevice)
   const mine = await inConsoleTurn(() => {
     const held = currentListen()
     if (held && held.by.agent === null) {
@@ -52,7 +52,7 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
   try {
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
     ;[heard, meter] = await Promise.all([
-      captureLoop(device.id, plan.usbSends, request.seconds),
+      captureLoop(card, plan.usbSends, request.seconds),
       stripLevelOver(status.strip, request.seconds),
     ])
   } finally {
@@ -75,7 +75,7 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
       channels: loop?.channels ?? [],
       label: soloLoopLabel(loop),
       usbSends: plan.usbSends,
-      audioDevice: device.name,
+      audioDevice: card.device.name,
     },
     seconds: heard.seconds,
     levels: {

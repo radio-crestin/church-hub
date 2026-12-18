@@ -47,13 +47,14 @@ export async function joinMonitorStream(
   watchMonitorLost()
   try {
     const { label, channels } = await monitorChannels(mixKey)
-    const device = await loopAudioDevice().catch((error: unknown) => {
+    const card = await loopAudioDevice().catch((error: unknown) => {
       if (!(error instanceof MixingInputError)) throw error
       throw new MonitorRefusal('noAudioDevice', error.message)
     })
     const started = await audioRequest<Started>('monitor.start', {
-      deviceId: device.id,
+      deviceId: card.device.id,
       channels,
+      ...(card.sampleRate && { sampleRate: card.sampleRate }),
     })
     stream.audioId = started.id
     if (stream.listeners.size === 0) {
