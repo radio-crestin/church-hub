@@ -12,7 +12,8 @@ import { setAppLanguage } from './helpers/app-language'
  * Host FX in Mixing › Stream (CH-295) on the practice mixer and the fake
  * audio engine: a send slot added through the dialog (the changes shown
  * before they apply), its chain, an effect added from the browser, a knob
- * set by typing a value, bypass, the lost-routing banner and re-applying,
+ * set by typing a value, bypass, measuring latency (and the engine's reason
+ * when the ping fails), the lost-routing banner and re-applying,
  * and a viewer who sees it all but changes nothing.
  */
 
@@ -188,6 +189,37 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await dialog.getByTestId('hostfx-interface-buffer').selectOption('64')
     await dialog.getByTestId('hostfx-interface-save').click()
     await expect(dialog).toHaveCount(0)
+  })
+
+  test('measuring latency shows the round trip, and a ping that does not come back says why', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=stream')
+    await page.getByTestId(`hostfx-measure-${SLOT}`).click()
+    const dialog = page.getByTestId('hostfx-measure-dialog')
+    await dialog.getByTestId('hostfx-measure-run').click()
+    // The fake engine's round trip.
+    await expect(dialog.getByTestId('hostfx-measure-result')).toContainText(
+      '4.1',
+    )
+    await dialog.getByRole('button', { name: 'Done' }).click()
+    await expect(dialog).toHaveCount(0)
+
+    // A console that doesn't loop the return back: the engine says what to do, not "the mixer isn't answering".
+    const reason =
+      "The ping didn't come back: loop the slot's USB return back to its USB send on the console and try again"
+    await page.route('**/api/mixing/tools/host_fx_ping_routing', (route) =>
+      route.request().postDataJSON().action === 'run'
+        ? route.fulfill({
+            status: 409,
+            json: { error: reason, source: 'audio' },
+          })
+        : route.fallback(),
+    )
+    await page.getByTestId(`hostfx-measure-${SLOT}`).click()
+    await dialog.getByTestId('hostfx-measure-run').click()
+    await expect(dialog.getByRole('alert')).toHaveText(reason)
+    await page.unroute('**/api/mixing/tools/host_fx_ping_routing')
   })
 
   test('the console losing the routing shows a banner, and re-applying puts it back', async ({

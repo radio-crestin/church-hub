@@ -6,7 +6,15 @@ export const json = (schema: object) => ({
 
 export const errorBody = json({
   type: 'object',
-  properties: { error: { type: 'string' } },
+  properties: {
+    error: { type: 'string' },
+    source: {
+      type: 'string',
+      enum: ['audio'],
+      description:
+        'Set when the audio process refused it; then `error` is worded for people.',
+    },
+  },
 })
 
 const numbered = (kinds: string[], description: string) => ({

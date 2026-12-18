@@ -47,7 +47,7 @@ const errors = {
   },
   '409': {
     description:
-      'No console connected, a change that conflicts with the current state, or the audio process refused it',
+      'No console connected, a change that conflicts with the current state, or the audio process refused it (then `source` is `audio` and `error` says why, in plain words)',
     content: errorBody,
   },
   '413': {
