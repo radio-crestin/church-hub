@@ -1,5 +1,5 @@
 ---
-description: Effects on the computer (host FX) over the console's USB - not in Church Hub yet; the know-how (send or insert, which effect for which job, latency, plugin checks) and what to do with the console's own FX meanwhile.
+description: Effects on the computer (host FX) over the console's USB - routing a slot, its status and latency; the know-how (send or insert, which effect for which job, latency, plugin checks) and what to do with the console's own FX meanwhile.
 argument-hint: "[job or plugin, e.g. 'vocal plate on bus 5' or 'my Valhalla on the vocals']"
 ---
 
@@ -9,7 +9,16 @@ Follow Church Hub's mixing instructions: session, method, safety, values.
 
 Request: $ARGUMENTS
 
-Church Hub can't run effects on the computer yet: routing a slot over USB, the built-in effects, the person's own VST3/CLAP plugins and listening to a mix on the computer all come later. Say so plainly. Meanwhile do the job with the console's own FX rack (`mixing-fx`, `mixing_fx`, `mixing_sends`), and keep the know-how below for advice.
+Church Hub routes a Host FX slot over the console's USB; the effects that run in it (built-in ones, the person's own VST3/CLAP plugins) come later. Say so plainly: until then do the sound with the console's own FX rack (`mixing-fx`, `mixing_fx`, `mixing_sends`).
+
+## Routing a slot
+
+1. `host_fx_routing_plan` (kind, bus or channel, returnTo, name): show the person every change (address, from, value, purpose), the notes and the warnings. Nothing is written.
+2. Ask. A plan with `occupied` lands on a channel in use: say what it carries; `confirm: true` only after they say it can go. `needsChoice` / `needsReturnChoice`: no USB send or pair is free: let them pick, then plan again with `usbSend` / `usbReturn`. `conflicts`: it would break another slot: don't apply.
+3. `host_fx_routing_apply` writes it as one change set (`groupId`); `osc_undo_change { groupId }` undoes it. Your changes pass the safety rules: what they held back is in `skipped` (the slot is incomplete).
+4. `host_fx_routing_status`: `ok`, or `lost` after a scene load or a reboot (`problems` says what, in words): offer to plan and apply it again.
+5. `host_fx_ping_routing` (`run`) times the slot's round trip through the console (the return muted, then put back); `plan` shows the loop first.
+6. `host_fx_routing_remove` puts back every value the slot overwrote, as one change set.
 
 ## Send or insert
 

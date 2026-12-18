@@ -210,3 +210,24 @@ For `automation` and `ai` only:
 | `POST /api/mixing/test/apply-tracked` (test servers only, `CHURCH_HUB_TEST_MIXING_HOOKS=true`) | `mixing.control` |
 
 `mixing_changed` also carries `what: 'changes'` and `what: 'locks'`.
+
+## Host FX routing (`hostfx/`, CH-295)
+
+Host FX are effects this computer runs on the console's USB audio. A **slot** holds a chain of effects (filled in a later step) and the console routing that carries its audio out a USB send and back on a USB return.
+
+- **Send:** a bus (X Air also an FX send) → a USB send → the effect → a USB return → a channel (X Air also the aux return or an FX return, stereo), which mixes it like any return. **Insert:** a channel's raw input → a USB send → the effect → the channel plays it instead of its input, before its EQ and fader.
+- **X Air:** the USB send comes from the picker (`routing/pickUsbSend.ts`: one already carrying it, else an unnamed, silent one, never a named channel's or the preacher's unasked; `needsChoice` when none is free). The return strip's `rtnsrc` points at its USB return and `rtnsw` goes ON. **X32/M32:** the card's outputs and the input channels move in blocks of 8: the engine copies the block's other channels through (`engine.passthrough`), and a bus reaches the card through an output set (P16, XLR or aux outputs) patched to it, borrowing an output (with a warning) when none is free.
+- **Planning** (`hostfx/plan/`) is pure: `planHostFxRouting(snapshot, request, slotId, context)` on the routing reader's snapshot (`routing/readRouting.ts`) plus the names and output sources it needs (`hostFxExtraAddresses`). It returns `changes`, `requires` (every value the slot depends on), `engine` (USB inputs, outputs, passthrough), `notes`, `warnings`, `conflicts` (another slot needs it otherwise), `occupied` (a channel in use: a person's confirmation) and the choices.
+- **Writes** go through `applyTracked` as one group per apply (`operator` for a person, `ai` for an agent, whose changes the guard may skip: reported in `skipped`). Undoing the group puts the console back. `restore` keeps what the slot overwrote (the logged `before` values); applying a saved slot again keeps them. Removing writes them back as one group too, handing a value to another slot that still needs it.
+- **Status** reads every `requires` address: `ok`, `lost` (with `differs` and `problems` in words: a scene load, a reboot) or `unknown` (not connected). "Review and re-apply" is plan, then apply.
+- **Latency ping:** the return is muted and the slot's USB return looped back into its USB send (X Air: the send taps the return channel at IN; X32: the send's card block carries the card's own inputs) as one group, kept on the slot (`pingGroupId`) until it is undone, which always happens after the engine's `fx.ping`, even on an error.
+- **Storage:** `mixing_hostfx_slots` (db/schema/mixing.ts), per saved console: request, requires, engine, restore, notes, groupId, pingGroupId, chain. `mixing_changed` with `what: 'hostfx'` goes to the Mixing pages on screen only.
+- **The audio engine** (`hostfx/engine/callEngine.ts`): the `fx.*` actions of the audio daemon (`church-hub-audio`, CH-292) over JSON lines on stdio (`{id, action, args}` → `{id, result|error}`, id-less `{event}`), started on demand and stopped when its last slot goes; `CHURCH_HUB_HOSTFX_ENGINE` points at another build (the `hostfx-dev` stand-in). e2e servers (`CHURCH_HUB_TEST_FAKE_AUDIO=true`) use an in-process fake whose ping answers 4.1 ms. Actions used so far: `fx.upsertSlot { slot: { id, name, kind, inputs, outputs, passthrough, chain } }`, `fx.removeSlot { id }`, `fx.ping { slot, input, output }`.
+
+| Tool (REST: `POST /api/mixing/tools/{name}`) | Permission |
+| --- | --- |
+| `host_fx_routing_plan` | `mixing.view` |
+| `host_fx_routing_status` | `mixing.view` |
+| `host_fx_routing_apply` (`confirm` is an agent's: a person picks the channel themselves) | `mixing.setup` |
+| `host_fx_routing_remove` | `mixing.setup` |
+| `host_fx_ping_routing` (`plan`, `run`, `restore`) | `mixing.setup` |
