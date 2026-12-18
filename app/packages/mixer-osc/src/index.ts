@@ -45,7 +45,7 @@ export {
   xairUsbSourceLabel,
 } from './drivers/xair/xair-constants.js'
 export { XairDriver } from './drivers/xair/xair-driver.js'
-export { fxFromToken, fxFromWire, fxParam, fxParams, fxToken, fxToWire } from './drivers/xair/xair-fx.js'
+export { type FxParamDef, fxFromToken, fxFromWire, fxParam, fxParams, fxToken, fxToWire } from './drivers/xair/xair-fx.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
 export {
   decodeOscMessage,
