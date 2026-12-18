@@ -12,7 +12,8 @@ pub struct Bell {
     #[cfg(windows)]
     handle: windows_sys::Win32::Foundation::HANDLE,
     name: String,
-    /// Made it (and removes it), rather than opened the engine's.
+    /// Made the pipe (and removes it), rather than opened the engine's. A Windows event goes with its last handle.
+    #[cfg(unix)]
     owner: bool,
 }
 
@@ -151,7 +152,7 @@ mod imp {
             if handle.is_null() {
                 return Err(io::Error::last_os_error());
             }
-            Ok(Self { handle, name, owner: true })
+            Ok(Self { handle, name })
         }
 
         pub fn open(name: &str) -> io::Result<Self> {
@@ -159,7 +160,7 @@ mod imp {
             if handle.is_null() {
                 return Err(io::Error::last_os_error());
             }
-            Ok(Self { handle, name: name.to_owned(), owner: false })
+            Ok(Self { handle, name: name.to_owned() })
         }
 
         #[inline]
