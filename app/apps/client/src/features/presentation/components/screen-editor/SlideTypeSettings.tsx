@@ -11,9 +11,9 @@ import { useTranslation } from 'react-i18next'
 
 import { BackgroundEditor } from '~/features/background-media'
 import { Label } from '~/ui/label/Label'
-import { Slider } from '~/ui/slider/Slider'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { BackgroundSongTypesHint } from './BackgroundSongTypesHint'
+import { ChordLookControls } from './ChordLookControls'
 import { ConstraintControls } from './ConstraintControls'
 import { getElementConfig } from './getElementConfig'
 import type { SelectedElement } from './hooks/useEditorState'
@@ -33,7 +33,6 @@ import type {
   SizeWithUnits,
   SongContentConfig,
 } from '../../types'
-import { DEFAULT_CHORD_SCALE } from '../rendering/ChordedText'
 
 /** The elements a slide type can hold, in the order the list shows them. */
 const SLIDE_ELEMENTS = [
@@ -190,29 +189,7 @@ export function SlideTypeSettings({
             />
           )}
           {(!isScreen || screen.showChords) && (
-            <div>
-              <Label className="mb-1 block text-xs text-fg-label">
-                {t('screens.songOptions.chordScale')}
-              </Label>
-              <Slider
-                value={[
-                  Math.round((song.chordScale ?? DEFAULT_CHORD_SCALE) * 100),
-                ]}
-                onValueChange={([percent]) =>
-                  update({ chordScale: percent / 100 })
-                }
-                min={40}
-                max={100}
-                step={5}
-                showValue
-                formatValue={(percent) => `${percent}%`}
-                label={t('screens.songOptions.chordScale')}
-                testId="screen-editor-chord-scale"
-              />
-              <p className="mt-1 text-xs text-fg-hint">
-                {t('screens.songOptions.chordScaleHint')}
-              </p>
-            </div>
+            <ChordLookControls song={song} onChange={update} />
           )}
         </SettingsSection>
       )}

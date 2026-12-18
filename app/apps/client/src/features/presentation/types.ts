@@ -729,6 +729,22 @@ export interface SongContentConfig {
    * screen shows chords at all is its own switch, Screen.showChords.
    */
   chordScale?: number
+  /** How the chords are drawn; what it leaves unset follows the lyrics. */
+  chordStyle?: ChordStyle
+}
+
+/**
+ * A screen's chord look. Unset, the chords take the lyrics' font and shadow,
+ * bold, in the key gold that reads on the slide.
+ */
+export interface ChordStyle {
+  fontFamily?: string
+  color?: string
+  bold?: boolean
+  italic?: boolean
+  shadow?: boolean
+  /** Room between a chord and its word, as a share of the lyrics size (0–0.5) */
+  spacing?: number
 }
 
 /**

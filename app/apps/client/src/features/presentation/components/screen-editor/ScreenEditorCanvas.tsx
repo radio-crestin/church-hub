@@ -611,6 +611,7 @@ export function ScreenEditorCanvas({
               top={0}
               contentScale={1}
               chordScale={(config as SongContentConfig).chordScale}
+              chordLook={(config as SongContentConfig).chordStyle}
             />
           ) : (
             <TextContent
