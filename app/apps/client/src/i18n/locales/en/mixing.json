@@ -1673,6 +1673,10 @@
         "positions_one": "1 mic position measured. 3–5 around the seats help the bass; move the mic and measure again.",
         "positions_other": "{{count}} mic positions measured. 3–5 around the seats help the bass."
       },
+      "state": {
+        "running": "A measurement has been running on this console since {{time}}. Measure once it's done.",
+        "leftRouting": "A measurement stopped at {{time}} left its test routing on the console. It's put back the next time the console connects or a measurement starts."
+      },
       "history": {
         "title": "Measurements",
         "hint": "Each one opens in Acoustics, with its corrections.",
@@ -1905,6 +1909,28 @@
       "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
       "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
       "value": "{{address}} is {{now}}, the slot needs {{wanted}}."
+    },
+    "measure": {
+      "probeNotHeard": "The {{probe}} dBFS probe sweep wasn't heard over the room (peak {{peak, number}} dBFS, the noise before it peaked at {{noise, number}} dBFS), so the sweep played at {{level, number}} dBFS. If the recording has no sweep in it, check the routing, the amp and the speaker.",
+      "framesLost": "The sound card lost frames during the sweep ({{count}}): the recording has gaps, so measure again if the response looks wrong.",
+      "probeClipped": "The mic clipped ({{peak, number}} dBFS) during the quiet probe sweep ({{probe}} dBFS): turn its gain down with the level check and measure again.",
+      "sweepClipped": "The mic clipped ({{peak, number}} dBFS) during the sweep at {{level, number}} dBFS: turn the mic's gain down and measure again.",
+      "alignment": {
+        "noisyIr": "{{name}} was captured at {{db}} dB peak-to-noise, under the {{min}} dB its direct sound needs",
+        "noisyRecording": "{{name}} was captured at {{db}} dB signal-to-noise, under {{min}} dB",
+        "unclearDirect": "{{name}}'s direct sound isn't clear (confidence {{confidence, number}})",
+        "impossibleArrival": "{{name}} arrives where the room model says it can't"
+      },
+      "band": {
+        "tameTop": "tame the top end above {{freq}} Hz",
+        "liftTop": "lift the top end above {{freq}} Hz",
+        "reduceLow": "reduce the low end below {{freq}} Hz",
+        "liftLow": "lift the low end below {{freq}} Hz",
+        "cutResonance": "cut a room resonance around {{freq}} Hz",
+        "cutExcess": "cut a broad excess around {{freq}} Hz",
+        "liftDip": "gently lift a wide dip around {{freq}} Hz",
+        "withMode": "{{reason}} ({{mode}}, {{modeFreq}} Hz)"
+      }
     }
   }
 }

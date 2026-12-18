@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { NativeSelect } from '~/ui/select'
+import { saidText } from '../../../utils/saidText'
 import { MAX_DB, MAX_HZ, MIN_HZ } from '../../acoustics/constants'
 import type { PeqBand } from '../../acoustics/types'
 import { NumberField } from '../fields/NumberField'
@@ -25,7 +26,7 @@ export function BandCard({
   onSelect,
   onChange,
 }: BandCardProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const typeId = useId()
   const locked = !onChange
   const testId = `room-eq-band-${index + 1}`
@@ -96,7 +97,11 @@ export function BandCard({
           testId={`${testId}-q`}
         />
       </div>
-      {band.reason && <p className="text-xs text-fg-hint">{band.reason}</p>}
+      {band.reason && (
+        <p className="text-xs text-fg-hint">
+          {saidText(band.reason, band.reasonText, t, i18n)}
+        </p>
+      )}
     </div>
   )
 }

@@ -15,6 +15,7 @@ import { ResponseChart } from './ResponseChart'
 import { Rt60Bars } from './Rt60Bars'
 import { SpeakerExtras } from './SpeakerExtras'
 import { MixingNotice } from '../../../components/MixingNotice'
+import { saidText } from '../../../utils/saidText'
 import { speakerCurves } from '../../acoustics/speakerCurves'
 import type { MeasurementResults } from '../../acoustics/types'
 import { useCorrections } from '../../hooks/useCorrections'
@@ -28,7 +29,7 @@ interface AcousticsResultsProps {
 
 /** An analysed measurement: one speaker's chart and EQ bands, Apply and Undo, and the room's side panels. */
 export function AcousticsResults({ room, results }: AcousticsResultsProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const speakerSelectId = useId()
   const canControl = useHasPermission('mixing.control')
   const [speakerId, setSpeakerId] = useState<string | null>(null)
@@ -179,7 +180,11 @@ export function AcousticsResults({ room, results }: AcousticsResultsProps) {
               delayMs,
             }))}
             unreliableBecause={
-              alignment?.reliable === false ? alignment.unreliableBecause : []
+              alignment?.reliable === false
+                ? alignment.unreliableBecause.map((why, i) =>
+                    saidText(why, alignment.unreliableTexts?.[i], t, i18n),
+                  )
+                : []
             }
           />
         )}

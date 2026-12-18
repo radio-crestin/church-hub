@@ -1700,6 +1700,10 @@
         "positions_few": "{{count}} poziții de microfon măsurate. 3–5 poziții printre bănci ajută la bas.",
         "positions_other": "{{count}} de poziții de microfon măsurate. 3–5 poziții printre bănci ajută la bas."
       },
+      "state": {
+        "running": "Pe această consolă rulează o măsurătoare din {{time}}. Măsoară după ce se termină.",
+        "leftRouting": "O măsurătoare oprită la {{time}} a lăsat rutarea de test pe consolă. Se pune înapoi la următoarea conectare a consolei sau la următoarea măsurătoare."
+      },
       "history": {
         "title": "Măsurători",
         "hint": "Fiecare se deschide în Acustică, cu corecțiile ei.",
@@ -1935,6 +1939,28 @@
       "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
       "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
+    },
+    "measure": {
+      "probeNotHeard": "Baleiajul de probă de {{probe}} dBFS nu s-a auzit peste zgomotul sălii (vârf {{peak, number}} dBFS, zgomotul dinainte a ajuns la {{noise, number}} dBFS), așa că baleiajul a cântat la {{level, number}} dBFS. Dacă înregistrarea nu are baleiajul în ea, verifică rutarea, amplificatorul și boxa.",
+      "framesLost": "Placa de sunet a pierdut cadre în timpul baleiajului ({{count}}): înregistrarea are goluri, așa că măsoară din nou dacă răspunsul arată ciudat.",
+      "probeClipped": "Microfonul a saturat ({{peak, number}} dBFS) la baleiajul încet de probă ({{probe}} dBFS): scade-i câștigul din verificarea nivelului și măsoară din nou.",
+      "sweepClipped": "Microfonul a saturat ({{peak, number}} dBFS) la baleiajul de {{level, number}} dBFS: scade câștigul microfonului și măsoară din nou.",
+      "alignment": {
+        "noisyIr": "{{name}} a fost înregistrată cu {{db}} dB între vârf și zgomot, sub cei {{min}} dB de care are nevoie sunetul direct",
+        "noisyRecording": "{{name}} a fost înregistrată cu un raport semnal-zgomot de {{db}} dB, sub {{min}} dB",
+        "unclearDirect": "sunetul direct de la {{name}} nu se distinge clar (încredere {{confidence, number}})",
+        "impossibleArrival": "sunetul de la {{name}} ajunge unde modelul sălii spune că nu poate ajunge"
+      },
+      "band": {
+        "tameTop": "atenuează înaltele peste {{freq}} Hz",
+        "liftTop": "ridică înaltele peste {{freq}} Hz",
+        "reduceLow": "redu basul sub {{freq}} Hz",
+        "liftLow": "ridică basul sub {{freq}} Hz",
+        "cutResonance": "taie o rezonanță a sălii în jur de {{freq}} Hz",
+        "cutExcess": "taie un exces larg în jur de {{freq}} Hz",
+        "liftDip": "ridică ușor un gol larg în jur de {{freq}} Hz",
+        "withMode": "{{reason}} ({{mode}}, {{modeFreq}} Hz)"
+      }
     }
   }
 }

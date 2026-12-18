@@ -61,6 +61,21 @@ async function writeResults(request: APIRequestContext) {
     results: Record<string, unknown>
   }[]
   const { plots: _plots, ...results } = box?.results ?? {}
+  // The sub's cut with its reason as this port says it to the app, beside the Python's English.
+  const sub = (
+    results.speakers as Record<
+      string,
+      { suggestions: { peq: Record<string, unknown>[] } }
+    >
+  ).sub
+  sub.suggestions.peq[0].reasonText = {
+    key: 'measure.band.withMode',
+    params: {
+      reason: { key: 'measure.band.cutResonance', params: { freq: 35 } },
+      mode: 'length mode 1',
+      modeFreq: 34,
+    },
+  }
   const info = await (await request.get('/api/database/info')).json()
   const dir = join(
     info.data.dataDir as string,
@@ -181,6 +196,17 @@ test.describe('Mixing: a room’s acoustics', () => {
     await expect(status).toContainText('earlier values back')
     expect(await read(request, BUS6)).toEqual(original)
     await expect(page.getByTestId('room-acoustics-undo')).toHaveCount(0)
+  })
+
+  test('a suggested band says why in the app language', async ({ page }) => {
+    await setAppLanguage(page, 'ro')
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId(`room-list-${ROOM}`).click()
+    await page.getByTestId('room-tab-acoustics').click()
+    await page.getByTestId('room-acoustics-speaker').selectOption('sub')
+    await expect(page.getByTestId('room-eq-band-1')).toContainText(
+      'Taie o rezonanță a sălii în jur de 35 Hz (length mode 1, 34 Hz)',
+    )
   })
 
   test('on a phone an EQ point is at least 44 px to touch', async ({

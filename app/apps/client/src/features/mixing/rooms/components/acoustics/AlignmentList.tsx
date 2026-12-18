@@ -9,7 +9,7 @@ export interface Alignment {
 /** How much later each speaker should play to arrive with its reference at the main listening spot. */
 interface AlignmentListProps {
   items: Alignment[]
-  /** Why the delays can't be trusted yet; empty when they can. */
+  /** Why the delays can't be trusted yet, in the person's language; empty when they can. */
   unreliableBecause: string[]
 }
 

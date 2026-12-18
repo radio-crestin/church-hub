@@ -1,11 +1,15 @@
+import type { PlanText } from '../../types'
+
 /** One EQ band as consoles and measure_apply_corrections take it. */
 export interface PeqBand {
   type: 'PEQ' | 'LShv' | 'HShv'
   freqHz: number
   gainDb: number
   q: number
-  /** Why it was suggested: "Room mode 48 Hz (length)". */
+  /** Why it was suggested, in English: "cut room resonance around 48 Hz". */
   reason?: string
+  /** The reason as the app says it (room-acoustics' key and params). */
+  reasonText?: PlanText
 }
 
 /** A frequency response: level in dB at each frequency. */
@@ -59,6 +63,8 @@ export interface MeasurementResults {
     delaysMs: Record<string, number>
     reliable: boolean
     unreliableBecause: string[]
+    /** The reasons as the app says them, in the same order (none in an older analysis). */
+    unreliableTexts?: PlanText[]
   } | null
   correctionsAppliedAt: string | null
 }

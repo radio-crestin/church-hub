@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { saidText } from '../../../utils/saidText'
 import type { SpeakerOutcome } from '../../measure/types'
 import type { Speaker } from '../../types'
 
@@ -10,7 +11,7 @@ interface SweepOutcomesProps {
 
 /** How each speaker's sweep went: its mic peak and warnings, or why it failed. */
 export function SweepOutcomes({ outcomes, speakers }: SweepOutcomesProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const nameOf = (id: string) => speakers.find((s) => s.id === id)?.name ?? id
 
   return (
@@ -38,14 +39,16 @@ export function SweepOutcomes({ outcomes, speakers }: SweepOutcomesProps) {
                       db: outcome.peakDbfs.toFixed(1),
                     })}
               </span>
-              {outcome.warnings.map((warning) => (
+              {outcome.warnings.map((warning, i) => (
                 <span key={warning} className="text-fg-hint">
-                  {warning}
+                  {saidText(warning, outcome.warningTexts?.[i], t, i18n)}
                 </span>
               ))}
             </>
           ) : (
-            <span className="text-fg">{outcome.error}</span>
+            <span className="text-fg">
+              {saidText(outcome.error, outcome.errorText, t, i18n)}
+            </span>
           )}
         </li>
       ))}
