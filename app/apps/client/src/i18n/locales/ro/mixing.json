@@ -1456,7 +1456,11 @@
     }
   },
   "listen": {
-    "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo."
+    "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo.",
+    "noSoloSwitch": "Canalul acesta n-are buton de solo pe mixerul ăsta.",
+    "restoreFailed_one": "{{count}} solo nu s-a pus înapoi pe mixer. Verifică solo-urile acolo.",
+    "restoreFailed_few": "{{count}} solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo.",
+    "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo."
   },
   "monitor": {
     "title": "Monitor în căști",
@@ -1516,7 +1520,9 @@
       "usbLost": "Sunetul USB al mixerului s-a întrerupt.",
       "released": "Cineva a scos acest mix de pe USB.",
       "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB."
-    }
+    },
+    "routeConflicted": "Nu s-a aplicat: ar strica altă rutare. Fă din nou planul ca să vezi de ce.",
+    "routeAlready": "Mixul acesta e deja pe USB. Eliberează-l întâi."
   },
   "plan": {
     "raw": "{{value}}",
@@ -1663,7 +1669,18 @@
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
       "playsInto": "{{holder}} redă deja pe returul USB {{list}}.",
       "listener": "{{strip}} redă {{usb}} pentru {{holder}}: efectul s-ar auzi și acolo.",
-      "feedsItself": "Returul FX {{n}} trimite spre {{feed}}, care alimentează efectul: s-ar alimenta singur. Oprește întâi acea trimitere."
+      "feedsItself": "Returul FX {{n}} trimite spre {{feed}}, care alimentează efectul: s-ar alimenta singur. Oprește întâi acea trimitere.",
+      "soloLoop": {
+        "usbSend": "Canalul USB {{list}} duce bucla de solo: dacă îl muți, Ascultă nu mai aude nimic.",
+        "inBlock": "{{strip}} e bucla de solo: blocul de intrări {{from}}-{{to}} o aduce, iar dacă schimbi patch-ul blocului, bucla căștilor se pierde.",
+        "solo": "{{strip}} e bucla de solo: dacă îl pui pe solo, căștile intră în buclă și sunetul urcă până la maxim.",
+        "main": "{{strip}} e bucla de solo: dacă îl trimiți pe mixul principal, sunetul din căști se întoarce în buclă.",
+        "send": "{{strip}} e bucla de solo: o trimitere spre {{to}} întoarce sunetul din căști în buclă (una pre-fader o face chiar dacă canalul e pe mut).",
+        "sendOn": "{{strip}} e bucla de solo: dacă pornești trimiterea spre {{to}}, sunetul din căști se întoarce în buclă.",
+        "usbReturn": "{{strip}} e bucla de solo: dacă redă USB în loc de intrarea lui, nu mai aude căștile.",
+        "input": "{{strip}} e bucla de solo: dacă îi schimbi intrarea, bucla căștilor se pierde.",
+        "dca": "{{strip}} e bucla de solo: într-un DCA, dacă scoți DCA-ul de pe mut, scoți și bucla."
+      }
     },
     "why": {
       "alreadyCarries": "îl duce deja",

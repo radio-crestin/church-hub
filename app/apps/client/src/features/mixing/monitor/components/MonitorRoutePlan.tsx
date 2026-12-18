@@ -67,8 +67,8 @@ export function MonitorRoutePlan({
               `${t('monitor.routeConflicts')} ${plan.conflicts.map((c) => planText(c, t)).join(' ')}`,
             ]
           : []),
-      ].map((line) => (
-        <p key={line} className="flex gap-2 text-sm text-fg-body">
+      ].map((line, i) => (
+        <p key={i} className="flex gap-2 text-sm text-fg-body">
           <AlertTriangle
             aria-hidden="true"
             strokeWidth={1.75}

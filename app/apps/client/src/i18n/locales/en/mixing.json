@@ -1433,7 +1433,10 @@
     }
   },
   "listen": {
-    "refused": "Not soloed: it would feed the phones back into the solo loop."
+    "refused": "Not soloed: it would feed the phones back into the solo loop.",
+    "noSoloSwitch": "This strip has no solo switch on this console.",
+    "restoreFailed_one": "{{count}} solo didn't come back on the console. Check the solos there.",
+    "restoreFailed_other": "{{count}} solos didn't come back on the console. Check the solos there."
   },
   "monitor": {
     "title": "Monitor audio",
@@ -1491,7 +1494,9 @@
       "usbLost": "The console's USB audio dropped out.",
       "released": "Someone took this mix off USB.",
       "lost": "The console lost this routing (a scene load?). Route it again."
-    }
+    },
+    "routeConflicted": "Not applied: it would break other routing. Plan it again to see why.",
+    "routeAlready": "This mix is on USB already. Release it first."
   },
   "plan": {
     "raw": "{{value}}",
@@ -1637,7 +1642,18 @@
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
       "playsInto": "{{holder}} already plays into USB return {{list}}.",
       "listener": "{{strip}} plays {{usb}} for {{holder}}: the effect would play into it too.",
-      "feedsItself": "FX return {{n}} sends to {{feed}}, which feeds the effect: it would feed itself. Turn that send off first."
+      "feedsItself": "FX return {{n}} sends to {{feed}}, which feeds the effect: it would feed itself. Turn that send off first.",
+      "soloLoop": {
+        "usbSend": "USB send {{list}} carries the solo loop: re-routing it leaves Listen deaf.",
+        "inBlock": "{{strip}} is the solo loop: input block {{from}}-{{to}} carries it, and re-patching the block takes the phones loop away.",
+        "solo": "{{strip}} is the solo loop: soloing it feeds the phones into the loop itself, which rings up to full scale.",
+        "main": "{{strip}} is the solo loop: assigning it to the main feeds the phones back into themselves.",
+        "send": "{{strip}} is the solo loop: a send to {{to}} feeds the phones back round (a pre-fader send does it even while the channel is muted).",
+        "sendOn": "{{strip}} is the solo loop: switching on its send to {{to}} feeds the phones back round.",
+        "usbReturn": "{{strip}} is the solo loop: playing its USB return instead of its input leaves nothing listening to the phones.",
+        "input": "{{strip}} is the solo loop: re-patching its input takes the phones loop away.",
+        "dca": "{{strip}} is the solo loop: in a DCA, unmuting that DCA unmutes the loop."
+      }
     },
     "why": {
       "alreadyCarries": "already carries it",

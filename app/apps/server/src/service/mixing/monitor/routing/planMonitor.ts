@@ -35,6 +35,7 @@ export async function planMonitor(
     if (usbSend !== undefined && saved.usbChannels[0] !== usbSend) {
       throw new MixingInputError(
         `${saved.label} is monitored on USB ${saved.usbChannels.join('/')} already: release it first (monitor_routing_release).`,
+        'monitorAlready',
       )
     }
     const plan = new PlanBuilder(snapshot)
