@@ -47,17 +47,32 @@ const now = () => Math.floor(Date.now() / 1000)
 const pcEnv = () => ({ CHURCH_HUB_SYNC_URL: service.url })
 const sorted = (items: string[]) => [...items].sort()
 
+/**
+ * Syncs until the PC has nothing left to send and has read all the church
+ * has (its read cursor at the bucket's head). Nothing pending is not enough:
+ * while a cycle is under way (the one a start runs), /api/sync/now answers
+ * at once, before that cycle's pull lands.
+ */
 async function syncUntilIdle() {
   await expect
     .poll(
       async () => {
         await api.post('/api/sync/now')
-        return (await (await api.get('/api/sync/status')).json()).data
-          .pendingCount
+        const { pendingCount, cloud } = (
+          await (await api.get('/api/sync/status')).json()
+        ).data
+        const head = (await (await fetch(`${readUrl}/head.json`)).json()) as {
+          seq: number
+        }
+        return pendingCount === 0 && cloud?.seq >= head.seq
       },
-      { timeout: 180_000, intervals: [500, 1000, 2000] },
+      {
+        message: 'the PC sent all it has and read all the church has',
+        timeout: 180_000,
+        intervals: [500, 1000, 2000],
+      },
     )
-    .toBe(0)
+    .toBe(true)
 }
 
 async function rolePermissions(name: string): Promise<string[]> {
