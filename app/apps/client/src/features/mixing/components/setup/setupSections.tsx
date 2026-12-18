@@ -34,6 +34,8 @@ interface SetupSectionEntry {
   Panel: ComponentType
   /** It changes the mixer's setup: who may not gets the "ask someone who may" notice above it. */
   needsSetup?: boolean
+  /** Its add buttons (SetupToolbar) sit on its description's line. */
+  headerActions?: boolean
 }
 
 function SafetySection() {
@@ -79,6 +81,7 @@ export const SETUP_SECTIONS = [
     descriptionKey: 'stage.description',
     Panel: StageSection,
     needsSetup: true,
+    headerActions: true,
   },
   {
     key: 'people',
@@ -87,6 +90,7 @@ export const SETUP_SECTIONS = [
     descriptionKey: 'people.description',
     Panel: PeopleSection,
     needsSetup: true,
+    headerActions: true,
   },
   {
     key: 'equipment',
@@ -95,6 +99,7 @@ export const SETUP_SECTIONS = [
     descriptionKey: 'equipment.description',
     Panel: EquipmentSection,
     needsSetup: true,
+    headerActions: true,
   },
   {
     key: 'playbooks',

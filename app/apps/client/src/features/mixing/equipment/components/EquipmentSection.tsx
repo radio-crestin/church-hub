@@ -8,6 +8,7 @@ import { MicDetail } from './MicDetail'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { useMixingToolAction } from '../../agents/hooks/useMixingToolAction'
 import { MixingNotice } from '../../components/MixingNotice'
+import { SetupAddButton } from '../../components/setup/SetupAddButton'
 import { SetupToolbar } from '../../components/setup/SetupToolbar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { SubjectList } from '../../people/components/SubjectList'
@@ -46,15 +47,13 @@ export function EquipmentSection() {
     <div className="flex flex-col gap-3" data-testid="mixing-equipment">
       <SetupToolbar
         actions={
-          <Button
-            variant="secondary"
-            className="h-11 md:h-9"
+          <SetupAddButton
             disabled={!canSetup}
             onClick={() => setOpen('new')}
-            data-testid="mixing-equipment-add"
+            testId="mixing-equipment-add"
           >
             {t('equipment.add.button')}
-          </Button>
+          </SetupAddButton>
         }
       >
         <SegmentedTabs
