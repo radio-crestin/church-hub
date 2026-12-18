@@ -24,6 +24,9 @@ import {
 
 const QUIET_MS = 12_000
 const PHONE = { width: 390, height: 844 }
+// Below lg, where the song page shows its compact stage (a phone shows only
+// the slides).
+const TABLET = { width: 820, height: 1180 }
 
 async function createSong(request: APIRequestContext, title: string) {
   const response = await request.post('/api/songs', {
@@ -201,7 +204,7 @@ test.describe('Windows get pushed updates', () => {
     expect(library.seen, 'library reloads after an edit').toEqual([])
   })
 
-  test("the phone's preview shows a still of a video background, never a player", async ({
+  test('a compact stage shows a still of a video background, never a player, and a phone plays none', async ({
     page,
     request,
   }) => {
@@ -229,7 +232,7 @@ test.describe('Windows get pushed updates', () => {
     expect(saved.ok()).toBe(true)
     try {
       await goLive(request, songId)
-      await page.setViewportSize(PHONE)
+      await page.setViewportSize(TABLET)
       await page.goto(`/songs/${songId}`)
       const stage = page.getByTestId('song-phone-stage')
       const still = stage.getByTestId('screen-background-video-still')
@@ -237,6 +240,10 @@ test.describe('Windows get pushed updates', () => {
         timeout: 15_000,
       })
       await expect(stage.locator('video')).toHaveCount(0)
+
+      await page.setViewportSize(PHONE)
+      await expect(page.getByTestId('song-phone-slides')).toBeVisible()
+      await expect(page.locator('video')).toHaveCount(0)
     } finally {
       await request.post('/api/presentation/clear-temporary')
       await request.delete(`/api/songs/${songId}`)
