@@ -86,6 +86,34 @@
       "fxsends": "FX sends",
       "matrices": "Matrices",
       "dcas": "DCAs"
+    },
+    "muteGroups": {
+      "label": "Mute groups",
+      "button": "Mute group {{number}}",
+      "members": "{{number}}: {{names}}",
+      "none": "Mute group {{number}} has no strips",
+      "empty": "No strip is in a mute group yet"
+    },
+    "clearSolo": "Clear solo",
+    "clearSoloInfo": "Turns off every solo on the console",
+    "dca": {
+      "edit": "Edit {{name}}",
+      "editShort": "Edit",
+      "title": "{{name}} on the console",
+      "name": "Name",
+      "color": "Colour on the console",
+      "inverted": "{{color}}, inverted",
+      "colorHint": "The colour shows on the console’s own display; Church Hub keeps its strips grey.",
+      "colors": {
+        "OFF": "None",
+        "RD": "Red",
+        "GN": "Green",
+        "YE": "Yellow",
+        "BL": "Blue",
+        "MG": "Magenta",
+        "CY": "Cyan",
+        "WH": "White"
+      }
     }
   },
   "setup": {
@@ -502,11 +530,81 @@
     }
   },
   "detail": {
+    "setup": {
+      "name": "Name",
+      "color": "Colour",
+      "source": "Input",
+      "usbReturn": "USB return",
+      "plays": "Plays",
+      "playsUsb": "USB return",
+      "main": "Main mix",
+      "toMain": "To main",
+      "link": "Stereo link",
+      "linkWith": {
+        "channel": "With Ch {{number}}",
+        "bus": "With Bus {{number}}"
+      },
+      "dcas": "DCAs",
+      "muteGroups": "Mute groups",
+      "member": "{{group}} {{member}}",
+      "automix": "Automix",
+      "weight": "Weight",
+      "nameHint": "Type a name; Enter sets it.",
+      "bitsHint": "Press a number to add or remove it.",
+      "socket": "In {{number}}",
+      "usb": "USB {{number}}",
+      "usbPair": "USB {{first}}–{{second}}",
+      "auxInL": "Aux in L",
+      "auxInR": "Aux in R",
+      "colors": {
+        "OFF": "None",
+        "RD": "Red",
+        "GN": "Green",
+        "YE": "Yellow",
+        "BL": "Blue",
+        "MG": "Magenta",
+        "CY": "Cyan",
+        "WH": "White",
+        "OFFi": "None, inverted",
+        "RDi": "Red, inverted",
+        "GNi": "Green, inverted",
+        "YEi": "Yellow, inverted",
+        "BLi": "Blue, inverted",
+        "MGi": "Magenta, inverted",
+        "CYi": "Cyan, inverted",
+        "WHi": "White, inverted"
+      },
+      "params": {
+        "config": {
+          "icon": "Icon",
+          "source": "Source"
+        },
+        "mix": {
+          "mono": "Mono",
+          "mlevel": "Mono level"
+        }
+      }
+    },
+    "sidechain": {
+      "label": "Key (sidechain)",
+      "source": "Key",
+      "filter": "Key filter",
+      "filterType": "Filter",
+      "frequency": "Frequency",
+      "lowCut": "Low cut {{slope}} dB/oct",
+      "highCut": "High cut {{slope}} dB/oct",
+      "band": "Band, Q {{q}}"
+    },
+    "geq": {
+      "label": "Graphic EQ",
+      "hint": "Drag up to boost, down to cut; double-click for 0 dB."
+    },
     "noSelection": "Select a strip to see its processing here.",
     "loading": "Reading the mixer…",
     "unavailable": "The mixer isn’t answering, so its processing can’t be shown.",
     "noProcessing": "{{name}} has no processing of its own: it moves the faders assigned to it.",
     "device": {
+      "setup": "Setup",
       "input": "Input",
       "gate": "Gate",
       "eq": "EQ",
@@ -527,6 +625,10 @@
     "slope": "{{value}} dB/oct",
     "geqBand": "{{frequency}} Hz",
     "choice": {
+      "IN": "Input",
+      "PREEQ": "Before EQ",
+      "POSTEQ": "After EQ",
+      "GRP": "Group",
       "EXP2": "Expander 1:2",
       "EXP3": "Expander 1:3",
       "EXP4": "Expander 1:4",
@@ -2873,10 +2975,216 @@
       "meters": "Every level the console measures.",
       "preferences": "How the console links, solos and mutes."
     },
-    "routing": {},
-    "effects": {},
-    "snapshots": {},
-    "meters": {},
-    "preferences": {}
+    "routing": {
+      "onlyXair": "In/Out is for X Air consoles (XR12, XR16, XR18, X18). An X32’s routing stays on the console for now.",
+      "main": "Main and phones",
+      "mainHelp": "What the main XLR outs and the phones play.",
+      "mainOut": "Main out",
+      "phones": "Phones",
+      "aux": "Aux outs",
+      "auxHelp": "What each aux socket on the back sends: usually a bus for a monitor.",
+      "auxOut": "Aux {{n}}",
+      "ultranet": "Ultranet",
+      "ultranetHelp": "The 16 channels the Ultranet socket sends to personal mixers.",
+      "ultranetOut": "Ultranet {{n}}",
+      "usb": "USB to the computer",
+      "usbHelp": "The 18 channels the console sends to this computer over USB, to record or to stream.",
+      "usbOut": "USB {{n}}",
+      "sourceOf": "{{name}} source",
+      "tapOf": "{{name}} tap point",
+      "sourceHelp": "What {{name}} carries",
+      "tapHelp": "Where it takes the signal: at the socket, before or after the EQ, before or after the fader",
+      "usedBy": "Used by {{who}}. Changing it breaks that.",
+      "usedBySpeaker": "speaker “{{name}}” in {{room}}",
+      "group": {
+        "channels": "Channels",
+        "inputs": "Input sockets",
+        "aux": "Aux",
+        "fx": "Effects",
+        "buses": "Buses",
+        "fxSends": "FX sends",
+        "main": "Main",
+        "usb": "USB returns"
+      },
+      "source": {
+        "channel": "Ch {{n}}",
+        "socket": "In {{n}}",
+        "auxIn": "Aux in {{side}}",
+        "auxReturn": "Aux return {{side}}",
+        "fx": "FX {{n}} {{side}}",
+        "bus": "Bus {{n}}",
+        "fxSend": "FX send {{n}}",
+        "main": "Main {{side}}",
+        "usb": "USB {{n}}",
+        "mainLr": "Main LR",
+        "monitor": "Solo (the phones’ mix)",
+        "usbPair": "USB {{a}}-{{b}}"
+      },
+      "tap": {
+        "AIN": "Socket",
+        "IN": "Input",
+        "PREEQ": "Before EQ",
+        "POSTEQ": "After EQ",
+        "PRE": "Before fader",
+        "POST": "After fader",
+        "muted": "{{tap}}, follows mute"
+      }
+    },
+    "effects": {
+      "type": "Effect",
+      "slot": "Effect {{number}}",
+      "groups": {
+        "reverb": "Reverbs",
+        "delay": "Delays",
+        "modulation": "Modulation",
+        "combined": "Combined",
+        "eq": "EQs",
+        "dynamics": "Dynamics",
+        "character": "Character",
+        "other": "Other"
+      },
+      "insertedOn": "Inserted on {{strips}}",
+      "returnAt": "Heard through {{name}} at {{level}}",
+      "returnDown": "{{name}} is down, so it isn’t heard",
+      "unknownSettings": "Church Hub doesn’t know this effect’s settings yet: change them on the console.",
+      "side": "Side {{side}}",
+      "band": "{{band}} band",
+      "bandInfo": "{{band}} band: {{value}}. Drag it, or double-click for 0 dB."
+    },
+    "snapshots": {
+      "onlyXair": "Console snapshots are kept by an X Air console. This console keeps its own scenes on the desk.",
+      "reading": "Reading the console’s snapshots…",
+      "unavailable": "Couldn’t read the console’s snapshots.",
+      "lastLoaded": "Loaded last: {{slot}} · {{name}}",
+      "noneLoaded": "No snapshot loaded yet.",
+      "noneSaved": "No snapshots saved on the console yet.",
+      "saveMix": "Save the mix…",
+      "saveTitle": "Save the mix on the console",
+      "saveMessage": "The live mix is saved into slot {{slot}} on the console.",
+      "saveReplaces": "Slot {{slot}} holds “{{name}}”. Saving replaces it with the live mix.",
+      "save": "Save",
+      "saveHere": "Save the mix here",
+      "saveHereHint": "Replaces this snapshot with the live mix",
+      "saveInto": "Save the mix into slot {{slot}}",
+      "slotLabel": "Slot",
+      "emptySlot": "{{slot}} · empty",
+      "nameLabel": "Name",
+      "load": "Load",
+      "loadTitle": "Load “{{name}}”?",
+      "loadMessage": "The console replaces the live mix with this snapshot. Church Hub keeps a backup of the mix now, and Undo puts it back.",
+      "loaded_one": "Loaded “{{name}}”: {{count}} change.",
+      "loaded_other": "Loaded “{{name}}”: {{count}} changes.",
+      "loadedSame": "Loaded “{{name}}”: the mix was already the same.",
+      "loadedLast": "Loaded last",
+      "recallsAll": "Recalls everything",
+      "keepsSafe_one": "Keeps {{count}} section as it is",
+      "keepsSafe_other": "Keeps {{count}} sections as they are",
+      "rename": "Rename",
+      "delete": "Delete",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteMessage": "The snapshot is erased from the console. This can’t be undone.",
+      "emptySlots_one": "{{count}} empty slot",
+      "emptySlots_other": "{{count}} empty slots",
+      "more": "More for {{name}}",
+      "reason": "Loaded console snapshot {{slot}}: {{name}}"
+    },
+    "meters": {
+      "none": "This console sends no meters beyond its strips’.",
+      "automixInfo": "{{name}}: how far the automixer turns this channel down now.",
+      "groups": {
+        "inputs": {
+          "title": "Inputs",
+          "description": "The console’s sockets, before the channels take them."
+        },
+        "usbIn": {
+          "title": "From the computer",
+          "description": "The 18 USB returns."
+        },
+        "effects": {
+          "title": "Effects",
+          "description": "What goes into each effect and what comes out."
+        },
+        "outputs": {
+          "title": "Outputs",
+          "description": "The aux outs, the main out and the phones."
+        },
+        "ultranet": {
+          "title": "Ultranet",
+          "description": "The 16 channels for personal monitors."
+        },
+        "usbOut": {
+          "title": "To the computer",
+          "description": "The 18 USB sends: what a recording gets."
+        },
+        "dca": {
+          "title": "DCAs",
+          "description": "The level of each DCA group."
+        },
+        "automix": {
+          "title": "Automix",
+          "description": "How far the automixer turns each channel down."
+        }
+      },
+      "labels": {
+        "aux": "Aux",
+        "fxIn": "FX {{n}} in",
+        "fxOut": "FX {{n}} out",
+        "auxOut": "Aux {{n}}",
+        "main": "Main",
+        "phones": "Phones",
+        "dca": "DCA {{n}}"
+      }
+    },
+    "preferences": {
+      "onlyXair": "Preferences are for X Air consoles (XR12, XR16, XR18, X18).",
+      "link": "Linked channels",
+      "linkHelp": "What a linked pair of channels or buses shares.",
+      "linkPreamp": "Preamp",
+      "linkEq": "EQ",
+      "linkDyn": "Dynamics",
+      "linkFader": "Fader and mute",
+      "solo": "Solo and phones",
+      "soloHelp": "What the phones and the solo bus play, and how loud.",
+      "soloSourceLabel": "Phones play",
+      "soloSourceHelp": "What the phones and the monitor out play when nothing is soloed",
+      "soloSource": {
+        "off": "Nothing",
+        "lr": "Main LR",
+        "lrPfl": "Main LR, solo before fader",
+        "lrAfl": "Main LR, solo after fader",
+        "aux": "Aux in",
+        "usb": "USB 17-18"
+      },
+      "soloLevel": "Phones level",
+      "soloTrim": "Source trim",
+      "soloChannels": "Channel solo",
+      "soloBuses": "Bus solo",
+      "dim": "Dim",
+      "dimAmount": "Dim by",
+      "dimPfl": "Dim on PFL",
+      "mono": "Mono",
+      "soloMute": "Mute phones",
+      "automix": "Automix",
+      "automixHelp": "Channels in an automix group share one level: open mics duck when nobody talks into them.",
+      "automixX": "Group X",
+      "automixXLock": "Group X locked",
+      "automixY": "Group Y",
+      "automixYLock": "Group Y locked",
+      "console": "Console",
+      "consoleHelp": "How the console mutes and starts, and what its analyser measures.",
+      "powerOnMute": "Muted at power on",
+      "hardMute": "Mute groups mute all",
+      "dcaMute": "DCA mutes its channels",
+      "playNext": "Play the next file",
+      "rtaDetector": "Analyser detector",
+      "audio": "Audio",
+      "audioHelp": "Shown, not changed here: changing either drops the console’s sound and Church Hub’s USB recording with it. Change them on the console when nothing is playing.",
+      "sampleRate": "Sample rate",
+      "usbChannels": "USB channels",
+      "network": "Network",
+      "networkHelp": "Shown, not changed here: a change would cut Church Hub off from the console. Use X AIR Edit or the console’s own setup.",
+      "mixerName": "Mixer name",
+      "address": "Address"
+    }
   }
 }
