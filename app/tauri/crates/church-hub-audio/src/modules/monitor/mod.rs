@@ -6,19 +6,24 @@
 //! - event `monitor.packet {id, data}`: one Opus packet, base64.
 //! - event `monitor.ended {id, reason}`: it stopped by itself (`streamLost`).
 //! - `monitor.stop {id}`; `monitor.list`.
+//!
+//! With `CHURCH_HUB_MONITOR_RECORD=<folder>`, each monitor also writes what its encoder was fed to
+//! `<folder>/monitor-<id>-input.wav` (24-bit, from the worker thread), to compare with what a listener played
+//! (`scripts/monitor-compare.py`, docs/monitor-audio.md).
 
 mod encoder;
 mod packetizer;
 
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
-use audio_io::{NodeId, StreamOptions, Tap, TapSource};
+use audio_io::{NodeId, StreamOptions, Tap, TapSource, WavWriter};
 use base64::Engine as _;
 use encoder::{FRAME, SAMPLE_RATE};
 use packetizer::Packetizer;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -52,6 +57,25 @@ struct StartArgs {
 #[serde(deny_unknown_fields)]
 struct StopArgs {
     id: u64,
+}
+
+/// The input recording in `folder` (`CHURCH_HUB_MONITOR_RECORD`), or None (no folder, or the file can't be made:
+/// logged).
+fn input_recording(folder: Option<PathBuf>, id: u64, width: usize) -> Option<WavWriter> {
+    let folder = folder?;
+    let path = folder.join(format!("monitor-{id}-input.wav"));
+    match std::fs::create_dir_all(&folder)
+        .and_then(|()| WavWriter::create(&path, width as u16, SAMPLE_RATE))
+    {
+        Ok(wav) => {
+            log::info!("monitor {id}: recording its input to {}", path.display());
+            Some(wav)
+        }
+        Err(e) => {
+            log::warn!("monitor {id}: can't record to {}: {e}", path.display());
+            None
+        }
+    }
 }
 
 impl Monitor {
@@ -116,6 +140,11 @@ impl Monitor {
         }
         self.next_id += 1;
         let id = self.next_id;
+        let mut record = input_recording(
+            std::env::var_os("CHURCH_HUB_MONITOR_RECORD").map(PathBuf::from),
+            id,
+            width,
+        );
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
         let out = ctx.out.clone();
@@ -128,12 +157,21 @@ impl Monitor {
                     std::thread::sleep(READ_EVERY);
                     buffer.clear();
                     reader.read_into(&mut buffer);
+                    if let Some(wav) = record.as_mut() {
+                        if let Err(e) = wav.write(&buffer) {
+                            log::warn!("monitor {id}: recording stopped: {e}");
+                            record = None;
+                        }
+                    }
                     packets.push(&buffer, |packet| {
                         out.event(
                             "monitor.packet",
                             json!({ "id": id, "data": base64.encode(packet) }),
                         );
                     });
+                }
+                if let Some(Err(e)) = record.map(WavWriter::finish) {
+                    log::warn!("monitor {id}: recording not finished: {e}");
                 }
             })
             .map_err(|e| {
@@ -266,5 +304,20 @@ mod tests {
         );
         assert!(beyond.unwrap_err().message.contains("inputs"));
         assert!(ctx.engine.is_idle());
+    }
+
+    #[test]
+    fn an_input_recording_holds_what_was_written() {
+        assert!(input_recording(None, 1, 2).is_none());
+        let folder = std::env::temp_dir().join(format!("monitor-record-{}", std::process::id()));
+        let mut wav = input_recording(Some(folder.clone()), 7, 2).expect("made");
+        wav.write(&[0.5, -0.5].repeat(480)).unwrap();
+        wav.finish().unwrap();
+        let read = audio_io::WavReader::open(&folder.join("monitor-7-input.wav")).unwrap();
+        assert_eq!(
+            (read.channels(), read.sample_rate(), read.frames()),
+            (2, SAMPLE_RATE, 480)
+        );
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }

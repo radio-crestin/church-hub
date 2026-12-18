@@ -120,4 +120,18 @@ test.describe('Mixing: the Monitor audio page', () => {
     }
     await page.getByTestId('monitor-stop').click()
   })
+
+  test('Settings › About credits Opus, with its licence word for word', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.goto('/settings/about')
+    const credit = page.getByTestId('credits-opus')
+    await expect(credit).toContainText('Opus')
+    await expect(credit).toContainText('BSD 3-clause')
+    await credit.getByText('License text').click()
+    await expect(credit.locator('pre')).toContainText(
+      'Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic,',
+    )
+  })
 })
