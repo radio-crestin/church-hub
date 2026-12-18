@@ -28,7 +28,7 @@ export function SafetyBadge({ onOpenSetup }: SafetyBadgeProps) {
       data-protected={isProtected}
       aria-label={label}
       {...infoProps}
-      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11"
+      className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:min-w-11 max-md:justify-center"
     >
       <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
       <span className="max-2xl:sr-only">{label}</span>
