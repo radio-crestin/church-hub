@@ -1869,21 +1869,21 @@
       "description": "Content included from other sources.",
       "bibleTopics": {
         "title": "Bible verses by topic",
-        "attribution": "The topics and their verses come from the <source>OpenBible.info topical Bible</source> under the <licence>CC BY 4.0</licence> license. We translated the topic titles into Romanian. Verse text comes from the Bible translations you’ve installed."
+        "attribution": "The topics and their verses come from the <site>OpenBible.info topical Bible</site> under the <licence>CC BY 4.0</licence> license. We translated the topic titles into Romanian. Verse text comes from the Bible translations you’ve installed."
       },
       "ffmpeg": {
         "title": "FFmpeg",
-        "attribution": "Church Hub uses <source>FFmpeg</source> for streaming. FFmpeg is free software under the <licence>GNU GPL v3</licence> and is installed alongside Church Hub as a separate program."
+        "attribution": "Church Hub uses <site>FFmpeg</site> for streaming. FFmpeg is free software under the <licence>GNU GPL v3</licence> and is installed alongside Church Hub as a separate program."
       },
       "audioProcess": {
         "title": "Audio process and ASIO",
-        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <source>source code</source> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer. ASIO is a trademark of Steinberg Media Technologies GmbH."
+        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <site>source code</site> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer. ASIO is a trademark of Steinberg Media Technologies GmbH."
       },
       "opus": {
         "title": "Opus",
-        "attribution": "Church Hub sends the mixer’s sound to phones and computers (Monitor audio) with the <source>Opus</source> audio codec: libopus, under the BSD 3-clause license, whose notice is below. Phones and browsers decode it with <decoder>opus-decoder</decoder> by Ethan Halsall, under the MIT license.",
+        "attribution": "Church Hub sends the mixer’s sound to phones and computers (Monitor audio) with the <site>Opus</site> audio codec: libopus, under the BSD 3-clause license, whose notice is below. Phones and browsers decode it with <decoder>opus-decoder</decoder> by Ethan Halsall, under the MIT license.",
         "license": "License text",
-        "arrayref": "The Opus encoder in the audio process is built with <source>arrayref</source> by David Roundy, under the BSD 2-clause license, whose notice is below.",
+        "arrayref": "The Opus encoder in the audio process is built with <site>arrayref</site> by David Roundy, under the BSD 2-clause license, whose notice is below.",
         "arrayrefLicense": "arrayref license text"
       }
     },

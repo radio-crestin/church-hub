@@ -140,6 +140,17 @@ test.describe('Mixing: the Monitor audio page', () => {
     await expect(credit.locator('pre').nth(1)).toContainText(
       'Copyright (c) 2015 David Roundy',
     )
+    // Every credit's own link carries its words (a <source> tag in Trans rendered them empty).
+    for (const [id, name] of [
+      ['credits-bible-topics', 'OpenBible.info topical Bible'],
+      ['credits-ffmpeg', 'FFmpeg'],
+      ['credits-opus', 'Opus'],
+      ['credits-arrayref', 'arrayref'],
+    ] as const) {
+      await expect(
+        page.getByTestId(id).getByRole('link', { name, exact: true }),
+      ).toBeVisible()
+    }
     // The audio process is GPLv3, as the ASIO SDK it is built with on Windows asks (CH-313).
     const audio = page.getByTestId('credits-audio-process')
     await expect(audio).toContainText('GNU GPL v3')
