@@ -580,8 +580,10 @@ async function main() {
       },
     )
     await check('the bundled FFmpeg speaks SRT and RTMPS', () => {
+      // The one next to the sidecar: a built Intel bundle's, not this Mac's.
+      const exe = process.platform === 'win32' ? '.exe' : ''
       const protocols = Bun.spawnSync([
-        FETCHED_FFMPEG,
+        join(dirname(binaryPath), `${FFMPEG_BINARY}${exe}`),
         '-hide_banner',
         '-protocols',
       ])

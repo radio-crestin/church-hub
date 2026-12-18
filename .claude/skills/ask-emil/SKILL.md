@@ -19,8 +19,6 @@ A **flow** is a path through the skills. Most UI work travels one **main flow**,
    - **`/animate`** for one animation on the web: whether to animate at all, then tool, properties, curve, duration, interruption, exit.
    - **`/choreograph`** when several elements move together: staggers, hero entrances, view swaps, an item leaving while siblings close the gap.
    - **`/gestures`** when the user's finger drives it: drag, swipe, sheets, snap points, swipe-to-dismiss.
-   - **`/animate-expo`** for any of the above in React Native or Expo.
-   - **`/ask-sonner`** when the work is toasts with Sonner.
 
 3. **Try to break it.** Before calling it done:
    - **`/break-ui`** feeds it worst-case data (long names, empty lists, huge counts, emoji, non-Latin text) behind a toggle and reports what broke.
@@ -47,10 +45,6 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 - **`/emil-design-eng`**: the core philosophy for UI polish, component interactions, and the invisible details. The fallback when no narrower skill fits.
 - **`/apple-design`**: Apple's principles for interface design and fluid, physical motion, translated for the web.
 - **`/animation-vocabulary`**: when the problem is the **word**. "What's it called when…" turns a vague description into the exact term to prompt with.
-
-## Standalone
-
-- **`/write-swift`**: modern Swift, Swift 6 concurrency, and native iOS code. Off the web flow entirely.
 
 ## Common situations
 

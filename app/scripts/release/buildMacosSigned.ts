@@ -11,7 +11,7 @@
  *
  * Each Mac's build is checked before it is kept: Gatekeeper's verdict on the
  * .app and the DMG, each executable's own entitlements, its native code all
- * built for that Mac's CPU, the
+ * built for that Mac's CPU, every `@rpath/` library it loads resolvable, the
  * updater signature against the app's pubkey, and the sidecar smoke run
  * from the signed bundle (the Intel one through Rosetta, skipped with a
  * warning where Rosetta is unavailable, as macOS 28 limits it).
@@ -19,8 +19,10 @@
  * named as CI names its macOS assets; `release:macos:publish` puts them on
  * the release.
  *
- * Usage, from app/: bun run release:macos:build [-- --arch arm64|x64]
- * (SMOKE_PORT moves the smoke run off port 3098.)
+ * Usage, from app/: bun run release:macos:build [-- --arch arm64|x64] [--no-notarize]
+ * (SMOKE_PORT moves the smoke run off port 3098.) --no-notarize signs without
+ * notarizing, for a Mac of our own: Gatekeeper calls it "Unnotarized
+ * Developer ID", so it lands in v<version>-unnotarized/ and is never published.
  */
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,6 +49,7 @@ import { releaseBuildEnv } from './releaseBuildEnv'
 import { signNestedCode } from './signNestedCode'
 import { verifyEntitlements } from './verifyEntitlements'
 import { verifyMacosArtifacts } from './verifyMacosArtifacts'
+import { verifyRpathLoads } from './verifyRpathLoads'
 import { verifyUpdaterSignature } from './verifyUpdaterSignature'
 import { bundleArchMismatches } from '../../apps/server/scripts/check-bundle-archs'
 import { APP_DIR, run } from '../mobile/run'
@@ -60,7 +63,8 @@ const NO_BEFORE_BUILD = JSON.stringify({ build: { beforeBuildCommand: null } })
 type Build = {
   version: string
   identity: string
-  notary: NotaryKey
+  /** Null with --no-notarize. */
+  notary: NotaryKey | null
   /** CI's build environment, for every step. */
   env: NodeJS.ProcessEnv
   /** The keys, for `tauri build` only: no install script or build step sees them. */
@@ -129,17 +133,18 @@ function buildTarget(target: MacosTarget, build: Build): void {
   const app = join(bundle, files.app)
   const dmg = join(bundle, files.dmg)
   const updater = join(bundle, files.updater)
-  notarizeAndStaple(dmg, build.notary)
+  if (build.notary) notarizeAndStaple(dmg, build.notary)
   verifyUpdaterSignature(
     updater,
     readFileSync(`${updater}.sig`, 'utf8'),
     readTauriConfig().plugins.updater.pubkey,
   )
-  verifyMacosArtifacts(app, dmg)
+  verifyMacosArtifacts(app, dmg, build.notary !== null)
   verifyEntitlements(app)
   const foreignCode = bundleArchMismatches(target.triple, [app])
   if (foreignCode.length > 0)
     throw new Error(`Not built for ${target.triple}: ${foreignCode.join('; ')}`)
+  verifyRpathLoads(app)
   smokeSignedApp(target, app, build)
 
   copyFileSync(dmg, join(build.outDir, names.versionedDmg))
@@ -152,8 +157,8 @@ const version = readTauriConfig().version
 const targets = pickTargets()
 const { commit, dirty } = checkoutState()
 const identity = developerIdIdentity()
-const notary = notaryKey()
-const outDir = macosOutDir(version)
+const notary = process.argv.includes('--no-notarize') ? null : notaryKey()
+const outDir = macosOutDir(version, notary !== null)
 const build: Build = {
   version,
   identity,
@@ -169,13 +174,15 @@ run('bun', ['install', '--frozen-lockfile'], build.env)
 run('bun', ['run', '--filter', 'client', 'build'], build.env)
 run('bun', ['run', '--filter', 'server', 'bundle:song-libraries'], build.env)
 for (const target of targets) buildTarget(target, build)
-writeMacosBuildInfo({
-  version,
-  commit,
-  dirty,
-  triples: targets.map((target) => target.triple),
-  builtAt: new Date().toISOString(),
-})
+if (notary) {
+  writeMacosBuildInfo({
+    version,
+    commit,
+    dirty,
+    triples: targets.map((target) => target.triple),
+    builtAt: new Date().toISOString(),
+  })
+}
 console.log(
-  `\nSigned and notarized v${version} (${commit.slice(0, 9)}${dirty ? ', with uncommitted changes' : ''}): ${outDir}`,
+  `\nSigned${notary ? ' and notarized' : ', not notarized,'} v${version} (${commit.slice(0, 9)}${dirty ? ', with uncommitted changes' : ''}): ${outDir}`,
 )

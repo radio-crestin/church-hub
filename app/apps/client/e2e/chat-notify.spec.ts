@@ -4,7 +4,6 @@ import {
   expect,
   type Page,
   test,
-  type WebSocket,
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
@@ -19,6 +18,12 @@ import {
   openRoom,
   roomTab,
 } from './helpers/chat-api'
+import {
+  listening,
+  notices,
+  recordNotices,
+  setHidden,
+} from './helpers/chat-notify-page'
 import { lanBaseUrl } from './helpers/lan-address'
 
 /**
@@ -29,20 +34,6 @@ import { lanBaseUrl } from './helpers/lan-address'
  * hidden; never for the room on screen; not at all once this device turns
  * them off.
  */
-
-interface Notice {
-  title: string
-  body: string
-  tag: string
-  silent: boolean
-}
-
-declare global {
-  interface Window {
-    notices: Notice[]
-    pageHidden: boolean
-  }
-}
 
 const createdUsers: number[] = []
 const rooms: ChatRoom[] = []
@@ -60,23 +51,7 @@ async function memberPage(browser: Browser, token: string): Promise<Page> {
   const context = await browser.newContext({
     storageState: { cookies: [], origins: [] },
   })
-  await context.addInitScript(() => {
-    window.notices = []
-    window.pageHidden = false
-    class RecordedNotification {
-      static permission = 'granted'
-      static requestPermission = async () => 'granted'
-      onclick: (() => void) | null = null
-      constructor(title: string, options: Omit<Notice, 'title'>) {
-        window.notices.push({ title, ...options })
-      }
-      close() {}
-    }
-    Object.assign(window, { Notification: RecordedNotification })
-    Object.defineProperty(document, 'visibilityState', {
-      get: () => (window.pageHidden ? 'hidden' : 'visible'),
-    })
-  })
+  await recordNotices(context)
   const page = await context.newPage()
   await setAppLanguage(page, 'en')
   await page.goto(`${lanBaseUrl()}/api/auth/user/${encodeURIComponent(token)}`)
@@ -88,39 +63,9 @@ async function memberPage(browser: Browser, token: string): Promise<Page> {
   return page
 }
 
-/**
- * Runs `load` (a navigation) and waits until the page's socket is greeted:
- * from then on every `chat_changed` ping reaches it. The app may open its
- * socket again once its pages load, so the last one counts.
- */
-async function listening(page: Page, load: () => Promise<unknown>) {
-  const greetings: Promise<void>[] = []
-  const onSocket = (socket: WebSocket) => {
-    if (!socket.url().endsWith('/ws')) return
-    greetings.push(
-      new Promise((resolve) => socket.once('framereceived', () => resolve())),
-    )
-  }
-  page.on('websocket', onSocket)
-  await load()
-  await page.waitForLoadState('networkidle')
-  await expect.poll(() => greetings.length).toBeGreaterThan(0)
-  await greetings.at(-1)
-  page.off('websocket', onSocket)
-}
-
 /** Opens `path` on the church network, listening. */
 const open = (page: Page, path: string) =>
   listening(page, () => page.goto(`${lanBaseUrl()}${path}`))
-
-async function setHidden(page: Page, hidden: boolean) {
-  await page.evaluate((hidden) => {
-    window.pageHidden = hidden
-    document.dispatchEvent(new Event('visibilitychange'))
-  }, hidden)
-}
-
-const notices = (page: Page) => page.evaluate(() => window.notices)
 
 /** Back on Messages with every room read, as a member page starts. */
 async function readEverything(page: Page) {

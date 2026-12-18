@@ -160,6 +160,9 @@ test.describe('Backup - local', () => {
   test('local backups are written, listed, deleted and pruned in the configured folder, never at a relative path or outside the backup naming', async ({
     request,
   }) => {
+    // Four backups, each a snapshot, VACUUM and quick_check of the ~100 MB
+    // test database (5-7 s on a busy machine): more than the default 30 s.
+    test.slow()
     await test.step('local backups are written, listed, deleted and pruned in the configured folder', async () => {
       await test.step('writes, lists and deletes a backup in the configured folder', async () => {
         const configured = await request.put('/api/backup/config', {

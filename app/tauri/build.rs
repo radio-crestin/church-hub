@@ -7,7 +7,9 @@
 /// get_server_config was refused and the projector stayed black (T-138).
 /// A command added to the handler goes here and in that set too, except the
 /// file dialog commands: only the app's own pages may open them (default.json,
-/// and file_dialogs/mod.rs for the windows on the app's server port).
+/// and file_dialogs/mod.rs for the windows on the app's server port); and the
+/// notification commands, the main window's alone
+/// (notifications.json).
 const APP_COMMANDS: &[&str] = &[
     "get_server_config",
     "get_pending_import",
@@ -35,6 +37,9 @@ const APP_COMMANDS: &[&str] = &[
     "save_file_with_dialog",
     "save_files_to_folder_with_dialog",
     "pick_path_with_dialog",
+    "notification_permission",
+    "request_notification_permission",
+    "show_notification",
 ];
 
 fn main() {

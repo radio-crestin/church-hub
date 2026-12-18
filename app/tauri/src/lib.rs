@@ -23,7 +23,11 @@ pub mod server;
 #[cfg(desktop)]
 pub mod updater;
 #[cfg(desktop)]
+mod updater_plugin;
+#[cfg(desktop)]
 pub mod webview;
+#[cfg(desktop)]
+mod notifications;
 #[cfg(target_os = "macos")]
 mod webcrypto_key;
 
@@ -234,12 +238,11 @@ pub fn run() {
         b
     };
 
-    // In-app updates: endpoint, public key and Windows install mode come
-    // from `plugins.updater` in tauri.conf.json.
+    // In-app updates (an Intel build under Rosetta asks for Apple Silicon's).
     #[cfg(desktop)]
     let builder = {
         let t = Instant::now();
-        let b = builder.plugin(tauri_plugin_updater::Builder::new().build());
+        let b = builder.plugin(updater_plugin::updater_plugin());
         println!("[startup] plugin_updater: {:?}", t.elapsed());
         b
     };
@@ -248,9 +251,10 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder.plugin(autostart_plugin());
 
-    // New messages as the system's notifications; only the main window may
-    // send them (capabilities/notifications.json).
-    #[cfg(desktop)]
+    // New messages as the system's notifications, on Windows and Linux; only
+    // the main window may send them (capabilities/notifications-plugin.json).
+    // macOS sends its own (src/notifications/).
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     let builder = builder.plugin(tauri_plugin_notification::init());
 
     // Window state plugin is desktop-only
@@ -621,7 +625,11 @@ pub fn run() {
         screen_capture::commands::screen_share_surface_hide,
         file_dialogs::save_file::save_file_with_dialog,
         file_dialogs::save_folder::save_files_to_folder_with_dialog,
-        file_dialogs::pick_path::pick_path_with_dialog
+        file_dialogs::pick_path::pick_path_with_dialog,
+        notifications::permission::notification_permission,
+        notifications::permission::request_notification_permission,
+        #[cfg(target_os = "macos")]
+        notifications::show::show_notification
     ]);
 
     // Mobile: only basic commands (no webview management)
