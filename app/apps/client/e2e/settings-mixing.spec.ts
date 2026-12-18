@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
 import { removeFakeAgents } from './helpers/fake-agents'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Settings › Mixing (CH-270): Mixing's settings in Church Hub's Settings, as
@@ -62,7 +63,7 @@ test.describe('Settings › Mixing', () => {
     page,
     request,
   }) => {
-    await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
+    await connectFreshPracticeMixer(request)
     await page.goto('/settings/mixing/layout')
     await page
       .getByTestId('mixing-strip-size')

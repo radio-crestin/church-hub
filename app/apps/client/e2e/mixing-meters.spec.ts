@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Meters and the analyser on the Mixing page (CH-271), against the practice
@@ -17,9 +18,7 @@ import { setAppLanguage } from './helpers/app-language'
 const VOX = { kind: 'channel', number: 13 } as const
 
 async function usePracticeMixer(request: APIRequestContext) {
-  const res = await request.post('/api/mixing/connect', {
-    data: { kind: 'practice' },
-  })
+  const res = await connectFreshPracticeMixer(request)
   expect((await res.json()).data.state).toBe('connected')
 }
 

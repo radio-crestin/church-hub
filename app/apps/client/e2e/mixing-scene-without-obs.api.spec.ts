@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * A church without OBS still has scenes: the ones it creates in Church Hub.
  * Switching one in the app applies its sound override, and leaving it for a
@@ -81,9 +83,7 @@ test.describe('Mixing scenes without OBS', () => {
     ).data
     expect(status.connected).toBe(false)
 
-    const connected = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const connected = await connectFreshPracticeMixer(request)
     expect((await connected.json()).data.state).toBe('connected')
     await request.put('/api/mixing/following', { data: { following: true } })
     await request.post('/api/mixing/apply', {

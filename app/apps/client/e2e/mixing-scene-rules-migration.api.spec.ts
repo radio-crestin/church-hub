@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * The livestream's old mixer rules move into Mixing: each OBS scene's
@@ -151,9 +152,7 @@ test('the old mixer becomes Mixing’s console, and the old settings are gone', 
 })
 
 test('switching scenes mutes and unmutes the channels as the old rules did', async () => {
-  const connected = await api.post('/api/mixing/connect', {
-    data: { kind: 'practice' },
-  })
+  const connected = await connectFreshPracticeMixer(api)
   expect((await connected.json()).data.state).toBe('connected')
   const select = (name: string) =>
     api.post(`/api/livestream/obs/scene/${encodeURIComponent(name)}`)
