@@ -1,7 +1,15 @@
 import type { PlanText } from '../planText/planText'
 
 /** A mix value the console can't take (a channel it doesn't have, a level out of range): the request's fault. */
-export class MixingInputError extends Error {}
+export class MixingInputError extends Error {
+  /** `code`: what the app says in the person's words (errors and toasts); the message stays for agents and logs. */
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message)
+  }
+}
 
 /** The caller lacks the permission this call needs (installing, opening folders on this computer). */
 export class MixingPermissionError extends Error {}

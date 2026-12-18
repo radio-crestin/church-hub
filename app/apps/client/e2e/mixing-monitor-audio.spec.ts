@@ -120,7 +120,7 @@ test.describe('Mixing: the Monitor audio page', () => {
     await page.getByTestId('monitor-stop').click()
   })
 
-  test('Settings › About credits Opus, with its licence word for word', async ({
+  test('Settings › About credits Opus and arrayref, with their licences word for word', async ({
     page,
   }) => {
     await setAppLanguage(page, 'en')
@@ -128,9 +128,17 @@ test.describe('Mixing: the Monitor audio page', () => {
     const credit = page.getByTestId('credits-opus')
     await expect(credit).toContainText('Opus')
     await expect(credit).toContainText('BSD 3-clause')
-    await credit.getByText('License text').click()
-    await expect(credit.locator('pre')).toContainText(
+    await credit.getByText('License text', { exact: true }).click()
+    await expect(credit.locator('pre').first()).toContainText(
       'Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic,',
+    )
+    // The encoder's arrayref (BSD 2-clause) is credited beside it, its notice word for word too.
+    await expect(page.getByTestId('credits-arrayref')).toContainText(
+      'BSD 2-clause',
+    )
+    await credit.getByText('arrayref license text').click()
+    await expect(credit.locator('pre').nth(1)).toContainText(
+      'Copyright (c) 2015 David Roundy',
     )
   })
 })

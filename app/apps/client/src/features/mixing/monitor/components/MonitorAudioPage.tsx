@@ -7,6 +7,8 @@ import { usePermissions } from '~/provider/permissions-provider'
 import { MonitorMixRow } from './MonitorMixRow'
 import { MonitorNowPlaying } from './MonitorNowPlaying'
 import { MonitorRoutePlan } from './MonitorRoutePlan'
+import { MixingRequestError } from '../../service/MixingRequestError'
+import { planText } from '../../utils/planText'
 import { useMonitorMixes } from '../hooks/useMonitorMixes'
 import { useMonitorPlayer } from '../hooks/useMonitorPlayer'
 import { useMonitorRouting } from '../hooks/useMonitorRouting'
@@ -23,22 +25,20 @@ const usbText = (channels: number[]) =>
  * solos, through its solo loop), then Main L/R and the buses; a mix not on
  * USB can be routed there by whoever may change the console.
  */
-export function MonitorAudioPage({ audioDevice }: { audioDevice?: string }) {
+export function MonitorAudioPage() {
   const { t } = useTranslation('mixing')
   const { hasPermission } = usePermissions()
   const canControl = hasPermission('mixing.control')
   const { data, error } = useMonitorMixes()
-  const player = useMonitorPlayer(audioDevice)
-  const routing = useMonitorRouting(data?.consoleId)
+  const player = useMonitorPlayer()
+  const routing = useMonitorRouting(data?.consoleId, data?.mixes)
 
   useEffect(() => {
     document.title = `${t('monitor.title')} · Church Hub`
   }, [t])
 
-  const listening =
-    player.state.kind === 'playing' || player.state.kind === 'connecting'
-      ? player.state.mixKey
-      : null
+  const listening = player.listening
+  const refused = error instanceof MixingRequestError && error.status === 403
   const listenersOf = (mixKey: string) =>
     data?.streams.find((s) => s.mixKey === mixKey)?.listeners ?? 0
   const toggle = (mixKey: string) =>
@@ -102,20 +102,14 @@ export function MonitorAudioPage({ audioDevice }: { audioDevice?: string }) {
           <p className="text-sm text-fg-hint">{t('monitor.intro')}</p>
         </header>
 
-        <MonitorNowPlaying
-          state={player.state}
-          stats={player.stats}
-          volume={player.volume}
-          onVolume={player.setVolume}
-          onStop={player.stop}
-        />
+        <MonitorNowPlaying player={player} />
 
         {(error || (data && !data.mixes)) && (
           <p
             role="alert"
             className="rounded-xl border border-line bg-panel p-3.5 text-sm text-fg-body"
           >
-            {t('monitor.connectFirst')}
+            {t(refused ? 'monitor.player.refused' : 'monitor.connectFirst')}
           </p>
         )}
 
@@ -127,7 +121,11 @@ export function MonitorAudioPage({ audioDevice }: { audioDevice?: string }) {
                 <MonitorMixRow
                   mixKey="solo"
                   label={data.solo.label}
-                  hint={data.solo.problem ?? t('monitor.soloHint')}
+                  hint={
+                    data.solo.problem
+                      ? planText(data.solo.problem, t)
+                      : t('monitor.soloHint')
+                  }
                   playable={!data.solo.problem}
                   active={listening === 'solo'}
                   listeners={listenersOf('solo')}

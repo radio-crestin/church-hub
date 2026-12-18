@@ -9,6 +9,7 @@ import { AgentCliError } from '../service/mixing/agents/connect/runAgentCli'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import { audioErrorStatus } from '../service/mixing/audio/audioErrorStatus'
 import { AudioProcessError } from '../service/mixing/audio/audioProcessError'
+import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import {
   MixingConflictError,
   MixingInputError,
@@ -21,7 +22,6 @@ import { mixingLogger } from '../service/mixing/logger'
 import { findMixingTool, MIXING_TOOLS } from '../service/mixing/mcp/mixingTools'
 import { serveMixingMcp } from '../service/mixing/mcp/serveMixingMcp'
 import { ToolImage } from '../service/mixing/mcp/types'
-import { text as planText } from '../service/mixing/planText/planText'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -158,20 +158,6 @@ export async function handleMixingAgentRoutes(
         error: String(error),
       })
     }
-    const message = error instanceof Error ? error.message : String(error)
-    // A refusal the app says in the person's language (PlanText): `data.text`.
-    const text =
-      error instanceof MixingConflictError
-        ? error.text
-        : error instanceof MixingNotConnectedError
-          ? planText('notConnected')
-          : undefined
-    return handleCors(
-      req,
-      Response.json(
-        { error: message, ...(text && { data: { text } }) },
-        { status },
-      ),
-    )
+    return handleCors(req, Response.json(mixingErrorBody(error), { status }))
   }
 }

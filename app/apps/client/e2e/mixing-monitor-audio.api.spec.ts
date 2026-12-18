@@ -122,7 +122,11 @@ test.describe('Mixing: Monitor audio (practice mixer and its sound card)', () =>
     const refused = listen(baseURL as string, await cookieOf(request), 'bus-5')
     await refused.closed
     expect(refused.texts).toEqual([
-      { type: 'error', message: expect.stringContaining("isn't on USB") },
+      {
+        type: 'error',
+        code: 'notOnUsb',
+        message: expect.stringContaining("isn't on USB"),
+      },
     ])
     expect((await streams(request)).streams).toEqual([])
   })

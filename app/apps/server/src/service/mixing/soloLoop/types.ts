@@ -1,3 +1,5 @@
+import type { PlanText } from '../planText/planText'
+
 /**
  * The solo loop: the console's Phones output cabled back into one or two of its own inputs. Whatever is soloed reaches
  * the computer on those channels' USB sends, so Listen hears what the solo bus hears. It only holds while the loop
@@ -57,6 +59,8 @@ export interface AddressWrite {
 /** What one write would do to the loop: refused unless confirmed (it feeds back or deafens the loop), or worth saying. */
 export interface SoloLoopVerdict {
   refusal: string | null
+  /** The refusal as a routing plan's conflict, said by the app in the person's language. */
+  conflict: PlanText | null
   warning: string | null
 }
 

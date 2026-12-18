@@ -46,6 +46,8 @@ export function refreshMixingQueries(
     case 'params':
       // A loop channel's sends are its parameters: the loop's safety reads them.
       refresh(SOLO_LOOP_QUERY_KEY)
+      // A USB send moved: Monitor audio's mixes and routings (lost or not).
+      refresh(MONITOR_QUERY_KEY)
       if (!targets) return refresh(MIX_PARAMS_QUERY_KEY)
       for (const target of targets) {
         refresh([...MIX_PARAMS_QUERY_KEY, target])
@@ -58,11 +60,14 @@ export function refreshMixingQueries(
       return
     case 'changes':
       refresh(MIX_CHANGES_QUERY_KEY)
+      refresh(MONITOR_QUERY_KEY)
       refreshDiffs(queryClient)
       return
     case 'scenes':
       refresh(MIX_SCENES_QUERY_KEY)
       refresh(MIX_DIFF_QUERY_KEY)
+      // A scene load can take a monitor routing away.
+      refresh(MONITOR_QUERY_KEY)
       return
     case 'locators':
       return refresh(MIX_LOCATORS_QUERY_KEY)

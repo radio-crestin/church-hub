@@ -23,7 +23,8 @@ export interface MonitorSoloMix {
   label: string
   usbChannels: number[]
   loopChannels: number[]
-  problem?: string
+  /** Why the solo can't be heard now, said by the app (planText). */
+  problem?: PlanText
 }
 
 export interface MonitorStatus {
@@ -63,8 +64,8 @@ export interface MonitorPlan {
 
 /** What the player reports twice a second. */
 export interface MonitorStats {
-  /** Audio held back before it plays (the jitter buffer), in ms. */
-  bufferMs: number
+  /** From the packet arriving to the headphones: the jitter buffer plus the device's output latency, in ms. */
+  delayMs: number
   /** Times it ran dry (each one a short gap). */
   dropouts: number
   /** Peak per channel since the last report, dBFS. */
@@ -73,8 +74,15 @@ export interface MonitorStats {
   clipped: boolean
 }
 
+/**
+ * What this device plays. `code`: why it stopped or is reconnecting, the
+ * server's code on the stream socket or the player's own (`noServer`,
+ * `refused`, `stopped`, `cantPlay`), its text under `monitor.player.<code>`.
+ */
 export type MonitorPlayerState =
   | { kind: 'idle' }
   | { kind: 'connecting'; mixKey: string }
   | { kind: 'playing'; mixKey: string; label: string; channels: number }
-  | { kind: 'error'; mixKey: string; message: string }
+  /** The stream dropped and comes back by itself. */
+  | { kind: 'reconnecting'; mixKey: string; code?: string }
+  | { kind: 'error'; mixKey: string; code: string }

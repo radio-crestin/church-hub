@@ -22,7 +22,7 @@ export async function guardSoloLoopWrites(
   const loop = activeSoloLoop()
   const channels = soloLoopChannels(loop)
   if (channels.length === 0) {
-    return writes.map(() => ({ refusal: null, warning: null }))
+    return writes.map(() => ({ refusal: null, conflict: null, warning: null }))
   }
   const session = connectedSession()
   let loopSends: number[] = []
