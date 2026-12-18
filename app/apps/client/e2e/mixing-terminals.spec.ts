@@ -82,7 +82,7 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminal-fit')).toHaveCount(0)
 
     // Started here, so typing goes straight to the shell: no click first,
-    // and no digit reaches Mixing's view keys (1-8).
+    // and no digit reaches Mixing's view keys (1-7).
     await expect
       .poll(async () => printed(request, baseURL as string, id), {
         timeout: 15_000,
@@ -133,7 +133,7 @@ test.describe('Mixing › Agents', () => {
       page.getByTestId('mixing-setup-section-terminals'),
     ).toHaveCount(0)
     // The number keys reach it too.
-    await page.keyboard.press('8')
+    await page.keyboard.press('7')
     await expect(page).toHaveURL(/view=agents/)
   })
 

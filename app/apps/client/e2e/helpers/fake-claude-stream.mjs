@@ -6,10 +6,10 @@
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
-// - "mix": moves a fader through Church Hub's MCP tool;
+// - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
 // - anything else: echoes it back in Markdown.
 // It keeps a transcript where Claude Code does, so `--resume` finds it.
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
@@ -26,6 +26,25 @@ const dir = join(
 )
 mkdirSync(dir, { recursive: true })
 const transcript = join(dir, `${sessionId}.jsonl`)
+
+/**
+ * A mixing tool through Church Hub's REST twin of its MCP tools, at the URL
+ * and with the token the session's MCP config names, so the change is the
+ * agent's own, as a real Claude Code's would be.
+ */
+const callTool = (name, input) => {
+  const config = JSON.parse(readFileSync(flag('--mcp-config'), 'utf8'))
+  const server = config.mcpServers['church-hub']
+  return fetch(new URL(`/api/mixing/tools/${name}`, server.url), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.CHURCH_HUB_AGENT_TOKEN}`,
+      'X-Church-Hub-Agent': server.headers['X-Church-Hub-Agent'],
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  })
+}
 
 let n = 0
 const uuid = () => `fake-${Date.now()}-${n++}`
@@ -122,12 +141,18 @@ async function answer(text, content) {
     return
   }
   if (/\bmix\b/.test(text)) {
-    toolUse('tool-3', 'mcp__church-hub__set_fader', {
-      strip: 'Channel 3',
-      level: -6,
-    })
-    toolResult('tool-3', 'Channel 3 fader at -6 dB', false)
-    say("I brought the preacher's channel down to **-6 dB**.")
+    const input = {
+      channels: [{ target: 'channel:5', pan: -20 }],
+      reason: 'Pan the choir a little to the left',
+    }
+    toolUse('tool-3', 'mcp__church-hub__mixing_channels', input)
+    const res = await callTool('mixing_channels', input)
+    toolResult('tool-3', await res.text(), !res.ok)
+    say(
+      res.ok
+        ? 'I panned channel 5 a little to the **left**.'
+        : 'The mixer refused it.',
+    )
     done()
     return
   }

@@ -56,6 +56,7 @@ test.describe('Mixing › Agents: a conversation', () => {
 
   test.afterAll(async ({ request }) => {
     await closeAll(request)
+    await request.post('/api/mixing/disconnect')
     removeFakeAgents()
   })
 
@@ -64,9 +65,14 @@ test.describe('Mixing › Agents: a conversation', () => {
     await setAppLanguage(page, 'en')
   })
 
-  test('Claude Code answers in Markdown, asks before a tool, asks a question, and stops when told', async ({
+  test('Claude Code answers in Markdown, asks before a tool, mixes, asks a question, and stops when told', async ({
     page,
+    request,
   }) => {
+    const connect = await request.post('/api/mixing/connect', {
+      data: { kind: 'practice' },
+    })
+    expect((await connect.json()).data.state).toBe('connected')
     await startAgent(page, 'claude-code')
     await expect(page.getByText('Write to Claude Code 1')).toBeVisible()
 
@@ -107,12 +113,24 @@ test.describe('Mixing › Agents: a conversation', () => {
       page.getByTestId('mixing-conversation-tool').last(),
     ).toHaveAttribute('data-status', 'failed')
 
-    // A mixing tool reads as Mixing, and leads to what agents changed.
+    // A mixing tool reads as Mixing; its change, the agent's own, is in the
+    // Changes pane on the right, which See what it changed brings back.
+    const changes = page.getByTestId('mixing-pane-changes')
+    await expect(changes).toBeVisible()
     await write(page, 'mix it')
     const mixing = page.getByTestId('mixing-conversation-tool').last()
-    await expect(mixing).toContainText('Mixing · set fader')
+    await expect(mixing).toContainText('Mixing · mixing channels')
+    await expect(mixing).toHaveAttribute('data-status', 'done')
+    const newest = await request.get('/api/mixing/changes?limit=1')
+    const [change] = (await newest.json()).data.changes
+    expect(change).toMatchObject({ source: 'ai', agent: 'Claude Code' })
+    await expect(
+      changes.getByTestId(`mixing-change-${change.id}`),
+    ).toBeVisible()
+    await changes.getByRole('button', { name: 'Close Changes' }).click()
+    await expect(changes).toBeHidden()
     await mixing.getByTestId('mixing-conversation-open-changes').click()
-    await expect(page.getByTestId('mixing-pane-agent')).toBeVisible()
+    await expect(changes).toBeVisible()
 
     // A question: its choices as buttons, then Answer.
     await write(page, 'a question please')
