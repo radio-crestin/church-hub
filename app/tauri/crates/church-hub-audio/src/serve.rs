@@ -117,6 +117,11 @@ impl Server {
             };
             self.registry.stream_lost(&device, &mut ctx);
         }
+        let mut ctx = Ctx {
+            engine: &mut self.engine,
+            out: &self.out,
+        };
+        self.registry.tick(&mut ctx);
         self.say_if_busy_changed();
     }
 
@@ -153,7 +158,7 @@ mod tests {
         server.line(r#"{"id":1,"action":"process.hello"}"#);
         let reply = &lines.take()[0];
         assert_eq!(reply["id"], 1);
-        assert_eq!(reply["result"]["modules"], json!(["devices"]));
+        assert_eq!(reply["result"]["modules"], json!(["devices", "record"]));
     }
 
     #[test]

@@ -23,6 +23,10 @@ impl Planar {
         &self.data[c * self.max_frames..][..frames]
     }
 
+    pub fn channel_mut(&mut self, c: usize, frames: usize) -> &mut [f32] {
+        &mut self.data[c * self.max_frames..][..frames]
+    }
+
     pub fn chunks_mut(&mut self) -> std::slice::ChunksMut<'_, f32> {
         self.data.chunks_mut(self.max_frames.max(1))
     }

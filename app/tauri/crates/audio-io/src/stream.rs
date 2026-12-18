@@ -9,6 +9,7 @@ use crate::duplex::{
     MAX_CUSHION_BLOCKS,
 };
 use crate::null::{NullRunner, NULL_CHANNELS, NULL_DEVICE_ID, NULL_SAMPLE_RATE};
+use crate::practice::PRACTICE_DEVICE_ID;
 use crate::stats::StreamStats;
 use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::SampleFormat;
@@ -105,7 +106,8 @@ impl Stream {
     }
 }
 
-/// Opens `device_id` (a listed id, a device name, or `null`) and starts running `callback`.
+/// Opens `device_id` (a listed id, a device name, `null`, or `practice`: the practice mixer's card, not listed) and
+/// starts running `callback`.
 pub fn open_stream(
     device_id: &str,
     options: &StreamOptions,
@@ -115,8 +117,8 @@ pub fn open_stream(
         return Err("A stream needs input, output or both".into());
     }
     let buffer = options.buffer_frames.clamp(BUFFER_RANGE.0, BUFFER_RANGE.1);
-    if device_id == NULL_DEVICE_ID {
-        return open_null(options, buffer, callback);
+    if device_id == NULL_DEVICE_ID || device_id == PRACTICE_DEVICE_ID {
+        return open_null(options, buffer, callback, device_id == PRACTICE_DEVICE_ID);
     }
     let (host_id, device) =
         find_cpal_device(device_id).ok_or_else(|| format!("No audio device {device_id}"))?;
@@ -126,7 +128,12 @@ pub fn open_stream(
         .map_err(|e| asio_hint(host_id.name(), e))
 }
 
-fn open_null(options: &StreamOptions, buffer: u32, callback: Callback) -> Result<Stream, String> {
+fn open_null(
+    options: &StreamOptions,
+    buffer: u32,
+    callback: Callback,
+    band: bool,
+) -> Result<Stream, String> {
     let sample_rate = options.sample_rate.unwrap_or(NULL_SAMPLE_RATE);
     let input_channels = if options.input { NULL_CHANNELS } else { 0 };
     let output_channels = if options.output { NULL_CHANNELS } else { 0 };
@@ -138,11 +145,16 @@ fn open_null(options: &StreamOptions, buffer: u32, callback: Callback) -> Result
         callback,
         stats.clone(),
     );
-    let runner = NullRunner::start(driver, buffer as usize, sample_rate)?;
+    let runner = NullRunner::start(driver, buffer as usize, sample_rate, band)?;
+    let (device_id, device_name) = if band {
+        (PRACTICE_DEVICE_ID, "Practice mixer USB".to_string())
+    } else {
+        (NULL_DEVICE_ID, crate::devices::null_device().name)
+    };
     Ok(Stream {
         info: StreamInfo {
-            device_id: NULL_DEVICE_ID.into(),
-            device_name: crate::devices::null_device().name,
+            device_id: device_id.into(),
+            device_name,
             host: "Null".into(),
             sample_rate,
             sample_format: "f32".into(),

@@ -1,12 +1,14 @@
 //! Church Hub's sound card layer, used by the church-hub-audio process (the only one that opens audio devices).
 //!
 //! - `devices`: every host's devices (CoreAudio, WASAPI, ASIO with the `asio` feature, ALSA, which PipeWire serves
-//!   too), listed once and kept until refreshed, plus the silent `null` device.
+//!   too), listed once and kept until refreshed, plus the silent `null` device; `practice`, the practice mixer's
+//!   card, opens by id without being listed.
 //! - `stream`: one realtime stream per device (input, output or full duplex on one clock) that runs a callback over
 //!   planar `f32` blocks (`block`), with its counters (`stats`).
 //! - `graph`: the nodes a stream runs (taps, effects), added and removed while it plays, lock-free.
-//! - `tap`: copies channels out of the realtime thread into a ring a worker thread reads (recording, meters).
-//! - `wav`: 24-bit WAV files that turn into RF64 past 4 GB, and reopen to append.
+//! - `tap`: copies channels out of the realtime thread into a ring a worker thread reads (recording, meters);
+//!   `feed`, its other end, plays frames a worker reads into outputs (playback).
+//! - `wav`: 24-bit WAV files that turn into RF64 past 4 GB, and reopen to append; any PCM or float WAV read back.
 //! - `ping`: round-trip latency by a loopback burst.
 //! - `realtime`, `denormals`: what an audio thread needs (priority, flush-to-zero).
 //!
@@ -18,10 +20,12 @@ pub mod denormals;
 pub mod devices;
 mod driver;
 mod duplex;
+pub mod feed;
 pub mod graph;
 mod null;
 pub mod ping;
 mod planar;
+pub mod practice;
 pub mod realtime;
 pub mod stats;
 pub mod stream;
@@ -33,10 +37,12 @@ mod realtime_tests;
 
 pub use block::{Block, MAX_CHANNELS};
 pub use devices::{find_device_info, list_devices, DeviceInfo};
+pub use feed::{Feed, FeedState, FeedWriter};
 pub use graph::{Graph, GraphHandle, Node, NodeId};
 pub use stats::{StatsSnapshot, StreamStats};
 pub use stream::{open_stream, Callback, Latency, Stream, StreamInfo, StreamOptions};
-pub use tap::{Tap, TapReader, TapSource};
+pub use tap::{Tap, TapCounters, TapReader, TapSource};
+pub use wav::{WavReader, WavWriter};
 
 #[cfg(test)]
 #[global_allocator]

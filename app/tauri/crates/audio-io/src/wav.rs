@@ -150,6 +150,175 @@ impl WavWriter {
     }
 }
 
+/// How a WAV's samples are stored.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Encoding {
+    Int(u16),
+    Float(u16),
+}
+
+/// Reads a WAV (PCM 8/16/24/32-bit or float 32/64, RIFF or RF64) as `f32` frames, from any frame on. A file still
+/// being written plays as far as its data goes, whatever its header says.
+pub struct WavReader {
+    file: std::io::BufReader<File>,
+    channels: u16,
+    sample_rate: u32,
+    encoding: Encoding,
+    data_start: u64,
+    frames: u64,
+    position: u64,
+    bytes: Vec<u8>,
+}
+
+impl WavReader {
+    pub fn open(path: &Path) -> std::io::Result<Self> {
+        let invalid =
+            |why: &str| std::io::Error::new(std::io::ErrorKind::InvalidData, why.to_string());
+        let mut file = File::open(path)?;
+        let length = file.metadata()?.len();
+        let mut riff = [0u8; 12];
+        file.read_exact(&mut riff)?;
+        if (&riff[0..4] != b"RIFF" && &riff[0..4] != b"RF64") || &riff[8..12] != b"WAVE" {
+            return Err(invalid("not a WAV file"));
+        }
+        let mut ds64_data: Option<u64> = None;
+        let mut format: Option<(Encoding, u16, u32)> = None;
+        let mut at = 12u64;
+        loop {
+            let mut header = [0u8; 8];
+            if file.read_exact(&mut header).is_err() {
+                return Err(invalid("a WAV file with no data"));
+            }
+            let size = u32::from_le_bytes(header[4..8].try_into().unwrap()) as u64;
+            let body = at + 8;
+            match &header[0..4] {
+                b"ds64" => {
+                    let mut ds64 = [0u8; 16];
+                    file.read_exact(&mut ds64)?;
+                    ds64_data = Some(u64::from_le_bytes(ds64[8..16].try_into().unwrap()));
+                }
+                b"fmt " => {
+                    let mut fmt = vec![0u8; size.min(40) as usize];
+                    file.read_exact(&mut fmt)?;
+                    if fmt.len() < 16 {
+                        return Err(invalid("a WAV fmt chunk too short"));
+                    }
+                    let mut tag = u16::from_le_bytes([fmt[0], fmt[1]]);
+                    let channels = u16::from_le_bytes([fmt[2], fmt[3]]);
+                    let sample_rate = u32::from_le_bytes(fmt[4..8].try_into().unwrap());
+                    let bits = u16::from_le_bytes([fmt[14], fmt[15]]);
+                    // WAVE_FORMAT_EXTENSIBLE: the real tag is the subformat GUID's first two bytes.
+                    if tag == 0xFFFE && fmt.len() >= 26 {
+                        tag = u16::from_le_bytes([fmt[24], fmt[25]]);
+                    }
+                    let encoding = match (tag, bits) {
+                        (1, 8 | 16 | 24 | 32) => Encoding::Int(bits),
+                        (3, 32 | 64) => Encoding::Float(bits),
+                        _ => {
+                            return Err(invalid(&format!(
+                                "a WAV encoding not read here (format {tag}, {bits} bits)"
+                            )))
+                        }
+                    };
+                    if channels == 0 || sample_rate == 0 {
+                        return Err(invalid("a WAV with no channels or rate"));
+                    }
+                    format = Some((encoding, channels, sample_rate));
+                }
+                b"data" => {
+                    let (encoding, channels, sample_rate) =
+                        format.ok_or_else(|| invalid("a WAV with data before its fmt chunk"))?;
+                    let frame_bytes = channels as u64 * sample_bytes(encoding);
+                    let declared = match (size, ds64_data) {
+                        (0xFFFF_FFFF, Some(data)) => data,
+                        (size, _) => size,
+                    };
+                    let available = length.saturating_sub(body);
+                    // A file still growing (or cut short) has a header behind its data: trust the file.
+                    let data = if declared == 0 || declared > available {
+                        available
+                    } else {
+                        declared
+                    };
+                    let mut reader = Self {
+                        file: std::io::BufReader::with_capacity(1 << 16, file),
+                        channels,
+                        sample_rate,
+                        encoding,
+                        data_start: body,
+                        frames: data / frame_bytes,
+                        position: 0,
+                        bytes: Vec::new(),
+                    };
+                    reader.seek(0)?;
+                    return Ok(reader);
+                }
+                _ => {}
+            }
+            at = body + size + size % 2;
+            file.seek(SeekFrom::Start(at))?;
+        }
+    }
+
+    pub fn channels(&self) -> u16 {
+        self.channels
+    }
+
+    pub fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    pub fn frames(&self) -> u64 {
+        self.frames
+    }
+
+    pub fn position(&self) -> u64 {
+        self.position
+    }
+
+    /// Goes to `frame` (the end at most).
+    pub fn seek(&mut self, frame: u64) -> std::io::Result<()> {
+        self.position = frame.min(self.frames);
+        let frame_bytes = self.channels as u64 * sample_bytes(self.encoding);
+        self.file.seek(SeekFrom::Start(
+            self.data_start + self.position * frame_bytes,
+        ))?;
+        Ok(())
+    }
+
+    /// Appends up to `frames` interleaved frames to `out`; fewer (or none) at the end.
+    pub fn read(&mut self, frames: usize, out: &mut Vec<f32>) -> std::io::Result<usize> {
+        let frames = (frames as u64).min(self.frames - self.position) as usize;
+        let width = sample_bytes(self.encoding) as usize;
+        let samples = frames * self.channels as usize;
+        self.bytes.resize(samples * width, 0);
+        self.file.read_exact(&mut self.bytes)?;
+        out.reserve(samples);
+        for raw in self.bytes.chunks_exact(width) {
+            out.push(match self.encoding {
+                Encoding::Int(8) => (raw[0] as f32 - 128.0) / 128.0,
+                Encoding::Int(16) => i16::from_le_bytes([raw[0], raw[1]]) as f32 / 32_768.0,
+                Encoding::Int(24) => {
+                    (i32::from_le_bytes([0, raw[0], raw[1], raw[2]]) >> 8) as f32 / 8_388_608.0
+                }
+                Encoding::Int(_) => {
+                    i32::from_le_bytes(raw.try_into().unwrap()) as f32 / 2_147_483_648.0
+                }
+                Encoding::Float(32) => f32::from_le_bytes(raw.try_into().unwrap()),
+                Encoding::Float(_) => f64::from_le_bytes(raw.try_into().unwrap()) as f32,
+            });
+        }
+        self.position += frames as u64;
+        Ok(frames)
+    }
+}
+
+fn sample_bytes(encoding: Encoding) -> u64 {
+    match encoding {
+        Encoding::Int(bits) | Encoding::Float(bits) => bits as u64 / 8,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,6 +370,58 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(bytes.len(), 80 + 30);
         assert_eq!(u32::from_le_bytes(bytes[76..80].try_into().unwrap()), 30);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn reads_back_what_it_wrote_from_any_frame() {
+        let path = temp("read");
+        let mut writer = WavWriter::create(&path, 2, 48_000).unwrap();
+        writer.write(&[0.0, 0.5, -0.5, 0.25, 0.125, -1.0]).unwrap();
+        writer.sync().unwrap();
+        // Still open, as a recording being written: the reader trusts the file.
+        writer.write(&[0.75, 0.75]).unwrap();
+        writer.sync().unwrap();
+        let mut reader = WavReader::open(&path).unwrap();
+        assert_eq!(
+            (reader.channels(), reader.sample_rate(), reader.frames()),
+            (2, 48_000, 4)
+        );
+        reader.seek(1).unwrap();
+        let mut out = Vec::new();
+        assert_eq!(reader.read(10, &mut out).unwrap(), 3);
+        let expected = [-0.5, 0.25, 0.125, -1.0, 0.75, 0.75];
+        for (got, want) in out.iter().zip(expected) {
+            assert!((got - want).abs() < 1e-6, "{got} vs {want}");
+        }
+        assert_eq!(reader.read(10, &mut out).unwrap(), 0);
+        drop(writer);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn reads_16_bit_pcm_from_other_programs() {
+        let path = temp("pcm16");
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"RIFF");
+        bytes.extend_from_slice(&(36u32 + 4).to_le_bytes());
+        bytes.extend_from_slice(b"WAVEfmt ");
+        bytes.extend_from_slice(&16u32.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes());
+        bytes.extend_from_slice(&44_100u32.to_le_bytes());
+        bytes.extend_from_slice(&(44_100u32 * 2).to_le_bytes());
+        bytes.extend_from_slice(&2u16.to_le_bytes());
+        bytes.extend_from_slice(&16u16.to_le_bytes());
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&4u32.to_le_bytes());
+        bytes.extend_from_slice(&16_384i16.to_le_bytes());
+        bytes.extend_from_slice(&(-32_768i16).to_le_bytes());
+        std::fs::write(&path, bytes).unwrap();
+        let mut reader = WavReader::open(&path).unwrap();
+        let mut out = Vec::new();
+        reader.read(2, &mut out).unwrap();
+        assert_eq!(out, vec![0.5, -1.0]);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 

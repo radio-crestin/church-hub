@@ -1,5 +1,6 @@
 //! The null device: no sound card, a clock thread that runs the callback every period with silent input and
-//! discards the output. For machines without an interface, tests and the practice mixer.
+//! discards the output. For machines without an interface and tests; the practice card (practice.rs) is the same
+//! clock with a band on its inputs.
 
 use crate::driver::Driver;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -18,7 +19,13 @@ pub(crate) struct NullRunner {
 }
 
 impl NullRunner {
-    pub fn start(mut driver: Driver, frames: usize, sample_rate: u32) -> Result<Self, String> {
+    /// `band`: the practice card's inputs instead of silence.
+    pub fn start(
+        mut driver: Driver,
+        frames: usize,
+        sample_rate: u32,
+        band: bool,
+    ) -> Result<Self, String> {
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
         let period = Duration::from_secs_f64(frames as f64 / sample_rate as f64);
@@ -28,10 +35,21 @@ impl NullRunner {
                 crate::realtime::promote_current_thread(frames as u32, sample_rate);
                 crate::denormals::flush_to_zero();
                 let mut next = Instant::now() + period;
+                let mut position = 0u64;
                 while !stopping.load(Ordering::Relaxed) {
                     let started = Instant::now();
-                    driver.input.clear(frames);
+                    if band {
+                        for c in 0..driver.input.channels {
+                            for (f, s) in driver.input.channel_mut(c, frames).iter_mut().enumerate()
+                            {
+                                *s = crate::practice::sample(c, position + f as u64, sample_rate);
+                            }
+                        }
+                    } else {
+                        driver.input.clear(frames);
+                    }
                     driver.process(frames);
+                    position += frames as u64;
                     driver.finish(frames, started);
                     let now = Instant::now();
                     if next > now {

@@ -10,7 +10,6 @@ use serde_json::{json, Value};
 pub struct Ctx<'a> {
     pub engine: &'a mut Engine,
     /// For a module's events (record's levels, fx's state); `devices` has none.
-    #[allow(dead_code)]
     pub out: &'a Out,
 }
 
@@ -21,6 +20,8 @@ pub trait Module {
     fn handle(&mut self, action: &str, args: Value, ctx: &mut Ctx) -> Result<Value, Failure>;
     /// A device's stream died: stop what ran there (its nodes are gone with it).
     fn stream_lost(&mut self, _device: &str, _ctx: &mut Ctx) {}
+    /// Twice a second: let go of what ended on its own (a file that failed to write, a playback that ran out).
+    fn tick(&mut self, _ctx: &mut Ctx) {}
 }
 
 pub struct Registry {
@@ -52,6 +53,12 @@ impl Registry {
     pub fn stream_lost(&mut self, device: &str, ctx: &mut Ctx) {
         for module in self.modules.iter_mut() {
             module.stream_lost(device, ctx);
+        }
+    }
+
+    pub fn tick(&mut self, ctx: &mut Ctx) {
+        for module in self.modules.iter_mut() {
+            module.tick(ctx);
         }
     }
 
