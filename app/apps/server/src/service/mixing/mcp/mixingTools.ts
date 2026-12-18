@@ -10,6 +10,7 @@ import { listenTools } from '../tools/listen'
 import { mapTools } from '../tools/map'
 import { measureTools } from '../tools/measure'
 import { memoryTools } from '../tools/memory'
+import { mixersTools } from '../tools/mixers'
 import { monitorTools } from '../tools/monitor'
 import { notesTools } from '../tools/notes'
 import { obsTools } from '../tools/obs'
@@ -30,6 +31,7 @@ import { stageTools } from '../tools/stage'
 /** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
+  ...mixersTools,
   ...consoleSetupTools,
   ...routingTools,
   ...listenTools,

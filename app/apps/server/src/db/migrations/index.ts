@@ -12,6 +12,7 @@ import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
 import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
+import { addMixingChangeMixer } from './add-mixing-change-mixer'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
@@ -29,6 +30,7 @@ import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addMixingStage } from './add-mixing-stage'
+import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -575,6 +577,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The agent behind a mixing change made over MCP (CH-281).
   runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>
     addMixingChangeAgent(rawDb),
+  )
+  // Which mixer each change went to: the console or the virtual mixer (CH-324).
+  runStep('add_mixing_change_mixer', 'Adding the mixer to mixing changes', () =>
+    addMixingChangeMixer(rawDb),
+  )
+  // The virtual mixer's saved configurations (CH-324).
+  runStep(
+    'add_mixing_virtual_configs',
+    'Running add mixing virtual configs migration',
+    () => addMixingVirtualConfigs(rawDb),
   )
   // Agents' pages: HTML views an agent made (CH-281).
   runStep('add_mixing_pages', 'Running add mixing pages migration', () =>

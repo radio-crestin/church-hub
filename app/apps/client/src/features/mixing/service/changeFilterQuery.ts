@@ -10,5 +10,8 @@ export function changeFilterQuery(filter: ChangeFilter = {}): string {
   if (filter.since !== undefined)
     parts.push(`since=${Math.floor(filter.since)}`)
   if (filter.until !== undefined) parts.push(`until=${Math.ceil(filter.until)}`)
+  if (filter.mixers?.length) {
+    parts.push(`mixer=${filter.mixers.map(encodeURIComponent).join(',')}`)
+  }
   return parts.map((part) => `&${part}`).join('')
 }

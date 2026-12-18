@@ -100,6 +100,21 @@ export const skipReason = {
     "Why automation or the assistant did not write it: `locked` (the operator holds the parameter), `protected` (it would mute or lower the main mix or the preacher's channel), `step_too_large` (a level moved more than the step limit at once), `rate_limited` (the parameter written too often, or an AI change set too soon after the last), `solo_loop` (whoever wrote it: it would feed the console's solo loop back round or leave Listen deaf, and the call didn't confirm it).",
 }
 
+/** Which mixer (CH-324): a console by its saved id, or the virtual mixer. */
+export const mixerTag = {
+  type: ['object', 'null'],
+  description:
+    "The mixer it went to: the console (`kind: console`, its saved console's id and name) or Church Hub's virtual mixer (`kind: virtual`, id `virtual`). null when no console was chosen.",
+  properties: {
+    kind: { type: 'string', enum: ['console', 'virtual'] },
+    id: { type: 'string' },
+    name: {
+      type: ['string', 'null'],
+      description: 'null for a console since forgotten.',
+    },
+  },
+}
+
 export const mixChange = {
   type: 'object',
   properties: {
@@ -154,6 +169,7 @@ export const mixChange = {
       description:
         'The agent that made it over MCP (`/api/mixing/mcp`); null for people, automation and the console.',
     },
+    mixer: mixerTag,
     at: { type: 'integer', description: 'Unix time in ms.' },
   },
 }
@@ -162,6 +178,7 @@ export const trackedResult = {
   type: 'object',
   properties: {
     groupId: { type: 'string' },
+    mixer: mixerTag,
     applied: { type: 'array', items: mixChange },
     skipped: {
       type: 'array',

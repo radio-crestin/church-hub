@@ -1,7 +1,11 @@
 import type { MixParamValue, MixValue } from '../types'
 
-/** A snapshot (taken, captured, imported) or a console backup (on connect, on demand, before an import). */
-export type SceneKind = 'snapshot' | 'backup'
+/**
+ * A snapshot (taken, captured, imported), a console backup (on connect, on
+ * demand, before an import), or a console's saved configuration (the mixer
+ * picker, service/mixing/mixers): listed apart from the other two.
+ */
+export type SceneKind = 'snapshot' | 'backup' | 'configuration'
 
 /**
  * How it was made: by hand (`manual`), Capture in the Changes view (`capture`),

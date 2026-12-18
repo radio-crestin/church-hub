@@ -1,5 +1,5 @@
 import { Camera, Crosshair, Flag } from 'lucide-react'
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -29,6 +29,8 @@ interface TimelineToolbarProps {
   isCapturing: boolean
   onCapture: () => void
   onMark: () => void
+  /** Which mixer's changes (MixerFilter); none with a single console. */
+  mixerFilter?: ReactNode
 }
 
 const chip = (on: boolean) =>
@@ -56,6 +58,7 @@ export function TimelineToolbar({
   isCapturing,
   onCapture,
   onMark,
+  mixerFilter,
 }: TimelineToolbarProps) {
   const { t } = useTranslation('mixing')
   const rangeId = useId()
@@ -94,7 +97,8 @@ export function TimelineToolbar({
             </Button>
           </>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {mixerFilter}
           <label htmlFor={rangeId} className="text-xs text-fg-hint">
             {t('timeline.rangeLabel')}
           </label>

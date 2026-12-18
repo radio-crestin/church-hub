@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import { reasonArg, sideChainFilterSchema, stripKeyArg } from './schemas'
+import {
+  mixerArg,
+  reasonArg,
+  sideChainFilterSchema,
+  stripKeyArg,
+} from './schemas'
 import { stripTargetOf } from './stripTargetOf'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
@@ -37,11 +42,12 @@ export const mixingCompressorTool = defineTool({
       'The side-chain filter (de-essing: a high band)',
     ),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ reason, target, ...dynamics }, caller) =>
+  run: ({ reason, mixer, target, ...dynamics }, caller) =>
     setDynamics(
       { ...dynamics, target: stripTargetOf(target) },
-      writerOf(caller, reason ?? null),
+      writerOf(caller, reason ?? null, mixer),
     ),
 })
