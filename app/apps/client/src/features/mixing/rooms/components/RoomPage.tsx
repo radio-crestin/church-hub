@@ -84,6 +84,7 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
         <View3dTab
           room={room}
           onEditRoom={() => setEditing(true)}
+          onShowPlan={() => setTab('plan')}
           canSetup={canSetup}
         />
       )}
