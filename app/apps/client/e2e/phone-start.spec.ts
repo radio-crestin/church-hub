@@ -204,17 +204,17 @@ test.describe('The phone app with no church computer', () => {
     ])
 
     // Settings › Server connection says it's the demo.
-    await app.getByTestId('mobile-tab-more').click()
+    await app.getByTestId('phone-menu-button').filter({ visible: true }).click()
     await app.getByTestId('sidebar-link-settings').click()
     await app.getByRole('link', { name: 'Server connection' }).click()
     await expect(app.getByTestId('phone-mode-settings')).toContainText(
       'You’re in the demo church.',
     )
     // A page the church computer runs says it needs one.
-    await app.getByTestId('mobile-tab-more').click()
+    await app.getByTestId('phone-menu-button').filter({ visible: true }).click()
     await app.getByTestId('sidebar-link-live_translation').click()
     await expect(app.getByTestId('church-pc-page-state')).toBeVisible()
-    await app.getByTestId('mobile-tab-more').click()
+    await app.getByTestId('phone-menu-button').filter({ visible: true }).click()
     await app.getByTestId('sidebar-link-music').click()
     await expect(app.getByTestId('music-track-row')).toHaveCount(3)
     // The church computer's song sources aren't in the demo.

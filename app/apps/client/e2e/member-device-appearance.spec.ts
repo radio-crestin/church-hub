@@ -45,7 +45,7 @@ async function churchSetting(request: APIRequestContext, key: string) {
 }
 
 async function openAccountMenu(page: Page) {
-  await page.getByTestId('mobile-tab-more').click()
+  await page.getByTestId('phone-menu-button').click()
   await page.getByRole('button', { name: /^(Account|Cont)$/ }).click()
   await expect(page.getByTestId('device-appearance')).toBeVisible()
 }

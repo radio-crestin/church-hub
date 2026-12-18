@@ -1,5 +1,5 @@
 import { useLocation, useSearch } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ChatNotifier } from '~/features/chat'
 import { MusicBar } from '~/features/music'
@@ -21,7 +21,7 @@ import { followKeyboard } from './follow-keyboard'
 import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
 import { PhoneBottomBarSlotContext } from './phone-bottom-bar'
-import { PhoneMenuContext } from './phone-menu-button'
+import { PhoneMenuButton, PhoneMenuContext } from './phone-menu-button'
 import { Sidebar } from '../sidebar/sidebar'
 
 interface AppLayoutProps {
@@ -65,12 +65,20 @@ export function AppLayout({ children }: AppLayoutProps) {
   useWarmPagesWhenIdle()
 
   // A page's menu button (PhoneMenuButton) opens the phone's menu drawer.
+  // The tab bar has no "More": a page drawing no header gets the button from
+  // here, so the menu is never out of reach.
+  const [menuButtons, setMenuButtons] = useState(0)
+  const onButtonMount = useCallback(() => {
+    setMenuButtons((count) => count + 1)
+    return () => setMenuButtons((count) => count - 1)
+  }, [])
   const phoneMenu = useMemo(
     () => ({
       isOpen: isMobileMenuOpen,
       open: () => setIsMobileMenuOpen(true),
+      onButtonMount,
     }),
-    [isMobileMenuOpen],
+    [isMobileMenuOpen, onButtonMount],
   )
 
   // The window ends above a phone's on-screen keyboard (.app-shell).
@@ -130,6 +138,12 @@ export function AppLayout({ children }: AppLayoutProps) {
             className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0"
           >
             <PhoneMenuContext.Provider value={phoneMenu}>
+              {isPhone && menuButtons === 0 && (
+                // Over the page's top-left corner, taking no room of its own.
+                <div className="sticky top-0 z-30 h-0">
+                  <PhoneMenuButton standalone />
+                </div>
+              )}
               <PhoneBottomBarSlotContext.Provider value={phoneBottomBarSlot}>
                 <LiveProgramContext.Provider value={liveProgram}>
                   {children}
@@ -161,7 +175,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                   <MobileLiveStrip liveProgram={liveProgram} />
                 </div>
               )}
-              <MobileTabBar onOpenMore={() => setIsMobileMenuOpen(true)} />
+              <MobileTabBar />
             </div>
           )}
         </div>
