@@ -13,7 +13,7 @@ const LONGEST = 3
 
 /** How long each octave rings (RT60), as bars on one scale. */
 export function Rt60Bars({ bands, targetSeconds }: Rt60BarsProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   return (
     <section className="flex flex-col gap-2" data-testid="room-rt60">
       <h3 className="text-sm font-semibold text-fg">
@@ -26,7 +26,7 @@ export function Rt60Bars({ bands, targetSeconds }: Rt60BarsProps) {
             className="flex items-center gap-2 text-xs tabular-nums"
           >
             <span className="w-10 shrink-0 text-fg-hint">
-              {formatHz(band.freqHz, true)}
+              {formatHz(band.freqHz, i18n.language, true)}
             </span>
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-field">
               <span

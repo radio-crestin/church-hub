@@ -8,7 +8,7 @@ const SHOWN = 6
 
 /** Where the room booms or drops out: the strongest peaks and dips the measurement found, with the room mode near each. */
 export function ModeList({ modes }: { modes: RoomMode[] }) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const strongest = [...modes]
     .sort((a, b) => Math.abs(b.gainDb) - Math.abs(a.gainDb))
     .slice(0, SHOWN)
@@ -21,7 +21,7 @@ export function ModeList({ modes }: { modes: RoomMode[] }) {
       <ul className="flex flex-col gap-1 text-sm">
         {strongest.map((mode) => (
           <li key={mode.freqHz} className="tabular-nums text-fg-body">
-            {modeLabel(t, mode)}
+            {modeLabel(t, mode, i18n.language)}
           </li>
         ))}
       </ul>

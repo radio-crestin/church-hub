@@ -47,7 +47,7 @@ export function ResponseChart({
   onSelect,
   onBandChange,
 }: ResponseChartProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const svgRef = useRef<SVGSVGElement>(null)
   const drag = useBandDrag(svgRef, (i, band) => onBandChange?.(i, band))
   const hitRadius = useMinHitRadius(svgRef, 22, VIEW_BOX)
@@ -82,7 +82,7 @@ export function ResponseChart({
             fontSize={LABEL}
             className="fill-fg-hint"
           >
-            {formatHz(f, true)}
+            {formatHz(f, i18n.language, true)}
           </text>
         </g>
       ))}
@@ -117,7 +117,7 @@ export function ResponseChart({
           strokeWidth={3}
           className="stroke-fg-hint"
         >
-          <title>{modeLabel(t, mode)}</title>
+          <title>{modeLabel(t, mode, i18n.language)}</title>
         </line>
       ))}
       {target && (
@@ -164,7 +164,7 @@ export function ResponseChart({
           aria-pressed={selected === i}
           aria-label={t('rooms.acoustics.point', {
             n: i + 1,
-            freq: formatHz(band.freqHz),
+            freq: formatHz(band.freqHz, i18n.language),
             gain: band.gainDb.toFixed(1),
           })}
           data-testid={`room-eq-point-${i + 1}`}

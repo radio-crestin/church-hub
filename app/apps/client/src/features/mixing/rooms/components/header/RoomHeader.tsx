@@ -40,11 +40,11 @@ export function RoomHeader({
   editing,
   setEditing,
 }: RoomHeaderProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const [deleting, setDeleting] = useState(false)
   const add = useAddItem(room, onAdded)
   const update = useRoomAction<object>('room_update')
-  const size = roomSizeLabel(room)
+  const size = roomSizeLabel(room, i18n.language)
   const error = add.error ?? update.error?.message
 
   return (

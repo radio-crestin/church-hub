@@ -36,7 +36,7 @@ export function RoomPlan({
   onMove,
   movable,
 }: RoomPlanProps) {
-  const { t } = useTranslation('mixing')
+  const { t, i18n } = useTranslation('mixing')
   const svgRef = useRef<SVGSVGElement>(null)
   const clipId = `room-plan-${useId().replace(/[^a-zA-Z0-9-]/g, '')}`
   const { handlers, placeOf } = usePlanDrag(svgRef, onMove, onSelect, movable)
@@ -89,7 +89,7 @@ export function RoomPlan({
         fontSize={unit}
         className="fill-fg-hint"
       >
-        {formatMetres(b.maxX - b.minX)}
+        {formatMetres(b.maxX - b.minX, i18n.language)}
       </text>
       <text
         x={b.maxX + unit * 1.2}
@@ -98,7 +98,7 @@ export function RoomPlan({
         fontSize={unit}
         className="fill-fg-hint"
       >
-        {formatMetres(b.maxY - b.minY)}
+        {formatMetres(b.maxY - b.minY, i18n.language)}
       </text>
 
       {room.speakers.map((speaker) => {
