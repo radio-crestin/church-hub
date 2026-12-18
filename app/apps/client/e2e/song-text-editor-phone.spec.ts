@@ -84,6 +84,25 @@ const chordWord = (page: Page, word: string) =>
     .getByTestId('slide-chord-word')
     .filter({ has: page.getByText(word, { exact: true }) })
 
+/** As much as a phone's on-screen keyboard covers. */
+const KEYBOARD_PX = 300
+
+/**
+ * Shows or hides the on-screen keyboard as a phone's browser does: only the
+ * visual viewport shrinks (followKeyboard reads it), which a desktop browser
+ * can't do by itself.
+ */
+async function setKeyboard(page: Page, px: number) {
+  await page.evaluate((covered) => {
+    const viewport = window.visualViewport!
+    Object.defineProperty(viewport, 'height', {
+      configurable: true,
+      get: () => window.innerHeight - covered,
+    })
+    viewport.dispatchEvent(new Event('resize'))
+  }, px)
+}
+
 const marked = (page: Page, mark: string) =>
   page.getByTestId('song-text-editor').locator(`[data-mark~="${mark}"]`)
 
@@ -124,6 +143,25 @@ for (const phone of PHONES) {
         await page.keyboard.type('Tu, ')
         await expect(input).toHaveValue(/O Doamne mare Tu, când privesc/)
         await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
+      })
+
+      await test.step('with the keyboard up, the tab bar steps aside and B I U sit right above the keyboard', async () => {
+        const tabBar = page.getByTestId('mobile-tab-bar')
+        await expect(tabBar).toBeVisible()
+        await setKeyboard(page, KEYBOARD_PX)
+        await expect(tabBar).toBeHidden()
+        const keyboardTop = page.viewportSize()!.height - KEYBOARD_PX
+        await expect(async () => {
+          const toolbar = (await page
+            .getByTestId('song-text-toolbar')
+            .boundingBox())!
+          expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(
+            keyboardTop + 1,
+          )
+          expect(toolbar.y + toolbar.height).toBeGreaterThan(keyboardTop - 8)
+        }).toPass({ timeout: 5_000 })
+        await setKeyboard(page, 0)
+        await expect(tabBar).toBeVisible()
       })
 
       await test.step('a tap on a word and on B makes it bold; again takes it off', async () => {
