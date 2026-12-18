@@ -101,18 +101,7 @@
       "title": "{{name}} on the console",
       "name": "Name",
       "color": "Colour on the console",
-      "inverted": "{{color}}, inverted",
-      "colorHint": "The colour shows on the console’s own display; Church Hub keeps its strips grey.",
-      "colors": {
-        "OFF": "None",
-        "RD": "Red",
-        "GN": "Green",
-        "YE": "Yellow",
-        "BL": "Blue",
-        "MG": "Magenta",
-        "CY": "Cyan",
-        "WH": "White"
-      }
+      "colorHint": "The colour shows on the console’s own display; Church Hub keeps its strips grey."
     }
   },
   "setup": {
@@ -563,16 +552,9 @@
         "BL": "Blue",
         "MG": "Magenta",
         "CY": "Cyan",
-        "WH": "White",
-        "OFFi": "None, inverted",
-        "RDi": "Red, inverted",
-        "GNi": "Green, inverted",
-        "YEi": "Yellow, inverted",
-        "BLi": "Blue, inverted",
-        "MGi": "Magenta, inverted",
-        "CYi": "Cyan, inverted",
-        "WHi": "White, inverted"
+        "WH": "White"
       },
+      "inverted": "{{color}}, inverted",
       "params": {
         "config": {
           "icon": "Icon",
@@ -595,8 +577,7 @@
       "band": "Band, Q {{q}}"
     },
     "geq": {
-      "label": "Graphic EQ",
-      "hint": "Drag up to boost, down to cut; double-click for 0 dB."
+      "label": "Graphic EQ"
     },
     "noSelection": "Select a strip to see its processing here.",
     "loading": "Reading the mixer…",

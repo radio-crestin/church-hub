@@ -101,18 +101,7 @@
       "title": "{{name}} pe consolă",
       "name": "Nume",
       "color": "Culoarea pe consolă",
-      "inverted": "{{color}}, inversat",
-      "colorHint": "Culoarea apare doar pe afișajul consolei; în Church Hub canalele rămân gri.",
-      "colors": {
-        "OFF": "Fără",
-        "RD": "Roșu",
-        "GN": "Verde",
-        "YE": "Galben",
-        "BL": "Albastru",
-        "MG": "Magenta",
-        "CY": "Turcoaz",
-        "WH": "Alb"
-      }
+      "colorHint": "Culoarea apare doar pe afișajul consolei; în Church Hub canalele rămân gri."
     }
   },
   "setup": {
@@ -571,17 +560,10 @@
         "YE": "Galben",
         "BL": "Albastru",
         "MG": "Magenta",
-        "CY": "Cyan",
-        "WH": "Alb",
-        "OFFi": "Fără, inversat",
-        "RDi": "Roșu, inversat",
-        "GNi": "Verde, inversat",
-        "YEi": "Galben, inversat",
-        "BLi": "Albastru, inversat",
-        "MGi": "Magenta, inversat",
-        "CYi": "Cyan, inversat",
-        "WHi": "Alb, inversat"
+        "CY": "Turcoaz",
+        "WH": "Alb"
       },
+      "inverted": "{{color}}, inversat",
       "params": {
         "config": {
           "icon": "Pictogramă",
@@ -604,8 +586,7 @@
       "band": "Bandă, Q {{q}}"
     },
     "geq": {
-      "label": "EQ grafic",
-      "hint": "Trage în sus ca să crești, în jos ca să tai; dublu clic pentru 0 dB."
+      "label": "EQ grafic"
     },
     "noSelection": "Alege un canal ca să-i vezi procesarea aici.",
     "loading": "Citesc mixerul…",

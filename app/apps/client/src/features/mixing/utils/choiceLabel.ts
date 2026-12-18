@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next'
 
+import { consoleColorLabel } from './consoleColorLabel'
+
 /** A source the console names by its socket, USB channel or strip ("In05", "U0102", "Ch03", "Bus2"), in words; null for any other. */
 function sourceLabel(value: string, t: TFunction): string | null {
   const socket = /^In(\d{2})$/.exec(value)
@@ -30,9 +32,7 @@ export function choiceLabel(
   t: TFunction,
 ): string {
   if (param === 'dyn/ratio') return `${Number(value)}:1`
-  if (param === 'color') {
-    return t(`mixing:detail.setup.colors.${value}`, { defaultValue: value })
-  }
+  if (param === 'color') return consoleColorLabel(value, t)
   if (param.endsWith('filter/type')) {
     const cut = /^(LC|HC)(\d+)$/.exec(value)
     if (cut) {

@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
 import { DevicePanel } from './DevicePanel'
-import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
 import { useTargetParams } from '../../hooks/useTargetParams'
+import { FxSetting } from '../../routing-fx/effects/FxSetting'
 import { type Device, findParam } from '../../utils/deviceChain'
 
 interface InsertDeviceProps {
@@ -73,7 +73,7 @@ export function InsertDevice({ device, disabled, onWrite }: InsertDeviceProps) {
             )}
             <div className="grid grid-cols-3 gap-x-1 gap-y-2">
               {fxParams.map((info) => (
-                <ParamKnob
+                <FxSetting
                   key={info.address}
                   info={info}
                   disabled={disabled}

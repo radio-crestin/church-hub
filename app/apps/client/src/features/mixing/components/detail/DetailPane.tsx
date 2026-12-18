@@ -11,6 +11,7 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import { useTargetParams } from '../../hooks/useTargetParams'
 import { MeterStripContext } from '../../meters/context/MeterStripContext'
+import { FxReturnRack } from '../../routing-fx/effects/FxReturnRack'
 import type { MixParamInfo, StripTarget } from '../../types'
 import { allStrips } from '../../utils/allStrips'
 import { deviceChain } from '../../utils/deviceChain'
@@ -111,6 +112,8 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
             />
           </MeterStripContext.Provider>
         )}
+        {/* An FX return brings an effect back: that effect, every setting. */}
+        <FxReturnRack strip={target} disabled={disabled} />
       </div>
       {/* What was heard on this strip, and what the console's memory says about it. */}
       <aside className="flex shrink-0 flex-col gap-4 border-line @max-2xl:border-t @max-2xl:pt-3 @2xl:w-72 @2xl:overflow-y-auto @2xl:border-l @2xl:pl-3 scrollbar-thin">

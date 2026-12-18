@@ -5,10 +5,8 @@ import { Input } from '~/ui/input'
 import { NativeSelect } from '~/ui/select'
 import { InlinePanel } from '../../recordings/components/InlinePanel'
 import type { MixStrip, MixValue } from '../../types'
-import {
-  CONSOLE_COLOR_TOKENS,
-  parseConsoleColor,
-} from '../../utils/consoleColors'
+import { consoleColorLabel } from '../../utils/consoleColorLabel'
+import { CONSOLE_COLOR_TOKENS } from '../../utils/consoleColors'
 
 interface DcaEditPanelProps {
   dca: MixStrip
@@ -40,11 +38,7 @@ export function DcaEditPanel({
     const next = name.trim().slice(0, NAME_LENGTH)
     if (next !== dca.name) onWrite({ target, param: 'name', value: next })
   }
-  const colorLabel = (token: string) => {
-    const { color, inverted } = parseConsoleColor(token)
-    const named = t(`mixer.dca.colors.${color}`)
-    return inverted ? t('mixer.dca.inverted', { color: named }) : named
-  }
+  const colorLabel = (token: string) => consoleColorLabel(token, t)
 
   return (
     <InlinePanel
