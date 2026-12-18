@@ -27,9 +27,6 @@ interface PlayerPanelProps {
   canControl: boolean
 }
 
-/** Peaks in steps of this many, so a small resize doesn't read the audio again. */
-const BIN_STEP = 200
-
 /**
  * The selected recording as an arrangement: the transport, a ruler to scrub
  * and choose a loop on, a lane per track (header with M/S and its channel,
@@ -48,8 +45,7 @@ export function PlayerPanel({
   const width = useElementWidth(timeline)
   const finished =
     recording.status === 'done' || recording.status === 'interrupted'
-  const bins = Math.min(2000, Math.ceil(width / BIN_STEP) * BIN_STEP)
-  const peaks = useRecordingPeaks(recording.id, bins, finished)
+  const peaks = useRecordingPeaks(recording.id, finished)
   const anySolo = Object.values(player.lanes).some((lane) => lane.solo)
   const durationMs = Math.max(1, recording.durationMs)
   const blocked = finished ? playBlocked : t('recordings.player.notFinished')

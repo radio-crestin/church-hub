@@ -6,6 +6,7 @@ import { useInfo } from '../../hooks/useInfoLine'
 import { meterColors } from '../../meters/utils/meterColors'
 import { useStaticCanvas } from '../hooks/useStaticCanvas'
 import type { RecordingNote } from '../types'
+import { peakAtColumn } from '../utils/peakAtColumn'
 import { timeAtX } from '../utils/timeAtX'
 import { waveformHeight } from '../utils/waveformHeight'
 
@@ -43,13 +44,7 @@ export function LaneWaveform({
       ctx.globalAlpha = dimmed ? 0.3 : 1
       const middle = height / 2
       for (let x = 0; x < width; x++) {
-        const from = Math.floor((x / width) * peaks.length)
-        const to = Math.max(
-          from + 1,
-          Math.floor(((x + 1) / width) * peaks.length),
-        )
-        let peak = 0
-        for (let i = from; i < to; i++) peak = Math.max(peak, peaks[i] ?? 0)
+        const peak = peakAtColumn(peaks, x, width)
         const h = Math.max(1, waveformHeight(peak) * (height - 6))
         ctx.fillRect(x, middle - h / 2, 1, h)
       }

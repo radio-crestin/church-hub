@@ -1,27 +1,31 @@
-import { getRecordingAnalysis } from './getRecordingAnalysis'
+import { downsamplePeaks } from './downsamplePeaks'
+import { finishedRecordingPeaks } from './finishedRecordingPeaks'
 import { isFinished } from './isFinished'
 import { runAnalysisJob } from './runAnalysisJob'
 import { trackFiles } from './trackFiles'
-import { upsertRecordingAnalysis } from './upsertRecordingAnalysis'
 import { getRecording } from '../getRecording'
 
-/** Each track's waveform as `bins` peaks (0..1), by track number; cached once the recording is finished. */
+/**
+ * Each track's waveform as `bins` peaks (0..1), by track number. A finished recording's come from the peaks read once
+ * for it (finishedRecordingPeaks); one still being written is read now, as far as it goes.
+ */
 export async function recordingPeaks(
   id: string,
   bins = 400,
   signal?: AbortSignal,
 ): Promise<Record<number, number[]>> {
   const recording = getRecording(id)
-  const key = `peaks:${bins}`
-  const finished = isFinished(recording)
-  const cached = finished
-    ? getRecordingAnalysis<Record<number, number[]>>(id, key)
-    : null
-  if (cached) return cached
-  const peaks = await runAnalysisJob(
-    { kind: 'peaks', tracks: trackFiles(recording), bins },
-    signal,
+  if (!isFinished(recording)) {
+    return runAnalysisJob(
+      { kind: 'peaks', tracks: trackFiles(recording), bins },
+      signal,
+    )
+  }
+  const peaks = await finishedRecordingPeaks(recording)
+  return Object.fromEntries(
+    Object.entries(peaks).map(([track, p]) => [
+      track,
+      downsamplePeaks(p, bins),
+    ]),
   )
-  if (finished) upsertRecordingAnalysis(id, key, peaks)
-  return peaks
 }

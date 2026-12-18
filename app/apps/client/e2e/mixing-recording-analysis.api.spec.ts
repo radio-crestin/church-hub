@@ -226,7 +226,23 @@ test.describe("Mixing: a recording's mixer timeline and analysis", () => {
     )
     expect(Object.keys(peaks)).toHaveLength(recording.tracks.length)
     const tone = peaks[String(recording.tracks[0]!.index)]!
+    expect(tone).toHaveLength(50)
     expect(Math.max(...tone)).toBeCloseTo(0.5, 1)
+
+    // Read once at 2000 and kept: every other count, and the 2000 again, come from those (all asked at once share the read).
+    const [full, twice, fewer] = await Promise.all(
+      [2000, 2000, 400].map((bins) =>
+        tool<Record<string, number[]>>(request, 'recording_peaks', {
+          recordingId: recording.id,
+          bins,
+        }),
+      ),
+    )
+    const fine = full![String(recording.tracks[0]!.index)]!
+    expect(fine.length).toBeGreaterThan(400)
+    expect(twice).toEqual(full)
+    expect(fewer![String(recording.tracks[0]!.index)]).toHaveLength(400)
+    expect(Math.max(...fine)).toBe(Math.max(...tone))
 
     const res = await request.post('/api/mixing/tools/recording_spectrogram', {
       data: { recordingId: recording.id, track: recording.tracks[0]!.index },
