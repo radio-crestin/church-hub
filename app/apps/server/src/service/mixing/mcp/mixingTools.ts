@@ -7,11 +7,13 @@ import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
 import { playbooksTools } from '../tools/playbooks'
 import { recordingsTools } from '../tools/recordings'
+import { routingTools } from '../tools/routing'
 import { signalTools } from '../tools/signal'
 
 /** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
+  ...routingTools,
   ...mapTools,
   ...playbooksTools,
   ...memoryTools,
