@@ -34,9 +34,18 @@ export const oscSetParameterTool = defineTool({
       .optional()
       .describe('Several { target, param, value }, set together'),
     reason: reasonArg,
+    confirm: z
+      .boolean()
+      .optional()
+      .describe(
+        "Only after the person said the console's solo loop may change: writes what the loop guard refused (a loop channel on the main or a send, its input re-patched, the USB send carrying it moved)",
+      ),
   }),
   permission: 'mixing.control',
-  run: ({ deviceId, address, value, params, changes, reason }, caller) => {
+  run: (
+    { deviceId, address, value, params, changes, reason, confirm },
+    caller,
+  ) => {
     checkDeviceId(deviceId)
     if ((address === undefined) !== (value === undefined)) {
       throw new MixingInputError('`address` and `value` go together')
@@ -45,7 +54,10 @@ export const oscSetParameterTool = defineTool({
       address === undefined || value === undefined ? [] : [{ address, value }]
     return setParameters(
       [...one, ...(params ?? []), ...toMixValues(changes ?? [])],
-      writerOf(caller, reason ?? null),
+      {
+        ...writerOf(caller, reason ?? null),
+        ...(confirm === true && { confirmSoloLoop: true }),
+      },
     )
   },
 })

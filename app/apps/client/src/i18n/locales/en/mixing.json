@@ -191,7 +191,8 @@
       "locked": "Not made: held by hand",
       "protected": "Not made: protected",
       "step_too_large": "Not made: too big a jump",
-      "rate_limited": "Not made: too many at once"
+      "rate_limited": "Not made: too many at once",
+      "solo_loop": "Not made: would break the solo loop"
     },
     "locks": {
       "hint": "Automation leaves these alone until you resume them.",

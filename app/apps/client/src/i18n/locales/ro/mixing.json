@@ -192,7 +192,8 @@
       "locked": "Nefăcută: ținută manual",
       "protected": "Nefăcută: protejat",
       "step_too_large": "Nefăcută: salt prea mare",
-      "rate_limited": "Nefăcută: prea multe deodată"
+      "rate_limited": "Nefăcută: prea multe deodată",
+      "solo_loop": "Nefăcută: ar strica bucla de solo"
     },
     "locks": {
       "hint": "Automatizarea nu le atinge până nu le reiei.",

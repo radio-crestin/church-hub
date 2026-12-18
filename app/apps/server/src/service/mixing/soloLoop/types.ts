@@ -1,0 +1,47 @@
+/**
+ * The solo loop: the console's Phones output cabled back into one or two of its own inputs. Whatever is soloed reaches
+ * the computer on those channels' USB sends, so Listen hears what the solo bus hears. It only holds while the loop
+ * channels stay muted and in no mix: a loop channel on the main, or sending to any bus, feeds the phones back round.
+ */
+export interface SoloLoop {
+  /** The channels the phones come back on, 1 or 2. */
+  channels: number[]
+  /** What the loop reads against the console's own meter, once calibrated (dB). */
+  offsetDb?: number
+  /** The person's own words about it ("Phones → In 15-16 with a short TRS cable"). */
+  note?: string
+}
+
+/** danger: it feeds the phones back into themselves, or the loop stops hearing the solo bus. */
+export type SoloLoopSeverity = 'danger' | 'warning'
+
+export interface SoloLoopProblem {
+  channel: number
+  /** In words: "Ch 13 is assigned to the main: that feeds the phones back into themselves." */
+  what: string
+  severity: SoloLoopSeverity
+  /** The write that puts it right, to offer the person (never written without them). */
+  fix?: { address: string; value: string | number }
+}
+
+export interface SoloLoopStatus {
+  channels: number[]
+  problems: SoloLoopProblem[]
+  /** No danger: nothing feeds back, and the loop hears the phones. */
+  safe: boolean
+}
+
+/** One write by its OSC address, with its value as the console or a person gives it (ON, true, 1, -90). */
+export interface AddressWrite {
+  address: string
+  value: string | number | boolean | number[]
+}
+
+/** What one write would do to the loop: refused unless confirmed (it feeds back or deafens the loop), or worth saying. */
+export interface SoloLoopVerdict {
+  refusal: string | null
+  warning: string | null
+}
+
+/** Read console values by OSC address, as readConsoleValues returns them. */
+export type ConsoleRead = (address: string) => string | number | undefined

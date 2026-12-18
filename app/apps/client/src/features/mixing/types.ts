@@ -154,6 +154,7 @@ export type SkipReason =
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'
+  | 'solo_loop'
 
 /** One logged change (server: service/mixing/changes/types.ts). */
 export interface MixChange {

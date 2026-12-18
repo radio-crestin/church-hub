@@ -28,6 +28,7 @@ export {
   soloSwitches,
   soloSwitchFor,
   soloSwitchForAddress,
+  soloSwitchStrip,
 } from './drivers/solo-switches.js'
 export { X32Driver } from './drivers/x32/x32-driver.js'
 export {

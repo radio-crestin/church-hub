@@ -106,6 +106,27 @@ const paramInfo = {
   },
 }
 
+const soloLoop = {
+  type: 'object',
+  description:
+    "The console's solo loop: its Phones out cabled back into one or two of its inputs, so Listen hears what is soloed. Those channels are kept muted and in no mix.",
+  required: ['channels'],
+  properties: {
+    channels: {
+      type: 'array',
+      items: { type: 'integer', minimum: 1 },
+      minItems: 1,
+      maxItems: 2,
+      example: [15, 16],
+    },
+    offsetDb: {
+      type: 'number',
+      description: "What the loop reads against the console's meter (dB)",
+    },
+    note: { type: 'string', maxLength: 300 },
+  },
+}
+
 const savedConsole = {
   type: 'object',
   properties: {
@@ -114,6 +135,7 @@ const savedConsole = {
     kind: consoleKind,
     host: { type: 'string', example: '192.168.1.50' },
     port: { type: 'integer', example: 10023 },
+    soloLoop,
   },
 }
 
@@ -126,6 +148,11 @@ const consoleInput = {
     port: {
       type: 'integer',
       description: 'Defaults to 10023 (x32) or 10024 (xair).',
+    },
+    soloLoop: {
+      ...soloLoop,
+      nullable: true,
+      description: `${soloLoop.description} On a change: null removes it, left out keeps it.`,
     },
   },
   required: ['kind'],

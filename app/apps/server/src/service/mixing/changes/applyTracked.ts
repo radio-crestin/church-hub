@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { gestureRow, keepGestureRow } from './gestures'
 import { countAutomationWrites } from './guard/automationWrites'
 import { type GuardedChange, guardChanges } from './guard/guardChanges'
+import { soloLoopSkips } from './guard/soloLoopSkips'
 import { lockParameter } from './locks/lockParameter'
 import { type ChangeEntry, upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
@@ -23,7 +24,9 @@ const unguarded = (input: TrackedApply): GuardedChange[] =>
 /**
  * The one way Church Hub changes the console's sound. Automation's and the
  * assistant's changes are checked first (the operator's locks, the safety
- * limits): those refused are skipped. The rest are written through applyMix,
+ * limits): those refused are skipped. Whoever writes, a change that would
+ * break the console's solo loop is skipped too, unless `confirmSoloLoop`
+ * (soloLoopSkips). The rest are written through applyMix,
  * and each change, applied or skipped, is logged in one group (before →
  * after, who, why, when); then `mixing_changed` pings with `what: 'changes'`.
  * An operator's write locks what it wrote from automation. Throws as applyMix
@@ -49,7 +52,15 @@ export async function applyTracked(
       ? null
       : { id: userId, name: getUserById(userId)?.name ?? null }
   const guarded = isGuarded(input.source)
-  const checked = guarded ? await guardChanges(input) : unguarded(input)
+  const rules = guarded ? await guardChanges(input) : unguarded(input)
+  const loop = await soloLoopSkips(
+    input.changes,
+    input.confirmSoloLoop === true,
+  )
+  const checked = rules.map((c, i) => ({
+    ...c,
+    skip: c.skip ?? loop.skips[i] ?? null,
+  }))
   const allowed = checked.filter((c) => c.skip === null)
   const { applied, failed } =
     allowed.length > 0
@@ -120,5 +131,11 @@ export async function applyTracked(
   if (loggedApplied.length + loggedSkipped.length > 0 && !quietMove) {
     emitMixingEvent({ type: 'changes' })
   }
-  return { groupId, applied: loggedApplied, skipped: loggedSkipped, failed }
+  return {
+    groupId,
+    applied: loggedApplied,
+    skipped: loggedSkipped,
+    failed,
+    ...(loop.notes && { soloLoop: loop.notes }),
+  }
 }
