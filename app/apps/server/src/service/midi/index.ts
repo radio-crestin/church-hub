@@ -287,11 +287,19 @@ let connectedOutputName: string | null = null
 
 // Reconnection state
 let isReconnecting = false
-let reconnectIntervalId: ReturnType<typeof setInterval> | null = null
-// Unified polling interval - consolidates device check and reconnection into a single interval
-// This reduces redundant system calls from 2 separate intervals to 1
-const UNIFIED_POLL_INTERVAL_MS = 2500 // Check every 2.5 seconds
-let deviceCheckIntervalId: ReturnType<typeof setInterval> | null = null
+/** When the saved devices went missing, so the search can slow down. */
+let reconnectingSince = 0
+
+// MIDI has no device-change notification here (RtMidi), so devices are
+// scanned, and only while one is wanted: often while it is in use, so an
+// unplug and replug is caught at once; often for a while after it went missing
+// (someone replugging it), then rarely. Opening the device list looks at once.
+const CHECK_IN_USE_MS = 2500
+const SEARCH_FAST_MS = 2500
+const SEARCH_FAST_FOR_MS = 2 * 60_000
+const SEARCH_SLOW_MS = 30_000
+let deviceCheckTimer: ReturnType<typeof setTimeout> | null = null
+let isMonitoring = false
 
 // Callback for MIDI messages to be sent via WebSocket
 type MIDIMessageCallback = (message: MIDIInputMessage) => void
@@ -798,6 +806,7 @@ function checkDeviceStatusAndReconnect() {
 
   if (needsReconnect && !isReconnecting) {
     isReconnecting = true
+    reconnectingSince = Date.now()
     midiLogger.info('Starting MIDI device reconnection process...')
     broadcastConnectionStatus()
   }
@@ -815,6 +824,7 @@ function startReconnecting() {
   if (isReconnecting) return
 
   isReconnecting = true
+  reconnectingSince = Date.now()
   midiLogger.info('Starting MIDI device reconnection process...')
   broadcastConnectionStatus()
 
@@ -885,11 +895,6 @@ function stopReconnecting() {
     'MIDI device reconnection complete, notifying clients to refresh LED states',
   )
 
-  if (reconnectIntervalId) {
-    clearInterval(reconnectIntervalId)
-    reconnectIntervalId = null
-  }
-
   // Broadcast updated device list and connection status to all clients
   // Device IDs may have changed after reconnection
   // This triggers client-side LED refresh via the isReconnecting transition
@@ -900,35 +905,57 @@ function stopReconnecting() {
   broadcastConnectionStatus()
 }
 
+function nextDeviceCheckMs(): number {
+  if (!isReconnecting) return CHECK_IN_USE_MS
+  return Date.now() - reconnectingSince < SEARCH_FAST_FOR_MS
+    ? SEARCH_FAST_MS
+    : SEARCH_SLOW_MS
+}
+
+function scheduleDeviceCheck() {
+  deviceCheckTimer = setTimeout(() => {
+    deviceCheckTimer = null
+    // Nothing connected and nothing to look for: the scan stops.
+    if (connectedInputName === null && connectedOutputName === null) {
+      stopDeviceMonitoring()
+      return
+    }
+    checkDeviceStatusAndReconnect()
+    if (isMonitoring) scheduleDeviceCheck()
+  }, nextDeviceCheckMs())
+}
+
 /**
- * Start unified device monitoring (checks status and handles reconnection in one interval)
- * This replaces the previous two separate intervals (device check + reconnection)
+ * Watches the wanted devices: notices one unplugged and reconnects it when it
+ * comes back (see CHECK_IN_USE_MS).
  */
 function startDeviceMonitoring() {
-  if (deviceCheckIntervalId) return // Already monitoring
-
-  midiLogger.debug('Starting unified MIDI device monitoring')
-  deviceCheckIntervalId = setInterval(() => {
-    checkDeviceStatusAndReconnect()
-  }, UNIFIED_POLL_INTERVAL_MS)
+  if (isMonitoring) return
+  isMonitoring = true
+  midiLogger.debug('Starting MIDI device monitoring')
+  scheduleDeviceCheck()
 }
 
 /**
  * Stop device monitoring
  */
 function stopDeviceMonitoring() {
-  if (deviceCheckIntervalId) {
-    clearInterval(deviceCheckIntervalId)
-    deviceCheckIntervalId = null
+  isMonitoring = false
+  if (deviceCheckTimer) {
+    clearTimeout(deviceCheckTimer)
+    deviceCheckTimer = null
     midiLogger.debug('Stopped MIDI device monitoring')
   }
-
-  if (reconnectIntervalId) {
-    clearInterval(reconnectIntervalId)
-    reconnectIntervalId = null
-  }
-
   isReconnecting = false
+}
+
+/**
+ * Looks for missing saved devices now, e.g. when someone opens the device
+ * list, instead of waiting for the next (slow) scan.
+ */
+export function checkDevicesNow() {
+  if (!isReconnecting) return
+  checkDeviceStatusAndReconnect()
 }
 
 /**

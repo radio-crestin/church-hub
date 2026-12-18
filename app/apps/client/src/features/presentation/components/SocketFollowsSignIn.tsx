@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { usePermissions } from '~/provider/permissions-provider'
-import { useWebSocketContext } from '../context/WebSocketContext'
+import { useWebSocket } from '../context/WebSocketContext'
 
 /**
  * Opens the server's socket again when another account signs in here (or
@@ -10,14 +10,14 @@ import { useWebSocketContext } from '../context/WebSocketContext'
  */
 export function SocketFollowsSignIn() {
   const { userId, isLoading } = usePermissions()
-  const { reopen } = useWebSocketContext()
+  const { reopen } = useWebSocket()
   const signedIn = useRef<number | null | undefined>(undefined)
 
   useEffect(() => {
     if (isLoading) return
     const previous = signedIn.current
     signedIn.current = userId
-    if (previous !== undefined && previous !== userId) void reopen()
+    if (previous !== undefined && previous !== userId) reopen()
   }, [userId, isLoading, reopen])
 
   return null

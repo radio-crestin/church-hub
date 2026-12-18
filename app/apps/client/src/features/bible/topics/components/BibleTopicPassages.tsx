@@ -175,6 +175,7 @@ export function BibleTopicPassages({
                     className="min-w-0 flex-1 px-2.5 py-2 text-left rounded-l-lg"
                   >
                     <span
+                      data-testid="bible-topic-passage-reference"
                       className={`block text-xs font-semibold ${
                         isActive ? 'text-live' : 'text-fg-label'
                       }`}

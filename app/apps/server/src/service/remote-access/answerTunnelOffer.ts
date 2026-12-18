@@ -4,6 +4,7 @@ import { remoteAccessTarget } from './remoteAccessTarget'
 import { createTunnelSession } from './tunnelSession'
 import { log } from '../../utils/fileLogger'
 import { createLogger } from '../../utils/logger'
+import { withoutLanCandidates } from '../lan-access'
 import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
 import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
 import { toWeriftConfig } from '../signaling/toWeriftConfig'
@@ -86,7 +87,10 @@ export async function answerTunnelOffer(
       timing.debug(`phone connected ${elapsed(start)} after its offer`)
     }
   })
-  await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
+  await pc.setRemoteDescription({
+    type: 'offer',
+    sdp: withoutLanCandidates(offerSdp),
+  })
   await pc.setLocalDescription(await pc.createAnswer())
   if (pc.iceGatheringState !== 'complete') {
     await pc.iceGatheringStateChange.watch(

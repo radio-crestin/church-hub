@@ -4,6 +4,7 @@ import { addBackupConfig } from './add-backup-config'
 import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
+import { addChatCloudLog } from './add-chat-cloud-log'
 import { addChatMessages } from './add-chat-messages'
 import { addChatProposalCards } from './add-chat-proposal-cards'
 import { addChatRooms } from './add-chat-rooms'
@@ -17,6 +18,7 @@ import { addMixLayers } from './add-mix-layers'
 import { addMixingChanges } from './add-mixing-changes'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addProgramProposals } from './add-program-proposals'
 import { addProposals } from './add-proposals'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
@@ -60,6 +62,7 @@ import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
+import { revokeDefaultAccountPermissions } from './revoke-default-account-permissions'
 import { runOnce } from './runOnce'
 import { seedSystemRoles } from './seed'
 import { seedBibleTopics } from './seed-bible-topics'
@@ -569,7 +572,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addCloudSync(rawDb),
   )
 
-  // The default accounts (Public, Worship Team), once each. After the sync
+  // The default accounts (Public, Worship team, Worship team lead), once each. After the sync
   // tables (one fixed uuid per account on every device of a church) and
   // the settings (named in the app's language).
   runStep('seed_default_accounts', 'Seeding the default accounts', () =>
@@ -582,6 +585,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'grant_default_account_permissions',
     'Granting the default accounts their new permissions',
     () => grantDefaultAccountPermissions(rawDb),
+  )
+  // And what they lost: Worship team proposes changes to presentations
+  // instead of making them.
+  runStep(
+    'revoke_default_account_permissions',
+    'Taking back what the default accounts no longer have',
+    () => revokeDefaultAccountPermissions(rawDb),
   )
   runStep('grant_chat_to_presenters', 'Granting the chat to presenters', () =>
     grantChatToPresenters(rawDb),
@@ -671,6 +681,15 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Each proposal is also a card in the first chat room.
   runStep('add_chat_proposal_cards', 'Adding proposal cards to the chat', () =>
     addChatProposalCards(rawDb),
+  )
+
+  // The chat's bridge to the church's encrypted cloud log (CH-246).
+  runStep('add_chat_cloud_log', 'Adding the chat cloud log bridge', () =>
+    addChatCloudLog(rawDb),
+  )
+  // What the worship team proposes to change in a program, kept 30 days.
+  runStep('add_program_proposals', 'Adding program proposals', () =>
+    addProgramProposals(rawDb),
   )
 
   // The names gallery files were uploaded with.

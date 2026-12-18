@@ -87,7 +87,10 @@ export const weriftMeshRtc: MeshRtc = {
       ...link(pc, () => channel),
       sdp: pc.localDescription?.sdp ?? '',
       async accept(answerSdp) {
-        await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp })
+        await pc.setRemoteDescription({
+          type: 'answer',
+          sdp: answerSdp,
+        })
       },
     }
   },
@@ -100,7 +103,10 @@ export const weriftMeshRtc: MeshRtc = {
       channel = opened
       wire(pc, opened, events)
     })
-    await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
+    await pc.setRemoteDescription({
+      type: 'offer',
+      sdp: offerSdp,
+    })
     await pc.setLocalDescription(await pc.createAnswer())
     await gathered(pc)
     return { ...link(pc, () => channel), sdp: pc.localDescription?.sdp ?? '' }

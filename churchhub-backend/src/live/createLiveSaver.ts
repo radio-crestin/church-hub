@@ -11,6 +11,8 @@ export interface LiveSaver {
   changed(): void
   /** Saves now what is not saved yet; resolves once saved (or the save failed). */
   flush(): Promise<void>
+  /** Nothing waits to be saved, and no save is on its way. */
+  idle(): boolean
 }
 
 export interface LiveSaverOptions {
@@ -97,5 +99,6 @@ export function createLiveSaver(options: LiveSaverOptions): LiveSaver {
         if (!(await (running ?? start()))) return
       }
     },
+    idle: () => !dirty && !running && timer === undefined,
   }
 }

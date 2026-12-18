@@ -10,7 +10,6 @@ import {
   useCanPresent,
   usePresentationState,
   useShowSlide,
-  useWebSocket,
 } from '~/features/presentation'
 import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
 import { PreviewStage } from '~/features/presentation/components/PreviewStage'
@@ -41,8 +40,6 @@ export function BibleControlPanel({
   const { t } = useTranslation('bible')
   const navigate = useNavigate()
   const autoPresent = useAutoPresentOnSelect()
-
-  useWebSocket()
 
   const { data: state } = usePresentationState()
   const showSlideCommand = useShowSlide()

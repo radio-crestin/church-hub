@@ -87,7 +87,7 @@ export const authPaths = {
                         isDefaultAccount: {
                           type: 'boolean',
                           description:
-                            'One of the accounts every install starts with: Public (songs and the Bible, read only) or Worship Team (also the presentations). A first start signs in without asking when the only other active account is passwordless.',
+                            'One of the accounts every install starts with: Public (songs and the Bible, read only), Worship team (also the presentations, read only, with changes proposed for approval) or Worship team lead (also makes the presentations and approves the proposed changes). A first start signs in without asking when the only other active account is passwordless.',
                         },
                         email: {
                           type: ['string', 'null'],

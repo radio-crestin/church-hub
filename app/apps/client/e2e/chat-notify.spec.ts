@@ -16,6 +16,7 @@ import {
   deleteRooms,
   expectRoomOpen,
   markAllChatRead,
+  openRoom,
   roomTab,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
@@ -185,7 +186,7 @@ test('the badges count messages from others until a room is opened; a new one is
       ).toHaveText('2')
       await expect(badge).toHaveText('2')
 
-      await roomTab(page, room.name).click()
+      await openRoom(page, room.name)
       await expect(
         page.getByTestId('chat-message').filter({ hasText: 'Mine' }),
       ).toBeVisible()
@@ -211,7 +212,7 @@ test('the badges count messages from others until a room is opened; a new one is
       const loaded = page.waitForResponse((response) =>
         response.url().includes(`/api/chat/rooms/${room.id}/messages`),
       )
-      await roomTab(page, room.name).click()
+      await openRoom(page, room.name)
       await loaded
       await post(request, room.id, 'Seen here')
       await expect(

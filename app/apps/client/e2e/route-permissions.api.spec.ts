@@ -514,6 +514,14 @@ const WEBHOOKS: RouteCase[] = [
 const NO_ROOM = '/api/chat/rooms/999999'
 
 const CHAT: RouteCase[] = [
+  { method: 'GET', path: '/api/chat/keys', need: 'chat.use', safe: true },
+  {
+    method: 'POST',
+    path: '/api/chat/keys',
+    need: 'chat.use',
+    body: { keys: [] },
+    safe: true,
+  },
   { method: 'GET', path: '/api/chat/rooms', need: 'chat.use', safe: true },
   {
     method: 'POST',

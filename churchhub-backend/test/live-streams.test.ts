@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { LIVE_MAX_STREAMS_PER_DEVICE, LIVE_RECHECK_MS } from '../src/live/constants'
+import { LIVE_MAX_STREAMS_PER_DEVICE } from '../src/live/constants'
 import { decodeLiveMessage } from '../src/live/decodeLiveMessage'
 import { revokeDevice } from '../src/sync/revokeDevice'
 import { readCachedChurch } from '../src/sync/state/churchCache'
@@ -95,12 +95,13 @@ describe('an open stream', () => {
       await kept.next()
 
       await revokeDevice(createSyncStore(live.env), churchId, operatorId)
-      expect(await ends(revoked, LIVE_RECHECK_MS + 2_000)).toBe(true)
+      // Rechecked as the revoke writes the state, not on the next minute.
+      expect(await ends(revoked, 2_000)).toBe(true)
       await put(churchId, pc, { slide: 1 })
       expect((await kept.next()).event).toBe('state')
       await kept.cancel()
     },
-    LIVE_RECHECK_MS + 5_000
+    5_000
   )
 
   test('each message is decoded once for every stream', () => {

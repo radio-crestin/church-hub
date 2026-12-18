@@ -35,7 +35,11 @@ import { warmSongsPage } from '~/features/songs/loaders/warmSongsPage'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
 import { openSongWindow } from '~/features/songs/utils/openSongWindow'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
-import { useEditLayoutAction, Workspace } from '~/features/workspace'
+import {
+  SIDE_PANEL_MAX_WIDTH,
+  useEditLayoutAction,
+  Workspace,
+} from '~/features/workspace'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { ActionMenu } from '~/ui/menu'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
@@ -385,6 +389,7 @@ function SongsPage() {
     },
     {
       id: 'bookmarks',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
       collapsed: !bookmarksOpen,
       render: () => (
@@ -403,6 +408,7 @@ function SongsPage() {
     proposalsPanel,
     {
       id: 'schedules',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
       collapsed: !schedulesOpen,
       render: () => (

@@ -8,6 +8,7 @@
   "yesterday": "Ieri",
   "you": "Tu",
   "controlRoom": "Proiecție",
+  "member": "Membru al echipei",
   "composer": {
     "label": "Mesaj",
     "placeholder": "Scrie un mesaj",
@@ -34,6 +35,9 @@
     "unread_one": "{{count}} mesaj necitit",
     "unread_few": "{{count}} mesaje necitite",
     "unread_other": "{{count}} de mesaje necitite",
+    "unreadElsewhere_one": "{{count}} mesaj necitit în alte grupuri",
+    "unreadElsewhere_few": "{{count}} mesaje necitite în alte grupuri",
+    "unreadElsewhere_other": "{{count}} de mesaje necitite în alte grupuri",
     "clearConfirm": {
       "title": "Ștergi mesajele din „{{name}}”?",
       "message": "Toate mesajele din acest grup se șterg pentru toți. Grupul rămâne."
@@ -102,5 +106,19 @@
     "proposal": "{{sender}} propune „{{title}}”",
     "fromGuest": "{{sender}} (invitat)",
     "open": "Deschide"
+  },
+  "cloud": {
+    "pending": "Încă netrimis",
+    "linkHint": "Conectează biserica la Church Hub Cloud, ca mesajele să meargă și când calculatorul e oprit.",
+    "linkAction": "Conectează",
+    "staleKey": "Acest dispozitiv nu are încă noua cheie a mesajelor. Mesajele tale așteaptă aici și pleacă după ce se conectează la calculatorul bisericii."
+  },
+  "keys": {
+    "confirm": {
+      "title": "Folosești cheile de mesaje ale calculatorului bisericii?",
+      "message": "Cheile de mesaje de pe acest dispozitiv nu se potrivesc cu cele ale calculatorului bisericii. Se întâmplă după ce calculatorul a fost reinstalat. Folosește-i cheile doar dacă este calculatorul bisericii tale: aplicația îi dă apoi cheile mai vechi, ca să poată citi mesajele de dinainte.",
+      "take": "Folosește cheile",
+      "notNow": "Nu acum"
+    }
   }
 }

@@ -6,7 +6,7 @@ import {
   addRoom,
   type ChatRoom,
   deleteRooms,
-  roomTab,
+  openRoom,
   sendMessage,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
@@ -85,7 +85,7 @@ async function openMembersChat(
   await page.getByRole('button', { name: /Sign in|Conectează/ }).click()
   await page.waitForURL((url) => !url.pathname.startsWith('/api/'))
   await page.goto(`${lanBaseUrl()}/chat`)
-  await roomTab(page, room.name).click()
+  await openRoom(page, room.name)
   return page
 }
 
@@ -107,12 +107,19 @@ const box = async (page: Page, testId: string) => {
   return found!
 }
 
-/** Where the chat ends: above a phone's tab bar, else the window's bottom. */
+/**
+ * Where the chat ends: above a phone's bottom bars (what is live, when
+ * something is, over the tab bar), else the window's bottom. The projector
+ * may show something left by an earlier spec on this worker's server.
+ */
 async function chatBottom(page: Page, keyboard = 0) {
-  const tabBar = page.getByTestId('mobile-tab-bar')
-  const bottom = (await tabBar.isVisible())
-    ? (await tabBar.boundingBox())!.y
-    : page.viewportSize()!.height
+  let bottom = page.viewportSize()!.height
+  for (const bar of ['mobile-live-strip', 'mobile-tab-bar']) {
+    const found = page.getByTestId(bar)
+    if (await found.isVisible()) {
+      bottom = Math.min(bottom, (await found.boundingBox())!.y)
+    }
+  }
   return bottom - keyboard
 }
 
@@ -121,10 +128,14 @@ async function chatBottom(page: Page, keyboard = 0) {
  * page), and the newest message shows just above the box.
  */
 async function expectPinned(page: Page, keyboard = 0) {
+  // Until the bottom bars settle: what is live shows once its state loads.
+  await expect(async () => {
+    const composer = await box(page, 'chat-composer')
+    const bottom = await chatBottom(page, keyboard)
+    expect(composer.y + composer.height).toBeLessThanOrEqual(bottom + 1)
+    expect(composer.y + composer.height).toBeGreaterThan(bottom - BOTTOM_GAP_PX)
+  }).toPass({ timeout: 5_000 })
   const composer = await box(page, 'chat-composer')
-  const bottom = await chatBottom(page, keyboard)
-  expect(composer.y + composer.height).toBeLessThanOrEqual(bottom + 1)
-  expect(composer.y + composer.height).toBeGreaterThan(bottom - BOTTOM_GAP_PX)
 
   const list = page.getByTestId('chat-messages')
   const scrolls = await list.evaluate((el) => el.scrollHeight > el.clientHeight)

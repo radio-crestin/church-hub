@@ -255,7 +255,12 @@
     "editKeyLine": "Editează gama",
     "missingContent": "Conținutul nu a fost găsit",
     "addToProgram": "Adaugă în prezentare",
-    "choosePrograms": "Alege prezentările…"
+    "choosePrograms": "Alege prezentările…",
+    "propose": {
+      "changeSong": "Propune altă cântare",
+      "editKeyLine": "Propune o gamă",
+      "delete": "Propune scoaterea"
+    }
   },
   "editAsText": {
     "title": "Editează prezentarea ca text",
@@ -747,5 +752,67 @@
   },
   "fileTypes": {
     "text": "Fișier text cu prezentarea"
+  },
+  "proposals": {
+    "propose": {
+      "add": "Propune o adăugare",
+      "song": "Propune o cântare",
+      "passage": "Propune un pasaj biblic"
+    },
+    "dialog": {
+      "title": "Propune o modificare",
+      "send": "Trimite propunerea",
+      "note": "Notă (opțional)",
+      "notePlaceholder": "De ce sau când",
+      "next": "Continuă"
+    },
+    "change": {
+      "add": "Adaugă „{{title}}” după „{{after}}”",
+      "addAtEnd": "Adaugă „{{title}}” la sfârșit",
+      "remove": "Scoate „{{title}}”",
+      "move": "Mută „{{title}}” după „{{after}}”",
+      "moveToStart": "Mută „{{title}}” la început",
+      "replace": "Înlocuiește „{{title}}” cu „{{newTitle}}”",
+      "key": "Gama pentru „{{title}}”: {{keyLine}}"
+    },
+    "state": {
+      "waiting": "Așteaptă aprobarea",
+      "approved": "Aprobată",
+      "rejected": "Respinsă",
+      "withdrawn": "Retrasă"
+    },
+    "answer": {
+      "approve": "Aprobă",
+      "reject": "Respinge",
+      "cancel": "Anulează",
+      "reason": "Motiv",
+      "reasonPlaceholder": "Motivul (opțional)",
+      "approveAll": "Aprobă tot"
+    },
+    "panel": {
+      "waiting": "Modificări propuse",
+      "mine": "Propunerile tale"
+    },
+    "withdraw": "Retrage",
+    "waitingCount_one": "{{count}} modificare propusă așteaptă",
+    "waitingCount_few": "{{count}} modificări propuse așteaptă",
+    "waitingCount_other": "{{count}} de modificări propuse așteaptă",
+    "messages": {
+      "sent": "Propunerea a fost trimisă spre aprobare",
+      "stale": "Prezentarea s-a schimbat între timp. Respinge propunerea.",
+      "approvedAll_one": "Modificarea a fost aprobată",
+      "approvedAll_few": "{{count}} modificări au fost aprobate",
+      "approvedAll_other": "{{count}} de modificări au fost aprobate",
+      "approvedSomeStale": "Aprobate: {{count}}. Celelalte nu se mai potrivesc cu prezentarea: răspunde la fiecare pe rând."
+    },
+    "outcome": {
+      "approved": "Modificarea propusă la „{{program}}” a fost aprobată",
+      "rejected": "Modificarea propusă la „{{program}}” a fost respinsă",
+      "rejected_reason": "Modificarea propusă la „{{program}}” a fost respinsă: {{reason}}"
+    },
+    "card": {
+      "label": "Modificare propusă · {{program}}",
+      "open": "Deschide"
+    }
   }
 }

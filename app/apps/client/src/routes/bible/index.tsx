@@ -55,6 +55,7 @@ import {
   PhoneSlideControls,
   PhoneStage,
   useCanPresent,
+  useCanSeeScreen,
   useClearSlide,
   useNavigateTemporary,
   usePresentationState,
@@ -69,6 +70,7 @@ import type { TopicVerseSource } from '~/features/presentation/types'
 import {
   PROPOSALS_PANEL_ID,
   ProposeButton,
+  useProposalRole,
   useProposalsWorkspacePanel,
   verseProposeRequest,
 } from '~/features/proposals'
@@ -86,7 +88,11 @@ import {
 } from '~/features/schedules'
 import { useLibraryLoading } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
-import { useEditLayoutAction, Workspace } from '~/features/workspace'
+import {
+  SIDE_PANEL_MAX_WIDTH,
+  useEditLayoutAction,
+  Workspace,
+} from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
@@ -210,8 +216,10 @@ function BiblePage() {
   const libraryLoading = useLibraryLoading()
   const { data: primaryBooks = [] } = useBooks(primaryTranslation?.id)
   const presentTemporaryBible = usePresentTemporaryBible()
-  // Who only follows the screens (Worship team) reads the verses, no more.
+  // Who only follows the screens (Worship team) reads the verses, no more;
+  // who may not see them (Public) gets no preview of them either.
   const canPresent = useCanPresent()
+  const canSeeScreen = useCanSeeScreen()
   const canAddToProgram = useHasPermission('programs.edit')
   const clearSlide = useClearSlide()
   const showSlide = useShowSlide()
@@ -907,9 +915,18 @@ function BiblePage() {
     styleRangesFor,
     extraItems: verseExtraItems,
   })
+  // A proposer proposes the verse they picked, before the one on screen.
+  const { canPropose } = useProposalRole()
+  const proposedIndex = canPropose
+    ? (navigation.state.searchedIndex ?? navigation.state.presentedIndex)
+    : (navigation.state.presentedIndex ?? navigation.state.searchedIndex)
+  const verseToPropose =
+    proposedIndex !== null && proposedIndex >= 0
+      ? verses[proposedIndex]
+      : undefined
   const focusedVerseProposal =
-    focusedVerse && currentTranslation
-      ? verseProposeRequest(focusedVerse, currentTranslation.id, verses)
+    verseToPropose && currentTranslation
+      ? verseProposeRequest(verseToPropose, currentTranslation.id, verses)
       : null
 
   /** Highlights the program row matching what is open right now. */
@@ -1178,6 +1195,30 @@ function BiblePage() {
       await presentCursorVerse(verse, index)
     },
     [navigation, presentCursorVerse, urlSelectOnly, navigate],
+  )
+
+  // A proposer picks the verse to propose: selected (the URL's select, like
+  // a search result), never presented.
+  const pickVerseToPropose = useCallback(
+    (verse: BibleVerse) => {
+      isBrowsingRef.current = true
+      hasNavigatedOnOpen.current = true
+      navigate({
+        to: '/bible',
+        search: {
+          book: verse.bookId,
+          bookName:
+            verse.bookId === navigation.state.bookId
+              ? navigation.state.bookName
+              : verse.bookName,
+          chapter: verse.chapter,
+          verse: verse.verse,
+          select: true,
+        },
+        replace: true,
+      })
+    },
+    [navigate, navigation.state.bookId, navigation.state.bookName],
   )
 
   // A verse presented from a topic, drawn with the topic's template: the page
@@ -1586,13 +1627,14 @@ function BiblePage() {
 
   // Every Bible view the operator can rearrange. On a tablet the preview stays
   // pinned on top and the rest are tabs under it (previous, hide and next
-  // move to the bottom bar); a phone has no preview, only the tabs.
+  // move to the bottom bar); a phone has no preview, only the tabs. Who may
+  // not see the screens has none either: the verses take its place.
   const workspacePanels: WorkspacePanel[] = [
     {
       id: 'control',
       title: t('controls.title'),
       pinned: true,
-      available: !isPhone,
+      available: !isPhone && canSeeScreen,
       render: () =>
         isLargeScreen ? (
           <BibleControlPanel
@@ -1625,7 +1667,15 @@ function BiblePage() {
           >
             <BibleNavigationPanel
               navigation={navigation}
-              onSelectVerse={handleSelectVerse}
+              // Who presents shows the verse; who proposes picks it to
+              // propose; anyone else only reads the verses.
+              onSelectVerse={
+                canPresent
+                  ? handleSelectVerse
+                  : canPropose
+                    ? pickVerseToPropose
+                    : undefined
+              }
               onSelectSearchResult={pickSearchResult}
               verseMenuItems={verseMenuItems}
               onPresentSearched={handlePresentSearched}
@@ -1680,6 +1730,7 @@ function BiblePage() {
     },
     {
       id: 'history',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('history.title'),
       collapsed: isLargeScreen && !historyOpen,
       render: () => (
@@ -1695,6 +1746,7 @@ function BiblePage() {
     },
     {
       id: 'bookmarks',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('bookmarks.title'),
       collapsed: isLargeScreen && !bookmarksOpen,
       render: () => (
@@ -1713,6 +1765,7 @@ function BiblePage() {
     proposalsPanel,
     {
       id: 'topics',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: t('topics.title'),
       collapsed: isLargeScreen && !topicsOpen,
       // Its header, a topic's bar and its slideshow bar, then a whole passage.
@@ -1748,6 +1801,7 @@ function BiblePage() {
     },
     {
       id: 'programs',
+      maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
       title: tSchedules('panel.title'),
       collapsed: isLargeScreen && !programsOpen,
       render: () => (
@@ -1852,6 +1906,7 @@ function BiblePage() {
               />
               <ProposeButton
                 title={tProposals('proposeVerse')}
+                hint={tProposals('pickVerse')}
                 request={focusedVerseProposal}
               />
             </>

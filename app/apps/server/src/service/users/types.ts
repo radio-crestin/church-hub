@@ -1,145 +1,9 @@
-/**
- * All action-specific permissions in the system
- */
-export type Permission =
-  // Songs
-  | 'songs.view'
-  | 'songs.create'
-  | 'songs.edit'
-  | 'songs.delete'
-  | 'songs.add_to_queue'
-  | 'songs.present_now'
-  // Song versions ("Versiuni ale cântării" — linked variants of the same
-  // hymn, plus auto-suggested matches). Full view+CRUD set: admins can
-  // grant each independently so an operator who can see a song doesn't
-  // automatically see its variants, and vice versa.
-  | 'song_versions.view'
-  | 'song_versions.create'
-  | 'song_versions.edit'
-  | 'song_versions.delete'
-  // Bible
-  | 'bible.view'
-  | 'bible.import'
-  | 'bible.delete'
-  | 'bible.add_to_queue'
-  | 'bible.present_now'
-  // Control Room
-  | 'control_room.view'
-  | 'control_room.control'
-  /** Propose a song, a slide or a passage to who presents (service/proposals). */
-  | 'control_room.propose'
-  // Programs/Schedules
-  | 'programs.view'
-  | 'programs.create'
-  | 'programs.edit'
-  | 'programs.delete'
-  | 'programs.import_to_queue'
-  // Queue
-  | 'queue.view'
-  | 'queue.add'
-  | 'queue.remove'
-  | 'queue.reorder'
-  | 'queue.clear'
-  // Settings
-  | 'settings.view'
-  | 'settings.edit'
-  | 'settings.edit_appearance'
-  // Displays
-  | 'displays.view'
-  | 'displays.create'
-  | 'displays.edit'
-  | 'displays.delete'
-  // Users
-  | 'users.view'
-  | 'users.create'
-  | 'users.edit'
-  | 'users.delete'
-  // Song Key Configuration
-  | 'song_key.view'
-  | 'song_key.edit'
-  // Application Logs (view the local log files / clear them)
-  | 'logs.view'
-  | 'logs.clear'
-  // Messages: the chat between the worship team and the control room
-  | 'chat.use'
-  | 'chat.manage'
-  // Mixing (the sound console): open it and change its sound; choose which one
-  | 'mixing.use'
-  | 'mixing.setup'
-  // Pages with one permission each: opening the page and using its controls
-  | 'music.use'
-  | 'livestream.use'
-  | 'live_translation.use'
+import type { BuiltInPermission, DefaultAccount } from '@church-hub/permissions'
 
-/**
- * All available permissions as an array
- */
-export const ALL_PERMISSIONS: Permission[] = [
-  // Songs
-  'songs.view',
-  'songs.create',
-  'songs.edit',
-  'songs.delete',
-  'songs.add_to_queue',
-  'songs.present_now',
-  // Song versions — full view+CRUD set, each granted independently
-  'song_versions.view',
-  'song_versions.create',
-  'song_versions.edit',
-  'song_versions.delete',
-  // Bible
-  'bible.view',
-  'bible.import',
-  'bible.delete',
-  'bible.add_to_queue',
-  'bible.present_now',
-  // Control Room
-  'control_room.view',
-  'control_room.control',
-  'control_room.propose',
-  // Programs
-  'programs.view',
-  'programs.create',
-  'programs.edit',
-  'programs.delete',
-  'programs.import_to_queue',
-  // Queue
-  'queue.view',
-  'queue.add',
-  'queue.remove',
-  'queue.reorder',
-  'queue.clear',
-  // Settings
-  'settings.view',
-  'settings.edit',
-  'settings.edit_appearance',
-  // Displays
-  'displays.view',
-  'displays.create',
-  'displays.edit',
-  'displays.delete',
-  // Users
-  'users.view',
-  'users.create',
-  'users.edit',
-  'users.delete',
-  // Song Key Configuration
-  'song_key.view',
-  'song_key.edit',
-  // Application Logs
-  'logs.view',
-  'logs.clear',
-  // Messages
-  'chat.use',
-  'chat.manage',
-  // Mixing
-  'mixing.use',
-  'mixing.setup',
-  // Pages
-  'music.use',
-  'livestream.use',
-  'live_translation.use',
-]
+export { ALL_PERMISSIONS } from '@church-hub/permissions'
+
+/** A permission the server checks (the shared @church-hub/permissions list). */
+export type Permission = BuiltInPermission
 
 /**
  * Role record from database
@@ -204,6 +68,8 @@ export interface UserWithPermissions {
   email: string | null
   roleId: number | null
   roleName: string | null
+  /** The default account it is (@church-hub/permissions), or null. */
+  defaultAccount: DefaultAccount['key'] | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number
@@ -219,7 +85,7 @@ export interface LocalUser {
   name: string
   isSuperAdmin: boolean
   hasPassword: boolean
-  /** An account every install starts with (Public, Worship Team). */
+  /** An account every install starts with (Public, Worship team, Worship team lead). */
   isDefaultAccount: boolean
   /** The linked Google email; only for callers who may see users. */
   email?: string | null

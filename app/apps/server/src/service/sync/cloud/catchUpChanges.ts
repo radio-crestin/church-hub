@@ -14,6 +14,8 @@ const FAILED_BACKOFF = { firstMs: 15 * 1000, maxMs: 5 * 60 * 1000 }
 let catchingUp = false
 const heard = createHeardNotices()
 let failuresInARow = 0
+/** The live stream opened since the last cycle began: writes may have gone unheard. */
+let unheardWrites = false
 let retryAt = 0
 
 /** While cycles fail, the scheduler's backoff (or this one's) decides when to read. */
@@ -37,10 +39,31 @@ export async function catchUpChanges(
   if (!identity || identity.seq >= notice.seq) return
   heard.remember(notice)
   noteChanges(notice, from)
+  await readChanges()
+}
+
+/**
+ * The backend's live stream just opened (or opened again): a write
+ * committed before it listened was told to every stream but this one, so
+ * the church's change log is read once now (a 304 when nothing changed)
+ * instead of at the next poll. A database that never read its church
+ * leaves it to its first sync.
+ */
+export async function catchUpOnConnect(): Promise<void> {
+  const identity = await getCloudIdentity()
+  if (!identity || identity.seq === 0) return
+  unheardWrites = true
+  await readChanges()
+}
+
+/** Cycles until what was told (or may have been missed) is read. */
+async function readChanges(): Promise<void> {
   if (catchingUp || backingOff(Date.now())) return
   catchingUp = true
   try {
-    for (let round = 0; hasNoticedChanges() && round < MAX_ROUNDS; round++) {
+    const due = () => unheardWrites || hasNoticedChanges()
+    for (let round = 0; due() && round < MAX_ROUNDS; round++) {
+      unheardWrites = false
       const result = await runCloudSyncCycle({ waitsItsTurn: true })
       if (!result.success && !result.skipped) {
         failuresInARow++

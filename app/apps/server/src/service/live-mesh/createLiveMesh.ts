@@ -10,6 +10,7 @@ import type {
   MeshHost,
   MeshMessage,
   MeshPeer,
+  MeshStreamHandlers,
   PeerClaims,
   PeerMessage,
 } from './types'
@@ -43,7 +44,8 @@ const isSignal = (data: unknown): data is Signal =>
 
 /**
  * This device's part in its church's WebRTC mesh (T-3044): the live stream
- * opened as a mesh peer names the others online; it connects to them
+ * opened as a mesh peer (its own, or the live session's: `sharedStream`)
+ * names the others online; it connects to them
  * (to the PC alone when it is there, else to every other: meshTargets),
  * signaling through the backend, and every connection shows its ticket
  * before anything else goes over it. What the live-sync service
@@ -282,17 +284,18 @@ export function createLiveMesh(target: LiveTarget, host: MeshHost) {
     reconcile()
   }
 
-  const stream = followLiveStream(
-    target,
-    { headers: host.headers, query: '?mesh=1' },
-    {
-      onHello: (snapshot) => onHello(snapshot as unknown as MeshHello),
-      onChange: () => {},
-      onLease: () => {},
-      onOther: onEvent,
-    },
-    abort.signal,
-  )
+  const streamHandlers: MeshStreamHandlers = {
+    onHello: (snapshot) => onHello(snapshot as unknown as MeshHello),
+    onOther: onEvent,
+  }
+  const stream = host.sharedStream
+    ? null
+    : followLiveStream(
+        target,
+        { headers: host.headers, query: '?mesh=1' },
+        { ...streamHandlers, onChange: () => {}, onLease: () => {} },
+        abort.signal,
+      )
 
   const port: LiveMeshPort = {
     broadcast(message) {
@@ -302,6 +305,7 @@ export function createLiveMesh(target: LiveTarget, host: MeshHost) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    ...(host.sharedStream && { stream: streamHandlers }),
   }
 
   return {

@@ -12,7 +12,6 @@ import {
   useClearSlideHighlights,
   useSlideHighlights,
 } from '../hooks/useSlideHighlights'
-import { useWebSocket } from '../hooks/useWebSocket'
 import type { TemporaryContent } from '../types'
 
 interface PhoneStageProps {
@@ -40,7 +39,6 @@ export function PhoneStage({
   hideBackground,
 }: PhoneStageProps) {
   const { t } = useTranslation('bible')
-  useWebSocket()
   const { data: state } = usePresentationState()
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
@@ -81,6 +79,7 @@ export function PhoneStage({
           <LivePreview
             previewContent={previewContent}
             hideBackground={hideBackground}
+            playVideo={false}
           />
         </div>
         <div className="hidden min-w-0 flex-1 flex-col items-start gap-2 group-data-[stuck=true]/pinned:flex [&>*]:max-w-full">

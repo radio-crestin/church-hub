@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getServerPort } from '~/config'
+import { LanLinkGate } from '~/features/lan-access'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input/Input'
 import { Select, type SelectOption } from '~/ui/select'
@@ -292,6 +293,11 @@ export function ScreenExportModal({
               {t('sections.screens.export.serverUrl.result')}:{' '}
               <code className="bg-field px-1 rounded">{serverUrl}</code>
             </p>
+            {selectedUrlOption !== LOCALHOST_VALUE && (
+              <div className="mt-2">
+                <LanLinkGate>{null}</LanLinkGate>
+              </div>
+            )}
           </div>
         )}
 

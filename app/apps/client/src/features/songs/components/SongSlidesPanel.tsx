@@ -53,8 +53,8 @@ export function SongSlidesPanel({
   const { t: tProposals } = useTranslation('proposals')
   const slideMenu = useSongSlideMenu()
   const fontScale = useFontScale(SLIDE_FONT_SCALE_KEY, SLIDE_FONT_BASE_REM)
-  const highlightedRef = useRef<HTMLButtonElement>(null)
-  const selectedRef = useRef<HTMLButtonElement>(null)
+  const highlightedRef = useRef<HTMLElement>(null)
+  const selectedRef = useRef<HTMLElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Expanded slides for view mode (auto-inserts choruses) and for presenting.
@@ -75,12 +75,14 @@ export function SongSlidesPanel({
 
   // In preview mode the indigo highlight marks the staged slide (which can
   // coexist with a different live/green slide). Outside preview mode it marks
-  // the keyboard-selected slide.
-  const highlightedIndex = previewMode
-    ? stagedSlideIndex
-    : presentedSlideIndex === null
-      ? selectedSlideIndex
-      : null
+  // the keyboard-selected slide: a presenter's cursor, none for who reads.
+  const highlightedIndex = !slideMenu.canPresent
+    ? null
+    : previewMode
+      ? stagedSlideIndex
+      : presentedSlideIndex === null
+        ? selectedSlideIndex
+        : null
 
   const railItems = useMemo<SongSlideRailItem[]>(
     () =>
@@ -156,7 +158,12 @@ export function SongSlidesPanel({
           textStyle={fontScale.textStyle}
           presentedRef={highlightedRef}
           highlightedRef={selectedRef}
-          onSlideClick={(index) => onSlideClick(expandedSlides[index], index)}
+          // Who may not present reads the slides: nothing to click.
+          onSlideClick={
+            slideMenu.canPresent
+              ? (index) => onSlideClick(expandedSlides[index], index)
+              : undefined
+          }
           onSlideDoubleClick={
             slideMenu.canPresent
               ? (index) => onPresentSlide(expandedSlides[index], index)

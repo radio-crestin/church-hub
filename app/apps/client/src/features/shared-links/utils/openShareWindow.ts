@@ -18,6 +18,7 @@ function shareUrl(start: ShareStart) {
   const search = new URLSearchParams({ standalone: 'true' })
   if (start.kind) search.set('kind', start.kind)
   if (start.screenId !== undefined) search.set('screen', String(start.screenId))
+  if (start.account) search.set('account', start.account)
   return `${getFrontendUrl()}/share-screen?${search}`
 }
 

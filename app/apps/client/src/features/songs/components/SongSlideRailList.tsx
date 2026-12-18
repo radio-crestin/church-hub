@@ -21,19 +21,23 @@ interface SongSlideRailListProps {
   highlightedIndex: number | null
   /** Reader-controlled font size for the lyrics. */
   textStyle?: React.CSSProperties
-  presentedRef?: React.RefObject<HTMLButtonElement | null>
-  highlightedRef?: React.RefObject<HTMLButtonElement | null>
-  onSlideClick: (index: number) => void
+  presentedRef?: React.RefObject<HTMLElement | null>
+  highlightedRef?: React.RefObject<HTMLElement | null>
+  /**
+   * What a click on a row does. None (who may not present): the rows are
+   * read only, with nothing that looks clickable.
+   */
+  onSlideClick?: (index: number) => void
   onSlideDoubleClick?: (index: number) => void
   /** Extra props for a row, e.g. what opens its right-click menu. */
-  rowProps?: (index: number) => React.ButtonHTMLAttributes<HTMLButtonElement>
+  rowProps?: (index: number) => React.HTMLAttributes<HTMLElement>
   /** Row testids are `${testIdPrefix}-${index}`. */
   testIdPrefix?: string
 }
 
 /**
  * The song's lyrics as a clickable list — the left rail on the song page and on
- * the song editor. Purely presentational: whoever renders it decides what each
+ * the song editor — or, with no onSlideClick, as text to read. Purely presentational: whoever renders it decides what each
  * click means (project it, stage it, jump the program to it) and which row is
  * green or indigo.
  */
@@ -50,6 +54,7 @@ export function SongSlideRailList({
   testIdPrefix = 'song-slide',
 }: SongSlideRailListProps) {
   const { t } = useTranslation('songs')
+  const Row = onSlideClick ? 'button' : 'div'
 
   return (
     <div className="space-y-1">
@@ -61,7 +66,7 @@ export function SongSlideRailList({
         const getButtonClass = () => {
           if (isPresented) return 'bg-live-tint ring-1 ring-inset ring-live'
           if (isHighlighted) return 'bg-selected'
-          return 'hover:bg-hover'
+          return onSlideClick ? 'hover:bg-hover' : ''
         }
 
         const getNumberClass = () => {
@@ -82,16 +87,21 @@ export function SongSlideRailList({
         }
 
         return (
-          <button
+          <Row
             {...rowProps?.(index)}
             key={item.key}
-            ref={getRef()}
-            type="button"
+            // One ref type for both tags: React sets it on whichever renders.
+            ref={getRef() as React.Ref<HTMLButtonElement & HTMLDivElement>}
+            type={onSlideClick ? 'button' : undefined}
             data-testid={`${testIdPrefix}-${index}`}
             aria-current={isPresented ? 'true' : undefined}
-            onClick={() => !isPresented && onSlideClick(index)}
+            onClick={
+              onSlideClick
+                ? () => !isPresented && onSlideClick(index)
+                : undefined
+            }
             onDoubleClick={() => !isPresented && onSlideDoubleClick?.(index)}
-            className={`w-full text-left px-2 py-2 rounded-lg outline-none transition-colors group ${getButtonClass()} ${
+            className={`block w-full text-left px-2 py-2 rounded-lg outline-none transition-colors group ${getButtonClass()} ${
               item.isDuplicate ? 'opacity-60' : ''
             }`}
           >
@@ -119,7 +129,7 @@ export function SongSlideRailList({
                 {item.label}
               </span>
             )}
-          </button>
+          </Row>
         )
       })}
     </div>

@@ -1,8 +1,10 @@
 import { handleCloudSyncOwnerRoutes } from './cloud-sync-owner'
 import { serviceUnreachable } from './serviceUnreachable'
+import { mayActAs } from '../middleware/mayActAs'
 import type { CheckAdmin } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { isServiceUnreachable } from '../service/backend'
+import { rotateChatKey } from '../service/chat-keys'
 import {
   addCloudDevice,
   connectCloudSync,
@@ -40,7 +42,7 @@ function failure(error: unknown): Response {
  * POST   /api/sync/cloud/sign-out            sign out of Church Hub Cloud: backup, owner, owned sync (localhost)
  * GET    /api/sync/cloud/device              → this server's own device (any signed-in user)
  * GET    /api/sync/cloud/devices             → the church's devices (users.edit)
- * POST   /api/sync/cloud/devices             { userId, name } → device token and join link (users.edit)
+ * POST   /api/sync/cloud/devices             { userId, name } → device token and join link (users.edit; only as a user mayActAs allows)
  * DELETE /api/sync/cloud/devices/:deviceId   → revoked, new read path (users.edit)
  */
 export async function handleCloudSyncRoutes(
@@ -144,6 +146,12 @@ export async function handleCloudSyncRoutes(
         { status: 400 },
       )
     }
+    if (!mayActAs(context, body.userId as number)) {
+      return Response.json(
+        { error: 'The user holds permissions you lack', code: 'not_allowed' },
+        { status: 403 },
+      )
+    }
     try {
       const device = await addCloudDevice({
         userId: body.userId as number,
@@ -160,7 +168,10 @@ export async function handleCloudSyncRoutes(
     const denied = checkPermission('users.edit')
     if (denied) return denied
     try {
-      return Response.json({ data: await revokeCloudDevice(deviceMatch[1]) })
+      const revoked = await revokeCloudDevice(deviceMatch[1])
+      // The chat key gets a new generation the device never receives
+      rotateChatKey()
+      return Response.json({ data: revoked })
     } catch (error) {
       return failure(error)
     }

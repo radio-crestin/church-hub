@@ -359,7 +359,8 @@
         "queue_manager": "Responsabil cu lista de redare",
         "song_key_only": "Doar gamele cântărilor",
         "public": "Public",
-        "worship_team": "Echipa de laudă"
+        "worship_team": "Echipa de laudă",
+        "worship_team_lead": "Liderul echipei de laudă"
       },
       "groups": {
         "songs": "Cântări",
@@ -403,6 +404,8 @@
         "programs.edit": "Editare prezentări",
         "programs.delete": "Ștergere prezentări",
         "programs.import_to_queue": "Adăugare de prezentări în lista de redare",
+        "programs.propose": "Propunere de modificări la prezentări",
+        "programs.approve": "Aprobarea modificărilor propuse",
         "queue.view": "Vizualizare listă de redare",
         "queue.add": "Adăugare în lista de redare",
         "queue.remove": "Scoatere din lista de redare",
@@ -473,6 +476,16 @@
           "title": "Dezactivează utilizatorul",
           "message": "„{{name}}” nu se va mai putea conecta.",
           "confirm": "Dezactivează"
+        },
+        "administrator": {
+          "title": "Acces de administrator pentru „{{name}}”?",
+          "message": "„{{name}}” va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Dă-l doar cuiva în care ai deplină încredere.",
+          "confirm": "Dă acces de administrator"
+        },
+        "administratorInvite": {
+          "title": "Inviți cu acces de administrator?",
+          "message": "„{{name}}” este administrator. Cine se conectează cu acest link sau cod QR va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Trimite-l doar cuiva în care ai deplină încredere.",
+          "confirm": "Arată linkul"
         },
         "devicesSignedOut_one": "Dispozitivul va fi deconectat. Adaugă-l din nou ca să-l reconectezi.",
         "devicesSignedOut_few": "Toate cele {{count}} dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi.",
@@ -1011,7 +1024,8 @@
         "linkShown": "Copiază linkul de conectare și deschide-l într-o fereastră privată.",
         "deleteSuccess": "Copie de rezervă ștearsă",
         "deleteFailed": "Nu s-a putut șterge copia de rezervă ({{error}}).",
-        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou."
+        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou.",
+        "checkFailed": "Copia de rezervă nu a trecut verificarea, așa că nu a fost păstrată. Încearcă din nou. Dacă tot nu merge, baza de date de pe acest calculator ar putea fi deteriorată."
       },
       "copyLink": "Copiază linkul",
       "copyLinkHint": "Copiază linkul de conectare ca să-l deschizi într-o fereastră privată, de exemplu ca să folosești alt cont Google.",
@@ -2028,5 +2042,15 @@
     "connection": "Verifică legătura cu calculatorul bisericii și încearcă din nou.",
     "unsupported": "Acest browser nu acceptă MIDI. Încearcă aplicația desktop.",
     "access": "Permite accesul la dispozitivele MIDI în browser și încearcă din nou."
+  },
+  "lanAccess": {
+    "why": "Ca telefoanele și ecranele din rețeaua Wi-Fi a bisericii să poată deschide acest link, calculatorul va cere voie ca Church Hub să găsească dispozitive în rețeaua locală.",
+    "allow": "Permite în rețeaua bisericii",
+    "blocked": {
+      "title": "Telefoanele din rețeaua Wi-Fi nu pot ajunge la acest calculator",
+      "macos": "Church Hub nu are voie în rețeaua locală. Activează-l în Configurări sistem › Confidențialitate și securitate › Rețea locală, apoi revino aici.",
+      "windows": "Paravanul de protecție Windows blochează Church Hub. Permite-l în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție, pentru rețele private, apoi revino aici.",
+      "anywhere": "Până atunci, folosește linkul care merge de oriunde."
+    }
   }
 }

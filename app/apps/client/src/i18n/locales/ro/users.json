@@ -62,6 +62,7 @@
   },
   "defaultAccounts": {
     "public": "Public",
-    "worship_team": "Echipa de laudă"
+    "worship_team": "Echipa de laudă",
+    "worship_team_lead": "Liderul echipei de laudă"
   }
 }

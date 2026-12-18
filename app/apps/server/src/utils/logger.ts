@@ -4,9 +4,16 @@ const env: Record<string, string | undefined> =
 const DEBUG = env.DEBUG === 'true'
 const VERBOSE = env.VERBOSE === 'true'
 
-type LogLevel = 'debug' | 'verbose' | 'trace' | 'info' | 'warning' | 'error'
+export type LogLevel =
+  | 'debug'
+  | 'verbose'
+  | 'trace'
+  | 'info'
+  | 'warning'
+  | 'error'
 
-function shouldLog(level: LogLevel): boolean {
+/** Debug lines only with DEBUG=true, verbose and trace also with VERBOSE=true. */
+export function shouldLog(level: LogLevel): boolean {
   switch (level) {
     case 'debug':
       return DEBUG

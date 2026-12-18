@@ -10,6 +10,7 @@ import { createSyncStore } from '../src/sync/state/createSyncStore'
 import { readChurch } from '../src/sync/state/readChurch'
 import type { Bindings } from '../src/types'
 import { backupEnv, BackupHarness } from './support/backupHarness'
+import { memoryKv } from './support/memoryKv'
 
 /**
  * Someone in no church on the web app: they found one (owned by their
@@ -24,6 +25,7 @@ const OTHER = { subject: 'sub-other', email: 'other@example.com' }
 
 const env = backupEnv({
   SYNC_SECRET,
+  SIGNALING_KV: memoryKv() as unknown as KVNamespace,
   S3_ENDPOINT: 'https://s3.test',
   S3_BUCKET: 'sync',
   S3_STATE_BUCKET: 'sync-states',

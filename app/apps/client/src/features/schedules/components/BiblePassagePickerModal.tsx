@@ -18,6 +18,17 @@ interface EditingBiblePassage {
   biblePassageReference: string | null
 }
 
+/** A passage chosen in the picker, in the default translation. */
+export interface PickedPassage {
+  translationId: number
+  bookCode: string
+  bookName: string
+  startChapter: number
+  startVerse: number
+  endChapter: number
+  endVerse: number
+}
+
 interface BiblePassagePickerModalProps {
   isOpen: boolean
   onClose: () => void
@@ -26,6 +37,11 @@ interface BiblePassagePickerModalProps {
   /** For edit mode: the item being edited */
   editingItem?: EditingBiblePassage | null
   onSaved?: () => void
+  /**
+   * Set: the chosen passage goes here instead of into the program (a
+   * proposed change); the modal closes once it is called.
+   */
+  onPick?: (passage: PickedPassage) => void
 }
 
 export function BiblePassagePickerModal({
@@ -35,6 +51,7 @@ export function BiblePassagePickerModal({
   afterItemId,
   editingItem,
   onSaved,
+  onPick,
 }: BiblePassagePickerModalProps) {
   const { t } = useTranslation('schedules')
   const { showToast } = useToast()
@@ -156,6 +173,12 @@ export function BiblePassagePickerModal({
       translationId: selectedTranslation.id,
       translationAbbreviation: selectedTranslation.abbreviation,
       ...passageRangeToReadingFields(parsedResult),
+    }
+
+    if (onPick) {
+      onPick(biblePassageData)
+      onClose()
+      return
     }
 
     if (isEditMode && editingItem) {

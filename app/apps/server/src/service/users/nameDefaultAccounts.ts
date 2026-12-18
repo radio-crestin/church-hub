@@ -1,5 +1,6 @@
+import { DEFAULT_ACCOUNTS } from '@church-hub/permissions'
+
 import { defaultAccountName } from './defaultAccountName'
-import { DEFAULT_ACCOUNTS } from './defaultAccounts'
 import { getRawDatabase } from '../../db/connection'
 import { appLanguage } from '../../db/migrations/appLanguage'
 import { withTriggersSuppressed } from '../sync/syncStateStore'
