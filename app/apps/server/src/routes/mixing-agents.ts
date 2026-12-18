@@ -7,6 +7,7 @@ import { agentConnection } from '../service/mixing/agents/agentConnection'
 import { agentName } from '../service/mixing/agents/agentName'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import {
+  MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
   MixingPermissionError,
@@ -131,6 +132,7 @@ function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
   if (error instanceof MixingPermissionError) return 403
   if (error instanceof MixingNotConnectedError) return 409
+  if (error instanceof MixingConflictError) return 409
   return 500
 }
 

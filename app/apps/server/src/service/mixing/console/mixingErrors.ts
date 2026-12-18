@@ -10,3 +10,6 @@ export class MixingNotConnectedError extends Error {
     super('The mixer is not connected')
   }
 }
+
+/** The call can't run in the state things are in now (a test already running, OBS live, nothing to undo). */
+export class MixingConflictError extends Error {}

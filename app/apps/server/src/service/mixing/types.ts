@@ -133,7 +133,9 @@ export type MixingEvent =
   | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Setup › Consoles). */
   | { type: 'consoles' }
-  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
-  | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
+  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), or the OBS camera sync (a test's progress, its profiles, the last apply). */
+  | {
+      type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' | 'obs_sync'
+    }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }

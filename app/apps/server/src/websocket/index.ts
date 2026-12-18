@@ -1501,7 +1501,7 @@ setOnSongPresentedCallback(broadcastSongUpdated)
  * The mixer changed: its connection (`status`), a strip (`strips`), other
  * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
  * the saved consoles (`consoles`), agents' data (`playbooks`, `memory`,
- * `notes`, `analysis`, `map`, and `pages` with the pages' ids), or the default mix, an override, the
+ * `notes`, `analysis`, `map`, `obs_sync`, and `pages` with the pages' ids), or the default mix, an override, the
  * following switch or the active layers (`mixes`). The console's data stays
  * behind /api/mixing (mixing.view): a page that may see mixing reads it again
  * from there, only what it shows.
@@ -1517,7 +1517,10 @@ export type MixingChangedMessage = {
  * Mixing pages on screen, never to projector screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {
-  const onlyMixing = event.type === 'params' || event.type === 'pages'
+  const onlyMixing =
+    event.type === 'params' ||
+    event.type === 'pages' ||
+    event.type === 'obs_sync'
   const message = JSON.stringify({
     type: 'mixing_changed',
     payload: {

@@ -7,6 +7,10 @@ import {
   setOBSStatusProvider,
 } from '../../../websocket'
 import { followObsScene } from '../../mixing/follow'
+import { mixingLogger } from '../../mixing/logger'
+import { obsRequester } from '../../mixing/obs/obsRequester'
+import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
+import { recoverSyncTest } from '../../mixing/obs/run/recoverSyncTest'
 import {
   onOutputsChanged,
   onSceneSelected,
@@ -41,6 +45,8 @@ export { broadcastOBSCurrentScene, obsConnection }
 
 export function initializeOBSCallbacks() {
   obsConnection.setCurrentSceneCallback((sceneName) => {
+    // A camera sync test's own scene, and the switch back: nothing to follow.
+    if (isSyncTestRunning()) return
     broadcastOBSCurrentScene(sceneName)
     onSceneSelected(sceneName)
     followObsScene(sceneName)
@@ -51,6 +57,14 @@ export function initializeOBSCallbacks() {
       ...status,
       updatedAt: Date.now(),
     })
+    // A camera sync test cut short by a restart: OBS goes back as it was.
+    if (status.connected) {
+      void recoverSyncTest(obsRequester()).catch((error: unknown) =>
+        mixingLogger.warn('Could not put OBS back after a sync test', {
+          error: String(error),
+        }),
+      )
+    }
   })
 
   obsConnection.setStreamingStatusCallback((status) => {
@@ -58,7 +72,10 @@ export function initializeOBSCallbacks() {
       ...status,
       updatedAt: Date.now(),
     })
-    onOutputsChanged(status, obsConnection.isConnected())
+    // A camera sync test's own recording starts no automation.
+    if (!isSyncTestRunning()) {
+      onOutputsChanged(status, obsConnection.isConnected())
+    }
   })
 
   // Register status provider for new WebSocket clients
