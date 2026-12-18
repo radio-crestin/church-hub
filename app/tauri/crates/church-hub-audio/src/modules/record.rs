@@ -2,7 +2,7 @@
 //! comes by a thread of its own (the audio thread only copies into a tap).
 //! - `record.start {id, deviceId, tracks: [{input, path}], sampleRate?, bufferFrames?, append?, levelsMs?}`: opens
 //!   the device (or joins its open stream) and starts writing; `input` is 0-based; `append` continues files a
-//!   pause or a crash left. → `{sampleRate, deviceName}`
+//!   pause or a crash left, each cut to the shortest so the tracks stay in step. → `{sampleRate, deviceName}`
 //! - `record.pause {id, paused}`: paused, the inputs are still metered but nothing is written, so the files leave
 //!   the paused stretch out. → `{frames}`
 //! - `record.stop {id}`: drains, finishes the files. → `{frames, droppedFrames}`
@@ -15,7 +15,9 @@
 use crate::out::Out;
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
-use audio_io::{NodeId, StreamOptions, Tap, TapCounters, TapReader, TapSource, WavWriter};
+use audio_io::{
+    NodeId, StreamInfo, StreamOptions, Tap, TapCounters, TapReader, TapSource, WavWriter,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -209,9 +211,20 @@ impl Record {
         if let Some(frames) = a.buffer_frames {
             options.buffer_frames = frames;
         }
-        let rate_hint = a.sample_rate.unwrap_or(48_000) as usize;
         let inputs: Vec<usize> = a.tracks.iter().map(|t| t.input).collect();
-        let (tap, reader) = Tap::new(inputs.clone(), TapSource::Input, rate_hint * TAP_SECONDS);
+        // A stream already open is checked before anything is taken; one opened here, once it runs.
+        let open = ctx.engine.stream(&a.device_id).map(|s| s.info.clone());
+        if let Some(info) = &open {
+            fits(info, a.sample_rate, &inputs).map_err(Failure::failed)?;
+        }
+        let rate = open
+            .as_ref()
+            .map_or(a.sample_rate.unwrap_or(48_000), |info| info.sample_rate);
+        let (tap, reader) = Tap::new(
+            inputs.clone(),
+            TapSource::Input,
+            rate as usize * TAP_SECONDS,
+        );
         let node = ctx
             .engine
             .add_node(&a.device_id, &options, Box::new(tap))
@@ -226,29 +239,8 @@ impl Record {
             let _ = engine.remove_node(&a.device_id, node);
             Err(Failure::failed(why))
         };
-        if let Some(rate) = a.sample_rate.filter(|r| *r != info.sample_rate) {
-            return refuse(
-                ctx.engine,
-                format!(
-                    "{} already runs at {} Hz, not {rate} Hz",
-                    info.device_name, info.sample_rate
-                ),
-            );
-        }
-        if let Some(max) = inputs
-            .iter()
-            .max()
-            .filter(|m| **m >= info.input_channels as usize)
-        {
-            return refuse(
-                ctx.engine,
-                format!(
-                    "{} has {} inputs: there is no input {}",
-                    info.device_name,
-                    info.input_channels,
-                    max + 1
-                ),
-            );
+        if let Err(why) = fits(&info, a.sample_rate, &inputs) {
+            return refuse(ctx.engine, why);
         }
         let mut writers = Vec::with_capacity(a.tracks.len());
         for track in &a.tracks {
@@ -271,10 +263,23 @@ impl Record {
                 Err(e) => return refuse(ctx.engine, format!("{}: {e}", track.path.display())),
             }
         }
+        // Appended after a crash, the tracks may stop at different frames: all go on from the shortest.
+        let frames = writers.iter().map(|w| w.frames()).min().unwrap_or(0);
+        for (writer, track) in writers.iter_mut().zip(&a.tracks) {
+            if writer.frames() > frames {
+                crate::log!(
+                    Warning,
+                    "{}: cut from {} to {frames} frames, in step with the shortest track",
+                    track.path.display(),
+                    writer.frames()
+                );
+                if let Err(e) = writer.truncate(frames) {
+                    return refuse(ctx.engine, format!("{}: {e}", track.path.display()));
+                }
+            }
+        }
         let shared = Arc::new(Shared::default());
-        shared
-            .frames
-            .store(writers.first().map_or(0, |w| w.frames()), Ordering::Relaxed);
+        shared.frames.store(frames, Ordering::Relaxed);
         let tap = reader.counters();
         let worker = Writer {
             id: a.id.clone(),
@@ -310,6 +315,29 @@ impl Record {
         );
         Ok(json!({ "sampleRate": info.sample_rate, "deviceName": info.device_name }))
     }
+}
+
+/// Whether a stream running as `info` can record `inputs` at `rate` (None: any).
+fn fits(info: &StreamInfo, rate: Option<u32>, inputs: &[usize]) -> Result<(), String> {
+    if let Some(rate) = rate.filter(|r| *r != info.sample_rate) {
+        return Err(format!(
+            "{} already runs at {} Hz, not {rate} Hz",
+            info.device_name, info.sample_rate
+        ));
+    }
+    if let Some(max) = inputs
+        .iter()
+        .max()
+        .filter(|m| **m >= info.input_channels as usize)
+    {
+        return Err(format!(
+            "{} has {} inputs: there is no input {}",
+            info.device_name,
+            info.input_channels,
+            max + 1
+        ));
+    }
+    Ok(())
 }
 
 struct Writer {
@@ -393,7 +421,7 @@ impl Writer {
 mod tests {
     use crate::out::capture::Lines;
     use crate::serve::Server;
-    use audio_io::WavReader;
+    use audio_io::{WavReader, WavWriter};
     use serde_json::{json, Value};
     use std::time::Duration;
 
@@ -463,6 +491,72 @@ mod tests {
             kick.iter().any(|s| s.abs() > 0.05),
             "the practice band's kick is in the file"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn append_cuts_the_tracks_a_crash_left_to_the_shortest_and_goes_on_in_step() {
+        let lines = Lines::default();
+        let mut server = Server::new(lines.out(), crate::modules::all());
+        let dir = temp_dir("append");
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, frames) in [("1.wav", 4_800), ("2.wav", 3_000)] {
+            let mut writer = WavWriter::create(&dir.join(name), 1, 48_000).unwrap();
+            writer.write(&vec![0.5; frames]).unwrap();
+            // Dropped without finish, as a crash leaves it.
+            drop(writer);
+        }
+        let tracks = json!([
+            { "input": 0, "path": dir.join("1.wav") },
+            { "input": 1, "path": dir.join("2.wav") },
+        ]);
+        let started = request(
+            &mut server,
+            &lines,
+            "record.start",
+            json!({ "id": "r3", "deviceId": "practice", "tracks": tracks, "append": true, "levelsMs": 0 }),
+        );
+        assert_eq!(started["result"]["sampleRate"], 48_000, "{started}");
+        std::thread::sleep(Duration::from_millis(100));
+        let stopped = request(&mut server, &lines, "record.stop", json!({ "id": "r3" }));
+        let frames = stopped["result"]["frames"].as_u64().unwrap();
+        assert!(frames > 3_000, "{stopped}");
+        for name in ["1.wav", "2.wav"] {
+            let mut reader = WavReader::open(&dir.join(name)).unwrap();
+            assert_eq!(reader.frames(), frames, "{name}");
+            let mut kept = Vec::new();
+            reader.read(3_000, &mut kept).unwrap();
+            assert!(kept.iter().all(|s| (s - 0.5).abs() < 1e-6), "{name}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn refuses_another_rate_on_an_open_stream_and_leaves_it_as_it_was() {
+        let lines = Lines::default();
+        let mut server = Server::new(lines.out(), crate::modules::all());
+        let dir = temp_dir("rate");
+        let first = request(
+            &mut server,
+            &lines,
+            "record.start",
+            json!({ "id": "r4", "deviceId": "practice", "tracks": [{ "input": 0, "path": dir.join("1.wav") }], "levelsMs": 0 }),
+        );
+        assert_eq!(first["result"]["sampleRate"], 48_000, "{first}");
+        let second = request(
+            &mut server,
+            &lines,
+            "record.start",
+            json!({ "id": "r5", "deviceId": "practice", "sampleRate": 44_100, "tracks": [{ "input": 1, "path": dir.join("2.wav") }] }),
+        );
+        assert!(second["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("not 44100 Hz"));
+        assert!(!dir.join("2.wav").exists());
+        let streams = request(&mut server, &lines, "devices.streams", json!({}));
+        assert_eq!(streams["result"]["streams"][0]["nodes"], 1);
+        request(&mut server, &lines, "record.stop", json!({ "id": "r4" }));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
