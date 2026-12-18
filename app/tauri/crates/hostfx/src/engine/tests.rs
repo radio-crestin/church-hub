@@ -76,6 +76,9 @@ fn a_device_that_wont_open_is_reported_and_tried_again() {
     let status = engine.status(&streams);
     assert_eq!(status.state, State::Error);
     assert!(status.message.unwrap().contains("no-such-card"));
+    engine.remove_slot(&mut streams, "a").unwrap();
+    assert_eq!(engine.status(&streams).message, None, "stopped, with nothing to run: no problem left");
+    engine.upsert_slot(&mut streams, slot("a", &[])).unwrap();
     on(&mut streams, &mut engine, NULL_DEVICE_ID);
     assert_eq!(engine.status(&streams).state, State::Running, "a new device is tried at once");
 }

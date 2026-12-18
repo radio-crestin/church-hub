@@ -179,6 +179,10 @@ impl Engine {
 
     /// Joins the device's stream when something needs the engine, and leaves it when nothing does.
     fn sync_running(&mut self, streams: &mut dyn Streams) {
+        if !self.wanted() {
+            // Nothing to run: a device that wouldn't open is no problem any more.
+            self.problem = None;
+        }
         match (self.wanted(), self.attached.is_some()) {
             (true, false) => self.attach(streams),
             (false, true) => self.detach(streams),
