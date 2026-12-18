@@ -237,3 +237,15 @@ export interface MixingSafety {
   /** The preacher's channel number, or null when not chosen. */
   preacherChannel: number | null
 }
+
+/** The strip soloed alone on the phones now (server: service/mixing/listen/types.ts). */
+export interface ListenStatus {
+  /** As the console names it: "ch/05", "bus/1", "lr". */
+  strip: string
+  label: string
+  mode: 'pfl' | 'afl' | null
+  since: number
+  by: { userId: number | null; agent: string | null }
+  /** The person's own solos, cleared for the listen and put back after it. */
+  clearedSolos: string[]
+}

@@ -39,7 +39,10 @@
       "eq": "EQ",
       "dyn": "Comp",
       "insert": "Insert"
-    }
+    },
+    "listen": "Ascultă",
+    "listenLabel": "Ascultă {{name}} în căști",
+    "listenInfo": "Ascultă: pune doar acest canal pe solo în căștile mixerului. Apasă din nou ca să revină toate solo-urile."
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -1086,5 +1089,8 @@
       "connected_other": "{{count}} de conectați",
       "none": "Neconectat"
     }
+  },
+  "listen": {
+    "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo."
   }
 }

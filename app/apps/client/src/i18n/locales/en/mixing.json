@@ -39,7 +39,10 @@
       "eq": "EQ",
       "dyn": "Comp",
       "insert": "Insert"
-    }
+    },
+    "listen": "Listen",
+    "listenLabel": "Listen to {{name}} on the phones",
+    "listenInfo": "Listen: solos this strip alone on the console's phones. Press again to put every solo back."
   },
   "errors": {
     "noPermission": "You don’t have permission to change the mixer.",
@@ -1073,5 +1076,8 @@
       "connected_other": "{{count}} connected",
       "none": "Not connected"
     }
+  },
+  "listen": {
+    "refused": "Not soloed: it would feed the phones back into the solo loop."
   }
 }

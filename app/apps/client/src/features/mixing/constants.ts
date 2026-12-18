@@ -31,3 +31,6 @@ export const MIXING_SAFETY_QUERY_KEY = ['mixing', 'safety'] as const
 export const MIX_PARAMS_QUERY_KEY = ['mixing', 'params'] as const
 
 export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const
+
+/** The strip soloed alone on the phones (Listen), kept fresh by the `mixing_changed` ping. */
+export const LISTEN_QUERY_KEY = ['mixing', 'listen'] as const

@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
 import {
   FOLLOW_STATUS_QUERY_KEY,
+  LISTEN_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
   MIX_LAYERS_QUERY_KEY,
   MIX_LOCKS_QUERY_KEY,
@@ -49,6 +50,8 @@ export function refreshMixingQueries(
       return refresh(MIX_CHANGES_QUERY_KEY)
     case 'locks':
       return refresh(MIX_LOCKS_QUERY_KEY)
+    case 'listen':
+      return refresh(LISTEN_QUERY_KEY)
     case 'mixes':
       refresh(MIX_LAYERS_QUERY_KEY)
       refresh(FOLLOW_STATUS_QUERY_KEY)
