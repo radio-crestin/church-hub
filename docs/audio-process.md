@@ -24,15 +24,17 @@ logs it).
 
 - **Request** (server → process): `{"id": 7, "action": "devices.list", "args": {"refresh": true}}`. `id` is a number the
   server picks; `args` may be left out.
-- **Reply** (process → server), exactly one per request, in order: `{"id": 7, "result": {...}}` or
-  `{"id": 7, "error": {"code": "bad_request", "message": "..."}}`.
+- **Reply** (process → server), exactly one per request: `{"id": 7, "result": {...}}` or
+  `{"id": 7, "error": {"code": "bad_request", "message": "..."}}`. Replies come in order, except a deferred one
+  (below), which comes when its work is done; the server matches them by `id`.
   - `bad_request`: the args don't fit the action (unknown fields are refused).
   - `unknown_action`: no module has that action.
   - `failed`: the action ran and failed (the device is gone, the format is refused).
+  - `timeout`: a deferred action gave no answer within its own timeout.
 - **Event** (process → server), no `id`: `{"event": "devices.streamLost", "deviceId": "...", "reason": "..."}`.
 
 The server adds its own codes on `AudioProcessError`: `unavailable` (the binary is missing or the process stopped) and
-`timeout`. Over REST, `unavailable` and `timeout` answer 503, `failed` 409.
+`timeout` (no reply within its 30 s). Over REST, `unavailable` and `timeout` answer 503, `failed` 409.
 
 ## Modules
 
@@ -53,6 +55,15 @@ The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always li
 silence in and nothing out, so tests and machines with no sound card have a device. The **practice card**
 (`id: "practice"`, not listed) is the same clock with a band on its inputs (drums, bass, keys, guitar, voices, room,
 one part per input): the practice mixer's USB interface, so recording, playback and analysis work without hardware.
+
+### Slow actions
+
+Requests run one at a time on the request loop, so an action must answer in a few milliseconds. One that takes longer
+(`fx.ping`, a measurement, a plug-in scan) defers its reply: `let responder = ctx.defer(timeout)`, hand the responder to
+the module's own thread, return `Ok(Value::Null)` (an `Err` is still answered at once), and later
+`responder.reply(Ok(..))` from that thread. The requests after it are answered meanwhile. With no reply within
+`timeout` the caller gets a `timeout` error, `responder.is_cancelled()` turns true and a late reply is dropped; a
+responder dropped unanswered answers `failed`. Each request still gets exactly one reply.
 
 ## Latency
 

@@ -7,9 +7,10 @@ use crate::modules;
 use crate::out::Out;
 use crate::protocol::{Failure, Reply, Request};
 use crate::registry::{Ctx, Registry};
+use crate::respond::Deferred;
 use serde_json::{json, Value};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const TICK: Duration = Duration::from_millis(500);
 
@@ -110,6 +111,8 @@ pub struct Server {
     engine: Engine,
     registry: Registry,
     busy: bool,
+    /// Requests answered later by their module (`Ctx::defer`), timed out on the tick.
+    deferred: Vec<Deferred>,
 }
 
 impl Server {
@@ -119,6 +122,7 @@ impl Server {
             engine: Engine::default(),
             registry: Registry::new(modules),
             busy: false,
+            deferred: Vec::new(),
         }
     }
 
@@ -130,22 +134,30 @@ impl Server {
         let reply = match serde_json::from_str::<Request>(line) {
             Ok(request) => {
                 crate::log!(Debug, "→ {} {}", request.action, request.args);
-                let mut ctx = Ctx {
-                    engine: &mut self.engine,
-                    out: &self.out,
-                };
-                Reply::of(
-                    request.id,
-                    self.registry
-                        .handle(&request.action, request.args, &mut ctx),
-                )
+                let mut ctx = Ctx::for_request(&mut self.engine, &self.out, request.id.clone());
+                let outcome = self
+                    .registry
+                    .handle(&request.action, request.args, &mut ctx);
+                match (ctx.take_deferred(), outcome) {
+                    (None, outcome) => Some(Reply::of(request.id, outcome)),
+                    (Some(deferred), Ok(_)) => {
+                        self.deferred.push(deferred);
+                        None
+                    }
+                    (Some(deferred), Err(failure)) => {
+                        deferred.fail(&self.out, failure);
+                        None
+                    }
+                }
             }
-            Err(e) => Reply::of(
+            Err(e) => Some(Reply::of(
                 request_id(line),
                 Err(Failure::bad_request(format!("Not a request: {e}"))),
-            ),
+            )),
         };
-        self.out.line(&reply);
+        if let Some(reply) = reply {
+            self.out.line(&reply);
+        }
         self.say_if_busy_changed();
     }
 
@@ -162,17 +174,13 @@ impl Server {
                 "devices.streamLost",
                 json!({ "deviceId": device, "reason": why }),
             );
-            let mut ctx = Ctx {
-                engine: &mut self.engine,
-                out: &self.out,
-            };
+            let mut ctx = Ctx::new(&mut self.engine, &self.out);
             self.registry.stream_lost(&device, &mut ctx);
         }
-        let mut ctx = Ctx {
-            engine: &mut self.engine,
-            out: &self.out,
-        };
+        let mut ctx = Ctx::new(&mut self.engine, &self.out);
         self.registry.tick(&mut ctx);
+        let (out, now) = (&self.out, Instant::now());
+        self.deferred.retain(|deferred| deferred.waits(out, now));
         self.say_if_busy_changed();
     }
 
@@ -267,6 +275,95 @@ mod tests {
                 "closed"
             ]
         );
+    }
+
+    /// `test.slow {ms, timeoutMs}` answers `{slept}` from its own thread after `ms`; `test.forget` defers and never
+    /// answers; `test.fail` defers and then fails.
+    struct Slow;
+
+    impl crate::registry::Module for Slow {
+        fn namespace(&self) -> &'static str {
+            "test"
+        }
+        fn handle(&mut self, action: &str, args: Value, ctx: &mut Ctx) -> Result<Value, Failure> {
+            let ms = |key: &str| Duration::from_millis(args[key].as_u64().unwrap_or(1000));
+            let responder = ctx.defer(ms("timeoutMs"));
+            match action {
+                "slow" => {
+                    let slept = ms("ms");
+                    std::thread::spawn(move || {
+                        std::thread::sleep(slept);
+                        if !responder.is_cancelled() {
+                            responder.reply(Ok(json!({ "slept": slept.as_millis() as u64 })));
+                        }
+                    });
+                    Ok(Value::Null)
+                }
+                "forget" => Ok(Value::Null),
+                _ => Err(Failure::failed("No")),
+            }
+        }
+    }
+
+    fn slow_server() -> (Server, Lines) {
+        let lines = Lines::default();
+        let mut modules = modules::all();
+        modules.push(Box::new(Slow));
+        (Server::new(lines.out(), modules), lines)
+    }
+
+    #[test]
+    fn a_slow_action_answers_later_without_holding_up_a_fast_one() {
+        let (mut server, lines) = slow_server();
+        let started = Instant::now();
+        server.line(r#"{"id":1,"action":"test.slow","args":{"ms":300}}"#);
+        server.line(r#"{"id":2,"action":"process.hello"}"#);
+        assert!(started.elapsed() < Duration::from_millis(150));
+        let first = lines.take();
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0]["id"], 2);
+        std::thread::sleep(Duration::from_millis(450));
+        assert_eq!(
+            lines.take(),
+            vec![json!({ "id": 1, "result": { "slept": 300 } })]
+        );
+        server.tick();
+        assert!(server.deferred.is_empty());
+    }
+
+    #[test]
+    fn a_deferred_action_times_out_once_and_its_late_answer_is_dropped() {
+        let (mut server, lines) = slow_server();
+        server.line(r#"{"id":"s","action":"test.slow","args":{"ms":300,"timeoutMs":50}}"#);
+        server.tick();
+        assert!(lines.take().is_empty());
+        std::thread::sleep(Duration::from_millis(80));
+        server.tick();
+        let replies = lines.take();
+        assert_eq!(replies.len(), 1);
+        assert_eq!(replies[0]["id"], "s");
+        assert_eq!(replies[0]["error"]["code"], "timeout");
+        std::thread::sleep(Duration::from_millis(350));
+        assert!(lines.take().is_empty());
+    }
+
+    #[test]
+    fn a_deferred_action_left_unanswered_or_failed_answers_once() {
+        let (mut server, lines) = slow_server();
+        server.line(r#"{"id":1,"action":"test.forget"}"#);
+        server.line(r#"{"id":2,"action":"test.fail"}"#);
+        let codes: Vec<_> = lines
+            .take()
+            .iter()
+            .map(|r| (r["id"].clone(), r["error"]["code"].clone()))
+            .collect();
+        assert_eq!(
+            codes,
+            vec![(json!(1), json!("failed")), (json!(2), json!("failed"))]
+        );
+        server.tick();
+        assert!(lines.take().is_empty());
+        assert!(server.deferred.is_empty());
     }
 
     #[test]

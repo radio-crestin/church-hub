@@ -624,18 +624,12 @@ mod tests {
         }
 
         fn call(&mut self, action: &str, args: Value) -> Result<Value, Failure> {
-            let mut ctx = Ctx {
-                engine: &mut self.engine,
-                out: &self.out,
-            };
+            let mut ctx = Ctx::for_request(&mut self.engine, &self.out, Value::from(1));
             self.play.handle(action, args, &mut ctx)
         }
 
         fn tick(&mut self) {
-            let mut ctx = Ctx {
-                engine: &mut self.engine,
-                out: &self.out,
-            };
+            let mut ctx = Ctx::new(&mut self.engine, &self.out);
             self.play.tick(&mut ctx);
         }
     }
