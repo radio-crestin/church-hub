@@ -81,7 +81,8 @@ export function getLibraryVersionIndex(): LibraryVersionIndex {
   const start = performance.now()
   const build = warming ?? { index: emptyIndex(), lastId: 0 }
   const page = pageQuery()
-  while (readPage(build, page));
+  let more = true
+  while (more) more = readPage(build, page)
   return finish(build, start)
 }
 
@@ -192,7 +193,7 @@ function indexHolding(songId: number): LibraryVersionIndex | null {
   return null
 }
 
-/** Adds the next page of songs to the build; whether the library has more. */
+/** Reads the songs after the build's last one; false once the library's end is reached. */
 function readPage(
   build: IndexBuild,
   page: ReturnType<typeof pageQuery>,

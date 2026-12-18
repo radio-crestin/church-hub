@@ -778,9 +778,12 @@ test.describe
         .poll(() => heldChatKeyIds(page, churchId), { timeout: 30_000 })
         .not.toBeNull()
       // The log takes nothing now: the message waits on the device.
-      await page.route(`${messagesUrl(churchId)}`, (route) =>
-        route.request().method() === 'POST' ? route.abort() : route.continue(),
-      )
+      let sends = 0
+      await page.route(`${messagesUrl(churchId)}`, (route) => {
+        if (route.request().method() !== 'POST') return route.continue()
+        sends += 1
+        return route.abort()
+      })
       const waiting = `Waiting when E left ${stamp}`
       await page.getByTestId('chat-input').fill(waiting)
       await page.getByTestId('chat-send').click()
@@ -789,6 +792,10 @@ test.describe
       const kept = () =>
         page.evaluate((key) => localStorage.getItem(key), outbox)
       await expect.poll(kept).not.toBeNull()
+      // Refused, the send backs off (2 s, then 4 s): no burst of retries.
+      const sentBefore = sends
+      await page.waitForTimeout(5_000)
+      expect(sends - sentBefore).toBeLessThanOrEqual(3)
 
       const devices = (await (await api.get('/api/sync/cloud/devices')).json())
         .data as { id: string; name: string }[]
@@ -798,12 +805,27 @@ test.describe
         (await api.delete(`/api/sync/cloud/devices/${device?.id}`)).ok(),
       ).toBe(true)
       await api.dispose()
-      // Started again, the app learns it was removed and forgets the church.
+      // Started again, the app learns it was removed, forgets the church and
+      // reloads: a read that meets the reload is asked again.
+      const acrossReload =
+        <T>(read: () => Promise<T>) =>
+        () =>
+          read().catch((error: Error) => {
+            if (!error.message.includes('Execution context was destroyed')) {
+              throw error
+            }
+            return 'reloading'
+          })
       await page.unrouteAll({ behavior: 'ignoreErrors' })
       await page.goto(chat)
-      await expect.poll(kept, { timeout: 30_000 }).toBeNull()
+      await expect.poll(acrossReload(kept), { timeout: 30_000 }).toBeNull()
       await expect
-        .poll(() => heldChatKeyIds(page, churchId), { timeout: 30_000 })
+        .poll(
+          acrossReload(() => heldChatKeyIds(page, churchId)),
+          {
+            timeout: 30_000,
+          },
+        )
         .toBeNull()
       await context.close()
     })

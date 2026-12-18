@@ -83,6 +83,14 @@ async function confirmToken(request: APIRequestContext, data: object) {
   return (await res.json()).data.token as string
 }
 
+/** The ids of the PC's chat key generations, current last. */
+async function chatKeyIds(request: APIRequestContext) {
+  const res = await request.get('/api/chat/keys')
+  expect(res.ok()).toBe(true)
+  const { keys } = (await res.json()).data as { keys: { id: string }[] }
+  return keys.map((key) => key.id)
+}
+
 /** A confirm dialog's confirm button (its last), whatever the app language. */
 const confirmButton = (dialog: Locator) => dialog.locator('button').last()
 
@@ -209,6 +217,7 @@ test.describe
       expect(stored('blobs/')).toHaveLength(blobs.length)
       await test.step('restore checks every hash and puts the data and resources back', async () => {
         const before = counts()
+        const chatKeysBefore = await chatKeyIds(request)
         await setMarker(request, 'changed after the backup')
         await page.goto('/settings/cloud')
         const panel = page.getByTestId('cloud-backup-panel')
@@ -227,18 +236,14 @@ test.describe
             ...before,
             indexedSongs: before.songs,
           })
-        // Restoring kept this PC signed in.
+        // Restoring kept this PC signed in, and its chat keys: with new ones,
+        // this page (a device holding the old) would be asked to take them.
         await page.goto('/settings/cloud')
         await expect(page.getByTestId('cloud-account-email')).toContainText(
           ACCOUNT.email,
           SLOW,
         )
-        // The restored PC holds none of this page's chat keys: the page asks
-        // before taking the PC's. Not now (the first button) keeps its own.
-        const chatKeys = page.getByTestId('chat-keys-confirm')
-        await expect(chatKeys).toBeVisible(SLOW)
-        await chatKeys.locator('button').first().click()
-        await expect(chatKeys).toBeHidden()
+        expect(await chatKeyIds(request)).toEqual(chatKeysBefore)
         // The backup held no saved keys or sign-ins: the restore lists what to
         // set up again. Dismissed, as the shared server's other specs expect.
         const reset = await request.delete('/api/secret-store/reset-features')

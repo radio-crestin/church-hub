@@ -12,8 +12,8 @@ import app from '../src/index'
 import { hostedRoomId } from '../src/signal/hostedRoomId'
 import * as timing from '../src/utils/constantTimeEqual'
 import { createMemoryKv } from '../src/node/createMemoryKv'
-import { MAX_MARKS, markedWithin, rememberMark } from '../src/signal/seenMarks'
 import { createMemoryOfferBell } from '../src/signal/offerBell'
+import { MAX_MARKS, markedWithin, rememberMark } from '../src/signal/seenMarks'
 
 /**
  * The WebRTC signaling relay, on an in-memory KV. A hosted room ("h1…" id)
@@ -132,7 +132,7 @@ describe('a hosted room', () => {
     expect((await host(ROOM).offers(HOST_KEY)).status).toBe(200)
   })
 
-  describe("a host's held poll (?wait=)", () => {
+  describe("a host's held poll (?wait=), where an offer bell can wake it", () => {
     const held = (wait: string) =>
       call(`/signal/${ROOM}/offers?wait=${wait}`, undefined, HOST_KEY)
 
@@ -177,7 +177,7 @@ describe('a hosted room', () => {
       expect(await (await held('soon')).json()).toEqual({ offers: [] })
     })
 
-    test('without an offer bell (the Worker), answers at once', async () => {
+    test('with no bell (the Worker), answers at once as before', async () => {
       delete env.SIGNAL_OFFER_BELL
       const start = performance.now()
       expect(await (await held('5')).json()).toEqual({ offers: [] })

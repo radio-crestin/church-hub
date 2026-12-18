@@ -110,33 +110,42 @@ const LIVE_WINDOWS = {
  */
 const IDLE_SIDECAR_CPU_PERCENT = 2
 
+/**
+ * The sidecar's resident memory once settled. macOS counts more of a
+ * process's mapped pages as resident than Linux and Windows: on the same
+ * commit GitHub's macos-latest measured 590-621 MB in every phase, flat,
+ * where Linux and Windows measured 307-375 MB. Each OS keeps its own limit
+ * just above its own figure, so growth still fails on all three.
+ */
+const SIDECAR_RSS_MB = process.platform === 'darwin' ? 650 : 450
+
 export const PHASE_BUDGETS: Record<PhaseName, PhaseBudget> = {
   'sidecar alone': {
     sidecarCpuPercent: IDLE_SIDECAR_CPU_PERCENT,
-    sidecarRssMb: 450,
+    sidecarRssMb: SIDECAR_RSS_MB,
     sidecarOutboundPerMin: 4,
   },
   'windows idle': {
     sidecarCpuPercent: 3,
-    sidecarRssMb: 450,
+    sidecarRssMb: SIDECAR_RSS_MB,
     sidecarOutboundPerMin: 4,
     windows: IDLE_WINDOWS,
   },
   'song live': {
     sidecarCpuPercent: 3,
-    sidecarRssMb: 450,
+    sidecarRssMb: SIDECAR_RSS_MB,
     sidecarOutboundPerMin: 4,
     windows: LIVE_WINDOWS,
   },
   'verse live': {
     sidecarCpuPercent: 3,
-    sidecarRssMb: 450,
+    sidecarRssMb: SIDECAR_RSS_MB,
     sidecarOutboundPerMin: 4,
     windows: LIVE_WINDOWS,
   },
   'windows closed': {
     sidecarCpuPercent: IDLE_SIDECAR_CPU_PERCENT,
-    sidecarRssMb: 450,
+    sidecarRssMb: SIDECAR_RSS_MB,
     sidecarOutboundPerMin: 4,
   },
 }

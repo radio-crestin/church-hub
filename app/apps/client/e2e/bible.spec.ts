@@ -338,12 +338,16 @@ test.describe('Bible Feature', () => {
       await expect(chapter3).toBeVisible({ timeout: 5000 })
       await chapter3.click()
 
-      // Wait for verses
-      const verseButtons = page.locator('.space-y-1 button.w-full.text-left')
-      await expect(verseButtons.first()).toBeVisible({ timeout: 15000 })
+      // The list loads the chapters around this one too, above it: keep to
+      // chapter 3's own group, or a slow machine clicks 2:1 instead of 3:1.
+      const chapter3Verse1 = page
+        .locator('[data-chapter-group]')
+        .filter({ has: page.locator('.sticky', { hasText: / 3$/ }) })
+        .locator('button[data-verse="1"]')
+      await expect(chapter3Verse1).toBeVisible({ timeout: 15000 })
 
-      // Click the FIRST verse to present it
-      await verseButtons.first().click()
+      // Present the chapter's first verse
+      await chapter3Verse1.click()
 
       const greenHighlight = page.locator('button.ring-live')
       await expect(greenHighlight).toBeVisible({ timeout: 5000 })

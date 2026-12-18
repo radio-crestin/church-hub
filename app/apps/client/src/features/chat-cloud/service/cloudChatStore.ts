@@ -207,7 +207,12 @@ async function run(target: CloudChatTarget): Promise<void> {
       backoff = FIRST_BACKOFF_MS
       waitSeconds = WAIT_SECONDS
     } catch (error) {
-      if (poll?.signal.aborted) continue
+      // Cut short for a message to send: go again now, once. Left set, a send
+      // failing offline would find it still aborted and retry with no pause.
+      if (poll?.signal.aborted) {
+        poll = null
+        continue
+      }
       // Offline, or the backend is away: the outbox waits, and so does the next read.
       logger.debug('cloud chat round failed, retrying', error)
       if (state.status === 'checking') setStatus('none')

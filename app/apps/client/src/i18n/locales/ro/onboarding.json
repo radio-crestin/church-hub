@@ -3,6 +3,7 @@
     "welcome": "Bun venit",
     "features": "Pagini",
     "cloud": "Sincronizare",
+    "church": "Biserica",
     "done": "Gata"
   },
   "stepOf": "Pasul {{step}} din {{total}}",
@@ -31,18 +32,29 @@
   },
   "cloud": {
     "title": "Church Hub Cloud",
-    "description": "Scrie numele bisericii și conectează-te ca să ai o pagină pentru biserică și copii de rezervă gratuite. Cântările și prezentările se sincronizează pe calculatoare și telefoane. Le poți deschide online chiar și când acest calculator e oprit.",
-    "localOnly": "Continuă fără cloud",
-    "needsName": "Scrie numele bisericii și orașul ca să te poți conecta.",
+    "description": "Conectează-te ca să ai cântările și programele bisericii în siguranță, în cloud.",
+    "benefits": {
+      "page": "O pagină pentru biserică pe internet",
+      "backups": "Copii de rezervă gratuite în cloud",
+      "devices": "Cântările și programele pe orice calculator și telefon"
+    },
+    "localOnly": "Folosește doar pe acest calculator",
     "later": "Te poți conecta și mai târziu din Setări › Church Hub Cloud.",
     "failed": "Conectarea nu a reușit. Încearcă din nou sau folosește Church Hub doar pe acest calculator.",
-    "backupsOn": "Copiile de rezervă în cloud sunt active",
-    "page": "Pagina bisericii: {{url}}"
+    "backupsOn": "Copiile de rezervă în cloud sunt active"
+  },
+  "church": {
+    "title": "Biserica ta",
+    "description": "Numele și orașul apar pe pagina bisericii, ca oamenii să o poată găsi.",
+    "needsName": "Scrie numele și orașul bisericii.",
+    "signedInAs": "Conectat ca {{email}}",
+    "save": "Salvează și continuă"
   },
   "done": {
     "title": "Totul e pregătit",
     "description": "Church Hub e gata. Paginile alese vor apărea în bara laterală.",
-    "later": "Poți schimba oricând ce ai ales din Setări."
+    "later": "Poți schimba oricând ce ai ales din Setări.",
+    "page": "Pagina bisericii:"
   },
   "back": "Înapoi",
   "next": "Continuă",
