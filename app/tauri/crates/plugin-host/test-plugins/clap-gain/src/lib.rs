@@ -28,7 +28,7 @@ pub const LATENCY: u32 = 2;
 pub const CRASH: u32 = 3;
 
 const MODES: [&str; 3] = ["Clean", "Warm", "Hot"];
-const STATE_MAGIC: &[u8; 4] = b"AIMG";
+const STATE_MAGIC: &[u8; 4] = b"CHTG";
 const SAVED: [u32; 3] = [GAIN, MODE, LATENCY];
 
 struct ParamDef {

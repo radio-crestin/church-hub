@@ -140,6 +140,6 @@ impl Values {
     }
 }
 
-const STATE_MAGIC: &[u8; 4] = b"AIMV";
+const STATE_MAGIC: &[u8; 4] = b"CHTV";
 const SAVED: [u32; 4] = [GAIN, MODE, LATENCY, PROGRAM];
 pub const STATE_SIZE: usize = 4 + 8 * SAVED.len();
