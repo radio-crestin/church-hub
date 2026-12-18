@@ -1382,7 +1382,9 @@
       },
       "noMeasurement": "No measurement yet. Measure the room in the Measurement tab and the results show here.",
       "notAnalysed": "This measurement hasn't been analysed yet.",
-      "noBands": "No EQ suggested for this speaker."
+      "noBands": "No EQ suggested for this speaker.",
+      "moreModes_one": "1 more on the chart.",
+      "moreModes_other": "{{count}} more on the chart."
     },
     "measure": {
       "mic": {

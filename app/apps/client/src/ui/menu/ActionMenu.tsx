@@ -348,7 +348,7 @@ export function ActionMenu({
                   ? 'bg-selected text-fg'
                   : 'text-fg-label hover:bg-hover hover:text-fg'
               }`
-            : `inline-flex items-center justify-center h-8 w-8 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+            : `inline-flex items-center justify-center h-8 w-8 max-md:h-11 max-md:w-11 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                 isOpen
                   ? 'bg-selected text-fg'
                   : 'bg-raised text-fg-label hover:bg-hover hover:text-fg'

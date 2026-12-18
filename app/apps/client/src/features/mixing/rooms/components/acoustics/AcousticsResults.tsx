@@ -52,6 +52,10 @@ export function AcousticsResults({ room, results }: AcousticsResultsProps) {
     : undefined
   const alignment = results.alignment
   const reference = alignment?.referenceSpeakerId
+  // Speakers already in time with the reference need nothing said.
+  const delays = Object.entries(alignment?.delaysMs ?? {}).filter(
+    ([id, ms]) => id !== reference && Math.abs(ms) >= 0.05,
+  )
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_15rem]">
@@ -129,20 +133,23 @@ export function AcousticsResults({ room, results }: AcousticsResultsProps) {
           undone={corrections.undone}
         />
         <ChartLegend hasTarget={curves.target !== null} />
-        <ResponseChart
-          measured={curves.measured}
-          target={curves.target ?? undefined}
-          bands={bands}
-          modes={results.modes}
-          selected={selectedBand}
-          onSelect={setSelectedBand}
-          onBandChange={setBand}
-        />
+        {/* A phone scrolls it sideways rather than shrinking its labels. */}
+        <div className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+          <ResponseChart
+            measured={curves.measured}
+            target={curves.target ?? undefined}
+            bands={bands}
+            modes={results.modes}
+            selected={selectedBand}
+            onSelect={setSelectedBand}
+            onBandChange={setBand}
+          />
+        </div>
         <SpeakerExtras suggestions={speaker.suggestions} />
         {bands.length === 0 ? (
           <p className="text-sm text-fg-hint">{t('rooms.acoustics.noBands')}</p>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(19rem,1fr))]">
             {bands.map((band, i) => (
               <BandCard
                 key={i}
@@ -164,17 +171,15 @@ export function AcousticsResults({ room, results }: AcousticsResultsProps) {
           />
         )}
         {results.modes.length > 0 && <ModeList modes={results.modes} />}
-        {alignment && reference && (
+        {delays.length > 0 && reference && (
           <AlignmentList
-            items={Object.entries(alignment.delaysMs)
-              .filter(([id]) => id !== reference)
-              .map(([id, delayMs]) => ({
-                speakerName: nameOf(id),
-                referenceName: nameOf(reference),
-                delayMs,
-              }))}
+            items={delays.map(([id, delayMs]) => ({
+              speakerName: nameOf(id),
+              referenceName: nameOf(reference),
+              delayMs,
+            }))}
             unreliableBecause={
-              alignment.reliable ? [] : alignment.unreliableBecause
+              alignment?.reliable === false ? alignment.unreliableBecause : []
             }
           />
         )}

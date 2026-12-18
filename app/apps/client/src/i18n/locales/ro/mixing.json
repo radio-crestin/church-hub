@@ -1402,7 +1402,10 @@
       },
       "noMeasurement": "Încă nu există nicio măsurătoare. Măsurați sala în fila Măsurătoare și rezultatele apar aici.",
       "notAnalysed": "Măsurătoarea aceasta nu a fost analizată încă.",
-      "noBands": "Nicio egalizare sugerată pentru această boxă."
+      "noBands": "Nicio egalizare sugerată pentru această boxă.",
+      "moreModes_one": "Încă unul pe grafic.",
+      "moreModes_few": "Încă {{count}} pe grafic.",
+      "moreModes_other": "Încă {{count}} pe grafic."
     },
     "measure": {
       "mic": {

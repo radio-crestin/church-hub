@@ -24,8 +24,12 @@ interface ResponseChartProps {
   onBandChange?: (index: number, band: PeqBand) => void
 }
 
-const LEFT = 44
-const BOTTOM = 34
+const LEFT = 56
+const BOTTOM = 44
+/** Room for the last frequency label, centred on the right edge. */
+const RIGHT = 28
+/** Axis labels, in chart units: about 12 px at the chart's usual width. */
+const LABEL = 22
 
 /**
  * A speaker's response across 20 Hz-20 kHz: measured, its target, the EQ
@@ -53,8 +57,8 @@ export function ResponseChart({
   return (
     <svg
       ref={svgRef}
-      viewBox={`${-LEFT} -12 ${CHART_W + LEFT + 12} ${CHART_H + BOTTOM + 12}`}
-      className="w-full select-none"
+      viewBox={`${-LEFT} -12 ${CHART_W + LEFT + RIGHT} ${CHART_H + BOTTOM + 12}`}
+      className="w-full min-w-[36rem] select-none"
       role="group"
       aria-label={t('rooms.acoustics.chart')}
       data-testid="room-response-chart"
@@ -70,9 +74,9 @@ export function ResponseChart({
           />
           <text
             x={xOf(f)}
-            y={CHART_H + 24}
+            y={CHART_H + 32}
             textAnchor="middle"
-            fontSize={14}
+            fontSize={LABEL}
             className="fill-fg-hint"
           >
             {formatHz(f, true)}
@@ -93,7 +97,7 @@ export function ResponseChart({
             y={yOf(db)}
             textAnchor="end"
             dominantBaseline="middle"
-            fontSize={14}
+            fontSize={LABEL}
             className="fill-fg-hint tabular-nums"
           >
             {db > 0 ? `+${db}` : db}

@@ -35,7 +35,7 @@ export function RoomPage({ room, isLast, canSetup, onDeleted }: RoomPageProps) {
   return (
     <section
       aria-label={room.name}
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 rounded-xl border border-line bg-panel p-3 sm:p-4 lg:overflow-y-auto"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 rounded-xl border border-line bg-panel p-3 *:shrink-0 sm:p-4 lg:overflow-y-auto"
       data-testid={`room-page-${room.id}`}
     >
       <RoomHeader
