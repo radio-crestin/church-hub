@@ -5,6 +5,8 @@ import {
   readJson,
   readMarks,
 } from './chat-body'
+import { handleChatCloudRoutes } from './chat-cloud'
+import { handleChatKeyRoutes } from './chat-keys'
 import { CHAT_PERMISSIONS } from './chat-permissions'
 import { proposalViewer } from './proposalViewer'
 import {
@@ -19,6 +21,7 @@ import {
   deleteChatRoomMessages,
   findChatRoom,
   listChatLinks,
+  listChatMembers,
   listChatMessages,
   listChatProposalIds,
   listChatRooms,
@@ -26,6 +29,7 @@ import {
   upsertChatMessage,
   upsertChatRoom,
 } from '../service/chat'
+import { lastChatSeq, queueChatRoomClear } from '../service/chat-cloud'
 import {
   listProgramProposalCards,
   type ProgramProposalCard,
@@ -49,6 +53,7 @@ const LINK_PATH = /^\/api\/chat\/links\/([\w-]+)$/
  * The church's chat rooms (`chat.use` to read and write, `chat.manage` for
  * the rest; guests have routes/chat-guest.ts):
  *
+ * - GET    /api/chat/members                     who may chat, by their cloud user id
  * - GET    /api/chat/rooms?read=<room>:<id>,…    every room: its newest message, what is unread
  * - POST   /api/chat/rooms { name }              a new room
  * - PATCH  /api/chat/rooms/:id { name }          renames it
@@ -84,6 +89,14 @@ export async function handleChatRoutes(
   )
   if (refused) return handleCors(req, refused)
 
+  if (url.pathname.startsWith('/api/chat/keys')) {
+    const keys = await handleChatKeyRoutes(req, url, respond)
+    if (keys) return keys
+  }
+  if (url.pathname === '/api/chat/cloud') return handleChatCloudRoutes(respond)
+  if (url.pathname === '/api/chat/members' && req.method === 'GET') {
+    return respond(200, { data: listChatMembers() })
+  }
   if (url.pathname === '/api/chat/rooms') {
     if (req.method === 'GET') {
       const marks = readMarks(url)
@@ -148,9 +161,12 @@ function renameRoom(id: number, body: unknown, respond: Respond): Response {
 }
 
 function deleteRoom(id: number, respond: Respond): Response {
-  if (deleteChatRoom(id) === 'last') {
+  const before = lastChatSeq()
+  const outcome = deleteChatRoom(id)
+  if (outcome === 'last') {
     return respond(409, { error: 'The last room cannot be deleted' })
   }
+  if (outcome === 'deleted') queueChatRoomClear(id, before)
   broadcastChatChanged()
   return respond(200, { data: { deleted: true } })
 }
@@ -173,7 +189,9 @@ async function handleMessages(
     })
   }
   if (req.method === 'DELETE') {
+    const before = lastChatSeq()
     const cleared = deleteChatRoomMessages(roomId)
+    queueChatRoomClear(roomId, before)
     broadcastChatChanged()
     return respond(200, { data: { cleared } })
   }

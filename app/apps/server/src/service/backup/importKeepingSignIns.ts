@@ -1,6 +1,8 @@
 import type { Database } from 'bun:sqlite'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
+import { readChatKeyRing } from '../chat-keys/readChatKeyRing'
+import { writeChatKeyRing } from '../chat-keys/writeChatKeyRing'
 import { importDatabase } from '../database'
 import { dismissResetFeature } from '../secret-store/stored-secrets'
 
@@ -67,10 +69,14 @@ function putBackSignIns(db: Database, signIns: SignIns): boolean {
  * Restores a cloud or Google Drive backup, which holds no sign-in or key
  * (withoutSecrets), keeping this computer's own: each user and the system
  * token keep the token they have here. A user only the backup knows gets a
- * new one (stripTokens), and its phones sign in again.
+ * new one (stripTokens), and its phones sign in again. The chat key ring
+ * stays too: with a new one, every paired device would find a PC holding
+ * none of its keys and ask to take them (ChatKeysConfirm), as if this PC
+ * had been reinstalled.
  */
 export async function importKeepingSignIns(path: string) {
   const signIns = readSignIns(getRawDatabase())
+  const chatKeys = readChatKeyRing()
   const result = await importDatabase(path)
   if (!result.success) return result
   try {
@@ -79,5 +85,6 @@ export async function importKeepingSignIns(path: string) {
     // The restore stands; the users it covers sign in again instead.
     logger.error(`Could not keep this computer's sign-ins: ${error}`)
   }
+  if (chatKeys.length > 0) writeChatKeyRing(chatKeys)
   return result
 }

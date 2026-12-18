@@ -121,7 +121,7 @@ export function ControlRoom({
         actions={
           <div className="flex items-center gap-2">
             <OpenScreenMenu />
-            {!isWebApp && <ShareButton />}
+            {!isWebApp && <ShareButton testId="control-room-share-live" />}
             {!isWebApp && canPresent && <ScreenShareButton />}
           </div>
         }

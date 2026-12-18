@@ -1,9 +1,22 @@
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { shouldLog } from './logger'
 import { getLogsDir } from './paths'
+import { pruneOldLogs } from './pruneOldLogs'
+
+type Level = 'debug' | 'info' | 'warn' | 'error'
 
 const LOG_DIR = getLogsDir()
+
+// Lines are written together, at most this long after the first one, or
+// when this much is waiting; an error line goes out at once.
+const FLUSH_MS = 1000
+const FLUSH_BYTES = 64 * 1024
+
+let pendingPath = ''
+let pendingText = ''
+let flushTimer: ReturnType<typeof setTimeout> | null = null
 
 // Ensure log directory exists (with error handling for read-only filesystems)
 try {
@@ -14,13 +27,10 @@ try {
   // Silently ignore if we can't create log directory (e.g., read-only filesystem)
 }
 
-function getTimestamp(): string {
-  return new Date().toISOString()
-}
+if (typeof process !== 'undefined') process.on('exit', flushLogs)
 
-function getLogFilePath(prefix: string): string {
-  const date = new Date().toISOString().split('T')[0]
-  return join(LOG_DIR, `${prefix}-${date}.log`)
+function isLogged(level: Level): boolean {
+  return shouldLog(level === 'warn' ? 'warning' : level)
 }
 
 function formatLogMessage(
@@ -29,37 +39,71 @@ function formatLogMessage(
   message: string,
   data?: unknown,
 ): string {
-  const timestamp = getTimestamp()
+  const timestamp = new Date().toISOString()
   const dataStr = data ? ` ${JSON.stringify(data)}` : ''
   return `[${timestamp}] [${level.toUpperCase()}] [${category}] ${message}${dataStr}\n`
 }
 
-export function logToFile(
-  category: string,
-  level: 'debug' | 'info' | 'warn' | 'error',
-  message: string,
-  data?: unknown,
-): void {
+/** Writes the lines waiting for the log file (GET /api/logs reads them). */
+export function flushLogs(): void {
+  if (flushTimer) {
+    clearTimeout(flushTimer)
+    flushTimer = null
+  }
+  if (!pendingText) return
+  const text = pendingText
+  pendingText = ''
   try {
-    const logPath = getLogFilePath('server')
-    const formatted = formatLogMessage(level, category, message, data)
-    appendFileSync(logPath, formatted)
+    appendFileSync(pendingPath, text)
   } catch {
     // Silently fail if we can't write to log file
   }
 }
 
-// Also log to console with the same format
-export function log(
+function writeLine(level: Level, line: string): void {
+  const date = line.slice(1, 11)
+  const path = join(LOG_DIR, `server-${date}.log`)
+  if (path !== pendingPath) {
+    // A new day (or the first line): the old days' logs go
+    flushLogs()
+    pendingPath = path
+    pruneOldLogs(LOG_DIR)
+  }
+  pendingText += line
+  if (level === 'error' || pendingText.length >= FLUSH_BYTES) {
+    flushLogs()
+  } else if (!flushTimer) {
+    flushTimer = setTimeout(flushLogs, FLUSH_MS)
+    flushTimer.unref?.()
+  }
+}
+
+/**
+ * Adds a line to the day's server log, from its level up (info by default,
+ * debug with DEBUG=true; see shouldLog).
+ */
+export function logToFile(
   category: string,
-  level: 'debug' | 'info' | 'warn' | 'error',
+  level: Level,
   message: string,
   data?: unknown,
 ): void {
+  if (!isLogged(level)) return
+  writeLine(level, formatLogMessage(level, category, message, data))
+}
+
+// Also log to console with the same format
+export function log(
+  category: string,
+  level: Level,
+  message: string,
+  data?: unknown,
+): void {
+  if (!isLogged(level)) return
   const formatted = formatLogMessage(level, category, message, data)
   // biome-ignore lint/suspicious/noConsole: logging utility
   console.log(formatted.trim())
-  logToFile(category, level, message, data)
+  writeLine(level, formatted)
 }
 
 // MIDI-specific logger

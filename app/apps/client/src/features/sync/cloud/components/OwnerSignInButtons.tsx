@@ -1,4 +1,8 @@
-import { ProviderButtons, type SignInProvider } from '~/ui/sign-in'
+import {
+  ProviderButtons,
+  ProviderHeroButtons,
+  type SignInProvider,
+} from '~/ui/sign-in'
 import { useOwnerProviders } from '../hooks/useOwnerProviders'
 
 interface OwnerSignInButtonsProps {
@@ -6,7 +10,8 @@ interface OwnerSignInButtonsProps {
   /** The sign-in is open in the browser: the chosen button spins. */
   waiting: boolean
   disabled?: boolean
-  layout?: 'stack' | 'row'
+  /** `hero`: the sign-in is what the page is for, Google's button large on top. */
+  layout?: 'stack' | 'row' | 'hero'
   /** Google's button's test id; Apple's is the same with `-apple`. */
   testId: string
 }
@@ -19,9 +24,21 @@ export function OwnerSignInButtons({
   layout = 'row',
   testId,
 }: OwnerSignInButtonsProps) {
+  const providers = useOwnerProviders()
+  if (layout === 'hero') {
+    return (
+      <ProviderHeroButtons
+        providers={providers}
+        onChoose={onSignIn}
+        busy={waiting}
+        disabled={disabled}
+        testId={testId}
+      />
+    )
+  }
   return (
     <ProviderButtons
-      providers={useOwnerProviders()}
+      providers={providers}
       onChoose={onSignIn}
       busy={waiting}
       disabled={disabled}

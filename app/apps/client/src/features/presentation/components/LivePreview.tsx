@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isMobile } from '~/config'
 import { useLocalizedBookNames } from '~/features/bible/hooks'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { TypewriterContext } from './rendering/TypewriterContext'
@@ -57,16 +58,21 @@ interface LivePreviewProps {
    * "Background" toggle). Only this preview changes, never the screens.
    */
   hideBackground?: boolean
+  /**
+   * Play a video background, or show a still of it. The phone app shows a
+   * still: a second video player on a phone costs battery and memory, and
+   * the projector plays it anyway.
+   */
+  playVideo?: boolean
 }
 
 export function LivePreview({
   previewContent = null,
   clockOverride,
   hideBackground = false,
+  playVideo = !isMobile(),
 }: LivePreviewProps) {
   const { t } = useTranslation('presentation')
-  // Note: WebSocket connection is established by parent ControlRoom component
-  // Don't call useWebSocket() here as it causes re-renders from debug info state updates
 
   const { data: presentationState } = usePresentationState()
   const {
@@ -261,6 +267,7 @@ export function LivePreview({
               styleRanges={styleRanges}
               clockOverride={clockOverride}
               hideBackground={hideBackground}
+              playVideo={playVideo}
               crossfadeBackground
             />
           </TypewriterContext>

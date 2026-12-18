@@ -16,6 +16,7 @@ import { getServerConflict } from './serverConflict'
 import { getSyncVersions, setSyncVersions } from './syncVersionsStore'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
+import { yieldToRequests } from '../../../utils/requestPriority'
 import { broadcastSyncApplied } from '../../../websocket'
 import { adoptRemoteIdentities } from '../adoptRemoteIdentities'
 import { type ApplyResult, applyRemoteChanges } from '../applyRemoteChanges'
@@ -39,6 +40,10 @@ const MAX_CONFLICT_ROUNDS = 3
 const CHECK_IN_EVERY_MS = 15 * 60 * 1000
 
 let running: Promise<SyncCycleResult> | null = null
+/** Aborts the cycle under way (withCloudSyncStopped). */
+let stopRunning: AbortController | null = null
+/** Callers replacing what the cycles work on; no cycle starts meanwhile. */
+let stops = 0
 let lastCheckInAt = 0
 let skipCheckIn = false
 let followUp: (() => Promise<void>) | null = null
@@ -86,11 +91,20 @@ interface RoundResult {
 async function syncRound(
   identity: CloudIdentity,
   notice: ChangeNotice | null,
+  signal: AbortSignal,
 ): Promise<RoundResult> {
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
   const remote = await fetchRemoteChanges(identity, { notice })
-  const joining = remote?.fromSnapshot === true && identity.seq === 0
+  // A first read (the church's whole library, from its snapshot or every
+  // segment) is the device's own state of the church from now on.
+  const firstRead = identity.seq === 0
+  // A church's whole library takes seconds to parse and apply on a phone:
+  // the work waiting meanwhile (the page's requests, the live sync's
+  // slides) runs before the local rows are read and merged with it. Never
+  // after: an edit made between that read and the apply would be lost.
+  if (remote && (firstRead || remote.fromSnapshot)) await yieldToRequests()
+  const joining = remote?.fromSnapshot === true && firstRead
   // A server joining a church that already has a library matches its own
   // rows to the church's first, so nothing is duplicated.
   if (joining && remote) {
@@ -111,11 +125,14 @@ async function syncRound(
   }
 
   const state = getSyncState()
-  // A snapshot (a first join) is the whole church: everything is merged.
-  const keys = remote?.fromSnapshot
-    ? undefined
-    : keysToMerge(dirtyKeys, remote?.library ?? null)
-  const local = serializeLibrary(
+  // A snapshot read by a server far behind is the whole church: every row
+  // is merged, so only what changed is news. Read for the first time, a
+  // row not edited here is taken as the church has it (keysToMerge).
+  const keys =
+    remote?.fromSnapshot && !firstRead
+      ? undefined
+      : keysToMerge(dirtyKeys, remote?.library ?? null, { firstRead })
+  const local = await serializeLibrary(
     state.deviceId,
     state.deviceName,
     dirtyKeys,
@@ -132,7 +149,6 @@ async function syncRound(
   // server's own rows still is. What was read, its versions and where the
   // reads got to commit with the rows they describe: a server stopped
   // midway reads them again.
-  const firstRead = identity.seq === 0
   const apply = () =>
     applyRemoteChanges(
       firstRead
@@ -155,16 +171,21 @@ async function syncRound(
     identity.headEtag = remote.headEtag
   }
 
-  const changes = buildPushChanges(
-    merged,
-    local,
-    dirtyKeys,
-    applyOps,
-    getSyncVersions(keys),
-    getChangeAuthors(),
-  )
+  // Only edits and deletions made here go up: none (a device that only
+  // reads, a first read), nothing to build, and no versions to read.
+  const changes =
+    dirtyKeys.size > 0 || local.tombstones.length > 0
+      ? buildPushChanges(
+          merged,
+          local,
+          dirtyKeys,
+          applyOps,
+          getSyncVersions(keys),
+          getChangeAuthors(),
+        )
+      : []
   if (changes.length > 0) {
-    const pushed = await pushChanges(identity, changes)
+    const pushed = await pushChanges(identity, changes, signal)
     if (pushed.outcome !== 'pushed') {
       // Refused changes go back as the church has them; the next round
       // sends the rest.
@@ -217,15 +238,41 @@ export async function runCloudSyncCycle({
 } = {}): Promise<SyncCycleResult> {
   if (running && !waitsItsTurn) return { success: true, skipped: 'no_changes' }
   while (running) await running
-  running = cloudSyncCycle()
+  if (stops > 0) return { success: false, skipped: 'stopped' }
+  const stop = new AbortController()
+  stopRunning = stop
+  running = cloudSyncCycle(stop.signal)
     .then((result) => {
       if (result.success) void followUp?.()
       return result
     })
     .finally(() => {
       running = null
+      stopRunning = null
     })
   return running
+}
+
+/**
+ * Runs `work`, which replaces what the cycles work on (the database, by a
+ * restore; the church, by a disconnect), with no cycle under way: the one
+ * running stops at its next request, and none starts until `work` is done.
+ * A cycle that outlived them would write the church it was sending into
+ * what replaced it: in a restored database, the seq its sends got to, past
+ * the segments sent since that backup, which the database then never reads;
+ * it sends their rows on v0 and is refused on every cycle after.
+ */
+export async function withCloudSyncStopped<T>(
+  work: () => Promise<T>,
+): Promise<T> {
+  stops++
+  try {
+    stopRunning?.abort()
+    await cloudSyncSettled()
+    return await work()
+  } finally {
+    stops--
+  }
 }
 
 /** Resolves once no sync cycle runs (one running finishes, its upload included). */
@@ -233,7 +280,7 @@ export async function cloudSyncSettled(): Promise<void> {
   while (running) await running.catch(() => {})
 }
 
-async function cloudSyncCycle(): Promise<SyncCycleResult> {
+async function cloudSyncCycle(signal: AbortSignal): Promise<SyncCycleResult> {
   // Whatever the outcome, this cycle answers the writes announced so far.
   const notice = takeChangeNotice()
   const identity = await getCloudIdentity()
@@ -260,7 +307,11 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
     let applied = 0
     let reported = 0
     for (let round = 0; round < MAX_CONFLICT_ROUNDS; round++) {
-      const result = await syncRound(identity, round === 0 ? notice : null)
+      const result = await syncRound(
+        identity,
+        round === 0 ? notice : null,
+        signal,
+      )
       applied += result.applied
       reported += result.reported
       if (result.outcome === 'conflict') continue
@@ -278,6 +329,10 @@ async function cloudSyncCycle(): Promise<SyncCycleResult> {
     }
     throw new Error('conflict: rows keep changing elsewhere, retrying later')
   } catch (error) {
+    if (signal.aborted) {
+      logger.info('Sync cycle stopped: its database or church is replaced')
+      return { success: false, skipped: 'stopped' }
+    }
     return { success: false, error: await recordSyncFailure(error) }
   }
 }

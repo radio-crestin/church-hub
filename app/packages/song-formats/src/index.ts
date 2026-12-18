@@ -9,7 +9,12 @@ export {
   parseCantariCrestineSongs,
 } from './parseCantariCrestineSongs'
 export { parseOpenSongXml } from './parseOpenSongXml'
-export { readSongBundleZip, type SongBundleZip } from './readSongBundleZip'
+export {
+  type OpenedSongBundleZip,
+  openSongBundleZip,
+  readSongBundleZip,
+  type SongBundleZip,
+} from './readSongBundleZip'
 export { removeHtmlTags } from './removeHtmlTags'
 export * from './romanian-letters'
 export { sanitizeFilename } from './sanitizeFilename'

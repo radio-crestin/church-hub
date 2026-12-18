@@ -19,10 +19,3 @@ export const SESSION_ID_PATTERN =
 export const SDP_MAX_LENGTH = 64 * 1024
 /** Offers waiting for the host at once; more are refused until it polls. */
 export const MAX_PENDING_OFFERS = 50
-/**
- * The longest a host's `GET /offers?wait=` is held: under the 10 s the apps
- * give a relay call, so a held one is never taken for a relay that is down.
- */
-export const MAX_HOLD_SECONDS = 8
-/** How often a held request looks for an offer. */
-export const HOLD_CHECK_MS = 250

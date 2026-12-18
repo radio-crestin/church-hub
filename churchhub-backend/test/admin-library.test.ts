@@ -5,6 +5,7 @@ import { readCuratedLibrary } from '../src/library/readCuratedLibrary'
 import { CURATED_SOURCE_ID, type DecidedSubmission } from '../src/library/types'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
 import { BackupHarness, backupEnv } from './support/backupHarness'
+import { memoryKv } from './support/memoryKv'
 
 /**
  * The Church Hub Library's curation in the admin panel: only allowlisted
@@ -23,6 +24,7 @@ beforeEach(() => {
       ADMIN_EMAILS: ADMIN.email,
       LIBRARY_CURATORS: CURATOR.email,
       SYNC_SECRET: 'test-sync-secret',
+      SIGNALING_KV: memoryKv() as unknown as KVNamespace,
       S3_ENDPOINT: 'https://s3.test',
       S3_BUCKET: 'library',
       S3_REGION: 'us-east-1',

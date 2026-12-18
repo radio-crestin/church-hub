@@ -1,12 +1,18 @@
-import type { BackupBucket, StoredObject } from '../storage/createBackupBucket'
+import { type BackupBucket, PRESIGN_TTL_SECONDS, type StoredObject } from '../storage/createBackupBucket'
 import type { AccountRecord, BlobEntry } from './AccountRecord'
 import { blobKey, manifestKey, userPartKey } from './accountKeys'
 import { abortUploads } from './abortUploads'
 import { updateAccount } from './accountStore'
 import { expiredBackups } from './expiredBackups'
 import { listedKeys } from './listedKeys'
-import { listAccountObjects, SWEEP_AFTER_MS } from './sweepUnlistedObjects'
+import { listAccountObjects } from './listAccountObjects'
 import { takeExpiredUploads } from './takeExpiredUploads'
+
+/**
+ * An unlisted object younger than the longest presigned URL may still be
+ * written through one; older, it is stray for good.
+ */
+const SWEEP_AFTER_MS = PRESIGN_TTL_SECONDS * 1000
 
 export interface ReconcileResult {
   usedBytesBefore: number
@@ -43,7 +49,9 @@ function recount(record: AccountRecord, sizeOf: Map<string, number>, accountId: 
  * backups and uploads go; backups whose user part, manifest or any blob is
  * gone are unlisted (they couldn't be restored); sizes are read from the
  * objects; blob refs and the usage counter are recomputed from scratch;
- * objects nothing lists, older than any presigned URL, are deleted. `objects` may come from one listing
+ * objects nothing lists, older than any presigned URL, are deleted (files
+ * of aborted, refused or expired uploads, even sent after the abort,
+ * blobs nobody needs, an older layout under accounts/<id>/). `objects` may come from one listing
  * of the whole bucket (the daily run); otherwise the account is listed.
  */
 export async function reconcileAccount(

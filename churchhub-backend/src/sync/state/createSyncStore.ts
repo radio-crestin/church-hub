@@ -5,8 +5,8 @@ import type { SyncStore } from './ChurchState'
 
 /**
  * The service's storage from its settings: the public bucket, the bucket
- * the encrypted states go to (S3_STATE_BUCKET, else the same one) and
- * SYNC_SECRET. Missing any, /sync answers 503 not_configured.
+ * the encrypted states go to (S3_STATE_BUCKET, else the same one),
+ * SYNC_SECRET, and the key-value store devices' last calls are kept in. Missing any, /sync answers 503 not_configured.
  */
 export function createSyncStore(env: Bindings): SyncStore {
   if (!env.SYNC_SECRET) {
@@ -16,5 +16,6 @@ export function createSyncStore(env: Bindings): SyncStore {
     bucket: createBucket(env),
     states: createBucket(env, env.S3_STATE_BUCKET || env.S3_BUCKET),
     secret: env.SYNC_SECRET,
+    seen: env.SIGNALING_KV,
   }
 }

@@ -4,13 +4,14 @@ import { fakeChurchHubCloud } from './helpers/fake-church-hub-cloud'
 
 /**
  * T-038: a new install opens on an onboarding (language and theme, the pages
- * to keep in the side menu, signing in for cloud sync, a summary) before the
- * app.
+ * to keep in the side menu, signing in for cloud sync, the church's name
+ * once signed in, a summary) before the app.
  */
 
 const SIDEBAR_KEY = 'sidebar_configuration'
 const NEXT = /^(Continue|Continuă)$/
-const LOCAL_ONLY = /^(Skip cloud setup|Continuă fără cloud)$/
+const LOCAL_ONLY =
+  /^(Use only on this computer|Folosește doar pe acest calculator)$/
 
 async function setSetting(
   request: APIRequestContext,
@@ -52,7 +53,7 @@ test.describe('first-run onboarding', () => {
     const onboarding = page.getByTestId('onboarding')
     await expect(onboarding).toBeVisible()
     const progress = onboarding.getByRole('progressbar')
-    await expect(progress).toHaveAttribute('aria-valuenow', '25')
+    await expect(progress).toHaveAttribute('aria-valuenow', '20')
     await expect(
       onboarding.getByRole('heading', {
         name: /^(Welcome to Church Hub|Bun venit în Church Hub)$/,
@@ -60,7 +61,7 @@ test.describe('first-run onboarding', () => {
     ).toBeVisible()
 
     await onboarding.getByRole('button', { name: NEXT }).click()
-    await expect(progress).toHaveAttribute('aria-valuenow', '50')
+    await expect(progress).toHaveAttribute('aria-valuenow', '40')
     const gallery = onboarding.getByTestId('onboarding-feature-gallery')
     const livestream = onboarding.getByTestId('onboarding-feature-livestream')
     await expect(gallery.getByRole('checkbox')).toBeChecked()
@@ -69,9 +70,11 @@ test.describe('first-run onboarding', () => {
     await expect(gallery.getByRole('checkbox')).not.toBeChecked()
 
     await onboarding.getByRole('button', { name: NEXT }).click()
-    await expect(progress).toHaveAttribute('aria-valuenow', '75')
+    await expect(progress).toHaveAttribute('aria-valuenow', '60')
+    // Without the sign-in there is no church to name: straight to Ready.
     await onboarding.getByRole('button', { name: LOCAL_ONLY }).click()
     await expect(progress).toHaveAttribute('aria-valuenow', '100')
+    await expect(onboarding.getByTestId('onboarding-church')).toHaveCount(0)
     const summary = onboarding.getByTestId('onboarding-summary')
     await expect(summary).toContainText(/(Songs|Cântări)/)
     await expect(summary).not.toContainText(/(Gallery|Galerie)/)

@@ -1,6 +1,7 @@
 import { kindsClause } from './kindsClause'
 import { NOTIFICATION_RETENTION_MS, type NotificationKind } from './types'
 import { getRawDatabase } from '../../db'
+import { broadcastNotificationsChanged } from '../../websocket'
 
 /** One notification, when it is of a kind the account may see. */
 export function deleteNotification(
@@ -12,6 +13,7 @@ export function deleteNotification(
   const result = getRawDatabase()
     .query(`DELETE FROM notifications WHERE id = ? AND ${clause.sql}`)
     .run(id, ...clause.values)
+  if (result.changes > 0) broadcastNotificationsChanged()
   return result.changes > 0
 }
 
@@ -20,9 +22,10 @@ export function deleteNotificationsOfKind(
   kind: NotificationKind,
   keepId = '',
 ): void {
-  getRawDatabase()
+  const { changes } = getRawDatabase()
     .query('DELETE FROM notifications WHERE kind = ? AND id != ?')
     .run(kind, keepId)
+  if (changes > 0) broadcastNotificationsChanged()
 }
 
 /** Notifications older than the 60 days they are kept. */
@@ -30,6 +33,7 @@ export function deleteOldNotifications(now = Date.now()): number {
   const result = getRawDatabase()
     .query('DELETE FROM notifications WHERE created_at < ?')
     .run(now - NOTIFICATION_RETENTION_MS)
+  if (result.changes > 0) broadcastNotificationsChanged()
   return result.changes
 }
 
@@ -39,7 +43,9 @@ export function deleteAllNotifications(
 ): number {
   if (kinds.length === 0) return 0
   const clause = kindsClause(kinds)
-  return getRawDatabase()
+  const { changes } = getRawDatabase()
     .query(`DELETE FROM notifications WHERE ${clause.sql}`)
-    .run(...clause.values).changes
+    .run(...clause.values)
+  if (changes > 0) broadcastNotificationsChanged()
+  return changes
 }

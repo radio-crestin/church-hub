@@ -1,4 +1,4 @@
-import type { BuiltInPermission } from '@church-hub/permissions'
+import type { BuiltInPermission, DefaultAccount } from '@church-hub/permissions'
 
 export {
   ALL_PERMISSIONS,
@@ -104,6 +104,9 @@ export interface RoleWithPermissions {
   updatedAt: number
 }
 
+/** The accounts every desktop app starts with, for phones and links. */
+export type DefaultAccountKey = DefaultAccount['key']
+
 /**
  * User with permissions (API response format)
  */
@@ -119,6 +122,8 @@ export interface UserWithPermissions {
   hasPassword: boolean
   roleId: number | null
   roleName: string | null
+  /** The default account it is, the same on every install, or null. */
+  defaultAccount: DefaultAccountKey | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number

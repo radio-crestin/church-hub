@@ -298,7 +298,7 @@ export interface MergeResult {
 
 export interface SyncCycleResult {
   success: boolean
-  skipped?: 'disabled' | 'not_connected' | 'no_changes'
+  skipped?: 'disabled' | 'not_connected' | 'no_changes' | 'stopped'
   applied?: number
   pushed?: boolean
   error?: string

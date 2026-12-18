@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
+import { useSocketConnected } from '~/features/presentation/socket/socketStore'
 import { useSongUpdates } from '~/features/song-discovery/hooks/useSongUpdates'
 import { usePermissions } from '~/provider/permissions-provider'
 import { NOTIFICATION_PERMISSION } from '../notificationPermission'
@@ -16,6 +17,7 @@ import {
 
 /** Often while the song sources are checked (each source adds to it). */
 const RUNNING_POLL_MS = 3000
+/** While the socket is down; open, it says when they change. */
 const IDLE_POLL_MS = 60_000
 
 /**
@@ -26,10 +28,16 @@ export function useNotificationHistory() {
   const queryClient = useQueryClient()
   const { hasPermission } = usePermissions()
   const { isRunning } = useSongUpdates()
+  const socketConnected = useSocketConnected()
   const query = useQuery<AppNotification[]>({
     queryKey: NOTIFICATIONS_QUERY_KEY,
     queryFn: listNotifications,
-    refetchInterval: isRunning ? RUNNING_POLL_MS : IDLE_POLL_MS,
+    // Each change is pushed (notifications_changed)
+    refetchInterval: isRunning
+      ? RUNNING_POLL_MS
+      : socketConnected
+        ? false
+        : IDLE_POLL_MS,
   })
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })

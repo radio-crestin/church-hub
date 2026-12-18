@@ -29,7 +29,6 @@ import {
   useCanPresent,
   useClearTemporaryContent,
   usePresentationState,
-  useWebSocket,
 } from '~/features/presentation'
 import {
   ProgramProposalsPanel,
@@ -151,9 +150,6 @@ export function SchedulePresenter({
   const canPresent = useCanPresent()
   const { showToast } = useToast()
   const navigate = useNavigate()
-
-  // Connect to WebSocket for real-time updates
-  useWebSocket()
 
   const {
     data: schedule,

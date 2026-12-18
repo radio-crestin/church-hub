@@ -1,3 +1,4 @@
+import { onPhoneSleep, untilShown } from '~/features/phone-sleep'
 import { apiFetch } from '~/utils/apiFetch'
 import { createLogger } from '~/utils/logger'
 import { getRemotePairing, type RemotePairing } from './remotePairing'
@@ -39,7 +40,9 @@ async function answersDirectly(apiUrl: string): Promise<boolean> {
 /**
  * Routes the app's traffic through `tunnel`, and reconnects once it
  * closes; or starts the app over (`startOverOnClose`), which signs in
- * again on a computer that may have restarted meanwhile.
+ * again on a computer that may have restarted meanwhile. Long in the
+ * background (onPhoneSleep), the phone closes it, and opens a new one once
+ * shown: no WebRTC keeping the radio awake in a pocket.
  */
 function useTunnel(
   tunnel: Tunnel,
@@ -48,8 +51,22 @@ function useTunnel(
   startOverOnClose = false,
 ) {
   installTunnel(tunnel, new URL(apiUrl).origin)
+  let asleep = false
+  const stopWatching = onPhoneSleep({
+    sleep: () => {
+      asleep = true
+      tunnel.close()
+    },
+    wake: () => {},
+  })
   tunnel.onClose(() => {
+    stopWatching()
     setTunnelOpen(false)
+    if (asleep) {
+      logger.info('In the background: the tunnel opens again once shown')
+      void untilShown().then(() => reconnect(apiUrl, pairing, startOverOnClose))
+      return
+    }
     if (startOverOnClose) {
       logger.warn('Tunnel closed; starting over')
       window.location.reload()
@@ -65,14 +82,18 @@ function useTunnel(
  * is (its WebSockets reconnect through the new one). Back on the church
  * Wi-Fi, the app starts over on the computer's own address instead.
  */
-async function reconnect(apiUrl: string, pairing: RemotePairing) {
+async function reconnect(
+  apiUrl: string,
+  pairing: RemotePairing,
+  startOverOnClose = false,
+) {
   for (let attempt = 0; ; attempt++) {
     if (await answersDirectly(apiUrl)) {
       window.location.reload()
       return
     }
     try {
-      useTunnel(await openTunnel(pairing), apiUrl, pairing)
+      useTunnel(await openTunnel(pairing), apiUrl, pairing, startOverOnClose)
       logger.info('Reconnected to the computer over the internet')
       return
     } catch (error) {

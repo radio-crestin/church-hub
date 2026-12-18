@@ -125,6 +125,7 @@ export function Select<T extends SelectValue>({
         activeId={searchHasFocus || isPhone ? undefined : activeId}
         label={chosen?.label}
         icon={chosen?.icon}
+        hint={chosen?.hint}
         placeholder={placeholder ?? t('picker.placeholder')}
         disabled={disabled}
         ariaLabel={ariaLabel}

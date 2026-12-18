@@ -18,15 +18,20 @@ const markup = `
     <aside class="panel detail is-empty" id="churchDetail" data-t-aria-label="churches.detailLabel">
       <p class="hint" id="churchEmpty" data-t="churches.pick"></p>
       <div class="detail" id="churchBody" hidden>
-        <h2 id="churchName"></h2>
+        <div><h2 id="churchName"></h2><p class="message" id="churchMessage" role="status"></p></div>
         <dl class="facts" id="churchFacts"></dl>
+        <div class="block">
+          <h3 data-t="churches.chat.title"></h3>
+          <p class="hint" id="churchChatState"></p>
+          <div class="actions"><button type="button" class="btn" id="churchChat"></button></div>
+        </div>
       </div>
     </aside>
   </div>
 </section>`
 
 const script = `
-let churches = [], churchCursor = null, churchLoad = 0, openChurchId = null
+let churches = [], churchCursor = null, churchLoad = 0, openChurchId = null, shownChurchId = null
 const place = (c) => [c.city, c.country].filter(Boolean).join(', ')
 const seconds = (s) => when(s * 1000)
 
@@ -48,7 +53,32 @@ function openChurch(c, row) {
     ['created', seconds(c.createdAt)], ['lastChange', seconds(c.updatedAt)], ['id', c.churchId],
   ]
   $('churchFacts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', { textContent: t('churches.facts.' + k) }), el('dd', { textContent: v, className: k === 'id' ? 'mono' : '' })]))
+  if (openChurchId !== shownChurchId) $('churchMessage').textContent = ''
+  shownChurchId = c.churchId
+  showChurchChat(c)
   revealDetail($('churchDetail'))
+}
+
+/** The open church's cloud chat: on or off, and the button that switches it. */
+function showChurchChat(c) {
+  $('churchChatState').textContent = t(c.chatLog ? 'churches.chat.on' : 'churches.chat.off')
+  $('churchChat').textContent = t(c.chatLog ? 'churches.chat.turnOff' : 'churches.chat.turnOn')
+}
+
+$('churchChat').onclick = async () => {
+  const c = churches.find((candidate) => candidate.churchId === openChurchId)
+  if (!c) return
+  $('churchChat').disabled = true
+  $('churchMessage').textContent = t('common.saving')
+  try {
+    const saved = await api('/churches/' + c.churchId + '/chat-log', { method: 'PUT', body: JSON.stringify({ enabled: !c.chatLog }) })
+    c.chatLog = saved.chatLog
+    if (openChurchId === c.churchId) {
+      showChurchChat(c)
+      $('churchMessage').textContent = t(c.chatLog ? 'churches.chat.turnedOn' : 'churches.chat.turnedOff')
+    }
+  } catch (error) { if (!(error instanceof SignedOut)) $('churchMessage').textContent = error.message }
+  finally { $('churchChat').disabled = false }
 }
 
 /** The detail pane shows only a church the list still has. */

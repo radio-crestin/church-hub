@@ -1,4 +1,4 @@
-import { startBackendProcess } from './backend-process'
+import { type BackendProcess, startBackendProcess } from './backend-process'
 import { SERVER_BASE_URL, SIGNALING_RELAY_URL } from '../../playwright.config'
 
 /**
@@ -14,7 +14,16 @@ export async function startSignalingRelay(
   origin = SERVER_BASE_URL,
   env: Record<string, string> = {},
 ): Promise<() => Promise<void>> {
-  const relay = await startBackendProcess(
+  return (await startSignalingRelayProcess(url, origin, env)).stop
+}
+
+/** The same relay, with what it printed: a line per request it answered. */
+export function startSignalingRelayProcess(
+  url = SIGNALING_RELAY_URL,
+  origin = SERVER_BASE_URL,
+  env: Record<string, string> = {},
+): Promise<BackendProcess> {
+  return startBackendProcess(
     'src/node/server.ts',
     {
       NODE_ENV: 'development',
@@ -25,5 +34,4 @@ export async function startSignalingRelay(
     },
     { ready: [/\[server\] Church Hub backend listening/] },
   )
-  return relay.stop
 }
