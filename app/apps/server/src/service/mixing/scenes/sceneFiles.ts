@@ -1,12 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs'
-import { homedir } from 'node:os'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 
 import { getScene } from './getScene'
@@ -14,106 +6,95 @@ import { importScene } from './importScene'
 import { sceneFileText } from './sceneFile'
 import { MAX_SCENE_FILE_BYTES, type MixScene, type SceneKind } from './types'
 import {
+  type FoundUserFile,
+  findUserFiles,
+  type UserFile,
+  type UserFolder,
+  withoutPath,
+} from '../../../utils/findUserFiles'
+import { userHome } from '../../../utils/userHome'
+import {
   MixingNotFoundError,
   MixingTooLargeError,
 } from '../console/mixingErrors'
 
-/** Where Church Hub saves the scene files it exports. */
-export function sceneFilesFolder(): string {
-  return join(homedir(), 'Documents', 'Church Hub', 'Mixing')
-}
+/** The key of Church Hub's own folder for scene files (Documents/Church Hub/Mixing). */
+const OWN_FOLDER = 'church-hub'
 
 /** The folders looked in for scene files: Church Hub's own, then the usual ones. */
-function folders(): string[] {
-  const home = homedir()
+function sceneFolders(): UserFolder[] {
+  const home = userHome()
   return [
-    sceneFilesFolder(),
-    join(home, 'Downloads'),
-    join(home, 'Desktop'),
-    join(home, 'Documents'),
-    home,
+    { key: OWN_FOLDER, path: join(home, 'Documents', 'Church Hub', 'Mixing') },
+    { key: 'downloads', path: join(home, 'Downloads') },
+    { key: 'desktop', path: join(home, 'Desktop') },
+    { key: 'documents', path: join(home, 'Documents') },
+    { key: 'home', path: home },
   ]
 }
 
-export interface SceneFile {
-  path: string
-  name: string
-  size: number
-  /** Unix ms. */
-  modifiedAt: number
+const isSceneFile = (name: string) => extname(name).toLowerCase() === '.scn'
+
+function foundSceneFiles(): FoundUserFile[] {
+  return findUserFiles(sceneFolders(), isSceneFile)
 }
 
 /**
  * The .scn files in Church Hub's own folder, Downloads, Desktop, Documents
- * and the home folder (not their subfolders), newest first.
- * AI Mixing: osc_backup_files.
+ * and the home folder (not their subfolders), newest first, by id and
+ * folder, never their paths. AI Mixing: osc_backup_files.
  */
-export function listSceneFiles(): SceneFile[] {
-  const files: SceneFile[] = []
-  for (const folder of folders()) {
-    if (!existsSync(folder)) continue
-    for (const entry of readdirSync(folder, { withFileTypes: true })) {
-      if (!entry.isFile() || extname(entry.name).toLowerCase() !== '.scn') {
-        continue
-      }
-      const path = join(folder, entry.name)
-      const stat = statSync(path)
-      files.push({
-        path,
-        name: basename(entry.name, extname(entry.name)),
-        size: stat.size,
-        modifiedAt: stat.mtimeMs,
-      })
-    }
-  }
-  return files.sort((a, b) => b.modifiedAt - a.modifiedAt)
+export function listSceneFiles(): UserFile[] {
+  return foundSceneFiles().map(withoutPath)
 }
 
 const SAFE_NAME = /[^\p{L}\p{N} ._-]+/gu
 
 /** A file name for the scene that isn't taken yet: an export never overwrites. */
-function freePath(folder: string, name: string): string {
-  const base = name.replace(SAFE_NAME, '').trim() || 'Scene'
-  let path = join(folder, `${base}.scn`)
-  for (let n = 2; existsSync(path); n++) path = join(folder, `${base} ${n}.scn`)
-  return path
+function freeName(folder: string, name: string): string {
+  const base = name.replace(SAFE_NAME, '').trim().slice(0, 100) || 'Scene'
+  let file = `${base}.scn`
+  for (let n = 2; existsSync(join(folder, file)); n++) file = `${base} ${n}.scn`
+  return file
 }
 
 /**
- * Saves a snapshot or backup as a .scn file in Church Hub's folder, never
- * over another file; returns its path. AI Mixing: osc_export_snapshot,
- * osc_backup_export.
+ * Saves a snapshot or backup as a .scn file (X32-Edit and another Church
+ * Hub open it) in Church Hub's folder, never over another file; returns
+ * the file. AI Mixing: osc_export_snapshot, osc_backup_export.
  */
-export function exportSceneFile(id: number, fileName?: string): string {
+export function exportSceneFile(id: number, fileName?: string): UserFile {
   const scene = getScene(id)
-  const folder = sceneFilesFolder()
-  mkdirSync(folder, { recursive: true })
+  const folder = sceneFolders()[0]!
+  mkdirSync(folder.path, { recursive: true })
   const stamp = new Date(scene.createdAt).toISOString().slice(0, 16)
-  const path = freePath(
-    folder,
+  const name = freeName(
+    folder.path,
     fileName || scene.name || `${scene.kind} ${stamp.replace(':', '-')}`,
   )
-  writeFileSync(path, sceneFileText(scene))
-  return path
+  writeFileSync(join(folder.path, name), sceneFileText(scene))
+  return listSceneFiles().find((file) => file.id === `${OWN_FOLDER}/${name}`)!
 }
 
 /**
  * Keeps one of the files listSceneFiles finds as a snapshot or backup, by
- * its path (no other path is read, and none over 1 MB). AI Mixing:
- * osc_import_snapshot, osc_backup_import.
+ * its id (no other file is read, and none over 1 MB); nothing is written to
+ * the console. AI Mixing: osc_import_snapshot, osc_backup_import.
  */
 export function importSceneFile(
-  path: string,
+  fileId: string,
   input: { kind?: SceneKind; name?: string; consoleId?: string | null } = {},
 ): MixScene {
-  const file = listSceneFiles().find((candidate) => candidate.path === path)
-  if (!file) throw new MixingNotFoundError('No such scene file')
+  const file = foundSceneFiles().find((candidate) => candidate.id === fileId)
+  if (!file) {
+    throw new MixingNotFoundError('No such scene file: see osc_backup_files')
+  }
   if (file.size > MAX_SCENE_FILE_BYTES) {
     throw new MixingTooLargeError('A scene file is at most 1 MB')
   }
   return importScene({
     ...input,
     text: readFileSync(file.path, 'utf8'),
-    fallbackName: file.name,
+    fallbackName: basename(file.name, extname(file.name)),
   })
 }

@@ -110,25 +110,27 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_watch_scene` | `waitForMixerChange` |
 | `osc_undo_change`, `/osc-undo` (one change, newest first) | `undoChange`, `undoGroup` (`changes/undo`) |
 | `osc_list_changes`, `/osc-undo` (list) | `listChanges` (filters: `sources`, `targets`, `since`, `until`, `groupId`, `ids`) |
-| `osc_diff_changes`, `/osc-undo` (diff) | `netChanges` |
+| `osc_diff_changes`, `/osc-undo` (diff) | `netChanges`, grouped per strip and section by `groupDiff` (filters also by `agents`) |
 | `osc_take_snapshot`, `/osc-snapshot` | `takeSnapshot` (`capture` for Capture) |
 | `osc_restore_snapshot` | `restoreScene` (`strips`, `categories`, `dryRun`) |
 | `osc_push_snapshot` | `pushSnapshot` (`restoreScene`, all of it) |
 | `osc_export_snapshot`, `osc_backup_export` | `exportSceneFile` (never over a file) |
-| `osc_import_snapshot`, `osc_backup_import` | `importSceneFile` (a path `listSceneFiles` found), `importScene` (the text) |
+| `osc_import_snapshot`, `osc_backup_import` | `importSceneFile` (a file id `listSceneFiles` found, never a path), `importScene` (the text) |
 | `osc_backup_create` | `createConsoleBackup` |
-| `osc_backup_list` | `listScenes({ kind: 'backup', consoleId })` |
+| `osc_backup_list` | `listScenes({ kind, consoleId })` (backups by default) |
 | `osc_backup_update` | `renameScene` |
-| `osc_backup_diff`, `/osc-snapshot` (compare) | `diffScene` (to `now` or another scene) |
+| `osc_backup_diff`, `/osc-snapshot` (compare) | `diffScene` (to `now` or another scene), grouped by `groupDiff` |
 | `osc_backup_restore`, `/osc-undo` (restore) | `restoreScene` |
-| `osc_backup_files` | `listSceneFiles` |
+| `osc_backup_files` | `listSceneFiles` (ids and folder keys, no paths) |
+| `osc_list_sessions` | `listChangeGroups`: the log's change sets (an agent's session is its sets) |
+| `osc_read_session` | `listChanges` + `netChanges` of one set or one agent |
 | `osc_backup_delete` | `deleteScene` |
 | (watching the console) | `watchConsole` (a lease) |
 | `data_backup_create` | `runLocalBackup`, `uploadBackup` (`service/backup`) |
 | `data_backup_list` | `listLocalBackups`, `listBackups` (`service/backup`) |
-| `app_data_backup_export` | `checkpointAndExport` (`POST /api/database/export`) |
-| `app_data_backup_files` | `listLocalBackups(folder)` (`service/backup`) |
-| `app_data_backup_import` | `importDatabase` (`POST /api/database/import`) |
+| `app_data_backup_export` | `exportAppData` (`service/backup`: a copy in Documents/Church Hub/Backups) |
+| `app_data_backup_files` | `findAppDataFiles` (`service/backup`: the backup folder, the exports, Downloads, Desktop) |
+| `app_data_backup_import` | `importAppDataFile` (`service/backup`: into the backup folder, replacing nothing) |
 | `app_data_backup_restore` | `restoreLocalBackup`, `restoreBackup` (`service/backup`) |
 | `app_data_backup_settings` | `getBackupConfig`, `upsertBackupConfig` (`service/backup`) |
 | `/mixing-eq` | `setEq` |
@@ -147,6 +149,8 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_stop_rta_recording` | `stopRtaRecording` |
 | `osc_generate_spectrogram` | `describeRecording` (text) |
 | `osc_generate_spectrogram_png` | `latestSpectrogram` (PNG; MCP image content in area 4) |
+
+Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingTools.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data and its backup settings an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
 
 ## Connection
 

@@ -3,7 +3,7 @@ import { and, eq, gte, inArray, like, lt, lte, or, type SQL } from 'drizzle-orm'
 import { mixingChanges } from '../../../../db/schema'
 import type { ChangeSource } from '../types'
 
-/** Which changes: by who made them, which strips, when, or which group. */
+/** Which changes: by who made them (source, agent), which strips, when, or which group. */
 export interface ChangeFilter {
   sources?: ChangeSource[]
   /** Strips by their key (`channel:3`, `bus:1`, `main`): their own parameters and, for a channel, its sends. */
@@ -14,6 +14,8 @@ export interface ChangeFilter {
   until?: number
   groupId?: string
   ids?: number[]
+  /** The agents that made them over MCP, by name ("Claude Code"): an agent's session. */
+  agents?: string[]
 }
 
 /** A strip's changes: its own parameters, and a channel's sends (`send:3:*`). */
@@ -41,6 +43,9 @@ export function changeCondition(filter: ChangeFilter): SQL | undefined {
   }
   if (filter.groupId) where.push(eq(mixingChanges.groupId, filter.groupId))
   if (filter.ids) where.push(inArray(mixingChanges.id, filter.ids))
+  if (filter.agents?.length) {
+    where.push(inArray(mixingChanges.agentName, filter.agents))
+  }
   return where.length > 0 ? and(...where) : undefined
 }
 
