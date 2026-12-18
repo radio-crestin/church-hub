@@ -18,7 +18,9 @@ pub use eq_response::{eq_response, EqResponseRequest};
 pub use predict::predict;
 pub use room_view::room_view;
 
-use crate::util::{log_error, user_error, Result};
+use crate::util::{log_error, user_error, with_cancel, Result};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use serde_json::Value;
 
 /// Every action `handle` serves.
@@ -27,6 +29,15 @@ pub const ACTIONS: [&str; 6] = ["predict", "roomView", "analyze", "analyzeAudio"
 /// Runs one action by name. A panic in the maths (a bug the request found) comes back as an error and is logged,
 /// so the host process (the one holding the sound cards) keeps running.
 pub fn handle(action: &str, request: &Value) -> Result<Value> {
+    handle_cancellable(action, request, Arc::new(AtomicBool::new(false)))
+}
+
+/// `handle`, stopping with an error soon after `cancel` turns true (the host gave up waiting: a timeout).
+pub fn handle_cancellable(action: &str, request: &Value, cancel: Arc<AtomicBool>) -> Result<Value> {
+    with_cancel(cancel, || run(action, request))
+}
+
+fn run(action: &str, request: &Value) -> Result<Value> {
     let run = || match action {
         "predict" => predict(request),
         "roomView" => room_view(request),

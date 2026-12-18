@@ -240,3 +240,14 @@ fn rounding_matches_python() {
     assert_eq!(round(-1.005, 2), -1.0);
     assert_eq!(round(171.45, 1), 171.4); // 171.44999...
 }
+
+#[test]
+fn a_room_past_100_m_is_a_user_error_and_a_large_box_lists_a_bounded_number_of_modes() {
+    let huge = json!({"dimensions": {"width": 1000.0, "length": 20.0, "height": 8.0}});
+    let error = RoomModel::from_room(&huge).err().expect("refused");
+    assert!(error.downcast_ref::<room_acoustics::UserError>().is_some(), "{error}");
+    assert!(error.to_string().contains("at most 100 m"), "{error}");
+    let hall = box_modes([100.0, 100.0, 30.0], 300.0);
+    assert!(hall.len() < 30_000, "{} modes", hall.len());
+    assert!(hall.freqs.iter().all(|f| *f <= 300.0));
+}

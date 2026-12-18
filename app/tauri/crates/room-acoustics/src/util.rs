@@ -25,6 +25,29 @@ pub fn user_error<T>(message: impl Into<String>) -> Result<T> {
     Err(Box::new(UserError(message.into())))
 }
 
+thread_local! {
+    /// The running action's stop flag (actions::handle_cancellable): set when nobody waits for its answer any more.
+    static CANCEL: std::cell::RefCell<Option<std::sync::Arc<std::sync::atomic::AtomicBool>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `work` with `cancel` as this thread's stop flag, which `cancelled` checks.
+pub fn with_cancel<T>(cancel: std::sync::Arc<std::sync::atomic::AtomicBool>, work: impl FnOnce() -> T) -> T {
+    CANCEL.with(|slot| *slot.borrow_mut() = Some(cancel));
+    let result = work();
+    CANCEL.with(|slot| *slot.borrow_mut() = None);
+    result
+}
+
+/// An error once the running action's stop flag is set: the long loops (the eigen-solve's restarts, the analysis'
+/// captures and speakers) call it, so work nobody waits for stops instead of holding the process.
+pub fn cancelled() -> Result<()> {
+    let stop = CANCEL.with(|slot| slot.borrow().as_ref().is_some_and(|flag| flag.load(std::sync::atomic::Ordering::SeqCst)));
+    if stop {
+        return Err("cancelled: nobody waits for the answer any more".into());
+    }
+    Ok(())
+}
+
 /// A progress note on stderr, shown at the audio process's debug level (CHURCH_HUB_AUDIO_LOG=debug or trace).
 pub fn log(message: impl AsRef<str>) {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();

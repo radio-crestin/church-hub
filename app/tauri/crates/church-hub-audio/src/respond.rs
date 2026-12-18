@@ -51,6 +51,11 @@ impl Responder {
     pub fn is_cancelled(&self) -> bool {
         self.answered.load(Ordering::SeqCst)
     }
+
+    /// The flag `is_cancelled` reads, for work that checks it where the responder isn't at hand.
+    pub fn cancel_flag(&self) -> Arc<AtomicBool> {
+        self.answered.clone()
+    }
 }
 
 impl Drop for Responder {

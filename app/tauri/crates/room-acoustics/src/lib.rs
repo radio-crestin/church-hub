@@ -45,5 +45,5 @@ pub mod util;
 pub mod value;
 pub mod vec3;
 
-pub use actions::{analyze, analyze_audio, design_peq, eq_response, handle, predict, room_view, ACTIONS};
+pub use actions::{analyze, analyze_audio, design_peq, eq_response, handle, handle_cancellable, predict, room_view, ACTIONS};
 pub use util::{Result, UserError};

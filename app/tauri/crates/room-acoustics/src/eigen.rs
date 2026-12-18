@@ -82,6 +82,7 @@ fn lanczos_largest(n: usize, k: usize, op: impl Fn(&mut [f64])) -> Result<(Vec<f
     let mut h = Mat::<f64>::zeros(target + 2 * b, target + 2 * b);
     let mut kept = 0;
     for _ in 0..MAX_RESTARTS {
+        crate::util::cancelled()?;
         let m = blocks_to(kept);
         let residual = expand(&mut basis, &mut h, kept, m, b, &op);
         let eig = h.as_ref().submatrix(0, 0, m, m).self_adjoint_eigen(Side::Upper).map_err(|e| format!("eigen: {e:?}"))?;

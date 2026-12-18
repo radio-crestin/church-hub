@@ -14,6 +14,12 @@ use std::path::PathBuf;
 
 pub const AXES: [&str; 3] = ["width", "length", "height"]; // x, y, z
 pub const MAX_CELLS: f64 = 32000.0;
+/// The most cells the grid's bounding box may hold: a room over ~500 m³ takes coarser cells than the 25 cm the
+/// solve would otherwise keep (its memory grows with the cells: past 1 GB by ~300k).
+pub const MAX_GRID_CELLS: f64 = 64000.0;
+/// The most modes a rectangular room lists: a large hall has hundreds of thousands under 300 Hz, so its top
+/// frequency comes down until they fit.
+pub const MAX_BOX_MODES: f64 = 20000.0;
 /// The Python cached version 3 as .npz; this cache is its own binary format.
 pub const CACHE_VERSION: u32 = 4;
 
@@ -164,6 +170,9 @@ impl BoxShapes {
 
 /// The modes of a rectangular room of size [width, length, height] up to max_hz, lowest first.
 pub fn box_modes(size: [f64; 3], max_hz: f64) -> Modes {
+    // Weyl's count V k³ / 6π² held to MAX_BOX_MODES
+    let volume: f64 = size.iter().product();
+    let max_hz = max_hz.min(SPEED_OF_SOUND / (2.0 * PI) * (6.0 * PI * PI * MAX_BOX_MODES / volume).cbrt());
     let limits = size.map(|s| (2.0 * max_hz * s / SPEED_OF_SOUND) as usize + 1);
     let mut found: Vec<(f64, [usize; 3])> = Vec::new();
     for i in 0..=limits[0] {
@@ -239,8 +248,9 @@ struct Grid {
 
 impl Grid {
     fn new(model: &RoomModel) -> Self {
-        let target = (model.volume / MAX_CELLS).powf(1.0 / 3.0).clamp(0.07, 0.25);
         let extent = model.extent().to_array();
+        let bounding = extent.iter().product::<f64>();
+        let target = (model.volume / MAX_CELLS).powf(1.0 / 3.0).clamp(0.07, 0.25).max((bounding / MAX_GRID_CELLS).cbrt());
         let shape = extent.map(|e| ((e / target).round_ties_even() as usize).max(2));
         // cells fill the bounding box exactly
         let spacing = [0, 1, 2].map(|a| extent[a] / shape[a] as f64);
@@ -490,7 +500,11 @@ impl GridShapes {
 
 const CACHE_MAGIC: &[u8; 8] = b"CHRMODES";
 
-/// The cache file for a geometry, in CHURCH_HUB_ROOM_MODES_CACHE (the host's cache folder) or the temp folder.
+/// The most the cache folder keeps: the least recently used solutions go first.
+const CACHE_MAX_BYTES: u64 = 256 * 1024 * 1024;
+
+/// The cache file for a geometry, in CHURCH_HUB_ROOM_MODES_CACHE (the app's data folder, which the server passes)
+/// or the temp folder.
 fn cache_file(model: &RoomModel, max_hz: f64) -> Option<PathBuf> {
     let folder = match std::env::var_os("CHURCH_HUB_ROOM_MODES_CACHE").filter(|v| !v.is_empty()) {
         Some(dir) => PathBuf::from(dir),
@@ -514,10 +528,39 @@ fn write_cache(path: &PathBuf, solution: &Solution) {
     if std::fs::write(&partial, bytes).is_ok() && std::fs::rename(&partial, path).is_err() {
         let _ = std::fs::remove_file(&partial);
     }
+    if let Some(folder) = path.parent() {
+        prune_cache(folder, CACHE_MAX_BYTES);
+    }
+}
+
+/// Removes the least recently used solutions (oldest modified: a read touches its file) until the folder holds at
+/// most `max_bytes`.
+fn prune_cache(folder: &std::path::Path, max_bytes: u64) {
+    let Ok(entries) = std::fs::read_dir(folder) else { return };
+    let mut files: Vec<(std::time::SystemTime, u64, PathBuf)> = entries
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "bin"))
+        .filter_map(|e| {
+            let meta = e.metadata().ok()?;
+            Some((meta.modified().ok()?, meta.len(), e.path()))
+        })
+        .collect();
+    let mut total: u64 = files.iter().map(|f| f.1).sum();
+    files.sort();
+    for (_, len, path) in files {
+        if total <= max_bytes {
+            break;
+        }
+        if std::fs::remove_file(&path).is_ok() {
+            total -= len;
+        }
+    }
 }
 
 fn read_cache(path: &PathBuf, cells: usize) -> Option<Solution> {
     let bytes = std::fs::read(path).ok()?;
+    // used now: the last to be pruned
+    let _ = std::fs::File::options().write(true).open(path).and_then(|f| f.set_modified(std::time::SystemTime::now()));
     let mut reader = Reader { bytes: &bytes, at: 0 };
     if reader.take(8)? != CACHE_MAGIC || reader.u64()? as usize != cells {
         return None;

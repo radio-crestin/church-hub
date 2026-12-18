@@ -2,7 +2,9 @@
 //! analyze suggests; eqResponse is what the bands do together).
 
 use room_acoustics::spectrum::log_grid;
-use room_acoustics::{handle, UserError, ACTIONS};
+use room_acoustics::{handle, handle_cancellable, UserError, ACTIONS};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use serde_json::{json, Value};
 
 fn user_error(result: room_acoustics::Result<Value>) -> String {
@@ -64,4 +66,12 @@ fn peq_requests_are_checked() {
     assert!(user_error(handle("designPeq", &json!({"freqsHz": freqs, "magnitudeDb": db, "colour": "red"}))).contains("unknown field"));
     assert!(user_error(handle("eqResponse", &json!({"bands": [{"type": "PEQ", "freqHz": 100, "gainDb": -3}]}))).contains("q"));
     assert!(user_error(handle("eqResponse", &json!({"bands": [{"type": "PEQ", "freqHz": 30000, "gainDb": -3, "q": 1}]}))).contains("half"));
+}
+
+#[test]
+fn a_cancelled_analysis_stops() {
+    let request = json!({"captures": [{"speakerId": "l", "micPositionId": "seat", "ir": vec![0.0; 4800], "sampleRate": 48000}]});
+    let error = handle_cancellable("analyze", &request, Arc::new(AtomicBool::new(true))).unwrap_err();
+    assert!(error.downcast_ref::<UserError>().is_none());
+    assert!(error.to_string().contains("cancelled"), "{error}");
 }

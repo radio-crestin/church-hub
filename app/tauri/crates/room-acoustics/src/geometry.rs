@@ -266,6 +266,10 @@ pub struct Clearances {
     pub up: Clearance,
 }
 
+/// The largest room the maths takes, a side (the app's MAX_ROOM_SIZE_M): past it the modes and the mode grid would
+/// take the audio process's memory and minutes.
+pub const MAX_ROOM_SIZE_M: f64 = 100.0;
+
 /// The room's surfaces plus everything derived from them.
 pub struct RoomModel {
     pub surfaces: Vec<Surface>,
@@ -293,12 +297,17 @@ impl RoomModel {
             points().fold(Vec3::new(start, start, start), |m, p| Vec3::new(f(m.x, p.x), f(m.y, p.y), f(m.z, p.z)))
         };
         let (min, max) = (fold(f64::min, f64::INFINITY), fold(f64::max, f64::NEG_INFINITY));
+        let extent = (max - min).to_array();
+        if extent.iter().any(|e| !e.is_finite() || *e > MAX_ROOM_SIZE_M + 1e-6) {
+            let [w, l, h] = extent;
+            return user_error(format!("the room is {w:.1} x {l:.1} x {h:.1} m: at most {MAX_ROOM_SIZE_M} m a side"));
+        }
         let key = geometry_key(&surfaces);
         let mut model = Self { surfaces, boundaries, min, max, box_dimensions: None, volume: 0.0, surface_area: 0.0, key };
         if model.is_box() {
             model.box_dimensions = Some(model.extent().to_array());
         }
-        let stated_volume = stats.and_then(|s| truthy_field(s, "volumeM3")).and_then(number);
+        let stated_volume = stats.and_then(|s| truthy_field(s, "volumeM3")).and_then(number).filter(|v| v.is_finite() && *v > 0.0);
         model.volume = stated_volume.unwrap_or_else(|| model.enclosed_volume());
         model.surface_area = model.boundary_surfaces().map(|s| s.area).sum();
         Ok(model)
