@@ -2,7 +2,7 @@
 //! Hosts hand it interleaved samples (or none, for the null device) and it calls the callback in blocks of at most
 //! `MAX_BLOCK_FRAMES`.
 
-use crate::block::{Block, MAX_CHANNELS};
+use crate::block::{Block, MAX_BLOCK_FRAMES, MAX_CHANNELS};
 use crate::denormals::flush_to_zero;
 use crate::planar::Planar;
 use crate::stats::StreamStats;
@@ -10,9 +10,6 @@ use crate::stream::Callback;
 use cpal::{FromSample, SizedSample};
 use std::sync::Arc;
 use std::time::Instant;
-
-/// Host callbacks bigger than this are split (cpal may hand over more than the buffer size asked for).
-pub(crate) const MAX_BLOCK_FRAMES: usize = 8192;
 
 pub(crate) struct Driver {
     pub input: Planar,

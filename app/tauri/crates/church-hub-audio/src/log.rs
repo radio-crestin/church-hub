@@ -62,6 +62,42 @@ macro_rules! log {
     };
 }
 
+/// audio-io logs through the `log` facade; its lines come out here like the process's own.
+struct Bridge;
+
+impl ::log::Log for Bridge {
+    fn enabled(&self, metadata: &::log::Metadata) -> bool {
+        level_of(metadata.level()) <= max_level()
+    }
+
+    fn log(&self, record: &::log::Record) {
+        write(
+            level_of(record.level()),
+            format_args!("{}: {}", record.target(), record.args()),
+        );
+    }
+
+    fn flush(&self) {}
+}
+
+fn level_of(level: ::log::Level) -> Level {
+    match level {
+        ::log::Level::Error => Level::Error,
+        ::log::Level::Warn => Level::Warning,
+        ::log::Level::Info => Level::Info,
+        ::log::Level::Debug => Level::Debug,
+        ::log::Level::Trace => Level::Trace,
+    }
+}
+
+/// Sends audio-io's log lines to stderr with the process's own.
+pub fn install() {
+    static BRIDGE: Bridge = Bridge;
+    if ::log::set_logger(&BRIDGE).is_ok() {
+        ::log::set_max_level(::log::LevelFilter::Trace);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

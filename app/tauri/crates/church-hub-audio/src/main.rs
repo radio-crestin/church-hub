@@ -12,9 +12,11 @@ mod modules;
 mod out;
 mod protocol;
 mod registry;
+mod respond;
 mod serve;
 
 fn main() {
+    log::install();
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         None => serve::serve(),

@@ -43,6 +43,13 @@ impl Failure {
             message: format!("No action {action}"),
         }
     }
+    /// A deferred action gave no answer in time.
+    pub fn timeout(message: impl Into<String>) -> Self {
+        Self {
+            code: "timeout",
+            message: message.into(),
+        }
+    }
     /// The action ran and could not do it.
     pub fn failed(message: impl Into<String>) -> Self {
         Self {

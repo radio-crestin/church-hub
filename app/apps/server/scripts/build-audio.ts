@@ -32,7 +32,10 @@ function hasCargo(): boolean {
   try {
     execFileSync('cargo', ['--version'], { stdio: 'pipe', timeout: 30_000 })
     return true
-  } catch {
+  } catch (error) {
+    console.warn(
+      `church-hub-audio: cargo --version failed: ${(error as Error).message}`,
+    )
     return false
   }
 }

@@ -18,19 +18,23 @@ starts it on first use and talks to it over stdin and stdout.
 
 ## Protocol
 
-One JSON object per line, UTF-8, both ways.
+One JSON object per line, UTF-8, both ways, at most 1 MiB a line: a longer line, or one that isn't UTF-8, is
+answered with a `bad_request` error with a null `id` and skipped (the server drops such a line from the process and
+logs it).
 
 - **Request** (server → process): `{"id": 7, "action": "devices.list", "args": {"refresh": true}}`. `id` is a number the
   server picks; `args` may be left out.
-- **Reply** (process → server), exactly one per request, in order: `{"id": 7, "result": {...}}` or
-  `{"id": 7, "error": {"code": "bad_request", "message": "..."}}`.
+- **Reply** (process → server), exactly one per request: `{"id": 7, "result": {...}}` or
+  `{"id": 7, "error": {"code": "bad_request", "message": "..."}}`. Replies come in order, except a deferred one
+  (below), which comes when its work is done; the server matches them by `id`.
   - `bad_request`: the args don't fit the action (unknown fields are refused).
   - `unknown_action`: no module has that action.
   - `failed`: the action ran and failed (the device is gone, the format is refused).
+  - `timeout`: a deferred action gave no answer within its own timeout.
 - **Event** (process → server), no `id`: `{"event": "devices.streamLost", "deviceId": "...", "reason": "..."}`.
 
 The server adds its own codes on `AudioProcessError`: `unavailable` (the binary is missing or the process stopped) and
-`timeout`. Over REST, `unavailable` and `timeout` answer 503, `failed` 409.
+`timeout` (no reply within its 30 s). Over REST, `unavailable` and `timeout` answer 503, `failed` 409.
 
 ## Modules
 
@@ -40,7 +44,7 @@ through the engine; the engine opens a device's stream with its first node and c
 | Namespace | Owner | Actions |
 | --- | --- | --- |
 | `process.*` | the registry | `process.hello` → `{version, pid, modules}` |
-| `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats |
+| `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats (`cpuLoadPeak` is the peak since the previous `devices.streams`) |
 | `record.*` | CH-292 | multitrack recording and playback |
 | `fx.*` | CH-295 | effects |
 | `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
@@ -49,19 +53,46 @@ through the engine; the engine opens a device's stream with its first node and c
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
 silence in and nothing out, so tests and machines with no sound card have a device.
 
+### Slow actions
+
+Requests run one at a time on the request loop, so an action must answer in a few milliseconds. One that takes longer
+(`fx.ping`, a measurement, a plug-in scan) defers its reply: `let responder = ctx.defer(timeout)`, hand the responder to
+the module's own thread, return `Ok(Value::Null)` (an `Err` is still answered at once), and later
+`responder.reply(Ok(..))` from that thread. The requests after it are answered meanwhile. With no reply within
+`timeout` the caller gets a `timeout` error, `responder.is_cancelled()` turns true and a late reply is dropped; a
+responder dropped unanswered answers `failed`. Each request still gets exactly one reply.
+
+## Latency
+
+`devices.streams` gives each stream's `latency`, in frames at its rate:
+
+- `inputFrames`: from the moment sound reaches the device's input to the callback that gets it. The host's own
+  figure (cpal's capture timestamp, with the driver's and converters' latency where the host reports them), else
+  the buffer size.
+- `outputFrames`: from the callback to the moment its output is heard (cpal's playback timestamp), else the buffer
+  size.
+- `cushionFrames`: duplex only, the input held in hand before the output uses it.
+- `totalFrames`: the three added up, input to output through the stream: what delay compensation lines up against.
+- `reported`: whether the host gave both figures; false means they are the buffer size, an estimate (the null
+  device always is).
+
+A node's block is never longer than `audio_io::MAX_BLOCK_FRAMES` (8192): size scratch buffers by it.
+
 ## Lifecycle
 
 - The server starts the process on the first `audioRequest` (`audioSidecarClient.ts`).
 - `process.busy {busy}` says when the first stream opens and the last one closes.
-- When it is not busy and nothing was asked for 30 s, the server closes the process's stdin; the process drops every
-  stream and exits. The next request starts it again.
+- When it is not busy and nothing was asked for 30 s (`CHURCH_HUB_AUDIO_IDLE_MS` changes it, for tests), the server
+  closes the process's stdin; the process drops every stream and exits. One that hasn't exited 5 s later (stuck in
+  a driver call) is killed. A request meanwhile waits until it has exited, then starts a new one: two processes
+  never hold a device at once (an ASIO driver takes one client).
 - If the server dies, its end of the pipe closes and the process exits the same way: it never outlives the sidecar.
 - A stream whose device disappears or changes format is dropped and reported with `devices.streamLost`.
 - When the process exits, pending requests fail with `unavailable` and the client emits `process.exited {code, busy}`.
 
 ## Logging
 
-The process logs to stderr as `[level] message`; the server forwards each line to the mixing logger at that level.
+The process logs to stderr, audio-io's lines (through the `log` facade) with its own, as `[level] message`; the server forwards each line to the mixing logger at that level.
 `CHURCH_HUB_AUDIO_LOG` sets the level (`error`, `warning`, `info`, `verbose`, `debug`, `trace`; default `info`); with `DEBUG=true` or
 `MIXING_DEBUG=true`, the server starts it at `debug`.
 

@@ -68,6 +68,7 @@ dependencies = [
  "assert_no_alloc",
  "audio_thread_priority",
  "cpal",
+ "log",
  "rtrb",
  "serde",
 ]
@@ -162,6 +163,7 @@ name = "church-hub-audio"
 version = "0.1.0"
 dependencies = [
  "audio-io",
+ "log",
  "serde",
  "serde_json",
 ]
