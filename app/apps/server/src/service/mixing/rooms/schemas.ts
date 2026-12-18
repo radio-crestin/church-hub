@@ -4,7 +4,11 @@ import { z } from 'zod'
 export const COORDINATES =
   'Coordinates are metres. Origin = front-left floor corner, seen from the listening position facing the front wall (the wall the main speakers have their backs to). x = across the width, left to right; y = from the front wall toward the back; z = height above the floor. So a speaker 1 m from the left wall, 0.5 m from the front wall, 1.8 m high is {x:1, y:0.5, z:1.8}.'
 
-const metres = z.number().finite()
+/** The largest room the acoustics maths takes: 100 m a side, every coordinate within ±100 m of the origin. */
+export const MAX_ROOM_SIZE_M = 100
+
+const metres = z.number().min(-MAX_ROOM_SIZE_M).max(MAX_ROOM_SIZE_M)
+const size = z.number().positive().max(MAX_ROOM_SIZE_M)
 const id = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*$/, 'use lowercase a-z, 0-9 and dashes')
@@ -25,12 +29,12 @@ export const positionInput = vec3Input.describe(
 
 export const dimensionsInput = z
   .object({
-    length: z.number().positive(),
-    width: z.number().positive(),
-    height: z.number().positive(),
+    length: size,
+    width: size,
+    height: size,
   })
   .describe(
-    'Room size in metres: length = front wall to back wall (y), width = left to right (x), height = floor to ceiling (z)',
+    `Room size in metres (at most ${MAX_ROOM_SIZE_M} each): length = front wall to back wall (y), width = left to right (x), height = floor to ceiling (z)`,
   )
 
 export const speakerRoleInput = z.enum([

@@ -3,22 +3,45 @@ import { z } from 'zod'
 import { defineTool } from '../../mcp/defineTool'
 import { predictRoomView } from '../../measure/acoustics/predictRoomView'
 import { requireRoom } from '../../rooms/requireRoom'
-import { dimensionsInput, roomIdInput } from '../../rooms/schemas'
+import {
+  dimensionsInput,
+  MAX_ROOM_SIZE_M,
+  roomIdInput,
+  vec3Input,
+} from '../../rooms/schemas'
 import type { Room } from '../../rooms/types'
 
-/** A room as room_get returns it, with the fields the acoustics read; the rest is kept as given. */
+/**
+ * A room as room_get returns it, its sizes and points held to a saved room's
+ * bounds (the acoustics run in the audio process); the rest is kept as given.
+ */
 const inlineRoomInput = z
   .looseObject({
     name: z.string().min(1).default('Unsaved room'),
     dimensions: dimensionsInput.optional(),
     geometry: z
       .looseObject({
-        surfaces: z.array(z.record(z.string(), z.unknown())).min(1),
-        stats: z.record(z.string(), z.unknown()),
+        surfaces: z
+          .array(z.looseObject({ points: z.array(vec3Input).min(3) }))
+          .min(1)
+          .max(500),
+        stats: z.looseObject({
+          volumeM3: z
+            .number()
+            .positive()
+            .max(MAX_ROOM_SIZE_M ** 3)
+            .optional(),
+        }),
       })
       .optional(),
-    speakers: z.array(z.record(z.string(), z.unknown())).default([]),
-    micPositions: z.array(z.record(z.string(), z.unknown())).default([]),
+    speakers: z
+      .array(z.looseObject({ position: vec3Input.nullable().optional() }))
+      .max(64)
+      .default([]),
+    micPositions: z
+      .array(z.looseObject({ position: vec3Input }))
+      .max(64)
+      .default([]),
   })
   .describe(
     'The room to analyse instead of the saved one (as room_get returns it), e.g. with placements not saved yet',

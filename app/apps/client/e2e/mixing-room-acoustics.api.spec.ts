@@ -298,6 +298,70 @@ test.describe('Mixing: room acoustics from the audio process', () => {
     )
   })
 
+  test('a room past 100 m, or a crossover with no band around it, is refused before it reaches the audio process', async ({
+    request,
+  }) => {
+    expect(
+      await refused(request, 'room_create', {
+        name: 'Acoustics spec stadium',
+        dimensions: { length: 5000, width: 40, height: 20 },
+      }),
+    ).toContain('length')
+    const huge = { length: 1e6, width: 1e6, height: 1e6 }
+    await refused(request, 'room_acoustics_map', {
+      room: { name: 'Huge', dimensions: huge },
+    })
+    await refused(request, 'room_acoustics_map', {
+      room: {
+        name: 'Far',
+        geometry: {
+          surfaces: [
+            {
+              name: 'floor',
+              points: [
+                { x: 0, y: 0, z: 0 },
+                { x: 1e6, y: 0, z: 0 },
+                { x: 1e6, y: 1e6, z: 0 },
+              ],
+            },
+          ],
+          stats: { volumeM3: 1 },
+        },
+      },
+    })
+    const wide = await refused(request, 'room_set_geometry', {
+      roomId,
+      dryRun: true,
+      floor: [
+        { x: -70, y: 0 },
+        { x: 70, y: 0 },
+        { x: 70, y: 20 },
+        { x: -70, y: 20 },
+      ],
+      ceiling: [
+        {
+          id: 'flat',
+          name: 'flat',
+          outline: [
+            { x: -70, y: 0, z: 8 },
+            { x: 70, y: 0, z: 8 },
+            { x: 70, y: 20, z: 8 },
+            { x: -70, y: 20, z: 8 },
+          ],
+        },
+      ],
+    })
+    expect(wide).toContain('at most 100 m')
+
+    expect(
+      await refused(request, 'measure_analyze', {
+        roomId,
+        measurementId: MEASUREMENT,
+        crossoverHz: 0.1,
+      }),
+    ).toContain('crossoverHz')
+  })
+
   test('a room without dimensions or a model is refused', async ({
     request,
   }) => {

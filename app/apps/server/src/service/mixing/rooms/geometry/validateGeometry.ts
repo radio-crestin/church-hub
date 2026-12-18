@@ -3,6 +3,7 @@ import { coverageProblems } from './coverageProblems'
 import { crossingEdges } from './crossingEdges'
 import { signedArea } from './polygon'
 import type { Section } from './Section'
+import { spanProblems } from './spanProblems'
 import type { Point2, RoomGeometryInput } from '../types'
 
 /** A room description checked: its floor made counter-clockwise, its sections, and what is wrong with it. */
@@ -25,6 +26,7 @@ export function validateGeometry(input: RoomGeometryInput): ValidatedGeometry {
   if (floor.length >= 3 && floorArea < 0.5) {
     problems.push(`floor area is only ${floorArea.toFixed(2)} m²`)
   }
+  problems.push(...spanProblems(input))
   const reversed = signedArea(floor) < 0
   if (reversed) floor = floor.reverse()
   problems.push(...crossingEdges(floor))
