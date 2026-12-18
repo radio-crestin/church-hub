@@ -1,5 +1,6 @@
 import { MixingConflictError } from '../../console/mixingErrors'
 import { emitMixingEvent } from '../../mixingEvents'
+import { refuseWhileRecording } from '../../routing/refuseWhileRecording'
 
 /** A measurement running now, on a console (its speakers' routing) or on an audio interface alone. */
 export interface RunningMeasurement {
@@ -16,12 +17,14 @@ const running = new Map<string, RunningMeasurement>()
 
 /**
  * Holds the console for a measurement until `release` is called; refuses
- * while another measurement holds it. The Rooms pages hear both (`rooms`),
- * so the Measurement tab shows it running.
+ * while another measurement holds it, or a recording or the playback runs on
+ * it (naming it: its sweeps would change the routing under them). The Rooms
+ * pages hear both (`rooms`), so the Measurement tab shows it running.
  */
 export function holdMeasurement(
   measurement: Omit<RunningMeasurement, 'since'>,
 ): () => void {
+  refuseWhileRecording(measurement.consoleId)
   const other = running.get(measurement.consoleId)
   if (other) {
     throw new MixingConflictError(

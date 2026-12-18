@@ -9,7 +9,8 @@ import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { toConsoleChanges } from './toConsoleChanges'
 import { applyTracked } from '../changes/applyTracked'
 import { inConsoleTurn } from '../changes/consoleTurn'
-import { refuseSetupOverRecordings } from '../routing/refuseSetupOverRecordings'
+import { currentConsole } from '../recordings/currentConsole'
+import { refuseOverRecordings } from '../routing/refuseOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
 import type { MixValue } from '../types'
 
@@ -59,7 +60,10 @@ export function applySetup(
     const beforeLines = await readSetupBackup(session, setup.settings)
     requirePlanCurrent(setup, beforeLines, kind)
     const changes = changedSettings(beforeLines, setup.settings, kind)
-    refuseSetupOverRecordings(changes.map((s) => s.address))
+    refuseOverRecordings(
+      currentConsole().key,
+      changes.map((s) => s.address),
+    )
     const backup = await takeScene({
       kind: 'backup',
       name: 'Before console setup',

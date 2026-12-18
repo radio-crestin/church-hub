@@ -105,7 +105,9 @@ export function importScanned(
     const index = i + 1
     const channel = t.channel as number
     const inPlace = options.copy ? null : usable[i]
-    const link = context.stage.get(channel)?.[0]
+    const link = context.stage
+      .get(channel)
+      ?.find((label) => label.kind !== 'performer')
     const side =
       t.output.side === undefined ? '' : t.output.side === 0 ? ' L' : ' R'
     return {
@@ -117,7 +119,10 @@ export function importScanned(
       channel,
       name: t.plan.name,
       file: inPlace ?? trackFileName(index, t.plan.name),
-      ...(link && { link: { kind: link.kind, name: link.name } }),
+      ...(link &&
+        link.kind !== 'performer' && {
+          link: { kind: link.kind, name: link.name },
+        }),
     }
   })
   const at = now.toISOString()
