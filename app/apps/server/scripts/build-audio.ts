@@ -12,13 +12,15 @@
  * - `--release` for the bundle (compile.ts); dev and e2e take the debug build.
  * - `--if-cargo` (postinstall, e2e): a machine without Rust, or whose build
  *   fails (no ALSA headers…), skips it with a warning instead of failing.
- * - Windows with CPAL_ASIO_DIR set (Steinberg's SDK, never committed) adds
- *   the ASIO host.
+ * - Windows: always with the ASIO host (every USB channel of an X32 or XR18
+ *   on the driver's clock), from Steinberg's SDK under GPLv3 (asioSdk.ts:
+ *   CPAL_ASIO_DIR, else the pinned download). bindgen needs LLVM's libclang.
  */
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
+import { asioSdkDir } from './asioSdk'
 import { signMacBinary } from './signMacBinary'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 import { audioProcessFile } from '../src/service/mixing/audio/audioProcessFile'
@@ -47,7 +49,7 @@ function targetDir(): string {
   )
 }
 
-function main() {
+async function main() {
   const flags = process.argv.slice(2).filter((a) => a.startsWith('--'))
   const host = hostTargetTriple()
   const triple =
@@ -64,7 +66,18 @@ function main() {
   }
 
   const cross = triple !== host
-  const asio = triple.includes('windows') && !!process.env.CPAL_ASIO_DIR
+  const sdk = triple.includes('windows')
+    ? await asioSdkDir().catch((error: Error) => {
+        // A dev machine offline still gets an audio process; a release never ships without ASIO.
+        if (!optional) throw error
+        console.warn(
+          `church-hub-audio: no ASIO SDK (${error.message}), built without ASIO`,
+        )
+        return undefined
+      })
+    : undefined
+  const asio = !!sdk
+  const env = sdk ? { ...process.env, CPAL_ASIO_DIR: sdk } : process.env
   const args = [
     'build',
     '--manifest-path',
@@ -79,7 +92,11 @@ function main() {
     `\x1b[34mBuilding church-hub-audio for ${triple}${release ? ' (release)' : ''}${asio ? ' with ASIO' : ''}...\x1b[0m`,
   )
   try {
-    execFileSync('cargo', args, { stdio: 'inherit', timeout: BUILD_TIMEOUT_MS })
+    execFileSync('cargo', args, {
+      stdio: 'inherit',
+      timeout: BUILD_TIMEOUT_MS,
+      env,
+    })
   } catch (error) {
     if (!optional) throw error
     console.warn(
@@ -114,4 +131,4 @@ function main() {
   console.log(`\x1b[32mchurch-hub-audio:\x1b[0m ${outfile}`)
 }
 
-main()
+await main()

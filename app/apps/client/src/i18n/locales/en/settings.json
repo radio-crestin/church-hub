@@ -1875,6 +1875,10 @@
         "title": "FFmpeg",
         "attribution": "Church Hub uses <source>FFmpeg</source> for streaming. FFmpeg is free software under the <licence>GNU GPL v3</licence> and is installed alongside Church Hub as a separate program."
       },
+      "audioProcess": {
+        "title": "Audio process and ASIO",
+        "attribution": "Church Hub's audio process (recording, listening and audio analysis) is free software under the <licence>GNU GPL v3</licence>, with its <source>source code</source> public. On Windows it uses Steinberg's ASIO SDK under the same licence, so it can record every channel of the mixer. ASIO is a trademark of Steinberg Media Technologies GmbH."
+      },
       "opus": {
         "title": "Opus",
         "attribution": "Church Hub sends the mixer’s sound to phones and computers (Monitor audio) with the <source>Opus</source> audio codec: libopus, under the BSD 3-clause license, whose notice is below. Phones and browsers decode it with <decoder>opus-decoder</decoder> by Ethan Halsall, under the MIT license.",

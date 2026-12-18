@@ -114,8 +114,16 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   `externalBin`, next to the sidecar, where `getAudioProcessPath` looks in the bundle.
 - The crates have their own workspace and lockfile (`app/tauri/crates`): cpal 0.18 there, while the Tauri shell keeps
   rodio's cpal.
-- Windows: with `CPAL_ASIO_DIR` pointing at Steinberg's ASIO SDK (fetched at build time, never committed), the build
-  adds the ASIO host.
+- Windows: every build has the ASIO host, listed before WASAPI, so an X32 or XR18 records all its USB channels on the
+  driver's clock. `scripts/asioSdk.ts` fetches Steinberg's ASIO SDK at build time (pinned version and SHA-256, cached in
+  `%LOCALAPPDATA%\church-hub\asio-sdk` or `~/.cache/church-hub/asio-sdk`, never committed); `CPAL_ASIO_DIR` names an
+  SDK already on the machine instead. bindgen needs LLVM's libclang (GitHub's Windows runners have it). A release fails
+  without the SDK; `--if-cargo` (install, e2e) warns and builds without ASIO.
+- **Licence**: the SDK is used under its GPLv3 option, so the audio process and the crates it is built from
+  (`church-hub-audio`, `audio-io`, `room-acoustics`) are GPL-3.0-or-later (`church-hub-audio/LICENSE` and `NOTICE.md`,
+  shipped in the bundle's `licenses/church-hub-audio/`, and named in Settings › About › Credits). It is a separate
+  program run over stdin/stdout, so the rest of Church Hub keeps its own terms. The app names the host API "ASIO" as the
+  driver lists it and shows no ASIO logo (Steinberg's trademark rules).
 - macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input.
 - `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards.
 - **libopus** (BSD 3-clause) is compiled in through `unsafe-libopus` 0.2, libopus 1.3.1 transpiled to Rust (no C

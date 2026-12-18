@@ -3,6 +3,7 @@ name = "audio-io"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "GPL-3.0-or-later"
 description = "Church Hub's sound card layer: devices, realtime duplex streams, taps and WAV/RF64 files"
 
 [features]

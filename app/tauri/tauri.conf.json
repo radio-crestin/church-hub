@@ -52,7 +52,9 @@
       "resources/sample-music": "sample-music",
       "resources/default-backgrounds": "default-backgrounds",
       "resources/theme-backgrounds": "theme-backgrounds",
-      "resources/song-libraries": "song-libraries"
+      "resources/song-libraries": "song-libraries",
+      "crates/church-hub-audio/LICENSE": "licenses/church-hub-audio/LICENSE",
+      "crates/church-hub-audio/NOTICE.md": "licenses/church-hub-audio/NOTICE.md"
     },
     "icon": [
       "icons/32x32.png",

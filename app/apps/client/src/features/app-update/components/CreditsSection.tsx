@@ -82,6 +82,38 @@ export function CreditsSection() {
         </p>
       </div>
       <div
+        data-testid="credits-audio-process"
+        className="mt-3 p-4 border border-line rounded-xl"
+      >
+        <p className="text-sm font-medium text-fg">
+          {t('sections.credits.audioProcess.title')}
+        </p>
+        <p className="text-sm text-fg-label mt-1">
+          <Trans
+            t={t}
+            i18nKey="sections.credits.audioProcess.attribution"
+            components={{
+              source: (
+                <a
+                  href="https://github.com/radio-crestin/church-hub/tree/main/app/tauri/crates"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+              licence: (
+                <a
+                  href="https://www.gnu.org/licenses/gpl-3.0.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+            }}
+          />
+        </p>
+      </div>
+      <div
         data-testid="credits-opus"
         className="mt-3 p-4 border border-line rounded-xl"
       >

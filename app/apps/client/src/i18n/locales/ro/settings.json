@@ -1901,6 +1901,10 @@
         "title": "FFmpeg",
         "attribution": "Church Hub folosește <source>FFmpeg</source> pentru transmisiuni live. FFmpeg este un program liber sub licența <licence>GNU GPL v3</licence> și este instalat alături de Church Hub, ca program separat."
       },
+      "audioProcess": {
+        "title": "Procesul audio și ASIO",
+        "attribution": "Procesul audio al Church Hub (înregistrare, ascultare și analiză audio) este un program liber sub licența <licence>GNU GPL v3</licence>, cu <source>codul sursă</source> public. Pe Windows folosește kitul ASIO de la Steinberg, sub aceeași licență, ca să poată înregistra toate canalele mixerului. ASIO este marcă înregistrată a Steinberg Media Technologies GmbH."
+      },
       "opus": {
         "title": "Opus",
         "attribution": "Church Hub trimite sunetul de la mixer pe telefoane și calculatoare (Monitor în căști) cu codecul audio <source>Opus</source>: libopus, sub licența BSD cu 3 clauze, al cărei text este mai jos. Telefoanele și browserele îl decodează cu <decoder>opus-decoder</decoder> de Ethan Halsall, sub licența MIT.",

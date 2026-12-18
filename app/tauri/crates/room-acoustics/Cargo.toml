@@ -3,6 +3,7 @@ name = "room-acoustics"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "GPL-3.0-or-later"
 description = "Church Hub's room acoustics maths: predictions from a room's 3D model and analysis of measured impulse responses, JSON in and JSON out"
 
 [dependencies]
