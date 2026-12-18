@@ -29,7 +29,11 @@ export function useStaticCanvas(
     const resize = new ResizeObserver(paint)
     resize.observe(canvas)
     // Light and dark switch with the `dark` class on <html>; meterColors reads it first.
-    const theme = new MutationObserver(() => requestAnimationFrame(paint))
+    let frame = 0
+    const theme = new MutationObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(paint)
+    })
     theme.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
@@ -37,6 +41,7 @@ export function useStaticCanvas(
     return () => {
       resize.disconnect()
       theme.disconnect()
+      cancelAnimationFrame(frame)
     }
   }, deps)
 
