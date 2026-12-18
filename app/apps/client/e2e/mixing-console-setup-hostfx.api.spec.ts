@@ -164,7 +164,7 @@ test.describe('Mixing: a console setup around Host FX on an X Air (XR18 emulator
     await emulator.close()
   })
 
-  test('a channel with an insert keeps its input, the plan says why, and the insert works after Apply', async ({
+  test('a channel with an insert keeps its input, the plan says why, and the insert works after Apply and Undo', async ({
     request,
   }) => {
     await tool(request, 'host_fx_routing_apply', {
@@ -192,7 +192,9 @@ test.describe('Mixing: a console setup around Host FX on an X Air (XR18 emulator
     expect(applied.failed).toBeNull()
     expect(applied.unverified.filter((a) => !a.startsWith('/fx/'))).toEqual([])
     expect(await slotStates(request)).toEqual({ 'vox-comp': 'ok' })
-    // No Undo here: on the emulator a setup's undo is refused on an effect
-    // parameter it reads back out of range, with or without Host FX (CH-291).
+
+    // Undo puts the effects back (their types first) and leaves the insert's routing to it.
+    await tool(request, 'console_setup_undo', { setupId: setup.setupId })
+    expect(await slotStates(request)).toEqual({ 'vox-comp': 'ok' })
   })
 })
