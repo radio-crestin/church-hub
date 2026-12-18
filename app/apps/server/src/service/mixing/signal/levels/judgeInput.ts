@@ -6,7 +6,12 @@ import {
   PHONE_VOLUME_NOTE,
   WEAK_AGAINST_EXPECTED_DB,
 } from './phoneLevels'
-import type { ChannelLevels, InputCheck, InputVerdict } from './types'
+import type {
+  ChannelLevels,
+  InputCheck,
+  InputSource,
+  InputVerdict,
+} from './types'
 import type { MicLookup } from '../../equipment/types'
 
 const TARGET_PEAK_DBFS = -18
@@ -24,7 +29,17 @@ export interface JudgeOptions {
   gainDb?: number
   /** The channel's digital trim (X32 preamp/trim): counted with the gain. */
   trimDb?: number
+  /** What makes the sound (default the phone): only a phone has an expected level, and the advice differs. */
+  source?: InputSource
+  /** 'reference': listed only to compare, judged on its own level, never on patching. */
+  role?: 'target' | 'reference'
+  /** False when nothing said which channel is under test: no patching check for anyone. */
+  patchingChecked?: boolean
 }
+
+/** Said when nothing said which channel the sound is meant for. */
+export const NO_TARGET_NOTE =
+  'No target given: patching was not checked. Pass target (the channel the sound is meant for) and reference (channels listed only to compare) to have it checked.'
 
 /**
  * Judges the channel a phone plays into: is the sound there, on the right
@@ -37,11 +52,15 @@ export function judgeInput(
   others: ChannelLevels[],
   options: JudgeOptions = {},
 ): InputCheck {
+  const source = options.source ?? 'phone'
+  const role = options.role ?? 'target'
+  const patchingChecked = options.patchingChecked ?? true
   const gain =
     options.gainDb === undefined
       ? undefined
       : options.gainDb + (options.trimDb ?? 0)
-  const expected = expectedPhoneDbfs(options.mic, gain)
+  const expected =
+    source === 'phone' ? expectedPhoneDbfs(options.mic, gain) : undefined
   const active = activeOf(target)
   const verdict = verdictOf(target, expected)
   const louder = others
@@ -54,11 +73,14 @@ export function judgeInput(
     .sort((a, b) => activeOf(b) - activeOf(a))[0]
   const patching =
     louder !== undefined &&
+    role === 'target' &&
+    patchingChecked &&
     atItsOwnFloor(target) &&
     activeOf(louder) - active >= PATCHING_GAP_DB
   const trim = Math.round((TARGET_PEAK_DBFS - target.peakDbfs) * 4) / 4
   const check: InputCheck = {
     channel: target.channel,
+    ...(role === 'reference' && { role }),
     level: {
       peakDbfs: round1(target.peakDbfs),
       activeDbfs: round1(active),
@@ -80,7 +102,7 @@ export function judgeInput(
     ...(patching && { louderOn: louder.channel }),
     ...(!patching &&
       louder && {
-        bleed: {
+        [role === 'target' ? 'bleed' : 'louderReference']: {
           from: louder.channel,
           belowDb: round1(activeOf(louder) - active),
         },
@@ -88,8 +110,9 @@ export function judgeInput(
     ...(verdict !== 'no-signal' &&
       Math.abs(trim) >= 3 && { suggestedTrimDb: trim }),
     advice: '',
+    ...(role === 'target' && !patchingChecked && { note: NO_TARGET_NOTE }),
   }
-  check.advice = advise(check, options.mic, expected)
+  check.advice = advise(check, source, options.mic, expected)
   return check
 }
 
@@ -144,15 +167,23 @@ function atItsOwnFloor(levels: ChannelLevels): boolean {
 
 function advise(
   check: InputCheck,
+  source: InputSource,
   mic: MicLookup | undefined,
   expected: ExpectedLevel | undefined,
 ): string {
+  if (check.role === 'reference') {
+    const heard = check.louderReference
+      ? ` It hears channel ${check.louderReference.from}'s source ${check.louderReference.belowDb} dB lower: that is bleed from the next mic, not a patching problem.`
+      : ''
+    return `Listed for comparison only, not checked for patching.${heard}`
+  }
   if (check.louderOn !== undefined) {
     return `Nothing of its own here (it sits at its noise floor) while channel ${check.louderOn} is loud: it is coming in on channel ${check.louderOn} instead. Check which input this mic is plugged into, and which channel that input is patched to.`
   }
   const bleed = check.bleed
     ? ` It also hears channel ${check.bleed.from}'s source ${check.bleed.belowDb} dB lower: that is bleed from the next mic, not a patching problem.`
     : ''
+  if (source !== 'phone') return soundAdvice(check.verdict) + bleed
   switch (check.verdict) {
     case 'no-signal':
       return `Nothing is coming in: is the phone playing, is the mic switched on, and does it need phantom power? ${PHONE_VOLUME_NOTE}${bleed}`
@@ -167,6 +198,26 @@ function advise(
       return `Loud: move the phone back a little, or turn it down a step.${bleed}`
     case 'clipping':
       return `Too loud, it distorts: turn the phone down a step or move it further away.${bleed}`
+  }
+}
+
+/** The advice for a performer or the USB test signal: the gain is what moves. */
+function soundAdvice(verdict: InputVerdict): string {
+  switch (verdict) {
+    case 'no-signal':
+      return 'Nothing is coming in: check the cable, the input and phantom power.'
+    case 'unsteady':
+      return 'The signal came and went: it was only there part of the time.'
+    case 'too-low':
+      return 'Very quiet: raise the gain.'
+    case 'low':
+      return 'A bit low: raise the gain a few dB.'
+    case 'ok':
+      return 'Good level.'
+    case 'hot':
+      return 'Hot: lower the gain a few dB.'
+    case 'clipping':
+      return 'Clipping: lower the gain now.'
   }
 }
 

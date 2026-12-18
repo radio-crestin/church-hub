@@ -4,7 +4,7 @@ import { XairDriver } from '../drivers/xair/xair-driver.js';
 import { X32Driver } from '../drivers/x32/x32-driver.js';
 import { blankScene } from '../drivers/mock/mock-scene.js';
 import { humanToWireValue, wireToHumanValue } from '../drivers/shared/conversions.js';
-import { fxFromWire, fxParam, fxToken } from '../drivers/xair/xair-fx.js';
+import { fxDefaultTokens, fxFromToken, fxFromWire, fxParam, fxToken, fxToWire } from '../drivers/xair/xair-fx.js';
 import { getSceneSchema } from '../scene/scene-schema.js';
 import { formatScnLine, humanToScnToken, parseScene, scnTokenToHuman } from '../scene/scn-format.js';
 import type { OscArg, OscMessage } from '../osc/osc-types.js';
@@ -13,7 +13,9 @@ const FX_PAR = /^\/fx\/([1-4])\/par\/(\d\d)$/;
 
 /**
  * The OSC side of an XR18 as the real one behaved on firmware 1.26: single typed writes change its scene, `/`
- * set-node lines are counted and ignored, /node answers a node's line. `drops` loses the writes it matches.
+ * set-node lines are counted and ignored, /node answers a node's line. An effect slot holds its effect's own
+ * parameters (defaults when it loads another), answered as positions on that effect's scale. `drops` loses the
+ * writes it matches.
  */
 export class FakeXr18Client {
   readonly scene = parseScene(blankScene('xair'));
@@ -40,7 +42,16 @@ export class FakeXr18Client {
     const located = this.schema.locate(address);
     const token = located && this.scene.get(located.node)?.[located.index];
     if (!meta || token === undefined || token === null) throw new Error(`OSC request timeout: ${address}`);
+    const fx = FX_PAR.exec(address);
+    if (fx) return { address, args: [this.fxWire(Number(fx[1]), Number(fx[2]), token)] };
     return { address, args: [humanToWireValue(scnTokenToHuman(token, meta), meta)] };
+  }
+
+  /** An effect parameter as the XR18 answers it: a 0..1 position on the loaded effect's scale, or a choice's index. */
+  private fxWire(slot: number, index: number, token: string): number {
+    const def = fxParam(this.scene.get(`/fx/${slot}`)![0]!, index);
+    const value = def && fxFromToken(def, token);
+    return def && value !== undefined ? fxToWire(def, value) : 0;
   }
 
   async nodesBurst(paths: string[]): Promise<Map<string, string>> {
@@ -97,7 +108,15 @@ export class FakeXr18Client {
       return;
     }
     const meta = this.schema.meta(address)!;
-    values[located.index] = humanToScnToken(wireToHumanValue(arg as number | string, meta), meta);
+    const token = humanToScnToken(wireToHumanValue(arg as number | string, meta), meta);
+    // Loading another effect sets its parameters to that effect's defaults.
+    const slot = /^\/fx\/([1-4])\/type$/.exec(address);
+    const pars = slot && token !== values[located.index] ? this.scene.get(`/fx/${slot[1]}/par`) : undefined;
+    if (pars) {
+      const defaults = fxDefaultTokens(token);
+      pars.splice(0, defaults.length, ...defaults);
+    }
+    values[located.index] = token;
   }
 }
 
