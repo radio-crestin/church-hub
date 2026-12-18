@@ -43,13 +43,16 @@ through the engine; the engine opens a device's stream with its first node and c
 | --- | --- | --- |
 | `process.*` | the registry | `process.hello` → `{version, pid, modules}` |
 | `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats (`cpuLoadPeak` is the peak since the previous `devices.streams`) |
-| `record.*` | CH-292 | multitrack recording and playback |
+| `record.*` | CH-292 | `record.start {id, deviceId, tracks: [{input, path}], sampleRate?, append?, levelsMs?}` → `{sampleRate, deviceName}`: each input (0-based) into its own mono 24-bit WAV, written by a thread of its own; `record.pause {id, paused}` (metered, not written); `record.stop {id}` → `{frames, droppedFrames}`; `record.status`. Events `record.levels {id, peaks, frames}` (dBFS), `record.ended {id, error?/reason?, frames}` |
+| `play.*` | CH-292 | `play.start {id, deviceId, tracks: [{path, output, fileChannel?, gain?}], startFrame?, endFrame?, loop?, paused?}` → `{sampleRate, frames, deviceName}`: WAV tracks into outputs (0-based); `play.update {id, paused?, gains?, seekFrame?, loop?}`; `play.stop {id}`; `play.status`. Events `play.position {id, frame}`, `play.ended {id, frame, error?}` |
 | `fx.*` | CH-295 | effects |
 | `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
 | `measure.*` | CH-294 | measurements |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
-silence in and nothing out, so tests and machines with no sound card have a device.
+silence in and nothing out, so tests and machines with no sound card have a device. The **practice card**
+(`id: "practice"`, not listed) is the same clock with a band on its inputs (drums, bass, keys, guitar, voices, room,
+one part per input): the practice mixer's USB interface, so recording, playback and analysis work without hardware.
 
 ## Latency
 
