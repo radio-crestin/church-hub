@@ -3016,7 +3016,7 @@
     "routing": {
       "onlyXair": "Intrări/ieșiri e pentru consolele X Air (XR12, XR16, XR18, X18). Rutarea unui X32 rămâne deocamdată pe consolă.",
       "main": "Principal și căști",
-      "mainHelp": "Ce cântă ieșirile XLR principale și căștile.",
+      "mainHelp": "Ce redau ieșirile XLR principale și căștile.",
       "mainOut": "Ieșirea principală",
       "phones": "Căști",
       "aux": "Ieșiri aux",
@@ -3032,7 +3032,7 @@
       "tapOf": "Punctul de preluare pentru {{name}}",
       "sourceHelp": "Ce duce {{name}}",
       "tapHelp": "De unde ia semnalul: de la mufă, înainte sau după EQ, înainte sau după fader",
-      "usedBy": "Folosit de {{who}}. Dacă îl schimbi, acela nu mai merge.",
+      "usedBy": "Folosit de {{who}}. Dacă îl schimbi, nu va mai funcționa.",
       "usedBySpeaker": "boxa „{{name}}” din {{room}}",
       "group": {
         "channels": "Canale",
@@ -3045,8 +3045,8 @@
         "usb": "Retururi USB"
       },
       "source": {
-        "channel": "Can {{n}}",
-        "socket": "In {{n}}",
+        "channel": "Canal {{n}}",
+        "socket": "Intrare {{n}}",
         "auxIn": "Intrare aux {{side}}",
         "auxReturn": "Retur aux {{side}}",
         "fx": "FX {{n}} {{side}}",
@@ -3186,9 +3186,9 @@
       "linkDyn": "Dinamică",
       "linkFader": "Fader și mute",
       "solo": "Solo și căști",
-      "soloHelp": "Ce cântă căștile și busul de solo, și cât de tare.",
+      "soloHelp": "Ce se aude în căști și pe busul de solo, și cât de tare.",
       "soloSourceLabel": "În căști se aude",
-      "soloSourceHelp": "Ce cântă căștile și ieșirea de monitor când nimic nu e pe solo",
+      "soloSourceHelp": "Ce se aude în căști și pe ieșirea de monitor când nimic nu e pe solo",
       "soloSource": {
         "off": "Nimic",
         "lr": "Principal LR",
@@ -3207,7 +3207,7 @@
       "mono": "Mono",
       "soloMute": "Căștile pe mute",
       "automix": "Automix",
-      "automixHelp": "Canalele dintr-un grup automix își împart un singur nivel: microfoanele deschise în care nu vorbește nimeni se lasă în jos.",
+      "automixHelp": "Canalele dintr-un grup automix își împart un singur nivel: microfoanele în care nu vorbește nimeni coboară singure.",
       "automixX": "Grupul X",
       "automixXLock": "Grupul X blocat",
       "automixY": "Grupul Y",
