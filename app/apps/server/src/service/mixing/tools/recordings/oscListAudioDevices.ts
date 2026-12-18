@@ -1,0 +1,19 @@
+import { z } from 'zod'
+
+import { listAudioDevices } from '../../audio/listAudioDevices'
+import { defineTool } from '../../mcp/defineTool'
+
+export const oscListAudioDevicesTool = defineTool({
+  name: 'osc_list_audio_devices',
+  description:
+    'List the sound cards on this computer with their input and output channel counts, sample rates and buffer sizes. The console\'s USB interface is marked `mixer` (an X32 shows as "X-USB", an XR18 as "XR18"). Use a device\'s `id` to record from it or play through it; recording needs inputs > 0. `notes` flags limits, e.g. `wasapi-8-channels` (only USB 1-8 without ASIO). The `null` device is silence, for testing.',
+  input: z.object({
+    refresh: z
+      .boolean()
+      .optional()
+      .describe('Read the devices again (after one was plugged in)'),
+  }),
+  permission: 'mixing.view',
+  readOnly: true,
+  run: async ({ refresh }) => ({ devices: await listAudioDevices(refresh) }),
+})

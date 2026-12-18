@@ -1,0 +1,14 @@
+# Church Hub's audio crates, a workspace of their own (own lockfile and
+# target/): cpal 0.18 here can't share a build with the app's rodio, which
+# links ALSA through cpal 0.16.
+# - audio-io: the sound card layer (devices, realtime duplex streams, taps,
+#   WAV/RF64 files).
+# - church-hub-audio: the one process that opens audio devices, an
+#   externalBin like the sidecar, run by the server (docs/audio-process.md).
+[workspace]
+resolver = "2"
+members = ["audio-io", "church-hub-audio"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
