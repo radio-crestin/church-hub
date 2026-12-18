@@ -1948,8 +1948,8 @@
   "listen": {
     "refused": "Not soloed: it would feed the phones back into the solo loop.",
     "noSoloSwitch": "This strip has no solo switch on this console.",
-    "restoreFailed_one": "{{count}} solo didn't come back on the console. Check the solos there.",
-    "restoreFailed_other": "{{count}} solos didn't come back on the console. Check the solos there."
+    "restoreFailed_one": "{{count}} solo didn't come back on the console, so the listen stays on. Stop it again to retry.",
+    "restoreFailed_other": "{{count}} solos didn't come back on the console, so the listen stays on. Stop it again to retry."
   },
   "monitor": {
     "title": "Monitor audio",
@@ -1997,8 +1997,9 @@
       "stopped": "The stream stopped.",
       "cantPlay": "This device couldn't play the stream.",
       "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
+      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
       "noConsole": "No console is connected.",
-      "noSoloLoop": "No solo loop is set up (Mixing › Settings › Solo loop).",
+      "noSoloLoop": "No solo loop is set up (Settings › Devices).",
       "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
       "noMix": "The console has no such mix.",
       "notOnUsb": "This mix isn't on USB any more. Route it again.",

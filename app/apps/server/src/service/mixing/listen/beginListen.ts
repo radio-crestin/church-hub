@@ -46,27 +46,7 @@ export async function beginListen(
   }
   const was = currentListen()
   const saved = was?.saved ?? (await readSoloState(session))
-  const write = (address: string, value: string | number) =>
-    writeOwnValue(session, address, value)
-  if (was) {
-    await write(soloSwitchAddress(was.soloSwitch), 'OFF')
-    const setting = was.saved.settings.find(
-      (s) => s.address === was.modeAddress,
-    )
-    if (was.mode && setting) {
-      await write(setting.address, setting.value)
-    }
-  } else {
-    // X Air solos add up: the others go, and come back when the listen ends.
-    for (const s of saved.switches) {
-      if (s.value === 'ON') await write(s.address, 'OFF')
-    }
-  }
   const modeAddress = listenModeAddress(sw)
-  if (mode && modeAddress) {
-    await write(modeAddress, mode.toUpperCase())
-  }
-  await write(soloSwitchAddress(sw.sw), 'ON')
   const listen: ListenSession = {
     consoleId: activeConsoleId(),
     id: crypto.randomUUID(),
@@ -80,10 +60,35 @@ export async function beginListen(
     by,
     saved,
   }
+  // Kept before the first write: a console that stops taking values midway still gets its solos back.
   const { session: _, ...kept } = listen
   upsertListen(kept)
   setCurrentListen(listen)
+  // A write the console refused leaves the listen on: ending it puts the solos back.
+  try {
+    const write = (address: string, value: string | number) =>
+      writeOwnValue(session, address, value)
+    if (was) {
+      await write(soloSwitchAddress(was.soloSwitch), 'OFF')
+      const setting = was.saved.settings.find(
+        (s) => s.address === was.modeAddress,
+      )
+      if (was.mode && setting) {
+        await write(setting.address, setting.value)
+      }
+    } else {
+      // X Air solos add up: the others go, and come back when the listen ends.
+      for (const s of saved.switches) {
+        if (s.value === 'ON') await write(s.address, 'OFF')
+      }
+    }
+    if (mode && modeAddress) {
+      await write(modeAddress, mode.toUpperCase())
+    }
+    await write(soloSwitchAddress(sw.sw), 'ON')
+  } finally {
+    emitMixingEvent({ type: 'listen' })
+  }
   mixingLogger.info('Listening', { strip: sw.label, mode })
-  emitMixingEvent({ type: 'listen' })
   return listen
 }

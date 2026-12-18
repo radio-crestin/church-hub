@@ -117,7 +117,7 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
         : []),
       ...(restoreFailed.length > 0
         ? [
-            "Some solo switches didn't go back: check the console's solo buttons.",
+            "Some solos didn't go back, so the listen stays on: stopping it in Mixing tries again.",
           ]
         : []),
       ...(takenOver

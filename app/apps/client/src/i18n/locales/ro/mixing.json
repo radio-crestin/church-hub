@@ -1978,9 +1978,9 @@
   "listen": {
     "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo.",
     "noSoloSwitch": "Canalul acesta n-are buton de solo pe mixerul ăsta.",
-    "restoreFailed_one": "{{count}} solo nu s-a pus înapoi pe mixer. Verifică solo-urile acolo.",
-    "restoreFailed_few": "{{count}} solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo.",
-    "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer. Verifică solo-urile acolo."
+    "restoreFailed_one": "{{count}} solo nu s-a pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci.",
+    "restoreFailed_few": "{{count}} solo-uri nu s-au pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci.",
+    "restoreFailed_other": "{{count}} de solo-uri nu s-au pus înapoi pe mixer, așa că ascultarea rămâne pornită. Oprește-o din nou ca să mai încerci."
   },
   "monitor": {
     "title": "Monitor în căști",
@@ -2030,8 +2030,9 @@
       "stopped": "Transmisia s-a oprit.",
       "cantPlay": "Acest dispozitiv nu a putut reda transmisia.",
       "refused": "Nu ai acces la Mixaj aici. Cere acces celui care se ocupă de Church Hub.",
+      "socketRefused": "Serverul a refuzat transmisia pe acest dispozitiv. Actualizează aplicația sau întreabă-l pe cel care se ocupă de Church Hub.",
       "noConsole": "Niciun mixer nu e conectat.",
-      "noSoloLoop": "Bucla de solo nu e configurată (Mixaj › Setări › Buclă de solo).",
+      "noSoloLoop": "Bucla de solo nu e configurată (Setări › Dispozitive).",
       "soloNotOnUsb": "Bucla de solo nu ajunge pe niciun canal USB: trimite-o pe unul ca să auzi solo-ul.",
       "noMix": "Mixerul nu are acest mix.",
       "notOnUsb": "Mixul nu mai e pe USB. Trimite-l din nou pe USB.",
@@ -2047,7 +2048,7 @@
   "plan": {
     "raw": "{{value}}",
     "label": {
-      "ch": "Canal {{n}}",
+      "ch": "Canalul {{n}}",
       "channels": "Canalele {{list}}",
       "fxReturn": "returul FX {{n}}",
       "auxReturn": "returul aux",
@@ -2088,7 +2089,7 @@
       "theSlot": "slotul",
       "fx": "FX {{n}}",
       "fxTyped": "FX {{n}} ({{type}})",
-      "fxSend": "trimiterea FX {{n}}",
+      "fxSend": "busul FX {{n}}",
       "stripPlays": "{{strip}} redă {{usb}}",
       "writesIt": "{{holder}} scrie pe ea",
       "list": "{{items}}",
