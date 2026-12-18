@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Setup › Playbooks (CH-281): the built-in playbooks, one open with its
@@ -54,9 +55,7 @@ async function cleanUp(request: APIRequestContext) {
 test.describe('Mixing: playbooks', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await cleanUp(request)
   })

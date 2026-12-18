@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -65,12 +66,19 @@ async function streaming(request: APIRequestContext) {
 async function write(
   request: APIRequestContext,
   param: string,
-  value: number,
+  value: number | boolean,
 ): Promise<void> {
   const res = await request.post('/api/mixing/apply', {
     data: { changes: [{ target: VOX, param, value }] },
   })
   expect(res.ok()).toBe(true)
+}
+
+/** The lead vocal's current value of `param`. */
+async function valueOf(request: APIRequestContext, param: string) {
+  const res = await request.get('/api/mixing/params?target=channel:13')
+  const list = (await res.json()).data as { param: string; value: unknown }[]
+  return list.find((info) => info.param === param)?.value
 }
 
 /** The last `count` analyser frames. */
@@ -105,9 +113,7 @@ const bandAt = (hz: number) =>
 
 test.describe('Mixing meters', () => {
   test.beforeEach(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.ok()).toBe(true)
   })
 
@@ -194,6 +200,9 @@ test.describe('Mixing meters', () => {
     request,
     baseURL,
   }) => {
+    // The boost below needs the strip's EQ on, whatever an earlier spec left it at.
+    const eqOn = await valueOf(request, 'eq/on')
+    await write(request, 'eq/on', true)
     const page = listen(baseURL as string)
     await page.opened
     try {
@@ -228,6 +237,7 @@ test.describe('Mixing meters', () => {
     } finally {
       page.socket.close()
       await write(request, 'eq/3/g', 2)
+      await write(request, 'eq/on', eqOn as boolean)
     }
     await expect.poll(async () => (await streaming(request)).rta).toBe(false)
   })

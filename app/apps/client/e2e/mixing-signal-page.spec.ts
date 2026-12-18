@@ -1,6 +1,7 @@
 import { devices, expect, test } from '@playwright/test'
 
 import { lanBaseUrl } from './helpers/lan-address'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * The phone line check end to end in the browser (CH-297): the desk starts
@@ -12,9 +13,7 @@ import { lanBaseUrl } from './helpers/lan-address'
 
 test.describe('Mixing: the phone signal page', () => {
   test.beforeEach(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.ok()).toBe(true)
   })
 

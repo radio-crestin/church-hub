@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * What a person sees of AI agents in Mixing (CH-281): Settings › Mixing's
@@ -126,9 +127,7 @@ test.describe('Mixing: AI agents in the app', () => {
 
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
