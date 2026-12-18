@@ -1,3 +1,4 @@
+import { mergeBySpeaker } from './mergeBySpeaker'
 import { planAllCorrections } from './planAllCorrections'
 import type { CorrectionOptions } from './types'
 import { applyTracked } from '../../changes/applyTracked'
@@ -70,8 +71,7 @@ export async function applyCorrections(
       measurementId: input.measurementId,
       appliedAt: new Date().toISOString(),
       changeSets: [...(earlier?.changeSets ?? []), result.groupId],
-      plans,
-      ...(input.override && { override: input.override }),
+      ...mergeBySpeaker(earlier, plans, input.override),
     })
   }
   const verified = result.skipped.length === 0 && result.failed === null
