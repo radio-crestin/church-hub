@@ -125,6 +125,142 @@ test.describe('Mixing: performers, bands, songs and the stage', () => {
     ).toBe(400)
   })
 
+  /** A library song with a key and tempo; its id. */
+  async function librarySong(request: APIRequestContext, title: string) {
+    const created = await request.post('/api/songs', {
+      data: {
+        title,
+        keyLine: 'Sol M',
+        tempo: '72 bpm',
+        slides: [{ content: `${title} verse`, sortOrder: 0, label: 'V1' }],
+      },
+    })
+    expect(created.ok()).toBe(true)
+    return (await created.json()).data.id as number
+  }
+
+  for (const how of ['one', 'bulk'] as const) {
+    test(`deleting a library song (${how}) leaves its band song sound-only, with its title, key, tempo and notes`, async ({
+      request,
+    }) => {
+      const title = `Deleted song ${unique()}`
+      const songId = await librarySong(request, title)
+      const band = await tool(request, 'band_set', { name: `Band ${unique()}` })
+      try {
+        await tool(request, 'song_set', {
+          bandId: band.id,
+          songId,
+          target: { vocalPlace: 'dry' },
+        })
+        await tool(request, 'sound_note_add', {
+          kind: 'heard',
+          text: 'The bridge gets muddy',
+          bandId: band.id,
+          songId,
+        })
+        const deleted =
+          how === 'one'
+            ? await request.delete(`/api/songs/${songId}`)
+            : await request.delete('/api/songs/bulk', {
+                data: { ids: [songId] },
+              })
+        expect(deleted.ok()).toBe(true)
+
+        const after = await tool(request, 'band_get', { bandId: band.id })
+        expect(after.songs).toEqual([
+          expect.objectContaining({
+            id: `song-${songId}`,
+            songId: null,
+            name: title,
+            key: 'Sol M',
+            tempoBpm: 72,
+            target: { vocalPlace: 'dry' },
+          }),
+        ])
+        expect(after.soundNotes.map((n: { text: string }) => n.text)).toContain(
+          'The bridge gets muddy',
+        )
+        // Still a band song like any other: it takes a new key.
+        const changed = await tool(request, 'song_set', {
+          bandId: band.id,
+          id: `song-${songId}`,
+          key: 'La M',
+        })
+        expect(changed).toMatchObject({ songId: null, key: 'La M' })
+      } finally {
+        await tool(request, 'band_remove', { bandId: band.id, confirm: true })
+      }
+    })
+  }
+
+  test('a removed band song comes back whole: its id, target and notes', async ({
+    request,
+  }) => {
+    const band = await tool(request, 'band_set', { name: `Band ${unique()}` })
+    try {
+      await tool(request, 'song_set', {
+        bandId: band.id,
+        name: 'Outro jam',
+        key: 'Mi m',
+        tempoBpm: 110,
+        target: { vocalPlace: 'wide' },
+      })
+      await tool(request, 'sound_note_add', {
+        kind: 'wanted',
+        text: 'Less snare in the outro',
+        bandId: band.id,
+        bandSongId: 'outro-jam',
+      })
+      const before = await tool(request, 'band_get', { bandId: band.id })
+      await tool(request, 'song_remove', {
+        bandId: band.id,
+        songId: 'outro-jam',
+        confirm: true,
+      })
+      expect(
+        (await tool(request, 'band_get', { bandId: band.id })).soundNotes,
+      ).toEqual([])
+
+      const back = await tool(request, 'song_restore', {
+        bandId: band.id,
+        id: 'outro-jam',
+      })
+      expect(back).toEqual(before.songs[0])
+      const after = await tool(request, 'band_get', { bandId: band.id })
+      expect(after.soundNotes).toEqual(before.soundNotes)
+      // Once back, there is nothing left to bring back.
+      const again = await failing(request, 'song_restore', {
+        bandId: band.id,
+        id: 'outro-jam',
+      })
+      expect(again.status).toBe(404)
+    } finally {
+      await tool(request, 'band_remove', { bandId: band.id, confirm: true })
+    }
+  })
+
+  test('a library song a band has already is refused with a clear message', async ({
+    request,
+  }) => {
+    const title = `Twice ${unique()}`
+    const songId = await librarySong(request, title)
+    const band = await tool(request, 'band_set', { name: `Band ${unique()}` })
+    try {
+      await tool(request, 'song_set', { bandId: band.id, songId })
+      await tool(request, 'song_set', { bandId: band.id, name: 'Jam' })
+      const twice = await failing(request, 'song_set', {
+        bandId: band.id,
+        id: 'jam',
+        songId,
+      })
+      expect(twice.status).toBe(400)
+      expect(twice.error).toContain('already')
+    } finally {
+      await tool(request, 'band_remove', { bandId: band.id, confirm: true })
+      await request.delete(`/api/songs/${songId}`)
+    }
+  })
+
   test('the stage keeps who sings into which mic, and a singer change for one song', async ({
     request,
   }) => {

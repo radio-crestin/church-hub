@@ -6,8 +6,8 @@ const KEPT = 20
  * Rows deleted moments ago, kept a while so a delete's Undo puts back the
  * same row (its id and dates) rather than a copy.
  */
-export class DeletedRows<Row extends { id: number }> {
-  private rows = new Map<number, { row: Row; at: number }>()
+export class DeletedRows<Row extends { id: number | string }> {
+  private rows = new Map<Row['id'], { row: Row; at: number }>()
 
   keep(row: Row): void {
     const now = Date.now()
@@ -16,12 +16,12 @@ export class DeletedRows<Row extends { id: number }> {
     }
     this.rows.set(row.id, { row, at: now })
     while (this.rows.size > KEPT) {
-      this.rows.delete(this.rows.keys().next().value as number)
+      this.rows.delete(this.rows.keys().next().value as Row['id'])
     }
   }
 
   /** The row deleted moments ago; undefined once it is gone for good. */
-  take(id: number): Row | undefined {
+  take(id: Row['id']): Row | undefined {
     const kept = this.rows.get(id)
     this.rows.delete(id)
     return kept && Date.now() - kept.at <= KEPT_MS ? kept.row : undefined

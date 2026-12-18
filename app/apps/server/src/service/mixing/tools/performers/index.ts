@@ -12,6 +12,7 @@ import { roomLinkPerformerTool } from './roomLinkPerformer'
 import { roomSetSingerTool } from './roomSetSinger'
 import { roomUnlinkPerformerTool } from './roomUnlinkPerformer'
 import { songRemoveTool } from './songRemove'
+import { songRestoreTool } from './songRestore'
 import { songSetTool } from './songSet'
 
 /** Performers, bands and their songs, and who stands at which mic (AI Mixing's performer-tools). */
@@ -31,4 +32,5 @@ export const performersTools = [
   bandRemoveTool,
   songSetTool,
   songRemoveTool,
+  songRestoreTool,
 ] as const
