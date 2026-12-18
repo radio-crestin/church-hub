@@ -4,6 +4,7 @@ import { listRecordings } from './listRecordings'
 import { trackPath } from './recordingPaths'
 import { upsertRecording } from './upsertRecording'
 import { mixingLogger } from '../logger'
+import { text } from '../planText/planText'
 
 /** Bytes before the samples in the audio process's WAV (RF64-ready header); a ms off at most. */
 const HEADER_BYTES = 80
@@ -34,10 +35,11 @@ export function interruptStaleRecordings(): void {
       ...recording,
       status: 'interrupted',
       durationMs: Math.max(0, durationMs),
-      error:
+      error: text(
         recording.status === 'importing'
-          ? 'Church Hub stopped before the import finished: import it again.'
-          : 'Church Hub stopped while recording: what was recorded until then is kept.',
+          ? 'recordingError.appStoppedImport'
+          : 'recordingError.appStoppedRecording',
+      ),
       pausedAt: null,
       updatedAt: new Date().toISOString(),
     })

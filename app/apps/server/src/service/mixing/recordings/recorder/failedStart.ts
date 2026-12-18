@@ -1,5 +1,7 @@
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
+import { text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { restoreRouting } from '../../routing/restoreRouting'
 import type { MixWriter } from '../../tools/types'
 import type { Recording } from '../types'
@@ -19,7 +21,7 @@ export async function failedStart(
   upsertRecording({
     ...recording,
     status: 'interrupted',
-    error: why,
+    error: text('recordingError.startFailed', { detail: rawText(why) }),
     updatedAt: new Date().toISOString(),
   })
   if (recording.routing.changed.length) {

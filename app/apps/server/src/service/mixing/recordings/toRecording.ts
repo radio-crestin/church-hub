@@ -30,7 +30,7 @@ export function toRecording(
     routing: row.routing as Recording['routing'],
     channelNames: row.channelNames as Record<string, string>,
     imported: row.imported as Recording['imported'],
-    error: row.error,
+    error: row.error as Recording['error'],
     startedAt: iso(row.startedAt),
     pausedAt: iso(row.pausedAt),
     pausedMs: row.pausedMs,

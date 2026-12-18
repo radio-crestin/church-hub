@@ -2,6 +2,7 @@ import { activeRecordings } from './activeRecordings'
 import { closePauseNote } from './closePauseNote'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
+import type { PlanText } from '../../planText/planText'
 import { releaseRouting } from '../../routing/releaseRouting'
 import { restoreRouting } from '../../routing/restoreRouting'
 import type { MixWriter } from '../../tools/types'
@@ -17,7 +18,7 @@ import { upsertRecording } from '../upsertRecording'
  */
 export async function finishRecording(
   id: string,
-  end: { frames: number; error?: string },
+  end: { frames: number; error?: PlanText },
   writer: MixWriter,
 ): Promise<Recording> {
   const active = activeRecordings.get(id)

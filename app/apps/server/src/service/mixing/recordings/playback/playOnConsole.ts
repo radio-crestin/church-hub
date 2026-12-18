@@ -6,6 +6,7 @@ import { MixingInputError } from '../../console/mixingErrors'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
 import { emitMixingEvent } from '../../mixingEvents'
+import type { PlanText } from '../../planText/planText'
 import { applyRoutingWithRestore } from '../../routing/applyRoutingWithRestore'
 import { planPlaybackRouting } from '../../routing/planPlaybackRouting'
 import { restoreRouting } from '../../routing/restoreRouting'
@@ -19,7 +20,7 @@ export interface PlayOptions {
   startMs?: number
   loop?: LoopRegion | null
   audioDevice?: string
-  notes?: string[]
+  notes?: PlanText[]
   sampleRate?: number
 }
 

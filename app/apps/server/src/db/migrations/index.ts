@@ -62,6 +62,7 @@ import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
+import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
 import { runOnce } from './runOnce'
@@ -594,6 +595,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'key_routing_restores_by_owner',
     'Keying the routing restore points by owner',
     () => keyRoutingRestoresByOwner(rawDb),
+  )
+  // A recording's error said in the person's language (CH-292's review).
+  runStep(
+    'recording_errors_as_plan_text',
+    'Saving recording errors as plan texts',
+    () => recordingErrorsAsPlanText(rawDb),
   )
   // Host FX slots and the console routing each needs (CH-295).
   runStep(

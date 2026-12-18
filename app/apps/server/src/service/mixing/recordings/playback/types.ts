@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { RoutingChange } from '../../routing/types'
 
 export interface LoopRegion {
@@ -36,8 +37,8 @@ export interface PlaybackState {
   /** The channels switched to their USB returns for it (put back on stop). */
   channels: number[]
   changes: RoutingChange[]
-  notes: string[]
+  notes: PlanText[]
   /** Set when the stop could not switch every channel back (usb_routing_restore retries). */
-  restoreError?: string
+  restoreError?: PlanText
   updatedAt: string
 }

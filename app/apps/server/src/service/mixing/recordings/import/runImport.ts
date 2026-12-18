@@ -6,6 +6,8 @@ import { renderTracks } from './renderTracks'
 import type { RenderTrack } from './types'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
+import { text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { recordingDir } from '../recordingPaths'
 import type { ImportedFrom, Recording } from '../types'
 import { upsertRecording } from '../upsertRecording'
@@ -72,7 +74,9 @@ export async function runImport(
     })
     save({
       status: 'interrupted',
-      error: `The import failed: ${(error as Error).message}`,
+      error: text('recordingError.importFailed', {
+        detail: rawText((error as Error).message),
+      }),
     })
   }
 }

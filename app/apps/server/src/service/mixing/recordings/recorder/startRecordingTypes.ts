@@ -1,3 +1,4 @@
+import type { PlanText } from '../../planText/planText'
 import type { planRecordingRouting } from '../../routing/planRecordingRouting'
 import type { diskSpace } from '../diskSpace'
 import type { Recording } from '../types'
@@ -18,6 +19,6 @@ export type StartRecordingResult =
   | { needsRouting: NonNullable<Planned['needsRouting']> }
   | {
       recording: Recording
-      notes: string[]
+      notes: PlanText[]
       disk: ReturnType<typeof diskSpace>
     }

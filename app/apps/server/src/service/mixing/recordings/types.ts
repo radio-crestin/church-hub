@@ -1,3 +1,4 @@
+import type { PlanText } from '../planText/planText'
 import type { RoutingChange, RoutingSnapshot } from '../routing/types'
 
 export type RecordingStatus = 'recording' | 'importing' | 'done' | 'interrupted'
@@ -85,7 +86,8 @@ export interface Recording {
   /** Channel number → name on the console when recording started. */
   channelNames: Record<string, string>
   imported: ImportedFrom | null
-  error: string | null
+  /** Why it was interrupted, said by the app in the person's language. */
+  error: PlanText | null
   /** When audio started coming in; null while the sound card opens. */
   startedAt: string | null
   pausedAt: string | null

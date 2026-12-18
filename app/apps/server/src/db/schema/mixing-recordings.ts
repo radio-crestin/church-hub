@@ -34,7 +34,8 @@ export const mixingRecordings = sqliteTable(
     routing: text('routing', { mode: 'json' }).notNull(),
     channelNames: text('channel_names', { mode: 'json' }).notNull(),
     imported: text('imported', { mode: 'json' }),
-    error: text('error'),
+    // PlanText: why it was interrupted
+    error: text('error', { mode: 'json' }),
     // When audio started coming in: the recording's clock starts here.
     startedAt: integer('started_at', { mode: 'timestamp_ms' }),
     pausedAt: integer('paused_at', { mode: 'timestamp_ms' }),

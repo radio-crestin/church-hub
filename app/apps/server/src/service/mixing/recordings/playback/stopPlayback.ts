@@ -5,6 +5,8 @@ import { audioRequest } from '../../audio/audioSidecarClient'
 import { MixingConflictError } from '../../console/mixingErrors'
 import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
+import { text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
 import { listPendingRestores } from '../../routing/listPendingRestores'
 import { releaseRouting } from '../../routing/releaseRouting'
 import { restoreRouting } from '../../routing/restoreRouting'
@@ -44,15 +46,16 @@ export async function stopPlayback(writer: MixWriter): Promise<PlaybackState> {
     try {
       const result = await restoreRouting(writer, PLAYBACK_OWNER)
       if (!result.complete) {
-        stopped.restoreError =
-          'Some channels could not be switched back (usb_routing_restore to retry).'
+        stopped.restoreError = text('restore.incomplete')
       }
     } catch (error) {
       mixingLogger.warn(
         'The channels a playback switched could not be put back',
         { error: String(error) },
       )
-      stopped.restoreError = `The channels could not be switched back: ${String(error)} (usb_routing_restore to retry).`
+      stopped.restoreError = text('restore.failed', {
+        detail: rawText(String(error)),
+      })
     }
   }
   releaseRouting(PLAYBACK_OWNER)
