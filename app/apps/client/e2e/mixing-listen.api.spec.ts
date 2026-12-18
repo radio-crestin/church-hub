@@ -71,9 +71,9 @@ test.describe('Mixing: Listen (practice mixer)', () => {
       mode: 'pfl',
       clearedSolos: ['Ch 2'],
     })
-    expect(await solo(request, 2)).toBe(false)
-    expect(await solo(request, 5)).toBe(true)
-    expect(await value(request, '/config/solo/chmode')).toBe('PFL')
+    await expect.poll(() => solo(request, 2)).toBe(false)
+    await expect.poll(() => solo(request, 5)).toBe(true)
+    await expect.poll(() => value(request, '/config/solo/chmode')).toBe('PFL')
 
     // Moving to bus 1 (X32 switch 49) keeps the solos remembered from the first.
     const moved = await request.post('/api/mixing/listen', {
@@ -83,13 +83,13 @@ test.describe('Mixing: Listen (practice mixer)', () => {
       label: 'Bus 1',
       clearedSolos: ['Ch 2'],
     })
-    expect(await solo(request, 5)).toBe(false)
-    expect(await solo(request, 49)).toBe(true)
+    await expect.poll(() => solo(request, 5)).toBe(false)
+    await expect.poll(() => solo(request, 49)).toBe(true)
 
     const ended = await request.delete('/api/mixing/listen')
     expect((await ended.json()).data.restoreFailed).toEqual([])
-    expect(await solo(request, 49)).toBe(false)
-    expect(await solo(request, 2)).toBe(true)
+    await expect.poll(() => solo(request, 49)).toBe(false)
+    await expect.poll(() => solo(request, 2)).toBe(true)
     expect(
       (await (await request.get('/api/mixing/listen')).json()).data,
     ).toBeNull()
@@ -129,6 +129,53 @@ test.describe('Mixing: Listen (practice mixer)', () => {
     })
     expect(bus.status()).toBe(400)
     expect(await bus.text()).toContain('Ch 32 (the solo loop) sends to bus 3')
-    expect(await solo(request, 51)).toBe(false)
+    await expect.poll(() => solo(request, 51)).toBe(false)
+  })
+
+  test('the listen tool hears the loop through the audio process, and puts the solos back', async ({
+    request,
+  }) => {
+    // The loop from the test above, made safe again; card block 25-32 carries its sockets to USB 31-32.
+    await set(request, [
+      { address: '/ch/32/mix/03/level', value: -90 },
+      { address: '/config/routing/CARD/25-32', value: 'AN25-32' },
+      { address: '/-stat/solosw/02', value: 'ON' },
+    ])
+    const res = await request.post('/api/mixing/tools/listen', {
+      data: { strip: 'ch/05', seconds: 1, audioDevice: 'null' },
+    })
+    expect(res.status(), await res.text()).toBe(200)
+    const heard = (await res.json()).data
+    expect(heard).toMatchObject({
+      target: { strip: 'ch/05', label: 'Ch 5' },
+      loop: { channels: [31, 32], label: 'Ch 31-32', usbSends: [31, 32] },
+      levels: { peakDbfs: -120 },
+      stereo: { correlation: 0 },
+      findings: ['Silent at the loop.'],
+      solo: { clearedAndPutBack: ['Ch 2'] },
+    })
+    expect(heard.seconds).toBeGreaterThanOrEqual(1)
+    expect(heard.spectrum.length).toBeGreaterThan(5)
+    await expect.poll(() => solo(request, 5)).toBe(false)
+    await expect.poll(() => solo(request, 2)).toBe(true)
+    expect(
+      (await (await request.get('/api/mixing/listen')).json()).data,
+    ).toBeNull()
+
+    // With no USB send carrying the loop (moved by a call that confirms it), nothing is soloed.
+    await set(request, [{ address: '/-stat/solosw/02', value: 'OFF' }])
+    const moved = await request.post('/api/mixing/tools/osc_set_parameter', {
+      data: {
+        params: [{ address: '/config/routing/CARD/25-32', value: 'OUT1-8' }],
+        confirm: true,
+      },
+    })
+    expect((await moved.json()).data.applied).toHaveLength(1)
+    const deaf = await request.post('/api/mixing/tools/listen', {
+      data: { strip: 'ch/05', seconds: 1, audioDevice: 'null' },
+    })
+    expect(deaf.status()).toBe(400)
+    expect(await deaf.text()).toContain('No USB send carries Ch 31-32')
+    await expect.poll(() => solo(request, 5)).toBe(false)
   })
 })

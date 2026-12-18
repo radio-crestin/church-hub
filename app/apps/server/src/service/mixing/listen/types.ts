@@ -42,3 +42,21 @@ export interface ListenStatus {
   /** The person's own solos, cleared for the listen and put back after it. */
   clearedSolos: string[]
 }
+
+/** One loop channel as the audio process heard it (church-hub-audio's listen.stop). */
+export interface HeardChannel {
+  peakDbfs: number
+  rmsDbfs: number
+  crestDb: number
+  noiseFloorDbfs: number
+  /** Each octave's level against the channel's own (dB). */
+  bands: { hz: number; db: number }[]
+}
+
+/** What a listen heard on the loop's USB channels. */
+export interface LoopHeard {
+  seconds: number
+  droppedFrames: number
+  channels: HeardChannel[]
+  stereo?: { correlation: number; balanceDb: number }
+}
