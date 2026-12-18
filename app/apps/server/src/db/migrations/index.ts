@@ -13,6 +13,7 @@ import { addMixLayers } from './add-mix-layers'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
+import { addMixingListens } from './add-mixing-listens'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
@@ -593,6 +594,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_monitor_routings',
     'Running add mixing monitor routings migration',
     () => addMixingMonitorRoutings(rawDb),
+  )
+  // The Listen on now, kept across a reconnect or a restart (CH-303).
+  runStep('add_mixing_listens', 'Running add mixing listens migration', () =>
+    addMixingListens(rawDb),
   )
   // OBS camera sync profiles (CH-296).
   runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>
