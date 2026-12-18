@@ -42,7 +42,7 @@ export function BackButton({
         onClick={onClick}
         aria-label={t('backButton.back')}
         data-testid={testId}
-        className={`inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-lg text-fg transition-colors active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${className}`}
+        className={`ml-1 inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-lg text-fg transition-colors active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${className}`}
       >
         <ChevronLeft size={24} strokeWidth={1.75} />
       </button>
