@@ -5,6 +5,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The whole-console setup (CH-291) on the practice mixer, through the tools'
  * REST twins: a few mics and sources on the stage, a plan whose diff names,
@@ -94,9 +96,7 @@ test.describe('Mixing: the console setup', () => {
   let namesBefore: string[] = []
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     namesBefore = (await channels(request)).map((c) => c.name)

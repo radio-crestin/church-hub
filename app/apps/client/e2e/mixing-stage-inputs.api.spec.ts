@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The stage-inputs playbook on the practice mixer (CH-291), through the
  * tools' REST twins: a kit with a snare and an overhead, a guitar amp with a
@@ -71,9 +73,7 @@ test.describe('Mixing: stage inputs on the practice mixer', () => {
   const sourceIds: string[] = []
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
 
     const source = async (key: string, input: object) => {

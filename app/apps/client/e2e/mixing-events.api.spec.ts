@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { resetPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -35,6 +36,10 @@ function listen(baseURL: string) {
 }
 
 test.describe('Mixing events', () => {
+  test.beforeAll(async ({ request }) => {
+    await resetPracticeMixer(request)
+  })
+
   test.afterAll(async ({ request }) => {
     await request.post('/api/mixing/disconnect')
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)

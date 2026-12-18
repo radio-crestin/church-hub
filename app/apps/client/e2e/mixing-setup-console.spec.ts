@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * Setup › Console setup (CH-291): an agent plans the whole console from the
@@ -32,9 +33,7 @@ test.describe('Mixing setup: the console setup review', () => {
   const micIds: string[] = []
 
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     const mic = await tool<{ id: string }>(request, 'room_set_mic', {

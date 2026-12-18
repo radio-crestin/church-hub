@@ -5,6 +5,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * Performers, bands and their songs, and the stage (CH-291), through the
  * tools' REST twins: a band song links a Church Hub song (its key and
@@ -234,9 +236,7 @@ test.describe('Mixing: performers, bands, songs and the stage', () => {
   test("a performer's channel is saved from the practice mixer", async ({
     request,
   }) => {
-    const connect = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const connect = await connectFreshPracticeMixer(request)
     expect(connect.ok()).toBe(true)
     const singer = await tool(request, 'performer_set', {
       name: `Saved ${unique()}`,
