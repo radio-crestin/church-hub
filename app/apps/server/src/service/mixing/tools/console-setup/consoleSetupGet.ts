@@ -1,7 +1,6 @@
 import { z } from 'zod'
 
 import { setupIdField } from './setupInputs'
-import { MixingInputError } from '../../console/mixingErrors'
 import {
   listConsoleSetups,
   requireConsoleSetup,
@@ -15,7 +14,7 @@ import { roomIdField } from '../performers/performerInputs'
 export const consoleSetupGetTool = defineTool({
   name: 'console_setup_get',
   description:
-    "A console setup as it was saved: its status (proposed, awaiting-approval, applied, undone or superseded), the request, the whole plan, the settings it writes, the diff against the console when it was planned (field by field, as one line per strip in summary, and in risks the strips that need the user's eye, by strip, with why), and once applied when, in which change group and how many parameters it wrote. Without setupId: the room's newest setup.",
+    "A console setup as it was saved: its status (proposed, awaiting-approval, applied, undone or superseded), the request, the whole plan, the settings it writes, the diff against the console when it was planned (field by field, as one line per strip in summary, and in risks the strips that need the user's eye, by strip, with why), and once applied when, in which change group and how many parameters it wrote. Without setupId: the room's newest setup (the only one that can still be applied), or null before the first plan.",
   input: z.object({
     setupId: setupIdField.optional(),
     roomId: roomIdField,
@@ -26,10 +25,7 @@ export const consoleSetupGetTool = defineTool({
     const setup = setupId
       ? requireConsoleSetup(setupId)
       : listConsoleSetups(requireRoom(roomId).id)[0]
-    if (!setup)
-      throw new MixingInputError(
-        'No console setup yet: plan one with console_setup_plan',
-      )
+    if (!setup) return null
     const { beforeLines, written, ...rest } = setup
     return {
       ...rest,
