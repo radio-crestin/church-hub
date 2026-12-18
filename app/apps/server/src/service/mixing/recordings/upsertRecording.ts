@@ -25,6 +25,7 @@ export function upsertRecording(recording: Recording): void {
     startedAt: date(recording.startedAt),
     pausedAt: date(recording.pausedAt),
     pausedMs: Math.round(recording.pausedMs),
+    droppedFrames: recording.droppedFrames,
     updatedAt: new Date(recording.updatedAt),
   }
   getDatabase()

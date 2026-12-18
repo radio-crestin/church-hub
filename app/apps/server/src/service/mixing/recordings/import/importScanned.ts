@@ -148,6 +148,7 @@ export function importScanned(
     startedAt: take?.date ?? null,
     pausedAt: null,
     pausedMs: 0,
+    droppedFrames: 0,
     createdAt: at,
     updatedAt: at,
     notes: [],

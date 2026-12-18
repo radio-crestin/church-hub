@@ -94,6 +94,8 @@ export interface Recording {
   pausedAt: string | null
   /** Time spent paused before the current stretch. */
   pausedMs: number
+  /** Audio frames lost while recording (the computer fell behind, so the tracks skip there): 0 for a clean take. */
+  droppedFrames: number
   createdAt: string
   updatedAt: string
   notes: RecordingNote[]

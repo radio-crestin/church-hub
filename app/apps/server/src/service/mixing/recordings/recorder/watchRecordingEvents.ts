@@ -3,6 +3,7 @@ import {
   countFrames,
   recordingPositionAt,
 } from './activeRecordings'
+import { countDroppedFrames } from './countDroppedFrames'
 import { finishRecording } from './finishRecording'
 import { systemWriter } from './systemWriter'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
@@ -22,6 +23,7 @@ export function watchRecordingEvents(): void {
       if (!active) return
       active.levels = event.peaks as number[]
       countFrames(active, Number(event.frames), Date.now())
+      countDroppedFrames(active, Number(event.droppedFrames ?? 0))
       emitRecordingLive({
         kind: 'recording',
         id: active.id,
@@ -30,6 +32,7 @@ export function watchRecordingEvents(): void {
           recordingPositionAt(active.id, Date.now()) ??
           (active.frames / active.sampleRate) * 1000,
         paused: active.pausedAt !== null,
+        droppedFrames: active.droppedFrames,
       })
       return
     }
@@ -46,7 +49,11 @@ export function watchRecordingEvents(): void {
             : text('recordingError.stopped')
       void finishRecording(
         id,
-        { frames: Number(event.frames), error: why },
+        {
+          frames: Number(event.frames),
+          droppedFrames: Number(event.droppedFrames ?? 0),
+          error: why,
+        },
         systemWriter('A recording ended'),
       )
       return
@@ -60,6 +67,7 @@ export function watchRecordingEvents(): void {
           active.id,
           {
             frames: active.frames,
+            droppedFrames: active.droppedFrames,
             error: text('recordingError.processStopped'),
           },
           systemWriter('A recording ended'),

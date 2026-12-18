@@ -15,21 +15,20 @@ import type { Recording } from '../types'
 export async function stopRecording(
   id: string,
   caller: ToolCaller,
-): Promise<Recording & { droppedFrames: number }> {
+): Promise<Recording> {
   await Promise.allSettled([startingRecordings.get(id)])
   const recording = listRecordings(id)[0]
   if (!recording) throw new MixingConflictError('Nothing is recording.')
   if (recording.status !== 'recording' || !activeRecordings.has(id)) {
-    return { ...recording, droppedFrames: 0 }
+    return recording
   }
   const { frames, droppedFrames } = await audioRequest<{
     frames: number
     droppedFrames: number
   }>('record.stop', { id })
-  const stopped = await finishRecording(
+  return finishRecording(
     id,
-    { frames },
+    { frames, droppedFrames },
     writerOf(caller, `Recording "${recording.name}" stopped`),
   )
-  return { ...stopped, droppedFrames }
 }

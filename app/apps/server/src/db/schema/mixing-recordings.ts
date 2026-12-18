@@ -40,6 +40,8 @@ export const mixingRecordings = sqliteTable(
     startedAt: integer('started_at', { mode: 'timestamp_ms' }),
     pausedAt: integer('paused_at', { mode: 'timestamp_ms' }),
     pausedMs: integer('paused_ms').notNull(),
+    // Audio frames lost while recording (the computer fell behind): 0 for a clean take.
+    droppedFrames: integer('dropped_frames').notNull().default(0),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },

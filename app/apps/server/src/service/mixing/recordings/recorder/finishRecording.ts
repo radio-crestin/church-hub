@@ -12,13 +12,13 @@ import type { Recording } from '../types'
 import { upsertRecording } from '../upsertRecording'
 
 /**
- * Ends a recording the audio process has stopped: its length from the frames written, done (or interrupted, with
- * why), and the USB routing it changed put back; the console is free again. A restore that fails stays pending, for
+ * Ends a recording the audio process has stopped: its length from the frames written, the frames it lost, done (or
+ * interrupted, with why), and the USB routing it changed put back; the console is free again. A restore that fails stays pending, for
  * the banner.
  */
 export async function finishRecording(
   id: string,
-  end: { frames: number; error?: PlanText },
+  end: { frames: number; droppedFrames: number; error?: PlanText },
   writer: MixWriter,
 ): Promise<Recording> {
   const active = activeRecordings.get(id)
@@ -35,6 +35,7 @@ export async function finishRecording(
       ? (end.frames / active.sampleRate) * 1000
       : recording.durationMs,
     pausedAt: null,
+    droppedFrames: end.droppedFrames,
     updatedAt: new Date(now).toISOString(),
   })
   if (recording.routing.changed.length) {
@@ -51,11 +52,15 @@ export async function finishRecording(
     }
   }
   releaseRouting({ kind: 'recording', id })
-  mixingLogger.info('Recording finished', {
+  const finished = {
     id,
     frames: end.frames,
+    droppedFrames: end.droppedFrames,
     error: end.error,
-  })
+  }
+  if (end.droppedFrames > 0) {
+    mixingLogger.warn('Recording finished with audio lost', finished)
+  } else mixingLogger.info('Recording finished', finished)
   emitMixingEvent({ type: 'recordings' })
   return getRecording(id)
 }

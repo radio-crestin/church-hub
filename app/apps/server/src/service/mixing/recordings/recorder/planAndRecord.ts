@@ -92,6 +92,7 @@ export async function planAndRecord(
     startedAt: null,
     pausedAt: null,
     pausedMs: 0,
+    droppedFrames: 0,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
     notes: [],
@@ -135,6 +136,7 @@ export async function planAndRecord(
     levels: [],
     frames: 0,
     framesAt: startedAt,
+    droppedFrames: 0,
   })
   upsertRecording({
     ...recording,
