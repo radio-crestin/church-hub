@@ -17,8 +17,10 @@ export type MacosBuildInfo = {
   builtAt: string
 }
 
-export function macosOutDir(version: string): string {
-  return join(userCacheDir(), 'macos-release', `v${version}`)
+/** A build signed but not notarized (--no-notarize) goes apart, never published. */
+export function macosOutDir(version: string, notarized = true): string {
+  const name = notarized ? `v${version}` : `v${version}-unnotarized`
+  return join(userCacheDir(), 'macos-release', name)
 }
 
 export function writeMacosBuildInfo(info: MacosBuildInfo): void {
