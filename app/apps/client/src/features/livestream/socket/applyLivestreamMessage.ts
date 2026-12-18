@@ -14,6 +14,7 @@ const LIVESTREAM_MESSAGE_TYPES = new Set<string>([
   'obs_connection_status',
   'obs_streaming_status',
   'obs_current_scene',
+  'obs_scenes_changed',
   'livestream_status',
   'youtube_auth_status',
   'stream_start_progress',
@@ -47,9 +48,22 @@ export function applyLivestreamMessage(
 ): void {
   switch (data.type) {
     case 'obs_connection_status':
+      // The scenes come from OBS while it is connected, from the database
+      // while it isn't.
+      queryClient.invalidateQueries({
+        queryKey: ['livestream', 'obs'],
+      })
+      return
     case 'obs_streaming_status':
+      // Started or stopped from OBS itself too: the broadcast reads again.
       queryClient.invalidateQueries({
         queryKey: ['livestream', 'obs', 'status'],
+      })
+      queryClient.invalidateQueries({ queryKey: ['livestream', 'broadcast'] })
+      return
+    case 'obs_scenes_changed':
+      queryClient.invalidateQueries({
+        queryKey: ['livestream', 'obs', 'scenes'],
       })
       return
     case 'obs_current_scene':

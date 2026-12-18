@@ -1,11 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import {
-  ScreenRenderer,
-  useWebSocket,
-  WebSocketDebugPanel,
-} from '~/features/presentation'
+import { ScreenRenderer, WebSocketDebugPanel } from '~/features/presentation'
 import { useLiveProgramNavigation } from '~/features/schedules'
 import { useDebugMode } from '~/hooks/useDebugMode'
 
@@ -26,7 +22,6 @@ function ScreenPage() {
   const { watch = false } = Route.useSearch()
   const id = Number.parseInt(screenId, 10)
   const { isDebugMode } = useDebugMode()
-  const { debugInfo } = useWebSocket()
   // The projection window runs none of the control window's layout, so the
   // program its arrows walk is looked up here, as the control window's own
   // keyboard fallback does (AppLayout).
@@ -47,7 +42,7 @@ function ScreenPage() {
         liveProgram={liveProgram}
         watchOnly={watch}
       />
-      {isDebugMode && <WebSocketDebugPanel debugInfo={debugInfo} />}
+      {isDebugMode && <WebSocketDebugPanel />}
     </>
   )
 }

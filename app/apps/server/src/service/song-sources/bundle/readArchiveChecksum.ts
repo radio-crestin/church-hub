@@ -1,5 +1,6 @@
 import JSZip from 'jszip'
 
+import { checkZipEntries } from './checkZipEntries'
 import { parseManifest } from './parseManifest'
 import { MANIFEST_FILE } from './types'
 
@@ -11,7 +12,8 @@ import { MANIFEST_FILE } from './types'
 export async function readArchiveChecksum(
   archive: Uint8Array,
 ): Promise<string> {
-  const zip = await JSZip.loadAsync(archive, { checkCRC32: true })
+  const zip = await JSZip.loadAsync(archive)
+  await checkZipEntries(zip)
   const text = await zip.file(MANIFEST_FILE)?.async('string')
   if (!text) throw new Error('The song file has no manifest.json')
   return parseManifest(text).checksum

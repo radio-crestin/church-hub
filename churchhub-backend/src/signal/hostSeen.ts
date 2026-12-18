@@ -6,8 +6,10 @@ import { forgetMark, markedWithin, rememberMark } from './seenMarks'
 import { withinWriteLimit } from './withinWriteLimit'
 
 /**
- * Seconds a room stays open after its host was last heard from: it polls
- * for offers every 2 s (a hidden browser tab's timers, once a minute).
+ * Seconds a room stays open after its host was last heard from: it asks
+ * for offers at least every 30 s (a held request, holdMs.ts), or polls
+ * every 2 s where the relay can't hold (a hidden browser tab's timers,
+ * once a minute).
  */
 const DEFAULT_SEEN_SECONDS = 120
 
@@ -15,7 +17,7 @@ const roomKey = (secret: string) => `room:${secret}`
 const seenKey = (secret: string) => `seen:${secret}`
 
 /** SIGNAL_HOST_SEEN_SECONDS, for tests; the KV's minimum TTL is 60 s. */
-const seenSeconds = (env: Bindings) =>
+export const seenSeconds = (env: Bindings) =>
   Number(env.SIGNAL_HOST_SEEN_SECONDS) || DEFAULT_SEEN_SECONDS
 
 /** A registered room: `tracksHost` once it was opened by this version. */

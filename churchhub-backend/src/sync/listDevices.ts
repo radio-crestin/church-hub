@@ -1,4 +1,5 @@
-import type { ChurchState } from './state/ChurchState'
+import { readSeen } from './seen/readSeen'
+import type { ChurchState, SyncStore } from './state/ChurchState'
 
 export interface DeviceSummary {
   id: string
@@ -14,17 +15,21 @@ export interface DeviceSummary {
 }
 
 /** The church's devices, newest first, without their token hashes. */
-export function listDevices(state: ChurchState): DeviceSummary[] {
-  return state.devices
-    .map(({ id, name, userId, isServer, createdAt, revokedAt, lastSeenAt, expiresAt }) => ({
-      id,
-      name,
-      userId,
-      isServer,
-      createdAt,
-      revokedAt,
-      lastSeenAt: lastSeenAt ?? null,
-      expiresAt: expiresAt ?? null,
+export async function listDevices(
+  store: SyncStore,
+  state: ChurchState
+): Promise<DeviceSummary[]> {
+  const devices = await Promise.all(
+    state.devices.map(async (device) => ({
+      id: device.id,
+      name: device.name,
+      userId: device.userId,
+      isServer: device.isServer,
+      createdAt: device.createdAt,
+      revokedAt: device.revokedAt,
+      lastSeenAt: await readSeen(store, state.id, device),
+      expiresAt: device.expiresAt ?? null,
     }))
-    .sort((a, b) => b.createdAt - a.createdAt)
+  )
+  return devices.sort((a, b) => b.createdAt - a.createdAt)
 }

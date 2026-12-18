@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
+import { useSocketConnected } from '~/features/presentation/socket/socketStore'
 import { useHasPermission } from '~/provider/permissions-provider'
 import { createLogger } from '~/utils/logger'
 import { useLivestreamSocketState } from './useLivestreamSocketState'
@@ -34,10 +35,14 @@ export function useStreaming() {
   const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
   const { streamStartProgress, livestreamStatus } = useLivestreamSocketState()
+  const socketConnected = useSocketConnected()
 
   const broadcastQuery = useQuery({
     ...activeBroadcastQuery(),
-    refetchInterval: 30 * 1000,
+    // The server pushes the stream it runs (livestream_status): the broadcast
+    // is read again while one is on, or while that push can't arrive.
+    refetchInterval: (query) =>
+      query.state.data || !socketConnected ? 30 * 1000 : false,
     enabled: canReadStreamSetup(canViewSettings),
   })
 

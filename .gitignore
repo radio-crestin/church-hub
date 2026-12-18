@@ -137,3 +137,6 @@ test-results/
 
 # Store listing graphics, rendered by app/apps/client/scripts/store-assets.ts
 /store-assets/
+
+# Demo-video build output (stills, voice, sections); the finished video goes to the task, never the repo
+.demo/

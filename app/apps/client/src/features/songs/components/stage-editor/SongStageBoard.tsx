@@ -327,25 +327,41 @@ export function SongStageBoard({
   }, [presentedSlideIndex])
 
   const [isStartingPresentation, setIsStartingPresentation] = useState(false)
+  // Present on its way to the projector: a Next or Prev pressed meanwhile waits
+  // for it and drives the show it starts. Before, that press saw nothing live
+  // yet and only browsed the canvas, so the show ended a slide short.
+  const startingRef = useRef<Promise<void> | null>(null)
   const handlePresent = useCallback(async () => {
     setIsStartingPresentation(true)
+    const starting = flushSave().then(() => onPresentSlide(0))
+    startingRef.current = starting
     try {
-      await flushSave()
-      await onPresentSlide(0)
+      await starting
       bumpNav(1, true)
     } finally {
+      startingRef.current = null
       setIsStartingPresentation(false)
     }
   }, [flushSave, onPresentSlide, bumpNav])
+  /** True once a Present still on its way has landed (it reports its own failure). */
+  const presentLanded = useCallback(async () => {
+    const starting = startingRef.current
+    if (!starting) return false
+    return starting.then(
+      () => true,
+      () => false,
+    )
+  }, [])
 
   const handlePrev = useCallback(async () => {
+    const justPresented = await presentLanded()
     await flushSave()
     if (isProgramLive) {
       await scheduleNav.goPrev()
       bumpNav(0, true)
       return
     }
-    if (isPresenting) {
+    if (isPresenting || justPresented) {
       // Server clamps prev at the first slide (never closes), so don't gate on
       // the local slide index — a fast next→prev on a presenter remote would
       // otherwise no-op before the local index caught up.
@@ -355,6 +371,7 @@ export function SongStageBoard({
     }
     if (canNavigatePrev) bumpNav(-1, false)
   }, [
+    presentLanded,
     flushSave,
     isProgramLive,
     scheduleNav,
@@ -365,7 +382,8 @@ export function SongStageBoard({
   ])
 
   const handleNext = useCallback(async () => {
-    if (!canNavigateNext) return
+    const justPresented = await presentLanded()
+    if (!canNavigateNext && !justPresented) return
     await flushSave()
     if (isProgramLive) {
       // Past this song's last slide comes the program's next item.
@@ -373,13 +391,14 @@ export function SongStageBoard({
       bumpNav(0, true)
       return
     }
-    if (isPresenting) {
+    if (isPresenting || justPresented) {
       await navigateTemporary.mutateAsync({ direction: 'next' })
       bumpNav(1, true)
       return
     }
     bumpNav(1, false)
   }, [
+    presentLanded,
     flushSave,
     canNavigateNext,
     isProgramLive,

@@ -164,10 +164,13 @@ pub async fn create_child_webview(
 
     // Build and add the child webview with modern Chrome user agent
     // Note: We don't use auto_resize() because we want to control the exact position
-    // Disable background throttling to ensure smooth video playback (macOS 14.0+)
+    // A hidden page is throttled, not stopped (macOS 14+; Windows and Linux
+    // slow a hidden webview on their own): its title, and so its sidebar
+    // badge, still follows new messages, at a fraction of the CPU. Shown, it
+    // runs at full speed whatever the policy.
     let webview_builder = WebviewBuilder::new(&label, webview_url)
         .user_agent(CHROME_USER_AGENT)
-        .background_throttling(BackgroundThrottlingPolicy::Disabled)
+        .background_throttling(BackgroundThrottlingPolicy::Throttle)
         // Intercept direct navigation: open external URLs in system browser
         .on_navigation(move |nav_url| {
             let nav_origin = nav_url.origin().unicode_serialization();

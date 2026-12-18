@@ -185,7 +185,7 @@ sync.get('/sync/churches/:churchId/devices', async (c) => {
   const store = createSyncStore(c.env)
   const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, MANAGE_PERMISSION)
-  return c.json({ devices: listDevices(church.state) })
+  return c.json({ devices: await listDevices(store, church.state) })
 })
 
 /**

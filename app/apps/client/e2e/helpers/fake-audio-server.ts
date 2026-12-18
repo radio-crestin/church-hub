@@ -5,7 +5,8 @@
  * A spec starts it with startFakeAudioServer (fake-audio.ts) on the port the
  * test server looks at; the server takes it on at its first music command.
  *
- * GET /calls lists the commands it was sent, so a spec can count them.
+ * GET /calls lists the commands it was sent, so a spec can count them, and
+ * GET /polls how often it was asked for its state.
  *
  * Usage: bun e2e/helpers/fake-audio-server.ts <port>
  */
@@ -22,6 +23,7 @@ let volume = 50
 let offset = 0
 let startedAt = 0
 const calls: { path: string; body: Record<string, unknown> }[] = []
+let statePolls = 0
 
 const currentTime = () =>
   Math.min(
@@ -62,7 +64,9 @@ Bun.serve({
     const { pathname } = new URL(req.url)
     if (pathname === '/health') return Response.json({ ok: true })
     if (pathname === '/calls') return Response.json(calls)
+    if (pathname === '/polls') return Response.json({ state: statePolls })
     if (pathname === '/state') {
+      statePolls++
       return Response.json({
         is_playing: isPlaying && currentTime() < TRACK_SECONDS,
         current_time: currentTime(),

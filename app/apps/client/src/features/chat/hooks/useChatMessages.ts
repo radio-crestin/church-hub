@@ -3,13 +3,11 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { listCloudChatMessages, usesCloudChat } from '~/features/chat-cloud'
 import { queryClient } from '~/provider/QueryClientProvider'
 import { useCanUseChat } from './useCanUseChat'
+import { useChatSafetyRefetch } from './useChatSafetyRefetch'
 import { chatMessagesQueryKey } from '../constants'
 import { fetchChatMessages } from '../service/fetchChatMessages'
 import type { ChatMessage } from '../types'
 import { mergeMessages } from '../utils/mergeMessages'
-
-/** Asked again now and then, in case a `chat_changed` ping was lost. */
-const SAFETY_REFETCH_MS = 30_000
 
 /**
  * A room's messages, oldest first. Each refetch (a `chat_changed` ping, the
@@ -32,6 +30,6 @@ export function useChatMessages(roomId: number | undefined) {
   return useQuery({
     ...chatMessagesQuery(roomId ?? 0),
     enabled: useCanUseChat() && roomId !== undefined,
-    refetchInterval: SAFETY_REFETCH_MS,
+    refetchInterval: useChatSafetyRefetch(),
   })
 }

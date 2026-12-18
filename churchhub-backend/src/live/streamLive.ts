@@ -1,6 +1,7 @@
 import type { Context } from 'hono'
 import type { IceServer } from '../signal/iceServers'
 import type { SyncStore } from '../sync/state/ChurchState'
+import { onChurchWritten } from '../sync/state/churchWrites'
 import { serveEventStream } from '../utils/serveEventStream'
 import { LIVE_RECHECK_MS } from './constants'
 import type { LiveMessage, LiveRegistry, MeshPeerRecord } from './types'
@@ -31,8 +32,9 @@ export interface MeshStream {
  * key and the ICE servers; it alone gets `peer-join`, `peer-leave` and the
  * `signal`s sent to it. Messages arriving before the hello is out wait for
  * it; a change it already holds is not sent again. The caller is checked
- * again every few seconds, and the stream ends once they may no longer
- * follow it.
+ * again each time the church's state is written (a device revoked, a role
+ * changed) and every minute besides, and the stream ends once they may no
+ * longer follow it.
  */
 export function streamLive(
   c: Context,
@@ -46,10 +48,19 @@ export function streamLive(
   return serveEventStream(c, async ({ send, close, onClose }) => {
     onClose(registry.openStream(churchId, caller.deviceId, peerId, close))
     if (mesh) onClose(mesh.leave)
-    const recheck = setInterval(async () => {
-      if (!(await caller.stillAllowed())) close()
-    }, LIVE_RECHECK_MS)
-    onClose(() => clearInterval(recheck))
+    let checking = false
+    const recheck = async () => {
+      if (checking) return
+      checking = true
+      try {
+        if (!(await caller.stillAllowed())) close()
+      } finally {
+        checking = false
+      }
+    }
+    onClose(onChurchWritten(churchId, () => void recheck()))
+    const fallback = setInterval(() => void recheck(), LIVE_RECHECK_MS)
+    onClose(() => clearInterval(fallback))
 
     let sentSeq = -1
     /** Whether this stream gets the message (`data`, as every stream sends it). */

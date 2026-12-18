@@ -3,6 +3,7 @@ import { obsConnection } from './websocket-client'
 import {
   broadcastOBSConnectionStatus,
   broadcastOBSCurrentScene,
+  broadcastOBSScenesChanged,
   broadcastOBSStreamingStatus,
   setOBSStatusProvider,
 } from '../../../websocket'
@@ -46,12 +47,21 @@ export function initializeOBSCallbacks() {
     followObsScene(sceneName)
   })
 
+  // Each retry of a missing OBS reports the same status again: only a
+  // change reaches the open pages, so an idle window hears nothing.
+  let lastConnection = ''
   obsConnection.setConnectionStatusCallback((status) => {
+    const connection = `${status.connected} ${status.host}:${status.port}`
+    if (connection === lastConnection) return
+    lastConnection = connection
     broadcastOBSConnectionStatus({
       ...status,
       updatedAt: Date.now(),
     })
   })
+
+  // A scene added, renamed or removed in OBS itself
+  obsConnection.setScenesListCallback(broadcastOBSScenesChanged)
 
   obsConnection.setStreamingStatusCallback((status) => {
     broadcastOBSStreamingStatus({

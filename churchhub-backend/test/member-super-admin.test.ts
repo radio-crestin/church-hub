@@ -17,6 +17,7 @@ import type { SyncStore } from '../src/sync/state/ChurchState'
 import { readChurch } from '../src/sync/state/readChurch'
 import type { Bindings } from '../src/types'
 import { backupEnv, BackupHarness } from './support/backupHarness'
+import { memoryKv } from './support/memoryKv'
 
 /**
  * A Church Hub super admin on the web app (the admin panel's allowlist):
@@ -37,6 +38,7 @@ const WEB = 'https://hub.test'
 
 const s3Env = {
   SYNC_SECRET,
+  SIGNALING_KV: memoryKv() as unknown as KVNamespace,
   S3_ENDPOINT: 'https://s3.test',
   S3_BUCKET: 'sync',
   S3_STATE_BUCKET: 'sync-states',

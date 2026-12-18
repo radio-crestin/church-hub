@@ -76,3 +76,48 @@ test('the history keeps the latest segments, and older ones are deleted', async 
     .map((key) => Number(key.match(/\/log\/(\d+)-/)?.[1]))
   expect(Math.min(...segmentSeqs)).toBeGreaterThanOrEqual(history[0])
 }, 60_000)
+
+test('a compaction drops the versions of deletes past the tombstones’ retention, and keeps recent ones', async () => {
+  const store = memoryStore()
+  const { churchId, serverToken } = await registerChurch(store, 'Church PC')
+  const now = Math.floor(Date.now() / 1000)
+  const changes = [
+    { uuid: 'kept', created: 1, deletedAt: undefined },
+    { uuid: 'old', created: 2, deletedAt: now - 91 * 24 * 3600 },
+    { uuid: 'recent', created: 3, deletedAt: now - 24 * 3600 },
+  ]
+  for (const op of [
+    ...changes.map((change) => [change, 'upsert'] as const),
+    ...changes.slice(1).map((change) => [change, 'delete'] as const),
+  ]) {
+    const church = await readChurch(store, churchId)
+    if (!church) throw new Error('no church')
+    const caller = await authenticate(store, church, `Bearer ${serverToken}`)
+    const [change, kind] = op
+    await commitChanges(
+      store,
+      caller,
+      [
+        {
+          type: 'song',
+          uuid: change.uuid,
+          op: kind,
+          author: null,
+          baseVersion: kind === 'upsert' ? 0 : change.created,
+          ...(kind === 'upsert'
+            ? { data: { uuid: change.uuid, title: change.uuid } }
+            : { deletedAt: change.deletedAt }),
+        },
+      ],
+      // The fifth write compacts.
+      5,
+      church
+    )
+  }
+  const church = await readChurch(store, churchId)
+  expect(church?.state.snapshot?.seq).toBe(5)
+  expect(church?.state.versions).toEqual({
+    'song:kept': 1,
+    'song:recent': -5,
+  })
+})
