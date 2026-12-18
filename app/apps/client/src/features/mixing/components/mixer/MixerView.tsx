@@ -1,14 +1,15 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { ClearSoloButton } from './ClearSoloButton'
 import { DcaEditPanel } from './DcaEditPanel'
 import { MuteGroupButtons } from './MuteGroupButtons'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import { usePersistedStore } from '../../hooks/usePersistedStore'
+import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixState, MixStrip } from '../../types'
-import { groupMembers } from '../../utils/groupMembers'
 import { mixerGroups } from '../../utils/mixerGroups'
 import { stripSizeSetting } from '../../utils/mixingSettings'
 import { ConsoleGate } from '../ConsoleGate'
@@ -20,27 +21,13 @@ interface MixerViewProps {
   onOpenSetup: () => void
 }
 
-/** Each DCA's member strips by its number, for its meter. */
-function useDcaMembers(mix: MixState | undefined) {
-  return useMemo(() => {
-    const members = new Map<number, string[]>()
-    if (!mix) return members
-    for (const [dca, strips] of groupMembers(mix, (strip) => strip.dcas)) {
-      members.set(
-        dca,
-        strips.map((strip) => strip.id),
-      )
-    }
-    return members
-  }, [mix])
-}
-
 /**
  * The full desk: inputs, returns, buses, sends, matrices and DCAs in groups
  * that fold, the main mix pinned right, with the console's mute groups and
  * Clear solo above it. Strips come in the size chosen in Settings › Mixing ›
  * Layout; a phone always shows compact ones. A DCA's name and colour are
- * edited from its strip, in a panel above the desk.
+ * edited from its strip, in a panel above the desk; an X Air's DCAs show
+ * their level, which it streams only while the desk watches it.
  */
 export function MixerView({ onOpenSetup }: MixerViewProps) {
   const write = useMixWriter()
@@ -90,7 +77,10 @@ function MixerDesk({
   write,
 }: MixerDeskProps) {
   const { t } = useTranslation('mixing')
-  const dcaMembers = useDcaMembers(mix)
+  const { status } = useMixingConsole()
+  // An X Air reports its DCAs' levels (meter bank 8, the `console` set): watched only while the desk is shown.
+  const showsDcaMeters = status?.console?.kind === 'xair'
+  useMeterWatch(['console'], null, showsDcaMeters)
   const dca = mix.dcas.find((strip) => strip.number === editing)
 
   return (
@@ -123,7 +113,7 @@ function MixerDesk({
             disabled={frozen}
             onWrite={write}
             onEditStrip={onEditStrip}
-            dcaMembers={dcaMembers}
+            showsDcaMeters={showsDcaMeters}
           />
         ))}
       </StripDesk>

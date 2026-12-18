@@ -98,7 +98,6 @@
     "clearSoloInfo": "Oprește toate solo-urile de pe consolă",
     "dca": {
       "edit": "Editează {{name}}",
-      "editShort": "Editează",
       "title": "{{name}} pe consolă",
       "name": "Nume",
       "color": "Culoarea pe consolă",
@@ -3103,7 +3102,8 @@
       },
       "insertedOn": "Inserat pe {{strips}}",
       "returnAt": "Se aude prin {{name}}, la {{level}}",
-      "returnDown": "{{name}} e coborât, deci nu se aude",
+      "returnDown": "{{name}} e coborât",
+      "notHeard": "{{name}} e coborât, deci nu se aude",
       "unknownSettings": "Church Hub nu cunoaște încă reglajele acestui efect: schimbă-le de pe consolă.",
       "side": "Partea {{side}}",
       "band": "Banda {{band}}",

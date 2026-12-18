@@ -98,7 +98,6 @@
     "clearSoloInfo": "Turns off every solo on the console",
     "dca": {
       "edit": "Edit {{name}}",
-      "editShort": "Edit",
       "title": "{{name}} on the console",
       "name": "Name",
       "color": "Colour on the console",
@@ -3045,7 +3044,8 @@
       },
       "insertedOn": "Inserted on {{strips}}",
       "returnAt": "Heard through {{name}} at {{level}}",
-      "returnDown": "{{name}} is down, so it isn’t heard",
+      "returnDown": "{{name}} is down",
+      "notHeard": "{{name}} is down, so it isn’t heard",
       "unknownSettings": "Church Hub doesn’t know this effect’s settings yet: change them on the console.",
       "side": "Side {{side}}",
       "band": "{{band}} band",

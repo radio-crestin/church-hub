@@ -34,8 +34,8 @@ interface ChannelStripProps {
   onWrite: (value: MixValue, end?: boolean) => void
   /** A DCA's name and colour can be edited here (the Mixer view). */
   onEdit?: (strip: MixStrip) => void
-  /** A DCA's member strips: its meter shows their loudest. */
-  meterMembers?: readonly string[]
+  /** A DCA's meter: the console reports DCA levels (an X Air, while the Mixer view watches them). */
+  showsDcaMeter?: boolean
 }
 
 const WIDTH: Record<StripSize, string> = {
@@ -54,7 +54,7 @@ export const ChannelStrip = memo(function ChannelStrip({
   onSelect,
   onWrite,
   onEdit,
-  meterMembers,
+  showsDcaMeter,
 }: ChannelStripProps) {
   const { t } = useTranslation('mixing')
   const place = stripNumberLabel(strip, t)
@@ -111,13 +111,13 @@ export const ChannelStrip = memo(function ChannelStrip({
         <button
           type="button"
           aria-label={t('mixer.dca.edit', { name })}
+          title={t('mixer.dca.edit', { name })}
           disabled={disabled}
           onClick={() => onEdit(strip)}
           data-testid={`mixing-strip-${strip.id}-edit`}
           className="flex h-7 w-full items-center justify-center gap-1 rounded-md bg-field text-xs text-fg-label transition-colors pointer-coarse:h-11 enabled:hover:bg-hover enabled:hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Pencil strokeWidth={2} className="h-3 w-3" />
-          {t('mixer.dca.editShort')}
+          <Pencil strokeWidth={1.75} className="h-3.5 w-3.5" />
         </button>
       )}
       {showsPan && (
@@ -161,22 +161,13 @@ export const ChannelStrip = memo(function ChannelStrip({
       <div
         className={`flex flex-1 justify-center gap-1.5 ${size === 'tall' ? 'min-h-72' : 'min-h-0'}`}
       >
-        {strip.kind !== 'dca' ? (
+        {(strip.kind !== 'dca' || showsDcaMeter) && (
           <StripMeters
             stripId={strip.id}
             name={name}
             stereo={strip.kind === 'main'}
             showsReduction={size !== 'compact' && strip.kind === 'channel'}
           />
-        ) : (
-          meterMembers &&
-          meterMembers.length > 0 && (
-            <StripMeters
-              stripId={strip.id}
-              name={name}
-              members={meterMembers}
-            />
-          )
         )}
         <Fader
           level={strip.level}

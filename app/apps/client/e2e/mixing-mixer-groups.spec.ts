@@ -3,12 +3,12 @@ import {
   startXr18Emulator,
   type Xr18Emulator,
 } from '@church-hub/mixer-osc/testing'
-import { expect, test } from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
 /**
  * The Mixer view on an X Air (an XR18 emulator on UDP): the console's mute
  * groups as buttons with the strips each holds, a DCA's name and colour
- * edited from its strip, its meter from its members, and Clear solo while a
+ * edited from its strip, its level while the desk is shown, and Clear solo while a
  * solo is on. Every write is checked on the console itself.
  */
 
@@ -18,6 +18,11 @@ test.use({ viewport: { width: 1920, height: 1080 } })
 let emulator: Xr18Emulator
 
 const scene = (node: string) => emulator.mixer.scene.get(node) ?? []
+
+async function consoleMetersStreaming(request: APIRequestContext) {
+  return (await (await request.get('/api/mixing/meters/streaming')).json()).data
+    .console as boolean
+}
 
 test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
   test.beforeAll(async ({ request }) => {
@@ -59,14 +64,16 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     await expect.poll(() => scene('/config/mute')[0]).toBe('OFF')
   })
 
-  test("a DCA's name and colour are edited from its strip, its meter from its members", async ({
+  test("a DCA's name and colour are edited from its strip, its meter streamed while shown", async ({
     page,
     request,
   }) => {
     await page.goto('/mixing?view=mixer')
-    // Lead Vox is in DCA 1: the DCA meters its members; DCA 2 has none.
-    await expect(page.getByTestId('mixing-meter-dca/1')).toBeAttached()
-    await expect(page.getByTestId('mixing-meter-dca/2')).toHaveCount(0)
+    // An X Air reports its DCAs' levels: streamed only while the desk is shown.
+    for (const dca of [1, 2, 3, 4]) {
+      await expect(page.getByTestId(`mixing-meter-dca/${dca}`)).toBeAttached()
+    }
+    await expect.poll(() => consoleMetersStreaming(request)).toBe(true)
 
     await page.getByTestId('mixing-strip-dca/1-edit').click()
     const panel = page.getByTestId('mixing-dca-edit')

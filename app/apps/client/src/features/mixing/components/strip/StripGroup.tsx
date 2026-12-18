@@ -19,8 +19,8 @@ interface StripGroupProps {
   onWrite: (value: MixValue, end?: boolean) => void
   /** A DCA's name and colour are edited from its strip (the Mixer view). */
   onEditStrip?: (strip: MixStrip) => void
-  /** A DCA's member strips, for its meter. */
-  dcaMembers?: ReadonlyMap<number, readonly string[]>
+  /** The console reports DCA levels: the DCA strips show a meter. */
+  showsDcaMeters?: boolean
 }
 
 /** Strips side by side under their group's name; a group folds to a narrow column, like a group track. */
@@ -32,7 +32,7 @@ export function StripGroup({
   disabled,
   onWrite,
   onEditStrip,
-  dcaMembers,
+  showsDcaMeters,
 }: StripGroupProps) {
   const { t } = useTranslation('mixing')
   const [folded, setFolded] = usePersistedBoolean(
@@ -107,9 +107,7 @@ export function StripGroup({
             onSelect={select}
             onWrite={onWrite}
             onEdit={strip.kind === 'dca' ? onEditStrip : undefined}
-            meterMembers={
-              strip.kind === 'dca' ? dcaMembers?.get(strip.number) : undefined
-            }
+            showsDcaMeter={strip.kind === 'dca' && showsDcaMeters}
           />
         ))}
       </div>
