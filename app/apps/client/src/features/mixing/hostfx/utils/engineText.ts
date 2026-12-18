@@ -26,6 +26,15 @@ const KNOWN: [RegExp, string][] = [
     'pluginNotRunning',
   ],
   [/^The plugin host stopped$/, 'pluginHostStopped'],
+  [
+    /^The plug-in stopped responding \(no answer for (?<seconds>\d+) s\)$/,
+    'pluginHung',
+  ],
+  [
+    /^The plug-in's audio stopped \(no block finished for (?<seconds>\d+) s\)$/,
+    'pluginAudioStalled',
+  ],
+  [/^The plug-in's output went NaN or infinite$/, 'pluginBrokeSound'],
   [/^No answer within \d+ ms$/, 'noAnswer'],
 ]
 

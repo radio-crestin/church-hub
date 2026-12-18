@@ -1509,6 +1509,9 @@
       "pluginFailed": "The plug-in didn't load.",
       "pluginNotRunning": "The plug-in isn't running: its settings are read while it plays.",
       "pluginHostStopped": "The program that runs the plug-ins stopped.",
+      "pluginHung": "The plug-in stopped responding (no answer for {{seconds}} s).",
+      "pluginAudioStalled": "The plug-in's sound stopped (no block finished for {{seconds}} s).",
+      "pluginBrokeSound": "The plug-in's sound broke (an invalid value).",
       "noAnswer": "The engine didn't answer in time. Try again."
     }
   },

@@ -92,3 +92,12 @@ export function endEngineRecovery(): void {
   attempts = 0
   if (recovery) say(null)
 }
+
+/**
+ * A slot runs again (an edit, a ping): a comeback that gave up is over. One
+ * under way keeps counting its tries, so an engine that keeps dying still
+ * gives up.
+ */
+export function engineRunsAgain(): void {
+  if (recovery?.state === 'failed') endEngineRecovery()
+}

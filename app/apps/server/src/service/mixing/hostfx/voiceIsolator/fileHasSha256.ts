@@ -1,12 +1,12 @@
 import { closeSync, openSync, readSync, statSync } from 'node:fs'
 
-/** Files already checked, by path: their size and time when they matched. */
-const checked = new Map<string, string>()
+/** Files already checked, by path: the stamp (hash, size, time) they had and whether it matched. */
+const checked = new Map<string, { stamp: string; matches: boolean }>()
 
 /**
- * Whether `path` exists and its SHA-256 is `sha256`. A file read once is
- * read again only when its size or time changes, so the status can ask on
- * every call without hashing a library each time.
+ * Whether `path` exists and its SHA-256 is `sha256`. A file read once
+ * (matching or not) is read again only when its size or time changes, so the
+ * status can ask on every call without hashing a library each time.
  */
 export function fileHasSha256(path: string, sha256: string): boolean {
   let stamp: string
@@ -16,7 +16,8 @@ export function fileHasSha256(path: string, sha256: string): boolean {
   } catch {
     return false
   }
-  if (checked.get(path) === stamp) return true
+  const known = checked.get(path)
+  if (known?.stamp === stamp) return known.matches
   const hasher = new Bun.CryptoHasher('sha256')
   const chunk = Buffer.alloc(1 << 20)
   const fd = openSync(path, 'r')
@@ -28,7 +29,6 @@ export function fileHasSha256(path: string, sha256: string): boolean {
     closeSync(fd)
   }
   const matches = hasher.digest('hex') === sha256
-  if (matches) checked.set(path, stamp)
-  else checked.delete(path)
+  checked.set(path, { stamp, matches })
   return matches
 }

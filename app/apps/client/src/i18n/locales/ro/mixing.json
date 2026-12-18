@@ -1535,6 +1535,9 @@
       "pluginFailed": "Pluginul nu s-a încărcat.",
       "pluginNotRunning": "Pluginul nu rulează: setările lui se citesc doar cât cântă.",
       "pluginHostStopped": "Programul care rulează pluginurile s-a oprit.",
+      "pluginHung": "Pluginul nu a mai răspuns ({{seconds}} s fără răspuns).",
+      "pluginAudioStalled": "Sunetul pluginului s-a oprit ({{seconds}} s fără niciun bloc terminat).",
+      "pluginBrokeSound": "Sunetul pluginului s-a stricat (o valoare greșită).",
       "noAnswer": "Motorul nu a răspuns la timp. Încearcă din nou."
     }
   },
