@@ -170,7 +170,14 @@ export async function startRecording(
     startedAt: new Date(startedAt).toISOString(),
     updatedAt: new Date(startedAt).toISOString(),
   })
-  await beginTimeline(id, (epochMs) => recordingPositionAt(id, epochMs))
+  // Not awaited: reading a whole X32 takes seconds; the capture listens from now and files the scene at 0 ms.
+  beginTimeline(id, (epochMs) => recordingPositionAt(id, epochMs)).catch(
+    (error) =>
+      mixingLogger.warn('The mixer timeline did not start', {
+        id,
+        error: String(error),
+      }),
+  )
   mixingLogger.info('Recording started', {
     id,
     tracks: recording.tracks.length,

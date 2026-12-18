@@ -1,5 +1,5 @@
 // The console core Church Hub uses: what the server imports from @church-hub/mixer-osc.
-export { KnobChanges, type KnobChange } from './changes/knob-changes.js'
+export { type KnobChange, KnobChanges } from './changes/knob-changes.js'
 export { OwnWrites } from './changes/own-writes.js'
 export type {
   ConnectionConfig,
@@ -32,8 +32,28 @@ export {
 } from './drivers/xair/xair-constants.js'
 export { XairDriver } from './drivers/xair/xair-driver.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
-export { decodeOscMessage, encodeOscMessage, OscClient } from './osc/osc-client.js'
+export {
+  decodeOscMessage,
+  encodeOscMessage,
+  OscClient,
+} from './osc/osc-client.js'
 export type { OscArg, OscMessage } from './osc/osc-types.js'
-export { diffScenes, type FieldChange } from './scene/scene-diff.js'
-export { getSceneSchema, type SceneSchema } from './scene/scene-schema.js'
-export { parseScene, sceneToLines, scnTokenToHuman } from './scene/scn-format.js'
+export {
+  diffScenes,
+  type FieldChange,
+  sameValue,
+  selectScene,
+} from './scene/scene-diff.js'
+export {
+  describeAddress,
+  formatValue,
+  getSceneSchema,
+  type SceneSchema,
+} from './scene/scene-schema.js'
+export {
+  humanToScnToken,
+  parseScene,
+  sceneToLines,
+  scnTokenToHuman,
+  unquote,
+} from './scene/scn-format.js'
