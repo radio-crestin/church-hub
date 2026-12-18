@@ -69,6 +69,7 @@
   "player": {
     "title": "Redare",
     "nowPlaying": "Acum se redă",
+    "playFailed": "Piesa nu poate fi redată: fișierul ei poate a fost mutat sau șters. Scanează din nou folderul ei.",
     "queue": "Listă de redare",
     "queueCount_one": "{{count}} piesă în lista de redare",
     "queueCount_few": "{{count}} piese în lista de redare",
