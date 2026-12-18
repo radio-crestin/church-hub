@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isTauri } from '~/config'
 import { Button } from '~/ui/button'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useChatNotifySettings } from '../hooks/useChatNotifySettings'
 import {
   askSystemNotifications,
+  readSystemNotificationState,
   type SystemNotificationState,
   systemNotificationState,
 } from '../service/systemNotifications'
@@ -21,6 +23,10 @@ export function ChatNotifyModal({ onClose }: { onClose: () => void }) {
   const [system, setSystem] = useState(systemNotificationState)
 
   useEffect(() => dialogRef.current?.showModal(), [])
+  // The desktop app's answer may have changed in the system's settings.
+  useEffect(() => {
+    void readSystemNotificationState().then(setSystem)
+  }, [])
 
   const ask = async () => setSystem(await askSystemNotifications())
   const turn = (enabled: boolean) => {
@@ -99,7 +105,11 @@ function SystemState({
   return (
     <p className="text-sm text-fg-label" data-testid="chat-notify-system-off">
       {t(
-        state === 'denied' ? 'notify.systemDenied' : 'notify.systemUnsupported',
+        state === 'denied'
+          ? isTauri()
+            ? 'notify.systemDeniedApp'
+            : 'notify.systemDenied'
+          : 'notify.systemUnsupported',
       )}
     </p>
   )
