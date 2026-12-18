@@ -2403,7 +2403,6 @@
       "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
       "measurement": "Rulează o măsurătoare în {{room}}. Așteaptă întâi să se termine.",
-      "measurementRouting": "O măsurătoare din {{room}} are încă rutarea de test pe consolă. Așteaptă întâi să se refacă rutarea.",
       "routingHeld": "Redarea nu poate porni: {{list}}.",
       "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă."
     },

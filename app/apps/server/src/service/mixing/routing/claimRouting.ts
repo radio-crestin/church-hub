@@ -6,7 +6,7 @@ import { refuseDuringMeasurement } from '../measure/routing/refuseDuringMeasurem
 /**
  * Takes a console's routing for a recording or the playback until releaseRouting, or refuses naming what holds it:
  * one owner per console (their routing changes must not cross), one recording and one playback in this server, and
- * none while a measurement holds the console (refuseDuringMeasurement).
+ * none while a measurement runs on the console (refuseDuringMeasurement).
  */
 export function claimRouting(consoleId: string, holder: RoutingHolder): void {
   refuseDuringMeasurement(consoleId)
