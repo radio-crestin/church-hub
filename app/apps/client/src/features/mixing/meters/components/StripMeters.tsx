@@ -11,6 +11,8 @@ interface StripMetersProps {
   stereo?: boolean
   /** Standard and tall strips show the gain reduction beside the level. */
   showsReduction?: boolean
+  /** A DCA's member strips: its meter is their loudest, with no clip light of its own. */
+  members?: readonly string[]
 }
 
 /**
@@ -22,18 +24,24 @@ export function StripMeters({
   name,
   stereo,
   showsReduction,
+  members,
 }: StripMetersProps) {
   const { t } = useTranslation('mixing')
   const levelInfo = useInfo(t('meters.levelInfo', { name }))
   const reductionInfo = useInfo(t('meters.reductionInfo', { name }))
   return (
     <div className="flex shrink-0 flex-col gap-1 py-3">
-      <ClipLight stripId={stripId} name={name} />
+      {members ? (
+        <span aria-hidden="true" className="h-1.5 shrink-0" />
+      ) : (
+        <ClipLight stripId={stripId} name={name} />
+      )}
       <div className="flex min-h-0 flex-1 gap-0.5">
         <div {...levelInfo} className="flex">
           <LevelMeter
             stripId={stripId}
             stereo={stereo}
+            members={members}
             className={stereo ? 'h-full w-[9px]' : 'h-full w-1.5'}
           />
         </div>

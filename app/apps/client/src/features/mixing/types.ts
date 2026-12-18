@@ -51,6 +51,8 @@ export interface MixStrip {
   pan: number | null
   /** The DCA groups it belongs to, 1-based. */
   dcas: number[]
+  /** The mute groups it belongs to, 1-based; empty on a DCA. */
+  muteGroups: number[]
 }
 
 export interface MixState {
