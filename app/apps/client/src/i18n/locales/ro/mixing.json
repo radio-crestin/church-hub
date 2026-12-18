@@ -147,8 +147,7 @@
       "label": "Secțiunile configurării",
       "devices": "Dispozitive",
       "safety": "Siguranță",
-      "playbooks": "Ghiduri",
-      "terminals": "Terminale"
+      "playbooks": "Ghiduri"
     },
     "title": "Configurare",
     "groups": {
@@ -159,8 +158,7 @@
     "settingsLink": "Setările de mixaj",
     "descriptions": {
       "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
-      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet.",
-      "terminals": "Claude Code, Codex sau un shell pe acest calculator, deja conectat la Mixaj."
+      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
     }
   },
   "changes": {
@@ -291,7 +289,8 @@
     "setup": "Configurare",
     "changes": "Modificări",
     "recordings": "Înregistrări",
-    "rooms": "Săli"
+    "rooms": "Săli",
+    "terminals": "Terminale"
   },
   "bar": {
     "noConsole": "Niciun mixer",
@@ -1000,7 +999,7 @@
       "label": "Terminale de pe alte dispozitive",
       "hint": "Telefoanele și alte calculatoare pot urmări sesiunile, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
-      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Configurare › Terminale."
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixaj › Terminale."
     },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",

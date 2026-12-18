@@ -28,3 +28,9 @@ export const INSTALL_HINTS: Record<'claude-code' | 'codex', string> = {
   'claude-code': 'npm install -g @anthropic-ai/claude-code',
   codex: 'npm install -g @openai/codex',
 }
+
+/** Who sees the terminals: watching, or running them (which includes watching). */
+export const TERMINAL_VIEW_PERMISSIONS = [
+  'mixing.terminals_watch',
+  'mixing.terminals_run',
+]

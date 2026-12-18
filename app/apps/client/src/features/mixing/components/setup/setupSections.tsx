@@ -3,7 +3,6 @@ import {
   type LucideIcon,
   MonitorSmartphone,
   ShieldCheck,
-  SquareTerminal,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
@@ -11,7 +10,6 @@ import { DevicesSection } from './DevicesSection'
 import { PreacherChannelCard } from './PreacherChannelCard'
 import { PlaybooksSection } from '../../agents/components/playbooks/PlaybooksSection'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
-import { TerminalsSection } from '../../terminals/components/TerminalsSection'
 
 interface SetupSectionEntry {
   /** Its `?section=` in the URL; its name is `mixing:setup.sections.<key>`. */
@@ -61,13 +59,6 @@ export const SETUP_SECTIONS = [
     group: 'agents',
     descriptionKey: 'agents.playbooks.description',
     Panel: PlaybooksSection,
-  },
-  {
-    key: 'terminals',
-    icon: SquareTerminal,
-    group: 'agents',
-    descriptionKey: 'setup.descriptions.terminals',
-    Panel: TerminalsSection,
   },
 ] as const satisfies readonly SetupSectionEntry[]
 

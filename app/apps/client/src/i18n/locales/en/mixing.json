@@ -147,8 +147,7 @@
       "label": "Setup sections",
       "devices": "Devices",
       "safety": "Safety",
-      "playbooks": "Playbooks",
-      "terminals": "Terminals"
+      "playbooks": "Playbooks"
     },
     "title": "Setup",
     "groups": {
@@ -159,8 +158,7 @@
     "settingsLink": "Mixing settings",
     "descriptions": {
       "devices": "The mixer this computer uses, the others it knows, and how to add one.",
-      "safety": "What automation and agents may never turn down.",
-      "terminals": "Claude Code, Codex or a shell on this computer, already connected to Mixing."
+      "safety": "What automation and agents may never turn down."
     }
   },
   "changes": {
@@ -285,7 +283,8 @@
     "setup": "Setup",
     "changes": "Changes",
     "recordings": "Recordings",
-    "rooms": "Rooms"
+    "rooms": "Rooms",
+    "terminals": "Terminals"
   },
   "bar": {
     "noConsole": "No mixer",
@@ -989,7 +988,7 @@
       "label": "Terminals from other devices",
       "hint": "Phones and other computers can watch the sessions, and an administrator can start them and type in them. Off, only this computer can.",
       "adminOnly": "Only an administrator at this computer can change this.",
-      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Setup › Terminals."
+      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Terminals."
     },
     "info": {
       "session": "{{label}}: {{status}}. Click to show it.",

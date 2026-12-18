@@ -11,24 +11,23 @@ import { TerminalPane } from './TerminalPane'
 import { TerminalStatusBar } from './TerminalStatusBar'
 import { MixingNotice } from '../../components/MixingNotice'
 import { MixingRequestError } from '../../service/MixingRequestError'
-import { SELECTED_TERMINAL_KEY } from '../constants'
+import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
 import type { TerminalInfo } from '../types'
 
 /**
- * Setup › Terminals: Claude Code, Codex or a shell running on this
+ * Mixing's Terminals view: Claude Code, Codex or a shell running on this
  * computer, already connected to Mixing. Sessions keep running when this
  * closes and come back when it opens, here or on another screen; the list
- * of sessions runs along the terminal's edge. Agents outside the app
- * connect in Settings › Mixing › AI agents, linked below.
+ * of sessions runs along the terminal's edge. The workspace's right pane
+ * sits beside it (Changes, CH-280). Agents outside the app connect in
+ * Settings › Mixing › AI agents, linked below.
  */
-export function TerminalsSection() {
+export function TerminalsView() {
   const { t } = useTranslation('mixing')
-  const { hasPermission } = usePermissions()
-  const canWatch =
-    hasPermission('mixing.terminals_watch') ||
-    hasPermission('mixing.terminals_run')
+  const { hasAnyPermission } = usePermissions()
+  const canWatch = hasAnyPermission(TERMINAL_VIEW_PERMISSIONS)
   const list = useTerminals(canWatch)
   const { restart, close } = useTerminalActions()
   const terminals = list.data?.terminals ?? []
@@ -79,14 +78,16 @@ export function TerminalsSection() {
   return (
     <>
       {showForm && (
-        <NewTerminalCard
-          onStarted={(terminal) => {
-            select(terminal.id)
-            setStartedHere(terminal.id)
-            setAdding(false)
-          }}
-          onCancel={terminals.length > 0 ? () => setAdding(false) : undefined}
-        />
+        <div className="w-full max-w-2xl">
+          <NewTerminalCard
+            onStarted={(terminal) => {
+              select(terminal.id)
+              setStartedHere(terminal.id)
+              setAdding(false)
+            }}
+            onCancel={terminals.length > 0 ? () => setAdding(false) : undefined}
+          />
+        </div>
       )}
       {terminals.length === 0 && !canRun && list.isSuccess && (
         <p
@@ -97,7 +98,10 @@ export function TerminalsSection() {
         </p>
       )}
       {current && (
-        <div className="flex h-[min(640px,70dvh)] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
+        <div
+          data-testid="mixing-terminals-window"
+          className="flex min-h-[min(640px,70dvh)] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:min-h-0"
+        >
           <TerminalPane
             key={current.id}
             terminal={current}

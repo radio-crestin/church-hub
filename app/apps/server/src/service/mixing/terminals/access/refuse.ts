@@ -7,6 +7,6 @@ export function refuse(caller: TerminalCaller, what: string): never {
   throw new MixingPermissionError(
     reachesTerminals(caller)
       ? `${what} runs a shell on this computer: only an administrator can`
-      : `${what}: terminals from other devices are off. An administrator can turn them on at this computer, in Mixing › Setup › Terminals`,
+      : `${what}: terminals from other devices are off. An administrator can turn them on at this computer, in Mixing › Terminals`,
   )
 }
