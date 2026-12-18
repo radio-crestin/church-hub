@@ -11,12 +11,18 @@ function numberedName(name: string): number | null {
   return m ? Number(m[1]) : null
 }
 
+const STAGE_REASON = {
+  mic: 'import.micOn',
+  source: 'import.sourceOn',
+  performer: 'import.performerOn',
+} as const
+
 /** One word of three in common: "Lead Vox" and "Vocal Anna". */
 const MIN_SCORE = 0.3
 
 /**
  * Proposes the console channel each imported track plays into, each channel used once: the channel whose name, or
- * whose mic or source in the room, matches the track's name ("Kick In" → "KICK"); `byNumber`: track i goes to
+ * whose mic, source or performer in the room, matches the track's name ("Kick In" → "KICK"); `byNumber`: track i goes to
  * channel i (a console's own multitrack); the rest in order on the channels left. `leftOf[t]`: track t is the right
  * side of that track, so it goes on the channel after it. `fixed[t]`: already decided (from the input it was
  * recorded from), channel or none; the others are matched around it.
@@ -75,7 +81,7 @@ export function proposeChannels(
           : []),
         ...(c.stage ?? []).map((s) => ({
           label: s.name,
-          reason: text(s.kind === 'mic' ? 'import.micOn' : 'import.sourceOn', {
+          reason: text(STAGE_REASON[s.kind], {
             name: s.name,
             channel: c.channel,
           }),
