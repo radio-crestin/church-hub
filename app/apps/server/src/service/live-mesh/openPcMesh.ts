@@ -1,4 +1,5 @@
 import { createLiveMesh } from './createLiveMesh'
+import { lanFilteredMeshRtc } from './lanFilteredMeshRtc'
 import { weriftMeshRtc } from './weriftMeshRtc'
 import { liveHeaders } from '../live-sync/liveRequest'
 import type { LiveTarget } from '../live-sync/liveUrl'
@@ -9,7 +10,7 @@ import type { LiveTarget } from '../live-sync/liveUrl'
  */
 export function openPcMesh(target: LiveTarget) {
   return createLiveMesh(target, {
-    rtc: weriftMeshRtc,
+    rtc: lanFilteredMeshRtc(weriftMeshRtc),
     headers: liveHeaders(target),
   })
 }
