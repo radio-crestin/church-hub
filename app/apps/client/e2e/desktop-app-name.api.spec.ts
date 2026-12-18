@@ -37,6 +37,7 @@ test.describe('Desktop app name', () => {
     expect(conf.bundle.externalBin).toEqual([
       'bin/church-hub-sidecar',
       'bin/church-hub-ffmpeg',
+      'bin/church-hub-audio',
     ])
   })
 

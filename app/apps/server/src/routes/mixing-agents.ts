@@ -8,6 +8,8 @@ import { agentConnection } from '../service/mixing/agents/agentConnection'
 import { agentName } from '../service/mixing/agents/agentName'
 import { AgentCliError } from '../service/mixing/agents/connect/runAgentCli'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
+import { audioErrorStatus } from '../service/mixing/audio/audioErrorStatus'
+import { AudioProcessError } from '../service/mixing/audio/audioProcessError'
 import {
   MixingConflictError,
   MixingInputError,
@@ -139,6 +141,7 @@ function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
   if (error instanceof MixingPermissionError) return 403
   if (error instanceof MixingNotConnectedError) return 409
+  if (error instanceof AudioProcessError) return audioErrorStatus(error)
   if (error instanceof MixingNotFoundError) return 404
   if (error instanceof MixingTooLargeError) return 413
   if (error instanceof MixingConflictError) return 409

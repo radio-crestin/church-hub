@@ -39,7 +39,11 @@
     "active": true,
     "targets": ["app", "dmg", "nsis"],
     "createUpdaterArtifacts": true,
-    "externalBin": ["bin/church-hub-sidecar", "bin/church-hub-ffmpeg"],
+    "externalBin": [
+      "bin/church-hub-sidecar",
+      "bin/church-hub-ffmpeg",
+      "bin/church-hub-audio"
+    ],
     "resources": {
       "../apps/client/dist": "client-dist",
       "../apps/server/python": "python",
