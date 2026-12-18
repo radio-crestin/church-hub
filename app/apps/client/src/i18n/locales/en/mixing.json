@@ -955,6 +955,12 @@
       "ribbonPhantom": "{{mic}} is a ribbon mic and 48V is on here: switch it off before plugging it in.",
       "sharedInput": "Shares its input with Ch {{channels}}: gain and 48V change on all of them.",
       "twoOnOne": "Two things are wired to this input. Check the channel numbers."
+    },
+    "mainRoom": "Main room",
+    "consoles": {
+      "x32": "X32",
+      "xair": "X Air",
+      "practice": "practice mixer"
     }
   }
 }

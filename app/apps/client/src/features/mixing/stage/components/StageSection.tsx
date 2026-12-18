@@ -79,7 +79,9 @@ export function StageSection() {
   return (
     <div className="flex flex-col gap-3" data-testid="mixing-stage">
       <SetupCard
-        title={t('stage.title', { room: data.room.name })}
+        title={t('stage.title', {
+          room: data.room.id === 'main' ? t('stage.mainRoom') : data.room.name,
+        })}
         description={t('stage.description')}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -136,7 +138,7 @@ export function StageSection() {
                 ? t('stage.reading')
                 : live.data?.live
                   ? t('stage.liveFrom', {
-                      console: live.data.console.toUpperCase(),
+                      console: t(`stage.consoles.${live.data.console}`),
                     })
                   : t('stage.notLive')}
             </p>

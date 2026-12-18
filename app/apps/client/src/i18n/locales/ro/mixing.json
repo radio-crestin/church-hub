@@ -965,6 +965,12 @@
       "ribbonPhantom": "{{mic}} e un microfon cu bandă și 48V e pornit aici: oprește-l înainte să-l conectezi.",
       "sharedInput": "Împarte intrarea cu Can. {{channels}}: câștigul și 48V se schimbă pe toate.",
       "twoOnOne": "Două lucruri sunt legate la aceeași intrare. Verifică numerele canalelor."
+    },
+    "mainRoom": "Sala principală",
+    "consoles": {
+      "x32": "X32",
+      "xair": "X Air",
+      "practice": "mixerul de exercițiu"
     }
   }
 }
