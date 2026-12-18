@@ -1,6 +1,6 @@
 //! Tests every host effect must pass (finite, no denormals, no allocation on the audio thread, a
 //! CPU budget, nulls, latency, presets, smooth parameters), then each effect's own behaviour.
-//! Numbers for docs/host-fx.md: `cargo test -p audio-engine --lib fx::tests -- --nocapture`.
+//! The numbers: `cargo test -p church-hub-hostfx --lib fx::tests -- --nocapture`.
 
 use super::{create, IDS};
 use crate::dsp::{db, to_db};
@@ -246,7 +246,7 @@ fn the_true_peak_limiter_is_flat_below_its_limit() {
     let latency = rig.plugin.latency() as usize;
     for frequency in [100.0, 1000.0, 8000.0, 16000.0] {
         let input = sine(frequency, 0.25, 0.5);
-        let out = rig.run(&[input.clone()]);
+        let out = rig.run(std::slice::from_ref(&input));
         let tail = out[0].len() / 2;
         let peak_out = out[0][tail..].iter().fold(0.0f32, |m, x| m.max(x.abs()));
         let peak_in = input[tail - latency..].iter().fold(0.0f32, |m, x| m.max(x.abs()));
@@ -657,27 +657,6 @@ fn the_vendored_airwindows_processing_code_does_not_allocate() {
 
 // ---------- the catalog for agents and docs ----------
 
-/// Rounds the f32 noise out of numbers (0.1 for 0.10000000149011612) and sorts object keys.
-fn tidy(value: serde_json::Value) -> serde_json::Value {
-    use serde_json::Value;
-    match value {
-        Value::Number(n) if n.is_f64() => {
-            let x = n.as_f64().unwrap();
-            let rounded = format!("{:.6}", x).parse::<f64>().unwrap();
-            serde_json::json!(if rounded.fract() == 0.0 && rounded.abs() < 1e15 { serde_json::json!(rounded as i64) } else { serde_json::json!(rounded) })
-        }
-        Value::Array(items) => Value::Array(items.into_iter().map(tidy).collect()),
-        // Keys sorted here, not by serde_json: another crate in the workspace turns on its
-        // preserve_order, which would otherwise reorder the catalog under `cargo test --workspace`.
-        Value::Object(map) => {
-            let mut entries: Vec<_> = map.into_iter().map(|(k, v)| (k, tidy(v))).collect();
-            entries.sort_by(|a, b| a.0.cmp(&b.0));
-            Value::Object(entries.into_iter().collect())
-        }
-        other => other,
-    }
-}
-
 fn number(x: f32) -> String {
     let s = format!("{:.3}", x);
     s.trim_end_matches('0').trim_end_matches('.').to_owned()
@@ -685,7 +664,7 @@ fn number(x: f32) -> String {
 
 fn catalog_markdown() -> String {
     let mut md = String::from(
-        "# Host FX catalog\n\nEvery host effect: what it's for, how to use it live, each parameter and each preset. Generated from the effects' Rust definitions (`desktop/src-tauri/audio-engine/src/fx/`); do not edit.\nOpen it to choose an effect for a situation, or search it: `grep -n -i \"ballad\\|lead vocal\" docs/host-fx.md docs/host-fx-catalog.md`. Why these designs and their measurements: [host-fx.md](host-fx.md).\n\nRegenerate: `UPDATE_CATALOG=1 cargo test -p audio-engine --lib catalog_files` (from `desktop/src-tauri`).\n",
+        "# Host FX catalog\n\nEvery host effect: what it's for, how to use it live, each parameter and each preset.\n",
     );
     for info in super::infos() {
         let mut plugin = create(info.id).unwrap();
@@ -721,36 +700,33 @@ fn catalog_markdown() -> String {
     md
 }
 
-/// The catalog as the MCP server ships it (offline search) and as docs. A test, so a changed
-/// effect can't leave them stale: UPDATE_CATALOG=1 writes them.
+/// Every effect describes itself fully: what the app and agents show and search (`fx.effects`).
+/// `HOSTFX_CATALOG=<file>` writes the catalog as Markdown, to read or review.
 #[test]
-fn catalog_files_are_current() {
-    let effects: Vec<_> = super::infos().collect();
-    let json = serde_json::to_string_pretty(&tidy(serde_json::to_value(&effects).unwrap())).unwrap();
-    let ts = format!(
-        "// The host effects' catalog, for searching and docs when the desktop app isn't running. Generated from the\n// effects' Rust definitions by audio-engine's fx tests; do not edit. Regenerate (from desktop/src-tauri):\n//   UPDATE_CATALOG=1 cargo test -p audio-engine --lib catalog_files\n\nimport type {{ EngineEffect }} from './engine-client.js';\n\nexport const EFFECTS_CATALOG: EngineEffect[] = {json};\n"
-    );
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    for (path, text) in [("src/hostfx/effects-catalog.ts", ts), ("docs/host-fx-catalog.md", catalog_markdown())] {
-        let file = root.join(path);
-        if std::env::var("UPDATE_CATALOG").is_ok() {
-            std::fs::write(&file, &text).unwrap();
-        } else {
-            let current = std::fs::read_to_string(&file).unwrap_or_default();
-            assert!(current == text, "{path} is out of date: UPDATE_CATALOG=1 cargo test -p audio-engine --lib catalog_files");
+fn every_effect_describes_itself() {
+    let markdown = catalog_markdown();
+    for info in super::infos() {
+        assert!(!info.description.is_empty() && !info.source.is_empty() && !info.category.is_empty(), "{} is described", info.id);
+        assert!(markdown.contains(&format!("(`{}`)", info.id)));
+        for p in info.params {
+            assert!(!p.help.is_empty() || p.meter, "{}.{} has help", info.id, p.id);
         }
+    }
+    serde_json::to_string(&super::infos().collect::<Vec<_>>()).unwrap();
+    if let Some(path) = std::env::var_os("HOSTFX_CATALOG") {
+        std::fs::write(path, markdown).unwrap();
     }
 }
 
 // ---- The voice isolator with its model ----
 //
-// These need Inworld's weights and ONNX Runtime (neither is in the repository): `bun run fetch:onnxruntime`, then
-// `AI_MIXING_MODELS_DOWNLOAD=1 cargo test -p audio-engine --lib voice_isolator -- --ignored --nocapture`
-// (the first run downloads the weights into the data dir's models/voice-isolator, or AI_MIXING_MODELS).
+// These need Inworld's weights and ONNX Runtime (neither is in the repository): download both, then
+// `HOSTFX_VOICE_ISOLATOR_MODEL=<denoiser_realtime.safetensors> HOSTFX_ONNXRUNTIME=<libonnxruntime>
+//  cargo test -p church-hub-hostfx --lib voice_isolator -- --ignored --nocapture`.
 
 mod voice_isolator {
     use crate::fx::offload::Effect;
-    use crate::fx::voice_isolator::{model, model::Device, VoiceIsolator, CPU, DOWNLOADING, STARTING, TOO_SLOW, UNAVAILABLE};
+    use crate::fx::voice_isolator::{model, model::Device, VoiceIsolator, CPU, NOT_INSTALLED, STARTING, TOO_SLOW, UNAVAILABLE};
     use crate::plugin::{AudioBlock, Params};
     use std::time::{Duration, Instant};
 
@@ -798,7 +774,8 @@ mod voice_isolator {
         loop {
             isolator.process(&mut AudioBlock::new(&mut silence, 480, 480, 1), &params);
             let status = params.get(2);
-            if ![STARTING, DOWNLOADING].contains(&status) {
+            if status != STARTING {
+                assert_ne!(status, NOT_INSTALLED, "{NEEDS}: HOSTFX_VOICE_ISOLATOR_MODEL and HOSTFX_ONNXRUNTIME");
                 assert_ne!(status, UNAVAILABLE, "{NEEDS}: see the test's output");
                 break;
             }
@@ -960,7 +937,7 @@ fn the_analyzer_finds_mud_and_the_floor() {
     // Bursts over a quiet floor: the floor is the quiet part, playing is the bursts' share.
     let quiet = noise(0.001, 6.0, 7);
     let loud = noise(0.2, 6.0, 8);
-    let x: Vec<f32> = (0..quiet.len()).map(|i| if (i / (SR as usize / 2)) % 2 == 0 { loud[i] } else { quiet[i] }).collect();
+    let x: Vec<f32> = (0..quiet.len()).map(|i| if (i / (SR as usize / 2)).is_multiple_of(2) { loud[i] } else { quiet[i] }).collect();
     let rig = analysed(&x);
     let floor = rig.meter("floor");
     assert!((floor - 10.0 * (0.001f32 * 0.001 / 3.0).log10()).abs() < 6.0, "floor {floor}");

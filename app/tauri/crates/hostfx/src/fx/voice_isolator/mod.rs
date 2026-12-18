@@ -12,7 +12,7 @@
 //! look-ahead, 3008 samples (62.7 ms), plus the offload's one hop.
 //!
 //! It always runs offloaded (`fx::offload`, built on its worker; the runtime allocates per run). The
-//! model loads on a thread of its own (downloading its weights the first time): until it's ready, and
+//! model loads on a thread of its own (the weights and runtime the server installed): until it's ready, and
 //! whenever it can't keep up live, the voice passes through dry with the same delay, so turning it on,
 //! a slow first load or a CPU that's too slow never shifts or gaps the mix.
 
@@ -33,20 +33,20 @@ const RUNS_ON: usize = 2;
 const LOAD: usize = 3;
 
 pub const STARTING: f32 = 0.0;
-pub const DOWNLOADING: f32 = 1.0;
+pub const NOT_INSTALLED: f32 = 1.0;
 pub const GPU_DIRECTML: f32 = 2.0;
 pub const GPU_COREML: f32 = 3.0;
 pub const CPU: f32 = 4.0;
 pub const TOO_SLOW: f32 = 5.0;
 pub const UNAVAILABLE: f32 = 6.0;
 
-static RUNS_ON_CHOICES: [&str; 7] = ["Starting", "Downloading model", "GPU (DirectML)", "GPU (CoreML)", "CPU", "Too slow live: bypassed", "Unavailable"];
+static RUNS_ON_CHOICES: [&str; 7] = ["Starting", "Model not installed", "GPU (DirectML)", "GPU (CoreML)", "CPU", "Too slow live: bypassed", "Unavailable"];
 
 static PARAMS: [ParamInfo; 4] = [
     ParamInfo::new("isolation", "Isolation", 0.0, 100.0, 100.0, "%").help("How much of what isn't the voice it takes out: 100 % is the model's full isolation, lower lets some of the room and the noise back under the voice, 0 % is the voice untouched."),
     ParamInfo::choice("device", "Run on", 0, &["GPU if available", "CPU"]).help("Where the model runs: the GPU (DirectML on Windows, CoreML on a Mac), falling back to the CPU when there is none, or the CPU always. Changing it reloads the model; the voice passes through dry meanwhile."),
-    ParamInfo { id: "runsOn", name: "Runs on", min: 0.0, max: 6.0, default: 0.0, unit: "", choices: &RUNS_ON_CHOICES, meter: true, help: "Where the model runs now, or why it doesn't: downloading its model the first time (233 MB), a device too slow to keep up live, usually a CPU (it then passes the voice through; offline renders still use it), or unavailable (no ONNX Runtime beside the app, or a sample rate other than 48 kHz)." },
-    ParamInfo::meter("load", "Load", 0.0, 100.0, "%").help("Time the model takes per 10 ms hop, as a share of the 10 ms (under 100 % keeps up live); the download's progress while the model downloads."),
+    ParamInfo { id: "runsOn", name: "Runs on", min: 0.0, max: 6.0, default: 0.0, unit: "", choices: &RUNS_ON_CHOICES, meter: true, help: "Where the model runs now, or why it doesn't: its model not installed yet (an admin installs it, 233 MB, with ONNX Runtime), a device too slow to keep up live, usually a CPU (it then passes the voice through; offline renders still use it), or unavailable (a sample rate other than 48 kHz, or a runtime that won't load)." },
+    ParamInfo::meter("load", "Load", 0.0, 100.0, "%").help("Time the model takes per 10 ms hop, as a share of the 10 ms (under 100 % keeps up live)."),
 ];
 
 static PRESETS: [Preset; 3] = [
@@ -61,8 +61,8 @@ pub static INFO: PluginInfo = PluginInfo {
     category: "utility",
     description: "Inworld Voice Isolator on the GPU: keeps the speaking voice and removes everything else (noise, rustle, room echo, music under the words) in real time, keeping the voice's own timbre.",
     tags: &["speech", "preacher", "sermon", "readings", "voice isolation", "noise", "denoise", "reverb removal", "broadcast", "livestream", "gpu"],
-    notes: "The second option for a speech mic, beside Speech denoise: stronger (it also takes out room echo and music under the voice) and heavier, so it runs on the GPU. Put it first on the preacher's mic (after a high-pass, before the dynamics). Isolation 100 % is the model's full effect; 75-90 % lets a little room back for a natural sound. It adds 73 ms (the 2048-sample window, its 20 ms look-ahead and one 10 ms hand-over), compensated by the mix. Runs on shows where it runs: a DirectX 12 GPU on Windows or Apple's GPU and Neural Engine on a Mac take a few ms a hop; a CPU usually can't keep up live, and then the voice passes through untouched (offline renders still process it). The first time, it downloads its model (233 MB, from Hugging Face) and passes the voice through meanwhile. Speech mics only; one voice per insert (on a stereo insert it listens to both sides summed and takes the same out of each). 48 kHz only.",
-    source: "Inworld Voice Isolator, voice-isolator-v1-realtime (Inworld AI; Apache-2.0), weights unchanged (downloaded from Hugging Face, checked by SHA-256), its streaming step exported to ONNX by scripts/voice-isolator/export_onnx.py and run by ONNX Runtime (Microsoft; MIT) with DirectML or CoreML; the wrapper is ours.",
+    notes: "The second option for a speech mic, beside Speech denoise: stronger (it also takes out room echo and music under the voice) and heavier, so it runs on the GPU. Put it first on the preacher's mic (after a high-pass, before the dynamics). Isolation 100 % is the model's full effect; 75-90 % lets a little room back for a natural sound. It adds 73 ms (the 2048-sample window, its 20 ms look-ahead and one 10 ms hand-over), compensated by the mix. Runs on shows where it runs: a DirectX 12 GPU on Windows or Apple's GPU and Neural Engine on a Mac take a few ms a hop; a CPU usually can't keep up live, and then the voice passes through untouched (offline renders still process it). Its model (233 MB) and ONNX Runtime aren't part of the app: an admin installs them once, and until then the voice passes through. Speech mics only; one voice per insert (on a stereo insert it listens to both sides summed and takes the same out of each). 48 kHz only.",
+    source: "Inworld Voice Isolator, voice-isolator-v1-realtime (Inworld AI; Apache-2.0), weights unchanged (installed from Hugging Face by an admin, checked by SHA-256), its streaming step exported to ONNX (compiled in) and run by ONNX Runtime (Microsoft; MIT; installed with the model) with DirectML or CoreML; the wrapper is ours.",
     params: &PARAMS,
     presets: &PRESETS,
 };
@@ -217,8 +217,8 @@ impl VoiceIsolator {
         }
     }
 
-    /// Takes the model when the loader has it; reports the download meanwhile.
-    fn poll_loading(&mut self, params: &Params) {
+    /// Takes the model when the loader has it.
+    fn poll_loading(&mut self) {
         let Some(rx) = &self.loading else { return };
         match rx.try_recv() {
             Ok(Ok((model, hop))) => {
@@ -236,16 +236,10 @@ impl VoiceIsolator {
             }
             Ok(Err(error)) => {
                 eprintln!("voice-isolator: {error}");
-                self.status = UNAVAILABLE;
+                self.status = if model::installed() { UNAVAILABLE } else { NOT_INSTALLED };
                 self.loading = None;
             }
-            Err(TryRecvError::Empty) => {
-                let permille = model::DOWNLOAD_PERMILLE.load(std::sync::atomic::Ordering::Relaxed);
-                if model::is_downloading() {
-                    self.status = DOWNLOADING;
-                    params.report(LOAD, permille as f32 / 10.0);
-                }
-            }
+            Err(TryRecvError::Empty) => {}
             Err(TryRecvError::Disconnected) => {
                 self.status = UNAVAILABLE;
                 self.loading = None;
@@ -372,7 +366,6 @@ impl Effect for VoiceIsolator {
             self.model = None;
             self.loading = None;
             self.status = UNAVAILABLE;
-            return;
         }
         // The model loads with the first block, which brings the device chosen.
     }
@@ -391,7 +384,7 @@ impl Effect for VoiceIsolator {
             if self.loaded_for != Some(device) {
                 self.start_loading(device);
             }
-            self.poll_loading(params);
+            self.poll_loading();
         }
         let status = if self.model.is_some() && self.too_slow_live && !self.offline { TOO_SLOW } else { self.status };
         params.report(RUNS_ON, status);

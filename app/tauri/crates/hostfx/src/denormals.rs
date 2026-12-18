@@ -16,16 +16,12 @@ pub fn flush_to_zero() {
     }
     #[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
     unsafe {
-        #[cfg(target_arch = "x86")]
-        use std::arch::x86::{_mm_getcsr, _mm_setcsr};
-        #[cfg(target_arch = "x86_64")]
-        use std::arch::x86_64::{_mm_getcsr, _mm_setcsr};
-        // FTZ (bit 15) and DAZ (bit 6).
-        #[allow(deprecated)]
-        let csr = _mm_getcsr();
+        // FTZ (bit 15) and DAZ (bit 6) in MXCSR.
+        let mut csr: u32 = 0;
+        std::arch::asm!("stmxcsr [{}]", in(reg) &mut csr, options(nostack, preserves_flags));
         if csr & 0x8040 != 0x8040 {
-            #[allow(deprecated)]
-            _mm_setcsr(csr | 0x8040);
+            csr |= 0x8040;
+            std::arch::asm!("ldmxcsr [{}]", in(reg) &csr, options(nostack, preserves_flags));
         }
     }
 }

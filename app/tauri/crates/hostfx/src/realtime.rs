@@ -1,8 +1,8 @@
-//! What keeps the broadcast's threads on time on Windows, besides the work being small:
+//! What keeps the engine's audio threads on time on Windows, besides the work being small:
 //!
 //! - `ProAudio`: the calling thread joins the multimedia class scheduler (MMCSS) as "Pro Audio", so it runs ahead of
 //!   ordinary work and a busy OBS, browser or GPU driver can't starve it. Plain thread priority when the service is off.
-//! - `RamHold`: while the broadcast runs, the process keeps a hard minimum working set (what it uses now plus a share
+//! - `RamHold`: while the engine runs, the process keeps a hard minimum working set (what it uses now plus a share
 //!   of the free RAM), so Windows can't page out what the audio threads touch when memory gets tight.
 //!
 //! A GPU is deliberately not used: a round trip per 10 ms block adds driver jitter, and the whole mix costs a few

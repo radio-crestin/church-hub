@@ -81,7 +81,7 @@ pub fn list(plugin: &PluginDescription, app_presets: &Path) -> Vec<PresetFile> {
     for (folder, scope) in folders(plugin, app_presets) {
         collect(&folder, &folder, scope, extension(plugin.format), 0, &mut found);
     }
-    found.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    found.sort_by_key(|f| f.name.to_lowercase());
     found
 }
 

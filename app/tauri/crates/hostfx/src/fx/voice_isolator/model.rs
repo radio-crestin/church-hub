@@ -1,24 +1,24 @@
 //! The voice isolator's model and the runtime that runs it.
 //!
-//! - **Weights**: Inworld's `denoiser_realtime.safetensors` (Apache-2.0, 233 MB), downloaded once from
-//!   Hugging Face at a pinned revision and checked by its SHA-256, into `<data dir>/models/voice-isolator`.
+//! - **Weights**: Inworld's `denoiser_realtime.safetensors` (Apache-2.0, 233 MB). The server downloads it
+//!   (from Hugging Face at `WEIGHTS_URL`, an admin's choice) and says where (`set_paths`); the engine checks
+//!   its SHA-256. Never bundled, never downloaded by the engine.
 //! - **Graph**: one streaming hop as ONNX (`models/voice-isolator-{cpu,gpu}.onnx`, compiled in, 1.4 MB
-//!   each), made by scripts/voice-isolator/export_onnx.py. It has no weights of its own: each initializer
+//!   each), exported from Inworld's model. It has no weights of its own: each initializer
 //!   points into the safetensors file by byte offset, so it is written out beside it and ONNX Runtime
 //!   reads both as one model. The CPU graph scans the bands one by one (a small state that stays in
 //!   cache), the GPU one in six wide log-steps (few dispatches).
-//! - **Runtime**: ONNX Runtime's shared library, loaded when the first isolator starts (never at app
-//!   start: the app runs without it), from beside the app or its installed server (scripts/onnxruntime.ts
-//!   ships it: 1.24 with DirectML.dll on Windows, 1.32 elsewhere; the engine asks for the 1.24 API). DirectML on Windows (any DirectX 12 GPU), CoreML on macOS
+//! - **Runtime**: ONNX Runtime's shared library, loaded when the first isolator starts (never at engine
+//!   start: the engine runs without it), from where the server downloaded it (1.24 with DirectML.dll on
+//!   Windows; the engine asks for the 1.24 API). DirectML on Windows (any DirectX 12 GPU), CoreML on macOS
 //!   (Apple's GPU and Neural Engine), else its CPU.
 
 use ort::ep;
 use ort::session::builder::GraphOptimizationLevel;
 use ort::session::Session;
 use ort::value::TensorRef;
-use std::io::{Read, Write};
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
@@ -72,111 +72,51 @@ impl Device {
 
 // ---- Files ----
 
-static MODEL_ROOT: OnceLock<PathBuf> = OnceLock::new();
-static LIBRARY_DIRS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+/// Where the server put the weights and ONNX Runtime (it downloads both on an admin's request; nothing
+/// is bundled): `fx.configure`'s `modelPath` and `ortLibPath`. Tests and tools: `HOSTFX_VOICE_ISOLATOR_MODEL`
+/// and `HOSTFX_ONNXRUNTIME`.
+static WEIGHTS_PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
+static LIBRARY_PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-/// Where models are kept: the app sets `<data dir>/models` at start.
-pub fn set_model_root(dir: PathBuf) {
-    let _ = MODEL_ROOT.set(dir);
-    ALLOW_DOWNLOAD.store(true, Ordering::Relaxed);
-}
-
-/// Folders to look in for ONNX Runtime besides the executable's (the app adds its installed server's).
-pub fn add_library_dir(dir: PathBuf) {
-    let mut dirs = LIBRARY_DIRS.lock().unwrap_or_else(|e| e.into_inner());
-    if !dirs.contains(&dir) {
-        dirs.push(dir);
+/// Says where the weights file (`denoiser_realtime.safetensors`) and ONNX Runtime's library are.
+pub fn set_paths(weights: Option<PathBuf>, library: Option<PathBuf>) {
+    if let Some(path) = weights {
+        *WEIGHTS_PATH.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
+    }
+    if let Some(path) = library {
+        *LIBRARY_PATH.lock().unwrap_or_else(|e| e.into_inner()) = Some(path);
     }
 }
 
-/// `AI_MIXING_MODELS`, else what the app set, else the data dir the app and server share.
-pub fn model_dir() -> PathBuf {
-    let root = std::env::var_os("AI_MIXING_MODELS")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| MODEL_ROOT.get().cloned())
-        .unwrap_or_else(|| data_dir().join("models"));
-    root.join("voice-isolator")
+fn configured(slot: &Mutex<Option<PathBuf>>, env: &str) -> Option<PathBuf> {
+    slot.lock().unwrap_or_else(|e| e.into_inner()).clone().or_else(|| std::env::var_os(env).filter(|v| !v.is_empty()).map(PathBuf::from))
 }
 
-/// The app's data dir, as `paths::workdir()` in the app resolves it (the engine has no `dirs`).
-fn data_dir() -> PathBuf {
-    let env = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    if let Some(dir) = env("AI_MIXING_WORKDIR") {
-        return dir;
-    }
-    let base = if cfg!(windows) {
-        env("APPDATA")
-    } else if cfg!(target_os = "macos") {
-        env("HOME").map(|h| h.join("Library").join("Application Support"))
-    } else {
-        env("XDG_DATA_HOME").or_else(|| env("HOME").map(|h| h.join(".local").join("share")))
-    };
-    base.unwrap_or_else(std::env::temp_dir).join("ai-mixing")
+pub const NOT_INSTALLED: &str = "voice isolator model not installed";
+
+/// Both files are where the server said: the model can load.
+pub fn installed() -> bool {
+    configured(&WEIGHTS_PATH, "HOSTFX_VOICE_ISOLATOR_MODEL").is_some_and(|p| p.is_file()) && library_path().is_some_and(|p| p.is_file())
 }
 
-/// Download progress of the weights, in tenths of a percent (shared: one download for every isolator).
-pub static DOWNLOAD_PERMILLE: AtomicU32 = AtomicU32::new(0);
-static DOWNLOADING: AtomicBool = AtomicBool::new(false);
-/// Whether the app may download the weights: it says so (`set_model_root`); tests and tools only
-/// with `AI_MIXING_MODELS_DOWNLOAD=1`, so a test run never fetches 233 MB by itself.
-static ALLOW_DOWNLOAD: AtomicBool = AtomicBool::new(false);
+static VERIFIED: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-/// Whether the weights are downloading now.
-pub fn is_downloading() -> bool {
-    DOWNLOADING.load(Ordering::Relaxed)
-}
-static DOWNLOAD: Mutex<bool> = Mutex::new(false);
-
-/// The weights file, downloaded and checked first if it isn't there yet. Blocks: run it off the audio
-/// threads. One download at a time; the others wait for it and use its file.
-pub fn ensure_weights() -> Result<PathBuf, String> {
-    let dir = model_dir();
-    let path = dir.join(WEIGHTS_FILE);
-    let mut verified = DOWNLOAD.lock().unwrap_or_else(|e| e.into_inner());
-    if path.is_file() && std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) == WEIGHTS_BYTES {
-        if *verified || sha256_file(&path).map_err(|e| e.to_string())? == WEIGHTS_SHA256 {
-            *verified = true;
-            return Ok(path);
-        }
+/// The weights file, checked by its size and SHA-256 (once per path). Blocks: run it off the audio threads.
+pub fn weights() -> Result<PathBuf, String> {
+    let path = configured(&WEIGHTS_PATH, "HOSTFX_VOICE_ISOLATOR_MODEL").filter(|p| p.is_file()).ok_or(NOT_INSTALLED)?;
+    let mut verified = VERIFIED.lock().unwrap_or_else(|e| e.into_inner());
+    if verified.as_ref() == Some(&path) {
+        return Ok(path);
     }
-    if !ALLOW_DOWNLOAD.load(Ordering::Relaxed) && std::env::var("AI_MIXING_MODELS_DOWNLOAD").as_deref() != Ok("1") {
-        return Err(format!("The voice isolator's model isn't in {} (downloads are off here: AI_MIXING_MODELS_DOWNLOAD=1)", dir.display()));
+    if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) != WEIGHTS_BYTES {
+        return Err(format!("{NOT_INSTALLED}: {} isn't the whole model", path.display()));
     }
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let part = dir.join(format!("{WEIGHTS_FILE}.part"));
-    DOWNLOADING.store(true, Ordering::Relaxed);
-    let fetched = download(WEIGHTS_URL, &part);
-    DOWNLOADING.store(false, Ordering::Relaxed);
-    fetched.map_err(|e| format!("Downloading the voice isolator's model: {e}"))?;
-    let sum = sha256_file(&part).map_err(|e| e.to_string())?;
+    let sum = sha256_file(&path).map_err(|e| e.to_string())?;
     if sum != WEIGHTS_SHA256 {
-        let _ = std::fs::remove_file(&part);
-        return Err(format!("The downloaded model's checksum is {sum}, expected {WEIGHTS_SHA256}"));
+        return Err(format!("{NOT_INSTALLED}: {} has checksum {sum}, expected {WEIGHTS_SHA256}", path.display()));
     }
-    std::fs::rename(&part, &path).map_err(|e| format!("{}: {e}", path.display()))?;
-    *verified = true;
+    *verified = Some(path.clone());
     Ok(path)
-}
-
-fn download(url: &str, to: &Path) -> Result<(), String> {
-    DOWNLOAD_PERMILLE.store(0, Ordering::Relaxed);
-    let response = ureq::get(url).call().map_err(|e| e.to_string())?;
-    let mut body = response.into_body();
-    let mut reader = body.as_reader();
-    let mut file = std::fs::File::create(to).map_err(|e| format!("{}: {e}", to.display()))?;
-    let mut buffer = vec![0u8; 1 << 20];
-    let mut written = 0u64;
-    loop {
-        let n = reader.read(&mut buffer).map_err(|e| e.to_string())?;
-        if n == 0 {
-            break;
-        }
-        file.write_all(&buffer[..n]).map_err(|e| e.to_string())?;
-        written += n as u64;
-        DOWNLOAD_PERMILLE.store((written * 1000 / WEIGHTS_BYTES).min(1000) as u32, Ordering::Relaxed);
-    }
-    file.sync_all().map_err(|e| e.to_string())
 }
 
 fn sha256_file(path: &Path) -> std::io::Result<String> {
@@ -217,21 +157,9 @@ const LIBRARY: &str = "libonnxruntime.dylib";
 #[cfg(all(unix, not(target_os = "macos")))]
 const LIBRARY: &str = "libonnxruntime.so";
 
-/// Where ONNX Runtime's library is: `AI_MIXING_ONNXRUNTIME`, else beside the executable (or the folder
-/// above it: test binaries run from target/<profile>/deps), else the app's installed server.
+/// Where ONNX Runtime's library is: as the server said, else `HOSTFX_ONNXRUNTIME`.
 pub fn library_path() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("AI_MIXING_ONNXRUNTIME").filter(|v| !v.is_empty()) {
-        return Some(PathBuf::from(path));
-    }
-    let mut dirs = Vec::new();
-    if let Some(exe_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
-        dirs.push(exe_dir.clone());
-        if let Some(up) = exe_dir.parent() {
-            dirs.push(up.to_path_buf());
-        }
-    }
-    dirs.extend(LIBRARY_DIRS.lock().unwrap_or_else(|e| e.into_inner()).iter().cloned());
-    dirs.into_iter().map(|d| d.join(LIBRARY)).find(|p| p.is_file())
+    configured(&LIBRARY_PATH, "HOSTFX_ONNXRUNTIME")
 }
 
 static RUNTIME: OnceLock<Result<ort::environment::Environment, String>> = OnceLock::new();
@@ -240,7 +168,7 @@ static RUNTIME: OnceLock<Result<ort::environment::Environment, String>> = OnceLo
 pub fn runtime() -> Result<&'static ort::environment::Environment, String> {
     RUNTIME
         .get_or_init(|| {
-            let path = library_path().ok_or_else(|| format!("ONNX Runtime ({LIBRARY}) is not installed beside the app"))?;
+            let path = library_path().filter(|p| p.is_file()).ok_or_else(|| format!("{NOT_INSTALLED} (ONNX Runtime, {LIBRARY})"))?;
             // Its DirectML.dll first, from the same folder: by name, Windows would find the older one in System32.
             #[cfg(windows)]
             if let Some(dml) = path.parent().map(|d| d.join("DirectML.dll")).filter(|p| p.is_file()) {
@@ -253,7 +181,7 @@ pub fn runtime() -> Result<&'static ort::environment::Environment, String> {
             std::panic::catch_unwind(|| {
                 ort::init_from(&path)
                     .map_err(|e| format!("{}: {e}", path.display()))?
-                    .with_name("ai-mixing")
+                    .with_name("church-hub")
                     .with_telemetry(false)
                     .build()
                     .map_err(|e| e.to_string())
@@ -419,7 +347,7 @@ impl Model {
 }
 
 /// Loads the model where the user asked: this platform's GPU, falling back to the CPU when there is
-/// none or it fails, or the CPU. Downloads the weights first if needed.
+/// none or it fails, or the CPU.
 pub fn load(prefer_gpu: bool) -> Result<Model, String> {
     let order: Vec<Device> = if prefer_gpu { gpu_kind().into_iter().chain([Device::Cpu]).collect() } else { vec![Device::Cpu] };
     load_on(&order)
@@ -427,9 +355,9 @@ pub fn load(prefer_gpu: bool) -> Result<Model, String> {
 
 /// Loads the model on the first of `devices` where it loads and runs a hop.
 pub fn load_on(devices: &[Device]) -> Result<Model, String> {
-    // The runtime first: without it, no point downloading the weights.
+    // The runtime first: without it, no point checking the weights.
     runtime()?;
-    let weights = ensure_weights()?;
+    let weights = weights()?;
     let mut errors = Vec::new();
     for &device in devices {
         match Model::load(&weights, device).and_then(|mut m| m.step(&[0.0; BINS * 2]).map(|()| m)) {
