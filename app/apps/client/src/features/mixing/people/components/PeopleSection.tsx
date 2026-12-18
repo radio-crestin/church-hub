@@ -29,18 +29,18 @@ export function PeopleSection() {
   /** The open one: its id, null for a new one, undefined for none. */
   const [open, setOpen] = useState<string | null | undefined>(undefined)
   const close = () => setOpen(undefined)
-  const bandList = bands.data ?? []
 
   if (bands.isError) return <MixingNotice>{t('people.failed')}</MixingNotice>
 
+  const bandList = bands.data ?? []
   const rows =
     tab === 'people'
-      ? performers.map((p) => ({
+      ? performers?.map((p) => ({
           id: p.id,
           name: p.name,
           meta: t(`people.roles.${p.role}`),
         }))
-      : bandList.map((b) => ({
+      : bands.data?.map((b) => ({
           id: b.id,
           name: b.name,
           meta: t('people.band.summary', {

@@ -5,7 +5,7 @@ interface PerformerListResult {
   notInRoom: { id: string; name: string; role: string }[]
 }
 
-/** Every performer, by name: on the stage or not. */
+/** Every performer, by name: on the stage or not; undefined until read. */
 export function usePerformerNames() {
   const list = useMixingTool<PerformerListResult>(
     'performers',
@@ -16,5 +16,5 @@ export function usePerformerNames() {
     ? [...data.performers, ...data.notInRoom]
         .map(({ id, name, role }) => ({ id, name, role }))
         .sort((a, b) => a.name.localeCompare(b.name))
-    : []
+    : undefined
 }

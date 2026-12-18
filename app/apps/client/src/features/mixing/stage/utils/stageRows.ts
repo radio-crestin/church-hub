@@ -8,6 +8,8 @@ export interface StageRow {
   mics: StageMic[]
   /** Sources DI'd straight into the channel. */
   sources: StageSource[]
+  /** Sources with no input of their own that its mics point at, each with the mic. */
+  heard: { source: StageSource; mic: StageMic }[]
   /** Who stands at its mics or plays its sources. */
   people: string[]
 }
@@ -31,10 +33,19 @@ function peopleOf(stage: Stage, mics: StageMic[], sources: StageSource[]) {
   )
 }
 
+/** The sources these mics point at that reach the console only through them. */
+function heardBy(stage: Stage, mics: StageMic[]) {
+  return mics.flatMap((mic) => {
+    const source = stage.sources.find((s) => s.id === mic.sourceId)
+    return source && !source.inputs?.length ? [{ source, mic }] : []
+  })
+}
+
 /**
  * The stage as rows, by channel: every channel something is plugged into,
  * then (with the console's live list) its other channels only when asked,
- * then the mics and sources on no channel yet.
+ * then the mics and sources on no channel yet. A source with no input of its
+ * own shows on the row of the mic pointing at it.
  */
 export function stageRows(
   stage: Stage,
@@ -62,6 +73,7 @@ export function stageRows(
       live: live?.find((l) => l.channel === channel),
       mics,
       sources,
+      heard: heardBy(stage, mics),
       people: peopleOf(stage, mics, sources),
     }
   })
@@ -76,6 +88,7 @@ export function stageRows(
         channel: null,
         mics: [m],
         sources: [],
+        heard: heardBy(stage, [m]),
         people: peopleOf(stage, [m], []),
       })),
     ...stage.sources
@@ -85,6 +98,7 @@ export function stageRows(
         channel: null,
         mics: [],
         sources: [s],
+        heard: [],
         people: peopleOf(stage, [], [s]),
       })),
   ]

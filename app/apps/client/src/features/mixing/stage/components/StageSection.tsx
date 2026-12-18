@@ -17,6 +17,7 @@ import { usePerformerNames } from '../hooks/usePerformerNames'
 import { useRemoveStageItem } from '../hooks/useRemoveStageItem'
 import { useStage } from '../hooks/useStage'
 import type { StageSelection } from '../types'
+import { mixingErrorKey } from '../../utils/mixingErrorKey'
 import { rowWarnings } from '../utils/rowWarnings'
 import { stageRows } from '../utils/stageRows'
 
@@ -32,7 +33,7 @@ export function StageSection() {
   const stage = useStage()
   const live = useLiveInputs()
   const library = useMicLibrary().data ?? []
-  const performers = usePerformerNames()
+  const performers = usePerformerNames() ?? []
   const removal = useRemoveStageItem(stage.data)
   const [selection, setSelection] = useState<StageSelection>(null)
   const [showEmpty, setShowEmpty] = useState(false)
@@ -51,17 +52,6 @@ export function StageSection() {
       | undefined
   const modelOf = (id: string | undefined) =>
     library.find((m) => m.id === id)?.name
-  const open = (row: (typeof rows)[number]) => {
-    const mic = row.mics[0]
-    const source = row.sources[0]
-    setSelection(
-      mic
-        ? { kind: 'mic', id: mic.id }
-        : source
-          ? { kind: 'source', id: source.id }
-          : { kind: 'mic', id: null },
-    )
-  }
   const selectedMic =
     selection?.kind === 'mic'
       ? (data.mics.find((m) => m.id === selection.id) ?? null)
@@ -71,6 +61,7 @@ export function StageSection() {
       ? (data.sources.find((s) => s.id === selection.id) ?? null)
       : null
   const close = () => setSelection(null)
+  const removalError = removal.remove.error ?? removal.undo.error
   const linkOf = (id: string, kind: 'mic' | 'source') =>
     data.performers.find((l) =>
       (kind === 'mic' ? l.micIds : l.sourceIds).includes(id),
@@ -121,6 +112,11 @@ export function StageSection() {
           }
         >
           {t('stage.removed', { name: removal.removed.item.name })}
+        </MixingNotice>
+      )}
+      {removalError && (
+        <MixingNotice testId="mixing-stage-remove-failed">
+          {t(mixingErrorKey(removalError))}
         </MixingNotice>
       )}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
@@ -186,21 +182,9 @@ export function StageSection() {
                   row={row}
                   warnings={rowWarnings(row, typeOf)}
                   modelOf={modelOf}
-                  selected={
-                    (selection?.kind === 'mic' &&
-                      row.mics.some((m) => m.id === selection.id)) ||
-                    (selection?.kind === 'source' &&
-                      row.sources.some((s) => s.id === selection.id))
-                  }
-                  onOpen={() => open(row)}
+                  selection={selection}
+                  onOpen={setSelection}
                 />
-              ))}
-            </ul>
-          )}
-          {data.conflicts.length > 0 && (
-            <ul className="border-t border-line px-2 pt-2 text-xs text-fg-label">
-              {data.conflicts.map((c) => (
-                <li key={c}>{c}</li>
               ))}
             </ul>
           )}

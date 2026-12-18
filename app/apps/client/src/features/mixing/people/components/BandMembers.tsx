@@ -25,7 +25,9 @@ export function BandMembers({ band, bands, canEdit }: BandMembersProps) {
           {band.memberIds.length}
         </span>
       </h3>
-      {performers.length === 0 ? (
+      {performers === undefined ? (
+        <p className="text-xs text-fg-hint">{t('people.loading')}</p>
+      ) : performers.length === 0 ? (
         <p className="text-xs text-fg-hint">{t('people.band.noPeople')}</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">

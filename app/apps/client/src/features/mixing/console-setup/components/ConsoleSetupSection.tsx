@@ -11,6 +11,7 @@ import { SetupStatusLine } from './SetupStatusLine'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { mixingErrorKey } from '../../utils/mixingErrorKey'
 import { useConsoleSetup } from '../hooks/useConsoleSetup'
 import { useSetupActions } from '../hooks/useSetupActions'
 import type { PlanChoices } from '../types'
@@ -42,13 +43,19 @@ export function ConsoleSetupSection() {
   const busy =
     actions.plan.isPending || actions.apply.isPending || actions.undo.isPending
   const error = actions.plan.error ?? actions.apply.error ?? actions.undo.error
+  /** Starting an action clears an earlier one's error. */
+  const clearErrors = () => {
+    for (const action of Object.values(actions)) action.reset()
+  }
 
-  const planNow = () =>
+  const planNow = () => {
+    clearErrors()
     actions.plan.mutate({
       processing: choices.processing,
       ...(x32 && { reorder: choices.reorder, subgroups: choices.subgroups }),
       ...(choices.tempoBpm && { tempoBpm: choices.tempoBpm }),
     })
+  }
   const current = setup.data
 
   return (
@@ -85,7 +92,7 @@ export function ConsoleSetupSection() {
       )}
       {error && (
         <MixingNotice testId="mixing-console-setup-error">
-          {error.message}
+          {t(mixingErrorKey(error))}
         </MixingNotice>
       )}
       {setup.isError && <MixingNotice>{t('consoleSetup.failed')}</MixingNotice>}
@@ -127,8 +134,14 @@ export function ConsoleSetupSection() {
                   ? 'undo'
                   : null
             }
-            onApply={() => actions.apply.mutate({ setupId: current.id })}
-            onUndo={() => actions.undo.mutate({ setupId: current.id })}
+            onApply={() => {
+              clearErrors()
+              actions.apply.mutate({ setupId: current.id })
+            }}
+            onUndo={() => {
+              clearErrors()
+              actions.undo.mutate({ setupId: current.id })
+            }}
           />
         </section>
       )}
