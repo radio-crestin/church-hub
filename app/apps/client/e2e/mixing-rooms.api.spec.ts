@@ -50,6 +50,34 @@ async function refused(
 const rooms = (request: APIRequestContext) =>
   tool<RoomSummary[]>(request, 'room_list')
 
+const HALL = 'sala-mare'
+
+/**
+ * "Sală mare" made afresh, with a Main L speaker and a primary mix position:
+ * each test that needs the hall starts from it, whatever ran before.
+ */
+async function freshHall(request: APIRequestContext) {
+  if ((await rooms(request)).some((r) => r.id === HALL)) {
+    await tool(request, 'room_delete', { roomId: HALL, confirm: true })
+  }
+  const hall = await tool<{ id: string }>(request, 'room_create', {
+    name: 'Sală mare',
+    dimensions: { length: 20, width: 12, height: 6 },
+  })
+  expect(hall.id).toBe(HALL)
+  await tool(request, 'room_set_speaker', {
+    roomId: HALL,
+    name: 'Main L',
+    position: { x: 1, y: 0.5, z: 3 },
+  })
+  await tool(request, 'room_set_mic_position', {
+    roomId: HALL,
+    name: 'Mix position',
+    position: { x: 6, y: 14, z: 1.2 },
+    primary: true,
+  })
+}
+
 test.describe('Mixing: rooms', () => {
   test.describe.configure({ mode: 'serial' })
 
@@ -83,12 +111,15 @@ test.describe('Mixing: rooms', () => {
   test('a room keeps its shape, speakers and mic positions, and warns about one outside it', async ({
     request,
   }) => {
+    if ((await rooms(request)).some((r) => r.id === HALL)) {
+      await tool(request, 'room_delete', { roomId: HALL, confirm: true })
+    }
     const hall = await tool<{ id: string }>(request, 'room_create', {
       name: 'Sală mare',
       dimensions: { length: 20, width: 12, height: 6 },
       materials: 'plaster walls, wood floor',
     })
-    expect(hall.id).toBe('sala-mare')
+    expect(hall.id).toBe(HALL)
 
     const left = await tool<{ id: string; role: string }>(
       request,
@@ -158,6 +189,7 @@ test.describe('Mixing: rooms', () => {
   test('a 3D model with a sloped ceiling sets the dimensions; a broken one is refused with every problem', async ({
     request,
   }) => {
+    await freshHall(request)
     const floor = [
       { x: 0, y: 0 },
       { x: 12, y: 0 },
@@ -169,7 +201,7 @@ test.describe('Mixing: rooms', () => {
       surfaces: { kind: string }[]
       dimensions: { height: number }
     }>(request, 'room_set_geometry', {
-      roomId: 'sala-mare',
+      roomId: HALL,
       floor,
       ceiling: [
         {
@@ -200,7 +232,7 @@ test.describe('Mixing: rooms', () => {
     expect(model.stats.volumeM3).toBeCloseTo(12 * 14 * 7 + 12 * 6 * 3, 0)
 
     const error = await refused(request, 'room_set_geometry', {
-      roomId: 'sala-mare',
+      roomId: HALL,
       floor,
       ceiling: [
         {
@@ -219,7 +251,7 @@ test.describe('Mixing: rooms', () => {
 
     expect(
       await refused(request, 'room_update', {
-        roomId: 'sala-mare',
+        roomId: HALL,
         dimensions: { length: 1, width: 1, height: 1 },
       }),
     ).toContain('3D model')
@@ -228,6 +260,7 @@ test.describe('Mixing: rooms', () => {
   test('the model and views of the room come back as pictures an agent can look at', async ({
     request,
   }) => {
+    await freshHall(request)
     const png = async (name: string, input: object) => {
       const res = await request.post(`/api/mixing/tools/${name}`, {
         data: input,
@@ -243,19 +276,19 @@ test.describe('Mixing: rooms', () => {
 
     expect(
       await png('room_render_geometry', {
-        roomId: 'sala-mare',
+        roomId: HALL,
         markers: [
           { label: 'first reflection', position: { x: 0, y: 6, z: 2 } },
         ],
       }),
     ).toEqual({ width: 1640, height: 1240 })
-    expect(await png('room_screenshot', { roomId: 'sala-mare' })).toEqual({
+    expect(await png('room_screenshot', { roomId: HALL })).toEqual({
       width: 1280,
       height: 800,
     })
     expect(
       await png('room_screenshot', {
-        roomId: 'sala-mare',
+        roomId: HALL,
         view: 'mix-position',
         highlight: 'main-l',
         width: 640,
@@ -264,7 +297,7 @@ test.describe('Mixing: rooms', () => {
     ).toEqual({ width: 640, height: 400 })
     expect(
       await refused(request, 'room_screenshot', {
-        roomId: 'sala-mare',
+        roomId: HALL,
         highlight: 'nowhere',
       }),
     ).toContain('Nothing in this room has the id "nowhere"')
@@ -273,12 +306,13 @@ test.describe('Mixing: rooms', () => {
   test('a picture is uploaded, shown downscaled, captioned and removed; only an agent attaches by path', async ({
     request,
   }) => {
+    await freshHall(request)
     const data = readFileSync(PICTURE).toString('base64')
     const picture = await tool<{ id: string; caption: string }>(
       request,
       'room_attach_picture',
       {
-        roomId: 'sala-mare',
+        roomId: HALL,
         fileName: 'Stage from the desk.jpg',
         dataBase64: data,
         caption: 'the stage',
@@ -290,7 +324,7 @@ test.describe('Mixing: rooms', () => {
     })
 
     const image = await request.post('/api/mixing/tools/room_read_image', {
-      data: { roomId: 'sala-mare', pictureId: picture.id, maxSize: 64 },
+      data: { roomId: HALL, pictureId: picture.id, maxSize: 64 },
     })
     expect(image.status(), await image.text()).toBe(200)
     expect(image.headers()['content-type']).toBe('image/jpeg')
@@ -300,37 +334,38 @@ test.describe('Mixing: rooms', () => {
 
     expect(
       await refused(request, 'room_attach_picture', {
-        roomId: 'sala-mare',
+        roomId: HALL,
         path: PICTURE,
       }),
     ).toContain('Only an agent')
     expect(
       await refused(request, 'room_attach_picture', {
-        roomId: 'sala-mare',
+        roomId: HALL,
         fileName: 'notes.txt',
         dataBase64: 'aGVsbG8=',
       }),
     ).toContain('Not a picture')
 
     await tool(request, 'room_update_picture', {
-      roomId: 'sala-mare',
+      roomId: HALL,
       pictureId: picture.id,
       caption: '',
     })
     expect(
       await tool(request, 'room_remove_picture', {
-        roomId: 'sala-mare',
+        roomId: HALL,
         pictureId: picture.id,
       }),
     ).toEqual([])
   })
 
   test('a measurement joins the room history', async ({ request }) => {
+    await freshHall(request)
     const link = await tool<{ id: string; kind: string }>(
       request,
       'room_link_measurement',
       {
-        roomId: 'sala-mare',
+        roomId: HALL,
         title: 'Main L sweep',
         kind: 'sweep',
         date: '2026-12-18T10:00:00.000Z',
@@ -342,19 +377,20 @@ test.describe('Mixing: rooms', () => {
   test('each console mixes in its own room, and the memory and workspace follow it', async ({
     request,
   }) => {
+    await freshHall(request)
     const connected = await connectFreshPracticeMixer(request)
     expect((await connected.json()).data.state).toBe('connected')
     expect((await rooms(request)).find((r) => r.active)?.id).toBe('main')
 
-    await tool(request, 'room_update', { roomId: 'sala-mare', active: true })
-    expect((await rooms(request)).find((r) => r.active)?.id).toBe('sala-mare')
+    await tool(request, 'room_update', { roomId: HALL, active: true })
+    expect((await rooms(request)).find((r) => r.active)?.id).toBe(HALL)
     const memory = await tool<{ roomId: string; markdown?: string }>(
       request,
       'room_memory_get',
     )
-    expect(memory.roomId).toBe('sala-mare')
+    expect(memory.roomId).toBe(HALL)
 
-    await tool(request, 'room_delete', { roomId: 'sala-mare', confirm: true })
+    await tool(request, 'room_delete', { roomId: HALL, confirm: true })
     expect((await rooms(request)).find((r) => r.active)?.id).toBe('main')
   })
 
