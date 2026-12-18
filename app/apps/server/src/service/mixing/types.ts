@@ -131,8 +131,10 @@ export type MixingEvent =
   | { type: 'locks' }
   /** The default mix, an override, the following switch or what is on screen (the active layers) changed. */
   | { type: 'mixes' }
-  /** A console was saved, renamed or forgotten (Setup › Consoles). */
+  /** A console was saved, renamed or forgotten (Settings › Consoles). */
   | { type: 'consoles' }
+  /** A listen started, moved to another strip or ended (service/mixing/listen). */
+  | { type: 'listen' }
   /** A snapshot or console backup was taken, renamed, imported or deleted. */
   | { type: 'scenes' }
   /** A locator was added, renamed, moved or removed (the Changes view). */
@@ -143,6 +145,8 @@ export type MixingEvent =
     }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
+  /** A mix was put on USB for monitoring or released (service/mixing/monitor), or a monitor stream started or ended. */
+  | { type: 'monitor' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
   /** A terminal started, exited, closed, or a viewer came or went (service/mixing/terminals). */

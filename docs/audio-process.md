@@ -50,13 +50,16 @@ through the engine; the engine opens a device's stream with its first node and c
 | `record.*` | CH-292 | `record.start {id, deviceId, tracks: [{input, path}], sampleRate?, bufferFrames?, append?, levelsMs?}` → `{sampleRate, deviceName}`: each input (0-based) into its own mono 24-bit WAV, written by a thread of its own. It opens the device input-only, or joins its open stream (refused when that runs at another rate or lacks an input). `append` continues files a pause or a crash left, each cut to the shortest so the tracks stay in step. `record.pause {id, paused}` → `{frames}` (metered, not written); `record.stop {id}` → `{frames, droppedFrames}`; `record.status` → `{recordings: [{id, deviceId, tracks, sampleRate, frames, paused, droppedFrames}]}`. Events `record.levels {id, peaks, frames}` (dBFS per track, every `levelsMs`, 100 by default; `frames` written so far, pauses left out: the recording's clock), `record.ended {id, error?/reason?, frames}` (`reason: "deviceLost"`) |
 | `play.*` | CH-292 | `play.start {id, deviceId, tracks: [{path, output, fileChannel?, gain?}], startFrame?, endFrame?, loop?, paused?, sampleRate?, bufferFrames?, positionMs?}` → `{sampleRate, frames, deviceName}`: WAV tracks into outputs (0-based), read ahead by a thread of its own; a `sampleRate` other than the files' is refused. `loop` is `{startFrame, endFrame}`: played round once the position reaches its end; a position past it plays to the end of the tracks, then goes round. `play.update {id, paused?, gains?, seekFrame?, loop?}` → `{positionFrame}` (`loop: null` ends it): a seek or a new loop starts a new reader on the same open stream, and the old one plays on if the new one can't start; `play.stop {id}` → `{positionFrame}`; `play.status` → `{players: [{id, deviceId, positionFrame, frames, sampleRate, paused, gains, loop, starvedFrames}]}`. Events `play.position {id, frame}` (every `positionMs`, 200 by default, 0 for none), `play.ended {id, frame, error?}` |
 | `fx.*` | CH-295 | effects |
-| `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
+| `listen.*` | CH-293 | `listen.start {deviceId, channels, sampleRate?}` → `{id, sampleRate}`: taps the USB channels carrying the console's solo loop; `listen.stop {id}` → what it heard (levels, bands, stereo); `listen.list` |
+| `monitor.*` | CH-293 | `monitor.start {deviceId, channels, bitrate?}` → `{id, sampleRate, channels, frame}`: a mix's USB channels as 10 ms Opus packets (events `monitor.packet {id, data}`, `monitor.ended {id, reason}`), encoded on a worker thread; `monitor.stop {id}`; `monitor.list` ([monitor-audio.md](monitor-audio.md)) |
 | `measure.*` | CH-294 | measurements |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
 silence in and nothing out, so tests and machines with no sound card have a device. The **practice card**
 (`id: "practice"`, not listed) is the same clock with a band on its inputs (drums, bass, keys, guitar, voices, room,
 one part per input): the practice mixer's USB interface, so recording, playback and analysis work without hardware.
+The server also opens it for Listen and Monitor audio while the practice mixer is connected (`loopAudioDevice`), so
+their e2e specs hear sound without hardware.
 
 ### Slow actions
 
@@ -114,6 +117,12 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   adds the ASIO host.
 - macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input.
 - `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards.
+- **libopus** (BSD 3-clause) is compiled in through `unsafe-libopus` 0.2, libopus 1.3.1 transpiled to Rust (no C
+  toolchain or cmake needed, on every target). It only **encodes** audio this computer captured (`monitor.*`): it lacks
+  the decoder fixes of libopus 1.4 and 1.5, so it never decodes anything from the network or a phone. Its notice is
+  shown word for word in Settings › About › Credits (`app/apps/client/src/features/app-update/opusLicense.ts`), as its
+  licence asks of a binary; keep both in step if the crate changes. The Monitor audio page decodes with `opus-decoder`
+  (MIT, libopus in WebAssembly), credited beside it.
 
 ## Debugging by hand
 

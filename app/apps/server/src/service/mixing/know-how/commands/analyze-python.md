@@ -13,7 +13,7 @@ Python is your playground: write a script, run it, look at the numbers, show the
 
 ## 1. The interpreter
 
-`python_env` gives the interpreter (`python`), the libraries with versions and what each is for, and the status. Run every script with that interpreter (`"<python>" script.py`), never another Python. If it says it is missing, installing it needs the person's permission: they allow installs in Mixing › Setup › AI agents; then `python_env` installs it (a minute or two) while you carry on with the tools.
+`python_env` gives the interpreter (`python`), the libraries with versions and what each is for, and the status. Run every script with that interpreter (`"<python>" script.py`), never another Python. If it says it is missing, installing it needs the person's permission: they allow installs in Mixing › Settings › AI agents; then `python_env` installs it (a minute or two) while you carry on with the tools.
 
 A library it lacks (madmom, essentia, crepe, noisereduce, pedalboard…): `python_install` with its PyPI name and what it is for (also needs installs allowed). It stays across updates (`python_env` lists it as added); `python_uninstall` removes it. Use the tool, not `pip` or `uv` directly, so Church Hub remembers it. Prefer libraries with wheels for the installed Python: one that needs a compiler usually fails on the church's PC.
 

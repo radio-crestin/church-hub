@@ -2,6 +2,7 @@ import { Heart } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '../../settings'
+import { OPUS_LICENSE } from '../opusLicense'
 
 const linkClass = 'text-focus hover:underline'
 
@@ -78,6 +79,49 @@ export function CreditsSection() {
             }}
           />
         </p>
+      </div>
+      <div
+        data-testid="credits-opus"
+        className="mt-3 p-4 border border-line rounded-xl"
+      >
+        <p className="text-sm font-medium text-fg">
+          {t('sections.credits.opus.title')}
+        </p>
+        <p className="text-sm text-fg-label mt-1">
+          <Trans
+            t={t}
+            i18nKey="sections.credits.opus.attribution"
+            components={{
+              source: (
+                <a
+                  href="https://opus-codec.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+              decoder: (
+                <a
+                  href="https://github.com/eshaz/wasm-audio-decoders"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+            }}
+          />
+        </p>
+        <details className="mt-2">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus rounded-md">
+            {t('sections.credits.opus.license')}
+          </summary>
+          <pre
+            lang="en"
+            className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-field p-3 text-xs text-fg-label"
+          >
+            {OPUS_LICENSE}
+          </pre>
+        </details>
       </div>
     </SettingsSection>
   )

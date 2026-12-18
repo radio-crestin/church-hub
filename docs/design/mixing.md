@@ -47,7 +47,7 @@ The views are swapped from the control bar, and with `Tab` and number keys on a 
 | Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
-| Setup | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), **Safety** (the preacher's channel), **Playbooks**, **Terminals** (agent sessions and their tokens), and **Settings** (this device's strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
+| Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), **Safety** (the preacher's channel), **Playbooks**, **Terminals** (agent sessions and their tokens), and **This device** (its strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section is left-aligned in a column as wide as reads well, never centred in the window.
 
@@ -61,7 +61,7 @@ Panes are shown and hidden from the control bar and with shortcuts (`Ctrl`/`Cmd`
 - **Changes (right, open in Service and Mixer):** every change to the mixer, whoever made it, with Undo, and what is held by hand. Then lanes over time for each service: changes by source (operator, AI, console, automatic rule), recordings, snapshots and notes. Scrub to a moment, then compare it with now or restore it. Like Ableton's Arrangement view, but beside the desk rather than in place of it.
 - **Agent (right, under Changes, optional):** the active agent session. It holds a chat or a terminal, the session's changes and their undo. It is the same change log the Changes pane shows.
 
-**Info line:** a single line at the bottom-left. It explains whatever is under the pointer or has focus, in plain words: what the control does, its value and its range, and its shortcut. For example: "High-pass: removes rumble below this frequency. 80 Hz. Drag, or type a value." It is the help for volunteers, so every control has its text in both languages. It is `text-hint`, 12px, and can be hidden in Setup › Settings.
+**Info line:** a single line at the bottom-left. It explains whatever is under the pointer or has focus, in plain words: what the control does, its value and its range, and its shortcut. For example: "High-pass: removes rumble below this frequency. 80 Hz. Drag, or type a value." It is the help for volunteers, so every control has its text in both languages. It is `text-hint`, 12px, and can be hidden in Settings › This device.
 
 ## Selection
 One channel is selected at a time, with a grey `bg-selected` fill, never a colour. Every pane follows it:
@@ -74,7 +74,7 @@ One channel is selected at a time, with a grey `bg-selected` fill, never a colou
 Arrow keys move the selection along the strips.
 
 ## Strips
-Strips scale instead of opening more screens. Their size is a setting of the device (Setup › Settings), 64, 72 or 88px wide; a phone always shows compact strips:
+Strips scale instead of opening more screens. Their size is a setting of the device (Settings › This device), 64, 72 or 88px wide; a phone always shows compact strips:
 - **Compact (the phone and the Service view):** the name, mute, the fader and the meter.
 - **Standard:** adds pan, solo, a sends summary and the gain-reduction meter.
 - **Tall (the Mixer view on a large screen):** adds the EQ curve thumbnail and the device chain's on/off buttons.
@@ -102,14 +102,14 @@ Macros are like Ableton's rack macros, for the people who aren't sound engineers
   - "Preacher louder": the preacher's fader and comp makeup, capped at the safety limit.
   - "Band softer": the band DCA.
   - "Warm voice": a low-shelf plus a high-cut.
-- **Who makes them:** an engineer builds them in Setup (Map mode, below), or an agent proposes them. They live in the browser.
+- **Who makes them:** an engineer builds them in Settings (Map mode, below), or an agent proposes them. They live in the browser.
 - **Where they show:**
   - Up to eight are pinned to the Service view and to the phone.
   - On the phone they are the main controls: big rows with a slider and a reset.
 - **Safety:** each macro's range is clamped by the safety rules, so a volunteer can't turn the preacher off with one.
 
 ## Map mode
-Map mode is a toggle in Setup and the control bar, like Ableton's Key and MIDI Map modes.
+Map mode is a toggle in Settings and the control bar, like Ableton's Key and MIDI Map modes.
 - **While it's on:** every mappable control shows a quiet outline, in `border-strong`.
 - **Click a control, then:**
   - add it to a macro, with its own minimum and maximum

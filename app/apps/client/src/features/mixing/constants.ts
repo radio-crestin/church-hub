@@ -32,6 +32,15 @@ export const MIX_PARAMS_QUERY_KEY = ['mixing', 'params'] as const
 
 export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const
 
+/** The strip soloed alone on the phones (Listen), kept fresh by the `mixing_changed` ping. */
+export const LISTEN_QUERY_KEY = ['mixing', 'listen'] as const
+
+/** The chosen console's solo loop and whether it is safe (Settings › Devices). */
+export const SOLO_LOOP_QUERY_KEY = ['mixing', 'solo-loop'] as const
+
+/** Monitor audio's mixes (where each is on USB, the solo loop) and who listens. */
+export const MONITOR_QUERY_KEY = ['mixing', 'monitor'] as const
+
 /** Snapshots and console backups: `['mixing', 'scenes', <filter>]`. */
 export const MIX_SCENES_QUERY_KEY = ['mixing', 'scenes'] as const
 

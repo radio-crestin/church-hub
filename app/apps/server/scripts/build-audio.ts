@@ -16,7 +16,7 @@
  *   the ASIO host.
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, renameSync } from 'node:fs'
 import path from 'node:path'
 
 import { signMacBinary } from './signMacBinary'
@@ -97,7 +97,12 @@ function main() {
   )
   const outfile = path.join(TAURI_DIR, 'bin', audioProcessFile(triple))
   mkdirSync(path.dirname(outfile), { recursive: true })
-  copyFileSync(built, outfile)
+  // Copied beside it, then renamed over it: a running server's audio process
+  // keeps the old file open, and writing into it fails (ETXTBSY) where a
+  // rename doesn't (Linux, macOS).
+  const staged = `${outfile}.${process.pid}.tmp`
+  copyFileSync(built, staged)
+  renameSync(staged, outfile)
   if (triple.endsWith('apple-darwin') && process.platform === 'darwin')
     signMacBinary(outfile, 'audio')
   console.log(`\x1b[32mchurch-hub-audio:\x1b[0m ${outfile}`)

@@ -141,7 +141,7 @@ function MixingWorkspace({
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
   const openSetup = (next: SetupSection = 'devices') =>
-    onNavigate('setup', { section: next })
+    onNavigate('settings', { section: next })
   const onView = useCallback(
     (next: MixingView) => {
       // On a phone, picking a view shows it, not the pane tab open before.
@@ -223,7 +223,7 @@ function MixingWorkspace({
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && <StreamView />}
-          {view === 'setup' && <SetupView section={section} />}
+          {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
             <TerminalsView onOpenChanges={() => toggle('changes', true)} />
           )}

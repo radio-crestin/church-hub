@@ -196,7 +196,7 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
         context: { authType: 'app' },
       }
     }
-    // The Mixing agent token (Setup › Connect an agent): Mixing only, and
+    // The Mixing agent token (Settings › Connect an agent): Mixing only, and
     // only from this computer; agents elsewhere sign in like any client.
     if (isAgentToken(bearerToken) && isLocalhost(req)) {
       return {

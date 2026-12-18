@@ -15,6 +15,18 @@ export { setWorkdir } from './device/workdir.js'
 export { MockDriver } from './drivers/mock/mock-driver.js'
 export { blankScene } from './drivers/mock/mock-scene.js'
 export {
+  SOLO_SWITCH_COUNT,
+  type SoloModel,
+  type SoloStrip,
+  type SoloStripKind,
+  type SoloSwitch,
+  soloSwitchAddress,
+  soloSwitches,
+  soloSwitchFor,
+  soloSwitchForAddress,
+  soloSwitchStrip,
+} from './drivers/solo-switches.js'
+export {
   CARD_ROUTING_BLOCKS,
   pad2,
   X32_PORT,

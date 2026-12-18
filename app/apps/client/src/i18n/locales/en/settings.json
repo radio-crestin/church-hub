@@ -1874,6 +1874,11 @@
       "ffmpeg": {
         "title": "FFmpeg",
         "attribution": "Church Hub uses <source>FFmpeg</source> for streaming. FFmpeg is free software under the <licence>GNU GPL v3</licence> and is installed alongside Church Hub as a separate program."
+      },
+      "opus": {
+        "title": "Opus",
+        "attribution": "Church Hub sends the mixer’s sound to phones and computers (Monitor audio) with the <source>Opus</source> audio codec: libopus, under the BSD 3-clause license, whose notice is below. Phones and browsers decode it with <decoder>opus-decoder</decoder> by Ethan Halsall, under the MIT license.",
+        "license": "License text"
       }
     },
     "cloudDevices": {
