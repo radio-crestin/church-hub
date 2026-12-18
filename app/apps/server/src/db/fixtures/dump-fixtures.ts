@@ -50,6 +50,7 @@ interface ScreenRow {
   always_on_top: number
   is_preview_screen: number
   open_on_startup: number
+  show_chords: number
   sort_order: number
 }
 
@@ -180,6 +181,7 @@ function dumpScreens(db: Database): void {
     alwaysOnTop: screen.always_on_top === 1,
     isPreviewScreen: screen.is_preview_screen === 1,
     openOnStartup: screen.open_on_startup === 1,
+    showChords: screen.show_chords === 1,
     sortOrder: screen.sort_order,
   }))
 
