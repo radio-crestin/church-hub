@@ -212,16 +212,20 @@ test.describe('Mixing › Agents: a conversation', () => {
     await startAgent(page, 'codex')
     await write(page, 'hello codex')
     await expect(page.getByText('Codex heard: hello codex')).toBeVisible()
+    // A turn under a second is just Done.
+    await expect(page.getByTestId('mixing-conversation-end')).toHaveText('Done')
     await write(page, 'ask to run')
     await expect(page.getByTestId('mixing-conversation-ask')).toContainText(
       'echo church-42',
     )
+    // The person reads the prompt before answering: the turn is timed.
+    await page.waitForTimeout(1500)
     await page.getByTestId('mixing-conversation-allow').click()
     const tool = page.getByTestId('mixing-conversation-tool').last()
     await expect(tool).toHaveAttribute('data-status', 'done')
-    await expect(
-      page.getByTestId('mixing-conversation-end').last(),
-    ).toHaveAttribute('data-ok', 'true')
+    const end = page.getByTestId('mixing-conversation-end').last()
+    await expect(end).toHaveAttribute('data-ok', 'true')
+    await expect(end).toHaveText(/^Done in \d+ seconds?$/)
   })
 
   test.describe('on a phone', () => {

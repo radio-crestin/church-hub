@@ -1165,6 +1165,7 @@
       },
       "answer": "Răspunde",
       "thinking": "Gândire",
+      "done_zero": "Gata",
       "done_one": "Gata în {{count}} secundă",
       "done_few": "Gata în {{count}} secunde",
       "done_other": "Gata în {{count}} de secunde",

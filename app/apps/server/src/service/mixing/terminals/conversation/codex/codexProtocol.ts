@@ -42,6 +42,8 @@ export function codexProtocol(options: CodexProtocolOptions) {
     let nextId = 1
     let threadId = options.threadId
     let turnId: string | null = null
+    /** When the turn now running was sent, for its "Done in N seconds". */
+    let turnStartedAt = 0
     const replies = new Map<number, (line: RpcLine) => void>()
     const approvals = new Map<
       string,
@@ -67,6 +69,7 @@ export function codexProtocol(options: CodexProtocolOptions) {
         queued.push(input)
         return
       }
+      turnStartedAt = Date.now()
       request('turn/start', { threadId, input }, (line) => {
         const turn = line.result?.turn as { id?: string } | undefined
         turnId = turn?.id ?? null
@@ -155,7 +158,7 @@ export function codexProtocol(options: CodexProtocolOptions) {
             kind: 'end',
             ok,
             error: ok ? null : (turn.error?.message ?? 'It stopped'),
-            seconds: 0,
+            seconds: Math.round((Date.now() - turnStartedAt) / 1000),
           })
           turnId = null
           cancelAll()

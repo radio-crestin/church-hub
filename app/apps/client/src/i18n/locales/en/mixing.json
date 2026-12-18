@@ -1152,6 +1152,7 @@
       },
       "answer": "Answer",
       "thinking": "Thinking",
+      "done_zero": "Done",
       "done_one": "Done in {{count}} second",
       "done_other": "Done in {{count}} seconds",
       "stopped": "Stopped",
