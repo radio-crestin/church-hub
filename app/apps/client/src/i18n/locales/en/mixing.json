@@ -152,7 +152,10 @@
       "settings": "Settings",
       "agents": "AI agents",
       "memory": "Memory",
-      "stage": "Stage"
+      "stage": "Stage",
+      "people": "People and bands",
+      "equipment": "Equipment",
+      "console-setup": "Console setup"
     }
   },
   "changes": {
@@ -962,5 +965,363 @@
       "xair": "X Air",
       "practice": "practice mixer"
     }
+  },
+  "people": {
+    "title": "People and bands",
+    "description": "Who sings, plays and preaches, how their voice behaves and what they want to hear; the bands with the sound they aim for and their songs. Agents read it before they touch a voice.",
+    "loading": "Reading…",
+    "failed": "People and bands couldn’t be read. Try again.",
+    "tabs": {
+      "label": "People or bands",
+      "people": "People",
+      "bands": "Bands"
+    },
+    "add": "Add a person",
+    "search": "Search people",
+    "empty": "No one yet. Add the singers, players and preachers.",
+    "noMatch": "Nothing matches “{{query}}”.",
+    "back": "Back to the list",
+    "new": "New person",
+    "name": "Name",
+    "namePlaceholder": "Ana, Pastor Daniel",
+    "role": "Role",
+    "user": "Church Hub user",
+    "userHint": "Optional: the account this person signs in with.",
+    "noUser": "Not linked",
+    "notSet": "Not set",
+    "notesPlaceholder": "Anything else worth knowing about their sound",
+    "saved": "Saved.",
+    "onMic": "{{mic}} (Ch {{n}})",
+    "removeTitle": "Remove {{name}}?",
+    "removePerformer": "Their saved sounds and the sound notes only about them go too, for good. They leave the stage and their bands.",
+    "removeBand": "Its songs and the sound notes about it and its songs go too, for good. Its members stay, and the library’s songs.",
+    "noteKind": "What kind of note",
+    "notesLocked": "Only people who may control the mixer write sound notes.",
+    "roles": {
+      "lead-vocal": "Lead vocal",
+      "backing-vocal": "Backing vocal",
+      "rapper": "Rapper",
+      "choir": "Choir",
+      "speaker": "Preacher or speaker",
+      "instrumentalist": "Instrumentalist"
+    },
+    "voice": {
+      "title": "Voice",
+      "type": "Range",
+      "level": "How loud they sing",
+      "distance": "Distance from the mic",
+      "problems": "Watch out for",
+      "problemNotes": "In words",
+      "problemNotesPlaceholder": "Gets harsh around 3k when she pushes the chorus",
+      "technique": "How they hold the mic",
+      "techniquePlaceholder": "Cups the mic, pulls it away on high notes",
+      "movesAround": "Walks around or turns away from the mic"
+    },
+    "voiceTypes": {
+      "bass": "Bass",
+      "baritone": "Baritone",
+      "tenor": "Tenor",
+      "alto": "Alto",
+      "mezzo-soprano": "Mezzo-soprano",
+      "soprano": "Soprano",
+      "spoken": "Speaking voice"
+    },
+    "levels": {
+      "quiet": "Quiet",
+      "medium": "Medium",
+      "loud": "Loud"
+    },
+    "distances": {
+      "on-the-grille": "Lips on the grille",
+      "close": "Close",
+      "arm-length": "At arm’s length",
+      "varies": "It varies"
+    },
+    "problems": {
+      "boomy-low-mids": "Boomy low mids",
+      "muddy": "Muddy",
+      "nasal": "Nasal",
+      "harsh-2-4k": "Harsh at 2–4 kHz",
+      "thin": "Thin",
+      "sibilance": "Sharp S sounds",
+      "plosives": "Pops on P and B",
+      "breathy": "Breathy",
+      "too-quiet": "Too quiet",
+      "too-loud": "Too loud",
+      "wide-dynamics": "Very soft, then very loud"
+    },
+    "monitor": {
+      "title": "Monitor",
+      "kind": "What they hear on",
+      "bus": "Bus",
+      "wants": "What they want to hear",
+      "wantsPlaceholder": "Own voice loud, keys, a little kick, no guitar"
+    },
+    "monitors": {
+      "wedge": "Wedge",
+      "iem": "In-ears",
+      "none": "Nothing"
+    },
+    "sounds": {
+      "title": "Saved sounds",
+      "description": "Their channel as it was when it sounded right: the next service starts from it.",
+      "save": "Save their channel as it sounds now",
+      "song": "For a song",
+      "anySong": "Every song",
+      "usual": "Usual",
+      "empty": "Nothing saved yet. When they sound right, save their channel.",
+      "needsSetup": "Only people with Setup rights save sounds.",
+      "needsConsole": "Connect the console first: the sound is read from it."
+    },
+    "band": {
+      "add": "Add a band",
+      "search": "Search bands",
+      "empty": "No bands yet. Add the worship team or the choir.",
+      "new": "New band",
+      "name": "Name",
+      "namePlaceholder": "Sunday team, Youth band",
+      "summary": "{{people}} · {{songs}}",
+      "peopleCount_one": "{{count}} person",
+      "peopleCount_other": "{{count}} people",
+      "songCount_one": "{{count}} song",
+      "songCount_other": "{{count}} songs",
+      "genre": "Style",
+      "genrePlaceholder": "Modern worship, hymns",
+      "vocalPlace": "Where the vocals sit",
+      "vocalPlacePlaceholder": "On top, dry and upfront",
+      "leadVsBacking": "Lead over backing",
+      "leadVsBackingPlaceholder": "Lead 4–6 dB over the backing",
+      "references": "Recordings it should sound like",
+      "referencesHint": "One per line: an artist and a song, or a link.",
+      "members": "Members",
+      "membersHint": "Tap someone to add them to the band or take them out.",
+      "noPeople": "Add people first, then put them in the band."
+    },
+    "songs": {
+      "title": "Songs",
+      "addLibrary": "Add from the song library",
+      "addSoundOnly": "Add a sound-only song",
+      "song": "Song",
+      "from": "From",
+      "key": "Key",
+      "tempo": "Tempo",
+      "fromLibrary": "Song library",
+      "soundOnly": "Sound only",
+      "bpm": "{{n}} bpm",
+      "name": "Song name",
+      "keyPlaceholder": "Key",
+      "tempoPlaceholder": "bpm",
+      "edit": "Change {{name}}",
+      "remove": "Take {{name}} off the band",
+      "removed": "{{name}} was taken off the band.",
+      "empty": "No songs yet.",
+      "hint": "A library song’s key and tempo come from the song library; change them there. Only the sound is kept here."
+    }
+  },
+  "equipment": {
+    "title": "Equipment",
+    "description": "The mics on the stage and the measurement mics: how each one colours the sound, its pickup pattern and the EQ that evens it out, with where each value comes from.",
+    "loading": "Reading…",
+    "failed": "The equipment couldn’t be read. Try again.",
+    "list": "Mics",
+    "open": "Mic",
+    "search": "Search mics",
+    "builtIn": "From the library",
+    "yours": "Added here",
+    "noCurve": "no curve yet",
+    "needsSetup": "Only people with Setup rights import files.",
+    "removeMessage": "Its imported curve or calibration goes with it. A library model goes back to its library values.",
+    "filters": {
+      "label": "Which mics",
+      "all": "All",
+      "stage": "Stage",
+      "measurement": "Measurement",
+      "mine": "Mine"
+    },
+    "empty": {
+      "all": "No mics.",
+      "stage": "No stage mics.",
+      "measurement": "No measurement mics.",
+      "mine": "None added yet. Add a mic the library doesn’t have."
+    },
+    "purposes": {
+      "stage": "Stage mic",
+      "measurement": "Measurement mic"
+    },
+    "patterns": {
+      "cardioid": "Cardioid",
+      "supercardioid": "Supercardioid",
+      "hypercardioid": "Hypercardioid",
+      "omni": "Omni",
+      "wide-cardioid": "Wide cardioid",
+      "figure-8": "Figure 8",
+      "shotgun": "Shotgun"
+    },
+    "calibrationTypes": {
+      "generic": "generic",
+      "per-unit": "for this unit",
+      "unknown": "type not stated"
+    },
+    "chart": {
+      "label": "Frequency response of {{name}}: {{facts}}",
+      "point": "Point at the curve to read it",
+      "none": "No published curve for this mic yet. Import one from its datasheet or a measurement.",
+      "lowCut": "Rolls off below {{hz}}",
+      "highCut": "Rolls off above {{hz}}",
+      "presence": "Presence peak {{db}} at {{hz}}"
+    },
+    "polar": {
+      "label": "Pickup pattern: {{pattern}}",
+      "pattern": "Pattern",
+      "rearSide": "Behind: {{rear}} · at the side: {{side}}",
+      "nulls": "Hears least at {{angles}}: put the wedges there."
+    },
+    "eq": {
+      "title": "EQ that evens it out",
+      "band": "Band",
+      "freq": "Frequency",
+      "gain": "Gain",
+      "flat": "Nothing to even out: the curve stays within 3 dB.",
+      "hint": "Half of each bump and dip, never more than 6 dB. A starting point, not a rule.",
+      "types": {
+        "peq": "Bell",
+        "low-shelf": "Low shelf",
+        "high-shelf": "High shelf",
+        "hpf": "Low cut"
+      }
+    },
+    "sources": {
+      "title": "Where it comes from",
+      "curve": "Curve: {{source}}",
+      "datasheet": "Datasheet: {{source}}",
+      "calibration": "Calibration: {{file}}, {{type}}, {{points}} points",
+      "serial": "serial {{serial}}",
+      "none": "No sources given."
+    },
+    "add": {
+      "button": "Add a mic",
+      "title": "Add a mic",
+      "name": "Model",
+      "namePlaceholder": "Behringer ECM8000, Shure SM86",
+      "nameHint": "Then import its response curve or its calibration file.",
+      "purpose": "Used for",
+      "type": "Type",
+      "pattern": "Pattern"
+    },
+    "import": {
+      "way": "Where the file comes from",
+      "ways": {
+        "file": "File",
+        "text": "Paste",
+        "url": "Link"
+      },
+      "calibrationTitle": "Import a calibration",
+      "calibrationHint": "The mic’s calibration file: per unit (with its serial) if you have one, else the maker’s generic one.",
+      "responseTitle": "Import a response curve",
+      "responseHint": "Frequency and dB rows, from the datasheet’s chart or a published measurement.",
+      "textPlaceholder": "20 -1.1\n100 0\n1000 0\n10000 1.4",
+      "limits": ".txt, .cal, .frd, .csv, .rtf, .ods, .xlsx or .zip, up to 20 MB. Links must be https.",
+      "submit": "Import",
+      "importing": "Importing…",
+      "calibrationDone": "Calibration imported. Measurements with this mic are corrected by it.",
+      "responseDone": "Curve imported."
+    }
+  },
+  "consoleSetup": {
+    "title": "Console setup",
+    "description": "Plan the whole console from the stage: names, colours, monitor mixes, effects and groups. Review every change, then apply it in one step you can undo.",
+    "plan": "Plan from the stage",
+    "planAgain": "Plan again",
+    "planning": "Planning…",
+    "options": {
+      "title": "Plan options",
+      "reorder": "Put the inputs in stage order (changes channel sources)",
+      "subgroups": "Drum and vocal subgroups",
+      "processing": "Channel EQ and dynamics",
+      "tempo": "Tempo for the vocal delay (BPM)"
+    },
+    "processing": {
+      "keep": "Keep what is set",
+      "fill-empty": "Fill in only what is off",
+      "replace": "Start over"
+    },
+    "offline": "Connect a console (or the practice mixer) to plan its setup.",
+    "failed": "The console setup could not be read.",
+    "review": "Review",
+    "warnings": "Before you apply",
+    "manualSteps": "By hand on the console",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "layout": "Layout",
+    "fields_one": "{{count}} field",
+    "fields_other": "{{count}} fields",
+    "noChanges": "The console already matches this setup.",
+    "columns": {
+      "channel": "Ch",
+      "name": "Name",
+      "who": "Who",
+      "starts": "Starts with"
+    },
+    "from": "was {{channel}}",
+    "kept": "kept as it is",
+    "buses": "Mixes",
+    "bus": "Bus {{number}}",
+    "effects": "Effects",
+    "dcas": "DCA groups",
+    "busKinds": {
+      "monitor": "Monitor mix",
+      "subgroup": "Subgroup",
+      "fx-send": "Effect send"
+    },
+    "monitors": {
+      "wedge": "Wedge",
+      "iem": "In-ears"
+    },
+    "wired": "already wired",
+    "status": {
+      "proposed": "Planned by {{who}} at {{time}}. Nothing on the console has changed yet.",
+      "awaiting": "{{agent}} asks to apply this setup. Review it, then apply it or plan again.",
+      "applied_one": "Applied at {{time}}: {{count}} parameter written.",
+      "applied_other": "Applied at {{time}}: {{count}} parameters written.",
+      "undone": "Undone at {{time}}: the console is back as it was.",
+      "superseded": "A newer plan replaced this one."
+    },
+    "apply_one": "Apply {{count}} change",
+    "apply_other": "Apply {{count}} changes",
+    "undo": "Undo setup",
+    "roles": {
+      "kick": "Kick",
+      "snare": "Snare",
+      "tom": "Tom",
+      "hihat": "Hi-hat",
+      "overhead": "Overhead",
+      "drum-room": "Drum room",
+      "percussion": "Percussion",
+      "bass": "Bass",
+      "electric-guitar": "Electric guitar",
+      "acoustic-guitar": "Acoustic guitar",
+      "keys": "Keys",
+      "piano": "Piano",
+      "playback": "Playback",
+      "click": "Click",
+      "lead-vocal": "Lead vocal",
+      "backing-vocal": "Backing vocal",
+      "speech": "Speech",
+      "other": "Other"
+    },
+    "risks": {
+      "muted": "muted",
+      "unmuted": "unmuted",
+      "off-lr": "off the main mix",
+      "to-lr": "to the main mix",
+      "bus-assignment": "bus assignment",
+      "send-to-oo": "send turned off",
+      "fader-to-oo": "fader down",
+      "output-dynamics": "output dynamics",
+      "routing": "routing",
+      "outside-the-inputs": "not on the input list",
+      "outside-the-inputs-freed": "freed, not on the input list"
+    },
+    "needsLook": "Needs a look before applying"
   }
 }

@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   BookOpenCheck,
   Bot,
   Brain,
@@ -7,7 +8,9 @@ import {
   MonitorSmartphone,
   Settings2,
   ShieldCheck,
+  SlidersHorizontal,
   SquareTerminal,
+  Users,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
@@ -17,7 +20,10 @@ import { PreacherChannelCard } from './PreacherChannelCard'
 import { AgentsSection } from '../../agents/components/AgentsSection'
 import { MemorySection } from '../../agents/components/memory/MemorySection'
 import { PlaybooksSection } from '../../agents/components/playbooks/PlaybooksSection'
+import { ConsoleSetupSection } from '../../console-setup/components/ConsoleSetupSection'
+import { EquipmentSection } from '../../equipment/components/EquipmentSection'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { PeopleSection } from '../../people/components/PeopleSection'
 import { StageSection } from '../../stage/components/StageSection'
 import { Place } from '../places/Place'
 
@@ -54,6 +60,27 @@ export const SETUP_SECTIONS = [
     key: 'stage',
     icon: Mic,
     Panel: StageSection,
+    needsSetup: true,
+    wide: true,
+  },
+  {
+    key: 'people',
+    icon: Users,
+    Panel: PeopleSection,
+    needsSetup: true,
+    wide: true,
+  },
+  {
+    key: 'equipment',
+    icon: AudioLines,
+    Panel: EquipmentSection,
+    needsSetup: true,
+    wide: true,
+  },
+  {
+    key: 'console-setup',
+    icon: SlidersHorizontal,
+    Panel: ConsoleSetupSection,
     needsSetup: true,
     wide: true,
   },
