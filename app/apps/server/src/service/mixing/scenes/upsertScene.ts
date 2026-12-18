@@ -59,3 +59,26 @@ export function renameScene(id: number, name: string): MixScene | null {
   emitMixingEvent({ type: 'scenes' })
   return toMixScene(row)
 }
+
+/** Rewrites a scene's lines with what was read now (a configuration saved again); null when there's none with that id. */
+export function replaceSceneLines(
+  id: number,
+  lines: string[],
+  missing: string[],
+): MixScene | null {
+  const row = getDatabase()
+    .update(mixingScenes)
+    .set({
+      scn: lines.join('\n'),
+      nodeCount: lines.length,
+      missing: missing.length ? JSON.stringify(missing) : null,
+      hash: sceneHash(lines),
+      updatedAt: new Date(),
+    })
+    .where(eq(mixingScenes.id, id))
+    .returning()
+    .get()
+  if (!row) return null
+  emitMixingEvent({ type: 'scenes' })
+  return toMixScene(row)
+}
