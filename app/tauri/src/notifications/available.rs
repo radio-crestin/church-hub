@@ -1,14 +1,11 @@
 use std::{path::Path, sync::OnceLock};
 
-/// Whether the system's notifications can be sent: always, except on macOS
-/// outside a `.app` bundle, where `UNUserNotificationCenter` aborts the app
+/// Whether the system's notifications can be sent: not outside a `.app`
+/// bundle, where `UNUserNotificationCenter` aborts the app
 /// ("bundleProxyForCurrentProcess is nil"), as a `tauri dev` binary is.
 pub fn notifications_available() -> bool {
     static AVAILABLE: OnceLock<bool> = OnceLock::new();
     *AVAILABLE.get_or_init(|| {
-        if !cfg!(target_os = "macos") {
-            return true;
-        }
         let bundled = std::env::current_exe().is_ok_and(|exe| runs_from_app_bundle(&exe));
         if !bundled {
             println!("[notifications] not running from a .app bundle (tauri dev): chat notifications are off");

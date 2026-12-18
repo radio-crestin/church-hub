@@ -13,6 +13,7 @@ import {
   type ChatRoom,
   chatCall,
   deleteRooms,
+  expectRoomOpen,
   markAllChatRead,
 } from './helpers/chat-api'
 import {
@@ -21,7 +22,11 @@ import {
   recordNotices,
   setHidden,
 } from './helpers/chat-notify-page'
-import { fakeDesktopShell, shellCalls } from './helpers/fake-desktop-shell'
+import {
+  emitShellEvent,
+  fakeDesktopShell,
+  shellCalls,
+} from './helpers/fake-desktop-shell'
 import { lanBaseUrl } from './helpers/lan-address'
 
 /**
@@ -29,9 +34,15 @@ import { lanBaseUrl } from './helpers/lan-address'
  * the notification plugin's, which on desktop always says granted: on macOS
  * the shell answers UNUserNotificationCenter's authorization and asks for it
  * on the user's tap. Allowed, a new message out of view is a notification
- * (through the plugin's Notification API, recorded here); denied, it is told
- * in the app, and the settings say where to allow them.
+ * (on Windows and Linux through the plugin's Notification API, recorded here;
+ * on macOS through the shell's own `show_notification`, whose click comes
+ * back as `notification-clicked`); denied, it is told in the app, and the
+ * settings say where to allow them.
  */
+
+/** The desktop app's WebKit on a Mac, as `getCurrentPlatform` reads it. */
+const MAC_USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'
 
 const createdUsers: number[] = []
 const rooms: ChatRoom[] = []
@@ -45,8 +56,9 @@ test.afterAll(async ({ request }) => {
 async function desktopWindow(
   browser: Browser,
   answers: Record<string, string>,
+  userAgent?: string,
 ): Promise<Page> {
-  const context = await browser.newContext()
+  const context = await browser.newContext({ userAgent })
   await recordNotices(context)
   const page = await context.newPage()
   await fakeDesktopShell(page, { answers })
@@ -138,6 +150,47 @@ test('chat-notify-desktop: allowed, a new message out of view is a system notifi
           body: `${sender.name}: Hello`,
         }),
       ])
+  } finally {
+    await page.context().close()
+  }
+})
+
+test('chat-notify-desktop: on macOS the shell shows it, and a click on it opens the room in front', async ({
+  browser,
+  request,
+}) => {
+  const page = await desktopWindow(
+    browser,
+    { notification_permission: 'granted' },
+    MAC_USER_AGENT,
+  )
+  try {
+    const room = await ownRoom(request, 'E2E Desktop Mac')
+    const sender = await postWhileHidden(page, request, room, 'Song 245 next')
+    await expect
+      .poll(async () =>
+        (await shellCalls(page)).filter(
+          (call) => call.command === 'show_notification',
+        ),
+      )
+      .toEqual([
+        expect.objectContaining({
+          args: {
+            id: room.id,
+            title: `New message in ${room.name}`,
+            body: `${sender.name}: Song 245 next`,
+            sound: 'Ping',
+          },
+        }),
+      ])
+    expect(await notices(page)).toEqual([])
+
+    await setHidden(page, false)
+    await emitShellEvent(page, 'notification-clicked', room.id)
+    await expect(page).toHaveURL(/\/chat$/)
+    await expectRoomOpen(page, room.name)
+    const asked = (await shellCalls(page)).map((call) => call.command)
+    expect(asked).toContain('plugin:window|set_focus')
   } finally {
     await page.context().close()
   }

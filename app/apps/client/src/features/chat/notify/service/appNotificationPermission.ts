@@ -7,10 +7,9 @@ const logger = createLogger('chat:appNotificationPermission')
 
 /**
  * The desktop app's permission, from its shell: on macOS the authorization
- * of UNUserNotificationCenter, which the notification plugin never asks for
- * ('unsupported' in a `tauri dev` build); granted on Windows and Linux. Kept
- * here, so a new message checks it at once; read again when the settings
- * open.
+ * of UNUserNotificationCenter ('unsupported' in a `tauri dev` build); granted
+ * on Windows and Linux. Kept here, so a new message checks it at once; read
+ * again when the settings open.
  */
 let known: SystemNotificationState = 'default'
 
