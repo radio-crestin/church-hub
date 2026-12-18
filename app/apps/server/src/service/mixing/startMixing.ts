@@ -4,6 +4,7 @@ import { mixingLogger } from './logger'
 import { restoreRoutingOnConnect } from './measure/routing/restoreRoutingOnConnect'
 import { followConnection } from './meters/followConnection'
 import { watchPlaybookChecks } from './playbooks/checks/watchPlaybookChecks'
+import { stopSessionRuns } from './playbooks/runs/stopSessionRuns'
 import { interruptStaleRecordings } from './recordings/interruptStaleRecordings'
 import { watchPlaybackEvents } from './recordings/playback/watchPlaybackEvents'
 import { watchRecordingEvents } from './recordings/recorder/watchRecordingEvents'
@@ -26,6 +27,7 @@ export async function startMixing(): Promise<void> {
   watchRecordingEvents()
   watchPlaybackEvents()
   watchPlaybookChecks()
+  stopSessionRuns()
   backupOnConnect()
   restoreRoutingOnConnect()
   const saved = getSavedConsole()

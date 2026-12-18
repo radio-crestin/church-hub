@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { BackButton } from '~/ui/button'
 import { PlaybookActions } from './PlaybookActions'
+import { PlaybookGuide } from './PlaybookGuide'
 import { PlaybookPrompt } from './PlaybookPrompt'
 import { PlaybookSourceBadge } from './PlaybookSourceBadge'
 import { PlaybookSteps } from './PlaybookSteps'
@@ -97,6 +98,12 @@ export function PlaybookView({
                   onEdit={onEdit}
                   onOpen={onOpen}
                   onDeleted={onBack}
+                />
+              )}
+              {playbook.errors.length === 0 && (
+                <PlaybookGuide
+                  id={playbook.id}
+                  prompt={playbook.launchPrompt}
                 />
               )}
               <PlaybookPrompt prompt={playbook.launchPrompt} />

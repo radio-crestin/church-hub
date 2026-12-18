@@ -22,6 +22,8 @@ export interface TerminalRequest {
   mode: SessionMode
   cols: number
   rows: number
+  /** A conversation's first message, said as the agent starts (Start on a playbook). */
+  prompt?: string
 }
 
 /** A terminal as the list shows it (AI Mixing's TerminalInfo). */

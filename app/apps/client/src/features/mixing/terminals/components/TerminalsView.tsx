@@ -16,6 +16,7 @@ import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
 import { ConversationPane } from '../conversation/components/ConversationPane'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
+import { OPEN_TERMINAL_EVENT } from '../openTerminal'
 import type { TerminalInfo } from '../types'
 
 /**
@@ -58,6 +59,18 @@ export function TerminalsView({
   useEffect(() => {
     if (terminals.length === 0) setAdding(false)
   }, [terminals.length])
+
+  // A playbook's Guide me or chat, or the notice of a question, shows its session.
+  useEffect(() => {
+    const show = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail
+      setSelected(id)
+      setSearching(false)
+      setAdding(false)
+    }
+    window.addEventListener(OPEN_TERMINAL_EVENT, show)
+    return () => window.removeEventListener(OPEN_TERMINAL_EVENT, show)
+  }, [])
 
   // A running session's work would be lost: ask first. An ended one just goes.
   const askClose = (terminal: TerminalInfo) => {
