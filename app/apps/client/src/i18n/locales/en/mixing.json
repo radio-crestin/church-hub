@@ -2351,7 +2351,8 @@
     "busy": {
       "recording": "\"{{name}}\" is recording. Stop it first.",
       "playback": "\"{{name}}\" is playing. Stop it first.",
-      "routingHeld": "Playback can't start: {{list}}."
+      "routingHeld": "Playback can't start: {{list}}.",
+      "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixing › Recordings first."
     },
     "recordingError": {
       "deviceLost": "The sound card went away.",

@@ -2,18 +2,12 @@ import { CircleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { MixingRequestError } from '../../service/MixingRequestError'
-import type { PlanText } from '../../types'
+import { errorPlanText } from '../../utils/errorPlanText'
 import { mixingErrorKey } from '../../utils/mixingErrorKey'
 import { planText } from '../../utils/planText'
 
 /** Statuses whose server message is for the operator: bad input, a state conflict. */
 const OWN_WORDS = new Set([400, 404, 409, 422])
-
-/** The refusal in the person's language when the server said it (`data.text`, a PlanText). */
-const saidText = (error: MixingRequestError): PlanText | undefined => {
-  const text = (error.data as { text?: PlanText } | undefined)?.text
-  return typeof text?.key === 'string' ? text : undefined
-}
 
 /**
  * Why a recordings tool refused, with an alert icon so it doesn't read as
@@ -23,7 +17,7 @@ const saidText = (error: MixingRequestError): PlanText | undefined => {
 export function ToolError({ error }: { error: unknown }) {
   const { t } = useTranslation('mixing')
   if (!error) return null
-  const said = error instanceof MixingRequestError ? saidText(error) : undefined
+  const said = errorPlanText(error)
   const text = said
     ? planText(said, t)
     : error instanceof MixingRequestError && OWN_WORDS.has(error.status)

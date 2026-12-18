@@ -9,6 +9,7 @@ import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { inConsoleTurn } from '../changes/consoleTurn'
 import { undoGroupNow } from '../changes/undo/undoGroupNow'
 import { MixingConflictError, MixingInputError } from '../console/mixingErrors'
+import { refuseSetupOverRecordings } from '../routing/refuseSetupOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
 
 export interface UndoneSetup {
@@ -61,6 +62,7 @@ export function undoSetup(
       )
     const session = setupSession(setup)
     const kind = session.address.kind
+    refuseSetupOverRecordings(written.map((s) => s.address))
     const backup = await takeScene({
       kind: 'backup',
       name: 'Before undoing console setup',

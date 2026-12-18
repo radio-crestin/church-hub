@@ -2398,7 +2398,8 @@
     "busy": {
       "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
-      "routingHeld": "Redarea nu poate porni: {{list}}."
+      "routingHeld": "Redarea nu poate porni: {{list}}.",
+      "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă."
     },
     "recordingError": {
       "deviceLost": "Placa de sunet s-a deconectat.",
