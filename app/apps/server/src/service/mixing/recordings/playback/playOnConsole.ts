@@ -9,6 +9,7 @@ import { emitMixingEvent } from '../../mixingEvents'
 import type { PlanText } from '../../planText/planText'
 import { applyRoutingWithRestore } from '../../routing/applyRoutingWithRestore'
 import { planPlaybackRouting } from '../../routing/planPlaybackRouting'
+import { refuseHeldRouting } from '../../routing/refuseHeldRouting'
 import { restoreRouting } from '../../routing/restoreRouting'
 import type { ConsoleKind } from '../../types'
 import { pickAudioDevice } from '../recorder/pickAudioDevice'
@@ -45,6 +46,7 @@ export async function playOnConsole(
     )
   }
   const routing = await planPlaybackRouting(channels)
+  await refuseHeldRouting(routing.changes, channels)
   const label = `Playing "${options.title}"`
   const writer = writerOf(caller, label)
   if (routing.changes.length) {

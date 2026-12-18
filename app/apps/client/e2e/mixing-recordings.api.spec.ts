@@ -429,6 +429,37 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     })
   })
 
+  test('a playback that would switch a solo-loop channel to USB is refused before anything changes', async ({
+    request,
+  }) => {
+    const { consoles } = (
+      await (await request.get('/api/mixing/consoles')).json()
+    ).data as { consoles: { id: string; active: boolean }[] }
+    const deviceId = consoles.find((c) => c.active)?.id
+    await tool(request, 'device_update', {
+      deviceId,
+      soloLoop: { channels: [3] },
+    })
+    try {
+      const loop = await refused(request, 'playback_start', {
+        recordingId: id,
+        only: [2, 3],
+      })
+      expect(loop.status).toBe(409)
+      expect(loop.error).toContain('solo loop')
+      expect(loop.text?.key).toBe('busy.routingHeld')
+      expect(JSON.stringify(loop.text)).toContain('conflict.soloLoopChannel')
+      expect(await pendingCount(request)).toBe(0)
+      const status = await tool<{ playback: unknown }>(
+        request,
+        'playback_status',
+      )
+      expect(status.playback).toBeNull()
+    } finally {
+      await tool(request, 'device_update', { deviceId, soloLoop: null })
+    }
+  })
+
   test('a playback whose player does not start again ends, and its channels go back', async ({
     request,
   }) => {

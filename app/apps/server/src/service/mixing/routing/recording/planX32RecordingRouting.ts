@@ -5,8 +5,9 @@ import type {
 import { x32RecordedInputs } from './x32RecordedInputs'
 import { readMixState } from '../../console/consoleConnection'
 import { MixingInputError } from '../../console/mixingErrors'
+import { heldNotes } from '../heldNotes'
 import { planMultitrackSends } from '../planMultitrackSends'
-import { RESERVED_ADDRESSES } from '../reservedAddresses'
+import { reservedAddresses } from '../reservedAddresses'
 import type { RoutingSnapshot } from '../types'
 import { usbRoutingReport } from '../usbRoutingReport'
 import { usbSendCarries } from '../usbSendCarries'
@@ -26,10 +27,17 @@ export function planX32RecordingRouting(
     options.carriedWhy,
     options.chosen,
   )
+  const reserved = reservedAddresses(consoleId, before)
   const changes = planMultitrackSends(
     before,
-    RESERVED_ADDRESSES,
+    new Set(reserved.keys()),
     recorded.sends,
+  )
+  const held = heldNotes(
+    planMultitrackSends(before, new Set(), recorded.sends).map(
+      (c) => c.address,
+    ),
+    reserved,
   )
   if (changes.length && options.routing === 'ask') {
     return {
@@ -42,7 +50,7 @@ export function planX32RecordingRouting(
       tracks: [],
       changes: [],
       missing: null,
-      notes: [],
+      notes: held,
     }
   }
   if (changes.length && options.routing === 'keep' && recorded.sends) {
@@ -70,5 +78,11 @@ export function planX32RecordingRouting(
       name: (first !== undefined && names.get(first)) || input,
     }
   })
-  return { before, tracks, changes: made, missing: recorded.missing, notes: [] }
+  return {
+    before,
+    tracks,
+    changes: made,
+    missing: recorded.missing,
+    notes: held,
+  }
 }

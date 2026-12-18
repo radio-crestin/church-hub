@@ -1,5 +1,15 @@
+import { claimedAddresses } from './claimedAddresses'
+import { routingClaims } from './routingClaims'
+import type { RoutingSnapshot } from './types'
+import type { PlanText } from '../planText/planText'
+
 /**
- * Addresses a routing plan never writes: the USB sends something else holds (a Host FX slot, a solo loop, a
- * monitor mix). Church Hub has none of those yet, so nothing is reserved.
+ * Addresses a recording's routing plan never writes, and who holds each: the USB sends and routing a Host FX slot, a
+ * monitor or the solo loop keeps on this console.
  */
-export const RESERVED_ADDRESSES: ReadonlySet<string> = new Set<string>()
+export function reservedAddresses(
+  consoleId: string,
+  snapshot: RoutingSnapshot,
+): ReadonlyMap<string, PlanText> {
+  return claimedAddresses(routingClaims(consoleId, snapshot), snapshot.kind)
+}

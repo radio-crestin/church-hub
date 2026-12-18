@@ -14,6 +14,7 @@ import { writerOf } from '../../mcp/writerOf'
 import { emitMixingEvent } from '../../mixingEvents'
 import { applyRoutingWithRestore } from '../../routing/applyRoutingWithRestore'
 import { planPlaybackRouting } from '../../routing/planPlaybackRouting'
+import { refuseHeldRouting } from '../../routing/refuseHeldRouting'
 
 export interface PlaybackUpdate {
   paused?: boolean
@@ -64,6 +65,10 @@ export async function updatePlayback(
         )
       }
       const routing = await planPlaybackRouting(channels)
+      await refuseHeldRouting(
+        routing.changes,
+        channels.filter((c) => !state.channels.includes(c)),
+      )
       const label = `Playing "${state.title}"`
       if (routing.changes.length) {
         await applyRoutingWithRestore({

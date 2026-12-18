@@ -12,7 +12,7 @@ import type {
   RecordingPrefs,
 } from './recording/types'
 import { undecided } from './recording/undecided'
-import { RESERVED_ADDRESSES } from './reservedAddresses'
+import { reservedAddresses } from './reservedAddresses'
 import type {
   RecordSource,
   RoutingChange,
@@ -76,7 +76,7 @@ export function usbRoutingReport(
   if (snapshot.kind === 'x32') {
     const changes = planMultitrackSends(
       snapshot,
-      RESERVED_ADDRESSES,
+      new Set(reservedAddresses(consoleId, snapshot).keys()),
       options.chosen,
     )
     return {
