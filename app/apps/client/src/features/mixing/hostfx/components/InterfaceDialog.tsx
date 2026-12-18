@@ -6,6 +6,7 @@ import { Button } from '~/ui/button'
 import { NativeSelect } from '~/ui/select'
 import { HostFxDialog } from './HostFxDialog'
 import { callMixingTool } from '../../agents/service/callMixingTool'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { hostFxKey } from '../constants'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxSettings } from '../hooks/useHostFxSettings'
@@ -37,6 +38,8 @@ export function InterfaceDialog({
 }: InterfaceDialogProps) {
   const { t } = useTranslation('mixing')
   const settings = useHostFxSettings()
+  // The practice mixer's own card (a band on its inputs) isn't listed: automatic picks it.
+  const practice = useMixingConsole().status?.console?.kind === 'practice'
   const save = useHostFxAction<{ interface: HostFxInterface }>(
     'host_fx_settings',
   )
@@ -60,9 +63,13 @@ export function InterfaceDialog({
   const cards = [
     {
       value: '',
-      label: usb
-        ? t('hostFx.interface.automatic', { name: usb.name })
-        : t('hostFx.interface.automaticNone'),
+      label: practice
+        ? t('hostFx.interface.automatic', {
+            name: t('hostFx.interface.practiceCard'),
+          })
+        : usb
+          ? t('hostFx.interface.automatic', { name: usb.name })
+          : t('hostFx.interface.automaticNone'),
     },
     ...listed.map((d) => ({
       value: d.id,
@@ -181,7 +188,9 @@ export function InterfaceDialog({
                       inputs: device.inputs,
                       outputs: device.outputs,
                     })
-                  : t('hostFx.interface.noConsole')}
+                  : practice && !chosen.deviceId
+                    ? t('hostFx.interface.practiceHelp')
+                    : t('hostFx.interface.noConsole')}
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

@@ -1368,7 +1368,9 @@
       "buffer": "{{n}} samples ({{ms}} ms)",
       "bufferDefault": "{{n}} samples ({{ms}} ms, default)",
       "bufferHelp": "A smaller buffer adds less delay; a larger one is safer if the sound drops out.",
-      "save": "Save"
+      "save": "Save",
+      "practiceCard": "Practice mixer USB",
+      "practiceHelp": "The practice mixer's sound card: a band plays on its inputs."
     },
     "browser": {
       "search": "Search effects",

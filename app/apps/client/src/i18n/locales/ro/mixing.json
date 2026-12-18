@@ -1391,7 +1391,9 @@
       "buffer": "{{n}} eșantioane ({{ms}} ms)",
       "bufferDefault": "{{n}} eșantioane ({{ms}} ms, implicit)",
       "bufferHelp": "Un buffer mai mic adaugă mai puțină întârziere; unul mai mare e mai sigur dacă sunetul se întrerupe.",
-      "save": "Salvează"
+      "save": "Salvează",
+      "practiceCard": "USB-ul mixerului de exersare",
+      "practiceHelp": "Placa de sunet a mixerului de exersare: pe intrările ei cântă o mică formație."
     },
     "browser": {
       "search": "Caută efecte",
