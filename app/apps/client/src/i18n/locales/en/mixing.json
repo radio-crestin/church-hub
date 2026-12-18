@@ -234,9 +234,11 @@
       "whileAway": "Changed on the mixer while nobody watched",
       "restore": "Restored {{name}}",
       "restoreUnnamed": "Restored a snapshot",
-      "moment": "Back to {{time}}"
+      "moment": "Back to {{time}}",
+      "configuration": "Switched to {{name}}"
     },
-    "loadFailed": "Couldn't read the changes."
+    "loadFailed": "Couldn't read the changes.",
+    "otherMixer": "Not undone: it was made on another console. Connect that console first."
   },
   "follow": {
     "following": "Following the service",
@@ -321,7 +323,7 @@
   },
   "bar": {
     "noConsole": "No mixer",
-    "consoleLabel": "{{name}}, {{state}}. Open Settings",
+    "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
     "practice": "practice",
     "protected": "Preacher protected",
     "notProtected": "Preacher not protected",
@@ -3027,5 +3029,57 @@
         "interrupted": "Cut short"
       }
     }
+  },
+  "mixers": {
+    "console": "Console",
+    "virtual": "Virtual mixer",
+    "onConsole": "On the console",
+    "onConsoleNamed": "On the console {{name}}",
+    "inVirtual": "In Church Hub's virtual mixer",
+    "roomHears": "Room hears it",
+    "streamOnly": "Stream only",
+    "noConsole": "No console is chosen. Connect one first.",
+    "notConnected": "That console isn’t connected. Pick it first.",
+    "pickerLabel": "Mixers and configurations",
+    "consoles": "Consoles",
+    "addConsole": "Add console",
+    "virtualFedBy": "From {{name}} over USB, processed for the stream",
+    "virtualNoConsole": "Fed by a console over USB: connect one first",
+    "connected": "Connected",
+    "chosen": "Not answering",
+    "connect": "Connect",
+    "connectLabel": "Connect {{name}}",
+    "noConfigs": "No saved configurations yet.",
+    "saveNew": "Save as a new configuration",
+    "namePlaceholder": "Sunday service",
+    "nameLabel": "Configuration name",
+    "saveLabel": "Save configuration",
+    "edited": "edited",
+    "editedCount_one": "edited · {{count}} change",
+    "editedCount_other": "edited · {{count}} changes",
+    "save": "Save",
+    "backToIt": "Back to it",
+    "rename": "Rename",
+    "delete": "Delete",
+    "configMenu": "More for {{name}}",
+    "previewTitle": "Switch to {{name}}?",
+    "previewConsole_one": "{{count}} setting changes on the console {{name}}. One Undo takes it back.",
+    "previewConsole_other": "{{count}} settings change on the console {{name}}. One Undo takes them all back.",
+    "previewVirtual": "In the virtual mixer: {{sections}}.",
+    "previewSame": "Nothing differs: the mixer is already like this.",
+    "previewMore_one": "and {{count}} more",
+    "previewMore_other": "and {{count}} more",
+    "applyConsole": "Apply on the console",
+    "applyVirtual": "Apply in the virtual mixer",
+    "sections": {
+      "hostFx": "Host FX",
+      "broadcast": "Broadcast mix"
+    },
+    "switched_one": "Switched to {{name}}: {{count}} change.",
+    "switched_other": "Switched to {{name}}: {{count}} changes.",
+    "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
+    "switchedSame": "Already on {{name}}: nothing differs.",
+    "filterLabel": "Mixer",
+    "filterAll": "All mixers"
   }
 }

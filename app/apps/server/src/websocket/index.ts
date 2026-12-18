@@ -1570,13 +1570,14 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'rooms',
   'obs_sync',
   'ringout',
+  'mixers',
 ])
 
 /**
  * Tells the pages the mixer changed (service/mixing); see
  * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
  * locator, a recording, an agent page, a phone line check's progress, the
- * OBS camera sync and a room go only to the Mixing pages on screen, never to projector
+ * OBS camera sync, a room and a mixer configuration go only to the Mixing pages on screen, never to projector
  * screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {

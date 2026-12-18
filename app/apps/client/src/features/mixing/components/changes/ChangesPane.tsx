@@ -21,6 +21,7 @@ import { useMixScenes } from '../../hooks/useMixScenes'
 import { useMixSelection } from '../../hooks/useMixSelection'
 import { useSceneActions } from '../../hooks/useSceneActions'
 import { useTimelineWatch } from '../../hooks/useTimelineWatch'
+import { ALL_MIXERS, MixerFilter } from '../../mixers/components/MixerFilter'
 import { saveMixLocator } from '../../service/mixLocators'
 import type { ChangeFilter } from '../../types'
 import { LANE_SOURCES, LANES, type Lane } from '../../utils/changeLane'
@@ -47,6 +48,7 @@ export function ChangesPane() {
   const [range, setRange] = useState<TimelineRange>('1h')
   const [since, setSince] = useState(() => Date.now() - RANGE_MS['1h'])
   const [focusedGroupId, setFocusedGroupId] = useState<string | null>(null)
+  const [mixerId, setMixerId] = useState(ALL_MIXERS)
   const [pickingEnd, setPickingEnd] = useState(false)
 
   const filter = useMemo<ChangeFilter>(() => {
@@ -55,8 +57,9 @@ export function ChangesPane() {
       since,
       sources: all ? undefined : [...lanes].flatMap((l) => LANE_SOURCES[l]),
       targets: onlySelected && selectedKey ? [selectedKey] : undefined,
+      mixers: mixerId === ALL_MIXERS ? undefined : [mixerId],
     }
-  }, [lanes, onlySelected, selectedKey, since])
+  }, [lanes, onlySelected, selectedKey, since, mixerId])
 
   const changes = useMixChanges(lanes.size > 0, filter)
   const groups = useMemo(
@@ -130,6 +133,7 @@ export function ChangesPane() {
           scenes.take.mutate({ kind: 'snapshot', capture: true })
         }
         onMark={() => mark.mutate()}
+        mixerFilter={<MixerFilter value={mixerId} onChange={setMixerId} />}
       />
       <TimelineTrack
         from={from}

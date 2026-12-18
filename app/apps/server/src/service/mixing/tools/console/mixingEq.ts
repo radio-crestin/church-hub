@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { reasonArg, stripKeyArg } from './schemas'
+import { mixerArg, reasonArg, stripKeyArg } from './schemas'
 import { stripTargetOf } from './stripTargetOf'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
@@ -37,11 +37,12 @@ export const mixingEqTool = defineTool({
       )
       .optional(),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ reason, target, ...eq }, caller) =>
+  run: ({ reason, mixer, target, ...eq }, caller) =>
     setEq(
       { ...eq, target: stripTargetOf(target) },
-      writerOf(caller, reason ?? null),
+      writerOf(caller, reason ?? null, mixer),
     ),
 })

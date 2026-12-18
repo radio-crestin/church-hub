@@ -6,5 +6,11 @@ import type { TrackedApply } from '../changes/types'
  */
 export type MixWriter = Pick<
   TrackedApply,
-  'source' | 'reason' | 'userId' | 'gesture' | 'agent' | 'confirmSoloLoop'
+  | 'source'
+  | 'reason'
+  | 'userId'
+  | 'gesture'
+  | 'agent'
+  | 'confirmSoloLoop'
+  | 'mixer'
 >

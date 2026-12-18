@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionHeader } from '~/ui/page'
@@ -6,7 +7,7 @@ import { SectionHeader } from '~/ui/page'
 interface PlaceShellProps {
   icon: LucideIcon
   /** None where the page around it already names it. */
-  title?: string
+  title?: ReactNode
   description?: string
   /** What the place will hold, one line each. */
   items: string[]

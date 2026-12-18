@@ -237,9 +237,11 @@
       "whileAway": "Modificat la mixer cât nu urmărea nimeni",
       "restore": "Restaurat {{name}}",
       "restoreUnnamed": "Restaurat un instantaneu",
-      "moment": "Înapoi la {{time}}"
+      "moment": "Înapoi la {{time}}",
+      "configuration": "Trecut pe {{name}}"
     },
-    "loadFailed": "Nu s-au putut citi modificările."
+    "loadFailed": "Nu s-au putut citi modificările.",
+    "otherMixer": "Nu s-a anulat: a fost făcută pe altă consolă. Conectează mai întâi consola aceea."
   },
   "follow": {
     "following": "Urmează slujba",
@@ -327,7 +329,7 @@
   },
   "bar": {
     "noConsole": "Niciun mixer",
-    "consoleLabel": "{{name}}, {{state}}. Deschide setările",
+    "consoleLabel": "{{name}}, {{state}}. Alege un mixer sau o configurație",
     "practice": "exercițiu",
     "protected": "Predicatorul e protejat",
     "notProtected": "Predicatorul nu e protejat",
@@ -3091,5 +3093,61 @@
         "interrupted": "Întreruptă"
       }
     }
+  },
+  "mixers": {
+    "console": "Consolă",
+    "virtual": "Mixer virtual",
+    "onConsole": "Pe consolă",
+    "onConsoleNamed": "Pe consola {{name}}",
+    "inVirtual": "În mixerul virtual Church Hub",
+    "roomHears": "Se aude în sală",
+    "streamOnly": "Doar pe transmisiune",
+    "noConsole": "Nicio consolă aleasă. Conectează una mai întâi.",
+    "notConnected": "Consola aceea nu e conectată. Alege-o mai întâi.",
+    "pickerLabel": "Mixere și configurații",
+    "consoles": "Console",
+    "addConsole": "Adaugă o consolă",
+    "virtualFedBy": "De la {{name}} prin USB, prelucrat pentru transmisiune",
+    "virtualNoConsole": "Primește sunetul de la o consolă prin USB: conectează una mai întâi",
+    "connected": "Conectată",
+    "chosen": "Nu răspunde",
+    "connect": "Conectează",
+    "connectLabel": "Conectează {{name}}",
+    "noConfigs": "Nicio configurație salvată încă.",
+    "saveNew": "Salvează ca o configurație nouă",
+    "namePlaceholder": "Serviciul de duminică",
+    "nameLabel": "Numele configurației",
+    "saveLabel": "Salvează configurația",
+    "edited": "modificată",
+    "editedCount_one": "modificată · {{count}} schimbare",
+    "editedCount_few": "modificată · {{count}} schimbări",
+    "editedCount_other": "modificată · {{count}} de schimbări",
+    "save": "Salvează",
+    "backToIt": "Revino la ea",
+    "rename": "Redenumește",
+    "delete": "Șterge",
+    "configMenu": "Mai multe pentru {{name}}",
+    "previewTitle": "Treci pe {{name}}?",
+    "previewConsole_one": "Se schimbă {{count}} setare pe consola {{name}}. Un singur Anulează o readuce.",
+    "previewConsole_few": "Se schimbă {{count}} setări pe consola {{name}}. Un singur Anulează le readuce pe toate.",
+    "previewConsole_other": "Se schimbă {{count}} de setări pe consola {{name}}. Un singur Anulează le readuce pe toate.",
+    "previewVirtual": "În mixerul virtual: {{sections}}.",
+    "previewSame": "Nu diferă nimic: mixerul e deja așa.",
+    "previewMore_one": "și încă {{count}}",
+    "previewMore_few": "și încă {{count}}",
+    "previewMore_other": "și încă {{count}}",
+    "applyConsole": "Aplică pe consolă",
+    "applyVirtual": "Aplică în mixerul virtual",
+    "sections": {
+      "hostFx": "Efecte pe acest calculator",
+      "broadcast": "Mixul pentru transmisiune"
+    },
+    "switched_one": "Trecut pe {{name}}: {{count}} schimbare.",
+    "switched_few": "Trecut pe {{name}}: {{count}} schimbări.",
+    "switched_other": "Trecut pe {{name}}: {{count}} de schimbări.",
+    "switchedPartly": "Trecut pe {{name}} doar în parte: mixerul a încetat să răspundă la {{address}}. Anulezi ce s-a scris?",
+    "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
+    "filterLabel": "Mixer",
+    "filterAll": "Toate mixerele"
   }
 }
