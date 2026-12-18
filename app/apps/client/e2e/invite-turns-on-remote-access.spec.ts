@@ -79,6 +79,9 @@ test.describe
       await s3.start()
       await service.start(s3.endpoint, { SYNC_COMPACT_AFTER: '100000' })
       stopRelay = await relayToService(service.url)
+      // A run killed before its afterAll left the database connected.
+      await turnRemoteAccess(request, false)
+      await request.delete('/api/sync/cloud')
       const connected = await request.post('/api/sync/cloud', {
         data: { serviceUrl: service.url },
       })
