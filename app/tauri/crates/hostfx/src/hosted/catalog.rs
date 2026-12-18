@@ -7,6 +7,7 @@
 //! since (their path, modification time and size).
 
 use super::host_command;
+use super::job_object;
 use super::protocol::{Format, PluginDescription, ScanOutput, SCAN};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -18,6 +19,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
+/// The most a scan may print: its answer (a bundle's plug-ins, one JSON line), and the tail of its log kept for
+/// the reason it failed. More is drained and dropped, and a longer answer fails the bundle.
+const SCAN_OUTPUT_MAX: usize = 16 << 20;
+const SCAN_LOG_KEPT: usize = 64 << 10;
 const PARALLEL_PROBES: usize = 4;
 /// How deep vendor folders may nest bundles.
 const MAX_DEPTH: usize = 5;
@@ -312,18 +317,11 @@ fn probe(path: &Path) -> Result<Vec<PluginDescription>, String> {
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("couldn't start the plugin host: {e}"))?;
-    let mut stdout = child.stdout.take().expect("piped");
-    let mut stderr = child.stderr.take().expect("piped");
-    let reader = std::thread::spawn(move || {
-        let mut text = String::new();
-        let _ = stdout.read_to_string(&mut text);
-        text
-    });
-    let errors = std::thread::spawn(move || {
-        let mut text = String::new();
-        let _ = stderr.read_to_string(&mut text);
-        text
-    });
+    job_object::kill_with_engine(&child);
+    let stdout = child.stdout.take().expect("piped");
+    let stderr = child.stderr.take().expect("piped");
+    let reader = std::thread::spawn(move || read_bounded(stdout, SCAN_OUTPUT_MAX, false));
+    let errors = std::thread::spawn(move || read_bounded(stderr, SCAN_LOG_KEPT, true));
     let deadline = Instant::now() + PROBE_TIMEOUT;
     let status = loop {
         match child.try_wait() {
@@ -336,14 +334,46 @@ fn probe(path: &Path) -> Result<Vec<PluginDescription>, String> {
             }
         }
     };
-    let output = reader.join().unwrap_or_default();
-    let errors = errors.join().unwrap_or_default();
+    let (output, overflow) = reader.join().unwrap_or_default();
+    let (errors, _) = errors.join().unwrap_or_default();
+    let errors = String::from_utf8_lossy(&errors);
     if !status.success() {
         let last = errors.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_owned();
         return Err(format!("{} while being scanned{}", crashed(status), if last.is_empty() { String::new() } else { format!(": {last}") }));
     }
-    let parsed: ScanOutput = serde_json::from_str(output.trim()).map_err(|e| format!("gave an unreadable answer when scanned: {e}"))?;
+    if overflow {
+        return Err(format!("printed more than {} MiB when scanned", SCAN_OUTPUT_MAX >> 20));
+    }
+    let parsed: ScanOutput = serde_json::from_slice(output.trim_ascii()).map_err(|e| format!("gave an unreadable answer when scanned: {e}"))?;
     Ok(parsed.plugins)
+}
+
+/// Reads `from` to its end, keeping `max` bytes of it: the first ones, or the last (`tail`). True when there was more.
+fn read_bounded(mut from: impl Read, max: usize, tail: bool) -> (Vec<u8>, bool) {
+    let mut kept = Vec::new();
+    let mut more = false;
+    let mut buffer = [0u8; 64 << 10];
+    loop {
+        let n = match from.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        };
+        if kept.len() + n <= max {
+            kept.extend_from_slice(&buffer[..n]);
+            continue;
+        }
+        more = true;
+        if tail {
+            kept.extend_from_slice(&buffer[..n]);
+            kept.drain(..kept.len() - max);
+        } else {
+            let room = max - kept.len();
+            kept.extend_from_slice(&buffer[..room]);
+        }
+    }
+    (kept, more)
 }
 
 fn crashed(status: std::process::ExitStatus) -> String {
@@ -452,6 +482,16 @@ pub fn standard_folders() -> Vec<(PathBuf, Format)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_scan_keeps_a_bounded_answer_and_the_tail_of_its_log() {
+        let text: Vec<u8> = (0..200_000u32).flat_map(|i| (i % 251) as u8..=(i % 251) as u8).collect();
+        let (head, more) = super::read_bounded(text.as_slice(), 1000, false);
+        assert_eq!((head.as_slice(), more), (&text[..1000], true));
+        let (tail, more) = super::read_bounded(text.as_slice(), 1000, true);
+        assert_eq!((tail.as_slice(), more), (&text[text.len() - 1000..], true));
+        assert_eq!(super::read_bounded(&b"short"[..], 1000, true), (b"short".to_vec(), false));
+    }
 
     #[test]
     fn bundles_are_found_in_vendor_folders_but_not_inside_bundles() {
