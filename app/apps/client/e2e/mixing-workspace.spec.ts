@@ -155,7 +155,7 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
   })
 
-  test("Setup's sections hold the devices, safety, playbooks and terminals, and lead to Mixing's settings", async ({
+  test("Setup's sections hold the devices, safety and playbooks, and lead to Mixing's settings", async ({
     page,
   }) => {
     await page.goto('/mixing?view=setup')
@@ -170,11 +170,13 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-setup-safety')).toBeVisible()
     await page.getByTestId('mixing-setup-section-playbooks').click()
     await expect(page.getByTestId('mixing-playbooks')).toBeVisible()
-    await page.getByTestId('mixing-setup-section-terminals').click()
-    await expect(page.getByTestId('mixing-place-terminals')).toBeVisible()
+    // The terminals are a view of their own now (Mixing › Agents).
+    await expect(
+      page.getByTestId('mixing-setup-section-terminals'),
+    ).toHaveCount(0)
     // No section is centred: it starts beside the rail.
     const nav = await devices.boundingBox()
-    const panel = await page.getByTestId('mixing-setup-terminals').boundingBox()
+    const panel = await page.getByTestId('mixing-setup-playbooks').boundingBox()
     if (!nav || !panel) throw new Error('Setup has no size')
     expect(panel.x - (nav.x + nav.width)).toBeLessThan(48)
 

@@ -20,6 +20,12 @@ import type {
   RtaFrame,
 } from '../service/mixing/meters/types'
 import type { RecordingLiveFrame } from '../service/mixing/recordings/live/recordingLive'
+import {
+  closeTerminalSocket,
+  openTerminalSocket,
+  type TerminalSocketData,
+  terminalSocketMessage,
+} from '../service/mixing/terminals'
 import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
@@ -51,6 +57,8 @@ export interface WebSocketData {
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
+  terminal?: TerminalSocketData
   /** Opened by the app's own windows or someone with `mixing.view`: it may follow the mixer and watch it (`mixing_subscribe`, `mixing_watch`), like /api/mixing. */
   mixingView?: boolean
 }
@@ -286,6 +294,7 @@ function generateClientId(): string {
  */
 export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return openScreenShareSocket(ws)
+  if (ws.data.terminal) return openTerminalSocket(ws)
   const clientId = ws.data.clientId || generateClientId()
   ws.data.clientId = clientId
   clients.set(clientId, { ws, lastActivity: Date.now() })
@@ -404,6 +413,8 @@ export function handleWebSocketMessage(
   message: string | Buffer,
 ) {
   if (ws.data.screenShare) return screenShareSocketMessage(ws, message)
+  // Before any logging: a terminal's messages are what someone types.
+  if (ws.data.terminal) return terminalSocketMessage(ws, message)
   try {
     const data = JSON.parse(message.toString())
     const clientId = ws.data.clientId
@@ -517,6 +528,7 @@ export function handleWebSocketMessage(
  */
 export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return closeScreenShareSocket(ws)
+  if (ws.data.terminal) return closeTerminalSocket(ws)
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)

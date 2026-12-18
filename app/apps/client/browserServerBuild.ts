@@ -80,6 +80,9 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   'service/background-media/serveMediaFile.ts': shim('serveMediaFile.ts'),
   'routes/mixing-agents.ts': shim('mixingAgentRoutes.ts'),
   'openapi/paths/mixing-agents.ts': shim('mixingAgentRoutes.ts'),
+  'service/mixing/terminals/launch/sessionFiles.ts': shim(
+    'terminalSessionFiles.ts',
+  ),
 }
 
 /**
