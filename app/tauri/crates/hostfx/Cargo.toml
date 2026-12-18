@@ -1,0 +1,6 @@
+[package]
+name="church-hub-hostfx"
+version="0.1.0"
+edition="2021"
+[lib]
+name="church_hub_hostfx"

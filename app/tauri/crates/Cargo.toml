@@ -1,0 +1,44 @@
+# Church Hub's Host FX crates: the engine (hostfx), the protocol it shares with the plug-in host
+# process (plugin-protocol), the plug-in host itself (plugin-host) and its test plug-ins.
+[workspace]
+resolver = "2"
+# plugin-host/test-plugins/* joins once the plug-in host crate is in.
+members = ["hostfx", "plugin-*"]
+
+# The engine's DSP runs optimised in dev builds and tests too (their CPU budgets assume it).
+[profile.dev.package.church-hub-hostfx]
+opt-level = 3
+
+# DeepFilterNet (speech denoise) runs a neural model through tract: optimised in dev builds and
+# tests too, and without tract's debug-only graph checks, which reject its model ("duplicate name
+# /convt3/Conv.bias") though release builds run it correctly.
+[profile.dev.package.deep_filter]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-core]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-data]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-linalg]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-hir]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-onnx]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-onnx-opl]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-nnef]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-pulse]
+opt-level = 3
+debug-assertions = false
+[profile.dev.package.tract-pulse-opl]
+opt-level = 3
+debug-assertions = false
