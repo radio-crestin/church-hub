@@ -208,6 +208,12 @@ test.describe
       expect(blobPuts).toEqual([])
       expect(stored('blobs/')).toHaveLength(blobs.length)
       await test.step('restore checks every hash and puts the data and resources back', async () => {
+        // The backup holds no chat keys: once restored, the PC holds none of
+        // this browser's, which asks before taking the PC's. Not now.
+        await page.addLocatorHandler(
+          page.getByTestId('chat-keys-confirm'),
+          (dialog) => dialog.locator('button').first().click(),
+        )
         const before = counts()
         await setMarker(request, 'changed after the backup')
         await page.goto('/settings/cloud')
