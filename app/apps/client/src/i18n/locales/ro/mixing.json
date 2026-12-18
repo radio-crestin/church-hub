@@ -53,15 +53,15 @@
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
     "disconnectedTitle": "Niciun mixer conectat",
-    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul de exersare.",
+    "disconnectedHint": "Conectează mixerul bisericii din Setări sau încearcă mixerul de exersare.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
-    "openSetup": "Deschide Configurare"
+    "openSetup": "Deschide Setări"
   },
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
     "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
-    "noPreacher": "Alege canalul predicatorului din Configurare, ca automatizarea să nu-l coboare niciodată.",
+    "noPreacher": "Alege canalul predicatorului din Setări, ca automatizarea să nu-l coboare niciodată.",
     "choosePreacher": "Alege"
   },
   "service": {
@@ -144,19 +144,19 @@
       "forgetActive": "E mixerul folosit acum: se deconectează și dispare din listă."
     },
     "sections": {
-      "label": "Secțiunile configurării",
+      "label": "Secțiunile setărilor",
       "devices": "Dispozitive",
       "safety": "Siguranță",
       "playbooks": "Ghiduri",
       "terminals": "Terminale"
     },
-    "title": "Configurare",
+    "title": "Setări",
     "groups": {
       "console": "Mixer",
       "agents": "Agenți",
-      "settings": "Setări"
+      "settings": "Setările aplicației"
     },
-    "settingsLink": "Setările de mixaj",
+    "settingsLink": "Aspect și agenți AI",
     "descriptions": {
       "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
       "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
@@ -287,19 +287,19 @@
     "service": "Slujbă",
     "mixer": "Mixer",
     "stream": "Transmisiune",
-    "setup": "Configurare",
+    "settings": "Setări",
     "changes": "Modificări",
     "recordings": "Înregistrări",
     "rooms": "Săli"
   },
   "bar": {
     "noConsole": "Niciun mixer",
-    "consoleLabel": "{{name}}, {{state}}. Deschide configurarea",
+    "consoleLabel": "{{name}}, {{state}}. Deschide setările",
     "practice": "exercițiu",
     "protected": "Predicatorul e protejat",
     "notProtected": "Predicatorul nu e protejat",
-    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Configurare.",
-    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Configurare.",
+    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Setări.",
+    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Setări.",
     "agentMixing": "Asistentul mixează",
     "undo": "Anulează {{what}} ({{key}})",
     "redo": "Refă {{what}} ({{key}})",

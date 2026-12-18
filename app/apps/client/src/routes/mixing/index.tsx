@@ -39,7 +39,7 @@ function MixingRoute() {
           search: {
             ...(next === 'service' ? {} : { view: next }),
             ...(options.layer ? { layer: layerToParam(options.layer) } : {}),
-            ...(next === 'setup' && options.section
+            ...(next === 'settings' && options.section
               ? { section: options.section }
               : {}),
           },

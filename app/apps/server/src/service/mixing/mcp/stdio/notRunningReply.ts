@@ -12,7 +12,7 @@ export function notRunningReply(
     id: message.id,
     error: {
       code: -32000,
-      message: `Church Hub didn't answer at ${url.origin}: open Church Hub on this computer, and check CHURCH_HUB_URL and CHURCH_HUB_AGENT_TOKEN from Mixing › Setup › Connect an agent. (${error instanceof Error ? error.message : String(error)})`,
+      message: `Church Hub didn't answer at ${url.origin}: open Church Hub on this computer, and check CHURCH_HUB_URL and CHURCH_HUB_AGENT_TOKEN from Mixing › Settings › Connect an agent. (${error instanceof Error ? error.message : String(error)})`,
     },
   }
 }

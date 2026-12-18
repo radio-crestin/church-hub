@@ -134,7 +134,7 @@ export const mixingAgentsPaths = {
       tags: ['Mixing agents'],
       summary: 'How an agent connects',
       description:
-        'The MCP endpoint, the agent token and the stdio bridge command, for Setup › Connect an agent. Needs `mixing.setup`.',
+        'The MCP endpoint, the agent token and the stdio bridge command, for Settings › Connect an agent. Needs `mixing.setup`.',
       security,
       responses: {
         '200': {

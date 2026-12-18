@@ -29,7 +29,7 @@ export const rustEnvTool = defineTool({
   description:
     "A Rust toolchain (stable cargo and rustc, minimal profile) for programs of your own: a fast pass over a whole service's audio, a DSP prototype, " +
     "a tool Python is too slow for. It lives in the app's data folder and never touches a Rust the person has; install: true sets it up " +
-    "(a few hundred MB, a few minutes; call again to see it ready) once a person allowed installs in Mixing › Setup › AI agents. Returns cargo's path " +
+    "(a few hundred MB, a few minutes; call again to see it ready) once a person allowed installs in Mixing › Settings › AI agents. Returns cargo's path " +
     "and the environment to run it with (RUSTUP_HOME, CARGO_HOME, PATH). Put projects in the console's or room's workspace (workspace_get) " +
     'under scripts/<name>/ (cargo new there). Python (python_env) is usually enough: use Rust when it is not. Never touches the console.',
   input: z.object({
@@ -78,7 +78,7 @@ export const rustEnvTool = defineTool({
                 ? 'Installing: call rust_env again in a minute.'
                 : allowed
                   ? 'Call rust_env with install: true.'
-                  : 'Not installed, and installing is not allowed on this computer yet: ask the person at it to allow it in Mixing › Setup › AI agents.',
+                  : 'Not installed, and installing is not allowed on this computer yet: ask the person at it to allow it in Mixing › Settings › AI agents.',
           }),
       dir: p.root,
       log: p.log,

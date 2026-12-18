@@ -9,7 +9,7 @@ import { playbookStepState } from '../../utils/playbookStepState'
 /**
  * The agent pane's view of the playbook running now: who runs it, its steps
  * with the current one filled, and what it waits for. Nothing when no
- * playbook runs; editing lives in Setup › Playbooks.
+ * playbook runs; editing lives in Settings › Playbooks.
  */
 export function PlaybookProgress() {
   const { t } = useTranslation('mixing')

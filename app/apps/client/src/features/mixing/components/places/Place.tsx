@@ -15,7 +15,7 @@ export type PlaceKey =
 interface PlaceProps {
   place: PlaceKey
   icon: LucideIcon
-  /** False where the page around it already names it (Setup › Terminals). */
+  /** False where the page around it already names it (Settings › Terminals). */
   titled?: boolean
 }
 

@@ -8,7 +8,7 @@ import { SavedConsolesCard } from './SavedConsolesCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { Place } from '../places/Place'
 
-/** Setup › Devices: the consoles this computer knows, finding or adding one, the practice mixer, then phones and tablets. */
+/** Settings › Devices: the consoles this computer knows, finding or adding one, the practice mixer, then phones and tablets. */
 export function DevicesSection() {
   const { status, canSetup } = useMixingConsole()
   return (

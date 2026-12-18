@@ -3,7 +3,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * Setup › Playbooks (CH-281): the built-in playbooks, one open with its
+ * Settings › Playbooks (CH-281): the built-in playbooks, one open with its
  * steps following an agent's progress live (the run reported here through
  * playbook_progress's REST twin), the prompt that starts it, the editor
  * (a built-in edited becomes customized, Reset brings it back), and a new
@@ -66,7 +66,7 @@ test.describe('Mixing: playbooks', () => {
   })
 
   test('a playbook runs its steps with progress', async ({ page, request }) => {
-    await page.goto('/mixing?view=setup&section=playbooks')
+    await page.goto('/mixing?view=settings&section=playbooks')
     for (const id of BUILTINS) {
       const row = page.getByTestId(`mixing-playbook-row-${id}`)
       await expect(row).toBeVisible()

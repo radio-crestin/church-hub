@@ -14,7 +14,7 @@ export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
   recordings: { browser: false, detail: false, agent: false },
   rooms: { browser: false, detail: false, agent: false },
   stream: { browser: false, detail: false, agent: false },
-  setup: { browser: false, detail: false, agent: false },
+  settings: { browser: false, detail: false, agent: false },
 }
 
 /** On a phone or a narrow window a pane is a sheet over the view: none opens by itself. */

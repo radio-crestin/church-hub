@@ -131,7 +131,7 @@ export type MixingEvent =
   | { type: 'locks' }
   /** The default mix, an override, the following switch or what is on screen (the active layers) changed. */
   | { type: 'mixes' }
-  /** A console was saved, renamed or forgotten (Setup › Consoles). */
+  /** A console was saved, renamed or forgotten (Settings › Consoles). */
   | { type: 'consoles' }
   /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
   | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }

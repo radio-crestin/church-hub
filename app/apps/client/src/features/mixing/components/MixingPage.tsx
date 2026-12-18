@@ -77,7 +77,7 @@ function MixingWorkspace({
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
   const openSetup = (next: SetupSection = 'devices') =>
-    onNavigate('setup', { section: next })
+    onNavigate('settings', { section: next })
   const onView = useCallback(
     (next: MixingView) => onNavigate(next),
     [onNavigate],
@@ -158,7 +158,7 @@ function MixingWorkspace({
             {view === 'recordings' && <RecordingsView />}
             {view === 'rooms' && <RoomsView />}
             {view === 'stream' && <StreamView />}
-            {view === 'setup' && <SetupView section={section} />}
+            {view === 'settings' && <SetupView section={section} />}
           </div>
           {layout.detail && (
             <WorkspacePane

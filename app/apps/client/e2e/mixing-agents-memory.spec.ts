@@ -8,7 +8,7 @@ import { setAppLanguage } from './helpers/app-language'
 
 /**
  * What agents remember and the sound notes (CH-281), as people see them:
- * Setup › Memory lists the console's rows an agent wrote, and a person edits,
+ * Settings › Memory lists the console's rows an agent wrote, and a person edits,
  * pins, moves to History, restores and deletes them; a sound note written in
  * the Detail pane marks its strip and shows among the changes.
  */

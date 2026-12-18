@@ -157,7 +157,7 @@ test.describe('Mixing workspace', () => {
   test("Setup's sections hold the devices, safety, playbooks and terminals, and lead to Mixing's settings", async ({
     page,
   }) => {
-    await page.goto('/mixing?view=setup')
+    await page.goto('/mixing?view=settings')
     const devices = page.getByTestId('mixing-setup-section-devices')
     await expect(devices).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
@@ -660,12 +660,12 @@ test.describe('Mixing workspace', () => {
     await expect(eqSwitch).toHaveAttribute('aria-pressed', String(wasOn))
   })
 
-  test('Setup › Consoles lists the practice mixer, renames it and forgets it', async ({
+  test('Settings › Consoles lists the practice mixer, renames it and forgets it', async ({
     page,
     request,
   }) => {
     try {
-      await page.goto('/mixing?view=setup')
+      await page.goto('/mixing?view=settings')
       const card = page.getByTestId('mixing-saved-consoles')
       const row = card.locator(
         '[data-testid^="mixing-saved-console-"][data-active="true"]',
@@ -747,9 +747,9 @@ test.describe('Mixing workspace', () => {
     if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
     expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
     expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
-    await page.getByTestId('mixing-view-setup').click()
-    await expect(page).toHaveURL(/view=setup/)
-    await expect(page.getByTestId('mixing-view-setup')).toBeInViewport()
+    await page.getByTestId('mixing-view-settings').click()
+    await expect(page).toHaveURL(/view=settings/)
+    await expect(page.getByTestId('mixing-view-settings')).toBeInViewport()
     // Setup is master-detail on a phone: the rail first, a section with a way back.
     const devicesRow = page.getByTestId('mixing-setup-section-devices')
     expect((await devicesRow.boundingBox())?.height).toBeGreaterThanOrEqual(44)

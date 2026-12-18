@@ -5,7 +5,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
  * every parameter of a strip (gate, EQ, compressor, insert, sends, preamp)
  * read and written through the one tracked path, values checked against the
  * console's own ranges, a drag logged as one change, and the saved consoles
- * of Setup › Consoles.
+ * of Settings › Consoles.
  */
 
 interface ParamInfo {
@@ -206,7 +206,7 @@ test.describe('Mixing: the full console model', () => {
     expect(list.every((p) => p.address.startsWith('/ch/01/eq'))).toBe(true)
   })
 
-  test('Setup › Consoles: save, rename, connect and forget consoles', async ({
+  test('Settings › Consoles: save, rename, connect and forget consoles', async ({
     request,
   }) => {
     const listed = async () =>
@@ -241,7 +241,7 @@ test.describe('Mixing: the full console model', () => {
     expect((await listed()).consoles.some((c) => c.id === hall.id)).toBe(false)
   })
 
-  test('Setup › Consoles: one console is the chosen one, and moving it reconnects there', async ({
+  test('Settings › Consoles: one console is the chosen one, and moving it reconnects there', async ({
     request,
   }) => {
     const listed = async () =>
