@@ -153,5 +153,7 @@ export type MixingEvent =
     }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
+  /** A terminal started, exited, closed, or a viewer came or went (service/mixing/terminals). */
+  | { type: 'terminals' }
   /** A phone test-signal page changed: its step, message, results or the phone's last action. */
   | { type: 'signal' }

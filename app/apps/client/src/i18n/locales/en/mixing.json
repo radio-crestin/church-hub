@@ -148,7 +148,6 @@
       "devices": "Devices",
       "safety": "Safety",
       "playbooks": "Playbooks",
-      "terminals": "Terminals",
       "stage": "Stage",
       "people": "People and bands",
       "equipment": "Equipment",
@@ -295,7 +294,8 @@
     "stream": "Stream",
     "setup": "Setup",
     "recordings": "Recordings",
-    "rooms": "Rooms"
+    "rooms": "Rooms",
+    "agents": "Agents"
   },
   "bar": {
     "noConsole": "No mixer",
@@ -1034,15 +1034,6 @@
         "VST3 and CLAP plugins",
         "Voice clean-up on the preacher’s microphone"
       ]
-    },
-    "terminals": {
-      "title": "Terminals",
-      "description": "The assistants working on the mix, and what each one changed.",
-      "items": [
-        "One terminal per assistant session",
-        "Its changes, with Undo",
-        "The keys that let an assistant reach the mixer"
-      ]
     }
   },
   "signal": {
@@ -1170,6 +1161,154 @@
       "title": "Listen to any mix in your headphones",
       "detail": "Hear a channel or a monitor mix on the phone.",
       "later": "Comes later"
+    }
+  },
+  "terminals": {
+    "locked": "Ask someone who may use terminals to give you access.",
+    "empty": "No terminals are running.",
+    "sessions": "Sessions",
+    "watching_one": "{{count}} watching",
+    "watching_other": "{{count}} watching",
+    "status": {
+      "running": "Running",
+      "failed": "Couldn't start",
+      "exited": "Ended"
+    },
+    "close": "Close",
+    "closeNamed": "Close {{label}}",
+    "restart": "Restart",
+    "fit": "Fit to this screen",
+    "refused": "You may not watch this terminal.",
+    "confirmClose": {
+      "title": "Close {{label}}?",
+      "message": "It is still running. Closing it stops what runs in it."
+    },
+    "exit": {
+      "code": "{{label}} stopped with an error (code {{code}}).",
+      "ended": "{{label}} stopped.",
+      "failed": "{{label}} couldn't start: {{error}}"
+    },
+    "agents": {
+      "claude-code": "Claude Code",
+      "codex": "Codex",
+      "shell": "Shell"
+    },
+    "new": {
+      "title": "New session",
+      "description": "An agent or a shell on this computer, already connected to Mixing. It keeps running when you leave, and you can watch it from another screen.",
+      "agent": "Run",
+      "missing": "It isn't installed on this computer. Install it with:",
+      "folder": "Working folder",
+      "folders": {
+        "own": "Its own folder",
+        "choose": "Choose a folder"
+      },
+      "ownFolder": "A new folder with the Mixing connection and the know-how commands. Folders unused for a week are removed.",
+      "folderPath": "Folder path",
+      "folderPlaceholder": "~/Recordings",
+      "permissions": "What it may do without asking",
+      "modeOpen": "Change it in Settings › Mixing › AI agents",
+      "start": "Start",
+      "failed": "Couldn't start it: {{error}}",
+      "cancel": "Cancel"
+    },
+    "keys": {
+      "label": "Terminal keys",
+      "ctrl": "Control: the next key goes with Ctrl",
+      "esc": "Escape",
+      "tab": "Tab",
+      "shiftTab": "Shift Tab",
+      "up": "Up",
+      "down": "Down",
+      "left": "Left",
+      "right": "Right",
+      "enter": "Enter",
+      "paste": "Paste",
+      "smaller": "Smaller text",
+      "larger": "Larger text",
+      "attach": "Attach files"
+    },
+    "search": {
+      "label": "Find in the terminal",
+      "placeholder": "Find",
+      "previous": "Previous match",
+      "next": "Next match",
+      "close": "Close search"
+    },
+    "external": "Use an agent from outside the app",
+    "otherDevices": {
+      "label": "Terminals from other devices",
+      "hint": "Phones and other computers can watch the sessions, and an administrator can start them and type in them. Off, only this computer can.",
+      "adminOnly": "Only an administrator at this computer can change this.",
+      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
+    },
+    "info": {
+      "session": "{{label}}: {{status}}. Click to show it.",
+      "sessionIn": "{{label}}: {{status}}, in {{folder}}. Click to show it.",
+      "close": "Closes this session. A running one asks first.",
+      "new": "Starts another session.",
+      "search": "Find in the terminal ({{shortcut}}).",
+      "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
+    },
+    "drop": {
+      "hint": "Drop to give the files to the terminal",
+      "uploading_one": "Sending 1 file…",
+      "uploading_other": "Sending {{count}} files…",
+      "failed": "{{name}} could not be sent to the terminal.",
+      "conversationHint": "Drop to attach the files"
+    },
+    "mode": {
+      "label": "How the session shows",
+      "conversation": "Conversation",
+      "terminal": "Terminal",
+      "busy": "The agent is working: stop it first, then switch."
+    },
+    "conversation": {
+      "label": "Conversation with {{agent}}",
+      "mixingTool": "Mixing · {{tool}}",
+      "toolStatus": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed"
+      },
+      "noOutput": "No output",
+      "seeChanges": "See what it changed",
+      "ask": "Allow {{tool}}?",
+      "allow": "Allow",
+      "allowAlways": "Allow always",
+      "deny": "Deny",
+      "askStatus": {
+        "pending": "Waiting for an answer",
+        "allowed": "Allowed",
+        "denied": "Denied",
+        "cancelled": "No longer asked"
+      },
+      "answer": "Answer",
+      "thinking": "Thinking",
+      "done_zero": "Done",
+      "done_one": "Done in {{count}} second",
+      "done_other": "Done in {{count}} seconds",
+      "endErrors": {
+        "maxTurns": "It reached its turn limit",
+        "maxBudget": "It reached its budget",
+        "stopped": "Stopped",
+        "notStarted": "It couldn't start this turn"
+      },
+      "notices": {
+        "terminalWork": "What was done in the terminal shows there.",
+        "codexRefused": "Codex refused the message.",
+        "codexNoThread": "Codex couldn't start. Is it signed in on this computer?",
+        "codexFailed": "Codex ran into an error."
+      },
+      "emptyTitle": "Write to {{agent}}",
+      "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",
+      "working": "{{agent}} is working…",
+      "placeholder": "Write to {{agent}}…",
+      "messageLabel": "Message to {{agent}}",
+      "watching": "You can watch this session; an administrator writes in it.",
+      "removeFile": "Remove {{name}}",
+      "send": "Send",
+      "stop": "Stop"
     }
   },
   "stage": {

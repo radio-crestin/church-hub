@@ -43,6 +43,7 @@ import { type Subprocess, spawn } from 'bun'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { smokeMcpBridge } from './smokeMcpBridge'
+import { smokeTerminal } from './smokeTerminal'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -503,6 +504,13 @@ async function main() {
         .split(/\s+/)
       return ['srt', 'rtmps'].every((p) => protocols.includes(p))
     })
+    await check(
+      'a shell runs in a terminal and its output comes back over /ws/terminal (Bun.Terminal, no native module)',
+      async () =>
+        (await smokeTerminal(BASE_URL, await adminCookie())).includes(
+          'smoke-42',
+        ),
+    )
     await check(
       'the bundled audio process runs next to the sidecar and lists the sound cards',
       async () => {

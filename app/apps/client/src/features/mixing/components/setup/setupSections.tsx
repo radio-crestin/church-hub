@@ -6,7 +6,6 @@ import {
   MonitorSmartphone,
   ShieldCheck,
   SlidersHorizontal,
-  SquareTerminal,
   Users,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
@@ -19,7 +18,6 @@ import { EquipmentSection } from '../../equipment/components/EquipmentSection'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { PeopleSection } from '../../people/components/PeopleSection'
 import { StageSection } from '../../stage/components/StageSection'
-import { Place } from '../places/Place'
 
 /** The rail's groups of sections, in order. */
 export const SETUP_GROUPS = ['console', 'band', 'agents'] as const
@@ -41,10 +39,6 @@ interface SetupSectionEntry {
 function SafetySection() {
   const { canSetup } = useMixingConsole()
   return <PreacherChannelCard canSetup={canSetup} />
-}
-
-function TerminalsSection() {
-  return <Place place="terminals" icon={SquareTerminal} titled={false} />
 }
 
 /**
@@ -108,13 +102,6 @@ export const SETUP_SECTIONS = [
     group: 'agents',
     descriptionKey: 'agents.playbooks.description',
     Panel: PlaybooksSection,
-  },
-  {
-    key: 'terminals',
-    icon: SquareTerminal,
-    group: 'agents',
-    descriptionKey: 'places.terminals.description',
-    Panel: TerminalsSection,
   },
 ] as const satisfies readonly SetupSectionEntry[]
 
