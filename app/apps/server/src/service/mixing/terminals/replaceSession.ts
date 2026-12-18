@@ -2,6 +2,7 @@ import { ConversationSession } from './conversation/ConversationSession'
 import type { SessionMode } from './conversation/types'
 import { createSession, type RunningSession } from './createSession'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
+import { TerminalError } from './TerminalError'
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalInfo } from './types'
 
@@ -11,6 +12,10 @@ import type { TerminalInfo } from './types'
  * attach to the new one at once), so Claude Code's or Codex's session is
  * resumed by one program at a time. The new one has a fresh plan, so a
  * rotated agent token and the current permission mode reach it.
+ *
+ * Callers run it through oneReplaceAtATime. The new one starts only if it
+ * is still the registered one: closed meanwhile (a close, Church Hub
+ * quitting), it never starts, so no program runs that nothing can reach.
  */
 export async function replaceSession(
   old: RunningSession,
@@ -32,6 +37,9 @@ export async function replaceSession(
   })
   terminalRegistry.set(old.id, session)
   await old.close({ replaced: true })
+  if (terminalRegistry.get(old.id) !== session) {
+    throw new TerminalError('It was closed meanwhile', 409)
+  }
   session.start()
   notifyTerminalsChanged()
   return session.info()

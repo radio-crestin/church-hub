@@ -1,5 +1,6 @@
 import { requireShellRunner } from './access/requireShellRunner'
 import type { TerminalCaller } from './access/TerminalCaller'
+import { oneReplaceAtATime } from './oneReplaceAtATime'
 import { replaceSession } from './replaceSession'
 import { TerminalError } from './TerminalError'
 import { terminalRegistry } from './terminalRegistry'
@@ -14,7 +15,9 @@ export function restartTerminal(
   caller: TerminalCaller,
 ): Promise<TerminalInfo> {
   requireShellRunner(caller, 'Restarting a terminal')
-  const old = terminalRegistry.get(id)
-  if (!old) throw new TerminalError('No such terminal', 404)
-  return replaceSession(old, old.mode)
+  return oneReplaceAtATime(id, async () => {
+    const old = terminalRegistry.get(id)
+    if (!old) throw new TerminalError('No such terminal', 404)
+    return replaceSession(old, old.mode)
+  })
 }
