@@ -46,14 +46,23 @@ test.describe('Local backup card', () => {
 
     await page.goto('/settings/backup')
     await expect(page.getByTestId('backup-drive-loading')).toBeVisible()
-    const panel = page.getByTestId('local-backup-panel')
     const choose = page.getByTestId('local-backup-choose')
     await expect(choose).toBeDisabled()
     // The card sits below Church Hub Cloud and Google Drive, which load on
-    // their own: what must not move is the card's size and its buttons.
+    // their own: what must not move is the card's size and its buttons. Both
+    // are measured in one frame, so the cards above loading meanwhile can't
+    // shift one and not the other.
     const layout = async () => {
-      const card = await panel.boundingBox()
-      const button = await choose.boundingBox()
+      const [card, button] = await page.evaluate(() =>
+        ['local-backup-panel', 'local-backup-choose'].map((id) => {
+          const box = document
+            .querySelector(`[data-testid="${id}"]`)
+            ?.getBoundingClientRect()
+          return (
+            box && { x: box.x, y: box.y, width: box.width, height: box.height }
+          )
+        }),
+      )
       if (!card || !button) throw new Error('the local backup card is hidden')
       return {
         card: { width: card.width, height: card.height },
