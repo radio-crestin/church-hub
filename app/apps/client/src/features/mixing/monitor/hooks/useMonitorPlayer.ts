@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useScreenWakeLock } from './useScreenWakeLock'
 import {
   type MonitorPlayer,
   startMonitorPlayer,
@@ -8,67 +9,79 @@ import type { MonitorPlayerState, MonitorStats } from '../types'
 
 const VOLUME_KEY = 'church-hub:monitor-volume'
 
+type StatsListener = (stats: MonitorStats | null) => void
+
 function savedVolume(): number {
   const saved = Number(localStorage.getItem(VOLUME_KEY))
   return Number.isFinite(saved) && saved > 0 && saved <= 1 ? saved : 0.8
 }
 
 /**
- * One mix playing on this device at a time: listen (from a tap), stop, the
- * volume (kept on this device) and what the player reports. The screen
- * stays on while it plays; leaving the page stops it.
+ * One mix playing on this device at a time: listen (from a tap), stop,
+ * resume after the device suspended it (from a tap), the volume (kept on
+ * this device). `listening`: the mix while connecting, playing or
+ * reconnecting. The stats come twice a second to whoever subscribes, so
+ * only what shows them re-renders. The screen stays on while listening;
+ * leaving the page stops it.
  */
-export function useMonitorPlayer(audioDevice?: string) {
+export function useMonitorPlayer() {
   const [state, setState] = useState<MonitorPlayerState>({ kind: 'idle' })
-  const [stats, setStats] = useState<MonitorStats | null>(null)
+  const [suspended, setSuspended] = useState(false)
   const [volume, setVolumeState] = useState(savedVolume)
   const player = useRef<MonitorPlayer | null>(null)
-  const wakeLock = useRef<WakeLockSentinel | null>(null)
+  const statsListeners = useRef(new Set<StatsListener>())
 
-  const releaseWakeLock = useCallback(() => {
-    void wakeLock.current?.release()
-    wakeLock.current = null
+  const listening =
+    state.kind === 'connecting' ||
+    state.kind === 'playing' ||
+    state.kind === 'reconnecting'
+      ? state.mixKey
+      : null
+  useScreenWakeLock(listening !== null)
+
+  const emitStats = useCallback((stats: MonitorStats | null) => {
+    for (const listener of statsListeners.current) listener(stats)
   }, [])
 
-  const stop = useCallback(() => {
-    player.current?.stop()
-    player.current = null
-    releaseWakeLock()
-    setStats(null)
-    setState({ kind: 'idle' })
-  }, [releaseWakeLock])
+  const subscribeStats = useCallback((listener: StatsListener) => {
+    statsListeners.current.add(listener)
+    return () => {
+      statsListeners.current.delete(listener)
+    }
+  }, [])
+
+  const end = useCallback(
+    (next: MonitorPlayerState) => {
+      player.current?.stop()
+      player.current = null
+      emitStats(null)
+      setSuspended(false)
+      setState(next)
+    },
+    [emitStats],
+  )
+
+  const stop = useCallback(() => end({ kind: 'idle' }), [end])
 
   const listen = useCallback(
     (mixKey: string) => {
-      player.current?.stop()
-      setStats(null)
-      setState({ kind: 'connecting', mixKey })
-      player.current = startMonitorPlayer(
-        mixKey,
-        volume,
-        {
-          onPlaying: ({ label, channels }) => {
-            setState({ kind: 'playing', mixKey, label, channels })
-            navigator.wakeLock
-              ?.request('screen')
-              .then((lock) => {
-                wakeLock.current = lock
-              })
-              .catch(() => undefined)
-          },
-          onStats: setStats,
-          onError: (message) => {
-            player.current = null
-            releaseWakeLock()
-            setStats(null)
-            setState({ kind: 'error', mixKey, message })
-          },
+      end({ kind: 'connecting', mixKey })
+      player.current = startMonitorPlayer(mixKey, volume, {
+        onPlaying: ({ label, channels }) =>
+          setState({ kind: 'playing', mixKey, label, channels }),
+        onReconnecting: (code) => {
+          emitStats(null)
+          setState({ kind: 'reconnecting', mixKey, code })
         },
-        audioDevice,
-      )
+        onRunning: (running) => setSuspended(!running),
+        onStats: emitStats,
+        onError: (code) => end({ kind: 'error', mixKey, code }),
+      })
     },
-    [volume, releaseWakeLock, audioDevice],
+    [volume, end, emitStats],
   )
+
+  const resume = useCallback(() => player.current?.resume(), [])
 
   const setVolume = useCallback((next: number) => {
     setVolumeState(next)
@@ -76,13 +89,19 @@ export function useMonitorPlayer(audioDevice?: string) {
     player.current?.setVolume(next)
   }, [])
 
-  useEffect(
-    () => () => {
-      player.current?.stop()
-      void wakeLock.current?.release()
-    },
-    [],
-  )
+  useEffect(() => () => player.current?.stop(), [])
 
-  return { state, stats, volume, listen, stop, setVolume }
+  return {
+    state,
+    listening,
+    suspended,
+    volume,
+    listen,
+    stop,
+    resume,
+    setVolume,
+    subscribeStats,
+  }
 }
+
+export type MonitorPlayerControls = ReturnType<typeof useMonitorPlayer>

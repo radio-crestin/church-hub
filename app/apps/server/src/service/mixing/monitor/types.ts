@@ -84,7 +84,7 @@ export interface SoloMix {
   usbChannels: number[]
   loopChannels: number[]
   /** Why it can't be heard (a loop channel on no USB send); absent when it can. */
-  problem?: string
+  problem?: PlanText
 }
 
 export interface MonitorRoutingStatus {

@@ -1,22 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { MONITOR_QUERY_KEY } from '../../constants'
-import { MixingRequestError } from '../../service/MixingRequestError'
 import { mixingErrorKey } from '../../utils/mixingErrorKey'
 import { applyMonitorRoute } from '../service/applyMonitorRoute'
 import { planMonitorRoute } from '../service/planMonitorRoute'
 import { releaseMonitorRoute } from '../service/releaseMonitorRoute'
-import type { MonitorMixRef, MonitorPlan } from '../types'
+import type { MonitorMix, MonitorMixRef, MonitorPlan } from '../types'
 
 /**
  * Putting a mix on the console's USB for Monitor audio: plan it (shown
  * before anything changes), apply the plan, or release a mix routed here.
- * A refusal is said in a toast, in the server's words.
+ * A refusal is said in a toast, by its code. An open plan closes once its
+ * mix is routed (here or by someone else).
  */
-export function useMonitorRouting(consoleId: string | undefined) {
+export function useMonitorRouting(
+  consoleId: string | undefined,
+  mixes: MonitorMix[] | undefined,
+) {
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const { t } = useTranslation('mixing')
@@ -24,13 +27,15 @@ export function useMonitorRouting(consoleId: string | undefined) {
     mix: MonitorMixRef
     plan: MonitorPlan
   } | null>(null)
+  const planned = plan?.plan.mixKey
+  const routed = mixes?.some(
+    (m) => m.mixKey === planned && m.usbChannels.length > 0,
+  )
+  useEffect(() => {
+    if (routed) setPlan(null)
+  }, [routed])
   const onError = (error: unknown) =>
-    showToast(
-      error instanceof MixingRequestError && error.status === 400
-        ? error.message
-        : t(mixingErrorKey(error)),
-      'error',
-    )
+    showToast(t(mixingErrorKey(error)), 'error')
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: MONITOR_QUERY_KEY })
 

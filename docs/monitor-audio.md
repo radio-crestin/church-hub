@@ -50,7 +50,9 @@ their REST twins at `/api/mixing/tools/{name}`. All are in the OpenAPI spec.
 When a listener hears something the console didn't send, compare recordings instead of guessing:
 
 1. Start Church Hub with `CHURCH_HUB_MONITOR_RECORD=<folder>`. Each monitor the audio process runs writes what its
-   encoder was fed to `<folder>/monitor-<id>-input.wav` (24-bit, 48 kHz).
+   encoder was fed to `<folder>/monitor-<id>-input.wav` (24-bit, 48 kHz). It is for debugging only: nothing limits
+   the files' size (about 8 MB a minute per stereo monitor, for as long as someone listens), so never leave it set
+   on a church's computer.
 2. Record what the listener plays, at 48 kHz: on a computer, record its output (a loopback device, or
    `ffmpeg -f pulse -i <sink>.monitor -ar 48000 played.wav` on Linux); on a phone, a screen recording with its
    sound, its audio taken out with `ffmpeg -i rec.mp4 -vn -ar 48000 played.wav`.

@@ -1,10 +1,10 @@
-import {
-  openTerminalSocket,
-  type TerminalSocket,
-  terminalSocketUrl,
-} from './openTerminalSocket'
+import { terminalSocketUrl } from './terminalSocketUrl'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { mixingRequest } from '../../service/mixingRequest'
+import {
+  type BinarySocket,
+  openBinarySocket,
+} from '../../service/openBinarySocket'
 import type { TerminalControl, TerminalHello } from '../types'
 
 export interface TerminalViewerEvents {
@@ -28,7 +28,7 @@ const RETRY_MS = [250, 500, 1000, 2000, 4000]
  * detaches (the terminal keeps running).
  */
 export class TerminalViewer {
-  private socket: TerminalSocket | null = null
+  private socket: BinarySocket | null = null
   /** The stream offset after the last byte received; null before the first. */
   private offset: number | null = null
   private liveFrom = 0
@@ -112,7 +112,7 @@ export class TerminalViewer {
     })
     const url = terminalSocketUrl(query)
     if (!url) return this.reconnectLater()
-    this.socket = openTerminalSocket(url, {
+    this.socket = openBinarySocket(url, {
       onOpen: () => {
         this.attempt = 0
         this.events.onConnected(true)
