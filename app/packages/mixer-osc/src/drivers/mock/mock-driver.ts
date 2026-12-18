@@ -41,8 +41,13 @@ export class MockDriver extends X32Driver {
   /** The scene as this driver last read or wrote it, and its file's stamp then: read again only once the file changes. */
   private scene: Map<string, string[]> | null = null;
   private sceneStamp = '';
-  /** Write batches open: their writes change `scene` and reach the file once, when the last one ends. */
+  /**
+   * Write batches open: a batch's first write reaches the file at once (a practice mixer that can't keep
+   * what it is sent refuses that write, as a desk does), the rest once, when the last batch ends.
+   */
   private batches = 0;
+  private batchSaved = false;
+  /** `scene` holds a batch's writes the file doesn't have yet. */
   private unsaved = false;
 
   override async connect(config: ConnectionConfig): Promise<void> {
@@ -57,7 +62,7 @@ export class MockDriver extends X32Driver {
 
   override async disconnect(): Promise<void> {
     this.stopMonitoring();
-    this.saveScene();
+    this.saveBatch();
     this.connected = false;
   }
 
@@ -115,14 +120,14 @@ export class MockDriver extends X32Driver {
     this.changeScene(scene);
   }
 
-  /** The writes `run` makes reach the scene file in one write when it ends (a setup's hundreds, not one file write each). */
+  /** The writes `run` makes reach the scene file in two writes, its first and when it ends (a setup's hundreds, not one file write each). */
   override async writeBatch<T>(run: () => Promise<T>): Promise<T> {
-    this.batches++;
+    if (this.batches++ === 0) this.batchSaved = false;
     try {
       return await run();
     } finally {
       this.batches--;
-      if (this.batches === 0) this.saveScene();
+      if (this.batches === 0) this.saveBatch();
     }
   }
 
@@ -286,18 +291,34 @@ export class MockDriver extends X32Driver {
     return this.scene;
   }
 
-  /** Makes `scene` the console's, saved now, or when the write batch ends. */
+  /** Makes `scene` the console's: saved now (throws, and keeps the old one, when it can't be), or when the write batch ends. */
   private changeScene(scene: Map<string, string[]>): void {
-    this.scene = scene;
-    this.unsaved = true;
-    if (this.batches === 0) this.saveScene();
+    if (this.batches > 0 && this.batchSaved) {
+      this.scene = scene;
+      this.unsaved = true;
+      return;
+    }
+    this.saveScene(scene);
+    this.batchSaved = true;
   }
 
-  private saveScene(): void {
-    if (!this.unsaved || !this.scene) return;
-    this.writeScene(sceneToLines(this.scene));
+  private saveScene(scene: Map<string, string[]>): void {
+    this.writeScene(sceneToLines(scene));
+    this.scene = scene;
     this.sceneStamp = fileStamp(this.stateFile);
     this.unsaved = false;
+  }
+
+  /** Saves a batch's writes; when they can't be, forgets them, so the scene is read from its file again. */
+  private saveBatch(): void {
+    if (!this.unsaved || !this.scene) return;
+    try {
+      this.saveScene(this.scene);
+    } catch (error) {
+      this.scene = null;
+      this.unsaved = false;
+      throw error;
+    }
   }
 
   /** Atomic write, so other processes never read a half-written scene. */
