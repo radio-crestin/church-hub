@@ -163,6 +163,24 @@
     "descriptions": {
       "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
       "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
+    },
+    "soloLoop": {
+      "title": "Buclă de solo",
+      "description": "Leagă ieșirea de căști a mixerului înapoi în una sau două intrări ale lui și alege-le aici: Ascultă aude apoi tot ce e pe solo. Canalele acestea rămân pe mut și în niciun mix, ca să nu facă microfonie.",
+      "left": "Căști stânga intră pe",
+      "right": "Căști dreapta intră pe",
+      "none": "Nelegat",
+      "connectFirst": "Conectează mai întâi un mixer.",
+      "safe": "Sigur. Ascultă îl aude pe USB {{usb}}.",
+      "deaf": "Niciun USB nu duce canalele acestea, deci Ascultă nu le aude. Trimite un USB pe ele.",
+      "fix": "Fă-o sigură",
+      "problem": {
+        "unmuted": "Ch {{channel}} nu e pe mut: bucla se aude oriunde merge canalul.",
+        "main": "Ch {{channel}} e pe mixul principal: căștile se întorc în ele însele.",
+        "send": "Ch {{channel}} trimite {{db}} dB spre {{what}}: căștile se întorc în buclă.",
+        "usbReturn": "Ch {{channel}} cântă de pe USB în loc de intrarea lui: nu aude căștile.",
+        "dca": "Ch {{channel}} e în DCA {{dcas}}: dacă pornești acel DCA, pornește și bucla."
+      }
     }
   },
   "changes": {

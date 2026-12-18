@@ -163,6 +163,24 @@
     "descriptions": {
       "devices": "The mixer this computer uses, the others it knows, and how to add one.",
       "safety": "What automation and agents may never turn down."
+    },
+    "soloLoop": {
+      "title": "Solo loop",
+      "description": "Cable the console's Phones output back into one or two of its inputs and choose them here: Listen then hears whatever is soloed. These channels stay muted and in no mix, so the phones never feed back.",
+      "left": "Phones left comes back on",
+      "right": "Phones right comes back on",
+      "none": "Not cabled",
+      "connectFirst": "Connect a console first.",
+      "safe": "Safe. Listen hears it on USB {{usb}}.",
+      "deaf": "No USB send carries these channels, so Listen can't hear them. Point a USB send at them.",
+      "fix": "Make it safe",
+      "problem": {
+        "unmuted": "Ch {{channel}} is unmuted: the loop is heard wherever it goes.",
+        "main": "Ch {{channel}} is on the main mix: the phones feed back into themselves.",
+        "send": "Ch {{channel}} sends {{db}} dB to {{what}}: the phones feed back round.",
+        "usbReturn": "Ch {{channel}} plays USB instead of its input: it doesn't hear the phones.",
+        "dca": "Ch {{channel}} is in DCA {{dcas}}: unmuting that DCA unmutes the loop."
+      }
     }
   },
   "changes": {

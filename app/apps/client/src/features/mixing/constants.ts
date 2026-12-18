@@ -34,3 +34,6 @@ export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const
 
 /** The strip soloed alone on the phones (Listen), kept fresh by the `mixing_changed` ping. */
 export const LISTEN_QUERY_KEY = ['mixing', 'listen'] as const
+
+/** The chosen console's solo loop and whether it is safe (Settings › Devices). */
+export const SOLO_LOOP_QUERY_KEY = ['mixing', 'solo-loop'] as const

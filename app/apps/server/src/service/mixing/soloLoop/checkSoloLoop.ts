@@ -30,6 +30,7 @@ export function checkSoloLoop(
     if (read(`${ch}/mix/on`) === 'ON') {
       found.push({
         channel,
+        kind: 'unmuted',
         severity: 'warning',
         fix: { address: `${ch}/mix/on`, value: 'OFF' },
         what: `Ch ${channel} is unmuted: the phones loop is heard wherever this channel goes.`,
@@ -39,6 +40,7 @@ export function checkSoloLoop(
     if (read(main) === 'ON') {
       found.push({
         channel,
+        kind: 'main',
         severity: 'danger',
         fix: { address: main, value: 'OFF' },
         what: `Ch ${channel} is assigned to the main: that feeds the phones back into themselves.`,
@@ -50,6 +52,8 @@ export function checkSoloLoop(
       if (db <= -90) continue
       found.push({
         channel,
+        kind: 'send',
+        send: { what: send.what, to: send.to, db },
         severity: 'danger',
         fix: { address, value: -90 },
         what: `Ch ${channel} sends ${formatDb(db)} to ${send.what}: a pre-fader send feeds it even while the channel is muted, so the phones come back round.`,
@@ -58,6 +62,7 @@ export function checkSoloLoop(
     if (playsUsbReturn(read, kind, channel)) {
       found.push({
         channel,
+        kind: 'usbReturn',
         severity: 'danger',
         ...(kind === 'xair' && {
           fix: { address: `${ch}/preamp/rtnsw`, value: 'OFF' },
@@ -69,6 +74,8 @@ export function checkSoloLoop(
     if (dcas.length > 0) {
       found.push({
         channel,
+        kind: 'dca',
+        dcas,
         severity: 'warning',
         fix: { address: `${ch}/grp/dca`, value: 0 },
         what: `Ch ${channel} is in DCA ${dcas.join(', ')}: unmuting that DCA unmutes the loop.`,

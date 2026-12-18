@@ -116,6 +116,8 @@ export interface MixParamInfo {
 export interface SavedConsole extends ConsoleAddress {
   id: string
   name: string
+  /** Its Phones out cabled back into one or two inputs, for Listen. */
+  soloLoop?: SoloLoop
   /** The one chosen now. */
   active: boolean
 }
@@ -248,4 +250,34 @@ export interface ListenStatus {
   by: { userId: number | null; agent: string | null }
   /** The person's own solos, cleared for the listen and put back after it. */
   clearedSolos: string[]
+}
+
+/** A console's solo loop: its Phones out cabled back into one or two of its inputs. */
+export interface SoloLoop {
+  channels: number[]
+  offsetDb?: number
+  note?: string
+}
+
+export interface SoloLoopProblem {
+  channel: number
+  kind: 'unmuted' | 'main' | 'send' | 'usbReturn' | 'dca'
+  severity: 'danger' | 'warning'
+  send?: {
+    what: string
+    to: { kind: 'bus' | 'fxsend'; number: number }
+    db: number
+  }
+  dcas?: number[]
+  /** The write that puts it right. */
+  fix?: { address: string; value: string | number }
+}
+
+/** The chosen console's solo loop, whether it is safe, and where the computer hears it (GET /api/mixing/solo-loop). */
+export interface SoloLoopReport {
+  loop: SoloLoop | null
+  channels: number[]
+  problems: SoloLoopProblem[]
+  safe: boolean
+  usbSends: number[]
 }

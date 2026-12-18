@@ -3,6 +3,7 @@ import { listenStatus } from '../service/mixing/listen/listenStatus'
 import { startListen } from '../service/mixing/listen/startListen'
 import { stopListen } from '../service/mixing/listen/stopListen'
 import type { ListenMode } from '../service/mixing/listen/types'
+import { soloLoopReport } from '../service/mixing/soloLoop/soloLoopReport'
 
 /** A listen request: `{ strip: "ch/05", mode?: "pfl" | "afl" }`. */
 function parseListen(body: unknown): {
@@ -21,13 +22,16 @@ function parseListen(body: unknown): {
   return { strip: strip.trim(), mode: mode ?? null }
 }
 
-/** /api/mixing/listen: one strip soloed alone on the phones (Listen), and back. */
+/** /api/mixing/listen: one strip soloed alone on the phones (Listen), and back; /api/mixing/solo-loop: the loop it hears through. */
 export async function answerMixingListen(
   req: Request,
   url: URL,
   body: () => Promise<unknown>,
   userId: number | null,
 ): Promise<Response | null> {
+  if (url.pathname === '/api/mixing/solo-loop' && req.method === 'GET') {
+    return Response.json({ data: await soloLoopReport() })
+  }
   if (url.pathname !== '/api/mixing/listen') return null
   if (req.method === 'GET') return Response.json({ data: listenStatus() })
   if (req.method === 'POST') {

@@ -11,6 +11,7 @@ import {
   MIX_STATE_QUERY_KEY,
   MIXING_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
+  SOLO_LOOP_QUERY_KEY,
 } from '../constants'
 
 /** The `mixing_changed` ping's payload: what changed, and for `params` which blocks. */
@@ -34,8 +35,11 @@ export function refreshMixingQueries(
     case 'strips':
       refresh(MIX_STATE_QUERY_KEY)
       refresh(MIX_PARAMS_QUERY_KEY)
+      refresh(SOLO_LOOP_QUERY_KEY)
       return
     case 'params':
+      // A loop channel's sends are its parameters: the loop's safety reads them.
+      refresh(SOLO_LOOP_QUERY_KEY)
       if (!targets) return refresh(MIX_PARAMS_QUERY_KEY)
       for (const target of targets) {
         refresh([...MIX_PARAMS_QUERY_KEY, target])
@@ -57,7 +61,9 @@ export function refreshMixingQueries(
       refresh(FOLLOW_STATUS_QUERY_KEY)
       return
     case 'consoles':
-      return refresh(SAVED_CONSOLES_QUERY_KEY)
+      refresh(SAVED_CONSOLES_QUERY_KEY)
+      refresh(SOLO_LOOP_QUERY_KEY)
+      return
     case 'pages':
       // The list, and only the open pages that changed.
       refresh(agentQueryKey('pages', 'page_list'))

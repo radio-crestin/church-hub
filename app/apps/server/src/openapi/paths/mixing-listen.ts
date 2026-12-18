@@ -28,7 +28,92 @@ const listenStatus = {
   },
 }
 
+const soloLoopReport = {
+  type: 'object',
+  properties: {
+    loop: {
+      type: ['object', 'null'],
+      properties: {
+        channels: {
+          type: 'array',
+          items: { type: 'integer' },
+          example: [15, 16],
+        },
+        offsetDb: { type: 'number' },
+        note: { type: 'string' },
+      },
+    },
+    channels: { type: 'array', items: { type: 'integer' } },
+    safe: {
+      type: 'boolean',
+      description:
+        'Nothing feeds the phones back round, and the loop hears them.',
+    },
+    problems: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          channel: { type: 'integer' },
+          kind: {
+            type: 'string',
+            enum: ['unmuted', 'main', 'send', 'usbReturn', 'dca'],
+          },
+          severity: { type: 'string', enum: ['danger', 'warning'] },
+          what: {
+            type: 'string',
+            description: 'In English, for agents and logs.',
+          },
+          send: {
+            type: 'object',
+            properties: {
+              what: { type: 'string' },
+              to: {
+                type: 'object',
+                properties: {
+                  kind: { type: 'string', enum: ['bus', 'fxsend'] },
+                  number: { type: 'integer' },
+                },
+              },
+              db: { type: 'number' },
+            },
+          },
+          dcas: { type: 'array', items: { type: 'integer' } },
+          fix: {
+            type: 'object',
+            description:
+              'The write that puts it right (never made without the person).',
+            properties: {
+              address: { type: 'string' },
+              value: { type: ['string', 'number'] },
+            },
+          },
+        },
+      },
+    },
+    usbSends: {
+      type: 'array',
+      items: { type: 'integer' },
+      description:
+        'The USB sends (X32: card outputs) carrying the loop: what Listen records.',
+    },
+  },
+}
+
 export const mixingListenPaths = {
+  '/api/mixing/solo-loop': {
+    get: {
+      tags: ['Mixing'],
+      summary: "The console's solo loop",
+      description:
+        "The chosen console's solo loop (its Phones out cabled back into one or two inputs), whether it is safe, each problem with the write that fixes it, and the USB sends carrying it. Set it with PUT /api/mixing/consoles/{id} `soloLoop`. Needs `mixing.view`.",
+      security,
+      responses: {
+        '200': { description: 'The loop', content: data(soloLoopReport) },
+        '409': { description: 'No console connected', content: errorBody },
+      },
+    },
+  },
   '/api/mixing/listen': {
     get: {
       tags: ['Mixing'],

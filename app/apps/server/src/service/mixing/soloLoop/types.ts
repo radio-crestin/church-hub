@@ -15,8 +15,25 @@ export interface SoloLoop {
 /** danger: it feeds the phones back into themselves, or the loop stops hearing the solo bus. */
 export type SoloLoopSeverity = 'danger' | 'warning'
 
+/** What is wrong, for the app to say in its own words: unmuted, on the main, sending, playing USB, in a DCA. */
+export type SoloLoopProblemKind =
+  | 'unmuted'
+  | 'main'
+  | 'send'
+  | 'usbReturn'
+  | 'dca'
+
 export interface SoloLoopProblem {
   channel: number
+  kind: SoloLoopProblemKind
+  /** `send`: where it sends ("bus 5", "FX send 2") and how much (dB). */
+  send?: {
+    what: string
+    to: { kind: 'bus' | 'fxsend'; number: number }
+    db: number
+  }
+  /** `dca`: the DCAs it is in. */
+  dcas?: number[]
   /** In words: "Ch 13 is assigned to the main: that feeds the phones back into themselves." */
   what: string
   severity: SoloLoopSeverity
