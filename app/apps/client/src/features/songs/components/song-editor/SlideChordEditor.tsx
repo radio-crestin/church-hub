@@ -31,10 +31,10 @@ const bareWord = (word: string) =>
 /**
  * The slide's words with their chords above them, each chord starting on its
  * word's first letter as on every screen (slideChordLines). A tap on a word
- * (or on its chord) opens the chord list right under its line, so the word
- * stays in sight: the song's own chords first, then the common ones, a filter (Enter
- * takes the first match, anything typed can be used as it is) and, when the
- * word has a chord, Remove.
+ * (or on its chord) opens the chord picker (ChordPicker) over the page, its
+ * search ready to type in: the song's own chords first, then the common ones
+ * (Enter takes the first match, anything typed can be used as it is) and,
+ * when the word has a chord, the letter it starts on and Remove.
  */
 export function SlideChordEditor({
   content,
@@ -86,21 +86,19 @@ export function SlideChordEditor({
       ? undefined
       : lines.flat().find((w) => w.wordIndex === selectedWord)
   const picker = selected && (
-    <div className="w-full min-w-0 basis-full py-1">
-      <ChordPicker
-        key={selected.wordIndex}
-        word={bareWord(selected.word)}
-        current={selected.chord ?? null}
-        songChords={songChords}
-        onPick={(chord) => setChord(selected.wordIndex, chord)}
-        letters={{
-          word: selected.word,
-          at: selected.charIndex ?? 0,
-          onPick: (at) => setLetter(selected.wordIndex, at),
-        }}
-        onClose={() => setSelectedWord(null)}
-      />
-    </div>
+    <ChordPicker
+      key={selected.wordIndex}
+      word={bareWord(selected.word)}
+      current={selected.chord ?? null}
+      songChords={songChords}
+      onPick={(chord) => setChord(selected.wordIndex, chord)}
+      letters={{
+        word: selected.word,
+        at: selected.charIndex ?? 0,
+        onPick: (at) => setLetter(selected.wordIndex, at),
+      }}
+      onClose={() => setSelectedWord(null)}
+    />
   )
 
   return (
@@ -118,10 +116,9 @@ export function SlideChordEditor({
                   type="button"
                   data-testid="slide-chord-word"
                   aria-pressed={isSelected}
-                  data-selected-word={isSelected || undefined}
                   aria-label={chord ? `${word} (${chord})` : word}
                   onClick={() => setSelectedWord(isSelected ? null : wordIndex)}
-                  className={`flex min-h-11 min-w-8 scroll-mt-20 flex-col items-start justify-end rounded-md px-1 pb-1 transition-colors sm:min-h-0 sm:min-w-0 ${
+                  className={`flex min-h-11 min-w-8 flex-col items-start justify-end rounded-md px-1 pb-1 transition-colors sm:min-h-0 sm:min-w-0 ${
                     isSelected
                       ? 'bg-selected ring-2 ring-focus'
                       : 'hover:bg-hover'
@@ -144,10 +141,10 @@ export function SlideChordEditor({
                 </button>
               )
             })}
-            {selected && line.includes(selected) && picker}
           </Fragment>
         ))}
       </div>
+      {picker}
 
       {allowClearAll && chords && chords.length > 0 && (
         <button
