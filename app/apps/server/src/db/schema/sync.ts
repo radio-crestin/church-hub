@@ -28,6 +28,8 @@ export const SYNC_ENTITY_TYPES = [
   'setting',
   'role',
   'user',
+  'chord_version',
+  'user_chord_choice',
 ] as const
 
 export type SyncEntityType = (typeof SYNC_ENTITY_TYPES)[number]

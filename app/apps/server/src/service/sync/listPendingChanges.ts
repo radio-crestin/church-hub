@@ -34,6 +34,8 @@ const TITLE_COLUMNS: Partial<Record<LibraryCollectionKey, string>> = {
   settings: 'key',
   roles: 'name',
   users: 'name',
+  chordVersions: '(SELECT title FROM songs WHERE songs.id = song_id)',
+  chordChoices: '(SELECT title FROM songs WHERE songs.id = song_id)',
 }
 
 /**

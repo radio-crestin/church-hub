@@ -124,13 +124,16 @@ function updateLiveSlides(queryClient: QueryClient, song: SongWithSlides) {
     state.temporaryContent.data.songId !== song.id
   )
     return
+  // Showing a chord version, the slides keep its chords: the server sends
+  // them laid on the new text with the presentation state.
+  const { chordVersionId } = state.temporaryContent.data
   const slides = state.temporaryContent.data.slides.map((slide) => {
     const fresh = song.slides.find(({ id }) => id === slide.id)
     return fresh
       ? {
           ...slide,
           content: fresh.content,
-          chords: fresh.chords,
+          chords: chordVersionId ? slide.chords : fresh.chords,
           styleOverrides: fresh.styleOverrides,
         }
       : slide

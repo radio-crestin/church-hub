@@ -42,6 +42,8 @@ const TEXT_BOX =
   'col-start-1 row-start-1 whitespace-pre-wrap break-words py-3 pl-12 pr-3 text-[15px] leading-6'
 
 interface SongTextEditorProps {
+  /** The saved song; null for one not saved yet. */
+  songId: number | null
   slides: LocalSlide[]
   onSlidesChange: (slides: LocalSlide[]) => void
 }
@@ -59,6 +61,7 @@ interface SongTextEditorProps {
  * is applied or the editor closes), not on every key.
  */
 export function SongTextEditor({
+  songId,
   slides,
   onSlidesChange,
 }: SongTextEditorProps) {
@@ -217,7 +220,11 @@ export function SongTextEditor({
         className="relative min-h-0 flex-1 overflow-y-auto rounded-xl border border-line bg-panel focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/20 scrollbar-thin"
       >
         {chordsOn ? (
-          <SongChordsView slides={slides} onSlidesChange={onSlidesChange} />
+          <SongChordsView
+            songId={songId}
+            slides={slides}
+            onSlidesChange={onSlidesChange}
+          />
         ) : (
           <div className="relative grid min-h-full">
             <div

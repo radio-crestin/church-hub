@@ -1461,7 +1461,13 @@
           "role_other": "{{count, number}} de roluri",
           "user_one": "{{count, number}} utilizator",
           "user_few": "{{count, number}} utilizatori",
-          "user_other": "{{count, number}} de utilizatori"
+          "user_other": "{{count, number}} de utilizatori",
+          "chord_version_one": "{{count, number}} variantă de acorduri",
+          "chord_version_few": "{{count, number}} variante de acorduri",
+          "chord_version_other": "{{count, number}} de variante de acorduri",
+          "user_chord_choice_one": "{{count, number}} alegere de acorduri",
+          "user_chord_choice_few": "{{count, number}} alegeri de acorduri",
+          "user_chord_choice_other": "{{count, number}} de alegeri de acorduri"
         },
         "pendingListed": "Ultimele {{listed, number}} din {{total, number}}",
         "showMore": "Arată mai multe",
@@ -1488,7 +1494,9 @@
           "music_playlist": "Playlist",
           "setting": "Setare",
           "role": "Rol",
-          "user": "Utilizator"
+          "user": "Utilizator",
+          "chord_version": "Variantă de acorduri",
+          "user_chord_choice": "Alegere de acorduri"
         },
         "settingName": {
           "search_synonyms": "Sinonime pentru căutare",

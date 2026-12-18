@@ -13,6 +13,8 @@ export const ENTITY_TYPES = [
   'setting',
   'role',
   'user',
+  'chord_version',
+  'user_chord_choice',
 ] as const
 
 export type EntityType = (typeof ENTITY_TYPES)[number]
@@ -98,6 +100,8 @@ export const COLLECTION_BY_TYPE = {
   setting: 'settings',
   role: 'roles',
   user: 'users',
+  chord_version: 'chordVersions',
+  user_chord_choice: 'chordChoices',
 } as const satisfies Record<EntityType, string>
 
 export type CollectionName = (typeof COLLECTION_BY_TYPE)[EntityType]

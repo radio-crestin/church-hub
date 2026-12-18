@@ -3,6 +3,7 @@ import { getInstallation } from './getInstallation'
 import { gzipJsonBody } from './gzipJsonBody'
 import { oneWriteAtATime } from './oneWriteAtATime'
 import { setServerConflict } from './serverConflict'
+import { noteServiceEntityTypes } from './serviceEntityTypes'
 import { reportTokenRefused } from './tokenRefused'
 
 /**
@@ -104,6 +105,7 @@ export async function syncServiceRequest<T>(
   if (/\bgzip\b/i.test(response.headers.get('Accept-Encoding') ?? '')) {
     gzipServices.add(base)
   }
+  noteServiceEntityTypes(base, response.headers.get('X-Sync-Entity-Types'))
   const json = (await response.json().catch(() => ({}))) as T & {
     error?: string
     code?: string

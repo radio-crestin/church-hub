@@ -1,7 +1,8 @@
-import { rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 test.describe('Database Management - API', () => {
   test('the database: info, search index rebuilds, export and import', async ({
@@ -96,10 +97,8 @@ test.describe('Database Management - API', () => {
       expect([400, 500]).toContain(response.status())
     })
     await test.step('can export database to temp path', async () => {
-      const exportPath = join(
-        tmpdir(),
-        `church-hub-e2e-export-${Date.now()}.sqlite`,
-      )
+      const folder = makeTempDir('church-hub-e2e-export-')
+      const exportPath = join(folder, 'export.sqlite')
 
       try {
         const response = await request.post('/api/database/export', {
@@ -112,7 +111,7 @@ test.describe('Database Management - API', () => {
         expect(json.data.success).toBe(true)
         expect(json.data).toHaveProperty('exportedPath')
       } finally {
-        rmSync(exportPath, { force: true })
+        removeTempDir(folder)
       }
     })
   })
