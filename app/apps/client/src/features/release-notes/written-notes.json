@@ -3,7 +3,7 @@
     "en": {
       "features": [
         "Worship team: every desktop app has a Worship team account. The worship team follows the screens on their own phones (read-only), opens any screen full screen, and can make presentations and fill them in.",
-        "Messages between the worship team and the control room: rooms shown as tabs, unread counts, notifications on the computer and on phones, clearing a room, and secret guest links.",
+        "Messages between the worship team and the control room: groups shown as tabs, unread counts, notifications on the computer and on phones, clearing a group, and secret guest links. Where the church turns its chat on in Church Hub Cloud, messages keep going while the church computer is off, encrypted end to end.",
         "The worship team proposes songs, slides and verses to the control room; each proposal is a card in Messages, answered from there, and Proposals is a side panel with a count, like Bookmarks.",
         "A Mixing page for Behringer X32 and X Air consoles: a default mix, scene and song overrides, every console setting, and Changes with Undo, on a computer or a phone. A demo mixer lets you try it without a console.",
         "Music plays from the sidebar and the page header: play or pause, stop and the volume. The queue can repeat, and starting the music at volume 0 is an option.",
@@ -33,7 +33,7 @@
     "ro": {
       "features": [
         "Echipa de laudă: fiecare aplicație de pe calculator are un cont Echipa de laudă. Echipa urmărește ecranele pe telefon (doar vizualizare), deschide orice ecran pe tot ecranul și poate face prezentări și le poate completa.",
-        "Mesaje între echipa de laudă și Proiecție: camere afișate ca file, numărul mesajelor necitite, notificări pe calculator și pe telefon, golirea unei camere și linkuri secrete pentru invitați.",
+        "Mesaje între echipa de laudă și Proiecție: grupuri afișate ca file, numărul mesajelor necitite, notificări pe calculator și pe telefon, golirea unui grup și linkuri secrete pentru invitați. Unde biserica pornește chatul în Church Hub Cloud, mesajele merg și când calculatorul bisericii e oprit, criptate integral.",
         "Echipa de laudă propune cântări, slide-uri și versete la Proiecție. Fiecare propunere apare în Mesaje și primește răspuns de acolo, iar Propuneri e un panou lateral cu un contor, ca Marcaje.",
         "Pagina Mixaj pentru mixerele Behringer X32 și X Air: un mixaj implicit, ajustări pe scenă și pe cântare, toate setările mixerului și Modificări cu Anulare, de pe calculator sau de pe telefon. Cu mixerul demo îl poți încerca și fără mixer.",
         "Muzica se controlează din bara laterală și din antetul paginii: pornești, oprești și reglezi volumul. Lista se poate repeta, iar pornirea muzicii cu volumul la 0 e o opțiune.",
