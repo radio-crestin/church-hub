@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { OwnVersionNote } from '~/features/chord-versions'
 import { SlideChordEditor } from './SlideChordEditor'
+import { useSlideChords } from '../../hooks/useSlideChords'
 import type { LocalSlide } from '../../types'
-import { chordsForSlide } from '../../utils/chordsForSlide'
-import { setSlideChords } from '../../utils/setSlideChords'
 import { songChordNames } from '../../utils/songChordNames'
 
 interface SongChordsViewProps {
+  /** The saved song, whose chord version the user may be editing. */
+  songId: number | null
   slides: LocalSlide[]
   onSlidesChange: (slides: LocalSlide[]) => void
 }
@@ -18,11 +20,13 @@ interface SongChordsViewProps {
  * chord.
  */
 export function SongChordsView({
+  songId,
   slides,
   onSlidesChange,
 }: SongChordsViewProps) {
   const { t } = useTranslation('songs')
   const songChords = useMemo(() => songChordNames(slides), [slides])
+  const slideChords = useSlideChords(songId, slides, onSlidesChange)
   // One picker open at a time, across all the slides.
   const [open, setOpen] = useState<{ slide: number; word: number } | null>(null)
 
@@ -39,6 +43,9 @@ export function SongChordsView({
 
   return (
     <div data-testid="song-chords-view" className="divide-y divide-line">
+      {slideChords.versionName && (
+        <OwnVersionNote name={slideChords.versionName} />
+      )}
       {slides.map((slide, index) => (
         <section key={slide.id} className="flex gap-1 py-2 pr-1">
           <span className="w-9 shrink-0 pt-2 text-center text-xs tabular-nums text-fg-hint">
@@ -50,7 +57,7 @@ export function SongChordsView({
             </p>
             <SlideChordEditor
               content={slide.content}
-              chords={chordsForSlide(slide)}
+              chords={slideChords.chordsOf(index)}
               songChords={songChords}
               allowClearAll={false}
               selectedWord={open?.slide === index ? open.word : null}
@@ -58,11 +65,7 @@ export function SongChordsView({
                 setOpen(word === null ? null : { slide: index, word })
               }
               onChordsChange={(chords) =>
-                onSlidesChange(
-                  slides.map((s, i) =>
-                    i === index ? setSlideChords(s, chords) : s,
-                  ),
-                )
+                slideChords.setChordsOf(index, chords)
               }
             />
           </div>

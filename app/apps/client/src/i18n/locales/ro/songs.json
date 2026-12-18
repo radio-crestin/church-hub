@@ -533,6 +533,7 @@
     "editHint": "Apasă pe un cuvânt ca să pui un acord deasupra lui. Modificările se salvează pe loc.",
     "done": "Gata",
     "error": "Variantele de acorduri nu s-au putut schimba",
-    "madeDefault": "Acordurile implicite ale cântării s-au schimbat"
+    "madeDefault": "Acordurile implicite ale cântării s-au schimbat",
+    "editingVersion": "Varianta ta de acorduri „{{name}}”: acordurile schimbate aici sunt doar ale tale și se salvează pe loc."
   }
 }

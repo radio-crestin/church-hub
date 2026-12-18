@@ -309,7 +309,9 @@ test.describe('Chord versions', () => {
     await page.getByTestId('chord-version-edit').click()
     const editor = page.getByTestId('chord-version-editor')
     await expect(editor.getByTestId('slide-chord')).toHaveText([ADMIN_CHORD])
+    // A tap on the chord opens its picker, which takes it off.
     await editor.getByTestId('slide-chord').first().click()
+    await editor.getByTestId('slide-chord-remove').click()
     await expect(editor.getByTestId('slide-chord')).toHaveCount(0)
     await editor.getByTestId('chord-version-editor-done').click()
     await expect
@@ -370,6 +372,60 @@ test.describe('Chord versions', () => {
     await selectAction(page, 'song-actions-menu', 'song-history')
     await expect(page.getByTestId('song-history-entry').first()).toContainText(
       'Made a chord version the default',
+    )
+  })
+  test("the song editor's chords are the user's own version when that is their pick", async ({
+    page,
+    request,
+  }) => {
+    const { data: song } = await (
+      await request.get(`/api/songs/${songId}`)
+    ).json()
+    const songChords = song.slides[0].chords
+    const own = await createVersion(request, 'Mine', 'E')
+    await choose(request, own)
+
+    await openSong(page, request)
+    await page.getByTestId('song-edit').click()
+    await page.getByTestId('song-editor-mode-text').click()
+    await page.getByTestId('song-text-chords-toggle').click()
+    const view = page.getByTestId('song-chords-view')
+    await expect(view.getByTestId('chord-version-editing-note')).toContainText(
+      'Mine',
+    )
+    await expect(view.getByTestId('slide-chord')).toHaveText(['E'])
+
+    // Taking the chord off changes the version at once, not the song.
+    await view
+      .getByTestId('slide-chord-word')
+      .filter({ has: page.getByText('Holy', { exact: true }) })
+      .first()
+      .click()
+    await page.getByTestId('slide-chord-remove').click()
+    await expect(view.getByTestId('slide-chord')).toHaveCount(0)
+    await expect
+      .poll(async () => {
+        const { data } = await (
+          await request.get(`/api/songs/${songId}/chord-versions`)
+        ).json()
+        return data.versions.find((v: { id: number }) => v.id === own)
+          .chordsBySlideId[slideId]
+      })
+      .toBeNull()
+    const { data: after } = await (
+      await request.get(`/api/songs/${songId}`)
+    ).json()
+    expect(after.slides[0].chords).toEqual(songChords)
+
+    // With the default chords picked, the editor shows the song's own.
+    await choose(request, null)
+    await page.reload()
+    await page.getByTestId('song-editor-mode-text').click()
+    // The text editor keeps its chords view on from last time.
+    await expect(page.getByTestId('song-chords-view')).toBeVisible()
+    await expect(page.getByTestId('chord-version-editing-note')).toHaveCount(0)
+    await expect(page.getByTestId('slide-chord')).toHaveText(
+      songChords.map((c: { chord: string }) => c.chord),
     )
   })
 })

@@ -528,6 +528,7 @@
     "editHint": "Click a word to put a chord over it. Changes are saved as you go.",
     "done": "Done",
     "error": "Couldn't change the chord versions",
-    "madeDefault": "The song's default chords changed"
+    "madeDefault": "The song's default chords changed",
+    "editingVersion": "Your chord version “{{name}}”: chords changed here are yours alone, saved at once."
   }
 }
