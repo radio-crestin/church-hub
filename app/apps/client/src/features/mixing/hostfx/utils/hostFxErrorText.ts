@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { engineText } from './engineText'
 import { MixingRequestError } from '../../service/MixingRequestError'
+import { errorPlanText } from '../../utils/errorPlanText'
 import { mixingErrorKey } from '../../utils/mixingErrorKey'
 import { planText } from '../../utils/planText'
 
@@ -13,7 +14,8 @@ import { planText } from '../../utils/planText'
  */
 export function hostFxErrorText(error: unknown, t: TFunction): string {
   if (!(error instanceof MixingRequestError)) return t(mixingErrorKey(error))
-  if (error.said) return planText(error.said, t)
+  const said = errorPlanText(error)
+  if (said) return planText(said, t)
   if (error.source === 'audio') return engineText(error.message, t)
   if (error.status === 400) return error.message
   return t(mixingErrorKey(error))

@@ -10,7 +10,7 @@ export type SetupAction = 'plan' | 'apply' | 'undo'
 /**
  * Why planning, applying or undoing the console setup failed, in plain words
  * (`mixing` namespace): the server's own words when it said them (a recording
- * or the playback holding the console, 409 `said`), else a plan it can't
+ * or the playback holding the console, 409 `data.text`), else a plan it can't
  * lay out (400), and an apply or undo on a plan that is out of date or that
  * the console didn't take whole (400, 409). Anything else says what any
  * mixing request says.

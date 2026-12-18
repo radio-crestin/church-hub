@@ -48,7 +48,7 @@ const errors = {
   '409': {
     description:
       'No console connected, a change that conflicts with the current state, or the audio process refused it (then `source` is `audio` and `error` says why, in plain words). ' +
-      "A refusal the app says in the person's language carries `said` (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).",
+      "A refusal the app says in the person's language carries `data.text` (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).",
     content: errorBody,
   },
   '413': {

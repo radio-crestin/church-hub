@@ -1,6 +1,5 @@
 import { fetchJsonWithStatus } from '~/utils/fetcher'
 import { MixingRequestError } from './MixingRequestError'
-import type { PlanText } from '../types'
 
 /**
  * Calls /api/mixing/<path> (GET, or POST when there is a body) and returns its
@@ -18,7 +17,6 @@ export async function mixingRequest<T>(
     error?: string
     code?: string
     source?: string
-    said?: PlanText
   }>(`/api/mixing/${path}`, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers:
@@ -31,7 +29,7 @@ export async function mixingRequest<T>(
       status,
       answer.error ?? `HTTP ${status}`,
       answer.data,
-      { code: answer.code, source: answer.source, said: answer.said },
+      { code: answer.code, source: answer.source },
     )
   }
   return answer.data as T

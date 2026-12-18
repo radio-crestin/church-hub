@@ -16,15 +16,15 @@ function saidFor(error: unknown): PlanText | undefined {
 
 /**
  * A refused request's JSON body: the server's English for agents, and what
- * the app says in the person's language when it can: `said` (a text with its
- * values), else `code` (a refusal it knows by name). `source` is `audio`
- * when the audio process refused it, in words worded for people.
+ * the app says in the person's language when it can: `data.text` (a PlanText,
+ * the shared refusal shape), else `code` (a refusal it knows by name).
+ * `source` is `audio` when the audio process refused it, in words worded for people.
  */
 export function mixingErrorBody(error: unknown): {
   error: string
   code?: string
-  said?: PlanText
   source?: 'audio'
+  data?: { text: PlanText }
 } {
   const message = error instanceof Error ? error.message : String(error)
   const said = saidFor(error)
@@ -32,7 +32,7 @@ export function mixingErrorBody(error: unknown): {
   return {
     error: message,
     ...(code && { code }),
-    ...(said && { said }),
+    ...(said && { data: { text: said } }),
     ...(error instanceof AudioProcessError && { source: 'audio' as const }),
   }
 }
