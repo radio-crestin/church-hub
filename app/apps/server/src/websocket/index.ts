@@ -19,11 +19,11 @@ import type {
   MeterSet,
   RtaFrame,
 } from '../service/mixing/meters/types'
-import type { RecordingLiveFrame } from '../service/mixing/recordings/live/recordingLive'
 import {
   closeMonitorSocket,
   openMonitorSocket,
 } from '../service/mixing/monitor/stream/monitorSockets'
+import type { RecordingLiveFrame } from '../service/mixing/recordings/live/recordingLive'
 import {
   closeTerminalSocket,
   openTerminalSocket,
