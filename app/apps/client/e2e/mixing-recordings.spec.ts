@@ -184,4 +184,21 @@ test.describe('Mixing: the Recordings view', () => {
     await expect(row).toHaveCount(0)
     expect(await recordingNamed(request, renamed)).toBeUndefined()
   })
+
+  test('the import browser goes up to the top of the disk', async ({
+    page,
+  }) => {
+    test.skip(process.platform === 'win32', 'Windows paths start at a drive')
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/?view=recordings')
+    await page.getByTestId('mixing-recordings-import').click()
+    const crumbs = page
+      .getByTestId('mixing-recordings-import-panel')
+      .getByRole('navigation', { name: 'Folder' })
+    await crumbs.getByRole('button', { name: '/', exact: true }).click()
+    await expect(crumbs.getByRole('button')).toHaveCount(1)
+    await expect(
+      page.getByTestId('mixing-recordings-import-entries'),
+    ).toContainText(process.platform === 'darwin' ? 'Users' : 'home')
+  })
 })
