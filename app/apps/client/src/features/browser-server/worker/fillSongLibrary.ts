@@ -78,10 +78,12 @@ export async function fillSongLibrary(
   pageShown: Promise<void>,
 ): Promise<void> {
   if (!songLibraryPending()) return
+  // Until then the pages say nothing is loading (no spinner turning) and
+  // read nothing again.
+  await pageShown
   setLibraryLoading({ songs: true })
   const stopProgress = showLibraryProgress()
   try {
-    await pageShown
     const start = performance.now()
     if (await writeLibrary(() => streamLaterSongs(stopped))) {
       getRawDatabase().run('DELETE FROM app_settings WHERE key = ?', [

@@ -1,0 +1,210 @@
+import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
+import type { LivestreamMessage } from '~/features/livestream/socket/types'
+import type { TemplateDesign } from '~/features/slide-templates/utils/applyTemplatePreview'
+import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
+import type { PresentationState } from '../types'
+
+/** Any message as it comes, for a feature that reads its own (livestream). */
+export interface ServerMessage {
+  type: string
+  payload?: unknown
+}
+
+interface PresentationMessage {
+  type: 'presentation_state'
+  payload: PresentationState
+}
+
+interface ScreenConfigUpdatedMessage {
+  type: 'screen_config_updated'
+  payload: {
+    screenId: number
+    updatedAt: number
+  }
+}
+
+interface BibleTopicsUpdatedMessage {
+  type: 'bible_topics_updated'
+  payload: {
+    topicId: number
+    updatedAt: number
+  }
+}
+
+interface SlideTemplateUpdatedMessage {
+  type: 'slide_template_updated'
+  payload: {
+    templateId: number
+    updatedAt: number
+  }
+}
+
+interface SlideTemplatePreviewMessage {
+  type: 'slide_template_preview'
+  payload: {
+    templateId: number
+    design: TemplateDesign | null
+    updatedAt: number
+  }
+}
+
+interface HighlightColorsUpdatedMessage {
+  type: 'highlight_colors_updated'
+  payload: {
+    colors: Array<{
+      id: number
+      name: string
+      color: string
+      sortOrder: number
+    }>
+  }
+}
+
+interface SlideHighlightsUpdatedMessage {
+  type: 'slide_highlights_updated'
+  payload: {
+    highlights: Array<{
+      id: string
+      start: number
+      end: number
+      highlight?: string
+      bold?: boolean
+      underline?: boolean
+    }>
+    updatedAt: number
+  }
+}
+
+/** The server broadcasts this whenever a song's slides are saved. */
+interface SongUpdatedMessage {
+  type: 'song_updated'
+  payload: {
+    songId: number
+    updatedAt: number
+  }
+}
+
+interface SettingsUpdatedMessage {
+  type: 'settings_updated'
+  payload: {
+    table: string
+    key: string
+    updatedAt: number
+  }
+}
+
+interface MusicStateMessage {
+  type: 'music_state'
+  payload: {
+    isPlaying: boolean
+    currentTime: number
+    duration: number
+    volume: number
+    isMuted: boolean
+    queueOrder: 'in_order' | 'random' | 'most_played' | 'least_played'
+    loop: boolean
+    startAtZeroVolume: boolean
+    currentIndex: number
+    queueLength: number
+    currentTrack: {
+      id: number
+      fileId: number
+      path: string
+      filename: string
+      title?: string
+      artist?: string
+      album?: string
+      duration?: number
+    } | null
+    queue: Array<{
+      id: number
+      fileId: number
+      filename: string
+      title?: string
+      artist?: string
+      duration?: number
+    }>
+    error: string | null
+    updatedAt: number
+  }
+}
+
+interface SidebarNavigationMessage {
+  type: 'sidebar_navigation'
+  payload: {
+    route: string
+    focusSearch: boolean
+  }
+}
+
+/** A Drive sync cycle applied changes made on another device. */
+interface SyncAppliedMessage {
+  type: 'sync_applied'
+  payload: {
+    appliedCount: number
+    updatedAt: number
+  }
+}
+
+/** The sync service or the relay went down or came back (backend-status). */
+interface BackendStatusMessage {
+  type: 'backend_status'
+  payload: BackendStatus
+}
+
+/** More of the church's library went in during its first sync. */
+interface LibraryProgressMessage {
+  type: 'library_progress'
+}
+
+/** What the database still fills in behind the pages (useLibraryLoading). */
+interface LibraryLoadingMessage {
+  type: 'library_loading'
+  payload: LibraryLoading
+}
+
+/** A pairing code to show in the desktop app (local sockets only). */
+interface LoginPairingRequestMessage {
+  type: 'login_pairing_request'
+  payload: {
+    id: string
+    userName: string
+    code: string
+    requesterIp: string
+    expiresAt: number
+  }
+}
+
+/** What the server pushes on the socket, by its `type`. */
+export type ServerMessageData =
+  | PresentationMessage
+  | ScreenConfigUpdatedMessage
+  | SlideTemplatePreviewMessage
+  | SlideTemplateUpdatedMessage
+  | BibleTopicsUpdatedMessage
+  | HighlightColorsUpdatedMessage
+  | SlideHighlightsUpdatedMessage
+  | SongUpdatedMessage
+  | SettingsUpdatedMessage
+  | MusicStateMessage
+  | SidebarNavigationMessage
+  | SyncAppliedMessage
+  | BackendStatusMessage
+  | LibraryLoadingMessage
+  | LibraryProgressMessage
+  | { type: 'schedule_automation'; payload: Record<string, unknown> }
+  | { type: 'mixing_changed'; payload: { what: string; updatedAt: number } }
+  | { type: 'schedule_picks'; payload: { scheduleId: number } }
+  | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
+  | { type: 'translation_state'; payload: Record<string, unknown> }
+  | { type: 'translation_audio_level'; payload: Record<string, unknown> }
+  | { type: 'translation_transcription'; payload: Record<string, unknown> }
+  | { type: 'translation_audio_output'; payload: Record<string, unknown> }
+  | LoginPairingRequestMessage
+  | { type: 'login_pairing_closed'; payload: { id: string } }
+  | { type: 'pong' }
+  | { type: 'notifications_changed'; payload: { updatedAt: number } }
+  | { type: 'chat_changed'; payload: { updatedAt: number } }
+  | { type: 'chat_keys_changed'; payload: { updatedAt: number } }
+  | { type: 'proposals_changed'; payload: { updatedAt: number } }
+  | LivestreamMessage

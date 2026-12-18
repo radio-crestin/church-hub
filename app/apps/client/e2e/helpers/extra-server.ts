@@ -61,8 +61,14 @@ export class ExtraServer {
     return this.process?.pid
   }
 
-  /** `env`: more environment for the server, e.g. a stand-in API's address. */
-  async start(env: Record<string, string> = {}): Promise<void> {
+  /**
+   * `env`: more environment for the server, e.g. a stand-in API's address.
+   * `preload`: a module Bun loads before the server, e.g. a probe measuring it.
+   */
+  async start(
+    env: Record<string, string> = {},
+    { preload }: { preload?: string } = {},
+  ): Promise<void> {
     if (this.port === 3000) throw new Error('port 3000 is the user dev server')
     extendTimeoutForBoot()
     if (this.lanAccess && !existsSync(this.lanAccessFile)) {
@@ -70,7 +76,11 @@ export class ExtraServer {
     }
     const child = spawn(
       process.platform === 'win32' ? 'bun.exe' : 'bun',
-      ['run', 'apps/server/src/index.ts'],
+      [
+        'run',
+        ...(preload ? ['--preload', preload] : []),
+        'apps/server/src/index.ts',
+      ],
       {
         cwd: APP_DIR,
         env: {

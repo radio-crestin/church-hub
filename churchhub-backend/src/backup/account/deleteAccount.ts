@@ -4,7 +4,7 @@ import { revokeAllSessions } from '../auth/backupSession'
 import { updateAccountIndex } from './accountIndex'
 import { accountRecordKey } from './accountKeys'
 import { readAccount, updateAccount } from './accountStore'
-import { listAccountObjects } from './sweepUnlistedObjects'
+import { listAccountObjects } from './listAccountObjects'
 import { tombstoneOf, writeTombstone } from './tombstone'
 
 /** A deletion still unfinished after this long is finished by the upkeep. */

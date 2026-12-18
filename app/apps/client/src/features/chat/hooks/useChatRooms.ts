@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 
 import { useCanUseChat } from './useCanUseChat'
 import { useChatIdentity } from './useChatIdentity'
+import { useChatSafetyRefetch } from './useChatSafetyRefetch'
 import { CHAT_ROOMS_QUERY_KEY } from '../constants'
 import { fetchChatRooms } from '../service/fetchChatRooms'
 import type { ChatRoom } from '../types'
@@ -12,9 +13,6 @@ import {
   subscribeChatMarks,
 } from '../utils/chatReadMark'
 import { isRoomOnScreen } from '../utils/roomsOnScreen'
-
-/** Asked again now and then, in case a `chat_changed` ping was lost. */
-const SAFETY_REFETCH_MS = 30_000
 
 /** A room on screen is being read: its count is 0 before the server hears it. */
 const withRead = (rooms: ChatRoom[]) =>
@@ -34,7 +32,7 @@ export function useChatRooms() {
     queryKey: [...CHAT_ROOMS_QUERY_KEY, userKey, marks],
     queryFn: () => fetchChatRooms(marks),
     enabled: useCanUseChat(),
-    refetchInterval: SAFETY_REFETCH_MS,
+    refetchInterval: useChatSafetyRefetch(),
     placeholderData: (previous) => previous,
     select: withRead,
   })

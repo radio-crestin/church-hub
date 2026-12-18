@@ -37,6 +37,10 @@ export function createLiveStreams() {
       streams?.delete(peerId)
       stream?.close()
     },
+    /** Whether the church has a stream open here. */
+    any(churchId: string): boolean {
+      return churches.has(churchId)
+    },
     /** Whether `peerId` is a stream the device opened, and still open. */
     owns(churchId: string, deviceId: string, peerId: string): boolean {
       return churches.get(churchId)?.get(peerId)?.deviceId === deviceId

@@ -12,7 +12,7 @@ import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
-import { reachComputer } from './features/remote-access'
+import { reachComputer, waitBeforeRetry } from './features/remote-access'
 import { appStartAllowed } from './features/startup/appStartGate'
 import { initPostHog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
@@ -331,7 +331,7 @@ async function runDesktopStartup(): Promise<void> {
 
 /** A phone says this soon that the church computer can't be reached… */
 const PHONE_UNREACHABLE_BUDGET_MS = 15_000
-/** …and tries again this often until it can. */
+/** …and tries again this often until it can (not while in the background). */
 const PHONE_RETRY_MS = 10_000
 let phoneFailureReported = false
 
@@ -391,16 +391,19 @@ async function runMobileStartup(): Promise<void> {
   }
   // Off the church Wi-Fi with Church Hub's backend down there is no way to
   // the computer: say so plainly and keep trying on our own.
-  const retry = setTimeout(() => void runMobileStartup(), PHONE_RETRY_MS)
+  let retried = false
+  const retry = () => {
+    if (retried) return
+    retried = true
+    void runMobileStartup()
+  }
+  void waitBeforeRetry(PHONE_RETRY_MS).then(retry)
   setLoadingError(
     startupText('pcUnreachable'),
     startupText('pcUnreachableHint'),
     {
       label: startupText('retry'),
-      onClick: () => {
-        clearTimeout(retry)
-        void runMobileStartup()
-      },
+      onClick: retry,
     },
     undefined,
     false,

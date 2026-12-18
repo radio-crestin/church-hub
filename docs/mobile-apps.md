@@ -42,7 +42,7 @@ When **Acces de oriunde** is on, the computer keeps a room open on the church's 
 
 At start-up, the app first tries the computer's address. When that doesn't answer and the phone was paired with remote access on, the app does this instead:
 
-1. It leaves a WebRTC offer in the computer's room. The computer polls every 2 s and answers with `werift` (`app/apps/server/src/service/remote-access/`).
+1. It leaves a WebRTC offer in the computer's room. The relay hands it to the computer at once (its request for offers is held until one comes; every 2 s on the legacy relay), which answers with `werift` (`app/apps/server/src/service/remote-access/`).
 2. One data channel then carries all of the app's traffic:
    - every request (`fetch`) and WebSocket to the computer's address;
    - media loaded by URL, which arrives as blob URLs (`useMediaUrl`).

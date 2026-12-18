@@ -14,8 +14,18 @@ import { hostedRoomId, newHostKey } from './hostedRoomId'
 
 const logger = createLogger('screen-links')
 
-/** As often as the PC looks for offers (remote-access/remoteAccess.ts). */
+/**
+ * The relay holds the request for offers until a device leaves one, or up
+ * to this; the room then asks again at once (as the PC's rooms do,
+ * startSignalingRelay.ts).
+ */
+const HOLD_SECONDS = 25
+/** A relay that can't hold the request is asked this often. */
 const POLL_MS = 2000
+/** A held answer sooner than this with no offer is taken as not held. */
+const SHORTEST_HOLD_MS = 1000
+/** While the relay fails it is asked less and less often, down to this. */
+const MAX_RETRY_MS = 30_000
 /** The relay forgets a room after an hour: registered again before. */
 const REGISTER_MS = 30 * 60 * 1000
 /**
@@ -80,19 +90,42 @@ function openRoom(current: Host, key: string, room: string) {
     await stopHostingScreens()
   }
 
-  let polling = false
-  const poll = async () => {
-    if (polling) return
-    polling = true
+  // Closing the room ends a held request at once.
+  const closing = new AbortController()
+  const heldRequest = () => {
+    const deadline = new AbortController()
+    const timer = setTimeout(
+      () => deadline.abort(),
+      HOLD_SECONDS * 1000 + 10_000,
+    )
+    const close = () => deadline.abort()
+    closing.signal.addEventListener('abort', close)
+    return {
+      signal: deadline.signal,
+      done: () => {
+        clearTimeout(timer)
+        closing.signal.removeEventListener('abort', close)
+      },
+    }
+  }
+
+  /** Answers the offers; returns whether the relay held the request. */
+  const answerOffers = async () => {
+    const asked = Date.now()
+    const request = heldRequest()
     try {
       const response = await relayFetch(
-        `${current.relay}/signal/${room}/offers`,
-        { headers: authorization },
+        `${current.relay}/signal/${room}/offers?wait=${HOLD_SECONDS}`,
+        { headers: authorization, signal: request.signal },
       )
-      if (!response.ok) return
-      const { offers } = (await response.json()) as {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const { offers, held, registered } = (await response.json()) as {
         offers?: Array<{ sessionId: string; offer: string }>
+        held?: boolean
+        registered?: boolean
       }
+      // The relay restarted and forgot the room: opened again.
+      if (registered === false) await register()
       for (const { sessionId, offer } of offers ?? []) {
         const answer = await answerScreenOffer(
           offer,
@@ -102,22 +135,48 @@ function openRoom(current: Host, key: string, room: string) {
         )
         await post(`/signal/${room}/answer`, { sessionId, answer })
       }
-    } catch (error) {
-      logger.warn('Screen offers not answered', error)
+      return (
+        held === true &&
+        (!!offers?.length || Date.now() - asked >= SHORTEST_HOLD_MS)
+      )
     } finally {
-      polling = false
+      request.done()
+    }
+  }
+
+  let failures = 0
+  let pollTimer: ReturnType<typeof setTimeout> | undefined
+  const askAfter = (ms: number) => {
+    if (!closing.signal.aborted) pollTimer = setTimeout(() => void ask(), ms)
+  }
+  const ask = async () => {
+    try {
+      const again = await answerOffers()
+      failures = 0
+      askAfter(again ? 0 : POLL_MS)
+    } catch (error) {
+      if (closing.signal.aborted) return
+      failures++
+      if (failures === 1) logger.warn('Screen offers not answered', error)
+      askAfter(Math.min(POLL_MS * 2 ** (failures - 1), MAX_RETRY_MS))
     }
   }
 
   const timers = [
     setInterval(() => void register(), REGISTER_MS),
     setInterval(() => void closeWithoutLinks(), LINKS_CHECK_MS),
-    setInterval(() => void poll(), POLL_MS),
   ]
+  const registered = post('/signal/register', { secret: room })
+  void registered.then(
+    () => ask(),
+    () => ask(),
+  )
   return {
-    registered: post('/signal/register', { secret: room }),
+    registered,
     stop: async () => {
       for (const timer of timers) clearInterval(timer)
+      clearTimeout(pollTimer)
+      closing.abort()
       await post('/signal/unregister', { secret: room }).catch((error) =>
         logger.warn('Room not closed on the relay', error),
       )

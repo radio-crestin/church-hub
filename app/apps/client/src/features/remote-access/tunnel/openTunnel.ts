@@ -4,7 +4,7 @@ import { iceGathered } from './iceGathered'
 import { relayFetch } from './relayFetch'
 import type { RemotePairing } from '../service/remotePairing'
 
-/** The computer polls the relay every 2 s; this covers a slow answer. */
+/** The computer answers at once (every 2 s on the legacy relay); this covers a slow one. */
 const ANSWER_MS = 20_000
 const ANSWER_POLL_MS = 300
 const OPEN_MS = 15_000

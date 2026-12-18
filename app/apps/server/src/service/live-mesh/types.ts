@@ -1,4 +1,5 @@
-import type { LiveState } from '../live-sync/types'
+import type { LiveEvent } from '../live-sync/readLiveStream'
+import type { LiveSnapshot, LiveState } from '../live-sync/types'
 import type { IceServer } from '../signaling/iceServers'
 import type { ChangeNotice } from '../sync/cloud/committedChanges'
 
@@ -47,6 +48,18 @@ export interface LiveMeshPort {
   onMessage(
     listener: (message: MeshMessage, from: MeshPeer) => void,
   ): () => void
+  /**
+   * A mesh that shares the live session's stream (MeshHost `sharedStream`):
+   * the session opens it as a mesh peer and hands it the hello and the
+   * mesh's events. Absent: the mesh follows a stream of its own.
+   */
+  stream?: MeshStreamHandlers
+}
+
+/** What a mesh hears of the live stream it shares. */
+export interface MeshStreamHandlers {
+  onHello(hello: LiveSnapshot): void
+  onOther(event: LiveEvent): void
 }
 
 /** The mesh stream's first event: who this peer is, and who else is there. */
@@ -98,4 +111,9 @@ export interface MeshHost {
   rtc: MeshRtc
   /** The token's header, and the PC's installation (liveHeaders). */
   headers: Record<string, string>
+  /**
+   * The live session opens the one stream both follow (LiveMeshPort
+   * `stream`): the PC's, so it keeps one stream open, not two.
+   */
+  sharedStream?: boolean
 }

@@ -10,7 +10,6 @@ import {
   MobileLiveStrip,
   useAutoClearHighlights,
   useKeyboardShortcuts,
-  useWebSocket,
   WebSocketDebugPanel,
 } from '~/features/presentation'
 import { useLiveProgramNavigation } from '~/features/schedules'
@@ -32,7 +31,6 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
   const { isDebugMode } = useDebugMode()
-  const { debugInfo } = useWebSocket()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [phoneBottomBarSlot, setPhoneBottomBarSlot] =
     useState<HTMLElement | null>(null)
@@ -87,7 +85,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             {children}
           </div>
         </main>
-        {isDebugMode && <WebSocketDebugPanel debugInfo={debugInfo} />}
+        {isDebugMode && <WebSocketDebugPanel />}
       </div>
     )
   }
@@ -157,7 +155,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           )}
         </div>
       </main>
-      {isDebugMode && <WebSocketDebugPanel debugInfo={debugInfo} />}
+      {isDebugMode && <WebSocketDebugPanel />}
     </div>
   )
 }
