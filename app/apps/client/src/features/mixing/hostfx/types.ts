@@ -4,6 +4,8 @@
  * on the console and holding a chain of effects.
  */
 
+import type { PlanText } from '../types'
+
 export type HostFxKind = 'send' | 'insert'
 
 /** Which console family a slot is planned for: the practice mixer is an X32. */
@@ -36,14 +38,6 @@ export interface EngineMapping {
   outputs: number[]
   passthrough: number[]
 }
-
-/** A text in a plan: a message key under the `plan.` keys of the mixing namespace, and its params (said by utils/planText). */
-export interface PlanText {
-  key: string
-  params?: Record<string, PlanParam>
-}
-
-export type PlanParam = string | number | PlanText | PlanText[]
 
 /** One console value a plan writes, with what it was and why. */
 export interface RoutingChange {

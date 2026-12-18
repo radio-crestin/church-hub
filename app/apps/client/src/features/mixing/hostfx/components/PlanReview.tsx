@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { HostFxNotice } from './HostFxNotice'
 import { RoutingChanges } from './RoutingChanges'
 import { UsbChoice } from './UsbChoice'
+import { planText } from '../../utils/planText'
 import type { HostFxPlan } from '../types'
-import { planText } from '../utils/planText'
 
 interface PlanReviewProps {
   plan: HostFxPlan

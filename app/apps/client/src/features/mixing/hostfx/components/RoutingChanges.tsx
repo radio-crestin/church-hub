@@ -2,8 +2,9 @@ import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { HostFxNotice } from './HostFxNotice'
-import type { PlanText, RoutingChange } from '../types'
-import { planText } from '../utils/planText'
+import type { PlanText } from '../../types'
+import { planText } from '../../utils/planText'
+import type { RoutingChange } from '../types'
 
 interface RoutingChangesProps {
   changes: RoutingChange[]

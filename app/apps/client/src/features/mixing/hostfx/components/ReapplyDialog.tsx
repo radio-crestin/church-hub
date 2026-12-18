@@ -4,11 +4,11 @@ import { Button } from '~/ui/button'
 import { useToast } from '~/ui/toast'
 import { HostFxDialog } from './HostFxDialog'
 import { PlanReview } from './PlanReview'
+import { planText } from '../../utils/planText'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxPlan } from '../hooks/useHostFxPlan'
 import type { AppliedSlot, SlotRouting } from '../types'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
-import { planText } from '../utils/planText'
 import { routeText } from '../utils/routeText'
 
 interface ReapplyDialogProps {
