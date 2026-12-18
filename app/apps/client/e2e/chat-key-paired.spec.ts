@@ -101,13 +101,21 @@ test.describe
               })
             ).json()
           ).userId as string
+          // The church's first room: its id isn't 1 once an earlier spec on
+          // this server removed and re-made it.
+          const [room] = (
+            (await (await request.get('/api/chat/rooms')).json()).data as {
+              id: number
+              name: string
+            }[]
+          ).sort((a, b) => a.id - b.id)
           const messageId = crypto.randomUUID().replaceAll('-', '')
           const sealed = await sealCloudChatEntry(
             {
               v: 1,
               kind: 'message',
-              room: 1,
-              roomName: 'General',
+              room: room.id,
+              roomName: room.name,
               text: `Sealed with a lost key ${Date.now()}`,
               name: user.name,
               sentAt: Date.now(),
@@ -134,9 +142,12 @@ test.describe
             .toBe(201)
           // The PC's bridge, idle while the log was off, wakes at its next
           // message and reads the log.
-          const wake = await request.post('/api/chat/rooms/1/messages', {
-            data: { text: `Wakes the bridge ${Date.now()}` },
-          })
+          const wake = await request.post(
+            `/api/chat/rooms/${room.id}/messages`,
+            {
+              data: { text: `Wakes the bridge ${Date.now()}` },
+            },
+          )
           expect(wake.status()).toBe(201)
           await expect
             .poll(
