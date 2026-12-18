@@ -27,39 +27,46 @@ Colour still has a job or it isn't there, the type stays at 12px or larger, and 
 
 ## The workspace
 
-One window, built from a control bar on top and four panes (Browser, Detail, Changes, Agent) that show and hide around the current view, arranged like the Bible and Songs pages. Nothing about mixing opens in a modal: a sheet or a dialog is only for something destructive (forgetting a console), a first-time setup, or importing a recording (Recordings › Import, a modal over the list).
+One window, built from a control bar on top, a stripe of icons down each side, and five panes (Browser, Detail, Changes, Agent, Recordings) that show and hide around the current view, arranged like the Bible and Songs pages. Nothing about mixing opens in a modal: a sheet or a dialog is only for something destructive (forgetting a console), a first-time setup, or importing a recording (Recordings › Import, a modal over the list).
 
 ### Control bar
-The control bar is the top row, always visible. It holds, left to right:
+The control bar is the top row, always visible, with only what a Sunday uses. In the Mixer view the operator mostly mixes by hand, so nothing else competes with the desk. It holds, left to right:
 - **The console:** its name, with an `ok` dot when it is connected, and a quiet grey "practice" tag for the practice mixer.
-- **The view switcher:** a segmented control.
+- **Agent activity:** a small "AI is mixing" indicator while an agent session has changes in flight. It is grey and doesn't pulse; clicking it opens the agent pane.
 - **The state of safety:** "Preacher protected", with a lock icon.
-- **Agent activity:** a small "AI is mixing" indicator while an agent session has changes in flight. It is grey and doesn't pulse; clicking it opens that session.
+- **Monitor audio.**
 - **Undo and redo:** these act on the shared change log, and their tooltips name what they will undo.
 
+### Stripes
+As in IntelliJ, a narrow stripe of icons runs down each side of the workspace on a wide screen, so everything opens in one click, whatever the view. Each icon names itself and its shortcut in a tooltip beside it:
+- **Left:** the views (selected one filled `bg-selected`), then a hairline, then the Browser and Detail panes.
+- **Right:** the Agent, Changes and Recordings panes, and Arrange panels at the bottom.
+
+A blue dot on an icon's corner means something there waits for the person: the Agents view while an agent asks a question, and the Agent pane while the session running a playbook does. The app's sidebar shows the same dot on Mixing, from any page.
+
 ### Views
-The views are swapped from the control bar, and with `Tab` and number keys on a computer. There are six of them (keys `1` to `6`), not nine tabs: what were separate pages are now panes, so the operator keeps their place. On a phone they are a row of tabs of their own under the control bar that scrolls sideways, each view one tap away.
+The views are swapped from the left stripe, and with `Tab` and number keys on a computer. There are five on the stripe (keys `1` to `5`): Service, Mixer, Stream, Agents and Settings. Recordings opens in full from its pane, and Rooms is a section of Settings, beside the mixer's own settings. On a phone they are a row of tabs of their own under the control bar that scrolls sideways, each view one tap away.
 
 | View | Like Ableton's | Holds |
 |---|---|---|
 | Service | Session view | The service's items as rows (songs, sermon, prayer). Launching a row recalls its mix, and a row follows the presentation when "Follow" is on. Strips sit below. |
 | Mixer | Mixer section | The full desk: input strips, then buses and FX returns, then the main LR pinned on the right. |
-| Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
-| Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
+| Recordings (from its pane) | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
-| Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), **Safety** (the preacher's channel), **Playbooks**, **Terminals** (agent sessions and their tokens), and **This device** (its strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
+| Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), **Rooms** (measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers), **Safety** (the preacher's channel), **Playbooks**, **Terminals** (agent sessions and their tokens), and **This device** (its strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section is left-aligned in a column as wide as reads well, never centred in the window.
 
 ### Panes
-Panes are shown and hidden from the control bar and with shortcuts (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the control bar moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs.
+Panes are shown and hidden from the stripes and with shortcuts (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`, `R`). On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** at the foot of the right stripe moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs.
 - **Browser (left, 248px like the sidebar):**
   - It lists mixes, snapshots, macros, playbooks, performers, songs and plugins, with one search box on top.
   - Drag an item onto a strip, or select it and press `Enter`, to apply it.
   - Hot-swap: with a strip's slot selected, the browser shows only what fits that slot, and moving through it previews each one live, undoably.
 - **Detail (bottom):** the selected channel's device chain. See [Devices](#devices).
 - **Changes (right, open in Service and Mixer):** every change to the mixer, whoever made it, with Undo, and what is held by hand. Then lanes over time for each service: changes by source (operator, AI, console, automatic rule), recordings, snapshots and notes. Scrub to a moment, then compare it with now or restore it. Like Ableton's Arrangement view, but beside the desk rather than in place of it.
-- **Agent (right, under Changes, optional):** the active agent session. It holds a chat or a terminal, the session's changes and their undo. It is the same change log the Changes pane shows.
+- **Agent (right, under Changes, optional):** the Sunday's playbooks and the chat with the agent running one, its checklist pinned over the conversation (also in the Agents view), then the agents' changes with their undo (the same change log the Changes pane shows) and their pages. Its sections fold, move and hide, by the person or an agent.
+- **Recordings (right, optional):** Record (its routing asked first) and the recording running now with Pause and Stop, then the last few recordings and the way to all of them.
 
 **Info line:** a single line at the bottom-left. It explains whatever is under the pointer or has focus, in plain words: what the control does, its value and its range, and its shortcut. For example: "High-pass: removes rumble below this frequency. 80 Hz. Drag, or type a value." It is the help for volunteers, so every control has its text in both languages. It is `text-hint`, 12px, and can be hidden in Settings › This device.
 
@@ -152,6 +159,7 @@ The Mixing views are a row of tabs under the control bar, and under them the cur
 - the Detail pane: one device at a time, swiped sideways
 - Changes
 - the agent pane
+- Recordings
 
 The phone's home is the Service view with compact strips and the pinned macros. Touch targets are 44px.
 

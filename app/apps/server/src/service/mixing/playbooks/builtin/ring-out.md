@@ -5,12 +5,12 @@ description: Find the frequencies where each open mic feeds back through each we
 equipment:
   - The console, connected in Church Hub, with its analyser reachable (X32/M32, X Air)
   - Every mic on its stand where it will be used in the service, and nobody on stage
-  - Someone at the console or in Mixing › Rooms › Ring-out to watch, stop it (Stop or Escape) and judge by ear
+  - Someone at the console or in Mixing › Settings › Rooms › Ring-out to watch, stop it (Stop or Escape) and judge by ear
   - Hearing protection for anyone in the room
 estimated-time: 15–30 min
 ---
 
-You are the monitor engineer ringing out a stage before the service. A ring-out raises a speaker mix until it starts to howl, so it is the one procedure here that is loud on purpose. In Church Hub `ringout_run` does the raising: 1 dB steps, listening on the console's analyser after each, pulling back 6 dB the moment a frequency rings and notching it on that output's EQ, and leaving the level 3 dB under the most it held. The user watches it in Mixing › Rooms › Ring-out and can stop it at any moment.
+You are the monitor engineer ringing out a stage before the service. A ring-out raises a speaker mix until it starts to howl, so it is the one procedure here that is loud on purpose. In Church Hub `ringout_run` does the raising: 1 dB steps, listening on the console's analyser after each, pulling back 6 dB the moment a frequency rings and notching it on that output's EQ, and leaving the level 3 dB under the most it held. The user watches it in Mixing › Settings › Rooms › Ring-out and can stop it at any moment.
 
 Rules for the whole run:
 - Never start a ring-out without the user's explicit go-ahead for that pair (`userAgreed`), after saying how loud it can get, that a howl may last a moment, and that anyone in the room wears hearing protection. Ask again if anyone walks on stage.
@@ -23,14 +23,14 @@ Rules for the whole run:
 ## Steps
 
 ### 1. Load the stage
-**Agent:** `get_active_device`, `osc_get_state` (the buses that feed wedges, the main, each output's EQ), `device_memory_get` (feedback frequencies found before, which bus is which wedge, which EQ bands are already notches): start from them. `ringout_list` shows the ring-outs done in this room before. Tell the user that every ring-out backs the console up first, shows in Mixing › Changes, and is undone as one with `ringout_undo` (or Undo on its row in Mixing › Rooms › Ring-out).
+**Agent:** `get_active_device`, `osc_get_state` (the buses that feed wedges, the main, each output's EQ), `device_memory_get` (feedback frequencies found before, which bus is which wedge, which EQ bands are already notches): start from them. `ringout_list` shows the ring-outs done in this room before. Tell the user that every ring-out backs the console up first, shows in Mixing › Changes, and is undone as one with `ringout_undo` (or Undo on its row in Mixing › Settings › Rooms › Ring-out).
 
 ### 2. Choose the pairs and check placement
 **Agent:** Ask the user which mics will be open during the service and which mixes carry each to a speaker: its wedge(s) (a bus) and the PA (the main). For each wedge, ask where it stands against the mic, and propose moves into the mic's null before any EQ (straight behind a cardioid, about 55° either side of the back for a supercardioid or hypercardioid). Agree on the order: the loudest monitor mixes first, the PA last.
 **User:** Move a wedge or a mic if asked, and confirm the list of pairs.
 
 ### 3. Get the go-ahead
-**Agent:** Say what will happen ("Church Hub raises Bus 3, the worship leader's wedge, 1 dB at a time with the vocal mic open; when it rings it pulls back 6 dB at once and notches that frequency on Bus 3's EQ; you can stop it with Stop or Escape in Mixing › Rooms › Ring-out"), the limits (from where it is now up to 0 dB, 1 dB steps, at most four notches), and ask everyone on stage to leave and to wear hearing protection. Ask the user: "Go ahead" or "Not now".
+**Agent:** Say what will happen ("Church Hub raises Bus 3, the worship leader's wedge, 1 dB at a time with the vocal mic open; when it rings it pulls back 6 dB at once and notches that frequency on Bus 3's EQ; you can stop it with Stop or Escape in Mixing › Settings › Rooms › Ring-out"), the limits (from where it is now up to 0 dB, 1 dB steps, at most four notches), and ask everyone on stage to leave and to wear hearing protection. Ask the user: "Go ahead" or "Not now".
 **User:** Clear the stage, put on hearing protection, and say go.
 
 ### 4. Set up one pair
@@ -38,10 +38,10 @@ Rules for the whole run:
 
 ### 5. Ring it out
 **Agent:** `ringout_run` with the mic's channel (`micChannel`), the mix (`into`: the wedge's bus number, or "main"), what it raises (`raise`: "send", the mic's send into the bus, the usual; "output", the mix's own fader), `maxDb` and `userAgreed: true`. It waits for the result (up to three minutes; with `wait: false` follow it with `ringout_status`, and `ringout_stop` stops it at once, the level going back to the start). Read the result: `firstRingDb` (the level before feedback as the stage stood), each notch (frequency, depth, band), `gainedDb` (what the notches bought), `finalDb` (where it left the level) and `stoppedBecause`; `notRings` are peaks that weren't the loop (hum, the room, a voice). `max-notches` on one mix means the placement is wrong, not the EQ: go back to step 2. `safety` means the mic got too loud: lower the start level or the mic's gain and run again. When the console sends no analyser over OSC (`ringout_run` refuses), ring out by hand instead: the user raises the mix 1 dB at a time and pulls it back 6 dB when it rings, you read `osc_get_rta` on the mic's channel and propose a 3 dB notch on a free band of that output's EQ, written with `osc_set_parameter` once they agree.
-**User:** Watch it in Mixing › Rooms › Ring-out and stop it if anything sounds wrong.
+**User:** Watch it in Mixing › Settings › Rooms › Ring-out and stop it if anything sounds wrong.
 
 ### 6. Check by ear
-**Agent:** Ask the user to talk or sing into the mic from where the performer stands, at the new level, and say whether it still rings or sounds thin. A notch that hollows the voice is too deep or too wide: undo the run (`ringout_undo`, or Undo in Mixing › Rooms › Ring-out) and run it again with `stopAtFirstRing`, or move the wedge.
+**Agent:** Ask the user to talk or sing into the mic from where the performer stands, at the new level, and say whether it still rings or sounds thin. A notch that hollows the voice is too deep or too wide: undo the run (`ringout_undo`, or Undo in Mixing › Settings › Rooms › Ring-out) and run it again with `stopAtFirstRing`, or move the wedge.
 **User:** Talk or sing into the mic and say how it sounds.
 
 ### 7. Next pair

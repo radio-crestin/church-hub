@@ -15,7 +15,7 @@ Neither a native mixing app nor a separate remote server is needed: the PWA and 
 
 ## The phone line check
 
-Someone walks the stage with a phone that plays a test signal into each mic; Church Hub listens on that mic's channel and tells them on the phone how it sounds. An agent runs it with the `phone-line-check` playbook; the operator runs it from Mixing › Rooms › Phone line check.
+Someone walks the stage with a phone that plays a test signal into each mic; Church Hub listens on that mic's channel and tells them on the phone how it sounds. An agent runs it with the `phone-line-check` playbook; the operator runs it from Mixing › Settings › Rooms › Phone line check.
 
 ```
  desk / agent                    Church Hub computer                     phone (no sign-in)

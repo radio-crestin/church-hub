@@ -1,6 +1,7 @@
 import {
   AudioLines,
   BookOpenCheck,
+  DoorOpen,
   type LucideIcon,
   Mic,
   MonitorSmartphone,
@@ -17,6 +18,7 @@ import { ConsoleSetupSection } from '../../console-setup/components/ConsoleSetup
 import { EquipmentSection } from '../../equipment/components/EquipmentSection'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { PeopleSection } from '../../people/components/PeopleSection'
+import { RoomsView } from '../../rooms/components/RoomsView'
 import { StageSection } from '../../stage/components/StageSection'
 
 /** The rail's groups of sections, in order. */
@@ -73,6 +75,13 @@ export const SETUP_SECTIONS = [
     descriptionKey: 'setup.descriptions.safety',
     Panel: SafetySection,
     needsSetup: true,
+  },
+  {
+    key: 'rooms',
+    icon: DoorOpen,
+    group: 'console',
+    descriptionKey: 'setup.descriptions.rooms',
+    Panel: RoomsView,
   },
   {
     key: 'stage',

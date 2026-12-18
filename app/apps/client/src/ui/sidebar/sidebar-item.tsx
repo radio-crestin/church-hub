@@ -10,6 +10,7 @@ import { UnreadBadge } from './unread-badge'
 import { UnreadDot } from './unread-dot'
 import { useUnreadLabel } from './use-unread-label'
 import { useOpenPageInWindow } from './useOpenPageInWindow'
+import { AttentionDot } from '../attention-dot'
 
 const logger = createLogger('app:sidebar')
 
@@ -37,6 +38,8 @@ interface SidebarItemProps {
   menuTriggerProps?: React.HTMLAttributes<HTMLElement>
   /** Unread count the page shows in its title ("3", "99+"), if any. */
   unreadCount?: string
+  /** What waits for the person there ("Claude Code is asking you"): a blue dot on its icon. */
+  attention?: string
 }
 
 export function SidebarItem({
@@ -56,6 +59,7 @@ export function SidebarItem({
   customIconUrl,
   menuTriggerProps,
   unreadCount,
+  attention,
 }: SidebarItemProps) {
   const unreadLabel = useUnreadLabel(unreadCount)
   const openInWindow = useOpenPageInWindow()
@@ -160,7 +164,14 @@ export function SidebarItem({
       <span className="relative flex flex-shrink-0">
         {renderIcon()}
         {unreadCount && isCollapsed && <UnreadDot pageId={pageId} />}
+        {attention && !unreadCount && (
+          <AttentionDot
+            testId={`sidebar-attention-${pageId}`}
+            className="-top-0.5 -right-0.5"
+          />
+        )}
       </span>
+      {attention && <span className="sr-only">{attention}</span>}
       {/* Mobile: always show label, Desktop: respect isCollapsed */}
       <span className="text-sm font-medium md:hidden">{label}</span>
       {!isCollapsed && (
@@ -204,7 +215,7 @@ export function SidebarItem({
       className={`${baseClasses} ${enabledClasses} [-webkit-touch-callout:none]`}
       title={
         isCollapsed
-          ? [label, unreadLabel].filter(Boolean).join(' · ')
+          ? [label, unreadLabel, attention].filter(Boolean).join(' · ')
           : undefined
       }
       onClick={handleClick}

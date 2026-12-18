@@ -8,13 +8,48 @@ export type PaneLayout = Record<MixingPane, boolean>
 
 /** What each view opens with: the browser beside the service, Detail under the desk, Changes on the right of both. */
 export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
-  service: { browser: true, detail: false, changes: true, agent: false },
-  mixer: { browser: false, detail: true, changes: true, agent: false },
-  recordings: { browser: false, detail: false, changes: false, agent: false },
-  rooms: { browser: false, detail: false, changes: false, agent: false },
-  stream: { browser: false, detail: false, changes: false, agent: false },
-  settings: { browser: false, detail: false, changes: false, agent: false },
-  agents: { browser: false, detail: false, changes: true, agent: false },
+  service: {
+    browser: true,
+    detail: false,
+    changes: true,
+    agent: false,
+    recordings: false,
+  },
+  mixer: {
+    browser: false,
+    detail: true,
+    changes: true,
+    agent: false,
+    recordings: false,
+  },
+  recordings: {
+    browser: false,
+    detail: false,
+    changes: false,
+    agent: false,
+    recordings: false,
+  },
+  stream: {
+    browser: false,
+    detail: false,
+    changes: false,
+    agent: false,
+    recordings: false,
+  },
+  settings: {
+    browser: false,
+    detail: false,
+    changes: false,
+    agent: false,
+    recordings: false,
+  },
+  agents: {
+    browser: false,
+    detail: false,
+    changes: true,
+    agent: false,
+    recordings: false,
+  },
 }
 
 /** On a phone or a narrow window, the view and each pane are tabs: the view's, or a pane's. */
@@ -51,6 +86,7 @@ export function usePaneLayout(view: MixingView, isWide: boolean) {
         detail: tab === 'detail',
         changes: tab === 'changes',
         agent: tab === 'agent',
+        recordings: tab === 'recordings',
       }
 
   const toggle = useCallback(

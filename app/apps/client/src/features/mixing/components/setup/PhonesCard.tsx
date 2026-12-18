@@ -64,7 +64,11 @@ export function PhonesCard() {
           title={t('phones.tones.title')}
           detail={t('phones.tones.detail')}
           action={
-            <Link to="/mixing" search={{ view: 'rooms' }} className={LINK}>
+            <Link
+              to="/mixing"
+              search={{ view: 'settings', section: 'rooms' }}
+              className={LINK}
+            >
               {t('phones.tones.action')}
               <ChevronRight
                 aria-hidden="true"

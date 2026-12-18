@@ -138,7 +138,7 @@ const savedConsole = {
     roomId: {
       type: 'string',
       description:
-        'The room this console mixes in (Mixing › Rooms; room_update with `active: true` chooses it). Absent: the first room.',
+        'The room this console mixes in (Mixing › Settings › Rooms; room_update with `active: true` chooses it). Absent: the first room.',
     },
     soloLoop,
   },

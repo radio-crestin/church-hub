@@ -3,19 +3,24 @@ import { useTranslation } from 'react-i18next'
 
 import { GuideMeButton } from './GuideMeButton'
 import { PlaybookChecklist } from './PlaybookChecklist'
+import { PlaybookConversation } from './PlaybookConversation'
 import { PlaybookRunStatus } from './PlaybookRunStatus'
 import { SundayPlaybookRow } from './SundayPlaybookRow'
 import { useMixingConsole } from '../../../hooks/useMixingConsole'
+import { useTerminals } from '../../../terminals/hooks/useTerminals'
 import { useMixingTool } from '../../hooks/useMixingTool'
 import { useSundayStatus } from '../../hooks/usePlaybookStatus'
 import type { PlaybookDetail } from '../../playbookTypes'
 import { firstPlaybookToShow } from '../../utils/firstPlaybookToShow'
+import { playbookSessionOf } from '../../utils/playbookSessionOf'
+import { rememberGuidedSession } from '../../utils/rememberGuidedSession'
 
 /**
- * The agent pane's Sunday section: its six playbooks in order with how far each is
- * today, and the open one as a checklist (ticked by Church Hub, the agent or
- * by hand, each step's mixer, where it is done), with Guide me to have an
- * agent run it, or its chat while one does.
+ * The agent pane's Sunday section. While a session here runs the open
+ * playbook, its chat, the checklist pinned on top. Otherwise the six
+ * playbooks in order with how far each is today, and the open one as a
+ * checklist (ticked by Church Hub, the agent or by hand, each step's mixer,
+ * where it is done), with Guide me to have an agent run it, here.
  */
 export function SundayPanel() {
   const { t } = useTranslation('mixing')
@@ -24,6 +29,8 @@ export function SundayPanel() {
   const playbooks = sunday.data?.playbooks ?? []
   const others = sunday.data?.others ?? []
   const [chosen, setChosen] = useState<string | null>(null)
+  const [listing, setListing] = useState(false)
+  const terminals = useTerminals(true).data
   const all = [...others, ...playbooks]
   const openId =
     (chosen && all.some((playbook) => playbook.id === chosen)
@@ -37,6 +44,23 @@ export function SundayPanel() {
     Boolean(openId),
   )
   if (playbooks.length === 0) return null
+  const sessionId = open ? playbookSessionOf(open) : null
+  const session = terminals?.terminals.find(
+    (terminal) => terminal.id === sessionId && terminal.running,
+  )
+  if (session && !listing) {
+    return (
+      <PlaybookConversation
+        terminal={session}
+        canRun={terminals?.canRun ?? false}
+        onBack={() => setListing(true)}
+      />
+    )
+  }
+  const choose = (id: string) => {
+    setChosen(id)
+    setListing(false)
+  }
   return (
     <div data-testid="mixing-sunday" className="flex flex-col gap-3">
       <ol
@@ -49,7 +73,7 @@ export function SundayPanel() {
             number={i + 1}
             playbook={playbook}
             selected={playbook.id === openId}
-            onSelect={() => setChosen(playbook.id)}
+            onSelect={() => choose(playbook.id)}
           />
         ))}
       </ol>
@@ -63,7 +87,7 @@ export function SundayPanel() {
               key={playbook.id}
               playbook={playbook}
               selected={playbook.id === openId}
-              onSelect={() => setChosen(playbook.id)}
+              onSelect={() => choose(playbook.id)}
             />
           ))}
         </ul>
@@ -80,7 +104,14 @@ export function SundayPanel() {
               <PlaybookRunStatus run={open.run ?? undefined} />
             </p>
           </div>
-          <GuideMeButton prompt={detail.data.launchPrompt} run={open.run} />
+          <GuideMeButton
+            prompt={detail.data.launchPrompt}
+            run={open.run}
+            onShow={(id) => {
+              rememberGuidedSession(open.id, id)
+              choose(open.id)
+            }}
+          />
           <PlaybookChecklist
             playbookId={open.id}
             steps={detail.data.steps}

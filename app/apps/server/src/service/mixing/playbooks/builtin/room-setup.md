@@ -30,7 +30,7 @@ Rules for this playbook:
 
 ### 2. The room
 **Check:** room-ready
-**Opens:** rooms
+**Opens:** settings/rooms
 **Agent:** `room_list`. If the room isn't there, `room_create` it with its rough size and make it active; then add each speaker with `room_set_speaker`, its `output` chosen from `room_list_outputs` and confirmed with the user (mains, subs, fills, each wedge). Read `room_memory_get` for what is known about it.
 **User:** Name the room and say which speakers and wedges it has and where they stand.
 
@@ -56,7 +56,7 @@ Rules for this playbook:
 
 ### 6. The speakers and feedback margin
 **Mixer:** console
-**Opens:** rooms
+**Opens:** settings/rooms
 **Playbook:** ring-out
 **Agent:** Ask whether the system has been tuned before (an engineer's calibration, or `measure_get_results` has a measurement). If not, offer the `room-measurement` playbook to tune the speakers now, or leave it for an engineer. Then the feedback margin: run the `ring-out` playbook on each wedge and the PA with the real mics in place (cuts of 2–4 dB at Q 6–12, aiming to leave 3–6 dB before feedback). Record what was found.
 **User:** Choose whether to measure and ring out now; for a ring-out, clear the room and wear hearing protection.

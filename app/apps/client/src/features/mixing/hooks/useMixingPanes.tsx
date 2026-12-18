@@ -56,6 +56,7 @@ export function MixingPanesProvider({
     detail: shownNow('detail'),
     changes: shownNow('changes'),
     agent: shownNow('agent'),
+    recordings: shownNow('recordings'),
   }
 
   const toggle = (pane: MixingPane, open?: boolean) => {

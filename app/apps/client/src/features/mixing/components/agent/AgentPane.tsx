@@ -19,8 +19,8 @@ import { ChangeLog } from '../changes/ChangeLog'
 const byAgent = (change: MixChange) => change.source === 'ai'
 
 /**
- * The agent pane: the Sunday's playbooks with how far each is today and the
- * open one's checklist, what agents changed (each with Undo, from the same
+ * The agent pane: the Sunday's playbooks with how far each is today, the
+ * open one's checklist, and the chat with the agent running it, what agents changed (each with Undo, from the same
  * change log the Changes view shows) and the pages they made. Each section
  * folds shut, moves up or down, to the bottom half (scrolled apart) or the
  * top one, and hides, as the user or an agent lays it out (agent_pane_layout).
@@ -72,6 +72,7 @@ export function AgentPane() {
               section: t(`agents.pane.sections.${section.id}`),
             })}
             menu={menuOf(section)}
+            fill={section.id === 'playbooks'}
           >
             {body[section.id]}
           </AgentPaneSection>

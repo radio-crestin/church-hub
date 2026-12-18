@@ -4,12 +4,9 @@ import { useTranslation } from 'react-i18next'
 
 import { AgentActivity } from './AgentActivity'
 import { BarIconButton } from './BarIconButton'
-import { EditLayoutButton } from './EditLayoutButton'
-import { PaneToggles } from './PaneToggles'
 import { SafetyBadge } from './SafetyBadge'
 import { UndoRedoButtons } from './UndoRedoButtons'
 import { ViewSwitcher } from './ViewSwitcher'
-import type { PaneLayout } from '../../hooks/usePaneLayout'
 import type { useUndoRedo } from '../../hooks/useUndoRedo'
 import { MixerPicker } from '../../mixers/components/MixerPicker'
 import type { MixingPane, MixingView, SetupSection } from '../../types'
@@ -17,23 +14,29 @@ import type { MixingPane, MixingView, SetupSection } from '../../types'
 interface ControlBarProps {
   view: MixingView
   onView: (view: MixingView) => void
-  layout: PaneLayout
   onTogglePane: (pane: MixingPane, open?: boolean) => void
   onOpenSetup: (section: SetupSection) => void
   history: ReturnType<typeof useUndoRedo>
-  /** A wide screen: the panes are toggled here and laid out with Edit layout; narrower, they are tabs. */
+  /** A wide screen: the views and panes are on the stripes; narrower, the views are a row here. */
   isWide: boolean
+  /** Views where something waits for the person (the narrow row's dots). */
+  attention: Partial<Record<MixingView, string>>
 }
 
-/** The top row, always in view: the mixer picker, the views, safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
+/**
+ * The top row, always in view, with only what a Sunday uses: the mixer
+ * picker, agent activity, safety, Monitor audio, undo and redo. The views
+ * and panes are on the stripes beside the workspace; on a phone the views
+ * are a row here.
+ */
 export function ControlBar({
   view,
   onView,
-  layout,
   onTogglePane,
   onOpenSetup,
   history,
   isWide,
+  attention,
 }: ControlBarProps) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
@@ -43,7 +46,9 @@ export function ControlBar({
       className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel p-1"
     >
       <MixerPicker onOpenSetup={() => onOpenSetup('devices')} />
-      <ViewSwitcher value={view} onChange={onView} />
+      {!isWide && (
+        <ViewSwitcher value={view} onChange={onView} attention={attention} />
+      )}
       <div className="flex grow items-center justify-end gap-1">
         <AgentActivity onOpen={() => onTogglePane('agent', true)} />
         <SafetyBadge onOpenSetup={() => onOpenSetup('safety')} />
@@ -58,17 +63,7 @@ export function ControlBar({
             className="h-4 w-4"
           />
         </BarIconButton>
-        <span
-          aria-hidden="true"
-          className="mx-1 h-5 w-px bg-line max-md:hidden"
-        />
-        {isWide && (
-          <>
-            <PaneToggles layout={layout} onToggle={onTogglePane} />
-            <EditLayoutButton />
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-          </>
-        )}
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
         <UndoRedoButtons history={history} />
       </div>
     </div>

@@ -154,7 +154,8 @@
       "stage": "Scena",
       "people": "Oameni și formații",
       "equipment": "Echipament",
-      "console-setup": "Configurare mixer"
+      "console-setup": "Configurare mixer",
+      "rooms": "Săli"
     },
     "title": "Setări",
     "groups": {
@@ -166,7 +167,8 @@
     "settingsLink": "Aspect și agenți AI",
     "descriptions": {
       "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
-      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
+      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet.",
+      "rooms": "Sălile bisericii, cu sala mixerului deschisă întâi: boxele ei, măsurătorile și eliminarea microfoniei."
     },
     "soloLoop": {
       "title": "Buclă de solo",
@@ -323,7 +325,6 @@
     "mixer": "Mixer",
     "stream": "Transmisiune",
     "recordings": "Înregistrări",
-    "rooms": "Săli",
     "agents": "Agenți",
     "settings": "Setări"
   },
@@ -349,10 +350,11 @@
     "detailOf": "Detalii · {{name}}",
     "changes": "Modificări",
     "agent": "Asistent",
-    "close": "Închide {{pane}}"
+    "close": "Închide {{pane}}",
+    "recordings": "Înregistrări"
   },
   "info": {
-    "selected": "{{name}} e selectat. ← → mută selecția; 1–6 schimbă vederea.",
+    "selected": "{{name}} e selectat. ← → mută selecția; 1–5 schimbă vederea.",
     "idle": "Ține cursorul pe un buton ca să vezi ce face. Selectează un canal după nume."
   },
   "controls": {
@@ -916,7 +918,9 @@
       "sunday": {
         "label": "Ghidurile duminicii, în ordine",
         "count": "{{done}} / {{total}}",
-        "others": "În lucru acum"
+        "others": "În lucru acum",
+        "all": "Toate ghidurile",
+        "inTerminal": "Sesiunea se vede acum ca terminal."
       },
       "state": {
         "verified": "Văzut de Church Hub",
@@ -1390,7 +1394,8 @@
       "question": "{{agent}} te întreabă",
       "ask": "{{agent}} cere voie să folosească {{tool}}",
       "answer": "Răspunde",
-      "later": "Mai târziu"
+      "later": "Mai târziu",
+      "attention": "{{agent}} te întreabă"
     }
   },
   "stage": {
@@ -2227,6 +2232,10 @@
       "apply": "Aplică",
       "applied": "Aplicat ca o singură modificare.",
       "undo": "Anulează"
+    },
+    "pane": {
+      "recent": "Ultimele înregistrări",
+      "all": "Toate înregistrările"
     }
   },
   "plan": {
@@ -3068,5 +3077,9 @@
     "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
     "filterLabel": "Mixer",
     "filterAll": "Toate mixerele"
+  },
+  "stripes": {
+    "left": "Vederi și panouri",
+    "right": "Asistent, modificări și înregistrări"
   }
 }

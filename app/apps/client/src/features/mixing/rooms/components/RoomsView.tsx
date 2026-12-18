@@ -11,7 +11,7 @@ import { useRoom } from '../hooks/useRoom'
 import { useRooms } from '../hooks/useRooms'
 
 /**
- * Mixing › Rooms: the church's rooms beside the open one, the console's room
+ * Mixing › Settings › Rooms: the church's rooms beside the open one, the console's room
  * open at first. Editing needs mixing.setup; everyone else only looks.
  */
 export function RoomsView() {

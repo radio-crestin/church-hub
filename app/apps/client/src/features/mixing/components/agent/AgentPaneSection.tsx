@@ -12,6 +12,8 @@ interface AgentPaneSectionProps {
   summary?: ReactNode
   menuLabel: string
   menu: ActionMenuItem[]
+  /** Open, it takes the room its half has left (a chat). */
+  fill?: boolean
   children: ReactNode
 }
 
@@ -24,15 +26,17 @@ export function AgentPaneSection({
   summary,
   menuLabel,
   menu,
+  fill = false,
   children,
 }: AgentPaneSectionProps) {
+  const fills = fill && open
   const bodyId = `mixing-agent-section-${id}-body`
   return (
     <section
       data-testid={`mixing-agent-section-${id}`}
       data-open={open}
       aria-label={title}
-      className="flex shrink-0 flex-col gap-2 border-b border-line pb-3 last:border-b-0 last:pb-0"
+      className={`flex flex-col gap-2 border-b border-line pb-3 last:border-b-0 last:pb-0 ${fills ? 'flex-1' : 'shrink-0'}`}
     >
       <div className="flex items-center gap-1">
         <button
@@ -63,7 +67,10 @@ export function AgentPaneSection({
         />
       </div>
       {open && (
-        <div id={bodyId} className="flex flex-col gap-3">
+        <div
+          id={bodyId}
+          className={`flex flex-col gap-3 ${fills ? 'flex-1' : ''}`}
+        >
           {children}
         </div>
       )}

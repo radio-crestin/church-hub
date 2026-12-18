@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Composer } from './Composer'
 import { ConversationItemView } from './ConversationItemView'
+import { ConversationPlaybook } from './ConversationPlaybook'
 import { TerminalExitBar } from '../../components/TerminalExitBar'
 import { useDroppedFiles } from '../../hooks/useDroppedFiles'
 import { usePageVisible } from '../../hooks/usePageVisible'
@@ -28,7 +29,8 @@ interface ConversationPaneProps {
 const FOLLOW_PX = 80
 
 /**
- * A session shown as a conversation: what was said, the agent's words,
+ * A session shown as a conversation: the playbook it runs pinned on top
+ * with its checklist, what was said, the agent's words,
  * its tools folded to a line each, its permission prompts and questions as
  * buttons, and the box to write in, files dropped or pasted on any of it.
  * It follows new items while it is scrolled to the end.
@@ -79,6 +81,7 @@ export function ConversationPane({
         dropped.give(pasted)
       }}
     >
+      <ConversationPlaybook sessionId={terminal.id} />
       <div
         ref={list}
         role="log"

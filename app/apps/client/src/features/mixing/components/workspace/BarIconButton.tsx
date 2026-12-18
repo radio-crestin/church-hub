@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { AttentionDot } from '~/ui/attention-dot'
 import { HeaderIconButton } from '~/ui/button'
+import type { TooltipSide } from '~/ui/tooltip/placeTooltip'
 import { useInfo } from '../../hooks/useInfoLine'
 
 interface BarIconButtonProps {
@@ -11,18 +13,33 @@ interface BarIconButtonProps {
   disabled?: boolean
   onClick: () => void
   testId: string
+  /** Beside it on a stripe; below it in the bar. */
+  tooltipPosition?: TooltipSide
+  /** What waits for the person there: a blue dot, and said after its name. */
+  attention?: string
   children: ReactNode
 }
 
-/** A control bar icon button that also explains itself on the info line. */
-export function BarIconButton({ label, testId, ...props }: BarIconButtonProps) {
-  const infoProps = useInfo(label)
+/** A control bar or stripe icon button that also explains itself on the info line. */
+export function BarIconButton({
+  label,
+  testId,
+  attention,
+  children,
+  ...props
+}: BarIconButtonProps) {
+  const named = attention ? `${label} · ${attention}` : label
+  const infoProps = useInfo(named)
   return (
     <HeaderIconButton
-      label={label}
+      label={named}
       data-testid={testId}
+      className="relative"
       {...infoProps}
       {...props}
-    />
+    >
+      {children}
+      {attention && <AttentionDot testId={`${testId}-attention`} />}
+    </HeaderIconButton>
   )
 }

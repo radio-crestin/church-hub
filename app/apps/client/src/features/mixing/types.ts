@@ -137,7 +137,6 @@ export type MixingView =
   | 'service'
   | 'mixer'
   | 'recordings'
-  | 'rooms'
   | 'stream'
   | 'settings'
   | 'agents'
@@ -146,7 +145,12 @@ export type MixingView =
 export type { SetupSection } from './components/setup/setupSections'
 
 /** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
-export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
+export type MixingPane =
+  | 'browser'
+  | 'detail'
+  | 'changes'
+  | 'agent'
+  | 'recordings'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'

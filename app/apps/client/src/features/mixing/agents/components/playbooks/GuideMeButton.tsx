@@ -19,24 +19,33 @@ interface GuideMeButtonProps {
   prompt: string
   /** The run going in it now: its chat opens instead. */
   run: PlaybookRun | null
+  /** Shows the session's chat where the button is; without it, the Agents view opens on it. */
+  onShow?: (sessionId: string) => void
 }
 
 const AGENTS: TerminalAgent[] = ['claude-code', 'codex']
 
 /**
  * Guide me: a new conversation with the agent last started here (Claude
- * Code or Codex), told to run the playbook, which it has as a skill; the
- * Agents view opens on it. While one runs it in Church Hub, its chat opens.
+ * Code or Codex), told to run the playbook, which it has as a skill; its
+ * chat shows (in the agent pane, or the Agents view). While one runs it in
+ * Church Hub, its chat opens.
  */
-export function GuideMeButton({ prompt, run }: GuideMeButtonProps) {
+export function GuideMeButton({ prompt, run, onShow }: GuideMeButtonProps) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
   const list = useTerminals(true)
   const canRun = list.data?.canRun ?? false
   const agents = useTerminalAgents(canRun)
   const { start } = useTerminalActions()
-  const showAgents = () =>
-    navigate({ to: '/mixing', search: { view: 'agents' } })
+  const show = (id: string) => {
+    if (onShow) {
+      onShow(id)
+      return
+    }
+    openTerminal(id)
+    void navigate({ to: '/mixing', search: { view: 'agents' } })
+  }
 
   const runningHere =
     run?.sessionId &&
@@ -49,10 +58,7 @@ export function GuideMeButton({ prompt, run }: GuideMeButtonProps) {
         variant="secondary"
         className="w-fit max-md:h-11"
         data-testid="mixing-playbook-open-chat"
-        onClick={() => {
-          openTerminal(id)
-          void showAgents()
-        }}
+        onClick={() => show(id)}
       >
         {t('agents.playbooks.openChat')}
       </Button>
@@ -84,8 +90,7 @@ export function GuideMeButton({ prompt, run }: GuideMeButtonProps) {
           rows: DEFAULT_ROWS,
           prompt,
         })
-        openTerminal(terminal.id)
-        await showAgents()
+        show(terminal.id)
       }}
     >
       {t('agents.playbooks.guideWith', {

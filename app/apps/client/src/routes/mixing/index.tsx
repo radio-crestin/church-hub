@@ -20,11 +20,17 @@ interface MixingSearch {
 export const Route = createFileRoute('/mixing/')({
   // Each key is set, to undefined when it isn't valid: a key left out would
   // keep the raw value the router parsed (an old `view=changes` link).
-  validateSearch: (search: Record<string, unknown>): MixingSearch => ({
-    view: isMixingView(search.view) ? search.view : undefined,
-    layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
-    section: isSetupSection(search.section) ? search.section : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): MixingSearch =>
+    // Rooms was a view; it is a section of Settings now.
+    search.view === 'rooms'
+      ? { view: 'settings', layer: undefined, section: 'rooms' }
+      : {
+          view: isMixingView(search.view) ? search.view : undefined,
+          layer: layerFromParam(search.layer)
+            ? String(search.layer)
+            : undefined,
+          section: isSetupSection(search.section) ? search.section : undefined,
+        },
   component: MixingRoute,
 })
 

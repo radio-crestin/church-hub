@@ -6,4 +6,5 @@ export const PANE_KEYS: Record<MixingPane, string> = {
   detail: 'd',
   changes: 'c',
   agent: 'a',
+  recordings: 'r',
 }

@@ -154,7 +154,8 @@
       "stage": "Stage",
       "people": "People and bands",
       "equipment": "Equipment",
-      "console-setup": "Console setup"
+      "console-setup": "Console setup",
+      "rooms": "Rooms"
     },
     "title": "Settings",
     "groups": {
@@ -166,7 +167,8 @@
     "settingsLink": "Layout and AI agents",
     "descriptions": {
       "devices": "The mixer this computer uses, the others it knows, and how to add one.",
-      "safety": "What automation and agents may never turn down."
+      "safety": "What automation and agents may never turn down.",
+      "rooms": "The church's rooms, the console's open first: its speakers, measurements and ring-out."
     },
     "soloLoop": {
       "title": "Solo loop",
@@ -317,7 +319,6 @@
     "mixer": "Mixer",
     "stream": "Stream",
     "recordings": "Recordings",
-    "rooms": "Rooms",
     "agents": "Agents",
     "settings": "Settings"
   },
@@ -343,10 +344,11 @@
     "detailOf": "Detail · {{name}}",
     "changes": "Changes",
     "agent": "Agent",
-    "close": "Close {{pane}}"
+    "close": "Close {{pane}}",
+    "recordings": "Recordings"
   },
   "info": {
-    "selected": "{{name}} is selected. ← → move the selection; 1–6 switch views.",
+    "selected": "{{name}} is selected. ← → move the selection; 1–5 switch views.",
     "idle": "Point at a control to see what it does. Select a strip by its name."
   },
   "controls": {
@@ -901,7 +903,9 @@
       "sunday": {
         "label": "The Sunday’s playbooks, in order",
         "count": "{{done}} / {{total}}",
-        "others": "Running now"
+        "others": "Running now",
+        "all": "All playbooks",
+        "inTerminal": "This session shows as a terminal now."
       },
       "state": {
         "verified": "Seen by Church Hub",
@@ -1368,7 +1372,8 @@
       "question": "{{agent}} is asking you",
       "ask": "{{agent}} asks to use {{tool}}",
       "answer": "Answer",
-      "later": "Later"
+      "later": "Later",
+      "attention": "{{agent}} is asking you"
     }
   },
   "stage": {
@@ -2184,6 +2189,10 @@
       "apply": "Apply",
       "applied": "Applied as one change.",
       "undo": "Undo"
+    },
+    "pane": {
+      "recent": "Last recordings",
+      "all": "All recordings"
     }
   },
   "plan": {
@@ -3004,5 +3013,9 @@
     "switchedSame": "Already on {{name}}: nothing differs.",
     "filterLabel": "Mixer",
     "filterAll": "All mixers"
+  },
+  "stripes": {
+    "left": "Views and panes",
+    "right": "Agent, changes and recordings"
   }
 }

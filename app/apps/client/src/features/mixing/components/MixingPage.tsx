@@ -19,8 +19,14 @@ import { StreamView } from './places/StreamView'
 import { ServiceView } from './service/ServiceView'
 import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
+import { EditLayoutButton } from './workspace/EditLayoutButton'
 import { InfoLine } from './workspace/InfoLine'
+import { PaneToggles } from './workspace/PaneToggles'
+import { StripeDivider } from './workspace/StripeDivider'
+import { ToolStripe } from './workspace/ToolStripe'
+import { useStripeAttention } from './workspace/useStripeAttention'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
+import { ViewSwitcher } from './workspace/ViewSwitcher'
 import { WorkspacePane } from './workspace/WorkspacePane'
 import { MapBar } from '../agents/components/map/MapBar'
 import { InfoLineProvider } from '../hooks/useInfoLine'
@@ -32,8 +38,8 @@ import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useUndoRedo } from '../hooks/useUndoRedo'
+import { RecordingsPane } from '../recordings/components/RecordingsPane'
 import { RecordingsView } from '../recordings/components/RecordingsView'
-import { RoomsView } from '../rooms/components/RoomsView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
@@ -65,7 +71,7 @@ const MIXING_LAYOUT: WorkspaceLayout = {
   columns: [
     { id: 'col-browser', panelIds: ['browser'] },
     { id: 'col-view', panelIds: ['view', 'detail'] },
-    { id: 'col-side', panelIds: ['changes', 'agent'] },
+    { id: 'col-side', panelIds: ['changes', 'agent', 'recordings'] },
   ],
 }
 
@@ -79,6 +85,7 @@ const PANEL_SHARES: Record<string, number> = {
   detail: 52,
   changes: 30,
   agent: 30,
+  recordings: 30,
 }
 
 /**
@@ -95,11 +102,13 @@ function columnSizes(columns: WorkspaceColumn[]): string[] {
 }
 
 /**
- * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
- * view and the browser, Detail, Changes and agent panes as a Workspace, which
- * the operator rearranges and resizes like the Bible's and the songs' (Edit
- * layout), each pane shown or hidden per view; the info line at the bottom.
- * On a phone the view and the panes are tabs.
+ * Mixing: one workspace (docs/design/mixing.md). The control bar on top with
+ * what a Sunday uses; the view and the browser, Detail, Changes, agent and
+ * Recordings panes as a Workspace, which the operator rearranges and resizes
+ * like the Bible's and the songs' (Edit layout), each pane shown or hidden
+ * per view; stripes of icons on both sides open the views and the panes, as
+ * in IntelliJ; the info line at the bottom. On a phone the view and the
+ * panes are tabs.
  */
 export function MixingPage(props: MixingPageProps) {
   const isWide = useMediaQuery(WIDE)
@@ -137,6 +146,7 @@ function MixingWorkspace({
   } = useMixingPanes()
   const [infoLine] = usePersistedStore(infoLineSetting)
   const history = useUndoRedo(true)
+  const attention = useStripeAttention(view, layout)
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
@@ -221,7 +231,6 @@ function MixingWorkspace({
           )}
           {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
           {view === 'recordings' && <RecordingsView />}
-          {view === 'rooms' && <RoomsView />}
           {view === 'stream' && <StreamView />}
           {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
@@ -245,6 +254,11 @@ function MixingWorkspace({
     ),
     pane('changes', t('panes.changes'), <ChangesPane />),
     pane('agent', t('panes.agent'), <AgentPane />),
+    pane(
+      'recordings',
+      t('panes.recordings'),
+      <RecordingsPane onOpenAll={() => onView('recordings')} />,
+    ),
   ]
   return (
     <Page testId="mixing-page">
@@ -252,21 +266,38 @@ function MixingWorkspace({
       <ControlBar
         view={view}
         onView={onView}
-        layout={layout}
         onTogglePane={toggle}
         onOpenSetup={openSetup}
         history={history}
         isWide={isWide}
+        attention={attention.views}
       />
       <MapBar isConnected={isConnected} canControl={canControl} />
       {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
       <div
-        className={`flex min-h-0 flex-1 flex-col ${
+        className={`flex min-h-0 flex-1 gap-3 ${
           layout.detail
             ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
             : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
         }`}
       >
+        {isWide && (
+          <ToolStripe side="left" label={t('stripes.left')}>
+            <ViewSwitcher
+              value={view}
+              onChange={onView}
+              attention={attention.views}
+              vertical
+            />
+            <StripeDivider />
+            <PaneToggles
+              panes={['browser', 'detail']}
+              layout={layout}
+              onToggle={toggle}
+              tooltipPosition="right"
+            />
+          </ToolStripe>
+        )}
         <Workspace
           id="mixing"
           panels={panels}
@@ -278,8 +309,22 @@ function MixingWorkspace({
           onActiveTabChange={(id) => setTab(id as PaneTab)}
           onHiddenPanelsChange={onHiddenPanelsChange}
           controlRef={workspaceRef}
-          className="min-h-0 flex-1"
+          className="min-h-0 min-w-0 flex-1"
         />
+        {isWide && (
+          <ToolStripe side="right" label={t('stripes.right')}>
+            <PaneToggles
+              panes={['agent', 'changes', 'recordings']}
+              layout={layout}
+              onToggle={toggle}
+              tooltipPosition="left"
+              attention={attention.panes}
+            />
+            <div className="mt-auto">
+              <EditLayoutButton tooltipPosition="left" />
+            </div>
+          </ToolStripe>
+        )}
       </div>
       {infoLine && <InfoLine />}
     </Page>

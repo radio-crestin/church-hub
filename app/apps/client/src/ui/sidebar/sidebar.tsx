@@ -15,6 +15,7 @@ import { InstallAppItem } from '../../features/app-install/components/InstallApp
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
 import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
+import { useAgentAttention } from '../../features/mixing/terminals/hooks/useAgentAttention'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
 import {
@@ -61,6 +62,8 @@ export function Sidebar({
 
   // What each page counts in its title ("(3) WhatsApp"), for its badge
   const unreadCounts = usePageUnreadCounts()
+  // An agent waiting on the person: a blue dot on Mixing, from any page.
+  const mixingAttention = useAgentAttention()
 
   // Map route paths to their configured shortcuts
   const routeShortcuts = useMemo(() => {
@@ -243,6 +246,11 @@ export function Sidebar({
                   iconName={getItemIconName(item.id)}
                   externalUrl={getItemExternalUrl(item.id)}
                   customIconUrl={item.customIconUrl}
+                  attention={
+                    item.id === 'mixing' && !isScreenRoute
+                      ? mixingAttention
+                      : undefined
+                  }
                   unreadCount={unreadCounts[item.id]}
                 />
               ))}

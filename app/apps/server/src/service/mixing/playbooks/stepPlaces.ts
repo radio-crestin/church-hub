@@ -6,7 +6,7 @@ export const STEP_PLACES = [
   'service',
   'mixer',
   'recordings',
-  'rooms',
+  'settings/rooms',
   'stream',
   'agents',
   'settings/devices',

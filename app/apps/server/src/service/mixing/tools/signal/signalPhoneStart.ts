@@ -18,7 +18,7 @@ import { describeSignal } from '../../signal/testSignal/describeSignal'
 export const signalPhoneStartTool = defineTool({
   name: 'signal_phone_start',
   description:
-    "Make a test-signal page for the user's phone: a big Play button that plays a sweep, pink noise or a voice sample on the phone (or a file from the phone itself), one step per mic to walk to, and your messages to them live. Church Hub serves it at /signal/<id>; urls are the addresses a phone on the church network opens (also shown with a QR code in Mixing › Rooms › Phone line check). No pairing is needed: the link is the key, for three hours. The steps come back once, here: later calls do not repeat them. Then for each mic: signal_phone_check, and signal_phone_summary at the end for the table that compares the mics.",
+    "Make a test-signal page for the user's phone: a big Play button that plays a sweep, pink noise or a voice sample on the phone (or a file from the phone itself), one step per mic to walk to, and your messages to them live. Church Hub serves it at /signal/<id>; urls are the addresses a phone on the church network opens (also shown with a QR code in Mixing › Settings › Rooms › Phone line check). No pairing is needed: the link is the key, for three hours. The steps come back once, here: later calls do not repeat them. Then for each mic: signal_phone_check, and signal_phone_summary at the end for the table that compares the mics.",
   input: z.object({
     title: z
       .string()

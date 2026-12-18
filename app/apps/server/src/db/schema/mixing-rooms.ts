@@ -1,7 +1,7 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /**
- * The rooms the church mixes in (Mixing › Rooms): their shape, speakers,
+ * The rooms the church mixes in (Mixing › Settings › Rooms): their shape, speakers,
  * measurement-mic positions, pictures and measurements. Local to this
  * computer. The first room keeps the id "main" that memory rows and sound
  * notes already use. Created by the add-mixing-rooms migration.

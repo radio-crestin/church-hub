@@ -157,7 +157,7 @@ export type MixingEvent =
         | 'ringout'
         | 'agent_pane'
     }
-  /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
+  /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Settings › Rooms). */
   | { type: 'rooms' }
   /** The safety settings changed: the preacher's protected channel (Settings › Safety). */
   | { type: 'safety' }
