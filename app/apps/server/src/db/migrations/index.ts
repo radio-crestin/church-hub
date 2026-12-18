@@ -12,6 +12,7 @@ import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
 import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
+import { addMixingChangeMixer } from './add-mixing-change-mixer'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
@@ -24,10 +25,12 @@ import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRecordings } from './add-mixing-recordings'
+import { addMixingRingouts } from './add-mixing-ringouts'
 import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addMixingStage } from './add-mixing-stage'
+import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addRecordingListen } from './add-recording-listen'
@@ -576,6 +579,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
   runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>
     addMixingChangeAgent(rawDb),
   )
+  // Which mixer each change went to: the console or the virtual mixer (CH-324).
+  runStep('add_mixing_change_mixer', 'Adding the mixer to mixing changes', () =>
+    addMixingChangeMixer(rawDb),
+  )
+  // The virtual mixer's saved configurations (CH-324).
+  runStep(
+    'add_mixing_virtual_configs',
+    'Running add mixing virtual configs migration',
+    () => addMixingVirtualConfigs(rawDb),
+  )
   // Agents' pages: HTML views an agent made (CH-281).
   runStep('add_mixing_pages', 'Running add mixing pages migration', () =>
     addMixingPages(rawDb),
@@ -655,6 +668,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // The Listen on now, kept across a reconnect or a restart (CH-303).
   runStep('add_mixing_listens', 'Running add mixing listens migration', () =>
     addMixingListens(rawDb),
+  )
+  // Ring-outs: a mic's gain raised into a mix until it rang, and the notches that held it (CH-298).
+  runStep('add_mixing_ringouts', 'Running add mixing ring-outs migration', () =>
+    addMixingRingouts(rawDb),
   )
   // OBS camera sync profiles (CH-296).
   runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>

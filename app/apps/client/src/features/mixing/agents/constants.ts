@@ -15,6 +15,7 @@ export const AGENT_AREAS = [
   'equipment',
   'setup',
   'obs_sync',
+  'ringout',
   'signal',
   'recordings',
   // The console's input channels read live (room_list_inputs): no ping reads

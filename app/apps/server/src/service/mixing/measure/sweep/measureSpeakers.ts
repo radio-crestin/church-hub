@@ -7,6 +7,7 @@ import { sweepSpeakers } from './sweepSpeakers'
 import type { MeasureSpeakersInput } from './types'
 import { getCaptureSetup } from '../../capture/getCaptureSetup'
 import { MixingInputError } from '../../console/mixingErrors'
+import { refuseDuringRingOut } from '../../ringout/run/refuseDuringRingOut'
 import { requireRoom } from '../../rooms/requireRoom'
 import { getActiveConsole } from '../../tools/getActiveConsole'
 import type { MixWriter } from '../../tools/types'
@@ -41,6 +42,7 @@ export async function measureSpeakers(
   const speakers = pickSpeakers(room, input.speakerIds)
   requireStimulus(speakers, input.stimulus)
   await refuseDuringService('Measuring plays loud sweeps', input.allowWhileLive)
+  refuseDuringRingOut('A measurement')
   const measurementId = input.measurementId ?? newMeasurementId(input.kind)
   const release = holdMeasurement({
     consoleId: getActiveConsole().console?.id ?? '',

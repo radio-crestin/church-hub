@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import { reasonArg, sideChainFilterSchema, stripKeyArg } from './schemas'
+import {
+  mixerArg,
+  reasonArg,
+  sideChainFilterSchema,
+  stripKeyArg,
+} from './schemas'
 import { stripTargetOf } from './stripTargetOf'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
@@ -27,11 +32,12 @@ export const mixingGateTool = defineTool({
       ),
     filter: sideChainFilterSchema.describe('The key filter'),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ reason, target, ...gate }, caller) =>
+  run: ({ reason, mixer, target, ...gate }, caller) =>
     setGate(
       { ...gate, target: stripTargetOf(target) },
-      writerOf(caller, reason ?? null),
+      writerOf(caller, reason ?? null, mixer),
     ),
 })

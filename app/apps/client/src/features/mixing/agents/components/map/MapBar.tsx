@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { useMixState } from '../../../hooks/useMixState'
+import { MixerTag } from '../../../mixers/components/MixerTag'
 import { mixValueText } from '../../../utils/mixValueText'
 import { paramLabel } from '../../../utils/paramLabel'
 import { targetLabel } from '../../../utils/targetLabel'
@@ -55,8 +56,15 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
         strokeWidth={1.5}
         className="mt-1 h-4 w-4 shrink-0 text-fg-label"
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-48 flex-1 flex-col gap-1">
         <p className="text-sm text-fg">
+          {highlight.target && (
+            <MixerTag
+              kind={highlight.target.kind}
+              name={highlight.target.name}
+              className="mr-1.5 align-[1px]"
+            />
+          )}
           {t(`agents.map.status.${highlight.status}`, {
             agent,
             reason: highlight.reason,
@@ -96,7 +104,9 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
               data-testid="mixing-map-apply"
               className="max-md:h-11"
             >
-              {t('agents.map.apply')}
+              {highlight.target?.kind === 'console'
+                ? t('mixers.applyConsole')
+                : t('agents.map.apply')}
             </Button>
             <Button
               variant="ghost"

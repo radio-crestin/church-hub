@@ -1,7 +1,12 @@
 import { z } from 'zod'
 
 import { checkDeviceId } from './checkDeviceId'
-import { deviceIdArg, mixParamValueSchema, reasonArg } from './schemas'
+import {
+  deviceIdArg,
+  mixerArg,
+  mixParamValueSchema,
+  reasonArg,
+} from './schemas'
 import { defineTool } from '../../mcp/defineTool'
 import { writerOf } from '../../mcp/writerOf'
 import { setParameters } from '../setParameters'
@@ -31,14 +36,18 @@ export const oscSetLiveTool = defineTool({
         "One drag's id, the same on each of its moves; defaults to one per caller",
       ),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ deviceId, address, value, done, gestureId, reason }, caller) => {
+  run: (
+    { deviceId, address, value, done, gestureId, reason, mixer },
+    caller,
+  ) => {
     checkDeviceId(deviceId)
     const id =
       gestureId ?? `live:${caller.kind}:${caller.agent ?? caller.userId}`
     return setParameters([{ address, value }], {
-      ...writerOf(caller, reason ?? null),
+      ...writerOf(caller, reason ?? null, mixer),
       gesture: { id, end: done },
     })
   },

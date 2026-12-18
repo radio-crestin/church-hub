@@ -1,4 +1,5 @@
 import { isUndoable } from './isUndoable'
+import { isOnMixer } from '../mixers/utils/isOnMixer'
 import type { MixChange } from '../types'
 
 export interface UndoRedoTargets {
@@ -11,9 +12,14 @@ export interface UndoRedoTargets {
 /**
  * What the control bar's Undo and Redo act on, from the change log (newest
  * first). An undo that undid an undo is a redo, so it counts as a change
- * again: Undo after Redo takes it back.
+ * again: Undo after Redo takes it back. Only the connected console's
+ * changes (`mixerId`): another console's can't be written back now.
  */
-export function undoRedoTargets(changes: MixChange[]): UndoRedoTargets {
+export function undoRedoTargets(
+  log: MixChange[],
+  mixerId: string | null,
+): UndoRedoTargets {
+  const changes = log.filter((change) => isOnMixer(change, mixerId))
   const byId = new Map(changes.map((change) => [change.id, change]))
   const isBackward = (change: MixChange) =>
     change.source === 'undo' &&
