@@ -7,6 +7,7 @@ import { PerformerEditor } from './PerformerEditor'
 import { SubjectList } from './SubjectList'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
+import { SetupAddButton } from '../../components/setup/SetupAddButton'
 import { SetupToolbar } from '../../components/setup/SetupToolbar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { usePerformerNames } from '../../stage/hooks/usePerformerNames'
@@ -29,18 +30,18 @@ export function PeopleSection() {
   /** The open one: its id, null for a new one, undefined for none. */
   const [open, setOpen] = useState<string | null | undefined>(undefined)
   const close = () => setOpen(undefined)
-  const bandList = bands.data ?? []
 
   if (bands.isError) return <MixingNotice>{t('people.failed')}</MixingNotice>
 
+  const bandList = bands.data ?? []
   const rows =
     tab === 'people'
-      ? performers.map((p) => ({
+      ? performers?.map((p) => ({
           id: p.id,
           name: p.name,
           meta: t(`people.roles.${p.role}`),
         }))
-      : bandList.map((b) => ({
+      : bands.data?.map((b) => ({
           id: b.id,
           name: b.name,
           meta: t('people.band.summary', {
@@ -53,17 +54,13 @@ export function PeopleSection() {
     <div className="flex flex-col gap-3" data-testid="mixing-people">
       <SetupToolbar
         actions={
-          <Button
-            variant="secondary"
-            className="h-11 md:h-9"
+          <SetupAddButton
             disabled={!canSetup}
             onClick={() => setOpen(null)}
-            data-testid={
-              tab === 'people' ? 'mixing-people-add' : 'mixing-band-add'
-            }
+            testId={tab === 'people' ? 'mixing-people-add' : 'mixing-band-add'}
           >
             {tab === 'people' ? t('people.add') : t('people.band.add')}
-          </Button>
+          </SetupAddButton>
         }
       >
         <SegmentedTabs

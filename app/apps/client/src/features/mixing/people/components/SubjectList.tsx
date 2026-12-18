@@ -12,7 +12,8 @@ export interface SubjectRow {
 }
 
 interface SubjectListProps {
-  rows: SubjectRow[]
+  /** Undefined while they are read. */
+  rows: SubjectRow[] | undefined
   selectedId: string | null
   onOpen: (id: string) => void
   searchLabel: string
@@ -32,6 +33,12 @@ export function SubjectList({
   const { t } = useTranslation('mixing')
   const [query, setQuery] = useState('')
   const needle = query.trim().toLocaleLowerCase()
+  if (!rows)
+    return (
+      <p className="px-2 py-6 text-sm text-fg-hint" data-testid={testId}>
+        {t('people.loading')}
+      </p>
+    )
   const shown = needle
     ? rows.filter((r) => r.name.toLocaleLowerCase().includes(needle))
     : rows
