@@ -335,7 +335,9 @@
     "useCustom": "Use “{{chord}}”",
     "guitar": "Guitar",
     "piano": "Piano",
-    "noChordData": "No diagram available"
+    "noChordData": "No diagram available",
+    "chordFor": "Chord for “{{word}}”",
+    "inThisSong": "In this song"
   },
   "resetCountDialog": {
     "title": "Reset display count",
@@ -432,15 +434,15 @@
     }
   },
   "textEditor": {
-    "placeholder": "#V1\n[G]First line of the first slide\nSecond line\n\n#C1\nThe chorus starts here",
+    "placeholder": "#V1\nFirst line of the first slide\nSecond line\n\n#C1\nThe chorus starts here",
     "slideCount_one": "{{count}} slide",
     "slideCount_other": "{{count}} slides",
     "help": {
       "newSlide": "Blank line: new slide",
-      "chord": "Chord before a word",
-      "label": "Slide label",
-      "bold": "bold"
-    }
+      "label": "Slide label"
+    },
+    "toolbar": "Text style and chords",
+    "chordsHint": "Tap a word to add or change its chord"
   },
   "contextMenu": {
     "open": "Open",
