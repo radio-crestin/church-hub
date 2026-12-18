@@ -91,8 +91,15 @@ test.describe('OBS camera sync page', () => {
     const flash = page.getByTestId('obs-flash-screen')
     await expect(flash).toBeVisible()
     await flash.getByTestId('obs-flash-start').click()
-    // It flashes white with the beeps, then closes by itself.
-    await expect(flash).toHaveAttribute('data-lit', 'true', { timeout: 15_000 })
+    // It flashes white with the beeps, then closes by itself. A flash lasts
+    // 100 ms, shorter than expect's polling gaps: check on every frame.
+    await page.waitForFunction(
+      () =>
+        document.querySelector<HTMLElement>('[data-testid="obs-flash-screen"]')
+          ?.dataset.lit === 'true',
+      undefined,
+      { polling: 'raf', timeout: 15_000 },
+    )
     await expect(flash).toBeHidden({ timeout: 20_000 })
 
     const result = place.getByTestId('obs-sync-result')
