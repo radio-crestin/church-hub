@@ -38,6 +38,9 @@ export type SignalMessageKey =
   | 'patching'
   | 'patchingElsewhere'
   | 'outlier'
+  | 'listenDone'
+  | 'listenSkipped'
+  | 'listenMissed'
 
 /**
  * The latest word to the person holding the phone: an agent's own text, or
@@ -51,6 +54,21 @@ export interface SignalMessage {
   values?: Record<string, string | number>
 }
 
+/**
+ * A one-button prompt on the phone ("Clap steadily for 8 s after tapping Start"): the listening window starts at the
+ * tap (plus the countdown), so a timed test needs no turn of the agent in between.
+ */
+export interface SignalPrompt {
+  /** The agent's words, shown as they are. */
+  text: string
+  /** The button's label; the page's own "Start" when absent. */
+  button?: string
+  /** Counted down on the page after the tap, before the window. */
+  countdownS?: number
+  /** How long the window is, so the page can say so. */
+  seconds: number
+}
+
 export interface SignalSession {
   /** 96 random bits: the page's only key, like an invite link. */
   id: string
@@ -61,6 +79,7 @@ export interface SignalSession {
   step: number
   status: 'active' | 'done' | 'cancelled'
   message?: SignalMessage
+  prompt?: SignalPrompt
   /** Every mic checked, for the comparison table. */
   results: MicResult[]
   /** Offer "Play a file from this phone" too. */
@@ -70,8 +89,15 @@ export interface SignalSession {
   expiresAtMs: number
 }
 
-/** What the phone did last. at-mic: the user is in place (listening starts there). */
-export const PHONE_ACTIONS = ['playing', 'stopped', 'ended', 'at-mic'] as const
+/** What the phone did last. at-mic: the user is in place (listening starts there); tapped / skipped: the prompt's button or its Skip. */
+export const PHONE_ACTIONS = [
+  'playing',
+  'stopped',
+  'ended',
+  'at-mic',
+  'tapped',
+  'skipped',
+] as const
 
 export type PhoneAction = (typeof PHONE_ACTIONS)[number]
 
@@ -91,6 +117,7 @@ export interface SignalPageView {
   step: number
   status: SignalSession['status']
   message: SignalMessage | null
+  prompt: SignalPrompt | null
   allowOwnFile: boolean
   phone: PhoneState | null
   /** Seconds the page has before it expires. */

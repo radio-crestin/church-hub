@@ -1,4 +1,5 @@
 import { sceneReader } from './mixer/sceneReader'
+import { reloadedFxParams } from './reloadedFxParams'
 import { changedSettings } from './settings/changedSettings'
 import { toConsoleChanges } from './toConsoleChanges'
 import type { Setting } from './types'
@@ -8,7 +9,8 @@ import type { ConsoleKind } from '../types'
 
 /**
  * Writes back what the backup had for each parameter the setup wrote, where
- * the console differs from it now, in one change group (a person's undo, so
+ * the console differs from it now (an X Air effect put back with all its
+ * parameters, after its type), in one change group (a person's undo, so
  * no rate limit applies, and no locks: it puts a layout back, it isn't a
  * move to hold). The pair of readSetupBackup; the caller holds the console's turn.
  */
@@ -25,7 +27,9 @@ export async function restoreSetupBackup(
     return value === undefined ? [] : [{ address: s.address, value }]
   })
   return applyTracked({
-    changes: toConsoleChanges(changedSettings(current, before, kind)),
+    changes: toConsoleChanges(
+      reloadedFxParams(changedSettings(current, before, kind), backup, kind),
+    ),
     source: 'operator',
     reason: 'Undo console setup',
     ...by,
