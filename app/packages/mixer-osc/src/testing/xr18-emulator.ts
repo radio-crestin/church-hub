@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { parseScene } from '../scene/scn-format.js';
 import type { OscArg } from '../osc/osc-types.js';
 import { FakeXr18Client } from './fake-xr18.js';
+import { Xr18Snapshots } from './xr18-snapshots.js';
 
 /**
  * An XR18 on UDP, for the real XairDriver (and the app) to connect to: the scene logic of FakeXr18Client (typed
@@ -104,6 +105,7 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
   const overrides = new Map<number, number>();
   // What isn't in a scene: the solo switches and state (/-stat/...), actions. Read back as last written, 0 at first.
   const status = new Map<string, OscArg>();
+  const snapshots = new Xr18Snapshots(mixer);
 
   const send = (to: { port: number; address: string }, address: string, args: OscArg[]) =>
     socket.send(encode(address, args), to.port, to.address);
@@ -153,6 +155,7 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         });
         return;
       }
+      if (snapshots.handle(address, args, (reply) => send(from, address, reply))) return;
       if (address.startsWith('/-')) {
         if (args.length === 0) send(from, address, [status.get(address) ?? 0]);
         else status.set(address, args[0]!);
