@@ -541,6 +541,33 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     })
   })
 
+  test('two starts at once give one recording, and a stop during the start stops it', async ({
+    request,
+  }) => {
+    const both = await Promise.all(
+      ['Twin A', 'Twin B'].map((name) =>
+        request.post('/api/mixing/tools/recording_start', {
+          data: { name, routing: 'apply' },
+        }),
+      ),
+    )
+    expect(both.map((r) => r.status()).sort()).toEqual([200, 409])
+    const stopped = await tool<Recording>(request, 'recording_stop')
+    expect(stopped.status).toBe('done')
+    await tool(request, 'recording_delete', { recordingId: stopped.id })
+
+    const starting = request.post('/api/mixing/tools/recording_start', {
+      data: { name: 'Stopped at once', routing: 'apply' },
+    })
+    await wait(30)
+    const stop = await tool<Recording>(request, 'recording_stop')
+    expect(stop.name).toBe('Stopped at once')
+    expect(stop.status).not.toBe('recording')
+    expect((await starting).status()).toBe(200)
+    expect(await pendingCount(request)).toBe(0)
+    await tool(request, 'recording_delete', { recordingId: stop.id })
+  })
+
   test('a playback that would switch a solo-loop channel to USB is refused before anything changes', async ({
     request,
   }) => {
