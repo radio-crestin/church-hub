@@ -1,10 +1,12 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsShell, SettingsSubpage } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
 import { SetupNav } from './SetupNav'
+import { SetupActionsSlot } from './setupActionsSlot'
 import { SETUP_SECTIONS, type SetupSection } from './setupSections'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixingNotice } from '../MixingNotice'
@@ -24,6 +26,8 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
     SETUP_SECTIONS.find((candidate) => candidate.key === section) ??
     SETUP_SECTIONS[0]
   const { Panel } = entry
+  const headerActions = 'headerActions' in entry && entry.headerActions
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   return (
     <SettingsShell
@@ -48,6 +52,9 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
       <SettingsSubpage
         title={t(`setup.sections.${entry.key}`)}
         description={t(entry.descriptionKey)}
+        descriptionActions={
+          headerActions && <div ref={setSlot} className="contents" />
+        }
         testId={`mixing-setup-${entry.key}`}
       >
         {!canSetup && 'needsSetup' in entry && entry.needsSetup && (
@@ -55,7 +62,9 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
             {t('notice.setupLocked')}
           </MixingNotice>
         )}
-        <Panel />
+        <SetupActionsSlot.Provider value={headerActions ? slot : undefined}>
+          <Panel />
+        </SetupActionsSlot.Provider>
       </SettingsSubpage>
     </SettingsShell>
   )

@@ -1,5 +1,4 @@
-import { micPatterns } from '../micProfiles/micPatterns'
-import type { MicProfile } from '../micProfiles/types'
+import type { MicLookup } from '../../equipment/types'
 
 /**
  * What a phone held at a mic's grille should read on that mic's channel. The
@@ -24,7 +23,7 @@ export interface ExpectedLevel {
 
 /** What this mic at this gain should read with the phone at the grille; undefined without a profile or a gain. */
 export function expectedPhoneDbfs(
-  mic: MicProfile | undefined,
+  mic: MicLookup | undefined,
   gainDb: number | undefined,
 ): ExpectedLevel | undefined {
   if (!mic || gainDb === undefined || mic.sensitivityDbvPerPa === undefined)
@@ -45,7 +44,7 @@ export const WEAK_AGAINST_EXPECTED_DB = 8
  * The mic's own reasons for being quiet, in the order an engineer checks them:
  * a pad, a low cut, the side it picks up from, a transmitter's gain switch.
  */
-export function micOwnCauses(mic: MicProfile | undefined): string[] {
+export function micOwnCauses(mic: MicLookup | undefined): string[] {
   if (!mic) {
     return [
       'a pad or low-cut switch on the mic body (many condensers and wireless transmitters have one)',
@@ -72,7 +71,7 @@ export function micOwnCauses(mic: MicProfile | undefined): string[] {
     causes.push(
       'the side it picks up from: a side-address condenser hears the side with the logo, not the top',
     )
-  } else if (micPatterns(mic).includes('figure-8')) {
+  } else if (mic.pattern === 'figure-8') {
     causes.push(
       'which way it faces: a figure-8 is deaf at 90°, so a phone at the side of the capsule hears almost nothing',
     )

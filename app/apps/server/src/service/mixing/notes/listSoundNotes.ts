@@ -14,6 +14,9 @@ export function listSoundNotes(query: NoteQuery): SoundNote[] {
       ? undefined
       : eq(notes.performerId, query.performerId),
     query.bandId === undefined ? undefined : eq(notes.bandId, query.bandId),
+    query.bandSongId === undefined
+      ? undefined
+      : eq(notes.bandSongId, query.bandSongId),
     query.roomId === undefined ? undefined : eq(notes.roomId, query.roomId),
     query.from === undefined ? undefined : gte(notes.at, new Date(query.from)),
     query.to === undefined ? undefined : lte(notes.at, new Date(query.to)),

@@ -27,6 +27,7 @@ import {
   mixingAgentSetupPaths,
   mixingAgentsPaths,
   mixingChangesPaths,
+  mixingEquipmentPaths,
   mixingFollowPaths,
   mixingListenPaths,
   mixingLocatorsPaths,
@@ -125,7 +126,7 @@ export const openApiSpec = {
     {
       name: 'Mixing agents',
       description:
-        "AI agents in Mixing: the MCP endpoint, and every mixing tool's REST twin (the same function, the same input schema, the same change log and safety rules). The app uses the twins too. WebSocket: `mixing_changed` with `what` `playbooks`, `memory`, `notes`, `analysis`, `map`, `obs_sync` (the OBS camera sync: a test's progress, its profiles, the last apply; sent only to Mixing pages on screen), or `pages` (with the pages' ids in `targets`, sent only to Mixing pages on screen) says when to read them again.",
+        "AI agents in Mixing: the MCP endpoint, and every mixing tool's REST twin (the same function, the same input schema, the same change log and safety rules). The app uses the twins too. WebSocket: `mixing_changed` with `what` `playbooks`, `memory`, `notes`, `analysis`, `map`, `equipment`, `obs_sync` (the OBS camera sync: a test's progress, its profiles, the last apply; sent only to Mixing pages on screen), or `pages` (with the pages' ids in `targets`, sent only to Mixing pages on screen) says when to read them again.",
     },
     {
       name: 'Mixing terminals',
@@ -261,6 +262,7 @@ export const openApiSpec = {
     ...mixingTerminalsPaths,
     ...mixingSignalPaths,
     ...mixingAgentsPaths,
+    ...mixingEquipmentPaths,
     ...mixingObsSyncPaths,
     ...mixingAgentSetupPaths,
     ...usersPaths,
