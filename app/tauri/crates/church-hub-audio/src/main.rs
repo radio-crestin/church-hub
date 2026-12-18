@@ -12,6 +12,7 @@ mod modules;
 mod out;
 mod protocol;
 mod registry;
+mod respond;
 mod serve;
 
 fn main() {

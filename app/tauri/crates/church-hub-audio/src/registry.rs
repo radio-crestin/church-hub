@@ -4,20 +4,62 @@
 use crate::engine::Engine;
 use crate::out::Out;
 use crate::protocol::Failure;
+use crate::respond::{self, Deferred, Responder};
 use serde_json::{json, Value};
+use std::time::Duration;
 
 /// What an action gets besides its args: the shared streams and stdout for events.
 pub struct Ctx<'a> {
     pub engine: &'a mut Engine,
     /// For a module's events (record's levels, fx's state); `devices` has none.
-    #[allow(dead_code)]
     pub out: &'a Out,
+    /// The request being handled; None in `stream_lost`.
+    request: Option<Value>,
+    deferred: Option<Deferred>,
+}
+
+impl<'a> Ctx<'a> {
+    pub fn new(engine: &'a mut Engine, out: &'a Out) -> Self {
+        Self {
+            engine,
+            out,
+            request: None,
+            deferred: None,
+        }
+    }
+
+    pub fn for_request(engine: &'a mut Engine, out: &'a Out, id: Value) -> Self {
+        Self {
+            request: Some(id),
+            ..Self::new(engine, out)
+        }
+    }
+
+    /// Answers this request later instead of with what `handle` returns (an `Ok` is then ignored; an `Err` is still
+    /// the answer). Hand the responder to the module's own thread; with no answer within `timeout` the caller gets
+    /// a `timeout` error and `is_cancelled` turns true. Only while handling a request.
+    #[allow(dead_code)] // until the first slow action (fx.ping) defers
+    pub fn defer(&mut self, timeout: Duration) -> Responder {
+        let id = self
+            .request
+            .clone()
+            .expect("defer is only for an action being handled");
+        let (responder, deferred) = respond::defer(id, self.out.clone(), timeout);
+        self.deferred = Some(deferred);
+        responder
+    }
+
+    /// The deferral `defer` made, for the request loop.
+    pub fn take_deferred(&mut self) -> Option<Deferred> {
+        self.deferred.take()
+    }
 }
 
 pub trait Module {
     /// The part of its actions' names before the dot.
     fn namespace(&self) -> &'static str;
-    /// Runs one action (its name without the namespace). Long work goes to the module's own threads.
+    /// Runs one action (its name without the namespace). Long work goes to the module's own threads; an action
+    /// that takes more than a few milliseconds answers through `ctx.defer`, so the requests after it don't wait.
     fn handle(&mut self, action: &str, args: Value, ctx: &mut Ctx) -> Result<Value, Failure>;
     /// A device's stream died: stop what ran there (its nodes are gone with it).
     fn stream_lost(&mut self, _device: &str, _ctx: &mut Ctx) {}
