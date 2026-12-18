@@ -8,7 +8,7 @@ import {
 } from 'drizzle-orm/sqlite-core'
 
 /**
- * The performer book (Mixing › Setup › People and bands): who sings and
+ * The performer book (Mixing › Settings › People and bands): who sings and
  * plays, the bands they are in and the songs a band plays, each with its
  * sound target. Local to this computer. Created by the add-mixing-performers
  * migration.

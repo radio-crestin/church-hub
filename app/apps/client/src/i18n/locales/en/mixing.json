@@ -1531,7 +1531,7 @@
       "anySong": "Every song",
       "usual": "Usual",
       "empty": "Nothing saved yet. When they sound right, save their channel.",
-      "needsSetup": "Only people with Setup rights save sounds.",
+      "needsSetup": "Only people who may set up the mixer save sounds.",
       "needsConsole": "Connect the console first: the sound is read from it."
     },
     "band": {
@@ -1589,7 +1589,7 @@
     "builtIn": "From the library",
     "yours": "Added here",
     "noCurve": "no curve yet",
-    "needsSetup": "Only people with Setup rights import files.",
+    "needsSetup": "Only people who may set up the mixer import files.",
     "removeMessage": "Its imported curve or calibration goes with it. A library model goes back to its library values.",
     "filters": {
       "label": "Which mics",

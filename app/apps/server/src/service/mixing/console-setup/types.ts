@@ -1,6 +1,6 @@
 // The console setup: what the planner is given (the stage's inputs, the
 // performers, the console as it is now), what it proposes (the plan), and the
-// record kept of each proposal (Mixing › Setup › Console setup).
+// record kept of each proposal (Mixing › Settings › Console setup).
 // Ported from AI Mixing's console setup. Left out on purpose: the room's
 // speakers and geometry (Church Hub's rooms have none yet, so no house mixes on
 // buses, no fill matrices from speakers, no stage pans from positions), host

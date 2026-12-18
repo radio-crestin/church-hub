@@ -9,7 +9,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * Setup › Console setup (CH-291): an agent plans the whole console from the
+ * Settings › Console setup (CH-291): an agent plans the whole console from the
  * stage and asks to apply it; the person finds it waiting, reads the changes
  * strip by strip (the risky ones first, values in plain words), applies it
  * in one step and undoes it.
@@ -84,7 +84,7 @@ test.describe('Mixing setup: the console setup review', () => {
       risks: Record<string, string[]>
     }>(request, 'console_setup_get', { setupId })
 
-    await page.goto('/mixing?view=setup&section=console-setup')
+    await page.goto('/mixing?view=settings&section=console-setup')
     const status = page.getByTestId('mixing-console-setup-status')
     await expect(status).toHaveAttribute('data-status', 'awaiting-approval')
     await expect(status).toContainText('asks to apply this setup')

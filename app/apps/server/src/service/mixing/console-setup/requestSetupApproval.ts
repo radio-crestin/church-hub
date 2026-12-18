@@ -17,6 +17,6 @@ export function requestSetupApproval(setupId: string, agent: string) {
     status: 'awaiting-approval' as const,
     setupId,
     summary: summarizeDiff(setup.diff.groups, setup.plan),
-    next: 'The user reviews and applies it in Mixing › Setup › Console setup',
+    next: 'The user reviews and applies it in Mixing › Settings › Console setup',
   }
 }

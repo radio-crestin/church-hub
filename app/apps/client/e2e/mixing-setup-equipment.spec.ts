@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * Setup › Equipment (CH-291): a library mic opens with its response chart,
+ * Settings › Equipment (CH-291): a library mic opens with its response chart,
  * pickup pattern, starting EQ and the datasheet it was read from; a
  * measurement mic added here takes a calibration pasted as text, then goes.
  */
@@ -34,7 +34,7 @@ test.describe('Mixing setup: equipment', () => {
   test('a library mic shows its response, pattern, EQ and source', async ({
     page,
   }) => {
-    await page.goto('/mixing?view=setup&section=equipment')
+    await page.goto('/mixing?view=settings&section=equipment')
     await page.getByTestId('mixing-equipment-filter-stage').click()
     await page.getByTestId('mixing-equipment-list-row-shure-sm58').click()
 
@@ -60,7 +60,7 @@ test.describe('Mixing setup: equipment', () => {
     page,
   }) => {
     const name = `E2E UMIK ${RUN}`
-    await page.goto('/mixing?view=setup&section=equipment')
+    await page.goto('/mixing?view=settings&section=equipment')
     await page.getByTestId('mixing-equipment-add').click()
     await page.getByTestId('mixing-equipment-add-name').fill(name)
     await page

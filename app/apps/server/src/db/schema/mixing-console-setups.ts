@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /**
- * Console setups (Mixing › Setup › Console setup): each proposed layout of the
+ * Console setups (Mixing › Settings › Console setup): each proposed layout of the
  * whole console, its plan, the settings it writes and its review diff, then,
  * once applied, the console's scene lines read just before (to undo it), the
  * change group it was written in and what it saved on the stage and in the

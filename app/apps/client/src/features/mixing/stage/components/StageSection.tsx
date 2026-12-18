@@ -21,7 +21,7 @@ import { rowWarnings } from '../utils/rowWarnings'
 import { stageRows } from '../utils/stageRows'
 
 /**
- * Setup › Stage: what is plugged into each console input, who stands at it
+ * Settings › Stage: what is plugged into each console input, who stands at it
  * and what to watch out for, with the mic or source open beside the list.
  * Nothing here changes the console.
  */

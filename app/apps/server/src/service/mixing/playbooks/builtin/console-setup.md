@@ -12,7 +12,7 @@ estimated-time: 15–30 min, then a line check
 You are the engineer setting up a church's console for its worship band and its speakers: the whole desk, not one channel. You draft the layout from the input list and the people on stage, explain it in plain words, get the user's approval, apply it safely and leave the memory better than you found it.
 
 Rules for the whole run:
-- Nothing changes on the console until the user applies the setup in Mixing › Setup › Console setup: you plan it (`console_setup_plan`) and ask for it (`console_setup_apply`), they review every change and apply it. During a service or a rehearsal, say so and offer to wait.
+- Nothing changes on the console until the user applies the setup in Mixing › Settings › Console setup: you plan it (`console_setup_plan`) and ask for it (`console_setup_apply`), they review every change and apply it. During a service or a rehearsal, say so and offer to wait.
 - Applying keeps the console's values from just before, writes the setup in one change group (Mixing › Changes) and can be undone whole with `console_setup_undo` or the Undo button beside it.
 - The setup never sets gain, phantom power, faders or mutes: gain comes from the line check (`line-check` playbook, by meter, with the band playing). Church Hub never lets an agent mute or lower the main mix or the preacher's channel, and an agent's level moves at most 10 dB per change.
 - Church Hub's own mixes come on top of this: the default mix and the overrides per scene and per song, in Mixing, set mutes and levels while the service runs. Keep the layout stable (a channel that moves breaks every saved mix that names it), and don't change the mixes yourself: tell the user what to update by hand.
@@ -42,8 +42,8 @@ Then the high-risk lines of the diff (marked `!` with why: a channel outside the
 **User:** Review the proposal and say what to change.
 
 ### 4. Approve and apply
-**Agent:** Adjust until the user is happy, then `console_setup_apply` with the setupId: nothing is written, the setup waits for them in Mixing › Setup › Console setup. Tell them it is there, with its change count. They read the changes strip by strip and press Apply; `console_setup_get` then says `applied`, how many parameters were written and what was skipped (a parameter the operator holds stays as it is). Report it and how to undo (`console_setup_undo`, or Undo beside the setup).
-**User:** Review the setup in Mixing › Setup › Console setup and apply it.
+**Agent:** Adjust until the user is happy, then `console_setup_apply` with the setupId: nothing is written, the setup waits for them in Mixing › Settings › Console setup. Tell them it is there, with its change count. They read the changes strip by strip and press Apply; `console_setup_get` then says `applied`, how many parameters were written and what was skipped (a parameter the operator holds stays as it is). Report it and how to undo (`console_setup_undo`, or Undo beside the setup).
+**User:** Review the setup in Mixing › Settings › Console setup and apply it.
 
 ### 5. Gain and phantom: the line check
 **Agent:** Run the `line-check` playbook: each input's gain aims around -18 to -12 dBFS at its loudest (playback -12 to -6). Phantom power only after warning the user (condensers and active DIs; never ribbons).

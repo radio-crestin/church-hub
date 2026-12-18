@@ -1,7 +1,7 @@
 /**
  * A room's stage: its mics and sources on the console's inputs, who sings
  * and plays on them, and what to check when tuning a channel (Mixing ›
- * Setup › Stage, and the room_* stage tools).
+ * Settings › Stage, and the room_* stage tools).
  */
 
 export { changeStage } from './changeStage'

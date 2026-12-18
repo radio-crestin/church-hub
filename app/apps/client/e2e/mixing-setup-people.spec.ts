@@ -3,7 +3,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * Setup › People and bands (CH-291): a performer added with their voice and
+ * Settings › People and bands (CH-291): a performer added with their voice and
  * monitor, a band with a song from the library (its key and tempo read from
  * the library) and a sound-only song, members picked from the people, and a
  * song taken off with Undo.
@@ -59,7 +59,7 @@ test.describe('Mixing setup: people and bands', () => {
     expect(created.status()).toBe(201)
     const songId = (await created.json()).data.id as number
 
-    await page.goto('/mixing?view=setup&section=people')
+    await page.goto('/mixing?view=settings&section=people')
     const section = page.getByTestId('mixing-people')
     await expect(section).toBeVisible()
 
