@@ -121,8 +121,8 @@ class Recording:
         timeline (recording_mixer_state); None when there is none (an import, or the console couldn't be read)."""
         if not _call("recording_mixer_timeline", "mixer timelines", mixing, recordingId=self.id, format="data").get("captured"):
             return None
-        state = _call("recording_mixer_state", "mixer timelines", mixing, recordingId=self.id, at="start", saveScn=True)
-        return Path(state["scnFile"]).read_text(errors="replace").splitlines(), state["family"]
+        state = _call("recording_mixer_state", "mixer timelines", mixing, recordingId=self.id, at="start", scene=True)
+        return state["scene"], state["family"]
 
     def mixer_changes(self, mixing: Any = None) -> list[dict]:
         """Every console change while it ran (recording_mixer_timeline): t (ms into the audio), address, name, old,

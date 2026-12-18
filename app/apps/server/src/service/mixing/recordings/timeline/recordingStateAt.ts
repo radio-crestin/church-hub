@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getSceneSchema, parseScene, selectScene } from '@church-hub/mixer-osc'
 
@@ -22,8 +22,10 @@ export interface StateOptions {
   strips?: string[]
   /** Only these sections (`eq`, `dynamics`, `gate`, `mix`, `sends`…). */
   categories?: string[]
-  /** Also save the state as a .scn file next to the recording and return its path. */
+  /** Also save the state as a .scn file in the recording's folder and return its path (the caller may change files). */
   saveScn?: boolean
+  /** Also return the state's .scn lines, writing nothing. */
+  scene?: boolean
 }
 
 /** The console's state at a moment of a recording: what changed since the start, the strips asked for, the changes around it. */
@@ -42,7 +44,6 @@ export function recordingStateAt(
       : null
   let scnFile: string | undefined
   if (options.saveScn) {
-    mkdirSync(recordingDir(recordingId), { recursive: true })
     scnFile = join(
       recordingDir(recordingId),
       `mixer-at-${scene.atMs === null ? 'end' : Math.round(scene.atMs)}.scn`,
@@ -72,5 +73,6 @@ export function recordingStateAt(
       strips: stripFields(selected, family, parseScene(scene.lines)),
     }),
     ...(scnFile && { scnFile }),
+    ...(options.scene && { scene: scene.lines }),
   }
 }

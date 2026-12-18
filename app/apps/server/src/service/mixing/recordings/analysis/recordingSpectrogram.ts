@@ -1,21 +1,18 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { readWavInfo } from './readWavInfo'
 import { runAnalysisJob } from './runAnalysisJob'
 import type { SpectrogramPicture } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
 import { getRecording } from '../getRecording'
-import { recordingDir, trackPath } from '../recordingPaths'
+import { trackPath } from '../recordingPaths'
 
-/** A spectrogram picture of one track (or a stretch of it), saved next to the recording; the PNG and where it went. */
+/** A spectrogram picture of one track (or a stretch of it), as a PNG; nothing is written to disk. */
 export async function recordingSpectrogram(
   id: string,
   index: number,
   fromMs = 0,
   toMs?: number,
   signal?: AbortSignal,
-): Promise<SpectrogramPicture & { pngPath: string; trackName: string }> {
+): Promise<SpectrogramPicture & { trackName: string }> {
   const recording = getRecording(id)
   const track = recording.tracks.find((t) => t.index === index)
   if (!track) {
@@ -33,12 +30,5 @@ export async function recordingSpectrogram(
     { kind: 'spectrogram', path, fromMs, toMs },
     signal,
   )
-  const dir = recordingDir(id)
-  mkdirSync(dir, { recursive: true })
-  const pngPath = join(
-    dir,
-    `spectrogram-track-${String(index).padStart(2, '0')}-${Math.round(fromMs)}-${toMs === undefined ? 'end' : Math.round(toMs)}.png`,
-  )
-  writeFileSync(pngPath, picture.png)
-  return { ...picture, pngPath, trackName: track.name }
+  return { ...picture, trackName: track.name }
 }
