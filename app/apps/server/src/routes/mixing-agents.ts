@@ -69,7 +69,10 @@ async function callToolOverRest(
   if (!parsed.success) {
     throw new MixingInputError(z.prettifyError(parsed.error))
   }
-  const output = await tool.run(parsed.data, callerOf(req, context, false))
+  const output = await tool.run(parsed.data, {
+    ...callerOf(req, context, false),
+    signal: req.signal,
+  })
   if (output instanceof ToolImage) {
     return new Response(new Uint8Array(output.png), {
       headers: { 'Content-Type': 'image/png' },

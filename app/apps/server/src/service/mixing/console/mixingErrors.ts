@@ -11,5 +11,5 @@ export class MixingNotConnectedError extends Error {
   }
 }
 
-/** The call can't run in the state things are in now (a test already running, OBS live, nothing to undo). */
+/** The call can't run in the state things are in now (a second check on one signal page, a test already running, OBS live, nothing to undo). */
 export class MixingConflictError extends Error {}

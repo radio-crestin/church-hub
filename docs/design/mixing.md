@@ -154,5 +154,7 @@ The Mixing views appear as a list, and a pane opens as a bottom sheet:
 
 The phone's home is the Service view with compact strips and the pinned macros. Touch targets are 44px.
 
+A phone mixes through Church Hub's own pairing and remote access, and plays the test signal of the phone line check from a link with no sign-in: [mixing-phones.md](../mixing-phones.md).
+
 ## Copy
 Sentence case, plain words, and Church Hub's names: "Service", not "Session". Each new string goes in the `mixing` i18n namespace, in English and Romanian.

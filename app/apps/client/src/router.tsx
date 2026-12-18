@@ -9,6 +9,7 @@ import { listenForAppLinks } from './features/app-links/service/listenForAppLink
 import { startAppOn } from './features/app-links/service/startAppOn'
 import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
 import { demoHistory } from './features/demo'
+import { isSignalPage } from './features/mixing/signal/isSignalPage'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer } from './features/remote-access'
 import { appStartAllowed } from './features/startup/appStartGate'
@@ -450,6 +451,10 @@ if (typeof window !== 'undefined') {
     // seconds: it draws at once instead of waiting through the start-up.
     hideLoadingScreen()
     mountReact()
+  } else if (isSignalPage(window.location.pathname)) {
+    // The phone test-signal page needs no sign-in and no start-up: it is
+    // opened by its link from the computer that serves it.
+    void showApp()
   } else if (isTauri) {
     logClientTiming('tauri_block_start')
     const startup = isMobile() ? runPhoneApp() : runDesktopStartup()

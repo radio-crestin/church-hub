@@ -39,6 +39,7 @@ import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
 import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
+import { handleSignalPageRoutes } from '../routes/mixing-signal'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handleObsSyncPageRoute } from '../routes/obs-sync-page'
@@ -829,6 +830,10 @@ export function createFetchHandler(): (
         )
       }
     }
+
+    // The phone test-signal page (PUBLIC: its link's id is the key)
+    const signalPage = await handleSignalPageRoutes(req, url, handleCors)
+    if (signalPage) return signalPage
 
     // GET /api/analytics (PUBLIC): may usage data be sent, and the install id
     const analyticsConsent = handleAnalyticsConsentRead(req, url, handleCors)
