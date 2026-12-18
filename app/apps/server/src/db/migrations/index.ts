@@ -12,10 +12,13 @@ import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
+import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
+import { addMixingStage } from './add-mixing-stage'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -577,6 +580,21 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_sound_notes',
     'Running add mixing sound notes migration',
     () => addMixingSoundNotes(rawDb),
+  )
+  // Mics and speakers from their datasheets, and mic calibrations (CH-291).
+  runStep(
+    'add_mixing_equipment_profiles',
+    'Running add mixing equipment profiles migration',
+    () => addMixingEquipmentProfiles(rawDb),
+  )
+  // Performers, bands and their songs, and a room's stage (CH-291).
+  runStep(
+    'add_mixing_performers',
+    'Running add mixing performers migration',
+    () => addMixingPerformers(rawDb),
+  )
+  runStep('add_mixing_stage', 'Running add mixing stage migration', () =>
+    addMixingStage(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

@@ -134,6 +134,16 @@ export type MixingEvent =
   /** A console was saved, renamed or forgotten (Setup › Consoles). */
   | { type: 'consoles' }
   /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
-  | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
+  | {
+      type:
+        | 'playbooks'
+        | 'memory'
+        | 'notes'
+        | 'analysis'
+        | 'map'
+        | 'performers'
+        | 'stage'
+        | 'equipment'
+    }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
