@@ -1,3 +1,4 @@
+import { OscClient } from '@church-hub/mixer-osc'
 import {
   startXr18Emulator,
   type Xr18Emulator,
@@ -88,6 +89,36 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     const changes = page.getByTestId('mixing-pane-changes')
     await expect(changes).toContainText('Mode')
     await expect(changes).toContainText('X → M')
+  })
+
+  test("logs a choice another app makes on the console in the effect's words", async ({
+    page,
+    request,
+  }) => {
+    // The console's own moves are logged only while someone watches (CH-259).
+    await request.post('/api/mixing/watch', {
+      data: { holder: 'e2e-fx', seconds: 600 },
+    })
+    const otherApp = new OscClient('127.0.0.1', emulator.port)
+    await otherApp.bind()
+    try {
+      await setAppLanguage(page, 'en')
+      await page.goto('/mixing?view=console&part=effects')
+      const mode = page.locator(
+        'select[data-testid="mixing-detail-fx:3-par-03"]',
+      )
+      await expect(mode).toHaveValue('M')
+      // X AIR Edit picks the delay's first mode, ST, by its index.
+      otherApp.send('/fx/3/par/03', 0)
+      await expect(mode).toHaveValue('ST')
+      const changes = page.getByTestId('mixing-pane-changes')
+      await expect(changes).toContainText('M → ST')
+    } finally {
+      otherApp.close()
+      await request.post('/api/mixing/watch', {
+        data: { holder: 'e2e-fx', seconds: 0 },
+      })
+    }
   })
 
   test("moves a graphic EQ's band on its fader", async ({ page }) => {

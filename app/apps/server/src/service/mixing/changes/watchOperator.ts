@@ -8,6 +8,8 @@ import { mixValueKey } from './mixValueKey'
 import { catchUp, keepBaseline } from './watch/catchUp'
 import { isWatched, onWatchChange } from './watch/watchers'
 import { type OutsideChange, onOutsideChange } from '../console/outsideChanges'
+import { currentSession } from '../console/consoleConnection'
+import { loggedValue } from '../console/loggedValue'
 import { fromConsoleValue } from '../console/paramValue'
 import { emitMixingEvent, onMixingEvent } from '../mixingEvents'
 
@@ -15,7 +17,7 @@ import { emitMixingEvent, onMixingEvent } from '../mixingEvents'
 const logged = new WeakMap<KnobChange, { id?: number; groupId: string }>()
 const params = new Map<
   string,
-  Pick<OutsideChange, 'target' | 'param' | 'meta'>
+  Pick<OutsideChange, 'target' | 'param' | 'meta' | 'address'>
 >()
 
 /** Logs a console move as it stands, under the same row while the knob keeps moving. */
@@ -23,14 +25,19 @@ function saveKnob(knob: KnobChange): void {
   const param = params.get(knob.address)
   if (!param) return
   const row = logged.get(knob) ?? { groupId: randomUUID() }
-  const after = fromConsoleValue(param.meta, knob.to)
+  const session = currentSession()
+  const value = (raw: string | number) =>
+    session
+      ? loggedValue(session, param.address, param.meta, raw)
+      : fromConsoleValue(param.meta, raw)
+  const after = value(knob.to)
   const saved = upsertChange({
     id: row.id,
     groupId: row.groupId,
     source: 'console',
     reason: null,
     change: { target: param.target, param: param.param, value: after },
-    before: knob.from === null ? null : fromConsoleValue(param.meta, knob.from),
+    before: knob.from === null ? null : value(knob.from),
     after,
     status: 'applied',
     skipReason: null,
