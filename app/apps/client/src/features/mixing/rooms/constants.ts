@@ -22,3 +22,6 @@ export const ROOM_TABS = [
 ] as const
 
 export type RoomTab = (typeof ROOM_TABS)[number]
+
+/** The smallest hit area of a marker or point a finger drags, in CSS pixels. */
+export const MIN_HIT_PX = 44

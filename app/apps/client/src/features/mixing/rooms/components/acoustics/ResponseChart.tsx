@@ -11,6 +11,7 @@ import { modeLabel } from '../../acoustics/modeLabel'
 import { nudgeBand } from '../../acoustics/nudgeBand'
 import type { PeqBand, ResponseCurve, RoomMode } from '../../acoustics/types'
 import { useBandDrag } from '../../hooks/useBandDrag'
+import { useMinHitRadius } from '../../hooks/useMinHitRadius'
 
 interface ResponseChartProps {
   measured?: ResponseCurve
@@ -30,6 +31,7 @@ const BOTTOM = 44
 const RIGHT = 28
 /** Axis labels, in chart units: about 12 px at the chart's usual width. */
 const LABEL = 22
+const VIEW_BOX = `${-LEFT} -12 ${CHART_W + LEFT + RIGHT} ${CHART_H + BOTTOM + 12}`
 
 /**
  * A speaker's response across 20 Hz-20 kHz: measured, its target, the EQ
@@ -48,6 +50,7 @@ export function ResponseChart({
   const { t } = useTranslation('mixing')
   const svgRef = useRef<SVGSVGElement>(null)
   const drag = useBandDrag(svgRef, (i, band) => onBandChange?.(i, band))
+  const hitRadius = useMinHitRadius(svgRef, 22, VIEW_BOX)
   const correction = useMemo(() => correctionCurve(bands), [bands])
   const after = useMemo(
     () => (measured ? afterCurve(measured, bands) : null),
@@ -57,7 +60,7 @@ export function ResponseChart({
   return (
     <svg
       ref={svgRef}
-      viewBox={`${-LEFT} -12 ${CHART_W + LEFT + RIGHT} ${CHART_H + BOTTOM + 12}`}
+      viewBox={VIEW_BOX}
       className="w-full min-w-[36rem] select-none"
       role="group"
       aria-label={t('rooms.acoustics.chart')}
@@ -178,7 +181,7 @@ export function ResponseChart({
           {...(onBandChange ? drag(i, band) : {})}
           onPointerDownCapture={() => onSelect(i)}
         >
-          <circle r={22} className="fill-transparent" />
+          <circle r={hitRadius} className="fill-transparent" />
           {selected === i && (
             <circle
               r={17}

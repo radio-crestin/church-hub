@@ -5,6 +5,7 @@ import { MicSymbol } from './MicSymbol'
 import { PlanGrid } from './PlanGrid'
 import { PlanMarker } from './PlanMarker'
 import { SpeakerSymbol } from './SpeakerSymbol'
+import { useMinHitRadius } from '../../hooks/useMinHitRadius'
 import { usePlanDrag } from '../../hooks/usePlanDrag'
 import type { Point2, Room, RoomItem } from '../../types'
 import { formatMetres } from '../../utils/formatMetres'
@@ -51,6 +52,7 @@ export function RoomPlan({
     b.maxY - b.minY + pad * 2,
   ].join(' ')
   const outline = floor.map((p) => `${p.x},${p.y}`).join(' ')
+  const hitRadius = useMinHitRadius(svgRef, unit * 2.2, viewBox)
 
   return (
     <svg
@@ -107,6 +109,7 @@ export function RoomPlan({
             key={speaker.id}
             at={placeOf(item, speaker.position)}
             unit={unit}
+            hitRadius={hitRadius}
             name={speaker.name}
             label={t('rooms.plan.speaker', { name: speaker.name })}
             selected={isSelected(selected, item)}
@@ -131,6 +134,7 @@ export function RoomPlan({
             key={mic.id}
             at={placeOf(item, mic.position)}
             unit={unit}
+            hitRadius={hitRadius}
             name={mic.name}
             label={t('rooms.plan.mic', { name: mic.name })}
             selected={isSelected(selected, item)}

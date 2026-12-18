@@ -232,6 +232,59 @@ test.describe('Mixing: the Rooms view', () => {
     await resetPracticeMixer(request)
   })
 
+  test('on a phone a plan marker is at least 44 px to touch, and the 3D view follows the theme on one canvas', async ({
+    page,
+    request,
+  }) => {
+    await tool(request, 'room_create', {
+      name: 'Youth room',
+      dimensions: { length: 8, width: 6.5, height: 3 },
+    })
+    await tool(request, 'room_set_speaker', {
+      roomId: 'youth-room',
+      name: 'Left',
+      position: { x: 3.25, y: 0.5, z: 2 },
+    })
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-list-youth-room').click()
+    const hit = await page
+      .getByTestId('room-plan-speaker-left')
+      .locator('circle')
+      .first()
+      .boundingBox()
+    expect(hit?.width).toBeGreaterThanOrEqual(44)
+    expect(hit?.height).toBeGreaterThanOrEqual(44)
+
+    await page.getByTestId('room-tab-view3d').click()
+    const canvas = page.getByTestId('room-3d').locator('canvas')
+    await expect(canvas).toBeVisible()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    await canvas.evaluate((el) => {
+      el.dataset.first = 'true'
+    })
+    const dark = await canvas.screenshot()
+
+    // Light: the scene is drawn again in the light tokens, on the same canvas.
+    await page.evaluate(() =>
+      document.documentElement.classList.replace('dark', 'light'),
+    )
+    await expect
+      .poll(async () => dark.equals(await canvas.screenshot()))
+      .toBe(false)
+
+    // A room change (a mic position added) redraws it there too.
+    const reread = page.waitForResponse((r) => r.url().endsWith('/room_get'))
+    await tool(request, 'room_set_mic_position', {
+      roomId: 'youth-room',
+      name: 'Pulpit',
+      position: { x: 3, y: 4, z: 1.5 },
+    })
+    await reread
+    await expect(canvas).toHaveCount(1)
+    await expect(canvas).toHaveAttribute('data-first', 'true')
+  })
+
   test('pictures are added, captioned and removed', async ({
     page,
     request,

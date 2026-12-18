@@ -6,6 +6,8 @@ interface PlanMarkerProps {
   at: Point2
   /** Metres per marker unit: markers keep their size whatever the room's. */
   unit: number
+  /** The invisible hit area's radius, at least 44 px across (useMinHitRadius). */
+  hitRadius: number
   label: string
   name: string
   selected: boolean
@@ -26,6 +28,7 @@ interface PlanMarkerProps {
 export function PlanMarker({
   at,
   unit,
+  hitRadius,
   label,
   name,
   selected,
@@ -48,8 +51,7 @@ export function PlanMarker({
       onFocus={onFocus}
       {...handlers}
     >
-      {/* A 44 px-ish hit area around the symbol. */}
-      <circle r={unit * 2.2} className="fill-transparent" />
+      <circle r={hitRadius} className="fill-transparent" />
       {selected && (
         <circle
           r={unit * 1.5}

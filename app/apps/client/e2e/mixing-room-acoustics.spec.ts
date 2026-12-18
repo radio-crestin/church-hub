@@ -55,13 +55,6 @@ async function read(request: APIRequestContext, addresses: string[]) {
   return values.map((v) => v.value)
 }
 
-async function connectPractice(request: APIRequestContext) {
-  const res = await request.post('/api/mixing/connect', {
-    data: { kind: 'practice' },
-  })
-  expect((await res.json()).data.state).toBe('connected')
-}
-
 /** The box room's analysis, written where measure_analyze writes results.json. */
 async function writeResults(request: APIRequestContext) {
   const [box] = JSON.parse(readFileSync(GOLDEN, 'utf8')) as {
@@ -113,18 +106,8 @@ test.describe('Mixing: a room’s acoustics', () => {
   })
 
   test.afterAll(async ({ request }) => {
-    await connectPractice(request)
-    // Whatever a failed test left: bus 6 as this spec found it.
-    await request.post('/api/mixing/apply', {
-      data: {
-        changes: BUS6.map((param, i) => ({
-          target: { kind: 'console' },
-          param,
-          value: original[i],
-        })),
-      },
-    })
     await tool(request, 'room_delete', { roomId: ROOM, confirm: true })
+    // Whatever a failed test left on bus 6 goes with the practice scene.
     await resetPracticeMixer(request)
   })
 
@@ -145,7 +128,6 @@ test.describe('Mixing: a room’s acoustics', () => {
     request,
   }) => {
     await setAppLanguage(page, 'en')
-    await connectPractice(request)
     await page.goto('/mixing?view=rooms')
     await page.getByTestId(`room-list-${ROOM}`).click()
     await page.getByTestId('room-tab-acoustics').click()
@@ -199,5 +181,23 @@ test.describe('Mixing: a room’s acoustics', () => {
     await expect(status).toContainText('earlier values back')
     expect(await read(request, BUS6)).toEqual(original)
     await expect(page.getByTestId('room-acoustics-undo')).toHaveCount(0)
+  })
+
+  test('on a phone an EQ point is at least 44 px to touch', async ({
+    page,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId(`room-list-${ROOM}`).click()
+    await page.getByTestId('room-tab-acoustics').click()
+    await page.getByTestId('room-acoustics-speaker').selectOption('sub')
+    const hit = await page
+      .getByTestId('room-eq-point-1')
+      .locator('circle')
+      .first()
+      .boundingBox()
+    expect(hit?.width).toBeGreaterThanOrEqual(44)
+    expect(hit?.height).toBeGreaterThanOrEqual(44)
   })
 })
