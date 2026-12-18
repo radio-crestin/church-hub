@@ -146,6 +146,9 @@ test.describe('Mixing: Host FX in the Stream view', () => {
   }) => {
     await setAppLanguage(page, 'ro')
     await page.goto('/mixing?view=stream')
+    await expect(page.getByTestId('hostfx-engine')).not.toContainText(
+      'samples',
+    )
     await page.getByTestId('hostfx-add-slot').click()
     const dialog = page.getByTestId('hostfx-add-dialog')
     await dialog.getByTestId('hostfx-add-source').selectOption('bus:6')

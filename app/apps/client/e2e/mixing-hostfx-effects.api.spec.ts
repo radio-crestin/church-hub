@@ -196,12 +196,10 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
     })
     expect(saved.interface).toEqual(chosen)
     // The running engine moved to it at once.
-    const status = await tool<{ engine: { device: string | null } }>(
-      request,
-      'host_fx_slots',
-      {},
-    )
-    expect(status.engine.device).toMatch(/^null · /)
+    const status = await tool<{
+      engine: { device: { id: string; bufferFrames: number } | null }
+    }>(request, 'host_fx_slots', {})
+    expect(status.engine.device).toMatchObject({ id: 'null' })
 
     const view = await viewer()
     try {

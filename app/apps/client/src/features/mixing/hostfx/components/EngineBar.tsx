@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { EngineStat } from './EngineStat'
 import type { HostFxLive } from '../types'
+import { deviceText } from '../utils/deviceText'
 
 interface EngineBarProps {
   engine: HostFxLive['engine'] | undefined
@@ -52,7 +53,7 @@ export function EngineBar({
       </div>
       {engine?.device && (
         <EngineStat
-          value={engine.device}
+          value={deviceText(engine.device, t)}
           label={t('hostFx.engine.interface')}
         />
       )}

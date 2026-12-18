@@ -11,6 +11,7 @@ import { hostFxKey } from '../constants'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxSettings } from '../hooks/useHostFxSettings'
 import type { AudioDevice, HostFxInterface, HostFxLive } from '../types'
+import { deviceText } from '../utils/deviceText'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
 
 interface InterfaceDialogProps {
@@ -153,7 +154,9 @@ export function InterfaceDialog({
             className="text-sm text-fg-label"
             data-testid="hostfx-interface-now"
           >
-            {engine?.device ?? t('hostFx.interface.none')}
+            {engine?.device
+              ? deviceText(engine.device, t)
+              : t('hostFx.interface.none')}
           </p>
           {engine?.message && (
             <p className="text-xs text-fg-hint">{engine.message}</p>

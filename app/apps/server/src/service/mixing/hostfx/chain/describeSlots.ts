@@ -9,7 +9,7 @@ function engineSummary(status: EngineStatus | null) {
   if (!status) {
     return {
       state: 'stopped' as const,
-      message: 'No slot has effects: the engine runs only while one does.',
+      message: null,
       device: null,
     }
   }
@@ -18,7 +18,11 @@ function engineSummary(status: EngineStatus | null) {
     state: status.state,
     message: status.message,
     device: device
-      ? `${device.id} · ${device.sampleRate / 1000} kHz · ${device.bufferFrames} samples`
+      ? {
+          id: device.id,
+          sampleRate: device.sampleRate,
+          bufferFrames: device.bufferFrames,
+        }
       : null,
   }
 }

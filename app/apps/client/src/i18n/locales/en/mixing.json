@@ -1322,6 +1322,7 @@
       },
       "runsWhile": "Runs while a slot has effects",
       "interface": "Interface",
+      "device": "{{id}} · {{rate}} kHz · {{n}} samples",
       "cpu": "CPU",
       "dropouts": "Dropouts",
       "audioInterface": "Audio interface",

@@ -218,8 +218,8 @@ export interface HostFxLive {
   engine: {
     state: 'stopped' | 'starting' | 'running' | 'error'
     message: string | null
-    /** "X32 USB · 48 kHz · 64 samples". */
-    device: string | null
+    /** The sound card it plays through (utils/deviceText says it). */
+    device: { id: string; sampleRate: number; bufferFrames: number } | null
     cpu?: { average: number; peak: number }
     dropouts?: number
   }

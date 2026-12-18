@@ -1343,6 +1343,7 @@
       },
       "runsWhile": "Merge cât timp un slot are efecte",
       "interface": "Interfață",
+      "device": "{{id}} · {{rate}} kHz · {{n}} eșantioane",
       "cpu": "Procesor",
       "dropouts": "Întreruperi",
       "audioInterface": "Interfață audio",
