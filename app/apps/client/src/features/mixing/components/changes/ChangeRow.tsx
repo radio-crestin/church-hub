@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { useFxParamInfo } from '../../hooks/useFxParamInfo'
+import { fxParamName } from '../../routing-fx/effects/fxParamName'
 import type { MixChange, MixState } from '../../types'
+import { formatParamNumber } from '../../utils/formatParamNumber'
 import { isUndoable } from '../../utils/isUndoable'
 import { mixValueText } from '../../utils/mixValueText'
 import { paramLabel } from '../../utils/paramLabel'
@@ -30,15 +33,23 @@ export function ChangeRow({
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
+  // An effect's setting is named and measured by the effect in its slot.
+  const fx = useFxParamInfo(target, param)
+  const valueText = (value: MixChange['after']) =>
+    fx && typeof value === 'number' && fx.type.kind !== 'enum'
+      ? formatParamNumber(value, fx.unit)
+      : mixValueText(param, value, t)
   const details = (
     <>
       <p className="truncate text-sm text-fg">
         {targetLabel(target, mix, t)}
-        <span className="text-fg-hint"> · {paramLabel(param, t)}</span>
+        <span className="text-fg-hint">
+          {' · '}
+          {fx ? fxParamName(fx.description) : paramLabel(param, t)}
+        </span>
       </p>
       <p className="text-xs tabular-nums text-fg-label">
-        {mixValueText(param, change.before, t)} →{' '}
-        {mixValueText(param, asked, t)}
+        {valueText(change.before)} → {valueText(asked)}
         {change.skipReason && (
           <span className="text-fg-hint">
             {' · '}

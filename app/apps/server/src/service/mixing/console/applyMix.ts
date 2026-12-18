@@ -2,7 +2,7 @@ import { connectedSession } from './consoleConnection'
 import { flushStrips, recordValue } from './consoleSession'
 import { emitConsoleValue } from './consoleValueListeners'
 import { currentValue } from './currentValue'
-import { fromConsoleValue } from './paramValue'
+import { loggedValue } from './loggedValue'
 import { resolveMixValue } from './resolveMixValue'
 import type { AppliedMixValue, MixValue } from '../types'
 
@@ -37,8 +37,8 @@ export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
         emitConsoleValue({ address, value: written.value, own: true })
         applied.push({
           change,
-          before: fromConsoleValue(meta, before),
-          after: fromConsoleValue(meta, written.value),
+          before: loggedValue(session, address, meta, before),
+          after: loggedValue(session, address, meta, written.value),
         })
       } catch (error) {
         return { applied, failed: { change, error: String(error) } }

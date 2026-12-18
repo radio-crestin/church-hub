@@ -62,8 +62,12 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     const decay = slot1.getByRole('slider', { name: 'Decay', exact: true })
     await expect(decay).toBeVisible()
 
-    // A setting moved by the keyboard lands on the console in its units.
+    // A setting moved by the keyboard lands on the console in its units,
+    // from the value the new effect loaded with (the knob shows it first).
     const before = fxPar(1, 2)
+    await expect
+      .poll(async () => Number(await decay.getAttribute('aria-valuenow')))
+      .toBeCloseTo(Number(before), 1)
     await decay.focus()
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
     await expect.poll(() => fxPar(1, 2)).not.toBe(before)
@@ -79,6 +83,11 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     await mode.selectOption('M')
     await expect.poll(() => fxPar(3, 3)).toBe('M')
     await expect(mode).toHaveValue('M')
+
+    // Changes names it as the delay does, in its words: Mode, X → M.
+    const changes = page.getByTestId('mixing-pane-changes')
+    await expect(changes).toContainText('Mode')
+    await expect(changes).toContainText('X → M')
   })
 
   test("moves a graphic EQ's band on its fader", async ({ page }) => {

@@ -58,7 +58,7 @@ function fxParamType(def: FxParamDef): ParameterType {
 }
 
 /** The value as read: a choice's word ("1/4") whether the console gave it or its index, else the number. */
-function fxParamValue(
+export function fxParamValue(
   def: FxParamDef,
   raw: string | number | undefined,
 ): MixParamInfo['value'] {
