@@ -1,9 +1,10 @@
-import { basename, isAbsolute, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 
 import { isBackupFile } from './constants'
 import { getLocalBackupDir } from './localBackup'
 import { createLogger } from '../../utils/logger'
 import { importDatabase } from '../database'
+import { restoreRecordingAudio } from '../mixing/recordings/backup/restoreRecordingAudio'
 
 const logger = createLogger('backup')
 
@@ -95,6 +96,12 @@ export async function restoreLocalBackup(
     )
   } else {
     logger.info('Local restore completed')
+    // The database is restored either way: audio that didn't come back is logged, not a failed restore.
+    try {
+      await restoreRecordingAudio(dirname(resolved.path))
+    } catch (error) {
+      logger.error(`Recordings audio not restored: ${String(error)}`)
+    }
   }
 
   return {

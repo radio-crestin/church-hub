@@ -10,6 +10,7 @@ import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
+import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingConsoleSetups } from './add-mixing-console-setups'
@@ -22,6 +23,8 @@ import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingRecordings } from './add-mixing-recordings'
+import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
 import { addMixingSongHostFx } from './add-mixing-song-hostfx'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
@@ -58,6 +61,7 @@ import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
 import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
+import { keyRoutingRestoresByOwner } from './key-routing-restores-by-owner'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
@@ -66,6 +70,7 @@ import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
+import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
 import { runOnce } from './runOnce'
@@ -588,6 +593,16 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add mixing sound notes migration',
     () => addMixingSoundNotes(rawDb),
   )
+  // Rooms, the first one "main" (CH-294).
+  runStep('add_mixing_rooms', 'Running add mixing rooms migration', () =>
+    addMixingRooms(rawDb),
+  )
+  // Measurement mics' capture setups (CH-294).
+  runStep(
+    'add_mixing_capture_setups',
+    'Running add mixing capture setups migration',
+    () => addMixingCaptureSetups(rawDb),
+  )
   // Mics and speakers from their datasheets, and mic calibrations (CH-291).
   runStep(
     'add_mixing_equipment_profiles',
@@ -614,6 +629,24 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_song_hostfx',
     'Running add mixing song Host FX migration',
     () => addMixingSongHostFx(rawDb),
+  )
+  // Multitrack recordings, their imports and analysis (CH-292).
+  runStep(
+    'add_mixing_recordings',
+    'Running add mixing recordings migration',
+    () => addMixingRecordings(rawDb),
+  )
+  // A restore point per console and owner, not one shared (CH-292's review).
+  runStep(
+    'key_routing_restores_by_owner',
+    'Keying the routing restore points by owner',
+    () => keyRoutingRestoresByOwner(rawDb),
+  )
+  // A recording's error said in the person's language (CH-292's review).
+  runStep(
+    'recording_errors_as_plan_text',
+    'Saving recording errors as plan texts',
+    () => recordingErrorsAsPlanText(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(

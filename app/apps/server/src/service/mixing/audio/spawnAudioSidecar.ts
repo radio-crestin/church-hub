@@ -6,6 +6,7 @@ import { AudioProcessError } from './audioProcessError'
 import { getAudioProcessPath } from './getAudioProcessPath'
 import { getDataDir } from '../../../utils/paths'
 import { readLines } from '../../livestream/stream-engine/process/readLines'
+import { analysisPaths } from '../analysis/analysisPaths'
 import { mixingLogger } from '../logger'
 
 export type AudioSidecar = Subprocess<'pipe', 'pipe', 'pipe'>
@@ -28,7 +29,8 @@ function logLine(line: string): void {
  * Starts the audio process (an args array, never a shell). It serves
  * requests on stdin until stdin closes, so it never outlives the server.
  * Its log level follows CHURCH_HUB_AUDIO_LOG, else MIXING_DEBUG/DEBUG; its
- * modules keep their files (fx's plug-in scan) in <data>/mixing/audio.
+ * modules keep their files (fx's plug-in scan) in <data>/mixing/audio, and
+ * room-mode solutions are cached in the app's data folder.
  */
 export function spawnAudioSidecar(): AudioSidecar {
   const path = getAudioProcessPath()
@@ -48,6 +50,7 @@ export function spawnAudioSidecar(): AudioSidecar {
       CHURCH_HUB_AUDIO_LOG:
         process.env.CHURCH_HUB_AUDIO_LOG ?? (DEBUG ? 'debug' : 'info'),
       CHURCH_HUB_AUDIO_DATA_DIR: join(getDataDir(), 'mixing', 'audio'),
+      CHURCH_HUB_ROOM_MODES_CACHE: analysisPaths().roomModesCache,
     },
     stdin: 'pipe',
     stdout: 'pipe',

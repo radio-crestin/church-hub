@@ -1,5 +1,5 @@
-//! The modules, each serving its own action namespace (`devices.*` here; `record.*`, `fx.*`, `listen.*`,
-//! `monitor.*`, `measure.*` as their areas add them), and `process.*` for the process itself.
+//! The modules, each serving its own action namespace (`devices.*` and `acoustics.*` here; `record.*`, `fx.*`,
+//! `listen.*`, `monitor.*`, `measure.*` as their areas add them), and `process.*` for the process itself.
 
 use crate::engine::Engine;
 use crate::out::Out;

@@ -1,11 +1,13 @@
 """Church Hub's mixing data, read through its tools (the change log, memory and pages live in the app's database):
-the consoles, the change log, memory, pages, the console's and room's workspaces, and recordings once Church Hub has
-them. Where everything is on disk: the data_paths tool.
+the consoles, the change log, memory, pages, the console's and room's workspaces, and the multitrack recordings.
+Where everything is on disk: the data_paths tool.
 
     from church_hub import data
     data.changes(limit=200, frame=True)          # the change log as a pandas DataFrame
     data.memory("device")                        # the chosen console's memory
     folder = data.new_history("vocal eq")        # a dated folder in the console's workspace for this analysis
+    rec = data.recording()                       # the newest multitrack recording
+    samples, rate = rec.track("Pastor").read((60, 90))
 
 Reading never changes anything; to change the console or the data, call the tools (church_hub.connect()).
 """
@@ -38,7 +40,7 @@ def _call(tool: str, what: str, mixing: Any = None, **args: Any) -> Any:
     return mx.call(tool, {k: v for k, v in args.items() if v is not None})
 
 
-# ---------- recordings (once Church Hub records multitrack) ----------
+# ---------- multitrack recordings ----------
 
 @dataclass
 class Track:
@@ -51,6 +53,9 @@ class Track:
     file: Path
     link: dict | None = None
     recording: "Recording | None" = field(default=None, repr=False)
+    tap: str | None = None
+    """X Air: the tap its USB send took it at (AIN, IN, PREEQ, POSTEQ, PRE, POST); None on an X32 (the card carries
+    the inputs) or an import."""
 
     def read(self, seconds: tuple[float, float] | None = None, dtype: str = "float32", mono: bool = True):
         """(samples, sample_rate) as numpy, optionally a (start, end) window in seconds. Needs soundfile."""
@@ -87,8 +92,14 @@ class Recording:
 
     @property
     def tracks(self) -> list[Track]:
-        return [Track(t["index"], t.get("channel", 0), t.get("name", ""), t.get("input", ""), Path(t["file"]), t.get("link"), self)
+        return [Track(t["index"], t.get("channel", 0), t.get("name", ""), t.get("input", ""), Path(t["file"]), t.get("link"), self,
+                      t.get("tap"))
                 for t in self.manifest.get("tracks", [])]
+
+    @property
+    def mixer_type(self) -> str | None:
+        """x32 or xair: the console it was recorded on; None for an import."""
+        return self.manifest.get("mixerType")
 
     def track(self, which: str | int) -> Track:
         """By name (case-insensitive), else channel number, else USB index."""
@@ -101,8 +112,36 @@ class Recording:
             raise KeyError(f"No track {which!r} in {self.name}: {', '.join(t.name for t in tracks)}")
         return found[0]
 
+    @property
+    def status(self) -> str:
+        """recording, importing, done or interrupted."""
+        return self.manifest.get("status", "done")
+
+    @property
+    def notes(self) -> list[dict]:
+        """Its notes: text, track (None: all), atMs (None: the whole take), by (user, agent or auto: a pause)."""
+        return self.manifest.get("notes", [])
+
     def files(self) -> list[Path]:
         return sorted(p for p in self.dir.rglob("*") if p.is_file())
+
+    def mixer_start(self, mixing: Any = None) -> tuple[list[str], str] | None:
+        """The console's scene when it started (its .scn lines) and its family ("x32" or "xair"), from the mixer
+        timeline (recording_mixer_state); None when there is none (an import, or the console couldn't be read)."""
+        if not _call("recording_mixer_timeline", "mixer timelines", mixing, recordingId=self.id, format="data").get("captured"):
+            return None
+        state = _call("recording_mixer_state", "mixer timelines", mixing, recordingId=self.id, at="start", scene=True)
+        return state["scene"], state["family"]
+
+    def mixer_changes(self, mixing: Any = None) -> list[dict]:
+        """Every console change while it ran (recording_mixer_timeline): t (ms into the audio), address, name, old,
+        new, newDisplay, source (console = the desk or an editor app; operator, automation, undo or ai = Church Hub)."""
+        return _call("recording_mixer_timeline", "mixer timelines", mixing, recordingId=self.id, format="data").get("changes", [])
+
+    def analyze(self, mixing: Any = None, **args: Any) -> dict:
+        """Church Hub's own analysis (recording_analyze): levels, clipping, tone and sections per track, and the
+        console's changes over the range. Arguments as the tool's: fromMs, toMs, tracks, points."""
+        return _call("recording_analyze", "recording analysis", mixing, recordingId=self.id, **args)
 
 
 def recordings(mixing: Any = None) -> list[dict]:

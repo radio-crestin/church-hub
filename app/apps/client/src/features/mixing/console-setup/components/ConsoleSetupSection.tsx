@@ -14,7 +14,7 @@ import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useConsoleSetup } from '../hooks/useConsoleSetup'
 import { useSetupActions } from '../hooks/useSetupActions'
 import type { PlanChoices } from '../types'
-import { setupErrorKey } from '../utils/setupErrorKey'
+import { setupErrorText } from '../utils/setupErrorText'
 
 const VIEWS = ['changes', 'layout'] as const
 type View = (typeof VIEWS)[number]
@@ -94,7 +94,7 @@ export function ConsoleSetupSection() {
       )}
       {failed && (
         <MixingNotice testId="mixing-console-setup-error">
-          {t(setupErrorKey(failed, actions[failed].error))}
+          {setupErrorText(failed, actions[failed].error, t)}
         </MixingNotice>
       )}
       {setup.isError && <MixingNotice>{t('consoleSetup.failed')}</MixingNotice>}

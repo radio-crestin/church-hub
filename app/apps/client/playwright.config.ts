@@ -29,6 +29,18 @@ export const SERVER_COUNT = Number(
     Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2))),
 )
 
+// Headless Chromium on Linux gives no WebGL at all when DISPLAY names an X
+// server it can't open (a remote session's, another user's): SwiftShader's
+// ANGLE reaches for it first and gives up. A headless run needs no display;
+// --headed and --debug keep it.
+const HEADED =
+  process.argv.includes('--headed') ||
+  process.argv.includes('--debug') ||
+  process.argv.includes('--ui')
+const HEADLESS_BROWSER_ENV = HEADED
+  ? undefined
+  : { ...process.env, DISPLAY: undefined }
+
 // Not 3000 (the installed app) nor 3001 (the dev server). A run that landed
 // on the running app drove its real projector and database ("slides appear
 // with nobody presenting", T-030).
@@ -183,8 +195,16 @@ export default defineConfig({
         storageState: SERVER.storageState,
         // The server's LAN stand-in, by a name the app doesn't take for
         // localhost (e2e/helpers/lan-address.ts).
+        // WebGL drawn in software (SwiftShader), so the Rooms 3D view's
+        // canvas is there without a GPU. Best effort: the rooms spec asks the
+        // page and expects the canvas or the no-WebGL notice.
         launchOptions: {
-          args: [`--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`],
+          env: HEADLESS_BROWSER_ENV,
+          args: [
+            `--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`,
+            '--use-angle=swiftshader',
+            '--enable-unsafe-swiftshader',
+          ],
         },
       },
       dependencies: ['setup'],

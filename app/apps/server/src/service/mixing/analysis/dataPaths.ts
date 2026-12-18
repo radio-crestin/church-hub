@@ -64,6 +64,13 @@ export function dataPaths(): {
         'consoles/<id>/ and rooms/<id>/ (workspace_get): what outlasts a session, dated under history/<date> <time> <topic>/, and scripts/',
     },
     {
+      name: 'room-modes cache',
+      path: paths.roomModesCache,
+      kind: 'dir',
+      holds:
+        "The room modes solved for each non-rectangular room model, so a room's acoustics come back at once (the most recent 256 MB are kept; safe to delete)",
+    },
+    {
       name: 'logs',
       path: getLogsDir(),
       kind: 'dir',

@@ -1,7 +1,18 @@
-import { MixingInputError } from './mixingErrors'
+import {
+  MixingConflictError,
+  MixingInputError,
+  MixingNotConnectedError,
+} from './mixingErrors'
 import { AudioProcessError } from '../audio/audioProcessError'
-import type { PlanText } from '../planText/planText'
+import { type PlanText, text } from '../planText/planText'
 import { saidOf } from '../planText/saidOf'
+
+/** What a refusal says to a person, when it says it: its own text, a conflict's, or no console connected. */
+function saidFor(error: unknown): PlanText | undefined {
+  if (error instanceof MixingConflictError) return error.text
+  if (error instanceof MixingNotConnectedError) return text('notConnected')
+  return saidOf(error)
+}
 
 /**
  * A refused request's JSON body: the server's English for agents, and what
@@ -16,7 +27,7 @@ export function mixingErrorBody(error: unknown): {
   source?: 'audio'
 } {
   const message = error instanceof Error ? error.message : String(error)
-  const said = saidOf(error)
+  const said = saidFor(error)
   const code = error instanceof MixingInputError ? error.code : undefined
   return {
     error: message,

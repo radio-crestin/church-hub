@@ -12,6 +12,7 @@ import { saveSetupPerformers } from './stage/saveSetupPerformers'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { toConsoleChanges } from './toConsoleChanges'
 import { applyTracked } from '../changes/applyTracked'
+import { refuseSetupOverRecordings } from '../routing/refuseSetupOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
 import { getActiveConsole } from '../tools/getActiveConsole'
 import type { MixValue } from '../types'
@@ -63,15 +64,16 @@ export function applySetup(
     const kind = session.address.kind
     const beforeLines = await readSetupBackup(session, setup.settings)
     requirePlanCurrent(setup, beforeLines, kind)
-    const backup = await takeScene({
-      kind: 'backup',
-      name: 'Before console setup',
-    })
     // What a Host FX slot or a monitor came to hold since the plan stays theirs.
     const changes = withoutHeld(
       changedSettings(beforeLines, setup.settings, kind),
       heldAddresses(consoleHolders(getActiveConsole().console?.id)),
     ).free
+    refuseSetupOverRecordings(changes.map((s) => s.address))
+    const backup = await takeScene({
+      kind: 'backup',
+      name: 'Before console setup',
+    })
     const result = await applyTracked({
       changes: toConsoleChanges(changes),
       source: 'operator',

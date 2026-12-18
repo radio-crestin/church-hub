@@ -3,6 +3,7 @@ import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
 import { answerMixingEquipment } from './mixing-equipment'
 import { answerMixingListen } from './mixing-listen'
 import { answerMixingLocators } from './mixing-locators'
+import { answerMixingMeasureTest } from './mixing-measure-test'
 import { answerMixingMeters } from './mixing-meters'
 import { answerMixingMoments } from './mixing-moments'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
@@ -125,7 +126,8 @@ async function answer(
         (await answerMixingMeters(req, url, () => readJson(req))) ??
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(req, url, () => readJson(req), userId)) ??
-        answerMixingChanges(req, url, userId)
+        (await answerMixingChanges(req, url, userId)) ??
+        answerMixingMeasureTest(req, url, userId)
       )
   }
 }

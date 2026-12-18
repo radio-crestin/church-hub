@@ -4,6 +4,8 @@ import {
 } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * The shared USB routing reader (service/mixing/routing/) through its tool,
  * usb_routing_get: on the practice mixer (an X32) the card blocks and which
@@ -39,9 +41,7 @@ async function set(
 
 test.describe('Mixing: USB routing on the practice mixer (X32)', () => {
   test.beforeAll(async ({ request }) => {
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect(res.status()).toBe(200)
   })
 

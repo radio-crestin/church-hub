@@ -68,6 +68,7 @@ import { startAnalysis } from './service/mixing/analysis'
 import { startFollowing } from './service/mixing/follow'
 import { onHostFxMeterFrame } from './service/mixing/hostfx/meters/hostFxMeterFrames'
 import { onMeterFrame } from './service/mixing/meters/consoleMeters'
+import { onRecordingLive } from './service/mixing/recordings/live/recordingLive'
 import { killAllTerminals, startTerminals } from './service/mixing/terminals'
 import { getFileById } from './service/music/getFiles'
 import {
@@ -137,6 +138,7 @@ import {
   broadcastMixingChanged,
   broadcastMixingMeters,
   broadcastMusicState,
+  broadcastRecordingLive,
   handleWebSocketClose,
   handleWebSocketMessage,
   handleWebSocketOpen,
@@ -564,6 +566,7 @@ async function startRealServer(): Promise<void> {
   onMixingEvent(broadcastMixingChanged)
   onMeterFrame(broadcastMixingMeters)
   onHostFxMeterFrame((frame) => broadcastMixingMeters({ set: 'hostfx', frame }))
+  onRecordingLive(broadcastRecordingLive)
   startFollowing()
   void startMixing()
   startAnalysis()

@@ -62,11 +62,13 @@ export {
   groupDiff,
   mergeScene,
   type SceneSelection,
+  sameValue,
   selectScene,
   stripNames,
   toDiffEntry,
 } from './scene/scene-diff.js'
 export {
+  describeAddress,
   formatValue,
   getSceneSchema,
   nodeSection,

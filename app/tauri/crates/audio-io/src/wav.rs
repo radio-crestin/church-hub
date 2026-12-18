@@ -93,6 +93,18 @@ impl WavWriter {
         Ok(())
     }
 
+    /// Cuts the file to its first `frames` frames (when it is longer), to go on from there: tracks a crash left at
+    /// different lengths brought back in step.
+    pub fn truncate(&mut self, frames: u64) -> std::io::Result<()> {
+        self.file.flush()?;
+        let frame_bytes = self.channels as u64 * BYTES_PER_SAMPLE;
+        self.data_bytes = self.data_bytes.min(frames * frame_bytes);
+        let file = self.file.get_mut();
+        file.set_len(DATA_START + self.data_bytes)?;
+        file.seek(SeekFrom::Start(DATA_START + self.data_bytes))?;
+        self.sync()
+    }
+
     /// Flushes and brings the header's sizes up to date, so the file plays as far as it was written.
     pub fn sync(&mut self) -> std::io::Result<()> {
         self.file.flush()?;
@@ -370,6 +382,27 @@ mod tests {
         let bytes = std::fs::read(&path).unwrap();
         assert_eq!(bytes.len(), 80 + 30);
         assert_eq!(u32::from_le_bytes(bytes[76..80].try_into().unwrap()), 30);
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn truncate_keeps_the_first_frames_and_goes_on_from_there() {
+        let path = temp("truncate");
+        let mut writer = WavWriter::create(&path, 1, 48_000).unwrap();
+        writer.write(&[0.5; 10]).unwrap();
+        writer.truncate(4).unwrap();
+        writer.truncate(8).unwrap();
+        assert_eq!(writer.frames(), 4, "never longer than it was");
+        writer.write(&[0.25]).unwrap();
+        writer.finish().unwrap();
+        let mut samples = Vec::new();
+        let mut reader = WavReader::open(&path).unwrap();
+        assert_eq!(reader.frames(), 5);
+        reader.read(5, &mut samples).unwrap();
+        assert!(
+            (samples[3] - 0.5).abs() < 1e-6 && (samples[4] - 0.25).abs() < 1e-6,
+            "{samples:?}"
+        );
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 

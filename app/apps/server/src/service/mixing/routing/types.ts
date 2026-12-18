@@ -1,3 +1,5 @@
+import type { PlanText } from '../planText/planText'
+
 /** How a console routes USB: an X32 (and the practice mixer) by card blocks of 8, an X Air send by send. */
 export type RoutingKind = 'x32' | 'xair'
 
@@ -50,4 +52,56 @@ export interface UsbSendRow {
   source: string
   /** The X Air send's tap: AIN, IN, PREEQ, POSTEQ, PRE or POST (+M: muted with the channel). */
   tap?: string
+}
+
+/** One routing write a recording or playback makes: the address, the value it sets, what it was, and why. */
+export interface RoutingChange {
+  address: string
+  value: string | number
+  from?: string | number
+  purpose: PlanText
+}
+
+/** What an X Air multitrack records: the channel strips (tap IN, the default) or the input sockets (tap AIN), when asked. */
+export type RecordSource = 'channels' | 'sockets'
+
+/** What changes a console's routing and puts it back: a recording, the playback; Rooms (CH-294) adds its own. */
+export type RestoreOwnerKind = 'recording' | 'playback'
+
+/** Who a restore point belongs to: a recording by its id, the playback by '' (one at a time). */
+export interface RestoreOwner {
+  kind: RestoreOwnerKind
+  id: string
+}
+
+/** An owner running on a console now, with the name a refusal says ("Sunday", the recording played). */
+export interface RoutingHolder extends RestoreOwner {
+  name: string
+}
+
+/** Routing Church Hub changed on a console and has yet to put back: what each address was before, one per owner. */
+export interface RoutingRestore {
+  consoleId: string
+  /** Why it was changed, in English for agents and the change log: `Recording "Sunday"`, "Channels 1-8 on USB". */
+  label: string
+  /** Who changed it, said in the person's language: the recording "Sunday", or the playback. */
+  holder: PlanText
+  /** address → value before Church Hub changed it, in the order it was changed. */
+  before: Record<string, string | number>
+  owner: RestoreOwnerKind
+  /** The owner's id: the recording's, '' for the playback. */
+  ownerId: string
+  recordingId: string | null
+  createdAt: string
+  /** Left by an earlier run of Church Hub that stopped before putting it back: the banner offers to restore it. */
+  fromEarlierRun: boolean
+}
+
+/** One routing write as the console took it: `verified` when it reads back the value written. */
+export interface RoutingWrite {
+  address: string
+  value: string | number
+  verified: boolean
+  /** Why it isn't verified: the console's error, or why the write was skipped (`locked`, `rate_limited`). */
+  error?: string
 }

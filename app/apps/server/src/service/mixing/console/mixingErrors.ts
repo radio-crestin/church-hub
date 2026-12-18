@@ -28,7 +28,15 @@ export class MixingNotConnectedError extends Error {
 }
 
 /** The call can't run in the state things are in now (a second check on one signal page, a test already running, OBS live, nothing to undo). */
-export class MixingConflictError extends Error {}
+export class MixingConflictError extends Error {
+  /** The same refusal in the person's words, for the app to say (409 `data.text`). */
+  constructor(
+    message: string,
+    readonly text?: PlanText,
+  ) {
+    super(message)
+  }
+}
 
 /** No snapshot, backup, locator or file by that id: 404. */
 export class MixingNotFoundError extends Error {}
