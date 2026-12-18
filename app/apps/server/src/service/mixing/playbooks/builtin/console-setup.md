@@ -3,7 +3,7 @@ name: console-setup
 title: Set up the console
 description: Organise the whole console the way a front-of-house and monitor engineer would, from the church's input list and the people on stage: names and colours, monitor mixes, subgroups, the effects, DCAs, mute groups, starting EQ and dynamics per source; reviewed as a list of changes, applied with the user's yes, and written into the console's memory.
 equipment:
-  - The console, connected in Church Hub (Mixing › Setup › Consoles)
+  - The console, connected in Church Hub (Mixing › Settings › Consoles)
   - The input list from the user (what is plugged into each channel)
   - Who plays and sings, and what monitors each one uses (wedge or in-ears)
 estimated-time: 15–30 min, then a line check

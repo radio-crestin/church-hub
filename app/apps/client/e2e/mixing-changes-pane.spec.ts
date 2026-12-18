@@ -16,7 +16,7 @@ import { TEST_DB_PATH } from '../playwright.config'
  * shows on the track and in the browser, comparing it with now restores it as
  * one change you can undo; Mark puts a flag, and "Back to" it is one change
  * too; the lanes and the selected strip filter the log, and a row selects its
- * strip; Setup › Consoles keeps each console's backups.
+ * strip; Settings › Consoles keeps each console's backups.
  */
 
 interface Scene {
@@ -318,10 +318,10 @@ test.describe('Mixing: the Changes pane', () => {
     ).toHaveAttribute('data-focused', 'true')
   })
 
-  test("Setup › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
+  test("Settings › Consoles keeps the console's backups: back up now, delete with Undo, compare with now", async ({
     page,
   }) => {
-    await page.goto('/mixing?view=setup')
+    await page.goto('/mixing?view=settings')
     const consoleRow = page.locator(
       '[data-testid^="mixing-saved-console-"][data-active="true"]',
     )

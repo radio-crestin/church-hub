@@ -6,10 +6,16 @@ import { getXairNodePaths } from '../xair/xair-nodes.js';
 import { getSceneSchema } from '../../scene/scene-schema.js';
 import { formatScnLine, humanToScnToken, parseScene, sceneToLines } from '../../scene/scn-format.js';
 
+/**
+ * The solo switches: console state a real mixer answers but keeps out of its scenes (so the node lists leave them
+ * out), which a practice mixer still has to hold for solo and listen to work.
+ */
+export const SOLO_SWITCH_NODE = '-stat/solosw';
+
 /** Every node of a console with its lowest/neutral value: an empty mixer. */
 export function blankScene(deviceType: 'x32' | 'xair'): string[] {
   const schema = getSceneSchema(deviceType);
-  const paths = deviceType === 'xair' ? getXairNodePaths() : getX32NodePaths();
+  const paths = [...(deviceType === 'xair' ? getXairNodePaths() : getX32NodePaths()), SOLO_SWITCH_NODE];
   return paths.map((path) => {
     const node = '/' + path;
     const values = schema.fieldNames(node).map((field) => {

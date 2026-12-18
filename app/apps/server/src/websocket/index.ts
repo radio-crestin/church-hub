@@ -20,6 +20,10 @@ import type {
   RtaFrame,
 } from '../service/mixing/meters/types'
 import {
+  closeMonitorSocket,
+  openMonitorSocket,
+} from '../service/mixing/monitor/stream/monitorSockets'
+import {
   closeTerminalSocket,
   openTerminalSocket,
   type TerminalSocketData,
@@ -56,6 +60,8 @@ export interface WebSocketData {
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** A Monitor audio socket (routes/mixing-monitor.ts): the mix it hears, not a client. */
+  monitor?: { mixKey: string; audioDevice?: string }
   /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
   terminal?: TerminalSocketData
   /** Opened by the app's own windows or someone with `mixing.view`: it may follow the mixer and watch it (`mixing_subscribe`, `mixing_watch`), like /api/mixing. */
@@ -293,6 +299,7 @@ function generateClientId(): string {
  */
 export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return openScreenShareSocket(ws)
+  if (ws.data.monitor) return openMonitorSocket(ws)
   if (ws.data.terminal) return openTerminalSocket(ws)
   const clientId = ws.data.clientId || generateClientId()
   ws.data.clientId = clientId
@@ -412,6 +419,7 @@ export function handleWebSocketMessage(
   message: string | Buffer,
 ) {
   if (ws.data.screenShare) return screenShareSocketMessage(ws, message)
+  if (ws.data.monitor) return
   // Before any logging: a terminal's messages are what someone types.
   if (ws.data.terminal) return terminalSocketMessage(ws, message)
   try {
@@ -527,6 +535,7 @@ export function handleWebSocketMessage(
  */
 export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return closeScreenShareSocket(ws)
+  if (ws.data.monitor) return closeMonitorSocket(ws)
   if (ws.data.terminal) return closeTerminalSocket(ws)
   if (ws.data.clientId) {
     const clientId = ws.data.clientId

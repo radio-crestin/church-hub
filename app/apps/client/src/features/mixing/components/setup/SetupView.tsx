@@ -38,7 +38,9 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
       <div className="mb-4 md:hidden">
         <BackButton
           destination={t('setup.title')}
-          onClick={() => navigate({ to: '/mixing', search: { view: 'setup' } })}
+          onClick={() =>
+            navigate({ to: '/mixing', search: { view: 'settings' } })
+          }
           testId="mixing-setup-back"
           className="-ml-2"
         />

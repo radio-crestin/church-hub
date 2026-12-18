@@ -39,7 +39,10 @@
       "eq": "EQ",
       "dyn": "Comp",
       "insert": "Insert"
-    }
+    },
+    "listen": "Ascultă",
+    "listenLabel": "Ascultă {{name}} în căști",
+    "listenInfo": "Ascultă: pune doar acest canal pe solo în căștile mixerului. Apasă din nou ca să revină toate solo-urile."
   },
   "errors": {
     "noPermission": "Nu ai dreptul să modifici mixerul.",
@@ -53,15 +56,15 @@
     "notAnsweringTitle": "Mixerul nu răspunde",
     "notAnsweringHint": "Verifică dacă e pornit și dacă are cablul de rețea conectat. Church Hub încearcă în continuare.",
     "disconnectedTitle": "Niciun mixer conectat",
-    "disconnectedHint": "Conectează mixerul bisericii din Configurare sau încearcă mixerul de exersare.",
+    "disconnectedHint": "Conectează mixerul bisericii din Setări sau încearcă mixerul de exersare.",
     "askToConnect": "Roagă persoana care se ocupă de sunet să conecteze mixerul.",
-    "openSetup": "Deschide Configurare"
+    "openSetup": "Deschide Setări"
   },
   "notice": {
     "notAnswering": "Mixerul nu răspunde. Faderele sunt blocate până răspunde și nu se trimite nimic între timp.",
     "viewOnly": "Poți urmări mixajul. Ca să-l modifici, ai nevoie de dreptul de a controla mixerul.",
     "setupLocked": "Doar cine are dreptul de a configura mixerul poate face modificări aici.",
-    "noPreacher": "Alege canalul predicatorului din Configurare, ca automatizarea să nu-l coboare niciodată.",
+    "noPreacher": "Alege canalul predicatorului din Setări, ca automatizarea să nu-l coboare niciodată.",
     "choosePreacher": "Alege"
   },
   "service": {
@@ -144,21 +147,39 @@
       "forgetActive": "E mixerul folosit acum: se deconectează și dispare din listă."
     },
     "sections": {
-      "label": "Secțiunile configurării",
+      "label": "Secțiunile setărilor",
       "devices": "Dispozitive",
       "safety": "Siguranță",
       "playbooks": "Ghiduri"
     },
-    "title": "Configurare",
+    "title": "Setări",
     "groups": {
       "console": "Mixer",
       "agents": "Agenți",
-      "settings": "Setări"
+      "settings": "Setările aplicației"
     },
-    "settingsLink": "Setările de mixaj",
+    "settingsLink": "Aspect și agenți AI",
     "descriptions": {
       "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
       "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
+    },
+    "soloLoop": {
+      "title": "Buclă de solo",
+      "description": "Leagă ieșirea de căști a mixerului înapoi în una sau două intrări ale lui și alege-le aici: Ascultă aude apoi tot ce e pe solo. Canalele acestea rămân pe mut și în niciun mix, ca să nu facă microfonie.",
+      "left": "Căști stânga intră pe",
+      "right": "Căști dreapta intră pe",
+      "none": "Nelegat",
+      "connectFirst": "Conectează mai întâi un mixer.",
+      "safe": "Sigur. Ascultă îl aude pe USB {{usb}}.",
+      "deaf": "Niciun USB nu duce canalele acestea, deci Ascultă nu le aude. Trimite un USB pe ele.",
+      "fix": "Fă-o sigură",
+      "problem": {
+        "unmuted": "Ch {{channel}} nu e pe mut: bucla se aude oriunde merge canalul.",
+        "main": "Ch {{channel}} e pe mixul principal: căștile se întorc în ele însele.",
+        "send": "Ch {{channel}} trimite {{db}} dB spre {{what}}: căștile se întorc în buclă.",
+        "usbReturn": "Ch {{channel}} cântă de pe USB în loc de intrarea lui: nu aude căștile.",
+        "dca": "Ch {{channel}} e în DCA {{dcas}}: dacă pornești acel DCA, pornește și bucla."
+      }
     }
   },
   "changes": {
@@ -191,7 +212,8 @@
       "locked": "Nefăcută: ținută manual",
       "protected": "Nefăcută: protejat",
       "step_too_large": "Nefăcută: salt prea mare",
-      "rate_limited": "Nefăcută: prea multe deodată"
+      "rate_limited": "Nefăcută: prea multe deodată",
+      "solo_loop": "Nefăcută: ar strica bucla de solo"
     },
     "locks": {
       "hint": "Automatizarea nu le atinge până nu le reiei.",
@@ -293,19 +315,19 @@
     "service": "Slujbă",
     "mixer": "Mixer",
     "stream": "Transmisiune",
-    "setup": "Configurare",
+    "settings": "Setări",
     "recordings": "Înregistrări",
     "rooms": "Săli",
     "agents": "Agenți"
   },
   "bar": {
     "noConsole": "Niciun mixer",
-    "consoleLabel": "{{name}}, {{state}}. Deschide configurarea",
+    "consoleLabel": "{{name}}, {{state}}. Deschide setările",
     "practice": "exercițiu",
     "protected": "Predicatorul e protejat",
     "notProtected": "Predicatorul nu e protejat",
-    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Configurare.",
-    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Configurare.",
+    "protectedInfo": "Automatizarea și asistenții nu opresc și nu dau mai încet canalul predicatorului sau mixajul principal. Se schimbă din Setări.",
+    "notProtectedInfo": "Canalul predicatorului nu e ales, deci nimic nu-l ferește să fie oprit. Alege-l din Setări.",
     "agentMixing": "Asistentul mixează",
     "undo": "Anulează {{what}} ({{key}})",
     "redo": "Refă {{what}} ({{key}})",
@@ -1116,7 +1138,7 @@
     "description": "Cineva trece pe la fiecare microfon cu un telefon care redă un semnal de test. Church Hub ascultă fiecare microfon și îi spune pe telefon cum se aude.",
     "new": "Verificare nouă",
     "none": "Nu rulează nicio verificare.",
-    "connectFirst": "Conectează mai întâi un mixer (Configurare › Dispozitive).",
+    "connectFirst": "Conectează mai întâi un mixer (Setări › Dispozitive).",
     "pageTitle": "Verificarea microfoanelor",
     "mics": "Microfoanele de verificat",
     "channel": "Canalul {{number}}",
@@ -1431,6 +1453,229 @@
       "connected_few": "{{count}} conectați",
       "connected_other": "{{count}} de conectați",
       "none": "Neconectat"
+    }
+  },
+  "listen": {
+    "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo."
+  },
+  "monitor": {
+    "title": "Monitor în căști",
+    "open": "Monitor în căști: ascultă un mix pe acest dispozitiv",
+    "intro": "Ascultă în căști, pe acest telefon sau calculator, un mix de la mixer.",
+    "back": "Înapoi la Mixaj",
+    "idle": "Alege mai jos un mix ca să-l asculți aici.",
+    "connecting": "Se conectează…",
+    "listening": "Asculți",
+    "listen": "Ascultă",
+    "listenLabel": "Ascultă {{name}} pe acest dispozitiv",
+    "stop": "Oprește",
+    "stopLabel": "Nu mai asculta {{name}}",
+    "volume": "Volum",
+    "level": "Nivel",
+    "clipLabel": "A atins nivelul maxim. Atinge ca să ștergi.",
+    "delay": "Întârziere {{ms}} ms",
+    "dropouts_zero": "fără întreruperi",
+    "dropouts_one": "{{count}} întrerupere",
+    "dropouts_few": "{{count}} întreruperi",
+    "dropouts_other": "{{count}} de întreruperi",
+    "mixes": "Mixuri",
+    "usb": "USB {{channels}}",
+    "notOnUsb": "Nu e pe USB",
+    "listeners_one": "{{count}} ascultă",
+    "listeners_few": "{{count}} ascultă",
+    "listeners_other": "{{count}} ascultă",
+    "soloHint": "Ce e pus pe solo la mixer",
+    "route": "Trimite pe USB",
+    "routeLabel": "Trimite {{name}} pe USB-ul mixerului",
+    "routeTitle": "Ce se schimbă la mixer",
+    "routeNothing": "Nu se schimbă nimic: e deja pe USB.",
+    "routeChange": "{{from}} → {{to}}",
+    "routeNeedsChoice": "Niciun canal USB nu e liber. Întreabă echipa de sunet pe care îl poate lua acest mix.",
+    "routeConflicts": "Ar strica altă rutare:",
+    "apply": "Aplică",
+    "cancel": "Anulează",
+    "release": "Eliberează",
+    "releaseLabel": "Scoate {{name}} de pe USB și readu mixerul cum era",
+    "connectFirst": "Conectează mai întâi un mixer (Setări › Dispozitive).",
+    "failed": "Nu se poate asculta: {{message}}",
+    "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB."
+  },
+  "plan": {
+    "raw": "{{value}}",
+    "label": {
+      "ch": "Canal {{n}}",
+      "channels": "Canalele {{list}}",
+      "fxReturn": "returul FX {{n}}",
+      "auxReturn": "returul aux",
+      "named": "{{what}} „{{name}}”",
+      "usb": "USB {{list}}",
+      "unknown": "necunoscut",
+      "off": "nimic (OFF)",
+      "mainL": "Main L",
+      "mainR": "Main R",
+      "mainMono": "Main M/C",
+      "bus": "Bus {{n}}",
+      "matrix": "Matrix {{n}}",
+      "aux": "Aux {{n}}",
+      "fxSide": "FX {{n}}{{side}}",
+      "monitor": "Monitor {{side}}",
+      "talkback": "Talkback",
+      "source": "sursa {{n}}",
+      "output": {
+        "p16": "ieșirea P16 (Ultranet) {{n}}",
+        "xlr": "ieșirea XLR {{n}}",
+        "aux": "ieșirea aux {{n}}"
+      },
+      "outputs": {
+        "p16": "ieșirile P16 (Ultranet) {{range}}",
+        "xlr": "ieșirile XLR {{range}}",
+        "aux": "ieșirile aux {{range}}"
+      },
+      "listener": {
+        "p16": "un mixer personal de pe acel canal Ultranet",
+        "plugged": "ce e conectat la ea"
+      },
+      "theBus": "busul",
+      "slot": "slotul de efecte „{{name}}”",
+      "usbCarried": "USB {{usb}} ducea {{carries}}",
+      "usbCarriedWhy": "USB {{usb}} ducea {{carries}} ({{why}})",
+      "linked": "{{strip}} ({{links}})",
+      "preacherChannel": "canalul predicatorului",
+      "theSlot": "slotul",
+      "fx": "FX {{n}}",
+      "fxTyped": "FX {{n}} ({{type}})",
+      "fxSend": "trimiterea FX {{n}}",
+      "stripPlays": "{{strip}} redă {{usb}}",
+      "writesIt": "{{holder}} scrie pe ea",
+      "list": "{{items}}",
+      "free": "liberă",
+      "effectInsteadOfInput": "efectul, în locul intrării",
+      "theEffect": "efectul",
+      "unknownUsbReturn": "un retur USB necunoscut",
+      "noAnswer": "nimic (fără răspuns)",
+      "withUsb": "{{what}}, {{usb}}",
+      "monitorHolder": "monitorul de pe {{what}}",
+      "mainLR": "Main L/R",
+      "theMonitor": "monitorul",
+      "soloLoop": "bucla de solo"
+    },
+    "value": {
+      "tap": {
+        "AIN": "Intrare analogică (brută)",
+        "IN": "Intrare (după comutatorul USB)",
+        "PREEQ": "Înainte de EQ",
+        "POSTEQ": "După EQ",
+        "PRE": "Înainte de fader",
+        "POST": "După fader"
+      },
+      "followsMute": "{{tap}}, urmează mute-ul",
+      "usbReturn": "Returul USB",
+      "itsInput": "Intrarea lui",
+      "on": "Pornit",
+      "muted": "Pe mute",
+      "noName": "fără nume",
+      "stripInput": "{{what}}, intrare"
+    },
+    "undo": {
+      "removeSlot": "ștergerea slotului",
+      "releaseMonitor": "eliberarea lui"
+    },
+    "purpose": {
+      "outputCarries": "{{output}} duce {{what}} (spre USB {{usb}})",
+      "cardCarries": "Placa {{block}} duce {{what}}",
+      "named": "{{what}} se numește „{{name}}”",
+      "plays": "{{what}} redă {{usb}}",
+      "playsUsbReturn": "{{what}} redă returul său USB, {{usb}}",
+      "pingMuted": "Ping: {{what}} pe mute, ca ping-ul să nu se audă",
+      "pingCarries": "Ping: USB {{usb}} duce {{what}} (ce redă de pe USB {{back}})",
+      "pingTap": "Ping: USB {{usb}} preia {{what}} după comutatorul USB",
+      "pingCard": "Ping: placa {{block}} duce propriile intrări ale plăcii {{back}}",
+      "for": "{{purpose}} ({{what}})",
+      "insertSend": "USB {{usb}} duce In {{input}} (intrarea Canalului {{channel}}) spre efect",
+      "insertTap": "USB {{usb}} preia chiar In {{input}} (înainte de comutatorul USB, EQ-ul și faderul Canalului {{channel}})",
+      "sendSource": "USB {{usb}} duce {{source}} spre efectul de pe calculator",
+      "sendTap": "USB {{usb}} preia {{source}} după fader (masterul lui reglează nivelul trimiterii)",
+      "cardToComputer": "Placa {{block}} duce {{original}} spre calculator (pentru efect și trecerea directă)",
+      "blockPlaysCard": "Canalele {{block}} redau placa {{block}}",
+      "monitorCarries": "{{usb}} duce {{what}} spre acest calculator (monitor)",
+      "monitorTap": "{{usb}} ia {{what}} după fader, cum îl aude ascultătorul",
+      "monitorSetAgain": "{{what}} pe {{usb}} (monitor, pus din nou)"
+    },
+    "note": {
+      "cardBlockMovedUnknown": "Placa {{block}} ducea o sursă necunoscută; acum tot blocul duce {{outputs}}, deci USB {{block}} nu o mai înregistrează.",
+      "cardBlockMoved": "Placa {{block}} ducea {{before}}; acum tot blocul duce {{outputs}}, deci USB {{block}} nu mai înregistrează {{before}}.",
+      "toCardThroughP16": "{{what}} ajunge la placă prin {{output}}: îl aude și {{listener}}.",
+      "toCardThroughOutput": "{{what}} ajunge la placă prin {{output}}, care îl redă și ea: lasă ieșirea aceea neconectată.",
+      "sendCarried": "{{carried}}.",
+      "fxReturnTaken": "Returul FX {{n}} nu mai redă {{effect}} al consolei și redă {{usb}} (efectul de pe calculator). FX {{n}} merge mai departe, dar nu se aude; ștergerea slotului îl pune înapoi.",
+      "backupPlate": "FX {{n}} e plate-ul de rezervă: dacă se oprește calculatorul, pune /rtn/{{n}}/preamp/rtnsw pe OFF și același retur îl redă din nou.",
+      "keepsName": "{{what}} își păstrează numele „{{before}}” (rename: true îl numește „{{name}}”).",
+      "nameShortened": "Numele canalelor au cel mult {{limit}} caractere: consola arată „{{label}}”.",
+      "pingXair": "USB {{usb}} duce ce redă motorul pe USB {{back}} ({{what}} îl redă; punctul IN urmează comutatorul returului USB).",
+      "pingCard": "Pentru ping, tot blocul plăcii {{block}} duce intrările plăcii {{back}}: trecerea directă se oprește între timp; orice alt slot trimis pe USB {{block}} face și el pauză.",
+      "pingCardQuiet": "Pentru ping, tot blocul plăcii {{block}} duce intrările plăcii {{back}}: trecerea directă se oprește între timp (canalele {{list}} tac); orice alt slot trimis pe USB {{block}} face și el pauză.",
+      "returnMoved": "{{strip}} reda {{played}}; acum redă {{plays}} ({{what}}). Ștergerea slotului pune {{played}} înapoi.",
+      "xairInsert": "USB {{usb}} duce In {{input}} (intrarea Canalului {{channel}}) spre efect. Efectul stă înainte de EQ-ul, dinamica și faderul Canalului {{channel}}; o înregistrare pe USB {{usb}} primește tot intrarea curată.",
+      "returnsMix_one": "{{channels}} nu-și mai aude intrarea: mixează efectul ca un retur FX.",
+      "returnsMix_few": "{{channels}} nu-și mai aud intrările: mixează efectul ca un retur FX.",
+      "returnsMix_other": "{{channels}} nu-și mai aud intrările: mixează efectul ca un retur FX.",
+      "x32Insert": "Efectul stă înainte de EQ-ul, dinamica și faderul Canalului {{channel}}; o înregistrare pe USB {{channel}} primește tot intrarea curată.",
+      "playRouting": "Consola folosește rutarea de intrare PLAY (routswitch), deci se schimbă acel set.",
+      "passthrough": "X32 mută intrările în blocuri de câte 8: canalele {{list}} se întorc și ele prin placă. Motorul le copiază neschimbate (trecere directă), ceea ce le adaugă latența lui; o înregistrare le primește tot curate.",
+      "fxBack": "Returul FX {{n}} redă din nou FX {{n}} al consolei.",
+      "monitorOnUsb": "{{what}} e deja pe {{usb}}: nu se schimbă nimic."
+    },
+    "warning": {
+      "cardBlockLosesTracks": "{{line}} O înregistrare multitrack pierde pistele {{block}} (intrările {{inputs}}) până când {{undoBy}} pune blocul înapoi.",
+      "outputBorrowed": "{{output}} ducea {{played}}; acum duce {{what}}: {{listener}} aude {{heard}} în loc ({{undoBy}} o pune înapoi).",
+      "patchGuessed": "Consola nu a spus ce intrări au canalele {{list}}: le-am luat pe mufele din fabrică (In N → Canal N) ca să aflăm ce trimiteri USB sunt folosite.",
+      "sendLosesTrack": "{{carried}}: o înregistrare multitrack pierde acea pistă cât timp {{use}} e pornit. Ștergerea lui o pune înapoi.",
+      "sendTaken": "{{carried}}: cât timp e pornit, duce în schimb sunetul pentru {{use}}.",
+      "noSilentSend": "{{carried}}: nu mai era nicio trimitere liberă și fără semnal. O înregistrare multitrack pierde acea pistă cât timp {{use}} e pornit.",
+      "noFreeUsbSend": "Nu e liberă nicio trimitere USB: fiecare duce un canal cu nume sau legat, un mix sau sunetul altui slot. Alege pe care o poate lua slotul.",
+      "renamed": "{{what}} „{{before}}” se redenumește „{{name}}”; ștergerea slotului îi pune numele înapoi.",
+      "alreadyPlays": "{{strip}} redă deja {{usb}} (o redare sau altă aplicație?): slotul îl lasă pe USB.",
+      "alsoPlays": "{{strip}} redă și el {{usb}}: ar primi și {{what}}.",
+      "insertPatchGuessed": "Consola nu a spus ce intrări au canalele: am luat Canalul {{channel}} pe In {{channel}} (ca din fabrică).",
+      "noFreeReturnPair": "Nu e liberă nicio pereche USB pentru returul FX {{n}}: fiecare e redată de un canal sau scrisă de alt slot. Alege pe care o poate reda.",
+      "blockOnCard": "Canalele {{block}} redau deja placa USB (o redare sau un DAW?): slotul le lasă pe ea, iar placa duce {{original}}.",
+      "noFreeMonitorSend": "Nu e liberă nicio trimitere USB pentru monitor: fiecare duce un canal cu nume sau legat, un mix sau sunetul altcuiva. Alege pe care o poate lua."
+    },
+    "conflict": {
+      "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
+      "playsInto": "{{holder}} redă deja pe returul USB {{list}}.",
+      "listener": "{{strip}} redă {{usb}} pentru {{holder}}: efectul s-ar auzi și acolo.",
+      "feedsItself": "Returul FX {{n}} trimite spre {{feed}}, care alimentează efectul: s-ar alimenta singur. Oprește întâi acea trimitere."
+    },
+    "why": {
+      "alreadyCarries": "îl duce deja",
+      "heldBy": "ocupat de {{holder}}",
+      "unknown": "consola nu a spus ce duce",
+      "mainMix": "mixul principal, pe care îl pot folosi transmisiunea sau înregistrarea",
+      "mix": "un mix",
+      "auxIn": "intrarea aux",
+      "playsUsb": "Canalul {{channel}} redă USB {{usb}}",
+      "named": "Canalul {{channel}} se numește „{{name}}”",
+      "linked": "Canalul {{channel}} este {{link}}",
+      "freeLevelUnread": "fără nume, nelegat; nivelul nu a fost citit",
+      "levelUnread": "nivelul nu a fost citit",
+      "signal": "are semnal acum ({{db}} dBFS)",
+      "free": "fără nume, nelegat, fără semnal",
+      "faderUp": "fără mute și cu faderul sus",
+      "sendToFx": "canalele {{list}} trimit spre FX {{n}}",
+      "backupPlate": "FX {{n}} e ținut acolo ca plate de rezervă",
+      "namedAs": "numit „{{name}}”"
+    },
+    "occupied": {
+      "fxReturn": "Returul FX {{n}} e folosit ({{why}}): acum redă {{effect}}, iar efectul de pe calculator l-ar înlocui.",
+      "returnChannel": "{{what}} e folosit ({{why}}): returul l-ar înlocui.",
+      "returnPlays": "{{strip}} redă acum {{usb}} (o redare, un semnal de test?): slotul l-ar înlocui."
+    },
+    "problem": {
+      "playsOther": "{{strip}} redă {{playing}}, slotul scrie {{wanted}}.",
+      "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
+      "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
+      "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
     }
   }
 }

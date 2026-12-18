@@ -1,4 +1,10 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from 'drizzle-orm/sqlite-core'
 
 /**
  * Every change made to the sound console, whoever made it: a person in
@@ -67,7 +73,7 @@ export const mixingScenes = sqliteTable(
     kind: text('kind').notNull(),
     // 'manual' | 'capture' | 'connect' | 'import' | 'restore'
     origin: text('origin').notNull(),
-    // The saved console it was read from (Setup › Consoles); NULL when unknown (imported).
+    // The saved console it was read from (Settings › Consoles); NULL when unknown (imported).
     consoleId: text('console_id'),
     // 'x32' | 'xair': which scene layout the lines follow.
     family: text('family').notNull(),
@@ -96,4 +102,78 @@ export const mixingLocators = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [index('idx_mixing_locators_at').on(table.at)],
+)
+
+/**
+ * Host FX slots: effects this computer runs on the console's USB audio, with
+ * the console routing each needs, per saved console. Local to this computer
+ * (not synced). Created by the add-mixing-hostfx-slots migration.
+ */
+export const mixingHostFxSlots = sqliteTable(
+  'mixing_hostfx_slots',
+  {
+    // The saved console's id (mixing_consoles).
+    consoleId: text('console_id').notNull(),
+    // The slot's name in lowercase-with-dashes: `vocal-plate`.
+    slotId: text('slot_id').notNull(),
+    name: text('name').notNull(),
+    // The return channel's name on the console (12 characters at most).
+    label: text('label').notNull(),
+    // 'send' | 'insert'
+    kind: text('kind').notNull(),
+    // 'x32' | 'xair'
+    mixerKind: text('mixer_kind').notNull(),
+    // JSON HostFxRequest: what was asked (bus, return, channel, USB send).
+    request: text('request').notNull(),
+    // JSON { [address]: value }: every routing value the slot needs.
+    requires: text('requires').notNull(),
+    // JSON EngineMapping: the USB channels the engine reads, writes and copies through.
+    engine: text('engine').notNull(),
+    // JSON RestoreValue[]: what the slot overwrote, written back on remove.
+    restore: text('restore').notNull(),
+    // JSON string[]: the plan's notes, kept for status.
+    notes: text('notes').notNull(),
+    // The change-log group of the last apply (undoGroup undoes it).
+    groupId: text('group_id'),
+    // A latency ping's change-log group while its loop is on the console.
+    pingGroupId: text('ping_group_id'),
+    // JSON: the effects in order (filled once effects can be added).
+    chain: text('chain').notNull().default('[]'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.consoleId, table.slotId] })],
+)
+
+/**
+ * Monitor routings: a mix this computer put on the console's USB sends to
+ * stream it to phones (monitor audio), with what that overwrote, per saved
+ * console. Local to this computer (not synced). Created by the
+ * add-mixing-monitor-routings migration.
+ */
+export const mixingMonitorRoutings = sqliteTable(
+  'mixing_monitor_routings',
+  {
+    // The saved console's id (mixing_consoles).
+    consoleId: text('console_id').notNull(),
+    // 'main' | 'bus-3'
+    mixKey: text('mix_key').notNull(),
+    // JSON MixRef: { kind: 'main' } | { kind: 'bus', number }
+    mix: text('mix').notNull(),
+    // 'x32' | 'xair'
+    mixerKind: text('mixer_kind').notNull(),
+    // "Bus 3 'Iosif IEM'"
+    label: text('label').notNull(),
+    // JSON number[]: the USB sends carrying the mix, Main L then R.
+    usbChannels: text('usb_channels').notNull(),
+    // JSON { [address]: value }: every routing value the monitor needs.
+    requires: text('requires').notNull(),
+    // JSON RestoreValue[]: what the routing overwrote, written back on release.
+    restore: text('restore').notNull(),
+    // The change-log group of the last apply (undoGroup undoes it).
+    groupId: text('group_id'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.consoleId, table.mixKey] })],
 )
