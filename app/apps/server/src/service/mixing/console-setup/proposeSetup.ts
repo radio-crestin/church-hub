@@ -11,6 +11,7 @@ import { defaultPerformers } from './stage/defaultPerformers'
 import { inputsFromStage } from './stage/inputsFromStage'
 import { planSetupPerformers } from './stage/planSetupPerformers'
 import { stageChannelLinks } from './stage/stageChannelLinks'
+import { deleteOldConsoleSetups } from './store/deleteOldConsoleSetups'
 import { supersedeOpenSetups } from './store/supersedeOpenSetups'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import type {
@@ -36,9 +37,10 @@ export interface ProposeInput {
 
 /**
  * Plans a setup for the connected console and saves it as `proposed` (the
- * room's older open plans are superseded): reads the whole scene once, lays
- * the console out from the stage and the performers, and diffs the settings
- * against the console now. Nothing is written to the console.
+ * room's older open plans are superseded, and only its newest setups are
+ * kept): reads the whole scene once, lays the console out from the stage and
+ * the performers, and diffs the settings against the console now. Nothing is
+ * written to the console.
  */
 export async function proposeSetup(
   given: ProposeInput,
@@ -73,7 +75,7 @@ export async function proposeSetup(
   supersedeOpenSetups(room.id)
   // The record keeps the request without the console as it was (large): apply reads the console again.
   const { current: _current, ...kept } = request
-  return upsertConsoleSetup({
+  const setup = upsertConsoleSetup({
     id: newSetupId(),
     roomId: room.id,
     status: 'proposed',
@@ -94,4 +96,6 @@ export async function proposeSetup(
     appliedAt: null,
     undoneAt: null,
   })
+  deleteOldConsoleSetups(room.id)
+  return setup
 }

@@ -11,9 +11,10 @@ const key = (name: string) => name.trim().toLowerCase()
 export function lastSetupMonitor(
   name: string,
 ): { kind?: MonitorKind; bus?: number } | undefined {
-  const setup = listConsoleSetups(requireRoom().id)
-    .filter((s) => s.status === 'applied')
-    .sort((a, b) => (b.appliedAt ?? 0) - (a.appliedAt ?? 0))[0]
+  const [setup] = listConsoleSetups(requireRoom().id, {
+    statuses: ['applied'],
+    limit: 1,
+  })
   if (!setup) return undefined
   const given = setup.request.performers?.find((p) => key(p.name) === key(name))
   if (given)
