@@ -1,3 +1,4 @@
+import { startXr18Emulator } from '@church-hub/mixer-osc/testing'
 import {
   type APIRequestContext,
   expect,
@@ -9,7 +10,8 @@ import {
  * Host FX effects (CH-295): the chain of effects a routed slot runs, on the
  * fake audio engine and the practice mixer. The built-in effects are listed
  * and found from the catalog without the engine; a routed slot takes a chain
- * of two (a preset, a position), a parameter and a bypass, and loses one;
+ * of two (a preset, a position), a parameter and a bypass, runs only while
+ * its console is connected, and loses one;
  * host_fx_slots shows the chain. Installed plug-ins are off until an
  * administrator allows them, and only an administrator scans (none are
  * installed on an e2e server). The voice isolator's download is the
@@ -254,6 +256,44 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
       { slotId: SLOT_ID, effectId: 'plate', params: { nope: 1 } },
       400,
     )
+  })
+
+  test("each console's chains run while it is connected, and stop for another", async ({
+    request,
+  }) => {
+    const running = async () =>
+      (await slots(request)).find((s) => s.slotId === SLOT_ID)?.running
+    expect(await running()).toBe(true)
+
+    const emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
+    try {
+      const other = await request.post('/api/mixing/connect', {
+        data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
+      })
+      expect(other.status()).toBe(200)
+      // Another console: the practice mixer's chain stops, so the engine runs nothing.
+      await expect
+        .poll(
+          async () =>
+            (
+              await tool<{ engine: { state: string } }>(
+                request,
+                'host_fx_slots',
+                {},
+              )
+            ).engine.state,
+        )
+        .toBe('stopped')
+    } finally {
+      const back = await request.post('/api/mixing/connect', {
+        data: { kind: 'practice' },
+      })
+      expect((await back.json()).data.state).toBe('connected')
+      await request.post('/api/mixing/locks/resume', { data: { all: true } })
+      await emulator.close()
+    }
+    // Back on the practice mixer, its saved chain runs again by itself.
+    await expect.poll(running).toBe(true)
   })
 
   test('removing one effect keeps the rest and the routing', async ({
