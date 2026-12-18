@@ -8,6 +8,7 @@ import { answerMixingMeters } from './mixing-meters'
 import { answerMixingMixers } from './mixing-mixers'
 import { answerMixingMoments } from './mixing-moments'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
+import { answerMixingRecordingTest } from './mixing-recording-test'
 import { answerMixingScenes } from './mixing-scenes'
 import { answerMixingWatch } from './mixing-watch'
 import {
@@ -129,6 +130,7 @@ async function answer(
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(req, url, () => readJson(req), userId)) ??
         (await answerMixingChanges(req, url, userId)) ??
+        (await answerMixingRecordingTest(req, url)) ??
         answerMixingMeasureTest(req, url, userId)
       )
   }

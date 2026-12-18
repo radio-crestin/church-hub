@@ -3,6 +3,7 @@ import {
   countFrames,
   recordingPositionAt,
 } from './activeRecordings'
+import { filesClosed } from './filesClosed'
 import { finishRecording } from './finishRecording'
 import { systemWriter } from './systemWriter'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
@@ -12,8 +13,9 @@ import { rawText } from '../../planText/rawText'
 import { emitRecordingLive } from '../live/recordingLive'
 
 /**
- * Follows the audio process for the recordings it runs: input levels to the pages on screen, and a recording it
- * ended on its own (a write failed, the sound card went away, the process stopped) finished as interrupted.
+ * Follows the audio process for the recordings it runs: input levels to the pages on screen, a recording it
+ * ended on its own (a write failed, the sound card went away, the process stopped) finished as interrupted, and its
+ * files closed after a stop (filesClosed).
  */
 export function watchRecordingEvents(): void {
   onAudioEvent((event) => {
@@ -48,6 +50,14 @@ export function watchRecordingEvents(): void {
         id,
         { frames: Number(event.frames), error: why },
         systemWriter('A recording ended'),
+      )
+      return
+    }
+    if (event.event === 'record.finished') {
+      filesClosed(
+        String(event.id),
+        Number(event.frames),
+        event.error ? String(event.error) : null,
       )
       return
     }
