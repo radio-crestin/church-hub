@@ -1,3 +1,5 @@
+import { slideChordLines, slideWords } from '@church-hub/song-formats'
+
 import type { ChordMapping } from '~/features/songs/types'
 
 interface SlideWithChords {
@@ -6,14 +8,46 @@ interface SlideWithChords {
   label?: string | null
 }
 
+const hasChords = (slide: SlideWithChords) =>
+  !!slide.chords && slide.chords.length > 0
+
 /**
- * Resolves which chords to use for a given slide.
+ * Moves another slide's chords onto this slide's words: each chord stays on
+ * the same line and the same word of that line. Chords are stored by word
+ * position across the whole slide, so copying the positions as they are would
+ * shift every chord after a line whose word count differs. A chord past the
+ * end of its line here, or on a line this slide doesn't have, is left out.
+ */
+function borrowChords(
+  source: SlideWithChords,
+  content: string,
+): ChordMapping[] {
+  const target = slideWords(content)
+  const borrowed: ChordMapping[] = []
+  let lineStart = 0
+  slideChordLines(source.content, source.chords).forEach((line, lineIndex) => {
+    const targetLine = target[lineIndex]
+    line.forEach(({ chord }, wordInLine) => {
+      if (chord && targetLine && wordInLine < targetLine.length) {
+        borrowed.push({ wordIndex: lineStart + wordInLine, chord })
+      }
+    })
+    // The line break takes a position too.
+    lineStart += (targetLine?.length ?? 0) + 1
+  })
+  return borrowed
+}
+
+/**
+ * The chords to show over a slide.
  *
  * Priority:
  * 1. The slide's own chords (if it has any)
- * 2. Chords from another slide with the same label
- * 3. Fallback: odd slides (0-indexed) use first slide's chords,
- *    even slides use second slide's chords
+ * 2. Chords of another slide with the same label
+ * 3. Fallback: odd slides (0-indexed) use the first chorded slide's chords,
+ *    even slides the second's
+ *
+ * Borrowed chords are moved onto this slide's lines (borrowChords).
  */
 export function resolveSlideChords(
   slideIndex: number,
@@ -21,35 +55,17 @@ export function resolveSlideChords(
 ): ChordMapping[] | null {
   const currentSlide = slides[slideIndex]
   if (!currentSlide) return null
+  if (hasChords(currentSlide)) return currentSlide.chords ?? null
 
-  // 1. Own chords
-  if (currentSlide.chords && currentSlide.chords.length > 0) {
-    return currentSlide.chords
-  }
+  const sameLabel = currentSlide.label
+    ? slides.find((s) => s.label === currentSlide.label && hasChords(s))
+    : undefined
+  const chorded = slides.filter(hasChords)
+  const source =
+    sameLabel ??
+    (chorded.length > 1 ? chorded[slideIndex % 2 === 0 ? 0 : 1] : chorded[0])
+  if (!source) return null
 
-  // 2. Match by label - find the first slide with the same label that has chords
-  if (currentSlide.label) {
-    for (const slide of slides) {
-      if (
-        slide.label === currentSlide.label &&
-        slide.chords &&
-        slide.chords.length > 0
-      ) {
-        return slide.chords
-      }
-    }
-  }
-
-  // 3. Fallback: odd/even pattern using first two slides with chords
-  const slidesWithChords = slides.filter((s) => s.chords && s.chords.length > 0)
-  if (slidesWithChords.length === 0) return null
-
-  if (slidesWithChords.length === 1) {
-    // Only one slide has chords - use it for all
-    return slidesWithChords[0].chords!
-  }
-
-  // Odd index (1, 3, 5...) -> second chord set, even index (0, 2, 4...) -> first chord set
-  const patternIndex = slideIndex % 2 === 0 ? 0 : 1
-  return slidesWithChords[patternIndex]?.chords ?? slidesWithChords[0].chords!
+  const borrowed = borrowChords(source, currentSlide.content)
+  return borrowed.length > 0 ? borrowed : null
 }
