@@ -125,7 +125,12 @@ test.describe('Mixing meters', () => {
       page.watch({ sets: ['levels'] })
       await new Promise((resolve) => setTimeout(resolve, 500))
       expect(page.frames).toHaveLength(0)
-      expect((await streaming(request)).levels).toBe(false)
+      // An agent's level read earlier in the run (get_levels, listen) keeps them for its 10 s lease.
+      await expect
+        .poll(async () => (await streaming(request)).levels, {
+          timeout: 15_000,
+        })
+        .toBe(false)
 
       page.watch({ sets: ['levels'], ticket: await ticket(request) })
       await expect
