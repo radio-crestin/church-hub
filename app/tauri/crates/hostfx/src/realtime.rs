@@ -1,7 +1,10 @@
-//! What keeps the engine's audio threads on time on Windows, besides the work being small:
+//! What keeps the engine's audio threads on time, besides the work being small:
 //!
-//! - `ProAudio`: the calling thread joins the multimedia class scheduler (MMCSS) as "Pro Audio", so it runs ahead of
-//!   ordinary work and a busy OBS, browser or GPU driver can't starve it. Plain thread priority when the service is off.
+//! - `ProAudio`: the calling thread runs ahead of ordinary work, so a busy OBS, browser or GPU driver can't starve
+//!   it. On Windows it joins the multimedia class scheduler (MMCSS) as "Pro Audio" (plain thread priority when the
+//!   service is off); on macOS it takes the user-interactive QoS class; on Linux SCHED_FIFO when the user may have
+//!   it without a CPU-time limit (an audio group's rtprio), else a higher nice when allowed. Never root, never an
+//!   error: a thread the system won't raise runs at normal priority.
 //! - `RamHold`: while the engine runs, the process keeps a hard minimum working set (what it uses now plus a share
 //!   of the free RAM), so Windows can't page out what the audio threads touch when memory gets tight.
 //!
@@ -12,8 +15,14 @@
 pub struct ProAudio {
     #[cfg(windows)]
     handle: windows_sys::Win32::Foundation::HANDLE,
+    #[cfg(target_os = "macos")]
+    previous: Option<libc::qos_class_t>,
+    #[cfg(target_os = "linux")]
+    previous: Option<linux::Previous>,
     /// Joined MMCSS (false: fell back to plain thread priority).
     pub mmcss: bool,
+    /// The thread runs above normal priority.
+    pub raised: bool,
 }
 
 impl ProAudio {
@@ -27,15 +36,87 @@ impl ProAudio {
             let handle = AvSetMmThreadCharacteristicsW(task.as_ptr(), &mut index);
             if !handle.is_null() {
                 AvSetMmThreadPriority(handle, if critical { AVRT_PRIORITY_CRITICAL } else { AVRT_PRIORITY_HIGH });
-                return Self { handle, mmcss: true };
+                return Self { handle, mmcss: true, raised: true };
             }
-            SetThreadPriority(GetCurrentThread(), if critical { THREAD_PRIORITY_TIME_CRITICAL } else { THREAD_PRIORITY_HIGHEST });
-            Self { handle: std::ptr::null_mut(), mmcss: false }
+            let raised = SetThreadPriority(GetCurrentThread(), if critical { THREAD_PRIORITY_TIME_CRITICAL } else { THREAD_PRIORITY_HIGHEST }) != 0;
+            Self { handle: std::ptr::null_mut(), mmcss: false, raised }
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            // The highest class an app may take by itself; a time-constraint policy would demote a worker whose
+            // model runs past its quantum.
+            let _ = critical;
+            // SAFETY: reads and sets the calling thread's own QoS class.
+            unsafe {
+                let (mut class, mut relative) = (libc::qos_class_t::QOS_CLASS_UNSPECIFIED, 0);
+                let previous = (libc::pthread_get_qos_class_np(libc::pthread_self(), &mut class, &mut relative) == 0).then_some(class);
+                let raised = libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_USER_INTERACTIVE, 0) == 0;
+                Self { previous: previous.filter(|_| raised), mmcss: false, raised }
+            }
+        }
+        #[cfg(target_os = "linux")]
+        {
+            let previous = linux::raise(critical);
+            Self { raised: previous.is_some(), previous, mmcss: false }
+        }
+        #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
         {
             let _ = critical;
-            Self { mmcss: false }
+            Self { mmcss: false, raised: false }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod linux {
+    /// What the thread had before it was raised.
+    pub enum Previous {
+        Scheduler(libc::c_int, libc::sched_param),
+        Nice(libc::c_int),
+    }
+
+    /// SCHED_FIFO when RLIMIT_RTPRIO allows it and RLIMIT_RTTIME can't kill the process for a long model run (as
+    /// RealtimeKit's grant could), else a lower nice value when RLIMIT_NICE allows it. None: neither.
+    pub fn raise(critical: bool) -> Option<Previous> {
+        // SAFETY: reads limits and changes the calling thread's own scheduling; failures are returned, not raised.
+        unsafe {
+            let limit = |resource| {
+                let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+                (libc::getrlimit(resource, &mut limit) == 0).then_some(limit.rlim_cur)
+            };
+            let rtprio = limit(libc::RLIMIT_RTPRIO).unwrap_or(0);
+            if rtprio > 0 && limit(libc::RLIMIT_RTTIME) == Some(libc::RLIM_INFINITY) {
+                let thread = libc::pthread_self();
+                let (mut policy, mut param) = (0, std::mem::zeroed::<libc::sched_param>());
+                if libc::pthread_getschedparam(thread, &mut policy, &mut param) == 0 {
+                    // Under the device threads (which take the high FIFO priorities): a worker has slack.
+                    let wanted = if critical { 40 } else { 10 };
+                    let priority = (wanted as libc::rlim_t).min(rtprio).min(libc::sched_get_priority_max(libc::SCHED_FIFO).max(1) as libc::rlim_t) as libc::c_int;
+                    let fifo = libc::sched_param { sched_priority: priority };
+                    if libc::pthread_setschedparam(thread, libc::SCHED_FIFO, &fifo) == 0 {
+                        return Some(Previous::Scheduler(policy, param));
+                    }
+                }
+            }
+            // The thread's own nice value (Linux keeps one per thread): getpriority can't fail for it.
+            let tid = libc::gettid() as libc::id_t;
+            let nice = libc::getpriority(libc::PRIO_PROCESS, tid);
+            let wanted = if critical { -15 } else { -10 };
+            (wanted < nice && libc::setpriority(libc::PRIO_PROCESS, tid, wanted) == 0).then_some(Previous::Nice(nice))
+        }
+    }
+
+    pub fn restore(previous: &Previous) {
+        // SAFETY: the calling thread's own scheduling, as it was.
+        unsafe {
+            match previous {
+                Previous::Scheduler(policy, param) => {
+                    libc::pthread_setschedparam(libc::pthread_self(), *policy, param);
+                }
+                Previous::Nice(nice) => {
+                    libc::setpriority(libc::PRIO_PROCESS, libc::gettid() as libc::id_t, *nice);
+                }
+            }
         }
     }
 }
@@ -45,6 +126,15 @@ impl Drop for ProAudio {
         #[cfg(windows)]
         if !self.handle.is_null() {
             unsafe { windows_sys::Win32::System::Threading::AvRevertMmThreadCharacteristics(self.handle) };
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(class) = self.previous {
+            // SAFETY: the calling thread's own QoS class, as it was.
+            unsafe { libc::pthread_set_qos_class_self_np(class, 0) };
+        }
+        #[cfg(target_os = "linux")]
+        if let Some(previous) = &self.previous {
+            linux::restore(previous);
         }
     }
 }
@@ -108,9 +198,15 @@ mod tests {
 
     #[test]
     fn a_thread_joins_the_pro_audio_scheduler_and_leaves_it() {
-        let joined = std::thread::spawn(|| ProAudio::join(true).mmcss).join().unwrap();
-        // MMCSS runs on every Windows desktop; elsewhere the fallback is plain priority.
+        let (joined, raised) = std::thread::spawn(|| {
+            let scheduler = ProAudio::join(true);
+            (scheduler.mmcss, scheduler.raised)
+        })
+        .join()
+        .unwrap();
+        // MMCSS runs on every Windows desktop; elsewhere the thread is raised as far as the user may.
         assert_eq!(joined, cfg!(windows));
+        assert!(raised || !cfg!(any(windows, target_os = "macos")), "Windows and macOS always raise a thread");
     }
 
     #[test]
