@@ -6,6 +6,7 @@ import { RecordingRowStatus } from './RecordingRowStatus'
 import type { Recording } from '../types'
 import { formatDateTime } from '../utils/formatDateTime'
 import { formatDuration } from '../utils/formatDuration'
+import { listenTargetLabel } from '../utils/listenTargetLabel'
 import { recordingName } from '../utils/recordingName'
 
 interface RecordingRowProps {
@@ -53,7 +54,7 @@ export function RecordingRow({
             {recording.listen && (
               <span
                 title={t('recordings.row.listenHint', {
-                  label: recording.listen.target.label,
+                  label: listenTargetLabel(recording.listen.target, t),
                 })}
                 className="shrink-0 rounded border border-line px-1.5 text-xs leading-5 text-fg-hint"
               >

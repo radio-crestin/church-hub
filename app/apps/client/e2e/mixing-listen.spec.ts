@@ -7,7 +7,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * The Listen button on every strip and mix (practice mixer): it solos that
  * strip alone on the console's phones and shows it pressed, moves to another
  * strip, and puts every solo back when pressed again; a phone's compact
- * strips leave it out. Another app's listen shows here too (the ping).
+ * strips leave it out. Another app's listen shows here too (the ping). What
+ * the listen tool kept shows in Recordings under its own name, tagged Listen.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -18,6 +19,13 @@ async function listening(request: APIRequestContext) {
   } | null
 }
 
+async function activeConsole(request: APIRequestContext) {
+  const { consoles } = (
+    await (await request.get('/api/mixing/consoles')).json()
+  ).data as { consoles: { id: string; active: boolean }[] }
+  return consoles.find((c) => c.active)?.id
+}
+
 test.describe('Mixing: Listen on the strips', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
@@ -26,6 +34,9 @@ test.describe('Mixing: Listen on the strips', () => {
 
   test.afterAll(async ({ request }) => {
     await request.delete('/api/mixing/listen')
+    await request.post('/api/mixing/tools/device_update', {
+      data: { deviceId: await activeConsole(request), soloLoop: null },
+    })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -75,5 +86,46 @@ test.describe('Mixing: Listen on the strips', () => {
     await page.goto('/mixing?view=mixer')
     await expect(page.getByTestId('mixing-strip-ch/01-mute')).toBeVisible()
     await expect(page.getByTestId('mixing-strip-ch/01-listen')).toHaveCount(0)
+  })
+  test("the listen tool's take shows in Recordings named after its strip in the person's language, tagged Listen", async ({
+    page,
+    request,
+  }) => {
+    // Ch 31-32 is the solo loop, off the main mix; card block 25-32 carries it to USB 31-32.
+    await request.post('/api/mixing/tools/osc_set_parameter', {
+      data: {
+        params: [
+          { address: '/ch/31/mix/st', value: 'OFF' },
+          { address: '/ch/32/mix/st', value: 'OFF' },
+          { address: '/config/routing/CARD/25-32', value: 'AN25-32' },
+        ],
+        confirm: true,
+      },
+    })
+    await request.post('/api/mixing/tools/device_update', {
+      data: {
+        deviceId: await activeConsole(request),
+        soloLoop: { channels: [31, 32] },
+      },
+    })
+    const res = await request.post('/api/mixing/tools/listen', {
+      data: { strip: 'ch/13', seconds: 1 },
+    })
+    expect(res.status(), await res.text()).toBe(200)
+    const { recordingId } = (await res.json()).data as { recordingId: string }
+
+    await setAppLanguage(page, 'ro')
+    await page.goto('/mixing/?view=recordings')
+    const row = page.getByTestId(`mixing-recordings-row-${recordingId}`)
+    await expect(row).toContainText('Ascultare: Canalul 13')
+    const tag = row.getByText('Ascultare', { exact: true })
+    await expect(tag).toBeVisible()
+    await expect(tag).toHaveAttribute(
+      'title',
+      'Cum se auzea Canalul 13 în căști, prin bucla de solo',
+    )
+    await request.post('/api/mixing/tools/recording_delete', {
+      data: { recordingId },
+    })
   })
 })

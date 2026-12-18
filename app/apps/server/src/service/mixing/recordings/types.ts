@@ -13,7 +13,7 @@ export interface TrackLink {
 
 /** What a listen recorded (the listen tool): kept so a later listen can be compared with it. */
 export interface ListenTake {
-  /** The strip soloed: kind "ch", number 5, label "Ch 5", the solo switch it was soloed on. */
+  /** The strip soloed: its solo switch's kind ("channel", "bus", "main") and number, label "Ch 5", the switch. */
   target: {
     kind: string
     number: number | null

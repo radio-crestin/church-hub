@@ -269,6 +269,7 @@ export interface LaneSettings {
 
 /** What a listen recorded: kept so a later listen can be compared with it. */
 export interface ListenTake {
+  /** The solo switch's strip: kind "channel", "bus", "main"…, its number, the console's label "Ch 5". */
   target: {
     kind: string
     number: number | null

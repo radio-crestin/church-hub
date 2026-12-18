@@ -1,4 +1,7 @@
+import { soloSwitchStrip } from '@church-hub/mixer-osc'
+
 import type { ListenRequest } from './listenThroughLoop'
+import { soloModelOf } from './soloModelOf'
 import type { ListenSession } from './types'
 import type { ListenTake } from '../recordings/types'
 import type { SoloLoop } from '../soloLoop/types'
@@ -15,12 +18,12 @@ export function listenTake(
   loop: SoloLoop | undefined,
   usbSends: number[],
 ): ListenTake {
-  const [kind = listen.strip, number] = listen.strip.split('/')
-  const parsed = number === undefined ? Number.NaN : Number(number)
+  const model = soloModelOf(listen.session.address.kind)
+  const strip = soloSwitchStrip(model, listen.soloSwitch)?.strip
   return {
     target: {
-      kind,
-      number: Number.isInteger(parsed) ? parsed : null,
+      kind: strip?.kind ?? listen.strip,
+      number: strip?.number ?? null,
       label: listen.label,
       soloSwitch: listen.soloSwitch,
     },
