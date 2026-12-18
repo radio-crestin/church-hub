@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '~/ui/button/Button'
 import { callMixingTool } from '../../agents/service/callMixingTool'
 import type { SyncPattern } from '../types'
 import {
@@ -111,16 +112,16 @@ export function FlashScreen({ onClose }: { onClose: () => void }) {
               {error}
             </p>
           )}
-          <button
-            type="button"
+          <Button
+            size="lg"
             onClick={() => void start()}
             data-testid="obs-flash-start"
-            className="mt-3 h-12 w-full rounded-lg bg-primary text-base font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="mt-3 w-full"
           >
             {phase === 'error'
               ? t('cameras.flash.retry')
               : t('cameras.flash.start')}
-          </button>
+          </Button>
         </div>
       )}
       {phase === 'starting' && (

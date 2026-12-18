@@ -75,7 +75,9 @@ export interface SyncRun {
   leftOutCameras?: { name: string; why: string }[]
   audio: { name: string; syncOffsetMs: number }
   pattern: SyncPattern
-  page: { path: string; network: string[] }
+  /** The flash page's key and links: only for those who may run the test. */
+  token?: string
+  page?: { path: string; network: string[] }
   beeps?: { found: number; expected: number; snrDb: number }
   frameMs?: number
   results?: CameraResult[]

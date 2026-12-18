@@ -50,7 +50,7 @@ export function SyncRunPanel({
               {t('cameras.run.flashHere')}
             </Button>
           )}
-          {run.page.network.length > 0 && (
+          {run.page && run.page.network.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <p className="flex items-center gap-2 text-xs text-fg-label">
                 <Smartphone className="h-3.5 w-3.5" strokeWidth={1.75} />
