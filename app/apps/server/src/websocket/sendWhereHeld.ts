@@ -1,6 +1,7 @@
 import type { ServerWebSocket } from 'bun'
 
 import type { WebSocketData } from './index'
+import { sendToClient } from './sendToClient'
 import { socketHolds } from './socketAuth'
 import type { Permission } from '../service/users'
 import { wsLogger } from '../utils/fileLogger'
@@ -28,7 +29,7 @@ export function sendWhereHeld(
   const previous = queues.get(ws.data) ?? Promise.resolve()
   const next = previous
     .then(async () => {
-      if (await socketHolds(ws.data, permissions)) ws.send(message)
+      if (await socketHolds(ws.data, permissions)) sendToClient(ws, message)
     })
     .catch((error) =>
       wsLogger.error(`Failed to send to ${ws.data.clientId}: ${error}`),

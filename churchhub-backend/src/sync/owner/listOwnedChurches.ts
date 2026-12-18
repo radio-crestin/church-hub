@@ -1,6 +1,7 @@
 import type { ChurchProfile } from '../../churchProfile/ChurchProfile'
 import type { SyncStore } from '../state/ChurchState'
 import { readChurch } from '../state/readChurch'
+import { readSeen } from '../seen/readSeen'
 import { listOwnerMarkers, removeOwnerMarker } from './ownerIndex'
 import type { OwnerIdentity } from './OwnerIdentity'
 import { isOwnedBy } from './isOwnedBy'
@@ -52,7 +53,7 @@ export async function listOwnedChurches(
       role,
       createdAt: state.createdAt,
       updatedAt: state.updatedAt,
-      serverLastSeenAt: server?.lastSeenAt ?? null,
+      serverLastSeenAt: server ? await readSeen(store, churchId, server) : null,
       deviceCount: live.filter((device) => !device.isServer).length,
       profile: state.profile ?? null,
     })

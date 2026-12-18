@@ -3,6 +3,7 @@ import { CloudMediaRefused } from './CloudMediaRefused'
 import { downloadCloudMedia } from './downloadCloudMedia'
 import { readCloudMediaIndex } from './readCloudMediaIndex'
 import { sendPendingMediaDeletes } from './sendPendingMediaDeletes'
+import type { CloudMediaIndex } from './types'
 import { uploadLocalMedia } from './uploadLocalMedia'
 import { createLogger } from '../../utils/logger'
 import { toErrorMessage } from '../../utils/toErrorMessage'
@@ -21,6 +22,11 @@ const logger = createLogger('cloud-media')
 
 let running: Promise<void> | null = null
 let again = false
+/**
+ * The church's index the last run found this gallery the same as (nothing
+ * to send, delete or copy); null when the gallery changed since.
+ */
+let sameAs: CloudMediaIndex | null = null
 
 /** Images first, then videos, smallest first: what shows soonest goes first. */
 const byPriority = (
@@ -35,11 +41,21 @@ const byPriority = (
  * copies of files deleted elsewhere, uploads its files the church doesn't
  * have yet (the existing ones too, once: the migration; never the
  * built-in ones, which every app ships), and copies down
- * the files other devices uploaded. Runs after each cloud sync and after a
- * gallery change; one run at a time (a call meanwhile runs once more).
- * Each file is its own step, so an interrupted run resumes where it was.
+ * the files other devices uploaded. Runs after a gallery change, and after
+ * each cloud sync when the church's index changed (syncCloudMediaIfChanged);
+ * one run at a time (a call meanwhile runs once more). Each file is its own
+ * step, so an interrupted run resumes where it was.
  */
 export function syncCloudMedia(): Promise<void> {
+  sameAs = null
+  return syncCloudMediaIfChanged()
+}
+
+/**
+ * Syncs the gallery when the church's media index changed since the gallery
+ * was last found the same, or the gallery did (a conditional GET when not).
+ */
+export function syncCloudMediaIfChanged(): Promise<void> {
   if (running) {
     again = true
     return running
@@ -48,7 +64,7 @@ export function syncCloudMedia(): Promise<void> {
     running = null
     if (again) {
       again = false
-      void syncCloudMedia()
+      void syncCloudMediaIfChanged()
     }
   })
   return running
@@ -60,6 +76,8 @@ async function run(): Promise<void> {
   try {
     await sendPendingMediaDeletes(identity)
     let index = await readCloudMediaIndex(identity.readUrl, { fresh: true })
+    if (index === sameAs) return
+    sameAs = null
     await applyCloudMediaDeletions(index)
 
     const local = await listLocalBackgroundMedia()
@@ -76,7 +94,9 @@ async function run(): Promise<void> {
       if (await uploadLocalMedia(identity, media)) uploaded++
     }
 
-    index = await readCloudMediaIndex(identity.readUrl, { fresh: true })
+    if (uploaded > 0) {
+      index = await readCloudMediaIndex(identity.readUrl, { fresh: true })
+    }
     const held = new Set(local.map((media: BackgroundMedia) => media.id))
     const toDownload = Object.entries(index.media)
       .filter(([id]) => !held.has(id) && BACKGROUND_MEDIA_ID_REGEX.test(id))
@@ -96,6 +116,9 @@ async function run(): Promise<void> {
     }
     if (uploaded + toDownload.length > 0) {
       logger.info(`Media synced: ${uploaded} up, ${toDownload.length} down`)
+    } else if (toUpload.length === 0) {
+      // Nothing to do: the same until the index or the gallery changes
+      sameAs = index
     }
     markReachable('sync:media')
   } catch (error) {

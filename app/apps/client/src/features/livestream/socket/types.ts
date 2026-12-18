@@ -14,6 +14,7 @@ export type LivestreamMessage =
       type: 'obs_current_scene'
       payload: { sceneName: string; updatedAt: number }
     }
+  | { type: 'obs_scenes_changed'; payload: { updatedAt: number } }
   | { type: 'livestream_status'; payload: LivestreamStatus }
   | {
       type: 'youtube_auth_status'

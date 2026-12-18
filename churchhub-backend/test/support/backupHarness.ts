@@ -7,6 +7,7 @@ import signIn from '../../src/routes/signIn'
 import syncOwner from '../../src/routes/syncOwner'
 import type { Bindings } from '../../src/types'
 import { MemoryS3 } from './memoryS3'
+import { memoryKv } from './memoryKv'
 
 export const RETURN_URL = 'http://localhost:4100/api/backup/cloud/callback'
 export const OWNER_RETURN_URL = 'http://localhost:4100/api/sync/cloud/owner/callback'
@@ -19,6 +20,7 @@ const allow = { limit: async () => ({ success: true }) }
  */
 export const SIGN_IN_ENV = {
   SYNC_SECRET: 'test-sync-secret',
+  SIGNALING_KV: memoryKv() as unknown as KVNamespace,
   ACCOUNTS: createAccounts,
   S3_ENDPOINT: 'https://s3.test',
   S3_BUCKET: 'sync',

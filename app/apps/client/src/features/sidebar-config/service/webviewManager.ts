@@ -1,7 +1,9 @@
 import { isTauri } from '~/features/presentation/utils/openDisplayWindow'
 import { createLogger } from '~/utils/logger'
+import { isUnreadCountingPage } from './unreadCountingPages'
 import { followPageArea } from '../utils/followPageArea'
 import { measurePageArea } from '../utils/measurePageArea'
+import { pageIdFromWebviewLabel } from '../utils/pageIdFromWebviewLabel'
 import { transformToEmbedUrl } from '../utils/transformEmbedUrl'
 
 const logger = createLogger('app:custom-page-webview')
@@ -10,10 +12,19 @@ const logger = createLogger('app:custom-page-webview')
  * Custom pages shown inside the app: each is a child webview of the main
  * window, placed by the desktop shell over the page area (right of the
  * sidebar, below the title bar) and kept there while the area changes.
- * A hidden page keeps running, so switching back to it is instant.
+ * A hidden page keeps running (throttled), so switching back to it is
+ * instant: the MAX_HIDDEN_PAGES shown last, and every page counting unread
+ * messages in its title (its sidebar badge needs it running).
  */
 
-/** Labels of the child webviews created so far (shown or hidden). */
+/**
+ * Past this many hidden pages, the one unseen longest is closed: each is a
+ * browser page of its own, often 100 MB or more. Shown again, it loads
+ * afresh (its logins kept: the webviews share their storage).
+ */
+const MAX_HIDDEN_PAGES = 3
+
+/** Labels of the child webviews open now, the one shown last at the end. */
 const createdWebviews = new Set<string>()
 
 let currentVisibleWebview: string | null = null
@@ -77,9 +88,28 @@ export async function showCustomPageWebview(
     })
   }
 
+  createdWebviews.delete(label)
   createdWebviews.add(label)
   currentVisibleWebview = label
   followWithVisibleWebview(label)
+  await closeHiddenPagesOverLimit()
+}
+
+/** Closes the hidden pages unseen longest, past MAX_HIDDEN_PAGES. */
+async function closeHiddenPagesOverLimit(): Promise<void> {
+  const hidden = [...createdWebviews].filter(
+    (label) => label !== currentVisibleWebview,
+  )
+  let over = hidden.length - MAX_HIDDEN_PAGES
+  for (const label of hidden) {
+    if (over <= 0) return
+    if (isUnreadCountingPage(pageIdFromWebviewLabel(label) ?? '')) continue
+    over--
+    createdWebviews.delete(label)
+    await invokeShell('close_child_webview', { label }).catch(
+      (error: unknown) => logger.error(`Failed to close ${label}:`, error),
+    )
+  }
 }
 
 /**

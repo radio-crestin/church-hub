@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { obsConnection } from './websocket-client'
 import { getDatabase } from '../../../db'
 import { obsScenes } from '../../../db/schema'
+import { broadcastOBSScenesChanged } from '../../../websocket'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
 import type { ContentType, OBSScene } from '../types'
 
@@ -147,6 +148,7 @@ export async function updateScene(
     .returning()
 
   if (!updated) return null
+  broadcastOBSScenesChanged()
 
   const currentScene = obsConnection.getCurrentScene()
   return {
@@ -172,6 +174,7 @@ export async function reorderScenes(sceneIds: number[]): Promise<OBSScene[]> {
       })
       .where(eq(obsScenes.id, sceneId))
   }
+  broadcastOBSScenesChanged()
 
   return getScenes()
 }
@@ -225,6 +228,7 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
   if (!newScene) {
     throw new Error(`Inserting OBS scene "${sceneName}" failed`)
   }
+  broadcastOBSScenesChanged()
 
   return {
     id: newScene.id,
@@ -246,6 +250,7 @@ export async function createScene(sceneName: string): Promise<OBSScene> {
 export async function deleteScene(id: number): Promise<void> {
   const db = getDatabase()
   await db.delete(obsScenes).where(eq(obsScenes.id, id))
+  broadcastOBSScenesChanged()
   emitMixingEvent({ type: 'mixes' })
 }
 

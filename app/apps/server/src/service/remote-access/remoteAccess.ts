@@ -2,7 +2,11 @@ import { answerTunnelOffer, closeTunnels } from './answerTunnelOffer'
 import { getRemoteAccessSettings } from './remoteAccessSettings'
 import { startSignalingRelay } from '../signaling/startSignalingRelay'
 
-/** A phone away from the church waits at most this long to be answered. */
+/**
+ * On a relay that can't hold the request for offers (the legacy Worker), a
+ * phone away from the church waits at most this long to be answered; the
+ * church's own relay answers at once.
+ */
 const POLL_MS = 2000
 
 let closeRoom: (() => Promise<void>) | null = null

@@ -13,6 +13,7 @@ import { hostedRoomId } from '../src/signal/hostedRoomId'
 import * as timing from '../src/utils/constantTimeEqual'
 import { createMemoryKv } from '../src/node/createMemoryKv'
 import { MAX_MARKS, markedWithin, rememberMark } from '../src/signal/seenMarks'
+import { createMemoryOfferBell } from '../src/signal/offerBell'
 
 /**
  * The WebRTC signaling relay, on an in-memory KV. A hosted room ("h1…" id)
@@ -136,6 +137,7 @@ describe('a hosted room', () => {
       call(`/signal/${ROOM}/offers?wait=${wait}`, undefined, HOST_KEY)
 
     beforeEach(async () => {
+      env.SIGNAL_OFFER_BELL = createMemoryOfferBell()
       await host(ROOM).register(HOST_KEY)
     })
 
@@ -147,6 +149,7 @@ describe('a hosted room', () => {
       expect(await (await res).json()).toEqual({
         offers: [{ sessionId, offer: SDP }],
         held: true,
+        registered: true,
       })
       expect(performance.now() - start).toBeLessThan(1000)
     })
@@ -161,13 +164,24 @@ describe('a hosted room', () => {
 
     test('ends empty when the wait is over, saying it held', async () => {
       const start = performance.now()
-      expect(await (await held('0.5')).json()).toEqual({ offers: [], held: true })
+      expect(await (await held('0.5')).json()).toEqual({
+        offers: [],
+        held: true,
+        registered: true,
+      })
       expect(performance.now() - start).toBeGreaterThanOrEqual(450)
     })
 
     test('without ?wait, or a wait that is no number, answers at once as before', async () => {
       expect(await (await host(ROOM).offers(HOST_KEY)).json()).toEqual({ offers: [] })
       expect(await (await held('soon')).json()).toEqual({ offers: [] })
+    })
+
+    test('without an offer bell (the Worker), answers at once', async () => {
+      delete env.SIGNAL_OFFER_BELL
+      const start = performance.now()
+      expect(await (await held('5')).json()).toEqual({ offers: [] })
+      expect(performance.now() - start).toBeLessThan(200)
     })
   })
 

@@ -3,13 +3,11 @@ import { useTranslation } from 'react-i18next'
 
 import { getLastAppliedUpdatedAt } from '../hooks/usePresentationControls'
 import { usePresentationState } from '../hooks/usePresentationState'
-import type { WebSocketDebugInfo } from '../hooks/useWebSocket'
+import { useSocketDebugInfo } from '../socket/socketStore'
 
-interface WebSocketDebugPanelProps {
-  debugInfo: WebSocketDebugInfo
-}
-
-export function WebSocketDebugPanel({ debugInfo }: WebSocketDebugPanelProps) {
+/** The socket's state, for debug mode: it re-renders on every message. */
+export function WebSocketDebugPanel() {
+  const debugInfo = useSocketDebugInfo()
   const { t } = useTranslation('presentation')
   const { data: presentationState } = usePresentationState()
   const [lastAppliedAt, setLastAppliedAt] = useState(0)

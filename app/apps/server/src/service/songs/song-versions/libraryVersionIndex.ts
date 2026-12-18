@@ -45,8 +45,16 @@ const SONG_ROWS_SQL = `SELECT s.id, s.category_id, s.title,
                        WHERE song_id = s.id ORDER BY sort_order)), '') AS lyrics
 FROM songs s`
 
-/** Songs indexed per step of the warm-up: a few tens of ms each. */
-const WARMUP_SONGS_PER_STEP = 250
+/**
+ * Songs read at a time: a few tens of ms each, and never the whole
+ * library's lyrics in memory at once (that took hundreds of MB).
+ */
+const SONGS_PER_PAGE = 250
+
+const pageQuery = () =>
+  getRawDatabase().query(
+    `${SONG_ROWS_SQL} WHERE s.id > ? ORDER BY s.id LIMIT ?`,
+  )
 
 /** An index being read in song id order, up to `lastId`. */
 interface IndexBuild {
@@ -72,12 +80,8 @@ export function getLibraryVersionIndex(): LibraryVersionIndex {
   if (cached) return cached
   const start = performance.now()
   const build = warming ?? { index: emptyIndex(), lastId: 0 }
-  readSongs(
-    build,
-    getRawDatabase()
-      .query(`${SONG_ROWS_SQL} WHERE s.id > ? ORDER BY s.id`)
-      .all(build.lastId) as SongRow[],
-  )
+  const page = pageQuery()
+  while (readPage(build, page));
   return finish(build, start)
 }
 
@@ -93,14 +97,10 @@ export async function warmUpLibraryVersionIndex(): Promise<void> {
   const start = performance.now()
   const build: IndexBuild = { index: emptyIndex(), lastId: 0 }
   warming = build
-  const page = getRawDatabase().query(
-    `${SONG_ROWS_SQL} WHERE s.id > ? ORDER BY s.id LIMIT ?`,
-  )
+  const page = pageQuery()
   // Until a first use finished it, or the whole library changed.
   while (warming === build) {
-    const rows = page.all(build.lastId, WARMUP_SONGS_PER_STEP) as SongRow[]
-    readSongs(build, rows)
-    if (rows.length < WARMUP_SONGS_PER_STEP) {
+    if (!readPage(build, page)) {
       finish(build, start)
       return
     }
@@ -192,9 +192,18 @@ function indexHolding(songId: number): LibraryVersionIndex | null {
   return null
 }
 
-function readSongs(build: IndexBuild, rows: SongRow[]): void {
+/** Adds the next page of songs to the build; whether the library has more. */
+function readPage(
+  build: IndexBuild,
+  page: ReturnType<typeof pageQuery>,
+): boolean {
+  const rows = page.all(build.lastId, SONGS_PER_PAGE) as SongRow[]
   for (const row of rows) addSong(build.index, row)
   build.lastId = rows.at(-1)?.id ?? build.lastId
+  // The page's lyrics are garbage now: collected in the background, they
+  // never pile up (about 40 MB of a 26,000-song library's index build).
+  Bun.gc(false)
+  return rows.length === SONGS_PER_PAGE
 }
 
 function finish(build: IndexBuild, start: number): LibraryVersionIndex {

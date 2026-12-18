@@ -79,7 +79,11 @@ export async function runSyncCycle(
     // Re-read after adoption: dirty keys may have been remapped to new uuids.
     const sentUpTo = getLatestPendingSeq()
     const dirtyKeys = getPendingKeys()
-    const local = serializeLibrary(state.deviceId, state.deviceName, dirtyKeys)
+    const local = await serializeLibrary(
+      state.deviceId,
+      state.deviceName,
+      dirtyKeys,
+    )
 
     const { merged, applyOps } = mergeLibraries(
       local,

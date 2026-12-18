@@ -94,6 +94,13 @@ export async function fakeDesktopShell(
                   label: String(args?.label),
                 })
                 return null
+              case 'close_child_webview': {
+                const closed = webviews.findIndex(
+                  (w) => w.label === args?.label,
+                )
+                if (closed >= 0) webviews.splice(closed, 1)
+                return null
+              }
               case 'plugin:event|listen':
                 listeners.push({
                   event: String(args?.event),

@@ -128,8 +128,9 @@ export async function openListenerRoom(): Promise<void> {
   await close?.()
   closeRoom = startSignalingRelay({
     ...getStreamRoom(),
-    // Every poll fetches a small JSON; polling fast cuts up to 2 s off a new
-    // listener's first connect.
+    // The church's own relay hands each offer over at once. On the legacy
+    // one, which can't hold the request, polling fast cuts up to 2 s off a
+    // new listener's first connect.
     pollMs: 500,
     answer: async (offer, iceServers) =>
       (await handleListenerOffer(offer, iceServers)).answer,

@@ -36,6 +36,10 @@ export function createMeshPeers() {
     find(churchId: string, peerId: string): MeshPeerRecord | null {
       return churches.get(churchId)?.get(peerId) ?? null
     },
+    /** Whether the church has a peer here. */
+    any(churchId: string): boolean {
+      return churches.has(churchId)
+    },
     /** The most recent first. */
     list(churchId: string): MeshPeerRecord[] {
       return [...(churches.get(churchId)?.values() ?? [])].reverse()

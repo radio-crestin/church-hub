@@ -11,6 +11,7 @@ import { createAccounts } from '../src/accounts/createAccounts'
 import { createTicket, verifyTicket } from '../src/sync/owner/ownerTicket'
 import type { Bindings } from '../src/types'
 import { BackupHarness, backupEnv } from './support/backupHarness'
+import { memoryKv } from './support/memoryKv'
 
 /**
  * The web app's sign-in, kept (routes/memberSession.ts): a sign-in leaves
@@ -39,6 +40,7 @@ beforeEach(() => {
   harness = new BackupHarness(
     backupEnv({
       SYNC_SECRET,
+      SIGNALING_KV: memoryKv() as unknown as KVNamespace,
       S3_ENDPOINT: 'https://s3.test',
       S3_BUCKET: 'sync',
       S3_STATE_BUCKET: 'sync-states',
