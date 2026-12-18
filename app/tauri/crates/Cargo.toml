@@ -2,8 +2,7 @@
 # process (plugin-protocol), the plug-in host itself (plugin-host) and its test plug-ins.
 [workspace]
 resolver = "2"
-# plugin-host/test-plugins/* joins once the plug-in host crate is in.
-members = ["hostfx", "plugin-*"]
+members = ["hostfx", "plugin-protocol", "plugin-host", "plugin-host/test-plugins/*"]
 
 # The engine's DSP runs optimised in dev builds and tests too (their CPU budgets assume it).
 [profile.dev.package.church-hub-hostfx]
