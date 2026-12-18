@@ -105,7 +105,18 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
       expect(ids).toContain('plate')
       expect(ids).toContain('vocal-opto')
       expect(ids).not.toContain('gain')
+      expect(ids).not.toContain('passthrough')
       expect(listed.installed.plugins).toEqual([])
+
+      const voice = await tool<{ effects: { id: string }[] }>(
+        view,
+        'host_fx_effects',
+        { category: 'voice' },
+      )
+      expect(voice.effects.map((e) => e.id).sort()).toEqual([
+        'speech-denoise',
+        'voice-isolator',
+      ])
 
       const reverbs = await tool<{ effects: { category: string }[] }>(
         view,
@@ -158,6 +169,52 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
       { slotId: 'not-routed', effect: 'plate' },
       400,
     )
+  })
+
+  test('the engine plays through the audio interface mixing.setup chooses', async ({
+    request,
+  }) => {
+    interface Settings {
+      interface: {
+        deviceId: string
+        sampleRate: number | null
+        bufferFrames: number | null
+      }
+    }
+    const before = await tool<Settings>(request, 'host_fx_settings', {})
+    expect(before.interface).toEqual({
+      deviceId: '',
+      sampleRate: null,
+      bufferFrames: null,
+    })
+
+    const chosen = { deviceId: 'null', sampleRate: null, bufferFrames: 128 }
+    const saved = await tool<Settings>(request, 'host_fx_settings', {
+      interface: chosen,
+    })
+    expect(saved.interface).toEqual(chosen)
+    // The running engine moved to it at once.
+    const status = await tool<{ engine: { device: string | null } }>(
+      request,
+      'host_fx_slots',
+      {},
+    )
+    expect(status.engine.device).toMatch(/^null · /)
+
+    const view = await viewer()
+    try {
+      await tool(
+        view,
+        'host_fx_settings',
+        { interface: { deviceId: '', sampleRate: null, bufferFrames: null } },
+        403,
+      )
+    } finally {
+      await view.dispose()
+    }
+    await tool(request, 'host_fx_settings', {
+      interface: { deviceId: '', sampleRate: null, bufferFrames: null },
+    })
   })
 
   test('sets a parameter and bypasses one effect', async ({ request }) => {

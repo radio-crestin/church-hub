@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ClearSearchButton } from '~/ui/search'
 import { EffectBrowserItem } from './EffectBrowserItem'
 import { PluginsSection } from './PluginsSection'
+import { VoiceIsolatorFiles } from './VoiceIsolatorFiles'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useChainActions } from '../hooks/useChainActions'
 import { useHostFxEffects } from '../hooks/useHostFxEffects'
@@ -13,7 +14,15 @@ import { useTargetSlot } from '../hooks/useTargetSlot'
 import { matchesEffect } from '../utils/matchesEffect'
 
 /** The built-in effects' kinds, in the order a sound engineer reaches for them. */
-const CATEGORIES = ['reverb', 'delay', 'dynamics', 'eq', 'color', 'modulation']
+const CATEGORIES = [
+  'voice',
+  'reverb',
+  'delay',
+  'dynamics',
+  'eq',
+  'color',
+  'modulation',
+]
 
 /**
  * The effects browser (the workspace's left pane in Stream): one search
@@ -96,6 +105,9 @@ export function EffectsBrowser() {
                 />
               ))}
             </ul>
+            {listed.some((e) => e.id === 'voice-isolator') && (
+              <VoiceIsolatorFiles />
+            )}
           </div>
         )
       })}

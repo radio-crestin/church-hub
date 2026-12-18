@@ -7,6 +7,7 @@ export const EFFECT_CATEGORIES = [
   'color',
   'eq',
   'modulation',
+  'voice',
 ] as const
 
 export const effectSlotIdArg = z

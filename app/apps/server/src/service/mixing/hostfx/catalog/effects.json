@@ -3365,7 +3365,7 @@
   {
     "id": "speech-denoise",
     "name": "Speech denoise",
-    "category": "utility",
+    "category": "voice",
     "description": "DeepFilterNet 3: removes noise (rustle, hiss, hum, room noise) from a voice in real time while keeping the voice clear and bright.",
     "tags": [
       "speech",
@@ -3455,7 +3455,7 @@
   {
     "id": "voice-isolator",
     "name": "Voice isolator",
-    "category": "utility",
+    "category": "voice",
     "description": "Inworld Voice Isolator on the GPU: keeps the speaking voice and removes everything else (noise, rustle, room echo, music under the words) in real time, keeping the voice's own timbre.",
     "tags": [
       "speech",

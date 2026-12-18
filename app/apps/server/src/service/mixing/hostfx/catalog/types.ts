@@ -25,7 +25,7 @@ export interface EffectPreset {
 export interface BuiltInEffect {
   id: string
   name: string
-  /** "reverb", "delay", "dynamics", "color", "eq", "modulation" or "utility". */
+  /** "reverb", "delay", "dynamics", "color", "eq", "modulation", "voice" or "utility" (the engine's own, never offered). */
   category: string
   description: string
   /** Situations it suits ("lead vocal", "ballad"): what a search matches. */

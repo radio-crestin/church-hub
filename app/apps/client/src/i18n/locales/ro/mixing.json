@@ -1100,7 +1100,7 @@
       "eq": "EQ",
       "color": "Culoare",
       "modulation": "Modulație",
-      "utility": "Voce"
+      "voice": "Voce"
     },
     "route": {
       "bus": "Bus {{n}}",
@@ -1239,13 +1239,25 @@
     },
     "interface": {
       "title": "Interfață audio",
-      "description": "Placa de sunet prin care cântă efectele. Procesul audio deschide singur interfața USB a mixerului.",
+      "description": "Placa de sunet prin care trec efectele. Automat alege interfața USB a mixerului.",
       "now": "Folosită acum",
       "none": "Niciuna: motorul merge doar cât timp un slot are efecte.",
-      "cards": "Plăci de sunet pe acest calculator",
-      "noCards": "Nu s-a găsit nicio placă de sunet.",
       "console": "USB-ul mixerului",
-      "channels": "{{host}} · {{inputs}} intrări, {{outputs}} ieșiri"
+      "channels": "{{host}} · {{inputs}} intrări, {{outputs}} ieșiri",
+      "card": "Placă de sunet",
+      "automatic": "Automat: {{name}}",
+      "automaticNone": "Automat: USB-ul mixerului (negăsit)",
+      "missing": "{{id}} (nu e conectată)",
+      "noConsole": "Interfața USB a mixerului nu e conectată: efectele o așteaptă.",
+      "rateLabel": "Frecvență de eșantionare",
+      "rateOwn": "A plăcii ({{rate}} kHz)",
+      "rateOwnUnknown": "A plăcii",
+      "rate": "{{rate}} kHz",
+      "bufferLabel": "Buffer",
+      "buffer": "{{n}} eșantioane ({{ms}} ms)",
+      "bufferDefault": "{{n}} eșantioane ({{ms}} ms, implicit)",
+      "bufferHelp": "Un buffer mai mic adaugă mai puțină întârziere; unul mai mare e mai sigur dacă sunetul se întrerupe.",
+      "save": "Salvează"
     },
     "browser": {
       "search": "Caută efecte",
@@ -1260,6 +1272,14 @@
       "scanning": "Se caută…",
       "scanned": "Căutarea s-a terminat",
       "allow": "Permite pluginuri pe acest calculator"
+    },
+    "voiceIsolator": {
+      "needsFiles": "Izolatorul de voce are nevoie de modelul său și de ONNX Runtime (233 MB, nu vin cu aplicația). Până se descarcă, vocea trece prin el neatinsă.",
+      "downloading": "Se descarcă fișierele izolatorului de voce…",
+      "download": "Descarcă fișierele (233 MB)",
+      "askAdmin": "Un administrator le descarcă o singură dată.",
+      "unavailable": "Izolatorul de voce nu poate rula pe acest calculator (ONNX Runtime nu are o versiune pentru el).",
+      "failed": "Descărcarea nu a reușit: {{error}}"
     }
   }
 }

@@ -66,7 +66,7 @@ pub struct Preset {
 pub struct PluginInfo {
     pub id: &'static str,
     pub name: &'static str,
-    /// "reverb", "delay", "dynamics", "color", "eq", "modulation", "utility".
+    /// "reverb", "delay", "dynamics", "color", "eq", "modulation", "voice" (speech clean-up), "utility" (the engine's own, not offered).
     pub category: &'static str,
     /// What it is and what it's for, in a sentence.
     pub description: &'static str,

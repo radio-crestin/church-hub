@@ -1087,7 +1087,7 @@
       "eq": "EQ",
       "color": "Colour",
       "modulation": "Modulation",
-      "utility": "Voice"
+      "voice": "Voice"
     },
     "route": {
       "bus": "Bus {{n}}",
@@ -1222,13 +1222,25 @@
     },
     "interface": {
       "title": "Audio interface",
-      "description": "The sound card the effects play through. The audio process opens the console's USB interface by itself.",
+      "description": "The sound card the effects play through. Automatic picks the console's USB interface.",
       "now": "In use",
       "none": "None: the engine runs only while a slot has effects.",
-      "cards": "Sound cards on this computer",
-      "noCards": "No sound cards found.",
       "console": "The console's USB",
-      "channels": "{{host}} · {{inputs}} in, {{outputs}} out"
+      "channels": "{{host}} · {{inputs}} in, {{outputs}} out",
+      "card": "Sound card",
+      "automatic": "Automatic: {{name}}",
+      "automaticNone": "Automatic: the console's USB (not found)",
+      "missing": "{{id}} (not plugged in)",
+      "noConsole": "No console USB interface is plugged in: the effects wait for one.",
+      "rateLabel": "Sample rate",
+      "rateOwn": "The card's own ({{rate}} kHz)",
+      "rateOwnUnknown": "The card's own",
+      "rate": "{{rate}} kHz",
+      "bufferLabel": "Buffer",
+      "buffer": "{{n}} samples ({{ms}} ms)",
+      "bufferDefault": "{{n}} samples ({{ms}} ms, default)",
+      "bufferHelp": "A smaller buffer adds less delay; a larger one is safer if the sound drops out.",
+      "save": "Save"
     },
     "browser": {
       "search": "Search effects",
@@ -1243,6 +1255,14 @@
       "scanning": "Scanning…",
       "scanned": "Scan finished",
       "allow": "Allow plug-ins on this computer"
+    },
+    "voiceIsolator": {
+      "needsFiles": "The voice isolator needs its model and ONNX Runtime (233 MB, not part of the app). Until they are downloaded, the voice passes through it untouched.",
+      "downloading": "Downloading the voice isolator's files…",
+      "download": "Download its files (233 MB)",
+      "askAdmin": "An administrator downloads them once.",
+      "unavailable": "The voice isolator can't run on this computer (ONNX Runtime has no build for it).",
+      "failed": "The download failed: {{error}}"
     }
   }
 }

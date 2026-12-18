@@ -33,7 +33,7 @@ static PRESETS: [Preset; 3] = [
 pub static INFO: PluginInfo = PluginInfo {
     id: "speech-denoise",
     name: "Speech denoise",
-    category: "utility",
+    category: "voice",
     description: "DeepFilterNet 3: removes noise (rustle, hiss, hum, room noise) from a voice in real time while keeping the voice clear and bright.",
     tags: &["speech", "preacher", "sermon", "readings", "rustle", "noise", "denoise", "broadcast", "livestream"],
     notes: "For speech mics only: on singing or instruments it will remove what it takes for noise. Put it first on the speech mic (after a high-pass, before the dynamics), so the expander and the levelers see a clean voice. Max reduction bounds how far noise is taken down: 15-24 dB sounds natural, more sounds dry. It adds 40 ms (its 30 ms lookahead and one 10 ms hand-over), compensated by the mix; about 15 % of one core per voice on a 4-core desktop CPU, on its own thread. 48 kHz only.",
