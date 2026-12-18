@@ -57,7 +57,7 @@ export function Composer({
   }
 
   return (
-    <div className="border-t border-line p-2 md:p-3">
+    <div className="border-t border-line p-2 @2xl:p-3">
       {files.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-1.5">
           {files.map((path) => (

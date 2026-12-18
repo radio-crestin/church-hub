@@ -70,7 +70,7 @@ export function ConversationPane({
       data-connected={state.connected}
       data-busy={state.busy}
       data-can-input={canInput}
-      className="relative flex min-h-0 flex-1 flex-col bg-panel"
+      className="@container relative flex min-h-0 flex-1 flex-col bg-panel"
       {...dropped.handlers}
       onPasteCapture={(event) => {
         const pasted = Array.from(event.clipboardData.files)
@@ -92,7 +92,7 @@ export function ConversationPane({
             element.scrollHeight - element.scrollTop - element.clientHeight <
             FOLLOW_PX
         }}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-4 md:px-5"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-4 @2xl:px-5"
       >
         {state.items.length === 0 && state.connected && (
           <div className="m-auto max-w-sm text-center">

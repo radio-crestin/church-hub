@@ -6,6 +6,7 @@
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
+// - "mix": moves a fader through Church Hub's MCP tool;
 // - anything else: echoes it back in Markdown.
 // It keeps a transcript where Claude Code does, so `--resume` finds it.
 import { appendFileSync, mkdirSync } from 'node:fs'
@@ -117,6 +118,16 @@ async function answer(text, content) {
       toolResult('tool-1', reply.message, true)
       say("Fine, I won't.")
     }
+    done()
+    return
+  }
+  if (/\bmix\b/.test(text)) {
+    toolUse('tool-3', 'mcp__church-hub__set_fader', {
+      strip: 'Channel 3',
+      level: -6,
+    })
+    toolResult('tool-3', 'Channel 3 fader at -6 dB', false)
+    say("I brought the preacher's channel down to **-6 dB**.")
     done()
     return
   }

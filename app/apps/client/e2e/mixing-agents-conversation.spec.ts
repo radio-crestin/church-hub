@@ -107,6 +107,13 @@ test.describe('Mixing › Agents: a conversation', () => {
       page.getByTestId('mixing-conversation-tool').last(),
     ).toHaveAttribute('data-status', 'failed')
 
+    // A mixing tool reads as Mixing, and leads to what agents changed.
+    await write(page, 'mix it')
+    const mixing = page.getByTestId('mixing-conversation-tool').last()
+    await expect(mixing).toContainText('Mixing · set fader')
+    await mixing.getByTestId('mixing-conversation-open-changes').click()
+    await expect(page.getByTestId('mixing-pane-agent')).toBeVisible()
+
     // A question: its choices as buttons, then Answer.
     await write(page, 'a question please')
     const question = page.getByTestId('mixing-conversation-question')
