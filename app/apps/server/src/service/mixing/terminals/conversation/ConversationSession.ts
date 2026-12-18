@@ -211,7 +211,9 @@ export class ConversationSession {
     }
     this.viewers.clear()
     const proc = this.proc
-    if (!proc || this.exited) return Promise.resolve()
+    if (!proc) return Promise.resolve()
+    // Even once the agent has exited: a program it started may still run
+    // in its group.
     return endProcessTree(proc, () => {}, graceMs)
   }
 

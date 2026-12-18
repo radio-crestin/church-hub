@@ -4,6 +4,7 @@ import { mixingLogger } from '../../logger'
 import { MAX_SIZE, MIN_SIZE } from '../constants'
 import { ConversationSession } from '../conversation/ConversationSession'
 import { conversationMessage } from '../conversation/conversationMessage'
+import type { RunningSession } from '../createSession'
 import { terminalRegistry } from '../terminalRegistry'
 import type { TerminalControl, ViewerSink } from '../types'
 
@@ -16,8 +17,9 @@ export interface TerminalSocketData {
   from: number | null
   cols: number
   rows: number
-  /** Set once attached. */
+  /** Set once attached: the session it attached to, and its viewer id there. */
   viewerId?: number
+  session?: RunningSession
 }
 
 type Socket = ServerWebSocket<{ terminal?: TerminalSocketData }>
@@ -76,6 +78,7 @@ export function openTerminalSocket(ws: Socket): void {
     ws.close(1000, 'closed')
     return
   }
+  data.session = session
   data.viewerId = session.attach(sinkOf(ws), {
     from: data.from,
     cols: data.cols,
@@ -95,8 +98,17 @@ export function terminalSocketMessage(
   message: string | Buffer,
 ): void {
   const data = ws.data.terminal
-  const session = data && terminalRegistry.get(data.terminalId)
-  if (!data || data.viewerId === undefined || !session) return
+  const session = data?.session
+  // A socket of a session since replaced speaks for nobody: its viewer id
+  // belongs to the old session, and the new one numbers its own.
+  if (
+    !data ||
+    data.viewerId === undefined ||
+    !session ||
+    terminalRegistry.get(data.terminalId) !== session
+  ) {
+    return
+  }
   if (session instanceof ConversationSession) {
     if (typeof message !== 'string') return
     if (!conversationMessage(session, data.viewerId, message)) {
@@ -150,5 +162,6 @@ export function closeTerminalSocket(ws: Socket): void {
   const data = ws.data.terminal
   remoteSockets.delete(ws)
   if (!data || data.viewerId === undefined) return
-  terminalRegistry.get(data.terminalId)?.detach(data.viewerId)
+  // From the session it attached to, never a later one with the same id.
+  data.session?.detach(data.viewerId)
 }
