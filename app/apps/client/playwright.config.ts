@@ -71,6 +71,7 @@ function testServer(index: number) {
     // The home folder files are exported to and found in (Documents,
     // Downloads, the Desktop), per server: a spec never writes into a real one.
     userHome: join(ROOT_DIR, `e2e/.test-data/server-${index}/home`),
+    hostFxPluginsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/plugins`),
     // AI agents (mixing-agents-setup): the server looks for `claude` and
     // `codex` only in its `bin`, where specs put stand-ins, and reads and
     // writes the agents' configs here, never the developer's own.
@@ -240,6 +241,8 @@ export default defineConfig({
       DATABASE_PATH: server.databasePath,
       CHURCH_HUB_STREAMS_DIR: server.streamsDir,
       CHURCH_HUB_USER_HOME: server.userHome,
+      // Plug-ins installed from the app (Host FX): each server its own folder.
+      CHURCH_HUB_HOSTFX_PLUGINS_DIR: server.hostFxPluginsDir,
       PORT: String(server.port),
       // Loopback only: a test server opens no LAN port, so Windows raises no
       // firewall prompt (T-193). LAN specs use the stand-in port instead.

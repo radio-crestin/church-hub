@@ -1,5 +1,5 @@
-import { errorStatus } from './mixing-agents'
 import { callerOf } from './mixingCaller'
+import { errorStatus } from './mixingErrorStatus'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
@@ -10,6 +10,7 @@ import {
 import { installPlugin } from '../service/mixing/hostfx/plugins/install/installPlugin'
 import { requireAdmin } from '../service/mixing/hostfx/settings/requireAdmin'
 import { mixingLogger } from '../service/mixing/logger'
+import { text } from '../service/mixing/planText/planText'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -33,12 +34,17 @@ async function install(
   if (length > PLUGIN_UPLOAD_MAX_BYTES) {
     throw new MixingTooLargeError('A plug-in file is at most 1 GB.')
   }
+  const name = url.searchParams.get('name') ?? ''
   const body = Buffer.from(await req.arrayBuffer())
-  if (body.length === 0) throw new MixingInputError('The file is empty.')
+  if (body.length === 0) {
+    throw new MixingInputError(
+      `"${name}" is empty.`,
+      text('refused.pluginFile', { name }),
+    )
+  }
   if (body.length > PLUGIN_UPLOAD_MAX_BYTES) {
     throw new MixingTooLargeError('A plug-in file is at most 1 GB.')
   }
-  const name = url.searchParams.get('name') ?? ''
   const result = await installPlugin(name, body)
   mixingLogger.info('Host FX: plug-ins installed', {
     file: name,

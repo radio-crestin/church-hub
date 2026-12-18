@@ -15,8 +15,8 @@ export const hostFxEffectsTool = defineTool({
     'console, tape, tube, air and tone EQ, plate, ambient and natural reverbs, doubler). Per effect: id, useFor (situations), ' +
     'notes (how to use it live: when, starting points, pitfalls), source (where it comes from, its licence), parameters (range ' +
     'and unit or choices, and what each does; meters are read-only) and presets for live use with what they set. Works without ' +
-    "the engine running. `installed`: the user's own VST3/CLAP effect plug-ins (id, name, vendor, format, category) while the " +
-    'engine runs; they go in chains like the built-ins (host_fx_plugins for more). To find the effect for a situation: host_fx_find.',
+    "the engine running. `installed`: the user's own VST3/CLAP effect plug-ins (id, name, vendor, format, category) once an " +
+    'administrator allowed and scanned them; they go in chains like the built-ins (host_fx_plugins for more). To find the effect for a situation: host_fx_find.',
   input: z.object({
     category: z
       .enum(EFFECT_CATEGORIES)

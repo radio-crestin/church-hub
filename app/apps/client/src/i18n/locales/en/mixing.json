@@ -1679,6 +1679,31 @@
       "pluginAudioStalled": "The plug-in's sound stopped (no block finished for {{seconds}} s).",
       "pluginBrokeSound": "The plug-in's sound broke (an invalid value).",
       "noAnswer": "The engine didn't answer in time. Try again."
+    },
+    "plugins": {
+      "install": "Install a plug-in…",
+      "installing": "Installing… {{percent}}%",
+      "installed": "Installed: {{names}}",
+      "installedBlocked": "\"{{file}}\" is installed, but it didn't load on this computer: it may be built for another system. Manage plug-ins shows why.",
+      "installedScanning": "\"{{file}}\" is installed: it shows once the scan finishes.",
+      "tooBig": "That file is too big for a plug-in (over 1 GB, or 4 GB unpacked).",
+      "manageOpen": "Manage plug-ins…",
+      "manage": "Plug-ins on this computer",
+      "manageHint": "Install a plug-in takes a .vst3 or .clap file, or a .zip of a plug-in folder. One with its own installer: run it on this computer, then scan for plug-ins.",
+      "ours": "Installed from Church Hub",
+      "noneOurs": "None yet: Install a plug-in puts them here.",
+      "remove": "Remove",
+      "removeFiles": "Delete its files",
+      "keep": "Keep",
+      "removed": "{{name}} is removed.",
+      "folders": "Folders searched",
+      "ownFolder": "Church Hub's folder",
+      "standardFolder": "Standard",
+      "missingFolder": "Not on this computer",
+      "addFolder": "Add a folder to search",
+      "folderPlaceholder": "Full path of a plug-in folder",
+      "add": "Add",
+      "done": "Done"
     }
   },
   "plan": {
@@ -2126,7 +2151,6 @@
       "pluginFolder": "\"{{path}}\" isn't a folder on this computer: give its full path."
     },
     "plugins": {
-      "engineOff": "Installed plug-ins show once the engine runs (a slot with effects).",
       "off": "Installed plug-ins are off on this computer: an administrator turns them on.",
       "unavailable": "This version of the app can't run installed plug-ins.",
       "scanning": "Looking for plug-ins ({{done}} of {{of}})…",

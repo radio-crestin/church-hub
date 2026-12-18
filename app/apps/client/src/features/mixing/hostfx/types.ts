@@ -177,6 +177,20 @@ export interface InstalledPlugin {
   category: string
 }
 
+/** What an uploaded plug-in file installed: each bundle's plug-ins, or why the scan blocked it. */
+export interface PluginInstall {
+  installed: { path: string; plugins: InstalledPlugin[]; blocked?: string }[]
+  scanning: boolean
+}
+
+/** The plug-in catalog as host_fx_plugins shows it, for managing what is installed. */
+export interface PluginCatalog {
+  plugins: (InstalledPlugin & { removable?: boolean })[]
+  blocked: { path: string; reason: string }[]
+  folders: { path: string; standard: boolean; exists: boolean; own?: boolean }[]
+  scanning: boolean
+}
+
 export interface EffectsCatalog {
   effects: EffectInfo[]
   installed: {

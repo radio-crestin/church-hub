@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
+import { BrowserAction } from './BrowserAction'
 import { EffectBrowserItem } from './EffectBrowserItem'
+import { InstallPluginButton } from './InstallPluginButton'
+import { ManagePluginsDialog } from './ManagePluginsDialog'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import { useHostFxSettings } from '../hooks/useHostFxSettings'
 import type { InstalledPlugin } from '../types'
@@ -30,6 +34,7 @@ export function PluginsSection({
   const allow = useHostFxAction<object>('host_fx_settings')
   const { showToast } = useToast()
   const scan = useHostFxAction<object>('host_fx_plugins')
+  const [managing, setManaging] = useState(false)
 
   return (
     <div data-testid="hostfx-browser-plugins">
@@ -57,8 +62,7 @@ export function PluginsSection({
         </p>
       )}
       {settings?.canAllow && !settings.pluginsAllowed && (
-        <button
-          type="button"
+        <BrowserAction
           disabled={allow.isPending}
           onClick={() =>
             allow.mutate(
@@ -70,33 +74,42 @@ export function PluginsSection({
             )
           }
           data-testid="hostfx-allow-plugins"
-          className="mt-1 flex h-8 w-full items-center rounded-lg px-2 text-left text-sm text-primary dark:text-focus hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 max-lg:h-11"
         >
           {t('hostFx.browser.allow')}
-        </button>
+        </BrowserAction>
       )}
       {settings?.canAllow && settings.pluginsAllowed && (
-        <button
-          type="button"
-          disabled={scan.isPending}
-          onClick={() =>
-            scan.mutate(
-              { rescan: true },
-              {
-                onSuccess: () =>
-                  showToast(t('hostFx.browser.scanned'), 'success'),
-                onError: (error) =>
-                  showToast(hostFxErrorText(error, t), 'error'),
-              },
-            )
-          }
-          data-testid="hostfx-scan-plugins"
-          className="mt-1 flex h-8 w-full items-center rounded-lg px-2 text-left text-sm text-primary dark:text-focus hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 max-lg:h-11"
-        >
-          {scan.isPending
-            ? t('hostFx.browser.scanning')
-            : t('hostFx.browser.scan')}
-        </button>
+        <>
+          <InstallPluginButton />
+          <BrowserAction
+            disabled={scan.isPending}
+            onClick={() =>
+              scan.mutate(
+                { rescan: true },
+                {
+                  onSuccess: () =>
+                    showToast(t('hostFx.browser.scanned'), 'success'),
+                  onError: (error) =>
+                    showToast(hostFxErrorText(error, t), 'error'),
+                },
+              )
+            }
+            data-testid="hostfx-scan-plugins"
+          >
+            {scan.isPending
+              ? t('hostFx.browser.scanning')
+              : t('hostFx.browser.scan')}
+          </BrowserAction>
+          <BrowserAction
+            onClick={() => setManaging(true)}
+            data-testid="hostfx-manage-plugins-open"
+          >
+            {t('hostFx.plugins.manageOpen')}
+          </BrowserAction>
+          {managing && (
+            <ManagePluginsDialog onClose={() => setManaging(false)} />
+          )}
+        </>
       )}
     </div>
   )

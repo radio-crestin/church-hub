@@ -1716,6 +1716,31 @@
       "pluginAudioStalled": "Sunetul pluginului s-a oprit ({{seconds}} s fără niciun bloc terminat).",
       "pluginBrokeSound": "Sunetul pluginului s-a stricat (o valoare greșită).",
       "noAnswer": "Motorul nu a răspuns la timp. Încearcă din nou."
+    },
+    "plugins": {
+      "install": "Instalează un plug-in…",
+      "installing": "Se instalează… {{percent}}%",
+      "installed": "Instalat: {{names}}",
+      "installedBlocked": "„{{file}}” e instalat, dar nu s-a încărcat pe acest computer: poate e făcut pentru alt sistem. Vezi motivul în Gestionează plug-in-urile.",
+      "installedScanning": "„{{file}}” e instalat: apare după ce se termină căutarea.",
+      "tooBig": "Fișierul e prea mare pentru un plug-in (peste 1 GB, sau 4 GB dezarhivat).",
+      "manageOpen": "Gestionează plug-in-urile…",
+      "manage": "Plug-in-uri pe acest computer",
+      "manageHint": "Instalează un plug-in primește un fișier .vst3 sau .clap, ori o arhivă .zip cu dosarul unui plug-in. Unul care are propriul program de instalare: rulează-l pe acest computer, apoi caută plug-in-uri.",
+      "ours": "Instalate din Church Hub",
+      "noneOurs": "Niciunul încă: Instalează un plug-in le pune aici.",
+      "remove": "Elimină",
+      "removeFiles": "Șterge fișierele",
+      "keep": "Păstrează",
+      "removed": "{{name}} a fost eliminat.",
+      "folders": "Dosare în care se caută",
+      "ownFolder": "Dosarul Church Hub",
+      "standardFolder": "Standard",
+      "missingFolder": "Nu există pe acest computer",
+      "addFolder": "Adaugă un dosar în care să se caute",
+      "folderPlaceholder": "Calea întreagă a unui dosar de plug-in-uri",
+      "add": "Adaugă",
+      "done": "Gata"
     }
   },
   "plan": {
@@ -2174,7 +2199,6 @@
       "pluginFolder": "„{{path}}” nu e un dosar de pe acest computer: scrie calea întreagă."
     },
     "plugins": {
-      "engineOff": "Pluginurile instalate apar când merge motorul (un slot cu efecte).",
       "off": "Pluginurile instalate sunt oprite pe acest calculator: un administrator le poate porni.",
       "unavailable": "Această versiune a aplicației nu poate rula pluginuri instalate.",
       "scanning": "Se caută pluginuri ({{done}} din {{of}})…",

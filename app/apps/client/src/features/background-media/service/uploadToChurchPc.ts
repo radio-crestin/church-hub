@@ -1,9 +1,9 @@
-import { getApiUrl, isMobile, isTauri } from '~/config'
-import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
+import { getApiUrl } from '~/config'
 import { apiFetch } from '~/utils/apiFetch'
 import { getAuthHeaders } from '~/utils/getAuthHeaders'
 import { createLogger } from '~/utils/logger'
 import { BackgroundMediaUploadError } from './BackgroundMediaUploadError'
+import { reachedDirectly } from './reachedDirectly'
 import { sendWithProgress } from './sendWithProgress'
 import { toUploadError } from './toUploadError'
 import type { BackgroundMedia } from './types'
@@ -19,9 +19,6 @@ function parseJson(text: string): unknown {
     return {}
   }
 }
-
-/** The PC is reached over plain HTTP here, so the bytes sent can be counted. */
-const reachedDirectly = () => !isTunnelOpen() && !(isTauri() && isMobile())
 
 /**
  * Uploads an image or video to the church PC as the raw request body: the

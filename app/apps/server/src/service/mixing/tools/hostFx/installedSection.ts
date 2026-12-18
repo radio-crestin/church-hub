@@ -1,4 +1,3 @@
-import { activeEngineSlots } from '../../hostfx/engine/activeEngineSlots'
 import { filterPlugins } from '../../hostfx/plugins/filterPlugins'
 import { installedPlugins } from '../../hostfx/plugins/installedPlugins'
 import { pluginSummary } from '../../hostfx/plugins/pluginSummary'
@@ -6,9 +5,10 @@ import type { CatalogView } from '../../hostfx/plugins/types'
 import { type PlanText, text } from '../../planText/planText'
 
 /**
- * The installed plug-ins the effect lists show, read only from an engine
- * that runs already (listing effects never starts it), with a note when
- * there are none to show: `note` for agents, `said` for the app.
+ * The installed plug-ins the effect lists show, from the engine's last scan
+ * (cached on disk: reading it starts the audio process if it isn't running,
+ * which opens no stream, and never scans), with a note when there are none
+ * to show: `note` for agents, `said` for the app.
  */
 export async function installedSection(category?: string): Promise<{
   catalog: CatalogView | null
@@ -16,14 +16,6 @@ export async function installedSection(category?: string): Promise<{
   note?: string
   said?: PlanText
 }> {
-  if (activeEngineSlots.size === 0) {
-    return {
-      catalog: null,
-      plugins: [],
-      note: 'Installed plug-ins are listed by host_fx_plugins (the engine is not running now).',
-      said: text('plugins.engineOff'),
-    }
-  }
   const catalog = await installedPlugins()
   if (!catalog) {
     return {
