@@ -9,6 +9,7 @@ import { agentName } from '../service/mixing/agents/agentName'
 import { AgentCliError } from '../service/mixing/agents/connect/runAgentCli'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import {
+  MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
   MixingPermissionError,
@@ -68,7 +69,10 @@ async function callToolOverRest(
   if (!parsed.success) {
     throw new MixingInputError(z.prettifyError(parsed.error))
   }
-  const output = await tool.run(parsed.data, callerOf(req, context, false))
+  const output = await tool.run(parsed.data, {
+    ...callerOf(req, context, false),
+    signal: req.signal,
+  })
   if (output instanceof ToolImage) {
     return new Response(new Uint8Array(output.png), {
       headers: { 'Content-Type': 'image/png' },
@@ -133,6 +137,7 @@ function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
   if (error instanceof MixingPermissionError) return 403
   if (error instanceof MixingNotConnectedError) return 409
+  if (error instanceof MixingConflictError) return 409
   // The agent's own command failed: Church Hub is fine, the agent isn't.
   if (error instanceof AgentCliError) return 502
   return 500

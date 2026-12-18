@@ -139,3 +139,5 @@ export type MixingEvent =
   | { type: 'hostfx' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }
+  /** A phone test-signal page changed: its step, message, results or the phone's last action. */
+  | { type: 'signal' }
