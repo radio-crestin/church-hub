@@ -15,6 +15,7 @@ export function upsertPlaybookRun(run: RunProgress): void {
     status: run.status,
     note: run.note ?? null,
     updatedAt: new Date(run.updatedAt),
+    sessionId: run.sessionId,
   }
   getDatabase()
     .insert(mixingPlaybookRuns)

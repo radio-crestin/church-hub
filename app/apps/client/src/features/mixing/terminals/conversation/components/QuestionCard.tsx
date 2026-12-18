@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { MixerTag } from '../../../mixers/components/MixerTag'
 import type { ConversationItem, ConversationRequest } from '../types'
 
 type QuestionItem = Extract<ConversationItem, { kind: 'question' }>
@@ -13,17 +14,27 @@ interface QuestionCardProps {
 }
 
 /**
- * The agent's questions (Claude Code's AskUserQuestion), each with its
- * choices as buttons, one or several; Answer sends them all. Once
- * answered, the choices made.
+ * The agent's questions (Claude Code's AskUserQuestion, or one asked with
+ * ask_user, with the playbook step and mixer it is about), each with its
+ * choices as buttons, one or several, and a box for the person's own
+ * answer; Answer sends them all. Once answered, the answers given.
  */
 export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
   const { t } = useTranslation('mixing')
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
+  const [typed, setTyped] = useState<Record<string, string>>({})
   const pending = item.status === 'pending' && canInput
-  const complete = item.questions.every(
-    (question) => (chosen[question.question] ?? []).length > 0,
+  const answerOf = (question: string) =>
+    typed[question]?.trim() || (chosen[question] ?? []).join(', ')
+  const complete = item.questions.every((question) =>
+    Boolean(answerOf(question.question)),
   )
+  const labels = new Set(
+    item.questions.flatMap((question) =>
+      question.options.map((option) => option.label),
+    ),
+  )
+  const context = item.context
 
   const choose = (question: string, label: string, multi: boolean) =>
     setChosen((current) => {
@@ -42,6 +53,24 @@ export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
       data-status={item.status}
       className={`flex max-w-[min(100%,48rem)] flex-col gap-4 rounded-lg border p-3 ${pending ? 'border-primary' : 'border-line'}`}
     >
+      {context?.playbookTitle && (
+        <p
+          data-testid="mixing-conversation-question-context"
+          className="flex flex-wrap items-center gap-2 text-xs text-fg-hint"
+        >
+          {context.step && context.stepTitle
+            ? t('terminals.conversation.context', {
+                playbook: context.playbookTitle,
+                step: context.step,
+                title: context.stepTitle,
+              })
+            : context.playbookTitle}
+          {context.mixer && <MixerTag kind={context.mixer} />}
+        </p>
+      )}
+      {!context?.playbookTitle && context?.mixer && (
+        <MixerTag kind={context.mixer} />
+      )}
       {item.questions.map((question) => (
         <fieldset key={question.question} className="flex flex-col gap-2">
           <legend className="mb-2 text-sm text-fg">
@@ -82,6 +111,31 @@ export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
               </button>
             )
           })}
+          {pending && (
+            <input
+              type="text"
+              value={typed[question.question] ?? ''}
+              onChange={(event) =>
+                setTyped((current) => ({
+                  ...current,
+                  [question.question]: event.target.value,
+                }))
+              }
+              placeholder={t('terminals.conversation.ownAnswer')}
+              aria-label={t('terminals.conversation.ownAnswerLabel')}
+              data-testid="mixing-conversation-own-answer"
+              className="h-11 rounded-lg bg-field px-3 text-sm text-fg placeholder:text-fg-hint focus:outline-none focus-visible:ring-1 focus-visible:ring-focus md:h-9"
+            />
+          )}
+          {!pending &&
+            item.answers?.[question.question] &&
+            !(item.answers[question.question] ?? '')
+              .split(', ')
+              .every((part) => labels.has(part)) && (
+              <p className="text-sm text-fg-label">
+                {item.answers[question.question]}
+              </p>
+            )}
         </fieldset>
       ))}
       {pending ? (
@@ -95,9 +149,9 @@ export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
               t: 'answer',
               requestId: item.requestId,
               answers: Object.fromEntries(
-                Object.entries(chosen).map(([question, labels]) => [
-                  question,
-                  labels.join(', '),
+                item.questions.map((question) => [
+                  question.question,
+                  answerOf(question.question),
                 ]),
               ),
             })

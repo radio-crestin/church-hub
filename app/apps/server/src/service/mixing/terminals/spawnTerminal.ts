@@ -6,6 +6,7 @@ import type { TerminalCaller } from './access/TerminalCaller'
 import { createAgentSession } from './agent-sessions/createAgentSession'
 import { checkWorkingFolder } from './checkWorkingFolder'
 import { MAX_TERMINALS } from './constants'
+import { ConversationSession } from './conversation/ConversationSession'
 import { createSession, type RunningSession } from './createSession'
 import { defaultShell } from './launch/defaultShell'
 import { sessionFiles } from './launch/sessionFiles'
@@ -22,7 +23,8 @@ const newTerminalId = () =>
 
 /**
  * Starts a session (AI Mixing's spawn_terminal, with create_agent_session):
- * a new session folder with the MCP config and know-how, then the agent,
+ * a new session folder with the MCP config, know-how and the playbooks as
+ * skills, then the agent,
  * headless as a conversation or in a PTY, or the shell, working in that
  * folder or the one the person chose. Claude Code gets its session id now,
  * so its terminal and its conversation are one session.
@@ -64,6 +66,9 @@ export function spawnTerminal(
   }
   terminalRegistry.set(id, session)
   session.start()
+  if (request.prompt && session instanceof ConversationSession) {
+    session.begin(request.prompt)
+  }
   notifyTerminalsChanged()
   return session.info()
 }

@@ -794,11 +794,21 @@
       "skipped_one": "{{count}} value was held back by the safety rules. See Changes.",
       "skipped_other": "{{count}} values were held back by the safety rules. See Changes."
     },
-    "tabs": {
-      "label": "Agent",
-      "changes": "Changes",
-      "playbooks": "Playbooks",
-      "pages": "Pages"
+    "pane": {
+      "sections": {
+        "playbooks": "Sunday",
+        "changes": "Agent changes",
+        "pages": "Pages"
+      },
+      "menu": "Arrange {{section}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "toBottom": "Move to the bottom half",
+      "toTop": "Move to the top half",
+      "hide": "Hide",
+      "reset": "Default layout",
+      "hidden": "Hidden:",
+      "show": "Show {{section}}"
     },
     "pages": {
       "hint": "Views an agent made for you: charts, tables, a check it ran. They can’t reach the internet.",
@@ -850,7 +860,7 @@
       "run": {
         "short": "{{status}} · step {{step}}/{{total}}",
         "line": "{{who}} · step {{step}} of {{total}} · {{status}}",
-        "none": "Nobody is running it now. Paste the prompt into an agent’s chat to start.",
+        "none": "Nobody is running it now.",
         "askInChat": "The agent is asking you in its chat.",
         "status": {
           "running": "Running",
@@ -861,7 +871,6 @@
         }
       },
       "you": "You",
-      "stepDone": "Done",
       "stepsTitle": "Steps",
       "builtinChangedHint": "The built-in version changed after you customized this playbook. Keep yours, or reset it to the new built-in.",
       "keep": "Keep my version",
@@ -881,7 +890,7 @@
       "time": "Length",
       "equipment": "You need",
       "errors": "This playbook needs fixing before it can run: {{errors}}.",
-      "prompt": "To run it, paste this into your agent’s chat:",
+      "prompt": "For an agent outside Church Hub, paste this into its chat:",
       "newTitle": "New playbook",
       "editTitle": "Edit {{title}}",
       "editHint": "Markdown: the frontmatter, an intro, then “## Steps” with “### 1. Title” steps, each with an “**Agent:**” line and, when you must act, a “**User:**” line.",
@@ -889,7 +898,27 @@
       "markdown": "Playbook markdown",
       "cancel": "Cancel",
       "save": "Save",
-      "progress": "{{title}}, running now"
+      "sunday": {
+        "label": "The Sunday’s playbooks, in order",
+        "count": "{{done}} / {{total}}",
+        "others": "Running now"
+      },
+      "state": {
+        "verified": "Seen by Church Hub",
+        "skipped": "Skipped",
+        "recheck": "Check again",
+        "markedBy": "{{who}} · {{time}}"
+      },
+      "mark": {
+        "done": "Mark step {{step}} done",
+        "clear": "Clear the mark of step {{step}}"
+      },
+      "skip": "Skip",
+      "open": "Open {{place}}",
+      "guide": "Guide me",
+      "guideWith": "Guide me with {{agent}}",
+      "openChat": "Open the chat",
+      "noAgent": "Install Claude Code or Codex to be guided (Settings › Mixing › AI agents)."
     },
     "memory": {
       "title": "Memory",
@@ -1323,7 +1352,23 @@
       "watching": "You can watch this session; an administrator writes in it.",
       "removeFile": "Remove {{name}}",
       "send": "Send",
-      "stop": "Stop"
+      "stop": "Stop",
+      "playbook": {
+        "stepDone": "Step {{step}} done · {{title}}",
+        "skipped": "Step {{step}} skipped · {{title}}",
+        "done": "{{playbook}} finished",
+        "failed": "{{playbook}} failed at step {{step}}",
+        "stopped": "{{playbook}} stopped at step {{step}}"
+      },
+      "context": "{{playbook}} · step {{step}}: {{title}}",
+      "ownAnswer": "Or write your answer…",
+      "ownAnswerLabel": "Your own answer"
+    },
+    "waiting": {
+      "question": "{{agent}} is asking you",
+      "ask": "{{agent}} asks to use {{tool}}",
+      "answer": "Answer",
+      "later": "Later"
     }
   },
   "stage": {

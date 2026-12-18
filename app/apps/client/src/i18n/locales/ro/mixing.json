@@ -807,11 +807,21 @@
       "skipped_few": "{{count}} valori au fost oprite de regulile de siguranță. Vezi Modificări.",
       "skipped_other": "{{count}} de valori au fost oprite de regulile de siguranță. Vezi Modificări."
     },
-    "tabs": {
-      "label": "Agent",
-      "changes": "Modificări",
-      "playbooks": "Ghiduri",
-      "pages": "Pagini"
+    "pane": {
+      "sections": {
+        "playbooks": "Duminică",
+        "changes": "Modificările agenților",
+        "pages": "Pagini"
+      },
+      "menu": "Aranjează {{section}}",
+      "moveUp": "Mută mai sus",
+      "moveDown": "Mută mai jos",
+      "toBottom": "Mută în jumătatea de jos",
+      "toTop": "Mută în jumătatea de sus",
+      "hide": "Ascunde",
+      "reset": "Aranjarea inițială",
+      "hidden": "Ascunse:",
+      "show": "Arată {{section}}"
     },
     "pages": {
       "hint": "Ce ți-a pregătit un agent: grafice, tabele, o verificare făcută. Nu pot accesa internetul.",
@@ -865,7 +875,7 @@
       "run": {
         "short": "{{status}} · pasul {{step}}/{{total}}",
         "line": "{{who}} · pasul {{step}} din {{total}} · {{status}}",
-        "none": "Nu rulează acum. Lipește textul de pornire în chatul unui agent ca să înceapă.",
+        "none": "Nu rulează acum.",
         "askInChat": "Agentul te întreabă în chatul lui.",
         "status": {
           "running": "În lucru",
@@ -876,7 +886,6 @@
         }
       },
       "you": "Tu",
-      "stepDone": "Făcut",
       "stepsTitle": "Pași",
       "builtinChangedHint": "Varianta inclusă s-a schimbat după ce ai modificat ghidul. Păstrează varianta ta sau revino la cea inclusă.",
       "keep": "Păstrează varianta mea",
@@ -896,7 +905,7 @@
       "time": "Durată",
       "equipment": "Ai nevoie de",
       "errors": "Ghidul trebuie corectat înainte să poată rula: {{errors}}.",
-      "prompt": "Ca să-l pornești, lipește asta în chatul agentului:",
+      "prompt": "Pentru un agent din afara Church Hub, lipește asta în chatul lui:",
       "newTitle": "Ghid nou",
       "editTitle": "Editează {{title}}",
       "editHint": "Markdown: antetul, o introducere, apoi „## Steps” cu pași „### 1. Titlu”, fiecare cu un rând „**Agent:**” și, când trebuie să intervii, un rând „**User:**”.",
@@ -904,7 +913,27 @@
       "markdown": "Textul ghidului (Markdown)",
       "cancel": "Anulează",
       "save": "Salvează",
-      "progress": "{{title}}, în desfășurare"
+      "sunday": {
+        "label": "Ghidurile duminicii, în ordine",
+        "count": "{{done}} / {{total}}",
+        "others": "În lucru acum"
+      },
+      "state": {
+        "verified": "Văzut de Church Hub",
+        "skipped": "Sărit",
+        "recheck": "De verificat din nou",
+        "markedBy": "{{who}} · {{time}}"
+      },
+      "mark": {
+        "done": "Bifează pasul {{step}} ca făcut",
+        "clear": "Scoate bifa de la pasul {{step}}"
+      },
+      "skip": "Sari peste",
+      "open": "Deschide {{place}}",
+      "guide": "Ghidează-mă",
+      "guideWith": "Ghidează-mă cu {{agent}}",
+      "openChat": "Deschide conversația",
+      "noAgent": "Instalează Claude Code sau Codex ca să fii ghidat (Setări › Mixaj › Agenți AI)."
     },
     "memory": {
       "title": "Memorie",
@@ -1345,7 +1374,23 @@
       "watching": "Puteți urmări sesiunea; un administrator scrie în ea.",
       "removeFile": "Elimină {{name}}",
       "send": "Trimite",
-      "stop": "Oprește"
+      "stop": "Oprește",
+      "playbook": {
+        "stepDone": "Pasul {{step}} făcut · {{title}}",
+        "skipped": "Pasul {{step}} sărit · {{title}}",
+        "done": "{{playbook}} s-a încheiat",
+        "failed": "{{playbook}} a eșuat la pasul {{step}}",
+        "stopped": "{{playbook}} s-a oprit la pasul {{step}}"
+      },
+      "context": "{{playbook}} · pasul {{step}}: {{title}}",
+      "ownAnswer": "Sau scrie răspunsul tău…",
+      "ownAnswerLabel": "Răspunsul tău"
+    },
+    "waiting": {
+      "question": "{{agent}} te întreabă",
+      "ask": "{{agent}} cere voie să folosească {{tool}}",
+      "answer": "Răspunde",
+      "later": "Mai târziu"
     }
   },
   "stage": {
