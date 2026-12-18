@@ -18,7 +18,11 @@ export function watchMonitorEvents(): void {
   onAudioEvent((event) => {
     if (event.event === 'process.exited') {
       for (const mixKey of [...monitorStreams.keys()]) {
-        endMonitorStream(mixKey, 'The audio process stopped.', true)
+        endMonitorStream(
+          mixKey,
+          { code: 'audioProcess', message: 'The audio process stopped.' },
+          true,
+        )
       }
       return
     }
@@ -29,7 +33,11 @@ export function watchMonitorEvents(): void {
     )
     if (!stream) return
     if (event.event === 'monitor.ended') {
-      endMonitorStream(stream.mixKey, "The console's USB audio was lost.", true)
+      endMonitorStream(
+        stream.mixKey,
+        { code: 'usbLost', message: "The console's USB audio was lost." },
+        true,
+      )
       return
     }
     const packet = Buffer.from(String(event.data), 'base64')

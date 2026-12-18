@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { applyTracked } from '../../changes/applyTracked'
+import { inConsoleTurn } from '../../changes/consoleTurn'
 import type { MixChange } from '../../changes/types'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { changeAddress } from '../../hostfx/slots/changeAddress'
@@ -16,6 +17,7 @@ import { mixKeyOf } from '../plan/mixKeyOf'
 import { deleteMonitorRouting } from '../store/deleteMonitorRouting'
 import { readMonitorRoutings } from '../store/readMonitorRoutings'
 import { upsertMonitorRouting } from '../store/upsertMonitorRouting'
+import { endMonitorStream } from '../stream/endMonitorStream'
 import type { MixRef } from '../types'
 
 export interface ReleasedMonitor {
@@ -37,9 +39,18 @@ export interface ReleasedMonitor {
  * Puts back every value the monitor overwrote, last change first, as one
  * tracked group. A value another holder still needs is handed to it
  * instead. Keeps the routing, with what is still to restore, when the
- * console or the guard refuses some.
+ * console or the guard refuses some. Its listeners are told the mix was
+ * released and their stream ends: the USB sends no longer carry it. Runs in
+ * the console's turn, like applyMonitor.
  */
-export async function releaseMonitor(
+export function releaseMonitor(
+  mix: MixRef,
+  caller: ToolCaller,
+): Promise<ReleasedMonitor> {
+  return inConsoleTurn(() => releaseInTurn(mix, caller))
+}
+
+async function releaseInTurn(
   mix: MixRef,
   caller: ToolCaller,
 ): Promise<ReleasedMonitor> {
@@ -90,6 +101,10 @@ export async function releaseMonitor(
     changes: steps.map((s) => routingMixValue(s.address, s.value)),
     ...writerOf(caller, `Monitor: ${routing.label} released`),
     groupId: randomUUID(),
+  })
+  endMonitorStream(mixKey, {
+    code: 'released',
+    message: `${routing.label} was taken off USB.`,
   })
   const done = new Set(result.applied.map((c) => changeAddress(c.change)))
   const left = routing.restore.filter(

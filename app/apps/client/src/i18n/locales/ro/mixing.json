@@ -172,13 +172,13 @@
       "connectFirst": "Conectează mai întâi un mixer.",
       "safe": "Sigur. Ascultă îl aude pe USB {{usb}}.",
       "deaf": "Niciun USB nu duce canalele acestea, deci Ascultă nu le aude. Trimite un USB pe ele.",
-      "fix": "Fă-o sigură",
+      "fix": "Fă bucla sigură",
       "problem": {
-        "unmuted": "Ch {{channel}} nu e pe mut: bucla se aude oriunde merge canalul.",
-        "main": "Ch {{channel}} e pe mixul principal: căștile se întorc în ele însele.",
-        "send": "Ch {{channel}} trimite {{db}} dB spre {{what}}: căștile se întorc în buclă.",
-        "usbReturn": "Ch {{channel}} cântă de pe USB în loc de intrarea lui: nu aude căștile.",
-        "dca": "Ch {{channel}} e în DCA {{dcas}}: dacă pornești acel DCA, pornește și bucla."
+        "unmuted": "Canalul {{channel}} nu e pe mut: bucla se aude oriunde merge canalul.",
+        "main": "Canalul {{channel}} e pe mixul principal: sunetul din căști se întoarce în buclă.",
+        "send": "Canalul {{channel}} trimite {{db}} dB spre {{what}}: sunetul din căști se întoarce în buclă.",
+        "usbReturn": "Canalul {{channel}} redă USB în loc de intrarea lui: nu aude căștile.",
+        "dca": "Canalul {{channel}} e în DCA {{dcas}}: dacă pornești acel DCA, pornește și bucla."
       }
     }
   },
@@ -1497,8 +1497,26 @@
     "release": "Eliberează",
     "releaseLabel": "Scoate {{name}} de pe USB și readu mixerul cum era",
     "connectFirst": "Conectează mai întâi un mixer (Setări › Dispozitive).",
-    "failed": "Nu se poate asculta: {{message}}",
-    "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB."
+    "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB.",
+    "player": {
+      "reconnecting": "Se reconectează…",
+      "tapToResume": "Atinge ca să reiei",
+      "resumeHint": "Telefonul a oprit sunetul.",
+      "noServer": "Nu ai un server de ascultat: conectează mai întâi aplicația la Church Hub.",
+      "stopped": "Transmisia s-a oprit.",
+      "cantPlay": "Acest dispozitiv nu a putut reda transmisia.",
+      "refused": "Nu ai acces la Mixaj aici. Cere acces celui care se ocupă de Church Hub.",
+      "noConsole": "Niciun mixer nu e conectat.",
+      "noSoloLoop": "Bucla de solo nu e configurată (Mixaj › Setări › Buclă de solo).",
+      "soloNotOnUsb": "Bucla de solo nu ajunge pe niciun canal USB: trimite-o pe unul ca să auzi solo-ul.",
+      "noMix": "Mixerul nu are acest mix.",
+      "notOnUsb": "Mixul nu mai e pe USB. Trimite-l din nou pe USB.",
+      "noAudioDevice": "Sunetul USB al mixerului nu ajunge la acest calculator.",
+      "audioProcess": "Procesul audio s-a oprit.",
+      "usbLost": "Sunetul USB al mixerului s-a întrerupt.",
+      "released": "Cineva a scos acest mix de pe USB.",
+      "lost": "Mixerul a pierdut această rutare (s-a încărcat o scenă?). Trimite-l din nou pe USB."
+    }
   },
   "plan": {
     "raw": "{{value}}",
@@ -1675,7 +1693,8 @@
       "playsOther": "{{strip}} redă {{playing}}, slotul scrie {{wanted}}.",
       "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
-      "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
+      "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}.",
+      "soloNotOnUsb": "{{channels}} nu ajunge pe niciun canal USB: trimite-l pe unul ca să auzi solo-ul."
     }
   }
 }

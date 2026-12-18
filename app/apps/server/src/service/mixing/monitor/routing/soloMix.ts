@@ -1,3 +1,4 @@
+import { text } from '../../planText/planText'
 import type { RoutingSnapshot } from '../../routing/types'
 import { soloLoopChannels } from '../../soloLoop/soloLoopChannels'
 import { soloLoopLabel } from '../../soloLoop/soloLoopLabel'
@@ -27,7 +28,12 @@ export function soloMix(
     usbChannels: sends.filter((usb): usb is number => usb !== undefined),
     loopChannels,
     ...(missing.length > 0 && {
-      problem: `${soloLoopLabel({ channels: missing })} reaches no USB send: route it to one to hear the solo.`,
+      problem: text('problem.soloNotOnUsb', {
+        channels:
+          missing.length === 1
+            ? text('label.ch', { n: missing[0] as number })
+            : text('label.channels', { list: missing.join(', ') }),
+      }),
     }),
   }
 }

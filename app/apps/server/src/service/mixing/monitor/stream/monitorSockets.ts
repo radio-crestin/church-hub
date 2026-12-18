@@ -27,7 +27,7 @@ function sinkOf(ws: Socket): MonitorSink {
 export function openMonitorSocket(ws: Socket): void {
   const monitor = ws.data.monitor
   if (!monitor) return
-  void joinMonitorStream(sinkOf(ws), monitor.mixKey, monitor.audioDevice)
+  void joinMonitorStream(sinkOf(ws), monitor.mixKey)
 }
 
 export function closeMonitorSocket(ws: Socket): void {

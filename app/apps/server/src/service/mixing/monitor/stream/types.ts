@@ -26,3 +26,22 @@ export interface MonitorStream {
   audioId: number | null
   start: MonitorStreamStart | null
 }
+
+/** Why a stream ended or was refused, as a code the app says in the person's language. */
+export type MonitorEndCode =
+  | 'noConsole'
+  | 'noSoloLoop'
+  | 'soloNotOnUsb'
+  | 'noMix'
+  | 'notOnUsb'
+  | 'noAudioDevice'
+  | 'audioProcess'
+  | 'usbLost'
+  | 'released'
+  | 'lost'
+
+/** What a listener hears before its socket closes: the code, and the server's words for logs and agents. */
+export interface MonitorEnd {
+  code: MonitorEndCode
+  message: string
+}

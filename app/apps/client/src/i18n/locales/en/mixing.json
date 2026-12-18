@@ -1472,8 +1472,26 @@
     "release": "Release",
     "releaseLabel": "Take {{name}} off USB and put the console back",
     "connectFirst": "Connect a console first (Settings › Devices).",
-    "failed": "Can't play it: {{message}}",
-    "lost": "The console lost this routing (a scene load?). Route it again."
+    "lost": "The console lost this routing (a scene load?). Route it again.",
+    "player": {
+      "reconnecting": "Reconnecting…",
+      "tapToResume": "Tap to resume",
+      "resumeHint": "The phone paused the sound.",
+      "noServer": "No server to listen to: connect this app to Church Hub first.",
+      "stopped": "The stream stopped.",
+      "cantPlay": "This device couldn't play the stream.",
+      "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
+      "noConsole": "No console is connected.",
+      "noSoloLoop": "No solo loop is set up (Mixing › Settings › Solo loop).",
+      "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
+      "noMix": "The console has no such mix.",
+      "notOnUsb": "This mix isn't on USB any more. Route it again.",
+      "noAudioDevice": "The console's USB audio isn't reaching this computer.",
+      "audioProcess": "The audio process stopped.",
+      "usbLost": "The console's USB audio dropped out.",
+      "released": "Someone took this mix off USB.",
+      "lost": "The console lost this routing (a scene load?). Route it again."
+    }
   },
   "plan": {
     "raw": "{{value}}",
@@ -1649,7 +1667,8 @@
       "playsOther": "{{strip}} plays {{playing}}, the slot writes {{wanted}}.",
       "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
       "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
-      "value": "{{address}} is {{now}}, the slot needs {{wanted}}."
+      "value": "{{address}} is {{now}}, the slot needs {{wanted}}.",
+      "soloNotOnUsb": "{{channels}} reaches no USB send: route it to one to hear the solo."
     }
   }
 }

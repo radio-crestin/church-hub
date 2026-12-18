@@ -9,6 +9,7 @@ import { AgentCliError } from '../service/mixing/agents/connect/runAgentCli'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import { audioErrorStatus } from '../service/mixing/audio/audioErrorStatus'
 import { AudioProcessError } from '../service/mixing/audio/audioProcessError'
+import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import {
   MixingConflictError,
   MixingInputError,
@@ -157,7 +158,6 @@ export async function handleMixingAgentRoutes(
         error: String(error),
       })
     }
-    const message = error instanceof Error ? error.message : String(error)
-    return handleCors(req, Response.json({ error: message }, { status }))
+    return handleCors(req, Response.json(mixingErrorBody(error), { status }))
   }
 }

@@ -103,7 +103,7 @@ export const mixingMonitorPaths = {
       tags: ['Mixing'],
       summary: 'Monitor audio: listen to a mix (WebSocket)',
       description:
-        'Upgrades to a WebSocket that streams one mix live from the console\'s USB: first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal is a JSON `{type: "error", message}` before the socket closes. The mix streams only while someone listens. Needs `mixing.view`.',
+        'Upgrades to a WebSocket that streams one mix live from the console\'s USB: first a JSON `{type: "start", mixKey, label, sampleRate, channels, frame}`, then each 10 ms Opus packet as a binary message. A refusal or an end is a JSON `{type: "error", code, message}` before the socket closes; `code` is noConsole, noSoloLoop, soloNotOnUsb, noMix, notOnUsb, noAudioDevice, audioProcess, usbLost, released (Release took the mix off USB) or lost (the console lost the routing). It always streams from the console\'s own sound card: a request naming `device` is refused (400). The mix streams only while someone listens. Needs `mixing.view`.',
       security,
       parameters: [
         {
@@ -113,19 +113,12 @@ export const mixingMonitorPaths = {
           schema: { type: 'string', example: 'bus-2' },
           description: 'main, solo or bus-N',
         },
-        {
-          name: 'device',
-          in: 'query',
-          required: false,
-          schema: { type: 'string' },
-          description:
-            "The computer's audio device the console's USB comes in on; found by itself when left out",
-        },
       ],
       responses: {
         '101': { description: 'Switching to the WebSocket' },
         '400': {
-          description: 'No such mix, or not a WebSocket request',
+          description:
+            'No such mix, a `device` named, or not a WebSocket request',
           content: errorBody,
         },
       },
