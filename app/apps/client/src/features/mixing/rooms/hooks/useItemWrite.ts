@@ -1,14 +1,17 @@
 import { useRoomAction } from './useRoomAction'
 import { useShowSaved } from './useShowSaved'
 import type { RoomItem } from '../types'
+import { roomQueryKey } from '../utils/roomQueryKey'
 
 /**
  * Saving and removing a room's speakers and mic positions: one change at a
  * time, only the given fields (room_set_speaker, room_set_mic_position).
  */
 export function useItemWrite(roomId: string) {
-  const setSpeaker = useRoomAction<object>('room_set_speaker')
-  const setMic = useRoomAction<object>('room_set_mic_position')
+  // Shown at once (useShowSaved): the room's read waits for them.
+  const holds = roomQueryKey(roomId)
+  const setSpeaker = useRoomAction<object>('room_set_speaker', { holds })
+  const setMic = useRoomAction<object>('room_set_mic_position', { holds })
   const removeSpeaker = useRoomAction<object>('room_remove_speaker')
   const removeMic = useRoomAction<object>('room_remove_mic_position')
 
