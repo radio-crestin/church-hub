@@ -68,6 +68,8 @@ const TYPES: Record<string, string> = {
   // The built-in themes' photos and videos (assets/theme-backgrounds/).
   '.jpg': 'image/jpeg',
   '.mp4': 'video/mp4',
+  // The sample hymns (public/sample-hymns), which the demo plays.
+  '.mp3': 'audio/mpeg',
 }
 
 /** A `bytes=a-b` range of a body this long, as nginx answers it; else null. */

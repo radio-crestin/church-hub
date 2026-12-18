@@ -16,7 +16,6 @@
       "../apps/client/dist": null,
       "resources/midi-native": null,
       "resources/ffmpeg": null,
-      "resources/sample-music": null,
       "resources/default-backgrounds": null,
       "resources/theme-backgrounds": null
     },

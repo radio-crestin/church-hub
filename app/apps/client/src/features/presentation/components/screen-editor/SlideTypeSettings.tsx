@@ -33,6 +33,7 @@ import type {
   SizeWithUnits,
   SongContentConfig,
 } from '../../types'
+import { DEFAULT_CHORD_SCALE } from '../rendering/ChordedText'
 
 /** The elements a slide type can hold, in the order the list shows them. */
 const SLIDE_ELEMENTS = [
@@ -44,9 +45,6 @@ const SLIDE_ELEMENTS = [
   'amen',
   'songTitle',
 ] as const
-
-/** The chord size a song layout without one draws with (chordScale). */
-const CHORD_SCALE = 0.6
 
 /** A shared screen with no saved placement fills the slide. */
 const EDGE: Constraint = { enabled: true, value: 0, unit: '%' }
@@ -197,7 +195,9 @@ export function SlideTypeSettings({
                 {t('screens.songOptions.chordScale')}
               </Label>
               <Slider
-                value={[Math.round((song.chordScale ?? CHORD_SCALE) * 100)]}
+                value={[
+                  Math.round((song.chordScale ?? DEFAULT_CHORD_SCALE) * 100),
+                ]}
                 onValueChange={([percent]) =>
                   update({ chordScale: percent / 100 })
                 }

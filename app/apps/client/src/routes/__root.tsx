@@ -15,6 +15,7 @@ import { LoginGate, LoginPairingPrompt } from '~/features/auth'
 import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
 import { CloudChatSync } from '~/features/chat-cloud'
 import { ChatKeySync } from '~/features/chat-keys'
+import { DemoMusicSound } from '~/features/demo/components/DemoMusicSound'
 import { HistoryNavigationManager } from '~/features/history-navigation'
 import {
   GlobalAppShortcutManager,
@@ -193,6 +194,7 @@ function MainLayout() {
                               <SidebarNavigationListener />
                               <GlobalAppShortcutManager />
                               <HistoryNavigationManager />
+                              <DemoMusicSound />
                               <ChatKeySync />
                               <CloudChatSync />
                               <OnboardingGate>
