@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +9,9 @@ import {
   test,
 } from '@playwright/test'
 
-import { killAndWait, makeTempDir, removeTempDir } from './temp-dir'
+import { killAndWait } from './kill-and-wait'
+import { spawnTracked } from './spawn-tracked'
+import { makeTempDir, removeTempDir } from './temp-dir'
 import { answeredNo } from './usage-data'
 import { SERVER_PORT, SERVER_READY_LINE } from '../../playwright.config'
 
@@ -88,7 +90,7 @@ export class ExtraServer {
     if (this.lanAccess && !existsSync(this.lanAccessFile)) {
       writeFileSync(this.lanAccessFile, JSON.stringify({ on: true }))
     }
-    const child = spawn(
+    const child = spawnTracked(
       process.platform === 'win32' ? 'bun.exe' : 'bun',
       [
         'run',
@@ -115,15 +117,16 @@ export class ExtraServer {
     this.process = child
     this.output = ''
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(
-        () =>
+      // One that never gets ready is killed, so no boot outlives its spec.
+      const fail = (why: string) => {
+        clearTimeout(timer)
+        void killAndWait([child]).then(() =>
           reject(
-            new Error(
-              `extra server not ready in time:\n${this.output.slice(-2000)}`,
-            ),
+            new Error(`extra server ${why}:\n${this.output.slice(-2000)}`),
           ),
-        BOOT_TIMEOUT_MS,
-      )
+        )
+      }
+      const timer = setTimeout(() => fail('not ready in time'), BOOT_TIMEOUT_MS)
       const onData = (chunk: Buffer) => {
         this.output += chunk.toString()
         if (SERVER_READY_LINE.test(this.output)) {
@@ -133,14 +136,7 @@ export class ExtraServer {
       }
       child.stdout?.on('data', onData)
       child.stderr?.on('data', onData)
-      child.on('exit', (code) => {
-        clearTimeout(timer)
-        reject(
-          new Error(
-            `extra server exited (${code}):\n${this.output.slice(-2000)}`,
-          ),
-        )
-      })
+      child.on('exit', (code) => fail(`exited (${code})`))
     })
   }
 
