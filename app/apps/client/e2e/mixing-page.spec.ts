@@ -10,7 +10,7 @@ import { setAppLanguage } from './helpers/app-language'
 
 /**
  * The Mixing page (features/mixing) against the practice mixer: the menu
- * item follows mixing.view, Setup connects and disconnects, and the strips'
+ * item follows mixing.view, Settings connects and disconnects, and the strips'
  * faders and mutes reach the console. The default `page` and `request` are
  * the super admin's.
  */
@@ -120,7 +120,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('sidebar-link-mixing')).toHaveCount(0)
   })
 
-  test('Setup connects the practice mixer, and the Service and Mixer views show its strips', async ({
+  test('Settings connects the practice mixer, and the Service and Mixer views show its strips', async ({
     page,
     request,
   }) => {
@@ -584,7 +584,7 @@ test.describe('Mixing page', () => {
     }
   })
 
-  test('Setup says when a mixer does not answer, and who may set it up', async ({
+  test('Settings says when a mixer does not answer, and who may set it up', async ({
     browser,
     page,
     request,
