@@ -324,6 +324,33 @@ test.describe('Mixing: the Recordings view', () => {
     await tool(request, 'recording_delete', { recordingId: take.id })
   })
 
+  test('in Romanian the routing and a refusal read in Romanian', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const take = await shortTake(request, `Ro ${Date.now()}`)
+    await setAppLanguage(page, 'ro')
+    await page.goto('/mixing/?view=recordings')
+    await page.getByTestId('mixing-recordings-record').click()
+    const panel = page.getByTestId('mixing-recordings-record-panel')
+    // The server's routing plan, said by the app: "Placa 17-24 duce AN17-24 (intrările 17-24)".
+    const changes = panel.getByTestId('mixing-recordings-routing-changes')
+    await expect(changes).toContainText(
+      /Placa (\d+)-(\d+) duce AN\d+-\d+ \(intrările \d+-\d+\)/,
+    )
+    await expect(changes).not.toContainText('carries')
+
+    // A recording refused while a playback runs names it, in Romanian.
+    await tool(request, 'playback_start', { recordingId: take.id })
+    await page.getByTestId('mixing-recordings-record-apply').click()
+    await expect(panel.getByRole('alert')).toContainText(
+      `„${take.name}” se redă. Oprește întâi redarea.`,
+    )
+    await tool(request, 'playback_stop')
+    await tool(request, 'recording_delete', { recordingId: take.id })
+  })
+
   test('Import opens in a modal whose browser goes up to the top of the disk', async ({
     page,
   }) => {

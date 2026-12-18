@@ -64,11 +64,12 @@ export function useViewKey(key: ' ' | 'r', action: (() => void) | undefined) {
         event.altKey ||
         event.shiftKey ||
         event.key.toLowerCase() !== key ||
-        isTypingTarget(event.target as Element) ||
-        (key === ' ' && takesSpace(event.target))
+        isTypingTarget(event.target as Element)
       ) {
         return false
       }
+      // Handled by leaving it to the focused control: the browser presses it, and the app's slide keys don't take it.
+      if (key === ' ' && takesSpace(event.target)) return true
       event.preventDefault()
       action()
       return true
