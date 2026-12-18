@@ -271,6 +271,7 @@ name = "church-hub-audio"
 version = "0.1.0"
 dependencies = [
  "audio-io",
+ "church-hub-hostfx",
  "log",
  "serde",
  "serde_json",
@@ -281,6 +282,7 @@ name = "church-hub-hostfx"
 version = "0.1.0"
 dependencies = [
  "assert_no_alloc",
+ "audio-io",
  "base64",
  "cc",
  "deep_filter",

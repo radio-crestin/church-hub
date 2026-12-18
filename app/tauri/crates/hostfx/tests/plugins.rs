@@ -8,7 +8,7 @@ mod support;
 use church_hub_hostfx::engine::{Emit, Engine};
 use church_hub_hostfx::hosted::instance::Status;
 use church_hub_hostfx::hosted::{self, Format, Instance};
-use church_hub_hostfx::io::{NullStreams, NULL_DEVICE_ID};
+use church_hub_hostfx::io::null::{NullStreams, NULL_DEVICE_ID};
 use church_hub_hostfx::plugin::{AudioBlock, Params, Plugin};
 use church_hub_hostfx::{Settings, SlotConfig, SlotKind};
 use plugin_protocol::protocol::ParamSet;

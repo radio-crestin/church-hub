@@ -8,15 +8,14 @@
 //! - `engine`: the control side: slots, chains, parameters, installed plug-ins, the ping, status and events.
 //! - `commands`: the `fx.*` actions of the audio daemon, as JSON.
 //! - `hosted`: the user's installed VST3 and CLAP plug-ins, each in its own plug-in host process.
-//! - `io`: the audio daemon's streams the engine runs on (a stand-in until CH-292's audio-io).
-//! - `realtime`, `denormals`: what an audio thread needs.
+//! - `io`: the audio daemon's streams the engine runs on (audio-io's, through church-hub-audio's `fx` module).
+//! - `realtime`, `denormals` (audio-io's): what an audio thread needs.
 
 // The DSP indexes several per-channel arrays in step; `ort`'s builder errors are its own.
 #![allow(clippy::needless_range_loop, clippy::result_large_err)]
 
 pub mod commands;
 pub mod config;
-pub mod denormals;
 pub mod dsp;
 pub mod engine;
 pub mod fx;
@@ -27,6 +26,7 @@ pub mod plugin;
 pub mod processor;
 pub mod realtime;
 
+pub use audio_io::denormals;
 pub use config::{EffectConfig, Settings, SlotConfig};
 pub use engine::Engine;
 pub use processor::SlotKind;

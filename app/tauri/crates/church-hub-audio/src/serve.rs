@@ -175,15 +175,17 @@ impl Server {
                 json!({ "deviceId": device, "reason": why }),
             );
             let mut ctx = Ctx::new(&mut self.engine, &self.out);
-            self.registry.stream_lost(&device, &mut ctx);
+            self.registry.stream_lost(&device, why, &mut ctx);
         }
+        self.registry
+            .tick(&mut Ctx::new(&mut self.engine, &self.out));
         let (out, now) = (&self.out, Instant::now());
         self.deferred.retain(|deferred| deferred.waits(out, now));
         self.say_if_busy_changed();
     }
 
     fn say_if_busy_changed(&mut self) {
-        let busy = !self.engine.is_idle();
+        let busy = !self.engine.is_idle() || self.registry.busy();
         if busy != self.busy {
             self.busy = busy;
             self.out.event("process.busy", json!({ "busy": busy }));
@@ -215,7 +217,7 @@ mod tests {
         server.line(r#"{"id":1,"action":"process.hello"}"#);
         let reply = &lines.take()[0];
         assert_eq!(reply["id"], 1);
-        assert_eq!(reply["result"]["modules"], json!(["devices"]));
+        assert_eq!(reply["result"]["modules"], json!(["devices", "fx"]));
     }
 
     #[test]

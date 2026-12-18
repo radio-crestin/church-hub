@@ -38,7 +38,6 @@ impl<'a> Ctx<'a> {
     /// Answers this request later instead of with what `handle` returns (an `Ok` is then ignored; an `Err` is still
     /// the answer). Hand the responder to the module's own thread; with no answer within `timeout` the caller gets
     /// a `timeout` error and `is_cancelled` turns true. Only while handling a request.
-    #[allow(dead_code)] // until the first slow action (fx.ping) defers
     pub fn defer(&mut self, timeout: Duration) -> Responder {
         let id = self
             .request
@@ -61,8 +60,15 @@ pub trait Module {
     /// Runs one action (its name without the namespace). Long work goes to the module's own threads; an action
     /// that takes more than a few milliseconds answers through `ctx.defer`, so the requests after it don't wait.
     fn handle(&mut self, action: &str, args: Value, ctx: &mut Ctx) -> Result<Value, Failure>;
-    /// A device's stream died: stop what ran there (its nodes are gone with it).
-    fn stream_lost(&mut self, _device: &str, _ctx: &mut Ctx) {}
+    /// A device's stream died (`reason`: gone, invalidated): stop what ran there (its nodes are gone with it).
+    fn stream_lost(&mut self, _device: &str, _reason: &str, _ctx: &mut Ctx) {}
+    /// The process's regular round, twice a second (fx frees what its audio thread gave back and retries a device).
+    fn tick(&mut self, _ctx: &mut Ctx) {}
+    /// Work the module keeps going with no stream open (a plug-in scan, a slot waiting for its device): the
+    /// process is busy and stays.
+    fn busy(&self) -> bool {
+        false
+    }
 }
 
 pub struct Registry {
@@ -91,10 +97,20 @@ impl Registry {
         module.handle(name, args, ctx)
     }
 
-    pub fn stream_lost(&mut self, device: &str, ctx: &mut Ctx) {
+    pub fn stream_lost(&mut self, device: &str, reason: &str, ctx: &mut Ctx) {
         for module in self.modules.iter_mut() {
-            module.stream_lost(device, ctx);
+            module.stream_lost(device, reason, ctx);
         }
+    }
+
+    pub fn tick(&mut self, ctx: &mut Ctx) {
+        for module in self.modules.iter_mut() {
+            module.tick(ctx);
+        }
+    }
+
+    pub fn busy(&self) -> bool {
+        self.modules.iter().any(|m| m.busy())
     }
 
     fn process(&self, name: &str) -> Option<Value> {

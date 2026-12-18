@@ -14,7 +14,7 @@
 //! | `fx.setParams` | `{slot, effect, values}` | the values applied |
 //! | `fx.applyPreset` | `{slot, effect, preset}` | the values applied |
 //! | `fx.setBypass` | `{slot, effect?, bypass}` | `{}` |
-//! | `fx.ping` | `{slot, input?, output?}` | the round trip |
+//! | `fx.ping` | `{slot, input?, output?}` | the round trip, answered later (`ping`) |
 //! | `fx.meters` | `{on}` | `{}`; `fx.meters` events while on |
 //! | `fx.plugins` | | the installed plug-ins found (never scans) |
 //! | `fx.scanPlugins` | `{force?}` | the catalog; `fx.scanDone` when it ends |
@@ -33,7 +33,7 @@
 //! (`{slot, effect, state}`), `fx.pluginCrashed` (`{slot, effect, status}`), `fx.scanDone`.
 
 use crate::config::{EffectConfig, SlotConfig};
-use crate::engine::Engine;
+use crate::engine::{Engine, PingDone};
 use crate::hosted::protocol::ParamSet;
 use crate::io::Streams;
 use serde::de::DeserializeOwned;
@@ -48,7 +48,7 @@ struct Target {
     effect: String,
 }
 
-/// Runs one `fx.*` action (with or without its `fx.` prefix) on the engine.
+/// Runs one `fx.*` action (with or without its `fx.` prefix) on the engine; `fx.ping` goes to `ping`.
 pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args: Value) -> Result<Value, String> {
     let action = action.strip_prefix("fx.").unwrap_or(action);
     let args = if args.is_null() { json!({}) } else { args };
@@ -104,16 +104,6 @@ pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args
             }
             let a: A = parse(args)?;
             engine.set_bypass(&a.slot, a.effect.as_deref(), a.bypass).map(done)
-        }
-        "ping" => {
-            #[derive(Deserialize)]
-            struct A {
-                slot: String,
-                input: Option<u16>,
-                output: Option<u16>,
-            }
-            let a: A = parse(args)?;
-            value(engine.ping(&a.slot, a.input.zip(a.output)))
         }
         "meters" => {
             #[derive(Deserialize)]
@@ -197,6 +187,21 @@ pub fn handle(engine: &mut Engine, streams: &mut dyn Streams, action: &str, args
         }
         other => Err(format!("Unknown action fx.{other}")),
     }
+}
+
+/// `fx.ping`: reads its args, then starts the measurement with the `done` that `answer_later` gives (the daemon's
+/// deferred reply) and returns at once; `done` gets the result or the error from another thread, half a second
+/// later (two at most), so the daemon answers the requests after it meanwhile. Bad args fail here, before.
+pub fn ping(engine: &mut Engine, args: Value, answer_later: impl FnOnce() -> PingDone) -> Result<(), String> {
+    #[derive(Deserialize)]
+    struct A {
+        slot: String,
+        input: Option<u16>,
+        output: Option<u16>,
+    }
+    let a: A = parse(if args.is_null() { json!({}) } else { args })?;
+    engine.ping(&a.slot, a.input.zip(a.output), answer_later());
+    Ok(())
 }
 
 #[derive(Deserialize)]

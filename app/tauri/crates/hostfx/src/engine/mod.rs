@@ -17,13 +17,13 @@ mod status;
 mod tests;
 
 pub use events::Emit;
-pub use ping::PingResult;
+pub use ping::{PingDone, PingResult};
 pub use status::{EffectStatus, EngineStatus, SlotStatus, State};
 
 use crate::config::{EffectConfig, Settings, SlotConfig};
 use crate::hosted::{self, Catalog, Instance};
 use crate::io::{NodeId, StreamOptions, Streams, MAX_CHANNELS};
-use crate::processor::{EffectShared, Garbage, PingJob, Processor, ProcessorHandle, SlotShared, TapShared};
+use crate::processor::{EffectShared, Garbage, Processor, ProcessorHandle, SlotShared, TapShared};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -107,8 +107,8 @@ pub struct Engine {
     next_key: u64,
     /// The server shows meters: `fx.meters` events go out on every tick.
     metering: bool,
-    #[allow(clippy::vec_box)]
-    returned_pings: Vec<Box<PingJob>>,
+    /// The latency ping on the audio thread, answered when its capture comes back.
+    pending_ping: Option<ping::PendingPing>,
     /// What the last tick saw, to send events on changes only.
     last_state: Option<State>,
     scanning: bool,
@@ -133,7 +133,7 @@ impl Engine {
             emit,
             next_key: 1,
             metering: false,
-            returned_pings: Vec::new(),
+            pending_ping: None,
             last_state: None,
             scanning: false,
         }
@@ -233,6 +233,7 @@ impl Engine {
         for slot in self.slots.iter_mut() {
             slot.running = false;
         }
+        self.ping_stalled(true);
     }
 
     /// The daemon's stream on `device` died (unplugged, or its rate changed): the processor went with it. The
@@ -243,17 +244,19 @@ impl Engine {
             for slot in self.slots.iter_mut() {
                 slot.running = false;
             }
+            self.ping_stalled(true);
             self.problem = Some(format!("The audio device stopped ({reason}); waiting for it"));
             self.last_attempt = Some(Instant::now());
             self.say_state();
         }
     }
 
-    /// The daemon's regular round (twice a second): frees what the audio thread gave back, joins the device
-    /// again when due, keeps installed plug-ins running and their states with the server, and sends meters
+    /// The daemon's regular round (twice a second): frees what the audio thread gave back, answers the ping,
+    /// joins the device again when due, keeps installed plug-ins running and their states with the server, and sends meters
     /// while they're on screen.
     pub fn tick(&mut self, streams: &mut dyn Streams) {
         self.collect();
+        self.ping_stalled(false);
         if self.wanted() && self.attached.is_none() && self.last_attempt.is_none_or(|t| t.elapsed() >= RETRY_INTERVAL) {
             self.attach(streams);
         }
@@ -265,12 +268,12 @@ impl Engine {
         }
     }
 
-    /// Takes back what the audio thread returned: frees slots and effects, keeps finished pings.
+    /// Takes back what the audio thread returned: frees slots and effects, answers a finished ping.
     fn collect(&mut self) {
         let Some(attached) = self.attached.as_mut() else { return };
         for item in attached.handle.collect() {
             if let Garbage::Ping(job) = item {
-                self.returned_pings.push(job);
+                self.ping_returned(job);
             }
         }
     }
@@ -322,8 +325,8 @@ impl Engine {
         self.slots.clear();
     }
 
-    /// Nothing runs: no slot, no tap, not on a stream.
+    /// Nothing runs: no slot, no tap, not on a stream, no plug-in scan. The daemon may stop then.
     pub fn is_idle(&self) -> bool {
-        self.slots.is_empty() && self.taps.is_empty() && self.attached.is_none()
+        self.slots.is_empty() && self.taps.is_empty() && self.attached.is_none() && !self.catalog.scanning()
     }
 }

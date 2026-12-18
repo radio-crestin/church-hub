@@ -42,13 +42,13 @@ pub fn defer(id: Value, out: Out, timeout: Duration) -> (Responder, Deferred) {
     )
 }
 
-#[allow(dead_code)] // until the first slow action (fx.ping) defers
 impl Responder {
     pub fn reply(self, outcome: Result<Value, Failure>) {
         send(&self.id, &self.out, &self.answered, outcome);
     }
 
     /// The request was already answered (it timed out, or its handler failed): stop the work, nobody waits for it.
+    #[allow(dead_code)] // for long work that can stop early (measure.*); fx.ping's analysis is too short to
     pub fn is_cancelled(&self) -> bool {
         self.answered.load(Ordering::SeqCst)
     }

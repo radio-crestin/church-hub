@@ -1,5 +1,5 @@
 use super::*;
-use crate::io::{NullStreams, NULL_DEVICE_ID, NULL_LOOPBACK_ID};
+use crate::io::null::{NullStreams, NULL_DEVICE_ID, NULL_LOOPBACK_ID};
 use crate::processor::SlotKind;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -28,6 +28,21 @@ fn slot(id: &str, chain: &[(&str, &str)]) -> SlotConfig {
         passthrough: vec![],
         bypass: false,
         chain: chain.iter().map(|(i, e)| effect(i, e)).collect(),
+    }
+}
+
+/// A ping through `handle`'s deferred answer, ticked as the daemon would until it comes.
+fn ping(engine: &mut Engine, streams: &mut NullStreams, slot: &str) -> Result<PingResult, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    crate::commands::ping(engine, json!({ "slot": slot }), || Box::new(move |result| tx.send(result).unwrap()))?;
+    let until = Instant::now() + Duration::from_secs(3);
+    loop {
+        if let Ok(result) = rx.try_recv() {
+            return result;
+        }
+        assert!(Instant::now() < until, "the ping never answered");
+        std::thread::sleep(Duration::from_millis(20));
+        engine.tick(streams);
     }
 }
 
@@ -179,15 +194,39 @@ fn a_ping_through_a_looped_back_device_finds_the_round_trip() {
     config.outputs = vec![3];
     config.kind = SlotKind::Insert;
     engine.upsert_slot(&mut streams, config).unwrap();
-    let result = engine.ping("a", None).unwrap();
-    // The stand-in loops each block's output back as the next block's input: one 64-frame block.
+    let (tx, rx) = std::sync::mpsc::channel();
+    engine.ping("a", None, Box::new(move |result| tx.send(result).unwrap()));
+    let (busy_tx, busy) = std::sync::mpsc::channel();
+    engine.ping("a", None, Box::new(move |result| busy_tx.send(result).unwrap()));
+    assert!(busy.try_recv().unwrap().unwrap_err().contains("already running"), "a second one fails at once");
+    assert!(rx.try_recv().is_err(), "it answers later, not in the call");
+    let started = Instant::now();
+    while engine.pending_ping.is_some() {
+        assert!(started.elapsed() < Duration::from_secs(3), "the capture never came back");
+        std::thread::sleep(Duration::from_millis(20));
+        engine.tick(&mut streams);
+    }
+    let result = rx.recv_timeout(Duration::from_secs(1)).unwrap().unwrap();
+    // The loopback feeds each block's output back as the next block's input: one 64-frame block.
     assert_eq!(result.samples, 64, "{result:?}");
     assert_eq!(result.chain_latency, 96, "the lookahead's 2 ms");
     assert!((result.total_ms - 160.0 / 48.0).abs() < 1e-3);
     assert!(result.confidence > 0.9);
     // Without the loop, nothing comes back.
     on(&mut streams, &mut engine, NULL_DEVICE_ID);
-    assert!(engine.ping("a", None).unwrap_err().contains("didn't come back"));
+    assert!(ping(&mut engine, &mut streams, "a").unwrap_err().contains("didn't come back"));
+}
+
+#[test]
+fn a_ping_in_flight_fails_when_the_engine_stops() {
+    let (mut engine, mut streams, _) = engine();
+    on(&mut streams, &mut engine, NULL_DEVICE_ID);
+    engine.upsert_slot(&mut streams, slot("a", &[])).unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    engine.ping("a", Some((1, 1)), Box::new(move |result| tx.send(result).unwrap()));
+    engine.stream_lost(NULL_DEVICE_ID, "gone");
+    assert!(rx.try_recv().unwrap().unwrap_err().contains("didn't finish"));
+    assert!(engine.pending_ping.is_none());
 }
 
 #[test]
@@ -232,4 +271,5 @@ fn the_daemon_actions_run_through_handle() {
     assert!(call("fx.nope", Value::Null).unwrap_err().contains("Unknown"));
     assert!(call("fx.removeSlot", json!({})).unwrap_err().contains("Bad arguments"));
     call("fx.removeSlot", json!({ "id": "a" })).unwrap();
+    assert!(crate::commands::ping(&mut engine, json!({}), || panic!("bad args never defer")).unwrap_err().contains("Bad arguments"));
 }

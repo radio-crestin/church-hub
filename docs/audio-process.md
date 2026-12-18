@@ -39,14 +39,16 @@ The server adds its own codes on `AudioProcessError`: `unavailable` (the binary 
 ## Modules
 
 Each module owns one namespace of actions and is listed in `src/modules/mod.rs`. A module adds nodes to a device's graph
-through the engine; the engine opens a device's stream with its first node and closes it with its last.
+through the engine; the engine opens a device's stream with its first node and closes it with its last. Besides
+`handle`, a module may take `stream_lost(device, reason)`, `tick` (the request loop's round, twice a second) and
+`busy` (work it keeps going with no stream open, which keeps the process up).
 
 | Namespace | Owner | Actions |
 | --- | --- | --- |
 | `process.*` | the registry | `process.hello` → `{version, pid, modules}` |
 | `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats (`cpuLoadPeak` is the peak since the previous `devices.streams`) |
 | `record.*` | CH-292 | multitrack recording and playback |
-| `fx.*` | CH-295 | effects |
+| `fx.*` | CH-295 | Host FX (`church-hub-hostfx`, its `commands.rs` lists the actions): `fx.configure {deviceId, bufferFrames?, sampleRate?, ortLibPath?, modelPath?}`, `fx.upsertSlot {slot}` (a chain of effects on USB channels), `fx.removeSlot {id}`, `fx.status`, `fx.setParams`, `fx.setBypass`, `fx.ping {slot, input?, output?}` (deferred, half a second), the installed plug-ins (`fx.plugins`, `fx.scanPlugins`…); events `fx.state`, `fx.meters`, `fx.pluginState`, `fx.pluginCrashed`, `fx.scanDone`. Its processor is one node on the device's stream, only while a slot is active; it is busy while a slot waits for its device or a plug-in scan runs. Each installed plug-in runs in its own `church-hub-plugin-host` process beside the executable; the scan's cache is in `$CHURCH_HUB_AUDIO_DATA_DIR/fx` (the server passes `<data>/mixing/audio`) |
 | `listen.*`, `monitor.*` | CH-293 | listening and monitor mixes |
 | `measure.*` | CH-294 | measurements |
 
@@ -81,7 +83,8 @@ A node's block is never longer than `audio_io::MAX_BLOCK_FRAMES` (8192): size sc
 ## Lifecycle
 
 - The server starts the process on the first `audioRequest` (`audioSidecarClient.ts`).
-- `process.busy {busy}` says when the first stream opens and the last one closes.
+- `process.busy {busy}` says when the process starts and stops being busy: a stream is open, or a module keeps work
+  going without one (`Module::busy`: a Host FX slot waiting for its device, a plug-in scan).
 - When it is not busy and nothing was asked for 30 s (`CHURCH_HUB_AUDIO_IDLE_MS` changes it, for tests), the server
   closes the process's stdin; the process drops every stream and exits. One that hasn't exited 5 s later (stuck in
   a driver call) is killed. A request meanwhile waits until it has exited, then starts a new one: two processes
