@@ -186,6 +186,10 @@ export interface MicLookup {
   micType?: MicType
   pattern?: PolarPattern
   phantom?: boolean
+  diaphragm?: 'small' | 'large'
+  sensitivityDbvPerPa?: number
+  /** Pads, low-cut and contour switches on the body. */
+  switches?: string[]
   builtIn: boolean
 }
 
