@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { AGENT_AREAS, type AgentArea, agentQueryKey } from '../agents/constants'
 import {
   FOLLOW_STATUS_QUERY_KEY,
   MIX_CHANGES_QUERY_KEY,
@@ -54,7 +55,16 @@ export function refreshMixingQueries(
       return
     case 'consoles':
       return refresh(SAVED_CONSOLES_QUERY_KEY)
+    case 'pages':
+      // The list, and only the open pages that changed.
+      refresh(agentQueryKey('pages', 'page_list'))
+      for (const id of targets ?? [])
+        refresh(agentQueryKey('pages', 'page', id))
+      return
     default:
+      if (AGENT_AREAS.includes(what as AgentArea)) {
+        return refresh(agentQueryKey(what as AgentArea))
+      }
       refresh(MIXING_QUERY_KEY)
   }
 }

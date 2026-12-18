@@ -149,7 +149,9 @@
       "safety": "Safety",
       "playbooks": "Playbooks",
       "terminals": "Terminals",
-      "settings": "Settings"
+      "settings": "Settings",
+      "agents": "AI agents",
+      "memory": "Memory"
     }
   },
   "changes": {
@@ -270,11 +272,23 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Service",
     "mixer": "Mixer",
+    "timeline": "Timeline",
+    "room": "Room",
+    "stream": "Stream",
+    "setup": "Setup",
+    "later": {
+      "room": {
+        "title": "Room tools come next",
+        "hint": "Measuring the room, ringing out feedback, the line check and test tones will be here."
+      },
+      "stream": {
+        "title": "The stream mix comes next",
+        "hint": "The broadcast mix, its loudness and the effects on the stream will be here."
+      }
+    },
     "changes": "Changes",
     "recordings": "Recordings",
-    "rooms": "Rooms",
-    "stream": "Stream",
-    "setup": "Setup"
+    "rooms": "Rooms"
   },
   "bar": {
     "noConsole": "No mixer",
@@ -290,6 +304,7 @@
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
+    "infoLine": "Info line",
     "backTo": "{{what}}, back to {{value}}"
   },
   "panes": {
@@ -309,6 +324,9 @@
     "fader": "{{name}}: how loud it is in the mix",
     "faderHint": "Drag, arrows for 1 dB, Shift for fine steps, double-click for 0 dB.",
     "typeLabel": "Type a value for {{name}}"
+  },
+  "timeline": {
+    "hint": "Every change to the mixer, whoever made it. The selected strip’s changes are highlighted."
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -576,6 +594,217 @@
     "now": "now",
     "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest at the top, the lows on the left and the highs on the right; the stronger the shade, the louder."
   },
+  "agents": {
+    "connect": {
+      "title": "Connect an agent",
+      "description": "Let an AI agent mix with you: Claude Code, Claude Desktop or Codex. Everything it changes shows in Changes and can be undone.",
+      "client": "Agent",
+      "clients": {
+        "claude-code": "Claude Code",
+        "claude-desktop": "Claude Desktop",
+        "codex": "Codex"
+      },
+      "where": {
+        "claude-code": "Run this in a terminal on this computer.",
+        "claude-desktop": "In Claude Desktop, open Settings › Developer › Edit Config, and add this to claude_desktop_config.json.",
+        "codex": "Add this to ~/.codex/config.toml."
+      },
+      "copy": "Copy",
+      "copied": "Copied",
+      "rotate": "New token",
+      "tokenHint": "The token works only on this computer, and only in Mixing.",
+      "rotated": "New token made. Set up your agents again with it.",
+      "failed": "Couldn’t load how to connect. Try again.",
+      "locked": "Only people who can set up the mixer can connect an agent.",
+      "temporaryPath": "This copy of Church Hub runs from a different folder at every start, so copy this again after you restart it."
+    },
+    "map": {
+      "anAgent": "An agent",
+      "status": {
+        "showing": "{{agent}} is about to: {{reason}}",
+        "pending": "{{agent}} proposes: {{reason}}",
+        "applied": "Applied: {{reason}}",
+        "dismissed": "Dismissed: {{reason}}"
+      },
+      "step": "(step {{step}})",
+      "apply": "Apply",
+      "dismiss": "Dismiss",
+      "close": "Close",
+      "skipped_one": "{{count}} value was held back by the safety rules. See Changes.",
+      "skipped_other": "{{count}} values were held back by the safety rules. See Changes."
+    },
+    "tabs": {
+      "label": "Agent",
+      "changes": "Changes",
+      "playbooks": "Playbooks",
+      "pages": "Pages"
+    },
+    "pages": {
+      "hint": "Views an agent made for you: charts, tables, a check it ran. They can’t reach the internet.",
+      "empty": "No pages yet. Ask an agent to show you something.",
+      "you": "You",
+      "live": "live",
+      "failing": "has an error",
+      "back": "Back to the pages",
+      "delete": "Delete this page",
+      "loading": "Page",
+      "gone": "This page was deleted."
+    },
+    "analysis": {
+      "title": "Analysis",
+      "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Nothing is installed until you allow it.",
+      "allow": "Let agents install Python and Rust",
+      "allowHint": "Only on this computer. Agents can't turn this on themselves.",
+      "autoInstall": "Install Python by itself",
+      "autoInstallHint": "Now, and again when Church Hub starts if it is missing or its libraries changed.",
+      "python": "Python",
+      "rust": "Rust",
+      "libraries_one": "{{count}} library",
+      "libraries_other": "{{count}} libraries",
+      "install": "Install",
+      "retry": "Try again",
+      "remove": "Remove",
+      "status": {
+        "missing": "Not installed",
+        "installing": "Installing…",
+        "ready": "Ready",
+        "failed": "Didn't install"
+      }
+    },
+    "playbooks": {
+      "title": "Playbooks",
+      "description": "Step-by-step procedures an agent runs with you: it does the work and asks you whenever you must act.",
+      "new": "New playbook",
+      "failed": "Couldn’t load the playbooks. Try again.",
+      "source": {
+        "built-in": "Built-in",
+        "customized": "Customized",
+        "user": "Yours"
+      },
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "builtinChanged": "Built-in changed",
+      "needsFixing": "Needs fixing",
+      "run": {
+        "short": "{{status}} · step {{step}}/{{total}}",
+        "line": "{{who}} · step {{step}} of {{total}} · {{status}}",
+        "none": "Nobody is running it now. Paste the prompt into an agent’s chat to start.",
+        "askInChat": "The agent is asking you in its chat.",
+        "status": {
+          "running": "Running",
+          "waiting-for-user": "Waiting for you",
+          "done": "Done",
+          "failed": "Failed",
+          "stopped": "Stopped"
+        }
+      },
+      "you": "You",
+      "stepDone": "Done",
+      "stepsTitle": "Steps",
+      "builtinChangedHint": "The built-in version changed after you customized this playbook. Keep yours, or reset it to the new built-in.",
+      "keep": "Keep my version",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "reset": "Reset to built-in",
+      "delete": "Delete",
+      "confirmReset": {
+        "title": "Reset “{{title}}”?",
+        "message": "Your changes are deleted and the built-in version comes back."
+      },
+      "confirmDelete": {
+        "title": "Delete “{{title}}”?",
+        "message": "This playbook is deleted for good."
+      },
+      "gone": "This playbook was deleted.",
+      "time": "Length",
+      "equipment": "You need",
+      "errors": "This playbook needs fixing before it can run: {{errors}}.",
+      "prompt": "To run it, paste this into your agent’s chat:",
+      "newTitle": "New playbook",
+      "editTitle": "Edit {{title}}",
+      "editHint": "Markdown: the frontmatter, an intro, then “## Steps” with “### 1. Title” steps, each with an “**Agent:**” line and, when you must act, a “**User:**” line.",
+      "editBuiltinHint": "Saving keeps your own copy in place of the built-in; Reset to built-in brings the original back.",
+      "markdown": "Playbook markdown",
+      "cancel": "Cancel",
+      "save": "Save",
+      "progress": "{{title}}, running now"
+    },
+    "memory": {
+      "title": "Memory",
+      "scopesLabel": "Which memory",
+      "scopes": {
+        "device": "Console",
+        "room": "Room",
+        "agent": "Agents"
+      },
+      "hints": {
+        "device": "What agents learned about this console: its quirks, noisy channels, what works and what to avoid. They read it at the start of every session.",
+        "room": "What agents learned about the room: its sound, feedback, speakers and band. They read it at the start of every session.",
+        "agent": "How you like to mix: preferences and rules every agent follows, on every console and in every room. Each row says which agent wrote it."
+      },
+      "noConsole": "Choose a console in Devices to see its memory.",
+      "failed": "Couldn’t load the memory. Try again.",
+      "loading": "Loading the memory…",
+      "sections": {
+        "pinned": "Pinned",
+        "observations": "Observations",
+        "history": "History"
+      },
+      "empty": {
+        "pinned": "Pin a row to keep it on top: agents read it first.",
+        "observations": "Nothing yet.",
+        "history": "Rows that are no longer true end up here."
+      },
+      "you": "You",
+      "anAgent": "An agent",
+      "editedByYou": "edited by you {{date}}",
+      "pinnedMark": "Pinned",
+      "rowText": "Row text",
+      "save": "Save",
+      "edit": "Edit",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "toHistory": "No longer true: move to History",
+      "restore": "Restore",
+      "delete": "Delete",
+      "deleteTitle": "Delete this row?",
+      "deleteMessage": "It’s gone for good, and agents won’t add it again.",
+      "reset": "Reset",
+      "resetTitle": "Reset “{{heading}}”?",
+      "resetMessage": "It goes back to what Church Hub knows. Your notes under it stay.",
+      "summaryEdited": "Edited by you on {{date}}",
+      "summaryStale": "the data has changed since",
+      "topic": "Topic",
+      "addLabel": "What to remember",
+      "addPlaceholder": "Something for the next session…",
+      "add": "Add",
+      "openAll": "Open Memory",
+      "nothingOnStrip": "Nothing about {{name}} in the console’s memory."
+    },
+    "notes": {
+      "title": "Sound notes",
+      "one": "Sound note",
+      "mark_one": "{{count}} sound note",
+      "mark_other": "{{count}} sound notes",
+      "kinds": {
+        "heard": "Heard",
+        "wanted": "Wanted",
+        "changed": "Changed"
+      },
+      "you": "You",
+      "anAgent": "An agent",
+      "edited": "edited",
+      "why": "Why: {{why}}",
+      "text": "Note text",
+      "save": "Save",
+      "edit": "Edit note",
+      "delete": "Delete note",
+      "addLabel": "A sound note on {{name}}",
+      "addPlaceholder": "How does it sound?",
+      "add": "Add",
+      "empty": "No notes yet. Write how it sounds, for you and for agents."
+    }
+  },
   "settings": {
     "strips": {
       "title": "Strips",
@@ -630,15 +859,6 @@
         "A chain of effects for the stream",
         "VST3 and CLAP plugins",
         "Voice clean-up on the preacher’s microphone"
-      ]
-    },
-    "playbooks": {
-      "title": "Playbooks",
-      "description": "Steps the assistant follows for a moment in the service, each one with Undo.",
-      "items": [
-        "Ready-made playbooks for the usual moments",
-        "Playbooks of your own, step by step",
-        "Every run listed with its changes and Undo"
       ]
     },
     "terminals": {

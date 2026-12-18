@@ -1,0 +1,24 @@
+import type { MixingTool } from './types'
+import { analysisTools } from '../tools/analysis'
+import { consoleTools } from '../tools/console'
+import { mapTools } from '../tools/map'
+import { memoryTools } from '../tools/memory'
+import { notesTools } from '../tools/notes'
+import { pagesTools } from '../tools/pages'
+import { playbooksTools } from '../tools/playbooks'
+
+/** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
+export const MIXING_TOOLS: readonly MixingTool[] = [
+  ...consoleTools,
+  ...mapTools,
+  ...playbooksTools,
+  ...memoryTools,
+  ...notesTools,
+  ...pagesTools,
+  ...analysisTools,
+]
+
+/** A tool by its name, or undefined. */
+export function findMixingTool(name: string): MixingTool | undefined {
+  return MIXING_TOOLS.find((tool) => tool.name === name)
+}

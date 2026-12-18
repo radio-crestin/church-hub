@@ -30,6 +30,8 @@ export interface TrackedApply {
   groupId?: string
   /** The person who asked, for `operator`, `undo` and an applied `ai` proposal. */
   userId?: number | null
+  /** The agent that wrote it over MCP ("Claude Code", "Codex"), for `ai` and an agent's `undo`. */
+  agent?: string | null
   /**
    * The user's saved settings (the default mix, scene and song overrides,
    * the mute rules moved from the livestream mixer): their intent, so the
@@ -63,6 +65,8 @@ export interface MixChange {
   undoneBy: number | null
   /** The person who made it in Church Hub; null for automation and the console. */
   user: { id: number; name: string | null } | null
+  /** The agent that made it over MCP ("Claude Code"); null for people, automation and the console. */
+  agent: string | null
   /** Unix time in ms. */
   at: number
 }

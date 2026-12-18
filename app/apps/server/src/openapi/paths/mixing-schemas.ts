@@ -141,6 +141,12 @@ export const mixChange = {
         name: { type: ['string', 'null'] },
       },
     },
+    agent: {
+      type: ['string', 'null'],
+      example: 'Claude Code',
+      description:
+        'The agent that made it over MCP (`/api/mixing/mcp`); null for people, automation and the console.',
+    },
     at: { type: 'integer', description: 'Unix time in ms.' },
   },
 }

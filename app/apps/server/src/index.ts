@@ -3,6 +3,9 @@
 // loads. A dedicated flag, because Bun's compiled binary ignores Node flags
 // like `-e` and would re-run the whole server (the v0.1.60 regression).
 import './service/midi/coreMidiWarmUpEntry'
+// Also first: as the stdio MCP bridge (`--mcp`, service/mixing/mcp/stdio)
+// it serves an agent and never starts the server.
+import './service/mixing/mcp/stdio/mcpBridgeEntry'
 
 import { exitWithParent } from './utils/exitWithParent'
 // PostHog client (errors + events) — initialised on import.
@@ -61,6 +64,7 @@ import {
 } from './service/midi'
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
 import { onMixingEvent, startMixing } from './service/mixing'
+import { startAnalysis } from './service/mixing/analysis'
 import { startFollowing } from './service/mixing/follow'
 import { onMeterFrame } from './service/mixing/meters/consoleMeters'
 import { getFileById } from './service/music/getFiles'
@@ -559,6 +563,7 @@ async function startRealServer(): Promise<void> {
   onMeterFrame(broadcastMixingMeters)
   startFollowing()
   void startMixing()
+  startAnalysis()
 
   // Load MIDI shortcuts configuration from database
   t = performance.now()

@@ -42,6 +42,7 @@
     "externalBin": ["bin/church-hub-sidecar", "bin/church-hub-ffmpeg"],
     "resources": {
       "../apps/client/dist": "client-dist",
+      "../apps/server/python": "python",
       "resources/midi-native": "midi-native",
       "resources/ffmpeg": "ffmpeg",
       "resources/sample-music": "sample-music",

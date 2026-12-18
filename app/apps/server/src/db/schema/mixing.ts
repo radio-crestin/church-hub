@@ -31,6 +31,8 @@ export const mixingChanges = sqliteTable(
     // Kept next to the id so the name survives the user being deleted or renamed.
     userId: integer('user_id'),
     userName: text('user_name'),
+    // The agent that made it over MCP ("Claude Code"); NULL otherwise.
+    agentName: text('agent_name'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [

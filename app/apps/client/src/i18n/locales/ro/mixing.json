@@ -147,9 +147,11 @@
       "label": "Secțiunile configurării",
       "devices": "Dispozitive",
       "safety": "Siguranță",
-      "playbooks": "Rețete",
+      "playbooks": "Ghiduri",
       "terminals": "Terminale",
-      "settings": "Setări"
+      "settings": "Setări",
+      "agents": "Agenți AI",
+      "memory": "Memorie"
     }
   },
   "changes": {
@@ -276,11 +278,23 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Slujbă",
     "mixer": "Mixer",
+    "timeline": "Cronologie",
+    "room": "Sală",
+    "stream": "Transmisiune",
+    "setup": "Configurare",
+    "later": {
+      "room": {
+        "title": "Uneltele pentru sală vin în curând",
+        "hint": "Aici vor fi măsurarea sălii, eliminarea microfoniei, verificarea liniilor și semnalele de test."
+      },
+      "stream": {
+        "title": "Mixajul transmisiunii vine în curând",
+        "hint": "Aici vor fi mixajul transmisiunii, volumul lui și efectele de pe transmisiune."
+      }
+    },
     "changes": "Modificări",
     "recordings": "Înregistrări",
-    "rooms": "Săli",
-    "stream": "Transmisiune",
-    "setup": "Configurare"
+    "rooms": "Săli"
   },
   "bar": {
     "noConsole": "Niciun mixer",
@@ -296,6 +310,7 @@
     "nothingToUndo": "Nimic de anulat",
     "nothingToRedo": "Nimic de refăcut",
     "pane": "{{pane}} ({{key}})",
+    "infoLine": "Linia de ajutor",
     "backTo": "{{what}}, înapoi la {{value}}"
   },
   "panes": {
@@ -315,6 +330,9 @@
     "fader": "{{name}}: cât de tare se aude în mixaj",
     "faderHint": "Trage, săgețile pentru 1 dB, Shift pentru pași fini, dublu clic pentru 0 dB.",
     "typeLabel": "Scrie o valoare pentru {{name}}"
+  },
+  "timeline": {
+    "hint": "Fiecare modificare a mixerului, oricine ar fi făcut-o. Modificările canalului selectat sunt evidențiate."
   },
   "agent": {
     "hint": "Ce a modificat un asistent la mixer, fiecare cu Anulează.",
@@ -582,6 +600,221 @@
     "now": "acum",
     "spectrogramInfo": "Ultimele {{seconds}} secunde ale analizorului, cele mai noi sus, gravele în stânga și acutele în dreapta; cu cât nuanța e mai puternică, cu atât sunetul e mai tare."
   },
+  "agents": {
+    "connect": {
+      "title": "Conectează un agent",
+      "description": "Lasă un agent AI să mixeze cu tine: Claude Code, Claude Desktop sau Codex. Tot ce schimbă apare în Modificări și poate fi anulat.",
+      "client": "Agent",
+      "clients": {
+        "claude-code": "Claude Code",
+        "claude-desktop": "Claude Desktop",
+        "codex": "Codex"
+      },
+      "where": {
+        "claude-code": "Rulează asta într-un terminal pe acest calculator.",
+        "claude-desktop": "În Claude Desktop, deschide Settings › Developer › Edit Config și adaugă asta în claude_desktop_config.json.",
+        "codex": "Adaugă asta în ~/.codex/config.toml."
+      },
+      "copy": "Copiază",
+      "copied": "Copiat",
+      "rotate": "Token nou",
+      "tokenHint": "Tokenul merge doar pe acest calculator și doar în Mixaj.",
+      "rotated": "Am făcut un token nou. Configurează din nou agenții cu el.",
+      "failed": "Nu am putut încărca datele de conectare. Încearcă din nou.",
+      "locked": "Doar cine poate configura mixerul poate conecta un agent.",
+      "temporaryPath": "Această copie Church Hub pornește din alt dosar la fiecare deschidere, așa că copiază din nou textul după ce o repornești."
+    },
+    "map": {
+      "anAgent": "Un agent",
+      "status": {
+        "showing": "{{agent}} pregătește: {{reason}}",
+        "pending": "{{agent}} propune: {{reason}}",
+        "applied": "Aplicat: {{reason}}",
+        "dismissed": "Respins: {{reason}}"
+      },
+      "step": "(pasul {{step}})",
+      "apply": "Aplică",
+      "dismiss": "Respinge",
+      "close": "Închide",
+      "skipped_one": "O valoare a fost oprită de regulile de siguranță. Vezi Modificări.",
+      "skipped_few": "{{count}} valori au fost oprite de regulile de siguranță. Vezi Modificări.",
+      "skipped_other": "{{count}} de valori au fost oprite de regulile de siguranță. Vezi Modificări."
+    },
+    "tabs": {
+      "label": "Agent",
+      "changes": "Modificări",
+      "playbooks": "Ghiduri",
+      "pages": "Pagini"
+    },
+    "pages": {
+      "hint": "Ce ți-a pregătit un agent: grafice, tabele, o verificare făcută. Nu pot accesa internetul.",
+      "empty": "Încă nu sunt pagini. Cere-i unui agent să-ți arate ceva.",
+      "you": "Tu",
+      "live": "în direct",
+      "failing": "are o eroare",
+      "back": "Înapoi la pagini",
+      "delete": "Șterge pagina",
+      "loading": "Pagină",
+      "gone": "Pagina a fost ștearsă."
+    },
+    "analysis": {
+      "title": "Analiză",
+      "description": "Python și Rust cu care agenții își fac propriile analize, păstrate în dosarul de date Church Hub. Nu se instalează nimic până nu permiți.",
+      "allow": "Permite agenților să instaleze Python și Rust",
+      "allowHint": "Doar pe acest calculator. Agenții nu pot activa singuri această opțiune.",
+      "autoInstall": "Instalează Python automat",
+      "autoInstallHint": "Acum și la pornirea Church Hub, dacă lipsește sau i s-au schimbat bibliotecile.",
+      "python": "Python",
+      "rust": "Rust",
+      "libraries_one": "{{count}} bibliotecă",
+      "libraries_few": "{{count}} biblioteci",
+      "libraries_other": "{{count}} de biblioteci",
+      "install": "Instalează",
+      "retry": "Încearcă din nou",
+      "remove": "Șterge",
+      "status": {
+        "missing": "Neinstalat",
+        "installing": "Se instalează…",
+        "ready": "Gata",
+        "failed": "Nu s-a instalat"
+      }
+    },
+    "playbooks": {
+      "title": "Ghiduri",
+      "description": "Pași pe care un agent îi parcurge cu tine: el face treaba și te întreabă când trebuie să intervii.",
+      "new": "Ghid nou",
+      "failed": "Nu am putut încărca ghidurile. Încearcă din nou.",
+      "source": {
+        "built-in": "Inclus",
+        "customized": "Modificat",
+        "user": "Al tău"
+      },
+      "steps_one": "{{count}} pas",
+      "steps_few": "{{count}} pași",
+      "steps_other": "{{count}} de pași",
+      "builtinChanged": "Varianta inclusă s-a schimbat",
+      "needsFixing": "Trebuie corectat",
+      "run": {
+        "short": "{{status}} · pasul {{step}}/{{total}}",
+        "line": "{{who}} · pasul {{step}} din {{total}} · {{status}}",
+        "none": "Nu rulează acum. Lipește textul de pornire în chatul unui agent ca să înceapă.",
+        "askInChat": "Agentul te întreabă în chatul lui.",
+        "status": {
+          "running": "În lucru",
+          "waiting-for-user": "Te așteaptă",
+          "done": "Gata",
+          "failed": "Eșuat",
+          "stopped": "Oprit"
+        }
+      },
+      "you": "Tu",
+      "stepDone": "Făcut",
+      "stepsTitle": "Pași",
+      "builtinChangedHint": "Varianta inclusă s-a schimbat după ce ai modificat ghidul. Păstrează varianta ta sau revino la cea inclusă.",
+      "keep": "Păstrează varianta mea",
+      "edit": "Editează",
+      "duplicate": "Fă o copie",
+      "reset": "Revino la varianta inclusă",
+      "delete": "Șterge",
+      "confirmReset": {
+        "title": "Revii la varianta inclusă pentru „{{title}}”?",
+        "message": "Modificările tale se șterg și revine varianta inclusă."
+      },
+      "confirmDelete": {
+        "title": "Ștergi „{{title}}”?",
+        "message": "Ghidul se șterge definitiv."
+      },
+      "gone": "Ghidul a fost șters.",
+      "time": "Durată",
+      "equipment": "Ai nevoie de",
+      "errors": "Ghidul trebuie corectat înainte să poată rula: {{errors}}.",
+      "prompt": "Ca să-l pornești, lipește asta în chatul agentului:",
+      "newTitle": "Ghid nou",
+      "editTitle": "Editează {{title}}",
+      "editHint": "Markdown: antetul, o introducere, apoi „## Steps” cu pași „### 1. Titlu”, fiecare cu un rând „**Agent:**” și, când trebuie să intervii, un rând „**User:**”.",
+      "editBuiltinHint": "La salvare rămâne copia ta în locul celei incluse; „Revino la varianta inclusă” aduce originalul înapoi.",
+      "markdown": "Textul ghidului (Markdown)",
+      "cancel": "Anulează",
+      "save": "Salvează",
+      "progress": "{{title}}, în desfășurare"
+    },
+    "memory": {
+      "title": "Memorie",
+      "scopesLabel": "Care memorie",
+      "scopes": {
+        "device": "Mixer",
+        "room": "Sală",
+        "agent": "Agenți"
+      },
+      "hints": {
+        "device": "Ce au aflat agenții despre acest mixer: ciudățeniile lui, canalele cu zgomot, ce merge și ce nu. O citesc la începutul fiecărei sesiuni.",
+        "room": "Ce au aflat agenții despre sală: sunetul ei, microfonia, boxele și formația. O citesc la începutul fiecărei sesiuni.",
+        "agent": "Cum vă place să mixați: preferințe și reguli pe care le urmează orice agent, pe orice mixer și în orice sală. Fiecare rând spune ce agent l-a scris."
+      },
+      "noConsole": "Alege un mixer în Dispozitive ca să-i vezi memoria.",
+      "failed": "Memoria nu s-a încărcat. Încearcă din nou.",
+      "loading": "Se încarcă memoria…",
+      "sections": {
+        "pinned": "Fixate",
+        "observations": "Observații",
+        "history": "Istoric"
+      },
+      "empty": {
+        "pinned": "Fixează un rând ca să rămână sus: agenții îl citesc primul.",
+        "observations": "Nimic încă.",
+        "history": "Aici ajung rândurile care nu mai sunt adevărate."
+      },
+      "you": "Tu",
+      "anAgent": "Un agent",
+      "editedByYou": "modificat de tine {{date}}",
+      "pinnedMark": "Fixat",
+      "rowText": "Textul rândului",
+      "save": "Salvează",
+      "edit": "Modifică",
+      "pin": "Fixează",
+      "unpin": "Anulează fixarea",
+      "toHistory": "Nu mai e adevărat: mută în Istoric",
+      "restore": "Restaurează",
+      "delete": "Șterge",
+      "deleteTitle": "Ștergi acest rând?",
+      "deleteMessage": "Dispare de tot, iar agenții nu-l vor mai adăuga.",
+      "reset": "Resetează",
+      "resetTitle": "Resetezi „{{heading}}”?",
+      "resetMessage": "Revine la ce știe Church Hub. Notițele tale de sub el rămân.",
+      "summaryEdited": "Modificat de tine pe {{date}}",
+      "summaryStale": "datele s-au schimbat între timp",
+      "topic": "Subiect",
+      "addLabel": "Ce să țină minte",
+      "addPlaceholder": "Ceva pentru sesiunea următoare…",
+      "add": "Adaugă",
+      "openAll": "Deschide Memoria",
+      "nothingOnStrip": "Nimic despre {{name}} în memoria mixerului."
+    },
+    "notes": {
+      "title": "Note de sunet",
+      "one": "Notă de sunet",
+      "mark_one": "{{count}} notă de sunet",
+      "mark_few": "{{count}} note de sunet",
+      "mark_other": "{{count}} de note de sunet",
+      "kinds": {
+        "heard": "Se aude",
+        "wanted": "Cum să sune",
+        "changed": "Schimbat"
+      },
+      "you": "Tu",
+      "anAgent": "Un agent",
+      "edited": "modificată",
+      "why": "De ce: {{why}}",
+      "text": "Textul notei",
+      "save": "Salvează",
+      "edit": "Modifică nota",
+      "delete": "Șterge nota",
+      "addLabel": "O notă de sunet pe {{name}}",
+      "addPlaceholder": "Cum se aude?",
+      "add": "Adaugă",
+      "empty": "Nicio notă încă. Scrie cum se aude, pentru tine și pentru agenți."
+    }
+  },
   "settings": {
     "strips": {
       "title": "Canale",
@@ -636,15 +869,6 @@
         "Un lanț de efecte pentru transmisiune",
         "Pluginuri VST3 și CLAP",
         "Curățarea vocii pe microfonul predicatorului"
-      ]
-    },
-    "playbooks": {
-      "title": "Rețete",
-      "description": "Pașii pe care asistentul îi urmează la un moment din slujbă, fiecare cu Anulează.",
-      "items": [
-        "Rețete gata făcute pentru momentele obișnuite",
-        "Rețetele tale, pas cu pas",
-        "Fiecare rulare, cu modificările ei și Anulează"
       ]
     },
     "terminals": {

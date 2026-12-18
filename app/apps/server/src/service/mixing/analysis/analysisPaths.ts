@@ -1,0 +1,33 @@
+import { join } from 'node:path'
+
+import { getDataDir } from '../../../utils/paths'
+
+/** Where the agents' analysis environment lives, under the app's data folder. */
+export function analysisPaths() {
+  const mixing = join(getDataDir(), 'mixing')
+  const python = join(mixing, 'python')
+  const rust = join(mixing, 'rust')
+  return {
+    mixing,
+    workspaces: join(mixing, 'workspaces'),
+    python: {
+      root: python,
+      venv: join(python, 'venv'),
+      uvDir: join(python, 'uv'),
+      state: join(python, 'state.json'),
+      lock: join(python, 'install.lock'),
+      log: join(python, 'install.log'),
+      server: join(python, 'server.json'),
+      packages: join(python, 'packages.json'),
+    },
+    rust: {
+      root: rust,
+      rustupHome: join(rust, 'rustup'),
+      cargoHome: join(rust, 'cargo'),
+      bin: join(rust, 'cargo', 'bin'),
+      state: join(rust, 'state.json'),
+      log: join(rust, 'install.log'),
+      download: join(rust, 'download'),
+    },
+  }
+}

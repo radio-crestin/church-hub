@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 
 import { DeviceChain } from './DeviceChain'
 import type { ParamWrite } from './paramWrite'
+import { StripMemory } from '../../agents/components/memory/StripMemory'
+import { StripNotes } from '../../agents/components/notes/StripNotes'
 import { MIX_PARAMS_QUERY_KEY } from '../../constants'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
@@ -85,27 +87,36 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
     <div
       data-testid="mixing-detail"
       data-target={blockKey}
-      className="flex h-full min-h-0 flex-col gap-3 p-3"
+      className="flex h-full min-h-0 flex-col gap-3 p-3 lg:flex-row"
     >
-      {params.isLoading ? (
-        <Message testId="mixing-detail-loading">{t('detail.loading')}</Message>
-      ) : params.isError ? (
-        <Message testId="mixing-detail-error">
-          {t('detail.unavailable')}
-        </Message>
-      ) : devices.length === 0 ? (
-        <Message testId="mixing-detail-no-processing">
-          {t('detail.noProcessing', { name })}
-        </Message>
-      ) : (
-        <MeterStripContext.Provider value={meterStrip}>
-          <DeviceChain
-            devices={devices}
-            disabled={disabled}
-            onWrite={onWrite}
-          />
-        </MeterStripContext.Provider>
-      )}
+      <div className="flex min-h-0 min-w-0 flex-col max-lg:shrink-0 lg:flex-1">
+        {params.isLoading ? (
+          <Message testId="mixing-detail-loading">
+            {t('detail.loading')}
+          </Message>
+        ) : params.isError ? (
+          <Message testId="mixing-detail-error">
+            {t('detail.unavailable')}
+          </Message>
+        ) : devices.length === 0 ? (
+          <Message testId="mixing-detail-no-processing">
+            {t('detail.noProcessing', { name })}
+          </Message>
+        ) : (
+          <MeterStripContext.Provider value={meterStrip}>
+            <DeviceChain
+              devices={devices}
+              disabled={disabled}
+              onWrite={onWrite}
+            />
+          </MeterStripContext.Provider>
+        )}
+      </div>
+      {/* What was heard on this strip, and what the console's memory says about it. */}
+      <aside className="flex shrink-0 flex-col gap-4 border-line max-lg:border-t max-lg:pt-3 lg:w-72 lg:overflow-y-auto lg:border-l lg:pl-3 scrollbar-thin">
+        <StripNotes stripKey={blockKey} name={name} />
+        <StripMemory name={name} />
+      </aside>
     </div>
   )
 }

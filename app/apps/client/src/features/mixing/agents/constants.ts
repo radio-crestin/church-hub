@@ -1,0 +1,23 @@
+/**
+ * Agents' data in Mixing, by area: `['mixing', 'agents', <area>, …]`. A
+ * `mixing_changed` ping whose `what` is the area re-reads only that area.
+ */
+export const AGENT_AREAS = [
+  'playbooks',
+  'memory',
+  'notes',
+  'pages',
+  'analysis',
+  'map',
+] as const
+
+export type AgentArea = (typeof AGENT_AREAS)[number]
+
+export const agentQueryKey = (area: AgentArea, ...rest: unknown[]) =>
+  ['mixing', 'agents', area, ...rest] as const
+
+export const AGENT_CONNECTION_QUERY_KEY = [
+  'mixing',
+  'agents',
+  'connection',
+] as const

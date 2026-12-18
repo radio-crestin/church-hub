@@ -1,5 +1,5 @@
 import { sameMixValue } from './sameMixValue'
-import type { UndoRefusal, UndoResult } from './types'
+import type { UndoOptions, UndoRefusal, UndoResult } from './types'
 import { readMixValues } from '../../console/readMixValues'
 import type { MixParamValue, MixValue } from '../../types'
 import { applyTracked } from '../applyTracked'
@@ -26,7 +26,7 @@ const restoring = (change: MixChange) =>
  */
 export async function undoChanges(
   changes: MixChange[],
-  options: { force: boolean; userId: number | null },
+  options: UndoOptions,
 ): Promise<UndoResult> {
   const refused: UndoRefusal[] = []
   const undoable = changes.filter((change) => {
@@ -57,6 +57,7 @@ export async function undoChanges(
       source: 'undo',
       reason: null,
       userId: options.userId,
+      agent: options.agent ?? null,
     },
     newestFirst.map((change) => change.id),
   )
