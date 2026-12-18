@@ -10,6 +10,7 @@ asio = ["audio-io/asio"]
 
 [dependencies]
 audio-io = { path = "../audio-io" }
+room-acoustics = { path = "../room-acoustics" }
 base64 = "0.22"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }

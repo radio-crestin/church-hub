@@ -153,6 +153,8 @@ export type MixingEvent =
         | 'setup'
         | 'obs_sync'
     }
+  /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
+  | { type: 'rooms' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
   /** A mix was put on USB for monitoring or released (service/mixing/monitor), or a monitor stream started or ended. */

@@ -38,6 +38,7 @@ test.describe('Mixing: the phone signal page', () => {
     }
 
     await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-tab-measurement').click()
     await page.getByTestId('line-check-start').click()
     // Newest first.
     const session = page.getByTestId('line-check-session').first()

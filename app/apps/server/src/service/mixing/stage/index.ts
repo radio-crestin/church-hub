@@ -6,6 +6,7 @@
 
 export { changeStage } from './changeStage'
 export { channelUsers } from './channelUsers'
+export { deleteStage } from './deleteStage'
 export { findStageInput } from './findStageInput'
 export { inputConflicts } from './inputConflicts'
 export type * from './inputTypes'

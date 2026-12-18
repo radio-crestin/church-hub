@@ -57,8 +57,8 @@ async function callToolOverRest(
     signal: req.signal,
   })
   if (output instanceof ToolImage) {
-    return new Response(new Uint8Array(output.png), {
-      headers: { 'Content-Type': 'image/png' },
+    return new Response(new Uint8Array(output.bytes), {
+      headers: { 'Content-Type': output.mimeType },
     })
   }
   return Response.json({ data: output ?? null })

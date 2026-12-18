@@ -219,7 +219,7 @@ mod tests {
         assert_eq!(reply["id"], 1);
         assert_eq!(
             reply["result"]["modules"],
-            json!(["devices", "listen", "monitor"])
+            json!(["devices", "acoustics", "measure", "listen", "monitor"])
         );
     }
 

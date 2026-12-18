@@ -151,4 +151,14 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: `${MX}/test/apply-tracked`,
     permission: 'mixing.control',
   },
+  {
+    method: 'POST',
+    path: `${MX}/test/measure-routing`,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'POST',
+    path: `${MX}/test/measure-routing/restore`,
+    permission: 'mixing.control',
+  },
 ]
