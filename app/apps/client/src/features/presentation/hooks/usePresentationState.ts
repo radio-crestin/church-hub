@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { createLogger } from '~/utils/logger'
+import { useCanSeeScreen } from './useCanSeeScreen'
 import { getPresentationState } from '../service/presentation'
 import { useSocketConnected } from '../socket/socketStore'
 import type { PresentationState } from '../types'
@@ -15,12 +16,15 @@ const POLL_MS = 10_000
 /**
  * The presentation's state. The socket pushes every change (and the whole
  * state each time it opens), so it is read over HTTP only at first and
- * while the socket is down.
+ * while the socket is down. A user who may not see the screens
+ * (useCanSeeScreen) asks the server nothing and gets no state.
  */
 export function usePresentationState() {
   const socketConnected = useSocketConnected()
   const queryClient = useQueryClient()
+  const canSeeScreen = useCanSeeScreen()
   return useQuery({
+    enabled: canSeeScreen,
     queryKey: presentationStateQueryKey,
     queryFn: async () => {
       logger.debug('Reading presentation state')

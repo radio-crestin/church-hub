@@ -18,6 +18,7 @@ import {
   createLibraryMatcher,
   type DiscoveryMatchResult,
   linkSourceSongs,
+  prepareLibraryVersionIndex,
 } from '../../songs'
 import { readSourceChecksum } from '../readSourceChecksum'
 import type { SongSource } from '../types'
@@ -120,6 +121,7 @@ interface FoundUpdates {
  */
 async function findSourceUpdates(source: SongSource): Promise<FoundUpdates> {
   const reader = await openSourceSongs(source)
+  await prepareLibraryVersionIndex()
   const { verdicts, facts } = await judgeSourceSongs(source.id, reader)
   const found = findChangedSongs(source.id, facts, verdicts)
   linkSourceSongs(source.id, found.links)

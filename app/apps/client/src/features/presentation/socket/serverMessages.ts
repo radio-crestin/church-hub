@@ -207,4 +207,6 @@ export type ServerMessageData =
   | { type: 'chat_changed'; payload: { updatedAt: number } }
   | { type: 'chat_keys_changed'; payload: { updatedAt: number } }
   | { type: 'proposals_changed'; payload: { updatedAt: number } }
+  | { type: 'program_proposals_changed'; payload: { updatedAt: number } }
+  | { type: 'schedule_changed'; payload: { scheduleId: number } }
   | LivestreamMessage

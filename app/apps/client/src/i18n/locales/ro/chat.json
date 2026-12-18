@@ -20,45 +20,48 @@
     "failed": "Mesajul nu s-a trimis. Încearcă din nou."
   },
   "rooms": {
-    "label": "Camere",
-    "new": "Cameră nouă",
-    "create": "Creează camera",
-    "renameTitle": "Redenumește camera",
+    "label": "Grupuri",
+    "new": "Grup nou",
+    "create": "Creează grupul",
+    "renameTitle": "Redenumește grupul",
     "nameLabel": "Nume",
     "namePlaceholder": "de ex. Tineret",
-    "actions": "Acțiuni pentru cameră",
+    "actions": "Acțiuni pentru grup",
     "rename": "Redenumește",
     "share": "Trimite unui invitat",
     "clear": "Șterge mesajele",
-    "delete": "Șterge camera",
-    "lastRoom": "Ultima cameră nu se poate șterge.",
+    "delete": "Șterge grupul",
+    "lastRoom": "Ultimul grup nu se poate șterge.",
     "unread_one": "{{count}} mesaj necitit",
     "unread_few": "{{count}} mesaje necitite",
     "unread_other": "{{count}} de mesaje necitite",
+    "unreadElsewhere_one": "{{count}} mesaj necitit în alte grupuri",
+    "unreadElsewhere_few": "{{count}} mesaje necitite în alte grupuri",
+    "unreadElsewhere_other": "{{count}} de mesaje necitite în alte grupuri",
     "clearConfirm": {
       "title": "Ștergi mesajele din „{{name}}”?",
-      "message": "Toate mesajele din această cameră se șterg pentru toți. Camera rămâne."
+      "message": "Toate mesajele din acest grup se șterg pentru toți. Grupul rămâne."
     },
     "deleteConfirm": {
-      "title": "Ștergi camera „{{name}}”?",
-      "message": "Camera, mesajele ei și linkurile pentru invitați se șterg pentru toți."
+      "title": "Ștergi grupul „{{name}}”?",
+      "message": "Grupul, mesajele lui și linkurile pentru invitați se șterg pentru toți."
     },
     "errors": {
-      "save": "Camera nu s-a putut salva. Încearcă din nou.",
+      "save": "Grupul nu s-a putut salva. Încearcă din nou.",
       "clear": "Mesajele nu s-au putut șterge. Încearcă din nou.",
-      "delete": "Camera nu s-a putut șterge. Încearcă din nou."
+      "delete": "Grupul nu s-a putut șterge. Încearcă din nou."
     }
   },
   "link": {
-    "title": "Trimite camera „{{name}}” unui invitat",
-    "description": "Oricine are acest link poate citi și scrie doar în această cameră, fără cont, timp de 30 de zile. Îl poți revoca oricând.",
+    "title": "Trimite grupul „{{name}}” unui invitat",
+    "description": "Oricine are acest link poate citi și scrie doar în acest grup, fără cont, timp de 30 de zile. Îl poți revoca oricând.",
     "create": "Creează linkul",
     "making": "Se creează linkul…",
     "error": "Linkul nu s-a putut crea. Încearcă din nou.",
     "way": "Se deschide",
     "internet": "Prin internet",
     "network": "În rețeaua bisericii ({{address}})",
-    "internetOff": "Activează „Acces de oriunde” din Setări › Telefoane ca să trimiți camera prin internet.",
+    "internetOff": "Activează „Acces de oriunde” din Setări › Telefoane ca să trimiți grupul prin internet.",
     "unreachable": "Acest calculator nu poate fi accesat de pe alt dispozitiv. Conectează-l mai întâi la o rețea.",
     "qrAlt": "Cod QR pentru linkul invitatului",
     "urlLabel": "Linkul invitatului",
@@ -76,10 +79,10 @@
   "guest": {
     "badge": "Invitat",
     "joinTitle": "Intră în „{{room}}”",
-    "joinHint": "Alege numele pe care îl vor vedea ceilalți. Poți citi și scrie doar în această cameră.",
+    "joinHint": "Alege numele pe care îl vor vedea ceilalți. Poți citi și scrie doar în acest grup.",
     "nameLabel": "Numele tău",
     "join": "Intră",
-    "writingAs": "Ca {{name}}",
+    "writingAs": "Scrii ca {{name}}",
     "changeName": "Schimbă numele",
     "reaching": "Se face legătura cu biserica…",
     "refusedTitle": "Acest link nu mai funcționează.",
@@ -91,7 +94,7 @@
   "notify": {
     "settingsTitle": "Notificări",
     "enabled": "Anunță-mă când vin mesaje noi",
-    "enabledHint": "Pe acest dispozitiv. Niciodată pentru mesajele tale sau pentru camera pe care o citești.",
+    "enabledHint": "Pe acest dispozitiv. Niciodată pentru mesajele tale sau pentru grupul pe care îl citești.",
     "sound": "Redă un sunet",
     "soundHint": "Sunetul de notificare al sistemului, la fiecare notificare.",
     "systemAsk": "Permite notificările ca să afli de mesajele noi și când lucrezi în altă aplicație.",

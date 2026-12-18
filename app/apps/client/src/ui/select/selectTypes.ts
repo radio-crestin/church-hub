@@ -10,6 +10,8 @@ export interface SelectOption<T extends SelectValue = string> {
   /** A quiet short tag at the row's end (a code, a count); search finds it too. */
   hint?: string
   icon?: ReactNode
+  /** After the label, e.g. how many wait (CountBadge). */
+  badge?: ReactNode
   disabled?: boolean
   /** Options sharing a group are listed together under its name. */
   group?: string

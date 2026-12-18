@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-import type { WorkspacePanel } from '~/features/workspace'
+import { SIDE_PANEL_MAX_WIDTH, type WorkspacePanel } from '~/features/workspace'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
 import { useProposalRole } from './useProposalRole'
 import { ProposalsCount } from '../components/ProposalsCount'
@@ -28,6 +28,7 @@ export function useProposalsWorkspacePanel(
     id: PROPOSALS_PANEL_ID,
     title: t('panel.title'),
     available: canPropose || canAnswer,
+    maxColumnWidth: SIDE_PANEL_MAX_WIDTH,
     collapsed: isCollapsed,
     tabBadge: <ProposalsCount testId="proposals-tab-count" />,
     render: () => (

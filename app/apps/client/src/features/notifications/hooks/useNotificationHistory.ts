@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react'
 
 import { useSocketConnected } from '~/features/presentation/socket/socketStore'
 import { useSongUpdates } from '~/features/song-discovery/hooks/useSongUpdates'
+import { usePermissions } from '~/provider/permissions-provider'
+import { NOTIFICATION_PERMISSION } from '../notificationPermission'
 import {
   type AppNotification,
   deleteAllNotifications,
@@ -18,9 +20,13 @@ const RUNNING_POLL_MS = 3000
 /** While the socket is down; open, it says when they change. */
 const IDLE_POLL_MS = 60_000
 
-/** The notifications history, with which are unread. */
+/**
+ * The notifications history, with which are unread: of the kinds the
+ * account may act on (the server lists only those too).
+ */
 export function useNotificationHistory() {
   const queryClient = useQueryClient()
+  const { hasPermission } = usePermissions()
   const { isRunning } = useSongUpdates()
   const socketConnected = useSocketConnected()
   const query = useQuery<AppNotification[]>({
@@ -63,7 +69,9 @@ export function useNotificationHistory() {
     onSuccess: refresh,
   })
 
-  const notifications = query.data ?? []
+  const notifications = (query.data ?? []).filter((n) =>
+    hasPermission(NOTIFICATION_PERMISSION[n.kind]),
+  )
   return {
     notifications,
     isLoading: query.isLoading,

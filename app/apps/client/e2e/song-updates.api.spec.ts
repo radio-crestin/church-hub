@@ -10,6 +10,7 @@ import {
   openSongXml,
   publishSongFolder,
   setAutoUpdate,
+  stopSongUpdates,
 } from './helpers/song-folder-source'
 
 /**
@@ -42,7 +43,8 @@ async function songsTitled(request: APIRequestContext, title: string) {
 }
 
 test.describe('Song updates', () => {
-  test.describe.configure({ mode: 'serial' })
+  // Four checks of a source, 5 to 15 s each on the suite's library.
+  test.describe.configure({ mode: 'serial', timeout: 120_000 })
 
   const s3 = new FakeS3()
   let sourceId = ''
@@ -82,6 +84,9 @@ test.describe('Song updates', () => {
   })
 
   test.afterAll(async ({ request }) => {
+    // A check cut off by a failure would otherwise go on after the cleanup and
+    // import the source's songs into a category nobody removes.
+    await stopSongUpdates(request)
     await deleteCategoriesNamed(request, [categoryName, `${categoryName} B`])
     await setAutoUpdate(request, true)
     if (sourceId) await request.delete(`/api/song-sources/${sourceId}`)
@@ -124,6 +129,29 @@ test.describe('Song updates', () => {
       expect(lacking.map((s) => [s.parsed.title, s.verdict])).toEqual([
         [known.title, 'similar'],
       ])
+    })
+
+    await test.step('a song the check added is a possible version at once, with no restart', async () => {
+      // The check ran in a worker: the server's own index must hear of it.
+      const [added] = await songsTitled(request, fresh[0].title)
+      // Its lyrics with one word more, under a title sharing none of its words.
+      const res = await request.post('/api/songs', {
+        data: {
+          title: 'Rasarit in vale',
+          slides: [
+            {
+              content: `<p>${tag} zori de lumina peste vale mereu</p>`,
+              sortOrder: 0,
+            },
+          ],
+        },
+      })
+      const versionId = (await res.json()).data.id as number
+      libraryIds.push(versionId)
+      const similar = (
+        await (await request.get(`/api/songs/${versionId}/similar`)).json()
+      ).data as { songId: number }[]
+      expect(similar.map((s) => s.songId)).toContain(added?.id)
     })
 
     await test.step('with syncing without approval off, new songs wait until synced', async () => {

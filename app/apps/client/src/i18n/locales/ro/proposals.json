@@ -3,6 +3,10 @@
   "proposeSong": "Propune cântarea la Proiecție",
   "proposeVerse": "Propune versetul la Proiecție",
   "proposeSlide": "Propune acest slide",
+  "proposed": "Propus",
+  "proposedWaiting": "Propus: așteaptă răspuns de la Proiecție",
+  "sending": "Se trimite…",
+  "pickVerse": "Alege un verset ca să-l propui",
   "dialog": {
     "title": "Propune la Proiecție",
     "untilVerse": "Până la versetul",
@@ -39,11 +43,14 @@
     "addToQueue": "Adaugă în listă",
     "addToPresentation": "Adaugă în prezentare",
     "dismiss": "Respinge",
-    "withdraw": "Retrage"
+    "withdraw": "Retrage",
+    "open": "Deschide",
+    "openSong": "Deschide cântarea, fără s-o afișezi",
+    "openPassage": "Deschide pasajul, fără să-l afișezi"
   },
   "outcome": {
     "presented": "„{{title}}” e pe ecran",
-    "queued": "„{{title}}” a fost adăugată pentru mai târziu",
+    "queued": "Propunerea „{{title}}” a fost adăugată pentru mai târziu",
     "dismissed": "Propunerea „{{title}}” a fost respinsă"
   },
   "actionFailed": "Nu a mers. Încearcă din nou.",

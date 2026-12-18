@@ -156,7 +156,7 @@ export function SlideChordEditor({
         <button
           type="button"
           onClick={() => onChordsChange(null)}
-          className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 dark:text-red-400"
+          className="flex items-center gap-1 text-xs text-danger hover:underline"
         >
           <X className="h-3 w-3" />
           {t('chords.clearAll')}

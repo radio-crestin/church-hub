@@ -1,6 +1,10 @@
 import { applyLiveState } from './applyLiveState'
 import { createLivePublisher, type PublishOutcome } from './createLivePublisher'
-import { catchUp, followChangeNotices } from './followChangeNotices'
+import {
+  catchUp,
+  catchUpMissed,
+  followChangeNotices,
+} from './followChangeNotices'
 import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
 import { isLiveState } from './isLiveState'
@@ -160,9 +164,11 @@ export function createLiveSession(
    * restarted and lost its newest states: its own is the church's again.
    * Else a browser catches up on the newest, unless stale. A lease the PC
    * already held is no reason to move: this browser runs its own server
-   * because it just couldn't reach the PC.
+   * because it just couldn't reach the PC. Whatever stream it starts, the
+   * church's writes told before it listened are read now.
    */
   function onHello(snapshot: LiveSnapshot) {
+    catchUpMissed()
     lease = snapshot.lease
     if (snapshot.seq < shownLive().seq) return followRestartedBackend(snapshot)
     if (options.isPc) return

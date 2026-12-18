@@ -71,7 +71,7 @@ export function ClearLogs({ onCleared }: ClearLogsProps) {
             type="button"
             onClick={() => setShowConfirm(true)}
             disabled={isPending}
-            className="mt-3 inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="mt-3 inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-danger-fill px-3 text-sm font-medium text-white hover:bg-danger-fill/90 disabled:opacity-50"
           >
             <Trash2 strokeWidth={1.5} className="h-4 w-4" />
             {isPending
@@ -92,7 +92,7 @@ export function ClearLogs({ onCleared }: ClearLogsProps) {
             <div className="flex items-start gap-4">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400"
+                className="mt-0.5 h-5 w-5 shrink-0 text-danger"
               />
               <div className="flex-1">
                 <h3 className="text-base font-semibold text-fg">
@@ -101,7 +101,7 @@ export function ClearLogs({ onCleared }: ClearLogsProps) {
                 <p className="mt-2 text-sm text-fg-label">
                   {t('sections.logs.clear.confirm.message')}
                 </p>
-                <p className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">
+                <p className="mt-2 text-sm font-medium text-danger">
                   {t('sections.logs.clear.confirm.warning')}
                 </p>
               </div>
@@ -117,7 +117,7 @@ export function ClearLogs({ onCleared }: ClearLogsProps) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="h-9 touch:h-11 rounded-lg bg-red-600 px-3.5 text-sm font-medium text-white hover:bg-red-700"
+                className="h-9 touch:h-11 rounded-lg bg-danger-fill px-3.5 text-sm font-medium text-white hover:bg-danger-fill/90"
               >
                 {t('sections.logs.clear.confirm.confirm')}
               </button>

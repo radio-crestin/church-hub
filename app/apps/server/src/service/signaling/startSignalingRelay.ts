@@ -3,6 +3,7 @@ import { getSignalingRelayUrls } from './getSignalingRelayUrls'
 import { ICE_SERVERS, type IceServer } from './iceServers'
 import { getSignalingBaseUrl } from './signalingBaseUrl'
 import { log } from '../../utils/fileLogger'
+import { createLogger } from '../../utils/logger'
 import {
   type BackendService,
   isServiceUnreachable,
@@ -15,6 +16,9 @@ const logger = {
   info: (msg: string, data?: unknown) => log('signaling', 'info', msg, data),
   error: (msg: string, data?: unknown) => log('signaling', 'error', msg, data),
 }
+
+/** DEBUG=true: how long a phone's offer waited, and its answer took. */
+const timing = createLogger('timing:tunnel')
 
 /** The relay forgets a room after an hour (ROOM_TTL): register again before. */
 const REGISTER_EVERY_MS = 30 * 60 * 1000
@@ -165,11 +169,15 @@ function openRoomOn(
     if (registered === false) registeredAt = 0
     else if (registered) checkedAt = Date.now()
     for (const { sessionId, offer } of offers ?? []) {
+      const start = performance.now()
       try {
         await answered(`/signal/${secret}/answer`, {
           sessionId,
           answer: await answer(offer, await iceServers()),
         })
+        timing.debug(
+          `offer answered on ${relay} in ${Math.round(performance.now() - start)} ms`,
+        )
       } catch (error) {
         logger.error('Offer not answered', {
           sessionId,

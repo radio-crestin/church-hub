@@ -25,7 +25,11 @@ export function ChatComposer({ onSend, isSending }: ChatComposerProps) {
   }
 
   return (
-    <form onSubmit={submit} className="flex items-center gap-2">
+    <form
+      onSubmit={submit}
+      data-testid="chat-composer"
+      className="flex items-center gap-2"
+    >
       <Input
         value={text}
         onChange={(event) => setText(event.target.value)}

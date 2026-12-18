@@ -19,8 +19,8 @@ interface SelectOptionRowProps<T extends SelectValue> {
 }
 
 /**
- * One option: its icon, label and quieter description, its hint, a tick when it's the
- * chosen value. A phone gets 44px rows.
+ * One option: its icon, label and quieter description, its hint and badge, a
+ * tick when it's the chosen value. A phone gets 44px rows.
  */
 export function SelectOptionRow<T extends SelectValue>({
   id,
@@ -75,6 +75,7 @@ export function SelectOptionRow<T extends SelectValue>({
       {option.hint && (
         <span className="shrink-0 text-xs text-fg-hint">{option.hint}</span>
       )}
+      {option.badge}
       {onDelete && (
         <button
           type="button"

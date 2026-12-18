@@ -94,7 +94,7 @@ test.describe('A program on a phone', () => {
     await expect.poll(() => presentedSlideIndex(request)).toBe(0)
     const thumbnail = page.getByTestId('schedule-phone-live-thumbnail')
     await expect(thumbnail).toBeVisible()
-    await expect(thumbnail).toHaveAccessibleName('Deschide proiecția')
+    await expect(thumbnail).toHaveAccessibleName('Deschide pagina Proiecție')
 
     // The page's scrolling area ends above the bar.
     const barTop = (await bar.boundingBox())?.y ?? 0

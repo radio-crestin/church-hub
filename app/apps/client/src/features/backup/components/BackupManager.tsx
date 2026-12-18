@@ -22,6 +22,7 @@ import { NotSavedInCloudNote } from '~/features/secret-store'
 import { useToast } from '~/ui/toast'
 import { formatDateTime } from '~/utils/formatDateTime'
 import { BackupContentsModal } from './BackupContentsModal'
+import { BACKUP_CHECK_FAILED } from '../backupCheckFailed'
 import { useBackup } from '../hooks/useBackup'
 import type { BackupFile } from '../service'
 
@@ -63,6 +64,8 @@ export function BackupManager() {
       showToast(t('sections.backup.toast.reconnectNeeded'), 'error')
     } else if (result.error === 'insufficient_drive_space') {
       showToast(t('sections.backup.toast.insufficientSpace'), 'error')
+    } else if (result.error === BACKUP_CHECK_FAILED) {
+      showToast(t('sections.backup.toast.checkFailed'), 'error')
     } else {
       showToast(
         t('sections.backup.toast.backupFailed', { error: result.error }),

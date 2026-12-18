@@ -23,6 +23,18 @@ export interface WorkspacePanel {
   /** Height this panel opens at before the operator resizes it, e.g. `"40%"`. */
   defaultSize?: string
   /**
+   * The widest, in pixels, a column of such panels may be (a side panel's
+   * list of titles needs no more; the rest of the width goes to the slides).
+   * A column holding a panel without one (the slides, the preview) has none.
+   */
+  maxColumnWidth?: number
+  /**
+   * Pixels this panel needs while open, in a column of several: laying the
+   * column out never gives it less, and the column scrolls rather than squeeze
+   * it below. Default 140, a header and a couple of list rows.
+   */
+  openMinHeight?: number
+  /**
    * `true` when the panel's own collapse chevron is closed. The row then
    * shrinks to its header height and gives the space to its neighbours.
    *

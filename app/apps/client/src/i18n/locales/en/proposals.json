@@ -3,6 +3,10 @@
   "proposeSong": "Propose this song to the control room",
   "proposeVerse": "Propose this verse to the control room",
   "proposeSlide": "Propose this slide",
+  "proposed": "Proposed",
+  "proposedWaiting": "Proposed: waiting for the control room",
+  "sending": "Sending…",
+  "pickVerse": "Select a verse to propose it",
   "dialog": {
     "title": "Propose to the control room",
     "untilVerse": "Up to verse",
@@ -38,7 +42,10 @@
     "addToQueue": "Add to the queue",
     "addToPresentation": "Add to the presentation",
     "dismiss": "Dismiss",
-    "withdraw": "Withdraw"
+    "withdraw": "Withdraw",
+    "open": "Open",
+    "openSong": "Open the song, without presenting it",
+    "openPassage": "Open the passage, without presenting it"
   },
   "outcome": {
     "presented": "“{{title}}” is on screen",

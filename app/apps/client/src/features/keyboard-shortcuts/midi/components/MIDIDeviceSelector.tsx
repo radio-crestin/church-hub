@@ -107,8 +107,8 @@ export function MIDIDeviceSelector() {
 
       {/* Permission error */}
       {midi.permissionError && (
-        <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl">
-          <p className="text-sm text-red-700 dark:text-red-300">
+        <div className="p-3 bg-danger-tint border border-danger/30 rounded-xl">
+          <p className="text-sm text-danger">
             {t('sections.shortcuts.midi.permissionError', {
               defaultValue: 'MIDI access denied: {{error}}',
               error: midi.permissionError,

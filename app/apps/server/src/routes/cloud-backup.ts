@@ -1,3 +1,4 @@
+import { BackupCheckError } from '../service/backup/BackupCheckError'
 import {
   CLOUD_BACKUP_INTERVALS,
   CloudBackupError,
@@ -26,6 +27,10 @@ const RESTORE_PATH =
 
 /** A failure as `{ error: <code> }`: the service's codes, never its URLs or tokens. */
 function failure(error: unknown): Response {
+  // Logged where it was found, with what SQLite reported.
+  if (error instanceof BackupCheckError) {
+    return Response.json({ error: error.message }, { status: 500 })
+  }
   if (error instanceof CloudBackupError) {
     if (error.status >= 500) logger.error(`Cloud backup failed: ${error.code}`)
     return Response.json(

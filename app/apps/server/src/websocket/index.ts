@@ -2,6 +2,7 @@ import type { ServerWebSocket } from 'bun'
 
 import { guardCommand } from './guardCommand'
 import { sendToClient } from './sendToClient'
+import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
@@ -265,19 +266,14 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
   // A screen loads the state over HTTP before its socket opens: a change made
   // in between was broadcast before it listened, so hand it the current state.
-  try {
-    sendToClient(
-      ws,
-      JSON.stringify({
-        type: 'presentation_state',
-        payload: getPresentationState(),
-      } satisfies PresentationMessage),
-    )
-  } catch (error) {
-    wsLogger.error(
-      `Failed to send initial presentation state to ${clientId}: ${error}`,
-    )
-  }
+  sendWhereHeld(
+    ws,
+    JSON.stringify({
+      type: 'presentation_state',
+      payload: getPresentationState(),
+    } satisfies PresentationMessage),
+    SCREEN_VIEWERS,
+  )
 
   // A database still filling in: the page shows so from its first render.
   const loading = getLibraryLoading()
@@ -546,13 +542,8 @@ export function broadcastPresentationState(
 
   wsLogger.debug(`Broadcasting presentation_state to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      sendToClient(conn.ws, message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 
@@ -720,6 +711,53 @@ export function broadcastBackendStatus(status: BackendStatus) {
 }
 
 /**
+ * The changes proposed to programs changed (proposed, approved, rejected,
+ * withdrawn): pages read them again (GET /api/program-proposals). No data:
+ * each page reads only what it may see.
+ */
+export type ProgramProposalsChangedMessage = {
+  type: 'program_proposals_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the program proposals changed. */
+export function broadcastProgramProposalsChanged() {
+  sendToAll(
+    JSON.stringify({
+      type: 'program_proposals_changed',
+      payload: { updatedAt: Date.now() },
+    } satisfies ProgramProposalsChangedMessage),
+  )
+}
+
+/** A program's items changed (an approved proposal): pages showing it read it again. */
+export type ScheduleChangedMessage = {
+  type: 'schedule_changed'
+  payload: { scheduleId: number }
+}
+
+/** Tells every page a program changed; see ScheduleChangedMessage. */
+export function broadcastScheduleChanged(scheduleId: number) {
+  sendToAll(
+    JSON.stringify({
+      type: 'schedule_changed',
+      payload: { scheduleId },
+    } satisfies ScheduleChangedMessage),
+  )
+}
+
+function sendToAll(message: string) {
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * A presentation picked its random items again (verses, a video): pages
  * showing it read it again.
  */
@@ -769,13 +807,8 @@ export function broadcastVerseLoopTimer(timer: VerseLoopTimer | null) {
 
   wsLogger.debug(`Broadcasting verse_loop_timer to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      sendToClient(conn.ws, message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 
@@ -803,13 +836,8 @@ export function broadcastSlideHighlights(highlights: TextStyleRange[]) {
     `Broadcasting slide highlights (${highlights.length}) to ${clients.size} clients`,
   )
 
-  for (const [clientId, conn] of clients) {
-    try {
-      sendToClient(conn.ws, message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 

@@ -30,6 +30,10 @@ import {
   upsertChatRoom,
 } from '../service/chat'
 import { lastChatSeq, queueChatRoomClear } from '../service/chat-cloud'
+import {
+  listProgramProposalCards,
+  type ProgramProposalCard,
+} from '../service/program-proposals'
 import { listProposalCards, type ProposalCard } from '../service/proposals'
 import { describeScreenLinkEndpoints } from '../service/screen-links'
 import { getUserById } from '../service/users'
@@ -98,7 +102,7 @@ export async function handleChatRoutes(
       const marks = readMarks(url)
       if (!marks)
         return respond(400, { error: 'read must be room:message pairs' })
-      const shownCards = cardsFor(context).map((card) => card.id)
+      const shownCards = cardIds(cardsFor(context))
       const reader = { userId: context?.userId ?? null, marks, shownCards }
       return respond(200, { data: listChatRooms(reader) })
     }
@@ -120,14 +124,25 @@ export async function handleChatRoutes(
   return deleteRoom(room.id, respond)
 }
 
-/** The proposals' cards this caller may see: of one room, or of all. */
+/**
+ * The proposals' cards this caller may see, of one room or of all: to the
+ * control room, and to a program.
+ */
 function cardsFor(
   context: RequestContext | null,
   roomId: number | null = null,
-): ProposalCard[] {
-  if (!context) return []
-  return listProposalCards(listChatProposalIds(roomId), proposalViewer(context))
+): { proposals: ProposalCard[]; programProposals: ProgramProposalCard[] } {
+  if (!context) return { proposals: [], programProposals: [] }
+  const ids = listChatProposalIds(roomId)
+  const viewer = proposalViewer(context)
+  return {
+    proposals: listProposalCards(ids, viewer),
+    programProposals: listProgramProposalCards(ids, viewer),
+  }
 }
+
+const cardIds = (cards: ReturnType<typeof cardsFor>) =>
+  [...cards.proposals, ...cards.programProposals].map((card) => card.id)
 
 function createRoom(body: unknown, respond: Respond): Response {
   const name = readChatName(body)
@@ -167,11 +182,10 @@ async function handleMessages(
     const after = readAfterId(url)
     if (after === null)
       return respond(400, { error: 'after must be a message id' })
-    const proposals = cardsFor(context, roomId)
-    const shown = proposals.map((card) => card.id)
+    const cards = cardsFor(context, roomId)
     return respond(200, {
-      ...listChatMessages(roomId, after, shown),
-      proposals,
+      ...listChatMessages(roomId, after, cardIds(cards)),
+      ...cards,
     })
   }
   if (req.method === 'DELETE') {

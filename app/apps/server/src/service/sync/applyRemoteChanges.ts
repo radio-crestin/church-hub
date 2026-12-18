@@ -16,7 +16,7 @@ import type {
 import type { SQLQueryBindings } from 'bun:sqlite'
 import { getRawDatabase } from '../../db'
 import { createLogger } from '../../utils/logger'
-import { inSlices } from '../../utils/requestPriority'
+import { inSlices, yieldToRequests } from '../../utils/requestPriority'
 import { chatMemberIds } from '../chat-keys/chatMemberIds'
 import { rotateChatKeyIfMemberLeft } from '../chat-keys/rotateChatKeyIfMemberLeft'
 import { nestingProblem } from '../schedules/nestingLimits'
@@ -509,7 +509,9 @@ export async function applyRemoteChanges(
   const inTransaction = (run: () => void) =>
     db.transaction(() => withTriggersSuppressed(run))()
 
+  let slices = 0
   await inSlices(ops, applyOp, (run) => {
+    slices++
     edited = editedSince(startedAt)
     inTransaction(() => {
       run()
@@ -517,6 +519,8 @@ export async function applyRemoteChanges(
       writeSongsSearchIndex(sliceSongs.splice(0))
     })
   })
+  // A large apply lets the work waiting run before its last step too.
+  if (slices > 1) await yieldToRequests()
   inTransaction(finish)
   if (chatMembers) rotateChatKeyIfMemberLeft(chatMembers)
 

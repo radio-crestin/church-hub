@@ -44,6 +44,7 @@ import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
+import { handleProgramProposalRoutes } from '../routes/program-proposals'
 import { handleProposalRoutes } from '../routes/proposals'
 import { handlePublicPageRoutes } from '../routes/public-page'
 import { handleRemoteAccessRoutes } from '../routes/remote-access'
@@ -109,6 +110,7 @@ import {
   restoreBackup,
   restoreLocalBackup,
   runLocalBackup,
+  saveBackupCopy,
   uploadBackup,
   upsertBackupConfig,
 } from '../service/backup'
@@ -129,6 +131,7 @@ import {
   searchBible,
 } from '../service/bible'
 import { isBibleDownloadUrl } from '../service/bible/isBibleDownloadUrl'
+import { VERSES_FTS_TABLE } from '../service/bible/text-search/verseSearchState'
 import {
   addBookmark as addBibleBookmark,
   addBookmarkNote as addBibleBookmarkNote,
@@ -157,7 +160,6 @@ import {
 } from '../service/chat-keys'
 import { parsePptFile } from '../service/conversion'
 import {
-  checkpointAndExport,
   getDatabaseInfo,
   type ImportOptions,
   importDatabase,
@@ -335,6 +337,7 @@ import {
   validateCategoryInput,
   validateSongBackground,
 } from '../service/songs'
+import { SONGS_FTS_TABLE } from '../service/songs/song-search/fetchSongCandidates'
 import {
   countPendingChanges,
   getLibraryLoading,
@@ -350,6 +353,7 @@ import {
   upsertSyncConfig,
 } from '../service/sync'
 import { escapeHtml } from '../service/text-search/text/escapeHtml'
+import { loadVocabularyInSlices } from '../service/text-search/vocabularyStore'
 import { nameDefaultAccounts } from '../service/users/nameDefaultAccounts'
 import { getBootHealth } from '../utils/bootState'
 import { DATABASE_ID_HEADER, getDatabaseId } from '../utils/databaseId'
@@ -1290,11 +1294,15 @@ export function createFetchHandler(): (
         )
       }
 
-      const result = await checkpointAndExport(body.destinationPath)
-      if (!result.success) {
+      // A backup like a local one: without the chat (saveBackupCopy).
+      try {
+        await saveBackupCopy(body.destinationPath)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        logger.error(`Database export failed: ${message}`)
         return handleCors(
           req,
-          new Response(JSON.stringify({ error: result.error }), {
+          new Response(JSON.stringify({ error: message }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' },
           }),
@@ -1303,9 +1311,12 @@ export function createFetchHandler(): (
 
       return handleCors(
         req,
-        new Response(JSON.stringify({ data: result }), {
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            data: { success: true, exportedPath: body.destinationPath },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
       )
     }
 
@@ -4370,6 +4381,7 @@ export function createFetchHandler(): (
         .split(',')
         .map((id) => parseInt(id, 10))
         .filter((id) => !isNaN(id))
+      await loadVocabularyInSlices(SONGS_FTS_TABLE)
       const results = searchSongs(
         query,
         categoryIds && categoryIds.length > 0 ? categoryIds : undefined,
@@ -6538,6 +6550,7 @@ export function createFetchHandler(): (
           limit: limitParam ? parseInt(limitParam, 10) : 50,
         }
 
+        await loadVocabularyInSlices(VERSES_FTS_TABLE)
         const result = searchBible(input)
 
         return handleCors(
@@ -8043,6 +8056,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (proposalsResponse) return proposalsResponse
+
+    // What the worship team proposes to change in a program
+    const programProposalsResponse = await handleProgramProposalRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (programProposalsResponse) return programProposalsResponse
 
     // Where the key sealing saved secrets is kept
     const secretStoreResponse = await handleSecretStoreRoutes(

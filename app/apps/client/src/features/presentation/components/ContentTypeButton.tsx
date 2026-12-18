@@ -18,8 +18,9 @@ interface ContentTypeButtonProps {
 const WITH_NAME =
   'flex min-w-0 shrink items-center gap-2 h-8 rounded-lg px-3 text-sm font-medium bg-field text-fg hover:bg-hover transition-colors'
 
+// On the filled background of the controls beside it (a phone's bar).
 const ICON_ONLY =
-  'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover active:bg-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-field text-fg-label hover:bg-hover active:bg-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 /** What is live, by its kind's icon and name; a tap opens where it came from. */
 export function ContentTypeButton({

@@ -15,7 +15,7 @@ export function OnboardingFooter({ children, error }: OnboardingFooterProps) {
     <div className="sticky bottom-0 -mt-4 space-y-3 bg-app pt-4 pb-10 sm:pb-8">
       {children}
       {error && (
-        <p role="alert" className="text-center text-sm font-medium text-fg">
+        <p role="alert" className="text-center text-sm text-danger">
           {error}
         </p>
       )}

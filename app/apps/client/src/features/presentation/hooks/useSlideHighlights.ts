@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { useHasPermission } from '~/provider/permissions-provider'
 import { randomUUID } from '~/utils/randomUUID'
+import { useCanSeeScreen } from './useCanSeeScreen'
 import {
   addSlideHighlight,
   clearSlideHighlights,
@@ -23,14 +23,14 @@ const POLL_MS = 10_000
  * down (refreshAfterSocketGap), so they are polled only while it is down.
  */
 export function useSlideHighlights() {
-  const canViewControlRoom = useHasPermission('control_room.view')
+  const canSeeScreen = useCanSeeScreen()
   const socketConnected = useSocketConnected()
   return useQuery({
     queryKey: slideHighlightsQueryKey,
     queryFn: getSlideHighlights,
     refetchInterval: socketConnected ? false : POLL_MS,
     staleTime: socketConnected ? Infinity : 5000,
-    enabled: canViewControlRoom,
+    enabled: canSeeScreen,
   })
 }
 
