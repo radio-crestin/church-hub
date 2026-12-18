@@ -231,6 +231,14 @@ test.describe('Mixing: performers, bands, songs and the stage', () => {
       sourceId: source.id,
     })
     expect(left.removed).toBe(source.id)
+    // Elena stays on the stage without her mic until she is removed too: a
+    // singer left there would change the next spec's console-setup plan.
+    await tool(request, 'performer_remove', {
+      performerId: elena.id,
+      confirm: true,
+    })
+    stage = await tool(request, 'stage_get')
+    expect(linkOf(elena.id)).toBeUndefined()
   })
 
   test("a performer's channel is saved from the practice mixer", async ({
