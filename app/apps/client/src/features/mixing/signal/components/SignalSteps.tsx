@@ -13,7 +13,7 @@ export function SignalSteps({ view }: { view: SignalPageView }) {
               ? 'bg-fg-hint'
               : i === view.step
                 ? 'bg-fg'
-                : 'bg-field'
+                : 'bg-line-strong'
           }`}
         />
       ))}
