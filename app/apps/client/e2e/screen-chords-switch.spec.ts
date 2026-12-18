@@ -222,9 +222,13 @@ test.describe('The Show chords switch', () => {
     })
     const chordScale = page.getByTestId('screen-editor-chord-scale')
     await expect(chordScale).toHaveValue('60')
+    // The preview draws sample chords, so the chord size can be tuned on it.
+    const previewChords = page.locator('[data-chord]')
+    await expect(previewChords.first()).toBeVisible()
     await editorToggle.click()
     await expect.poll(showsChords).toBe(false)
     await expect(editorToggle).toHaveAttribute('aria-checked', 'false')
     await expect(chordScale).toHaveCount(0)
+    await expect(previewChords).toHaveCount(0)
   })
 })
