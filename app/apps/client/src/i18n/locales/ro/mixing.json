@@ -2610,6 +2610,14 @@
       "invert": "{{name}}: polaritate opusă față de {{other}}",
       "delayOn": "{{name}}: întârziere pornită",
       "delayTime": "{{name}}: întârziat cu {{ms, number}} ms, ca să ajungă odată cu {{other}}"
+    },
+    "ringout": {
+      "running": "Rulează eliminarea microfoniei pe canalul {{channel}} în {{into}}: așteaptă să se termine sau oprește-o.",
+      "measuring": "Rulează o măsurătoare a sălii: așteaptă să se termine.",
+      "stillRunning": "Eliminarea microfoniei încă rulează: oprește-o întâi.",
+      "otherConsole": "S-a făcut pe {{console}}, nu pe consola conectată acum: conecteaz-o ca s-o anulezi.",
+      "bus": "busul {{number}}",
+      "main": "mixul principal"
     }
   },
   "listen": {

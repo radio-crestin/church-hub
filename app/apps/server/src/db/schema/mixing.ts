@@ -203,3 +203,39 @@ export const mixingMonitorRoutings = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.consoleId, table.mixKey] })],
 )
+
+/**
+ * Ring-outs: a mic's gain raised into a mix until it rang, with the notches
+ * that held it and where the gain was left, kept for the Rooms page and
+ * ringout_undo. Local to this computer (not synced). Created by the
+ * add-mixing-ringouts migration.
+ */
+export const mixingRingouts = sqliteTable(
+  'mixing_ringouts',
+  {
+    id: text('id').primaryKey(),
+    // The saved console's id (mixing_consoles); null for one never saved.
+    consoleId: text('console_id'),
+    consoleName: text('console_name').notNull(),
+    roomId: text('room_id').notNull(),
+    micChannel: integer('mic_channel').notNull(),
+    // JSON StripTarget: the bus or the main the mic was rung out into.
+    intoTarget: text('into_target').notNull(),
+    // 'send' | 'output'
+    raise: text('raise').notNull(),
+    // The change set its writes are in (mixing_changes.group_id).
+    groupId: text('group_id').notNull(),
+    // The console backup taken before it (mixing_scenes.id).
+    backupId: integer('backup_id'),
+    // JSON { userId, agent }
+    by: text('by').notNull(),
+    // JSON RingOutResult; null while it runs.
+    result: text('result'),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }).notNull(),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+    undoneAt: integer('undone_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [
+    index('idx_mixing_ringouts_room').on(table.roomId, table.startedAt),
+  ],
+)

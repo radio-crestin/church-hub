@@ -139,7 +139,7 @@ export type MixingEvent =
   | { type: 'scenes' }
   /** A locator was added, renamed, moved or removed (the Changes view). */
   | { type: 'locators' }
-  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), the performers, stage, equipment or console setups, or the OBS camera sync (a test's progress, its profiles, the last apply). */
+  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), the performers, stage, equipment or console setups, or the OBS camera sync (a test's progress, its profiles, the last apply), or a ring-out (its progress, a new or undone one). */
   | {
       type:
         | 'playbooks'
@@ -152,6 +152,7 @@ export type MixingEvent =
         | 'equipment'
         | 'setup'
         | 'obs_sync'
+        | 'ringout'
     }
   /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
   | { type: 'rooms' }

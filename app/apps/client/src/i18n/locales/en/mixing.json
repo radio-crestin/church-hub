@@ -2557,6 +2557,14 @@
       "invert": "{{name}}: polarity opposite {{other}}",
       "delayOn": "{{name}}: delay on",
       "delayTime": "{{name}}: delayed {{ms, number}} ms, to arrive with {{other}}"
+    },
+    "ringout": {
+      "running": "A ring-out of channel {{channel}} into {{into}} is running. Wait for it or stop it.",
+      "measuring": "A room measurement is running. Wait for it to finish.",
+      "stillRunning": "This ring-out is still running. Stop it first.",
+      "otherConsole": "It was done on {{console}}, not on the console connected now. Connect it to undo.",
+      "bus": "bus {{number}}",
+      "main": "the main mix"
     }
   },
   "listen": {
