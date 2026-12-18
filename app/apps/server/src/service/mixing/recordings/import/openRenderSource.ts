@@ -9,7 +9,12 @@ import { readAudioHeader } from './readAudioHeader'
  */
 export async function openRenderSource(
   file: string,
-  options: { tempDir: string; sampleRate: number; rate: number },
+  options: {
+    tempDir: string
+    sampleRate: number
+    rate: number
+    signal?: AbortSignal
+  },
 ): Promise<AudioReader> {
   const own = readAudioHeader(file)
   if (own && own.sampleRate === options.sampleRate && options.rate === 1) {
@@ -19,5 +24,6 @@ export async function openRenderSource(
     dir: options.tempDir,
     sampleRate: options.sampleRate,
     rate: options.rate,
+    signal: options.signal,
   })
 }

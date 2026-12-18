@@ -7,9 +7,16 @@ export async function waitForImport(
   id: string,
   timeoutMs = 10 * 60_000,
 ): Promise<Recording> {
-  const deadline = Date.now() + timeoutMs
-  while (runningImports.has(id) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 50))
+  const running = runningImports.get(id)
+  if (running) {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      running.done,
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+      }),
+    ])
+    clearTimeout(timer)
   }
   return getRecording(id)
 }

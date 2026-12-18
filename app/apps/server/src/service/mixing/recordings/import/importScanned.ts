@@ -189,9 +189,10 @@ export function importScanned(
     render.push({ out, clips })
   })
 
-  runningImports.add(id)
-  void runImport(recording, render, copies).finally(() =>
+  const abort = new AbortController()
+  const done = runImport(recording, render, copies, abort.signal).finally(() =>
     runningImports.delete(id),
   )
+  runningImports.set(id, { abort, done })
   return recording
 }

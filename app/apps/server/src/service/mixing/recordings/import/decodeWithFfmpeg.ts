@@ -17,9 +17,14 @@ let decoded = 0
 export async function decodeWithFfmpeg(
   file: string,
   info: AudioInfo,
-  options: { dir: string; sampleRate: number; rate: number },
+  options: {
+    dir: string
+    sampleRate: number
+    rate: number
+    signal?: AbortSignal
+  },
 ): Promise<AudioReader> {
-  const { dir, sampleRate, rate } = options
+  const { dir, sampleRate, rate, signal } = options
   mkdirSync(dir, { recursive: true })
   const out = join(dir, `${basename(file)}.${process.pid}.${++decoded}.f32`)
   const filters =
@@ -43,6 +48,7 @@ export async function decodeWithFfmpeg(
       out,
     ],
     DECODE_TIMEOUT_MS,
+    signal,
   )
   if (code !== 0) {
     rmSync(out, { force: true })

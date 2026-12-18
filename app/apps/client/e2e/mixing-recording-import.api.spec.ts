@@ -1,4 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  rmSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type APIRequestContext, expect, test } from '@playwright/test'
@@ -178,6 +184,57 @@ test.describe('Mixing: importing a folder of stems as a recording', () => {
     // The mono stems are used where they are; the stereo one is split into the recording's folder.
     expect(done?.tracks[0]?.file).toBe(join(folder, 'Sunday - 01 Kick.wav'))
     expect(done?.tracks[2]?.file).toBe('tracks/03 Keys L.wav')
+  })
+
+  test('deleting a recording while it imports stops the import, and nothing comes back', async ({
+    request,
+  }) => {
+    // A long stereo stem: split into the recording's folder, block by block.
+    const long = mkdtempSync(join(tmpdir(), 'church-hub-import-long-'))
+    try {
+      const frames = 48_000 * 60 * 30
+      const header = Buffer.alloc(44)
+      header.write('RIFF', 0)
+      header.writeUInt32LE(36 + frames * 4, 4)
+      header.write('WAVE', 8)
+      header.write('fmt ', 12)
+      header.writeUInt32LE(16, 16)
+      header.writeUInt16LE(1, 20)
+      header.writeUInt16LE(2, 22)
+      header.writeUInt32LE(48_000, 24)
+      header.writeUInt32LE(48_000 * 4, 28)
+      header.writeUInt16LE(4, 32)
+      header.writeUInt16LE(16, 34)
+      header.write('data', 36)
+      header.writeUInt32LE(frames * 4, 40)
+      const file = join(long, 'Long - 01 Keys.wav')
+      writeFileSync(file, header)
+      truncateSync(file, 44 + frames * 4)
+
+      const started = await tool<{ recording: ImportedRecording }>(
+        request,
+        'recording_import',
+        { path: long, name: 'Deleted while importing' },
+      )
+      const id = started.recording.id
+      const { dir } = await tool<{ dir: string }>(request, 'recording_files', {
+        recordingId: id,
+      })
+      expect(started.recording.status).toBe('importing')
+      await tool(request, 'recording_delete', { recordingId: id })
+      expect(existsSync(dir)).toBe(false)
+      // Asked again later: the folder and the row stay gone.
+      await new Promise((r) => setTimeout(r, 1500))
+      expect(existsSync(dir)).toBe(false)
+      const { recordings } = await tool<{ recordings: ImportedRecording[] }>(
+        request,
+        'recording_list',
+        {},
+      )
+      expect(recordings.some((r) => r.id === id)).toBe(false)
+    } finally {
+      rmSync(long, { recursive: true, force: true })
+    }
   })
 
   test('a channel the console does not have is refused', async ({

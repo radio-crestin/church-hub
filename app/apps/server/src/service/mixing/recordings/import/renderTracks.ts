@@ -23,6 +23,7 @@ class Sources {
   constructor(
     private tempDir: string,
     private sampleRate: number,
+    private signal?: AbortSignal,
   ) {}
 
   reader(clip: RenderClip): Promise<AudioReader> {
@@ -33,6 +34,7 @@ class Sources {
         tempDir: this.tempDir,
         sampleRate: this.sampleRate,
         rate: clip.rate,
+        signal: this.signal,
       })
       this.readers.set(key, reader)
     }
@@ -103,7 +105,8 @@ async function addClip(
 
 /**
  * Renders every track to its file, `durationSec` long. `onProgress` gets 0..1 between blocks; the event loop gets a
- * turn there too, so the server keeps answering while a long session imports. `cancelled` stops it between blocks.
+ * turn there too, so the server keeps answering while a long session imports. `signal` stops it between blocks, and
+ * stops FFmpeg decoding a file.
  */
 export async function renderTracks(
   tracks: RenderTrack[],
@@ -112,16 +115,16 @@ export async function renderTracks(
     durationSec: number
     tempDir: string
     onProgress?: (done: number) => void
-    cancelled?: () => boolean
+    signal?: AbortSignal
   },
 ): Promise<void> {
   const { sampleRate } = options
   const total = Math.ceil(options.durationSec * sampleRate)
-  const sources = new Sources(options.tempDir, sampleRate)
+  const sources = new Sources(options.tempDir, sampleRate, options.signal)
   const writers = tracks.map((t) => new WavWriter24(t.out, sampleRate))
   try {
     for (let blockStart = 0; blockStart < total; blockStart += BLOCK_FRAMES) {
-      if (options.cancelled?.()) throw new Error('Import cancelled')
+      options.signal?.throwIfAborted()
       const count = Math.min(BLOCK_FRAMES, total - blockStart)
       for (const [i, track] of tracks.entries()) {
         const out = new Float32Array(count)

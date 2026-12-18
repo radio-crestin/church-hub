@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -17,15 +16,17 @@ const PROGRESS_MS = 1000
 
 /**
  * Writes an import's tracks (files copied as they are, the rest rendered) and marks the recording done, or
- * interrupted with the error. Deleting the recording's folder meanwhile stops it, and nothing more is saved.
+ * interrupted with the error. `signal` (deleting the recording) stops it between files and blocks, and FFmpeg
+ * decoding; nothing more is saved then, and every file is closed when it returns.
  */
 export async function runImport(
   recording: Recording,
   render: RenderTrack[],
   copies: Array<{ from: string; to: string }>,
+  signal: AbortSignal,
 ): Promise<void> {
   const dir = recordingDir(recording.id)
-  const gone = () => !existsSync(dir)
+  const gone = () => signal.aborted
   const imported = recording.imported as ImportedFrom
   const save = (changes: Partial<Recording>) => {
     upsertRecording({
@@ -57,7 +58,7 @@ export async function runImport(
         durationSec: recording.durationMs / 1000,
         tempDir: join(dir, '.decoding'),
         onProgress: (done) => progress(before + done * (1 - before)),
-        cancelled: gone,
+        signal,
       })
     }
     if (gone()) return
