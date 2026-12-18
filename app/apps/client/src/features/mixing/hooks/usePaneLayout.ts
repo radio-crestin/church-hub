@@ -6,19 +6,18 @@ import { panesSetting, type ToggledPanes } from '../utils/mixingSettings'
 
 export type PaneLayout = Record<MixingPane, boolean>
 
-/** What each view opens with: the browser beside the service, the device chain under the desk. */
+/** What each view opens with: the browser beside the service, Detail under the desk, Changes on the right of both. */
 export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
-  service: { browser: true, detail: false, agent: false },
-  mixer: { browser: false, detail: true, agent: false },
-  changes: { browser: false, detail: false, agent: false },
-  recordings: { browser: false, detail: false, agent: false },
-  rooms: { browser: false, detail: false, agent: false },
-  stream: { browser: false, detail: false, agent: false },
-  setup: { browser: false, detail: false, agent: false },
+  service: { browser: true, detail: false, changes: true, agent: false },
+  mixer: { browser: false, detail: true, changes: true, agent: false },
+  recordings: { browser: false, detail: false, changes: false, agent: false },
+  rooms: { browser: false, detail: false, changes: false, agent: false },
+  stream: { browser: false, detail: false, changes: false, agent: false },
+  setup: { browser: false, detail: false, changes: false, agent: false },
 }
 
-/** On a phone or a narrow window a pane is a sheet over the view: none opens by itself. */
-const CLOSED: PaneLayout = { browser: false, detail: false, agent: false }
+/** On a phone or a narrow window, the view and each pane are tabs: the view's, or a pane's. */
+export type PaneTab = 'view' | MixingPane
 
 const withPane = (
   toggled: ToggledPanes,
@@ -36,28 +35,27 @@ export function widePanes(toggled: ToggledPanes, view: MixingView): PaneLayout {
 }
 
 /**
- * The panes open in a view. `isWide`: panes sit beside the view and are
- * remembered per view on this device (Settings › Mixing › Layout shows them too).
- * Narrower, a pane is a sheet: it stays open only until the page is left.
+ * The panes open in a view. `isWide`: panes sit around the view, where the
+ * workspace puts them (Edit layout), and which are open is remembered per
+ * view on this device (Settings › Mixing › Layout shows them too). Narrower,
+ * the view and the panes are tabs: a pane "open" is its tab chosen.
  */
 export function usePaneLayout(view: MixingView, isWide: boolean) {
   const [stored, setStored] = usePersistedStore(panesSetting)
-  const [sheets, setSheets] = useState<ToggledPanes>({})
+  const [tab, setTab] = useState<PaneTab>('view')
   const layout: PaneLayout = isWide
     ? widePanes(stored, view)
-    : { ...CLOSED, ...sheets[view] }
+    : {
+        browser: tab === 'browser',
+        detail: tab === 'detail',
+        changes: tab === 'changes',
+        agent: tab === 'agent',
+      }
 
   const toggle = useCallback(
     (pane: MixingPane, open?: boolean) => {
       if (!isWide) {
-        setSheets((current) =>
-          withPane(
-            current,
-            view,
-            pane,
-            open ?? !{ ...CLOSED, ...current[view] }[pane],
-          ),
-        )
+        setTab((current) => ((open ?? current !== pane) ? pane : 'view'))
         return
       }
       const current = panesSetting.get()
@@ -68,7 +66,7 @@ export function usePaneLayout(view: MixingView, isWide: boolean) {
     [view, isWide, setStored],
   )
 
-  return { layout, toggle }
+  return { layout, toggle, tab, setTab }
 }
 
 /** Sets whether a pane opens beside a view on a wide screen (Settings › Mixing › Layout). */

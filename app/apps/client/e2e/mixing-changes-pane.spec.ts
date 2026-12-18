@@ -11,7 +11,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
- * The Changes view on the practice mixer (CH-280): Capture takes a snapshot that
+ * The Changes pane on the practice mixer (CH-280): Capture takes a snapshot that
  * shows on the track and in the browser, comparing it with now restores it as
  * one change you can undo; Mark puts a flag, and "Back to" it is one change
  * too; the lanes and the selected strip filter the log, and a row selects its
@@ -88,7 +88,7 @@ function toastUndo(page: Page, message: RegExp) {
     .getByRole('button', { name: 'Undo', exact: true })
 }
 
-test.describe('Mixing: the Changes view', () => {
+test.describe('Mixing: the Changes pane', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
     const res = await request.post('/api/mixing/connect', {
@@ -117,7 +117,7 @@ test.describe('Mixing: the Changes view', () => {
     await data(
       request.post('/api/mixing/scenes', { data: { name: 'Just before' } }),
     )
-    await page.goto('/mixing?view=changes')
+    await page.goto('/mixing?view=mixer')
     await page.getByTestId('mixing-timeline-capture').click()
     let snapshot: Scene | undefined
     await expect
@@ -171,7 +171,7 @@ test.describe('Mixing: the Changes view', () => {
     )
     await setLevels(request, { 12: -6 })
     await unanswered('/ch/12/eq/1', async () => {
-      await page.goto('/mixing?view=changes')
+      await page.goto('/mixing?view=mixer')
       await page.getByTestId(`mixing-timeline-snapshot-${full.id}`).click()
       const panel = page.getByTestId('mixing-compare')
       await panel.getByTestId('mixing-compare-restore').click()
@@ -203,7 +203,7 @@ test.describe('Mixing: the Changes view', () => {
     await data(request.delete(`/api/mixing/scenes/${full.id}`))
   })
 
-  test('A/B in the browser: one snapshot set as A, Compare with A on another opens their differences in the Changes view', async ({
+  test('A/B in the browser: one snapshot set as A, Compare with A on another opens their differences in the Changes pane', async ({
     page,
     request,
   }) => {
@@ -245,7 +245,7 @@ test.describe('Mixing: the Changes view', () => {
         (locator) => locator.id,
       ),
     )
-    await page.goto('/mixing?view=changes')
+    await page.goto('/mixing?view=mixer')
     await page.getByTestId('mixing-timeline-mark').click()
     let id = 0
     await expect
@@ -296,7 +296,7 @@ test.describe('Mixing: the Changes view', () => {
     const [eight, seven] = changes.filter((change) => change.id > lastId)
     if (!seven || !eight) throw new Error('the changes were not logged')
 
-    await page.goto('/mixing?view=changes')
+    await page.goto('/mixing?view=mixer')
     const rowSeven = page.getByTestId(`mixing-change-${seven.id}`)
     const rowEight = page.getByTestId(`mixing-change-${eight.id}`)
     await expect(rowSeven).toBeVisible()
@@ -346,7 +346,7 @@ test.describe('Mixing: the Changes view', () => {
     await expect(rows).toHaveCount(count + 1)
 
     await rows.first().getByRole('button').first().click()
-    await expect(page.getByTestId('mixing-view-panel-changes')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
     await expect(page.getByTestId('mixing-compare')).toContainText(
       'against now',
     )

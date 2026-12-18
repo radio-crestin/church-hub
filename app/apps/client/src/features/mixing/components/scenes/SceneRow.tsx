@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { useMixComparison } from '../../hooks/useMixComparison'
-import { useOpenChangesView } from '../../hooks/useOpenChangesView'
+import { useOpenChangesPane } from '../../hooks/useOpenChangesPane'
 import { useSceneActions } from '../../hooks/useSceneActions'
 import type { MixScene } from '../../types'
 import { sceneName } from '../../utils/sceneName'
@@ -30,7 +30,7 @@ export function SceneRow({ scene, canControl, isConnected }: SceneRowProps) {
   const { t, i18n } = useTranslation('mixing')
   const actions = useSceneActions()
   const { comparison, compare, sceneA, setSceneA } = useMixComparison()
-  const openChanges = useOpenChangesView()
+  const openChanges = useOpenChangesPane()
   const [draft, setDraft] = useState<string | null>(null)
   const name = sceneName(scene, t, i18n.language)
   const isOpen =

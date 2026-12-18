@@ -289,7 +289,6 @@
     "mixer": "Mixer",
     "stream": "Stream",
     "setup": "Setup",
-    "changes": "Changes",
     "recordings": "Recordings",
     "rooms": "Rooms"
   },
@@ -313,6 +312,7 @@
     "browser": "Browser",
     "detail": "Detail",
     "detailOf": "Detail · {{name}}",
+    "changes": "Changes",
     "agent": "Agent",
     "close": "Close {{pane}}"
   },
@@ -986,7 +986,7 @@
     },
     "panes": {
       "title": "Panes",
-      "description": "Which panes open beside each view on a wide screen. On a phone or a narrow window, a pane opens only when you ask for it.",
+      "description": "Which panes open beside each view on a wide screen; Arrange panels on the Mixing page moves and resizes them. On a phone or a narrow window, the view and the panes are tabs.",
       "view": "View"
     }
   },

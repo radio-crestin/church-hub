@@ -134,7 +134,6 @@ export interface DiscoveredConsole {
 export type MixingView =
   | 'service'
   | 'mixer'
-  | 'changes'
   | 'recordings'
   | 'rooms'
   | 'stream'
@@ -143,8 +142,8 @@ export type MixingView =
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
 export type { SetupSection } from './components/setup/setupSections'
 
-/** The panes around a view: shown and hidden, remembered per view. */
-export type MixingPane = 'browser' | 'detail' | 'agent'
+/** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
+export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'

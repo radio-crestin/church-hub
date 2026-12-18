@@ -120,7 +120,7 @@ export function TimelineTrack({
 
   return (
     <div
-      className="relative select-none"
+      className="@container relative select-none"
       data-testid="mixing-timeline-track"
       aria-label={t('timeline.trackLabel')}
       role="group"
@@ -160,7 +160,7 @@ export function TimelineTrack({
             .map((at, index) => (
               <span
                 key={at}
-                className={`absolute top-0 h-full whitespace-nowrap border-l border-line pl-1 text-xs leading-7 tabular-nums text-fg-hint ${index % 2 ? 'max-md:hidden' : ''}`}
+                className={`absolute top-0 h-full whitespace-nowrap border-l border-line pl-1 text-xs leading-7 tabular-nums text-fg-hint ${index % 2 ? '@max-lg:hidden' : ''}`}
                 style={{ left: x(at) }}
               >
                 {formatClock(at, i18n.language)}

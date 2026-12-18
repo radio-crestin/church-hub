@@ -295,7 +295,6 @@
     "mixer": "Mixer",
     "stream": "Transmisiune",
     "setup": "Configurare",
-    "changes": "Modificări",
     "recordings": "Înregistrări",
     "rooms": "Săli"
   },
@@ -319,6 +318,7 @@
     "browser": "Bibliotecă",
     "detail": "Detalii",
     "detailOf": "Detalii · {{name}}",
+    "changes": "Modificări",
     "agent": "Asistent",
     "close": "Închide {{pane}}"
   },
@@ -1002,7 +1002,7 @@
     },
     "panes": {
       "title": "Panouri",
-      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat. Pe telefon sau într-o fereastră îngustă, un panou se deschide doar când îl ceri.",
+      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat; „Aranjează panourile” din pagina Mixaj le mută și le redimensionează. Pe telefon sau într-o fereastră îngustă, vederea și panourile sunt file.",
       "view": "Vedere"
     }
   },

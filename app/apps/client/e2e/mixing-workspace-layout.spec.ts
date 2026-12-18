@@ -1,0 +1,213 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+
+/**
+ * Mixing's panes as a Workspace, like the Bible's and the songs' (CH-280):
+ * Changes on the right of the view, moved and hidden with "Arrange panels",
+ * the layout kept over a reload, each pane shown or hidden per view, and on a
+ * phone the view and the panes as tabs.
+ */
+test.use({ viewport: { width: 1440, height: 900 } })
+
+const LAYOUT_KEY = 'workspace.mixing.layout'
+
+async function boxOf(page: Page, testId: string) {
+  const box = await page.getByTestId(testId).boundingBox()
+  if (!box) throw new Error(`${testId} is not visible`)
+  return box
+}
+
+/** The stored arrangement, as a list of columns of panel ids. */
+async function arrangement(page: Page): Promise<string[][] | null> {
+  return page.evaluate((key) => {
+    const raw = window.localStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { columns: { panelIds: string[] }[] }
+    return parsed.columns.map((column) => column.panelIds)
+  }, LAYOUT_KEY)
+}
+
+/** Drags with enough steps for dnd-kit to follow. */
+async function dragTo(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 20 })
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+}
+
+async function usePracticeMixer(request: APIRequestContext) {
+  const res = await request.post('/api/mixing/connect', {
+    data: { kind: 'practice' },
+  })
+  expect((await res.json()).data.state).toBe('connected')
+}
+
+test.describe('Mixing: the panes as a workspace', () => {
+  test.beforeEach(async ({ page, request }) => {
+    await setAppLanguage(page, 'en')
+    await usePracticeMixer(request)
+  })
+
+  test.afterAll(async ({ request }) => {
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test('Changes sits on the right of the view; moved with Arrange panels it stays there after a reload, and Reset puts it back', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=mixer')
+    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
+    const view = await boxOf(page, 'mixing-view-panel-mixer')
+    const changes = await boxOf(page, 'mixing-pane-changes')
+    expect(changes.x).toBeGreaterThanOrEqual(view.x + view.width)
+    // Detail sits under the view.
+    const detail = await boxOf(page, 'mixing-pane-detail')
+    expect(detail.y).toBeGreaterThanOrEqual(view.y + view.height)
+
+    // Arrange panels puts a handle on each pane: Changes dropped on the
+    // view's left edge becomes a column of its own, left of the view.
+    await page.getByTestId('workspace-edit-layout').click()
+    await expect(page.getByTestId('workspace-edit-toolbar')).toBeVisible()
+    await expect(page.getByTestId('workspace-edit-layout')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    const grip = await boxOf(page, 'workspace-move-changes')
+    const target = await boxOf(page, 'workspace-panel-view')
+    await dragTo(
+      page,
+      { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 },
+      { x: target.x + 12, y: target.y + target.height / 2 },
+    )
+    await expect
+      .poll(async () => {
+        const columns = (await arrangement(page)) ?? []
+        const at = (id: string) =>
+          columns.findIndex((column) => column.includes(id))
+        return at('changes') >= 0 && at('changes') < at('view')
+      })
+      .toBe(true)
+    await page.getByTestId('workspace-done-editing').click()
+    await expect(page.getByTestId('workspace-edit-toolbar')).toHaveCount(0)
+
+    const movedLeft = async () => {
+      const pane = await boxOf(page, 'mixing-pane-changes')
+      const desk = await boxOf(page, 'mixing-view-panel-mixer')
+      return pane.x + pane.width <= desk.x
+    }
+    expect(await movedLeft()).toBe(true)
+    await page.reload()
+    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
+    expect(await movedLeft()).toBe(true)
+
+    // Reset layout puts it back on the right.
+    await page.getByTestId('workspace-edit-layout').click()
+    await page.getByTestId('workspace-reset-layout').click()
+    await page.getByTestId('workspace-done-editing').click()
+    const reset = await boxOf(page, 'mixing-pane-changes')
+    const desk = await boxOf(page, 'mixing-view-panel-mixer')
+    expect(reset.x).toBeGreaterThanOrEqual(desk.x + desk.width)
+  })
+
+  test('Changes is shown or hidden per view, from the bar, its Close or the side column, and remembered', async ({
+    page,
+  }) => {
+    await page.goto('/mixing?view=mixer')
+    const pane = page.getByTestId('mixing-pane-changes')
+    const toggle = page.getByTestId('mixing-pane-toggle-changes')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await pane.getByRole('button', { name: 'Close Changes' }).click()
+    await expect(pane).toHaveCount(0)
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await page.reload()
+    await expect(page.getByTestId('mixing-desk')).toBeVisible()
+    await expect(pane).toHaveCount(0)
+
+    // Hidden in the Mixer view only: the Service view still has it.
+    await page.getByTestId('mixing-view-service').click()
+    await expect(pane).toBeVisible()
+    // Recordings opens without it, and the bar brings it in there too.
+    await page.getByTestId('mixing-view-recordings').click()
+    await expect(pane).toHaveCount(0)
+    await toggle.click()
+    await expect(pane).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+Alt+KeyC')
+    await expect(pane).toHaveCount(0)
+
+    // Back in the Mixer view, Ctrl/Cmd+Alt+C shows it again.
+    await page.getByTestId('mixing-view-mixer').click()
+    await page.locator('body').click({ position: { x: 5, y: 5 } })
+    await page.keyboard.press('ControlOrMeta+Alt+KeyC')
+    await expect(pane).toBeVisible()
+
+    // The side column also hides from its divider, as on the Bible's page,
+    // and stays hidden after a reload.
+    await page.getByTestId('workspace-last-column-toggle').click()
+    await expect
+      .poll(async () => (await pane.boundingBox())?.width ?? 0)
+      .toBeLessThan(4)
+    await page.reload()
+    await expect(page.getByTestId('mixing-desk')).toBeVisible()
+    await expect
+      .poll(async () => (await pane.boundingBox())?.width ?? 0)
+      .toBeLessThan(4)
+    await page.getByTestId('workspace-last-column-toggle').click()
+    await expect
+      .poll(async () => (await pane.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(200)
+  })
+
+  test('Settings › Mixing › Layout sets which views open with Changes', async ({
+    page,
+  }) => {
+    await page.goto('/settings/mixing/layout')
+    const service = page.getByTestId('mixing-setting-pane-service-changes')
+    const recordings = page.getByTestId(
+      'mixing-setting-pane-recordings-changes',
+    )
+    await expect(service).toHaveAttribute('aria-checked', 'true')
+    await expect(recordings).toHaveAttribute('aria-checked', 'false')
+    await recordings.click()
+    await page.goto('/mixing?view=recordings')
+    await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
+  })
+
+  test('on a phone the view and the panes are tabs, with no Arrange panels', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/mixing?view=mixer')
+    await expect(page.getByTestId('mixing-desk')).toBeVisible()
+    await expect(page.getByTestId('workspace-tab-view')).toHaveText('Mixer')
+    await expect(page.getByTestId('workspace-edit-layout')).toHaveCount(0)
+    await expect(page.getByTestId('mixing-pane-toggle-changes')).toHaveCount(0)
+
+    await page.getByTestId('workspace-tab-changes').click()
+    const pane = page.getByTestId('mixing-pane-changes')
+    await expect(pane.getByTestId('mixing-timeline-capture')).toBeVisible()
+    await expect(page.getByTestId('mixing-desk')).toHaveCount(0)
+    // No Close on a tab: the tabs switch it.
+    await expect(
+      pane.getByRole('button', { name: 'Close Changes' }),
+    ).toHaveCount(0)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
+
+    await page.getByTestId('workspace-tab-view').click()
+    await expect(page.getByTestId('mixing-desk')).toBeVisible()
+  })
+})

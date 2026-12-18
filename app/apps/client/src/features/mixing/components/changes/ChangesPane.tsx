@@ -1,8 +1,6 @@
-import { History } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SectionHeader } from '~/ui/page'
 import { ChangeLog } from './ChangeLog'
 import { ComparePanel } from './ComparePanel'
 import { LocksSection } from './LocksSection'
@@ -29,12 +27,12 @@ import { LANE_SOURCES, LANES, type Lane } from '../../utils/changeLane'
 import { targetLabel } from '../../utils/targetLabel'
 
 /**
- * Changes: every change of the service on one time ruler, a lane per source, with the
+ * The Changes pane: every change of the service on one time ruler, a lane per source, with the
  * snapshots and locators; tap a moment, a locator or a snapshot to see what
  * differs and step back to it. Below, the same changes as a list with Undo,
  * and what the operator holds by hand.
  */
-export function ChangesView() {
+export function ChangesPane() {
   const { t } = useTranslation('mixing')
   const { mix, canControl, isConnected } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
@@ -112,16 +110,11 @@ export function ChangesView() {
   }
 
   return (
-    <section
-      aria-label={t('views.changes')}
+    <div
       data-testid="mixing-timeline"
-      className="flex w-full min-w-0 max-w-4xl flex-col gap-3 rounded-xl border border-line bg-panel p-4 sm:p-5 lg:overflow-y-auto scrollbar-thin [&>*]:shrink-0"
+      className="flex min-w-0 flex-col gap-3 p-3 [&>*]:shrink-0"
     >
-      <SectionHeader
-        icon={History}
-        title={t('views.changes')}
-        description={t('timeline.hint')}
-      />
+      <p className="text-xs text-fg-hint">{t('timeline.hint')}</p>
       <TimelineToolbar
         lanes={lanes}
         onToggleLane={toggleLane}
@@ -180,6 +173,6 @@ export function ChangesView() {
         testId="mixing-changes"
         withNotes
       />
-    </section>
+    </div>
   )
 }
