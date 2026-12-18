@@ -26,8 +26,10 @@ function settle(line: EngineLine): void {
   if (!call) return
   pending.delete(line.id)
   clearTimeout(call.timer)
-  if ('error' in line) call.reject(new Error(line.error))
-  else call.resolve(line.result)
+  if ('error' in line) {
+    const { error } = line
+    call.reject(new Error(typeof error === 'string' ? error : error.message))
+  } else call.resolve(line.result)
 }
 
 /** Each chunk the stream gives, until it ends. */
