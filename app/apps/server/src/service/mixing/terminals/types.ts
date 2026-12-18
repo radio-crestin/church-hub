@@ -1,3 +1,5 @@
+import type { ConversationControl, SessionMode } from './conversation/types'
+
 /** What a terminal runs: an agent connected to Church Hub's mixing, or this computer's shell. */
 export type TerminalAgent = 'claude-code' | 'codex' | 'shell'
 
@@ -12,6 +14,8 @@ export interface TerminalRequest {
   agent: TerminalAgent
   /** A folder of the person's to work in; null works in the session's own folder. */
   folder: string | null
+  /** An agent's first view; a shell is always a terminal. */
+  mode: SessionMode
   cols: number
   rows: number
 }
@@ -33,6 +37,10 @@ export interface TerminalInfo {
   /** It could not start (the program is missing): why. */
   error: string | null
   viewers: number
+  /** Shown as a conversation (the agent headless) or as its terminal. */
+  mode: SessionMode
+  /** A conversation's agent is working on a turn. */
+  busy: boolean
 }
 
 /** The program, its arguments and environment for one terminal. */
@@ -88,3 +96,4 @@ export type TerminalControl =
   | { t: 'closed' }
   | { t: 'replaced' }
   | { t: 'error'; message: string }
+  | ConversationControl

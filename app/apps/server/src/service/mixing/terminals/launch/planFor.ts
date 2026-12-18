@@ -13,15 +13,11 @@ import type { LaunchPlan } from '../types'
  */
 export function planFor(
   context: Omit<LaunchContext, 'mcpUrl' | 'token' | 'modes'>,
+  modes = readAgentPermissionModes(),
 ): LaunchPlan {
   const { url, token } = agentConnection()
   try {
-    return launchPlan({
-      ...context,
-      modes: readAgentPermissionModes(),
-      mcpUrl: url,
-      token,
-    })
+    return launchPlan({ ...context, modes, mcpUrl: url, token })
   } catch (error) {
     throw new MixingInputError(
       error instanceof Error ? error.message : String(error),

@@ -23,8 +23,11 @@ import {
   requireShellRunner,
   requireWatcher,
   restartTerminal,
+  SESSION_MODES,
+  type SessionMode,
   saveDroppedFile,
   spawnTerminal,
+  switchSessionMode,
   TERMINAL_AGENTS,
   type TerminalAgent,
   type TerminalCaller,
@@ -36,7 +39,7 @@ import {
 type HandleCors = (req: Request, res: Response) => Response
 
 const ID =
-  /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart|files))?$/
+  /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart|files|mode))?$/
 
 async function readBody(req: Request): Promise<Record<string, unknown>> {
   const body = await req.json().catch(() => null)
@@ -51,7 +54,7 @@ const size = (value: unknown, fallback: number) => {
   return Number.isFinite(number) ? Math.min(500, Math.max(2, number)) : fallback
 }
 
-/** POST /api/mixing/terminals: who runs, where, and its first size (an agent's permission mode is Settings › Mixing › AI agents'). */
+/** POST /api/mixing/terminals: who runs, where, shown how, and its first size (an agent's permission mode is Settings › Mixing › AI agents'). */
 async function spawnFrom(req: Request, caller: TerminalCaller) {
   const body = await readBody(req)
   const agent = body.agent as TerminalAgent
@@ -62,10 +65,15 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
     typeof body.folder === 'string' && body.folder.trim()
       ? body.folder.trim()
       : null
+  const mode = body.mode ?? 'conversation'
+  if (!SESSION_MODES.includes(mode as SessionMode)) {
+    throw new TerminalError(`mode is one of ${SESSION_MODES.join(', ')}`)
+  }
   return spawnTerminal(
     {
       agent,
       folder,
+      mode: mode as SessionMode,
       cols: size(body.cols, 100),
       rows: size(body.rows, 30),
     },
@@ -143,7 +151,16 @@ async function answer(
     )
   }
   if (req.method === 'POST' && action === 'restart') {
-    return Response.json({ data: restartTerminal(id, caller) })
+    return Response.json({ data: await restartTerminal(id, caller) })
+  }
+  if (req.method === 'POST' && action === 'mode') {
+    const { mode } = await readBody(req)
+    if (!SESSION_MODES.includes(mode as SessionMode)) {
+      throw new TerminalError(`mode is one of ${SESSION_MODES.join(', ')}`)
+    }
+    return Response.json({
+      data: await switchSessionMode(id, mode as SessionMode, caller),
+    })
   }
   if (req.method === 'DELETE' && !action) {
     killTerminal(id, caller)
@@ -155,7 +172,8 @@ async function answer(
 /**
  * Terminals in Mixing (AI Mixing's terminal commands): the list, starting
  * an agent or a shell, a viewer's ticket for /ws/terminal, restarting,
- * closing, saving a file dropped on one, and opening a path a terminal printed. What a terminal prints or
+ * closing, showing an agent's session as a conversation or its terminal,
+ * saving a file dropped on one, and opening a path a terminal printed. What a terminal prints or
  * is sent is never logged.
  */
 export async function handleMixingTerminalRoutes(

@@ -1015,7 +1015,50 @@
       "uploading_one": "Se trimite 1 fișier…",
       "uploading_few": "Se trimit {{count}} fișiere…",
       "uploading_other": "Se trimit {{count}} de fișiere…",
-      "failed": "{{name}} nu a putut fi trimis în terminal."
+      "failed": "{{name}} nu a putut fi trimis în terminal.",
+      "conversationHint": "Lăsați fișierele aici ca să le atașați"
+    },
+    "mode": {
+      "label": "Cum se vede sesiunea",
+      "conversation": "Conversație",
+      "terminal": "Terminal",
+      "busy": "Agentul lucrează: opriți-l întâi, apoi comutați."
+    },
+    "conversation": {
+      "label": "Conversația cu {{agent}}",
+      "mixingTool": "Mixaj · {{tool}}",
+      "toolStatus": {
+        "running": "Rulează",
+        "done": "Gata",
+        "failed": "Eșuat"
+      },
+      "noOutput": "Fără rezultat",
+      "seeChanges": "Vedeți ce a schimbat",
+      "ask": "Permiteți {{tool}}?",
+      "allow": "Permite",
+      "allowAlways": "Permite mereu",
+      "deny": "Refuză",
+      "askStatus": {
+        "pending": "Așteaptă un răspuns",
+        "allowed": "Permis",
+        "denied": "Refuzat",
+        "cancelled": "Nu mai întreabă"
+      },
+      "answer": "Răspunde",
+      "thinking": "Gândire",
+      "done_one": "Gata în {{count}} secundă",
+      "done_few": "Gata în {{count}} secunde",
+      "done_other": "Gata în {{count}} de secunde",
+      "stopped": "Oprit",
+      "emptyTitle": "Scrieți-i lui {{agent}}",
+      "emptyHint": "Lucrează pe acest calculator, conectat la Mixaj. Trageți sau lipiți fișiere ca să i le dați.",
+      "working": "{{agent}} lucrează…",
+      "placeholder": "Scrieți-i lui {{agent}}…",
+      "messageLabel": "Mesaj pentru {{agent}}",
+      "watching": "Puteți urmări sesiunea; un administrator scrie în ea.",
+      "removeFile": "Eliminați {{name}}",
+      "send": "Trimite",
+      "stop": "Oprește"
     }
   },
   "settingsPages": {

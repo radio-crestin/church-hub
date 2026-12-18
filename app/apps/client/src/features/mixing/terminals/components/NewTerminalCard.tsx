@@ -59,6 +59,8 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
       .mutateAsync({
         agent,
         folder: folderMode === 'choose' ? folder : null,
+        // An agent opens as a conversation; its terminal is a switch away.
+        mode: 'conversation',
         cols: DEFAULT_COLS,
         rows: DEFAULT_ROWS,
       })

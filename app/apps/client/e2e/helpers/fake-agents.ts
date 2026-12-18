@@ -5,7 +5,8 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { TEST_AGENTS_DIR } from '../../playwright.config'
 
@@ -13,7 +14,9 @@ import { TEST_AGENTS_DIR } from '../../playwright.config'
  * Stand-ins for `claude` and `codex` on this worker's test server
  * (playwright.config.ts looks for agents' programs only in TEST_AGENTS_DIR's
  * `bin`). Each records its arguments in `<program>.log` and, for `mcp add`,
- * writes the agent's config with Church Hub in it, as the real one does; a
+ * writes the agent's config with Church Hub in it, as the real one does;
+ * `claude` run headless hands over to fake-claude-stream.mjs and
+ * `codex app-server` to fake-codex-app-server.mjs; a
  * failing one says its arguments on stderr and exits 3. Never the real
  * programs, never the developer's own configs.
  */
@@ -21,6 +24,13 @@ import { TEST_AGENTS_DIR } from '../../playwright.config'
 type Program = 'claude' | 'codex'
 
 const BIN = join(TEST_AGENTS_DIR, 'bin')
+/** Claude Code headless (stream-json), played by a Node script beside this one. */
+const HELPERS = dirname(fileURLToPath(import.meta.url))
+const CLAUDE_STREAM = join(HELPERS, 'fake-claude-stream.mjs')
+/** Codex's app server, played by another. */
+const CODEX_APP_SERVER = join(HELPERS, 'fake-codex-app-server.mjs')
+/** Each Codex thread/start's params, as the stand-in got them. */
+const CODEX_THREADS = join(BIN, 'codex-threads.jsonl')
 const isWindows = process.platform === 'win32'
 
 /** The config `mcp add` writes, relative to its folder variable. */
@@ -47,6 +57,17 @@ function unixScript(program: Program, fails: boolean): string {
   return [
     '#!/bin/sh',
     `printf '%s\\n' "$*" >> '${log}'`,
+    ...(program === 'claude'
+      ? [
+          'case "$*" in *"--input-format stream-json"*)',
+          `  exec '${process.execPath}' '${CLAUDE_STREAM}' "$@" ;;`,
+          'esac',
+        ]
+      : [
+          'case "$*" in *" app-server")',
+          `  FAKE_AGENTS_BIN='${BIN}' exec '${process.execPath}' '${CODEX_APP_SERVER}' ;;`,
+          'esac',
+        ]),
     'if [ "$2" = "add" ]; then',
     `  mkdir -p "$${dirVar}"`,
     `  printf '%s\\n' '${body}' > "$${dirVar}/${file}"`,
@@ -64,6 +85,9 @@ function windowsScript(program: Program, fails: boolean): string {
   return [
     '@echo off',
     `echo %*>> "${log}"`,
+    program === 'claude'
+      ? `echo %* | findstr /C:"--input-format stream-json" >nul && ("${process.execPath}" "${CLAUDE_STREAM}" %* & exit /b)`
+      : `echo %* | findstr /C:"app-server" >nul && (set "FAKE_AGENTS_BIN=${BIN}" & "${process.execPath}" "${CODEX_APP_SERVER}" & exit /b)`,
     'if "%2"=="add" (',
     `  if not exist "%${dirVar}%" mkdir "%${dirVar}%"`,
     `  echo ${body}> "%${dirVar}%\\${file}"`,
@@ -87,6 +111,15 @@ export function fakeAgentCalls(program: Program): string[] {
   const log = join(BIN, `${program}.log`)
   if (!existsSync(log)) return []
   return readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean)
+}
+
+/** The params of each thread the stand-in Codex app server was asked to start. */
+export function fakeCodexThreads(): Record<string, unknown>[] {
+  if (!existsSync(CODEX_THREADS)) return []
+  return readFileSync(CODEX_THREADS, 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
 }
 
 /** Writes an agent's config as if Church Hub were registered in it by hand. */

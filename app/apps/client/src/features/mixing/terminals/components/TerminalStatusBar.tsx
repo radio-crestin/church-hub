@@ -14,7 +14,8 @@ interface TerminalStatusBarProps {
   onClose: (terminal: TerminalInfo) => void
   /** Opens the new-session form; absent when it is open. */
   onNew?: () => void
-  onSearch: () => void
+  /** Opens Find; absent for a conversation, which has none. */
+  onSearch?: () => void
 }
 
 const ICON_BUTTON =
@@ -95,16 +96,18 @@ export function TerminalStatusBar({
           {chosenFolder && folderName(chosenFolder)}
         </p>
       )}
-      <button
-        type="button"
-        aria-label={t('terminals.search.label')}
-        data-testid="mixing-terminal-search-open"
-        onClick={onSearch}
-        {...searchInfo}
-        className={`${ICON_BUTTON} max-md:ml-auto`}
-      >
-        <Search size={14} strokeWidth={1.5} aria-hidden />
-      </button>
+      {onSearch && (
+        <button
+          type="button"
+          aria-label={t('terminals.search.label')}
+          data-testid="mixing-terminal-search-open"
+          onClick={onSearch}
+          {...searchInfo}
+          className={`${ICON_BUTTON} max-md:ml-auto`}
+        >
+          <Search size={14} strokeWidth={1.5} aria-hidden />
+        </button>
+      )}
     </div>
   )
 }

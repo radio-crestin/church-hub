@@ -1003,7 +1003,49 @@
       "hint": "Drop to give the files to the terminal",
       "uploading_one": "Sending 1 file…",
       "uploading_other": "Sending {{count}} files…",
-      "failed": "{{name}} could not be sent to the terminal."
+      "failed": "{{name}} could not be sent to the terminal.",
+      "conversationHint": "Drop to attach the files"
+    },
+    "mode": {
+      "label": "How the session shows",
+      "conversation": "Conversation",
+      "terminal": "Terminal",
+      "busy": "The agent is working: stop it first, then switch."
+    },
+    "conversation": {
+      "label": "Conversation with {{agent}}",
+      "mixingTool": "Mixing · {{tool}}",
+      "toolStatus": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed"
+      },
+      "noOutput": "No output",
+      "seeChanges": "See what it changed",
+      "ask": "Allow {{tool}}?",
+      "allow": "Allow",
+      "allowAlways": "Allow always",
+      "deny": "Deny",
+      "askStatus": {
+        "pending": "Waiting for an answer",
+        "allowed": "Allowed",
+        "denied": "Denied",
+        "cancelled": "No longer asked"
+      },
+      "answer": "Answer",
+      "thinking": "Thinking",
+      "done_one": "Done in {{count}} second",
+      "done_other": "Done in {{count}} seconds",
+      "stopped": "Stopped",
+      "emptyTitle": "Write to {{agent}}",
+      "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",
+      "working": "{{agent}} is working…",
+      "placeholder": "Write to {{agent}}…",
+      "messageLabel": "Message to {{agent}}",
+      "watching": "You can watch this session; an administrator writes in it.",
+      "removeFile": "Remove {{name}}",
+      "send": "Send",
+      "stop": "Stop"
     }
   },
   "settingsPages": {

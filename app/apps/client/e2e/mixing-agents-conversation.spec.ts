@@ -1,0 +1,244 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import {
+  fakeAgentCalls,
+  installFakeAgent,
+  removeFakeAgents,
+} from './helpers/fake-agents'
+
+/**
+ * Mixing › Agents as a conversation (CH-282): Claude Code and Codex run
+ * headless, their words in Markdown, their tools folded, their permission
+ * prompts and questions as buttons; Stop ends a turn; files go with a
+ * message; the same session switches to its terminal and back. The
+ * stand-ins (helpers/fake-claude-stream.mjs, fake-codex-app-server.mjs)
+ * speak the real protocols; the real programs never run.
+ */
+
+async function closeAll(request: APIRequestContext) {
+  const list = await request.get('/api/mixing/terminals')
+  for (const terminal of (await list.json()).data.terminals) {
+    await request.delete(`/api/mixing/terminals/${terminal.id}`)
+  }
+}
+
+async function startAgent(page: Page, agent: 'claude-code' | 'codex') {
+  await page.goto('/mixing?view=agents')
+  await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
+  await page.getByTestId(`mixing-terminal-agent-${agent}`).click()
+  await page.getByTestId('mixing-terminal-start').click()
+  const conversation = page.getByTestId('mixing-conversation')
+  await expect(conversation).toHaveAttribute('data-connected', 'true')
+  await expect(conversation).toHaveAttribute('data-can-input', 'true')
+  return conversation
+}
+
+async function write(page: Page, text: string) {
+  await page.getByTestId('mixing-conversation-input').fill(text)
+  await page.getByTestId('mixing-conversation-send').click()
+}
+
+test.describe('Mixing › Agents: a conversation', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  test.beforeAll(async ({ request }) => {
+    await closeAll(request)
+    removeFakeAgents()
+    installFakeAgent('claude')
+    installFakeAgent('codex')
+  })
+
+  test.afterAll(async ({ request }) => {
+    await closeAll(request)
+    removeFakeAgents()
+  })
+
+  test.beforeEach(async ({ page, request }) => {
+    await closeAll(request)
+    await setAppLanguage(page, 'en')
+  })
+
+  test('Claude Code answers in Markdown, asks before a tool, asks a question, and stops when told', async ({
+    page,
+  }) => {
+    await startAgent(page, 'claude-code')
+    await expect(page.getByText('Write to Claude Code 1')).toBeVisible()
+
+    // Enter sends; the reply is Markdown, drawn as such.
+    await page.getByTestId('mixing-conversation-input').fill('hello hub')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('mixing-conversation-user')).toHaveText(
+      'hello hub',
+    )
+    const reply = page.getByTestId('mixing-conversation-text').last()
+    await expect(reply.locator('strong')).toHaveText('Echo:')
+    await expect(reply).toContainText('hello hub')
+    await expect(
+      page.getByTestId('mixing-conversation-end').last(),
+    ).toHaveAttribute('data-ok', 'true')
+
+    // A permission prompt: Allow runs the tool, its result folded under it.
+    await write(page, 'please ask first')
+    const ask = page.getByTestId('mixing-conversation-ask').last()
+    await expect(ask).toHaveAttribute('data-status', 'pending')
+    await expect(ask).toContainText('echo church-42')
+    await page.getByTestId('mixing-conversation-allow').click()
+    await expect(ask).toHaveAttribute('data-status', 'allowed')
+    const tool = page.getByTestId('mixing-conversation-tool').last()
+    await expect(tool).toHaveAttribute('data-status', 'done')
+    await tool.getByRole('button').first().click()
+    await expect(tool.locator('pre')).toHaveText('church-42')
+    await expect(page.getByText('Ran it.', { exact: true })).toBeVisible()
+
+    // Allow always hands Claude Code its suggested rule; Deny refuses.
+    await write(page, 'ask always')
+    await page.getByTestId('mixing-conversation-allow-always').click()
+    await expect(page.getByText('Ran it, and I may from now on.')).toBeVisible()
+    await write(page, 'ask again')
+    await page.getByTestId('mixing-conversation-deny').click()
+    await expect(page.getByText("Fine, I won't.")).toBeVisible()
+    await expect(
+      page.getByTestId('mixing-conversation-tool').last(),
+    ).toHaveAttribute('data-status', 'failed')
+
+    // A question: its choices as buttons, then Answer.
+    await write(page, 'a question please')
+    const question = page.getByTestId('mixing-conversation-question')
+    await expect(question).toContainText('Which mix?')
+    await question.getByRole('button', { name: /Sunday/ }).click()
+    await page.getByTestId('mixing-conversation-answer').click()
+    await expect(page.getByText('You chose Sunday.')).toBeVisible()
+    await expect(question).toHaveAttribute('data-status', 'answered')
+
+    // A long turn: Stop interrupts it.
+    await write(page, 'a slow job')
+    await expect(page.getByTestId('mixing-conversation-working')).toBeVisible()
+    await page.getByTestId('mixing-conversation-stop').click()
+    await expect(
+      page.getByTestId('mixing-conversation-end').last(),
+    ).toHaveAttribute('data-ok', 'false')
+    await expect(page.getByTestId('mixing-conversation-send')).toBeVisible()
+  })
+
+  test('files dropped on the conversation go with the next message, a picture as a picture', async ({
+    page,
+  }) => {
+    await startAgent(page, 'claude-code')
+    const drop = await page.evaluateHandle(() => {
+      const data = new DataTransfer()
+      // A 1×1 PNG.
+      const png = Uint8Array.from(
+        atob(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        ),
+        (char) => char.charCodeAt(0),
+      )
+      data.items.add(new File([png], 'stage.png', { type: 'image/png' }))
+      data.items.add(new File(['hymn 42'], 'order.txt', { type: 'text/plain' }))
+      return data
+    })
+    const conversation = page.getByTestId('mixing-conversation')
+    await conversation.dispatchEvent('dragenter', { dataTransfer: drop })
+    await expect(page.getByTestId('mixing-conversation-drop')).toBeVisible()
+    await conversation.dispatchEvent('drop', { dataTransfer: drop })
+    await expect(
+      page.getByTestId('mixing-conversation-attachment'),
+    ).toHaveCount(2)
+    await write(page, 'here are the files')
+    await expect(page.getByText('I got 2 files and 1 pictures.')).toBeVisible()
+    await expect(page.getByTestId('mixing-conversation-user')).toContainText(
+      'stage.png',
+    )
+    await expect(
+      page.getByTestId('mixing-conversation-attachment'),
+    ).toHaveCount(0)
+  })
+
+  test('the same session switches to its terminal and back, but not in the middle of a turn', async ({
+    page,
+  }) => {
+    await startAgent(page, 'claude-code')
+    await write(page, 'remember this')
+    await expect(page.getByText('remember this').last()).toBeVisible()
+    await expect(page.getByTestId('mixing-conversation-end')).toHaveCount(1)
+
+    // Not while it works.
+    await write(page, 'a slow job')
+    await expect(page.getByTestId('mixing-conversation-working')).toBeVisible()
+    await page.getByTestId('mixing-session-mode-terminal').click()
+    await expect(page.getByTestId('mixing-session-mode-error')).toContainText(
+      'stop it first',
+    )
+    await page.getByTestId('mixing-conversation-stop').click()
+    await expect(page.getByTestId('mixing-conversation-working')).toHaveCount(0)
+
+    // Its terminal resumes the same Claude Code session.
+    const before = fakeAgentCalls('claude').length
+    await page.getByTestId('mixing-session-mode-terminal').click()
+    await expect(page.getByTestId('mixing-terminal')).toBeVisible()
+    await expect(page.getByTestId('mixing-conversation')).toHaveCount(0)
+    await expect.poll(() => fakeAgentCalls('claude').length).toBe(before + 1)
+    const terminalCall = fakeAgentCalls('claude').at(-1) as string
+    expect(terminalCall).toMatch(/--resume [0-9a-f-]{36}$/)
+    expect(terminalCall).not.toContain('stream-json')
+
+    // Back: the conversation comes from Claude Code's transcript.
+    await page.getByTestId('mixing-session-mode-conversation').click()
+    const conversation = page.getByTestId('mixing-conversation')
+    await expect(conversation).toHaveAttribute('data-connected', 'true')
+    await expect(
+      page.getByTestId('mixing-conversation-user').first(),
+    ).toHaveText('remember this')
+    await expect(page.getByText('Echo:').first()).toBeVisible()
+    expect(fakeAgentCalls('claude').at(-1)).toContain('--resume ')
+  })
+
+  test('Codex answers through its app server, and its approvals are Allow and Deny', async ({
+    page,
+  }) => {
+    await startAgent(page, 'codex')
+    await write(page, 'hello codex')
+    await expect(page.getByText('Codex heard: hello codex')).toBeVisible()
+    await write(page, 'ask to run')
+    await expect(page.getByTestId('mixing-conversation-ask')).toContainText(
+      'echo church-42',
+    )
+    await page.getByTestId('mixing-conversation-allow').click()
+    const tool = page.getByTestId('mixing-conversation-tool').last()
+    await expect(tool).toHaveAttribute('data-status', 'done')
+    await expect(
+      page.getByTestId('mixing-conversation-end').last(),
+    ).toHaveAttribute('data-ok', 'true')
+  })
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+    test('the conversation fits the screen, with 44px controls to write and send', async ({
+      page,
+    }) => {
+      await startAgent(page, 'claude-code')
+      const input = page.getByTestId('mixing-conversation-input')
+      await input.tap()
+      await input.fill('from the phone')
+      const send = page.getByTestId('mixing-conversation-send')
+      const box = await send.boundingBox()
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+      await send.tap()
+      await expect(page.getByText('from the phone').last()).toBeVisible()
+      await expect(
+        page.getByTestId('mixing-conversation-text').last(),
+      ).toContainText('from the phone')
+      const width = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      )
+      expect(width).toBeLessThanOrEqual(390)
+    })
+  })
+})

@@ -44,3 +44,12 @@ export const DROPPED_FILES_DIR = 'files'
 
 /** A dropped file is at most this big: under the remote tunnel's 64 MB body. */
 export const DROPPED_FILE_MAX_BYTES = 50 * 1024 * 1024
+
+/** The end of what a headless agent wrote on stderr, shown when it ends badly. */
+export const STDERR_TAIL_BYTES = 2000
+
+/** A tool's result in the conversation is cut to this many characters. */
+export const TOOL_OUTPUT_MAX = 4000
+
+/** A picture given to Claude is sent as a picture up to this size (the Messages API's 5 MB). */
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024

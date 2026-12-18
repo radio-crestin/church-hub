@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { ConversationViewer } from './ConversationViewer'
+import type {
+  ConversationControl,
+  ConversationItem,
+  ConversationRequest,
+} from './types'
+
+export interface ConversationState {
+  items: ConversationItem[]
+  busy: boolean
+  canInput: boolean
+  running: boolean
+  connected: boolean
+  /** It went away (closed), or this person may not watch it. */
+  gone: 'closed' | 'refused' | null
+  /** The server refused what was sent (watching only, a prompt already answered). */
+  refused: boolean
+}
+
+const INITIAL: ConversationState = {
+  items: [],
+  busy: false,
+  canInput: false,
+  running: true,
+  connected: false,
+  gone: null,
+  refused: false,
+}
+
+function reduce(
+  state: ConversationState,
+  message: ConversationControl,
+): ConversationState {
+  switch (message.t) {
+    case 'conversation':
+      return {
+        ...state,
+        items: message.items,
+        busy: message.busy,
+        canInput: message.canInput,
+        running: message.running,
+        refused: false,
+      }
+    case 'item': {
+      const at = state.items.findIndex((item) => item.id === message.item.id)
+      const items =
+        at < 0
+          ? [...state.items, message.item]
+          : state.items.map((item, i) => (i === at ? message.item : item))
+      return { ...state, items }
+    }
+    case 'busy':
+      return { ...state, busy: message.busy }
+    case 'exit':
+      return { ...state, running: false, busy: false }
+    case 'error':
+      return { ...state, refused: true }
+    default:
+      return state
+  }
+}
+
+/** A session's conversation, attached while `visible`: its items, whether a turn runs, and how to say, answer and stop. */
+export function useConversation(id: string, visible: boolean) {
+  const [state, setState] = useState<ConversationState>(INITIAL)
+  const viewer = useRef<ConversationViewer | null>(null)
+
+  useEffect(() => {
+    if (!visible) return
+    const current = new ConversationViewer(
+      id,
+      (message) => setState((previous) => reduce(previous, message)),
+      (connected) => setState((previous) => ({ ...previous, connected })),
+      (gone) => setState((previous) => ({ ...previous, gone })),
+    )
+    viewer.current = current
+    return () => {
+      current.close()
+      viewer.current = null
+    }
+  }, [id, visible])
+
+  const send = useCallback((request: ConversationRequest) => {
+    viewer.current?.send(request)
+  }, [])
+
+  return { state, send }
+}

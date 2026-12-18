@@ -3,15 +3,18 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 import {
   fakeAgentCalls,
+  fakeCodexThreads,
   installFakeAgent,
   removeFakeAgents,
 } from './helpers/fake-agents'
 
 /**
- * Claude Code and Codex in a terminal (CH-282) start in the permission mode
- * Settings › Mixing › AI agents sets (CH-270): its flags come right after the
- * program's name, a restart takes the mode as it is then, and the New
- * session card says which mode applies. The stand-ins
+ * Claude Code and Codex in Mixing › Agents (CH-282) start in the permission
+ * mode Settings › Mixing › AI agents sets (CH-270): in a terminal its flags
+ * come right after the program's name; headless as a conversation, Claude
+ * Code gets the same flags and its prompts on stdio, and Codex's app
+ * server gets the mode with its thread. A restart takes the mode as it is
+ * then, and the New session card says which mode applies. The stand-ins
  * (helpers/fake-agents.ts) record their arguments; the real programs never
  * run.
  */
@@ -62,7 +65,7 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     await setModes(request, { claudeCode: 'plan', codex: 'full-access' })
     const start = async (agent: string) => {
       const res = await request.post('/api/mixing/terminals', {
-        data: { agent },
+        data: { agent, mode: 'terminal' },
       })
       expect(res.status(), await res.text()).toBe(201)
       return (await res.json()).data.id as string
@@ -91,12 +94,41 @@ test.describe('Terminals: the agents start in their permission modes', () => {
     )
     // The mode is the administrator's call: a terminal can't choose its own.
     const asked = await request.post('/api/mixing/terminals', {
-      data: { agent: 'claude-code', permissions: 'full' },
+      data: { agent: 'claude-code', mode: 'terminal', permissions: 'full' },
     })
     expect(asked.status(), await asked.text()).toBe(201)
     expect(await lastCall('claude', 3)).toMatch(
       /^--dangerously-skip-permissions --mcp-config /,
     )
+  })
+
+  test('headless, Claude Code keeps its mode and asks on stdio, and Codex gets its mode with the thread', async ({
+    request,
+  }) => {
+    await closeAll(request)
+    await setModes(request, { claudeCode: 'plan', codex: 'full-access' })
+    const claudeCalls = fakeAgentCalls('claude').length
+    const started = await request.post('/api/mixing/terminals', {
+      data: { agent: 'claude-code', mode: 'conversation' },
+    })
+    expect(started.status(), await started.text()).toBe(201)
+    expect((await started.json()).data.mode).toBe('conversation')
+    expect(await lastCall('claude', claudeCalls + 1)).toMatch(
+      /^--permission-mode plan --mcp-config .* --session-id [0-9a-f-]{36} --output-format stream-json --verbose --input-format stream-json --permission-prompt-tool stdio$/,
+    )
+
+    const codexCalls = fakeAgentCalls('codex').length
+    const codex = await request.post('/api/mixing/terminals', {
+      data: { agent: 'codex', mode: 'conversation' },
+    })
+    expect(codex.status(), await codex.text()).toBe(201)
+    expect(await lastCall('codex', codexCalls + 1)).toMatch(/ app-server$/)
+    await expect
+      .poll(() => fakeCodexThreads().at(-1))
+      .toMatchObject({
+        approvalPolicy: 'never',
+        sandbox: 'danger-full-access',
+      })
   })
 
   test('the New session card says which mode the agent starts in, and where it is changed', async ({

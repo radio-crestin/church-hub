@@ -1,5 +1,5 @@
 import { Maximize2 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
@@ -15,6 +15,7 @@ import { useThemeVersion } from '../hooks/useThemeVersion'
 import { useXterm } from '../hooks/useXterm'
 import type { TerminalInfo } from '../types'
 import { isMac } from '../utils/isMac'
+import { quotePath } from '../utils/quotePath'
 import { terminalKeys } from '../utils/terminalKeys'
 import { terminalTheme } from '../utils/terminalTheme'
 
@@ -57,11 +58,19 @@ export function TerminalPane({
   const viewer = useTerminalViewer(terminal.id, xterm, visible)
   const { state } = viewer
   const mod = isMac() ? '⌘' : 'Ctrl'
+  const windows = Boolean(xterm?.term.options.windowsPty?.backend)
+  // A dropped file's path is typed in, quoted for the shell, as a native terminal does.
+  const typePaths = useCallback(
+    (paths: string[]) =>
+      viewer.send(
+        `${paths.map((path) => quotePath(path, windows)).join(' ')} `,
+      ),
+    [viewer.send, windows],
+  )
   const dropped = useDroppedFiles(
     terminal.id,
     state.canInput && state.running,
-    Boolean(xterm?.term.options.windowsPty?.backend),
-    viewer.send,
+    typePaths,
   )
   const screenInfo = useInfo(
     t('terminals.info.screen', {

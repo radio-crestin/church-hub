@@ -1,0 +1,302 @@
+import type { AgentProtocol, ConversationHost } from './AgentProtocol'
+import type {
+  ConversationAnswer,
+  ConversationControl,
+  ConversationItem,
+} from './types'
+import { mixingLogger } from '../../logger'
+import { KILL_GRACE_MS, STDERR_TAIL_BYTES } from '../constants'
+import { isDroppedFile } from '../dropped-files/isDroppedFile'
+import { endProcessTree } from '../stream/endProcessTree'
+import type {
+  LaunchPlan,
+  TerminalAgent,
+  TerminalInfo,
+  ViewerSink,
+} from '../types'
+
+export interface ConversationSessionInit {
+  id: string
+  agent: TerminalAgent
+  label: string
+  sessionDir: string
+  cwd: string
+  plan: LaunchPlan
+  /** The agent's own session (Claude Code's id, Codex's thread); null until Codex starts one. */
+  agentSessionId: string | null
+  /** What the conversation held before (its transcript, or the session this one replaces). */
+  history: ConversationItem[]
+  protocol: (host: ConversationHost) => AgentProtocol
+  cols: number
+  rows: number
+  onChange: () => void
+}
+
+interface Viewer {
+  sink: ViewerSink
+  canInput: boolean
+}
+
+/**
+ * An agent run headless and shown as a conversation: Claude Code over
+ * stream-json, Codex over its app server (the protocol). Its items are kept
+ * here and sent whole to every viewer as they change; what someone writes,
+ * their answers to its permission prompts and Stop go to the agent. Only a
+ * viewer who may type sends any of them; what is said is never logged.
+ */
+export class ConversationSession {
+  readonly mode = 'conversation' as const
+  readonly id: string
+  readonly agent: TerminalAgent
+  readonly label: string
+  readonly sessionDir: string
+  readonly cwd: string
+  readonly plan: LaunchPlan
+  readonly createdAt = Date.now()
+  agentSessionId: string | null
+  private readonly onChange: () => void
+  private readonly protocol: AgentProtocol
+  private readonly items: ConversationItem[]
+  private readonly index = new Map<string, number>()
+  private readonly viewers = new Map<number, Viewer>()
+  private nextViewer = 1
+  private proc: Bun.Subprocess<'pipe', 'pipe', 'pipe'> | null = null
+  private busy = false
+  private exited = false
+  private exitCode: number | null = null
+  private error: string | null = null
+  private stderrTail = ''
+  private readonly cols: number
+  private readonly rows: number
+
+  constructor(init: ConversationSessionInit) {
+    this.id = init.id
+    this.agent = init.agent
+    this.label = init.label
+    this.sessionDir = init.sessionDir
+    this.cwd = init.cwd
+    this.plan = init.plan
+    this.agentSessionId = init.agentSessionId
+    this.cols = init.cols
+    this.rows = init.rows
+    this.onChange = init.onChange
+    this.items = [...init.history]
+    this.items.forEach((item, i) => this.index.set(item.id, i))
+    this.protocol = init.protocol({
+      upsert: (item) => this.upsert(item),
+      item: (id) => {
+        const i = this.index.get(id)
+        return i === undefined ? undefined : this.items[i]
+      },
+      setBusy: (busy) => this.setBusy(busy),
+      write: (message) => this.writeLine(message),
+      setAgentSessionId: (id) => {
+        this.agentSessionId = id
+      },
+    })
+  }
+
+  /** Starts the agent; one that can't start is an ended session with its error. */
+  start(): void {
+    try {
+      this.proc = Bun.spawn([this.plan.command, ...this.plan.args], {
+        cwd: this.cwd,
+        env: this.plan.env,
+        stdin: 'pipe',
+        stdout: 'pipe',
+        stderr: 'pipe',
+        // Its own process group, ended whole as a terminal's is.
+        detached: true,
+      })
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : String(error)
+      mixingLogger.warn('A conversation could not start', {
+        id: this.id,
+        agent: this.agent,
+        error: this.error,
+      })
+      this.markExited(null)
+      return
+    }
+    void this.readLines(this.proc.stdout, (line) => this.protocol.onLine(line))
+    void this.readLines(this.proc.stderr, (line) => {
+      this.stderrTail = `${this.stderrTail}${line}\n`.slice(-STDERR_TAIL_BYTES)
+    })
+    void this.proc.exited.then((code) => this.markExited(code))
+    this.protocol.start()
+  }
+
+  info(): TerminalInfo {
+    return {
+      id: this.id,
+      agent: this.agent,
+      label: this.label,
+      sessionDir: this.sessionDir,
+      cwd: this.cwd,
+      createdAt: this.createdAt,
+      cols: this.cols,
+      rows: this.rows,
+      running: !this.exited,
+      exitCode: this.exitCode,
+      error: this.error,
+      viewers: this.viewers.size,
+      mode: this.mode,
+      busy: this.busy,
+    }
+  }
+
+  /** The conversation so far, for a session replacing this one. */
+  history(): ConversationItem[] {
+    return [...this.items]
+  }
+
+  isBusy(): boolean {
+    return this.busy
+  }
+
+  /** A viewer joins: it gets every item, then each change. */
+  attach(sink: ViewerSink, { canInput }: { canInput: boolean }): number {
+    const id = this.nextViewer++
+    this.viewers.set(id, { sink, canInput })
+    this.send(sink, {
+      t: 'conversation',
+      items: this.items,
+      busy: this.busy,
+      canInput,
+      running: !this.exited,
+    })
+    this.onChange()
+    return id
+  }
+
+  detach(viewerId: number): void {
+    if (this.viewers.delete(viewerId)) this.onChange()
+  }
+
+  /**
+   * What someone wrote, with the paths of the files they dropped (only
+   * files of this session's `files/` folder); false when they may not.
+   */
+  say(viewerId: number, text: string, files: string[]): boolean {
+    const given = files.filter((path) => isDroppedFile(this.sessionDir, path))
+    if (!this.mayAct(viewerId) || (!text.trim() && given.length === 0)) {
+      return false
+    }
+    return this.protocol.say(text, given)
+  }
+
+  /** An answer to a permission prompt or a question. */
+  answer(viewerId: number, answer: ConversationAnswer): boolean {
+    return this.mayAct(viewerId) && this.protocol.answer(answer)
+  }
+
+  /** Stops the turn running now; the session stays. */
+  stop(viewerId: number): boolean {
+    if (!this.mayAct(viewerId) || !this.busy) return false
+    this.protocol.stop()
+    return true
+  }
+
+  /** Ends the agent (as TerminalSession.close does); viewers get `closed`, or `replaced`. */
+  close({
+    graceMs = KILL_GRACE_MS,
+    replaced = false,
+  }: {
+    graceMs?: number
+    replaced?: boolean
+  } = {}): Promise<void> {
+    for (const viewer of this.viewers.values()) {
+      viewer.sink.control({ t: replaced ? 'replaced' : 'closed' })
+      viewer.sink.close()
+    }
+    this.viewers.clear()
+    const proc = this.proc
+    if (!proc || this.exited) return Promise.resolve()
+    return endProcessTree(proc, () => {}, graceMs)
+  }
+
+  private mayAct(viewerId: number): boolean {
+    return Boolean(this.viewers.get(viewerId)?.canInput) && !this.exited
+  }
+
+  private upsert(item: ConversationItem): void {
+    const i = this.index.get(item.id)
+    if (i === undefined) {
+      this.index.set(item.id, this.items.length)
+      this.items.push(item)
+    } else {
+      this.items[i] = item
+    }
+    this.broadcast({ t: 'item', item })
+  }
+
+  private setBusy(busy: boolean): void {
+    if (this.busy === busy) return
+    this.busy = busy
+    this.broadcast({ t: 'busy', busy })
+    this.onChange()
+  }
+
+  private writeLine(message: unknown): void {
+    if (!this.proc || this.exited) return
+    this.proc.stdin.write(`${JSON.stringify(message)}\n`)
+    this.proc.stdin.flush()
+  }
+
+  private broadcast(message: ConversationControl): void {
+    for (const viewer of this.viewers.values()) this.send(viewer.sink, message)
+  }
+
+  private send(sink: ViewerSink, message: ConversationControl): void {
+    sink.control(message)
+  }
+
+  private async readLines(
+    stream: ReadableStream<Uint8Array>,
+    onLine: (line: string) => void,
+  ): Promise<void> {
+    const decoder = new TextDecoder()
+    let pending = ''
+    const reader = stream.getReader()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      pending += decoder.decode(value, { stream: true })
+      let end = pending.indexOf('\n')
+      while (end >= 0) {
+        const line = pending.slice(0, end).trim()
+        pending = pending.slice(end + 1)
+        if (line) this.readLine(onLine, line)
+        end = pending.indexOf('\n')
+      }
+    }
+    if (pending.trim()) this.readLine(onLine, pending.trim())
+  }
+
+  private readLine(onLine: (line: string) => void, line: string): void {
+    try {
+      onLine(line)
+    } catch (error) {
+      mixingLogger.warn('A conversation line could not be read', {
+        id: this.id,
+        error: String(error),
+      })
+    }
+  }
+
+  private markExited(code: number | null): void {
+    if (this.exited) return
+    this.exited = true
+    this.exitCode = code
+    this.setBusy(false)
+    this.protocol.ended()
+    const why = this.error ?? this.stderrTail.trim()
+    if (code !== 0 && why) {
+      this.upsert({ id: `exit-${Date.now()}`, kind: 'notice', text: why })
+    }
+    for (const viewer of this.viewers.values()) {
+      viewer.sink.control({ t: 'exit', code })
+    }
+    this.onChange()
+  }
+}

@@ -2,7 +2,6 @@ import { type DragEvent, useCallback, useRef, useState } from 'react'
 
 import { createLogger } from '~/utils/logger'
 import { uploadDroppedFile } from '../service/uploadDroppedFile'
-import { quotePath } from '../utils/quotePath'
 
 const logger = createLogger('mixing:terminals')
 
@@ -28,15 +27,15 @@ const hasFiles = (event: DragEvent) =>
   Array.from(event.dataTransfer.types).includes('Files')
 
 /**
- * Files dropped or pasted on a terminal: each is saved in its session's
- * folder, then its path is typed in, quoted for the shell, as a file
- * dropped on a native terminal is. Only where `enabled` (who may type).
+ * Files dropped, pasted or attached on a session: each is saved in its
+ * session's folder, then `onSaved` gets their paths (a terminal types them
+ * in, a conversation attaches them to the message). Only where `enabled`
+ * (who may type).
  */
 export function useDroppedFiles(
   terminalId: string,
   enabled: boolean,
-  windows: boolean,
-  send: (data: string) => void,
+  onSaved: (paths: string[]) => void,
 ): DroppedFiles {
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(0)
@@ -59,11 +58,9 @@ export function useDroppedFiles(
         }
         setUploading((count) => count - 1)
       }
-      if (paths.length > 0) {
-        send(`${paths.map((path) => quotePath(path, windows)).join(' ')} `)
-      }
+      if (paths.length > 0) onSaved(paths)
     },
-    [enabled, terminalId, windows, send],
+    [enabled, terminalId, onSaved],
   )
 
   const handlers = {

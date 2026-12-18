@@ -29,6 +29,8 @@ export interface TerminalSessionInit {
   sessionDir: string
   cwd: string
   plan: LaunchPlan
+  /** The agent's own session, kept for a conversation that takes its place. */
+  agentSessionId: string | null
   cols: number
   rows: number
   /** The list changed: it started, exited, or a viewer came or went. */
@@ -42,12 +44,14 @@ export interface TerminalSessionInit {
  * others watch at that size.
  */
 export class TerminalSession {
+  readonly mode = 'terminal' as const
   readonly id: string
   readonly agent: TerminalAgent
   readonly label: string
   readonly sessionDir: string
   readonly cwd: string
   readonly plan: LaunchPlan
+  readonly agentSessionId: string | null
   readonly createdAt = Date.now()
   private readonly onChange: () => void
   private readonly log = new Scrollback(SCROLLBACK_BYTES)
@@ -68,6 +72,7 @@ export class TerminalSession {
     this.sessionDir = init.sessionDir
     this.cwd = init.cwd
     this.plan = init.plan
+    this.agentSessionId = init.agentSessionId
     this.cols = init.cols
     this.rows = init.rows
     this.onChange = init.onChange
@@ -117,6 +122,8 @@ export class TerminalSession {
       exitCode: this.exitCode,
       error: this.error,
       viewers: this.viewers.size,
+      mode: this.mode,
+      busy: false,
     }
   }
 

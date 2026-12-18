@@ -1,3 +1,5 @@
+import type { SessionMode } from './conversation/types'
+
 /** What a terminal runs (service/mixing/terminals/types.ts). */
 export type TerminalAgent = 'claude-code' | 'codex' | 'shell'
 
@@ -20,6 +22,10 @@ export interface TerminalInfo {
   exitCode: number | null
   error: string | null
   viewers: number
+  /** Shown as a conversation (the agent headless) or as its terminal. */
+  mode: SessionMode
+  /** A conversation's agent is working on a turn. */
+  busy: boolean
 }
 
 export interface TerminalList {

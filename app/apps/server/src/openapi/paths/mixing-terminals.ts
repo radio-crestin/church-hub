@@ -30,6 +30,16 @@ const terminal = {
       description: 'Why it could not start, when it could not.',
     },
     viewers: { type: 'integer', description: 'How many are attached now.' },
+    mode: {
+      type: 'string',
+      enum: ['conversation', 'terminal'],
+      description:
+        'An agent shown as a conversation (run headless: Claude Code over stream-json, Codex through its app server) or in its own terminal; a shell is always a terminal.',
+    },
+    busy: {
+      type: 'boolean',
+      description: "A conversation's agent is working on a turn.",
+    },
   },
 }
 
@@ -83,6 +93,13 @@ export const mixingTerminalsPaths = {
                 agent: {
                   type: 'string',
                   enum: ['claude-code', 'codex', 'shell'],
+                },
+                mode: {
+                  type: 'string',
+                  enum: ['conversation', 'terminal'],
+                  default: 'conversation',
+                  description:
+                    'How an agent is shown first; a shell is always a terminal. Claude Code gets its session id now, so both ways show one session.',
                 },
                 folder: {
                   type: ['string', 'null'],
@@ -167,7 +184,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: "A ticket to attach to a terminal's socket",
       description:
-        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` the viewer may type; anyone else with a terminal permission watches read-only. From another device only with other devices allowed; turning them off lets every such viewer go. A socket without a valid ticket, for another terminal, or from another device while they are off is refused (403).',
+        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` the viewer may type; anyone else with a terminal permission watches read-only. A session shown as a conversation sends `{t:"conversation",items,busy,canInput,running}` instead of `hello` and output, then `{t:"item",item}` (an item added, or replaced whole by its `id`: `user`, `text`, `thinking`, `tool` with its result, `ask` (a permission prompt), `question`, `end` of a turn, `notice`), `{t:"busy",busy}`, `exit`, `closed` and `replaced`; its viewer sends `{t:"say",text,files}` (`files`: paths from `POST /api/mixing/terminals/{id}/files`; any other path is dropped), `{t:"answer",requestId,allow,always}` or `{t:"answer",requestId,answers}` (a question: its text → the chosen labels) and `{t:"stop"}`. What is said is never logged. From another device only with other devices allowed; turning them off lets every such viewer go. A socket without a valid ticket, for another terminal, or from another device while they are off is refused (403).',
       security,
       parameters: [idParam],
       responses: {
@@ -199,6 +216,33 @@ export const mixingTerminalsPaths = {
         '400': error("The agent isn't installed any more"),
         '403': error('Not an administrator holding `mixing.terminals_run`'),
         '404': error('No such terminal'),
+      },
+    },
+  },
+  '/api/mixing/terminals/{id}/mode': {
+    post: {
+      tags,
+      summary: "Show an agent's session as a conversation or its terminal",
+      description:
+        "Continues the same session the other way: its conversation in its own terminal (`claude --resume`, `codex resume`), or its terminal session as a conversation (Claude Code's from its transcript, so turns taken in the terminal show too). The program ends and the other starts in its place, same id; its viewers get `replaced` and attach again. A turn still running is refused (409): stop it first. A shell is always a terminal (400). Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed; never the agent token.",
+      security,
+      parameters: [idParam],
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          required: ['mode'],
+          properties: {
+            mode: { type: 'string', enum: ['conversation', 'terminal'] },
+          },
+        }),
+      },
+      responses: {
+        '200': { description: 'Shown that way', content: data(terminal) },
+        '400': error('A shell, or not a mode'),
+        '403': error('Not an administrator holding `mixing.terminals_run`'),
+        '404': error('No such terminal'),
+        '409': error('The agent is working on a turn'),
       },
     },
   },

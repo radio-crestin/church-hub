@@ -9,6 +9,8 @@ export {
   canChangeTerminalSettings,
   upsertTerminalSettings,
 } from './access/upsertTerminalSettings'
+export { ConversationSession } from './conversation/ConversationSession'
+export { SESSION_MODES, type SessionMode } from './conversation/types'
 export { saveDroppedFile } from './dropped-files/saveDroppedFile'
 export { killAllTerminals } from './killAllTerminals'
 export { killTerminal } from './killTerminal'
@@ -29,6 +31,7 @@ export {
   issueTerminalTicket,
   redeemTerminalTicket,
 } from './stream/terminalTickets'
+export { switchSessionMode } from './switchSessionMode'
 export { TerminalError } from './TerminalError'
 export { terminalRegistry } from './terminalRegistry'
 export * from './types'

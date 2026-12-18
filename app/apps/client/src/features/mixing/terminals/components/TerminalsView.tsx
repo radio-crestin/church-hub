@@ -7,11 +7,13 @@ import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
 import { NewTerminalCard } from './NewTerminalCard'
 import { OtherDevicesRow } from './OtherDevicesRow'
+import { SessionModeSwitch } from './SessionModeSwitch'
 import { TerminalPane } from './TerminalPane'
 import { TerminalStatusBar } from './TerminalStatusBar'
 import { MixingNotice } from '../../components/MixingNotice'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
+import { ConversationPane } from '../conversation/components/ConversationPane'
 import { useTerminalActions } from '../hooks/useTerminalActions'
 import { useTerminals } from '../hooks/useTerminals'
 import type { TerminalInfo } from '../types'
@@ -24,7 +26,12 @@ import type { TerminalInfo } from '../types'
  * sits beside it (Changes, CH-280). Agents outside the app connect in
  * Settings › Mixing › AI agents, linked below.
  */
-export function TerminalsView() {
+export function TerminalsView({
+  onOpenChanges,
+}: {
+  /** Opens what agents changed on the mixer (the pane on the right). */
+  onOpenChanges: () => void
+}) {
   const { t } = useTranslation('mixing')
   const { hasAnyPermission } = usePermissions()
   const canWatch = hasAnyPermission(TERMINAL_VIEW_PERMISSIONS)
@@ -102,16 +109,30 @@ export function TerminalsView() {
           data-testid="mixing-terminals-window"
           className="flex min-h-[min(640px,70dvh)] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:min-h-0"
         >
-          <TerminalPane
-            key={current.id}
-            terminal={current}
-            canRun={canRun}
-            onRestart={() => restart.mutate(current.id)}
-            onClose={() => close.mutate(current.id)}
-            searching={searching}
-            onSearching={setSearching}
-            takeOver={current.id === startedHere}
-          />
+          {canRun && current.agent !== 'shell' && (
+            <SessionModeSwitch key={current.id} terminal={current} />
+          )}
+          {current.mode === 'conversation' ? (
+            <ConversationPane
+              key={`${current.id}-conversation`}
+              terminal={current}
+              canRun={canRun}
+              onRestart={() => restart.mutate(current.id)}
+              onClose={() => close.mutate(current.id)}
+              onOpenChanges={onOpenChanges}
+            />
+          ) : (
+            <TerminalPane
+              key={`${current.id}-terminal`}
+              terminal={current}
+              canRun={canRun}
+              onRestart={() => restart.mutate(current.id)}
+              onClose={() => close.mutate(current.id)}
+              searching={searching}
+              onSearching={setSearching}
+              takeOver={current.id === startedHere}
+            />
+          )}
           {/* On a phone the sessions sit above the terminal, clear of the key bar and the app's tabs. */}
           <div className="max-md:order-first">
             <TerminalStatusBar
@@ -121,7 +142,11 @@ export function TerminalsView() {
               canRun={canRun}
               onClose={askClose}
               onNew={canRun && !showForm ? () => setAdding(true) : undefined}
-              onSearch={() => setSearching(true)}
+              onSearch={
+                current.mode === 'terminal'
+                  ? () => setSearching(true)
+                  : undefined
+              }
             />
           </div>
         </div>

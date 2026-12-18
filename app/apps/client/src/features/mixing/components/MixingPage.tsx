@@ -160,7 +160,9 @@ function MixingWorkspace({
             {view === 'rooms' && <RoomsView />}
             {view === 'stream' && <StreamView />}
             {view === 'setup' && <SetupView section={section} />}
-            {view === 'agents' && <TerminalsView />}
+            {view === 'agents' && (
+              <TerminalsView onOpenChanges={() => toggle('agent', true)} />
+            )}
           </div>
           {layout.detail && (
             <WorkspacePane

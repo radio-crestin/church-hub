@@ -2,6 +2,8 @@ import type { ServerWebSocket } from 'bun'
 
 import { mixingLogger } from '../../logger'
 import { MAX_SIZE, MIN_SIZE } from '../constants'
+import { ConversationSession } from '../conversation/ConversationSession'
+import { conversationMessage } from '../conversation/conversationMessage'
 import { terminalRegistry } from '../terminalRegistry'
 import type { TerminalControl, ViewerSink } from '../types'
 
@@ -86,6 +88,7 @@ export function openTerminalSocket(ws: Socket): void {
  * A viewer's message (never logged: it is what they type). Binary frames
  * and `{t:'input'}` are input (AI Mixing's write_terminal), refused to a
  * viewer who may only watch; `resize` and `activate` set the PTY's size.
+ * A conversation takes `say`, `answer` and `stop` instead.
  */
 export function terminalSocketMessage(
   ws: Socket,
@@ -94,6 +97,18 @@ export function terminalSocketMessage(
   const data = ws.data.terminal
   const session = data && terminalRegistry.get(data.terminalId)
   if (!data || data.viewerId === undefined || !session) return
+  if (session instanceof ConversationSession) {
+    if (typeof message !== 'string') return
+    if (!conversationMessage(session, data.viewerId, message)) {
+      ws.send(
+        JSON.stringify({
+          t: 'error',
+          message: 'read-only',
+        } satisfies TerminalControl),
+      )
+    }
+    return
+  }
   if (typeof message !== 'string') {
     session.write(data.viewerId, new Uint8Array(message))
     return
