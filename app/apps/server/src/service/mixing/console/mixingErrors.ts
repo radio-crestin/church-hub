@@ -13,3 +13,9 @@ export class MixingNotConnectedError extends Error {
     super('The mixer is not connected')
   }
 }
+
+/** No snapshot, backup, locator or file by that id: 404. */
+export class MixingNotFoundError extends Error {}
+
+/** A file bigger than a scene ever is: 413, refused before it is read. */
+export class MixingTooLargeError extends Error {}

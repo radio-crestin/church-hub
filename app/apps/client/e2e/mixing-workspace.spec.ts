@@ -138,18 +138,21 @@ test.describe('Mixing workspace', () => {
       .click()
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
-    await page.getByTestId('mixing-view-changes').click()
-    await expect(page).toHaveURL(/view=changes/)
-    await expect(page.getByTestId('mixing-changes')).toBeVisible()
-    await page.keyboard.press('4')
+    // Changes is a pane on the right of the Service and Mixer views, not a view of its own.
+    await expect(page.getByTestId('mixing-view-changes')).toHaveCount(0)
+    await expect(
+      page.getByTestId('mixing-pane-changes').getByTestId('mixing-changes'),
+    ).toBeVisible()
+    await page.keyboard.press('3')
     await expect(page).toHaveURL(/view=recordings/)
     await expect(page.getByTestId('mixing-recordings')).toBeVisible()
-    await page.keyboard.press('5')
+    await expect(page.getByTestId('mixing-pane-changes')).toHaveCount(0)
+    await page.keyboard.press('4')
     await expect(page.getByTestId('mixing-place-rooms')).toBeVisible()
-    await page.keyboard.press('6')
+    await page.keyboard.press('5')
     await expect(page.getByTestId('mixing-place-broadcast')).toBeVisible()
     await expect(page.getByTestId('mixing-place-hostFx')).toBeVisible()
-    await page.keyboard.press('7')
+    await page.keyboard.press('6')
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
   })
 
@@ -267,7 +270,6 @@ test.describe('Mixing workspace', () => {
     const lastId = await newestChangeId(request)
     await setLevel(request, before === -12 ? -14 : -12)
     try {
-      await page.getByTestId('mixing-view-changes').click()
       const [change] = await changesSince(request, lastId)
       if (!change) throw new Error('the change was not logged')
       await expect(
@@ -565,7 +567,7 @@ test.describe('Mixing workspace', () => {
     }
   })
 
-  test("a pane opened on a wide screen doesn't open on a phone, and a phone's sheet isn't kept", async ({
+  test("a pane opened on a wide screen is a tab on a phone, and the phone's tab isn't kept", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -574,17 +576,21 @@ test.describe('Mixing workspace', () => {
     await page.getByTestId('mixing-pane-toggle-browser').click()
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
 
-    // On a phone nothing opens by itself: not the browser opened above, nor the wide screen's Detail pane.
+    // On a phone the view comes first, and each pane is a tab: not the browser opened above, nor the wide screen's Detail pane.
     await page.setViewportSize({ width: 390, height: 844 })
     await page.reload()
     await expect(page.getByTestId('mixing-control-bar')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-toggle-browser')).toHaveCount(0)
+    await expect(page.getByTestId('mixing-desk')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
-    await page.getByTestId('mixing-pane-toggle-agent').click()
+    await page.getByTestId('workspace-tab-agent').click()
     await expect(page.getByTestId('mixing-pane-agent')).toBeVisible()
+    await expect(page.getByTestId('mixing-desk')).toHaveCount(0)
     await page.reload()
     await expect(page.getByTestId('mixing-control-bar')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-agent')).toHaveCount(0)
+    await expect(page.getByTestId('mixing-desk')).toBeVisible()
 
     // Back on the wide screen, the view is as it was left there.
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -721,7 +727,7 @@ test.describe('Mixing workspace', () => {
     }
   })
 
-  test('on a phone the views are one tap away, strips are compact and a pane opens as a sheet', async ({
+  test('on a phone the views are one tap away, strips are compact and the panes are tabs', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -742,7 +748,9 @@ test.describe('Mixing workspace', () => {
     // The views get a row of their own under the bar's buttons, and scroll sideways to Setup.
     const badge = await page.getByTestId('mixing-console-badge').boundingBox()
     const undoBox = await page.getByTestId('mixing-undo').boundingBox()
-    const tabs = await page.getByRole('tablist').boundingBox()
+    const tabs = await page
+      .getByRole('tablist', { name: 'Mixing views' })
+      .boundingBox()
     if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
     expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
     expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
@@ -781,14 +789,14 @@ test.describe('Mixing workspace', () => {
     await expect(paneSwitch).toHaveAttribute('aria-checked', was ?? '')
     await page.goto('/mixing?view=mixer')
 
-    const toggle = page.getByTestId('mixing-pane-toggle-browser')
-    const size = await toggle.boundingBox()
-    expect(size?.height).toBeGreaterThanOrEqual(44)
-    await toggle.click()
-    const sheet = page.getByTestId('mixing-pane-browser')
-    await expect(sheet).toBeVisible()
-    await expect(sheet).toHaveCSS('position', 'fixed')
-    await page.keyboard.press('Escape')
-    await expect(sheet).toHaveCount(0)
+    // A pane is a tab under the bar; picking a view shows the view again.
+    const tab = page.getByTestId('workspace-tab-browser')
+    expect((await tab.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    await tab.click()
+    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
+    await expect(page.getByTestId('mixing-desk')).toHaveCount(0)
+    await page.getByTestId('mixing-view-mixer').click()
+    await expect(page.getByTestId('mixing-desk')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
   })
 })

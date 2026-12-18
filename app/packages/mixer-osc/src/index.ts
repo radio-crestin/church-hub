@@ -13,6 +13,7 @@ export type { MeterBankData, MeterSnapshot } from './device/meter-state.js'
 export { getRtaFrequencies, type RtaSnapshot } from './device/rta-state.js'
 export { setWorkdir } from './device/workdir.js'
 export { MockDriver } from './drivers/mock/mock-driver.js'
+export { blankScene } from './drivers/mock/mock-scene.js'
 export {
   CARD_ROUTING_BLOCKS,
   pad2,
@@ -39,15 +40,24 @@ export {
 } from './osc/osc-client.js'
 export type { OscArg, OscMessage } from './osc/osc-types.js'
 export {
+  type DiffCategory,
+  type DiffEntry,
+  type DiffGroup,
+  describeSceneDiff,
   diffScenes,
   type FieldChange,
+  groupDiff,
+  type SceneSelection,
   sameValue,
   selectScene,
+  stripNames,
+  toDiffEntry,
 } from './scene/scene-diff.js'
 export {
   describeAddress,
   formatValue,
   getSceneSchema,
+  nodeSection,
   type SceneSchema,
 } from './scene/scene-schema.js'
 export {
