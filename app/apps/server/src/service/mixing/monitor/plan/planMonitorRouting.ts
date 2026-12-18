@@ -1,0 +1,79 @@
+import { alreadyOnUsb } from './alreadyOnUsb'
+import { checkMix } from './checkMix'
+import { mixKeyOf } from './mixKeyOf'
+import { mixLabel } from './mixLabel'
+import { mixSources } from './mixSources'
+import { planX32Monitor } from './planX32Monitor'
+import { planXairMonitor } from './planXairMonitor'
+import { requireConflicts } from './requireConflicts'
+import { check } from '../../hostfx/plan/check'
+import type { PlanContext } from '../../hostfx/types'
+import { compactList } from '../../routing/compactList'
+import type { RoutingSnapshot } from '../../routing/types'
+import { USB_CHANNELS } from '../../routing/usbChannels'
+import type { MixRef, MonitorPlan } from '../types'
+
+export interface MonitorPlanOptions {
+  /** The first USB send to use; chosen when omitted (Main R goes on the next one). */
+  usbSend?: number
+  /** The bus's name on the console, for the label. */
+  busName?: string
+  /** Host FX slots and the other monitors, as claims: never broken, their sends never taken. */
+  context?: PlanContext
+}
+
+/**
+ * Which USB sends carry the mix and what to change for it, on a routing
+ * snapshot: nothing when the mix is on USB already. X Air: a send's source
+ * is the bus or Main L/R, post-fader. X32: the mix reaches the card through
+ * an output patched to it, on a card block carrying that output set.
+ */
+export function planMonitorRouting(
+  snapshot: RoutingSnapshot,
+  mix: MixRef,
+  options: MonitorPlanOptions = {},
+): MonitorPlan {
+  const kind = snapshot.kind
+  checkMix(kind, mix)
+  const sources = mixSources(kind, mix)
+  const context = options.context ?? {}
+  const others = context.otherSlots ?? []
+  const { usbSend } = options
+  if (usbSend !== undefined) {
+    const last = usbSend + sources.length - 1
+    check(
+      Number.isInteger(usbSend) && usbSend >= 1 && last <= USB_CHANNELS[kind],
+      `${kind === 'xair' ? 'X Air' : 'X32'} USB sends are 1-${USB_CHANNELS[kind]}${sources.length > 1 ? ' (Main R goes on the next one)' : ''}.`,
+    )
+  }
+  const base = {
+    mix,
+    mixKey: mixKeyOf(mix),
+    mixerKind: kind,
+    label: mixLabel(mix, options.busName),
+    held: false,
+  }
+  const found = alreadyOnUsb(snapshot, sources)
+  if (found && (usbSend === undefined || found.usbChannels[0] === usbSend)) {
+    return {
+      ...base,
+      usbChannels: found.usbChannels,
+      changes: [],
+      requires: found.requires,
+      warnings: [],
+      notes: [
+        `${base.label} is already on USB ${compactList(found.usbChannels)}: nothing changes.`,
+      ],
+      conflicts: requireConflicts(kind, found.requires, others),
+    }
+  }
+  const planned =
+    kind === 'xair'
+      ? planXairMonitor(snapshot, sources, usbSend, context)
+      : planX32Monitor(snapshot, sources, usbSend, others)
+  return {
+    ...base,
+    ...planned,
+    conflicts: requireConflicts(kind, planned.requires, others),
+  }
+}

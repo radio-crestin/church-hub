@@ -14,6 +14,7 @@ import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingMemory } from './add-mixing-memory'
+import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
@@ -584,6 +585,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_hostfx_slots',
     'Running add mixing Host FX slots migration',
     () => addMixingHostFxSlots(rawDb),
+  )
+  // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
+  runStep(
+    'add_mixing_monitor_routings',
+    'Running add mixing monitor routings migration',
+    () => addMixingMonitorRoutings(rawDb),
   )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and

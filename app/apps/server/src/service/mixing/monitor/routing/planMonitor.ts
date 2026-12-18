@@ -1,0 +1,69 @@
+import { monitorContext } from './monitorContext'
+import { MixingInputError } from '../../console/mixingErrors'
+import { hostFxExtraAddresses } from '../../hostfx/plan/hostFxExtraAddresses'
+import { PlanBuilder } from '../../hostfx/plan/PlanBuilder'
+import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
+import { readConsoleRouting } from '../../hostfx/slots/readConsoleRouting'
+import { busNameAddress } from '../plan/busNameAddress'
+import { mixKeyOf } from '../plan/mixKeyOf'
+import { planMonitorRouting } from '../plan/planMonitorRouting'
+import { readMonitorRoutings } from '../store/readMonitorRoutings'
+import type { MixRef, MonitorPlan } from '../types'
+
+/**
+ * A mix's monitor routing planned on the connected console as it is now;
+ * nothing is written. A mix already held is planned again from what it
+ * needs: what the console lost (a scene load, a reboot) is set again.
+ */
+export async function planMonitor(
+  mix: MixRef,
+  usbSend?: number,
+): Promise<MonitorPlan & { consoleId: string }> {
+  const consoleId = activeConsoleId()
+  const mixKey = mixKeyOf(mix)
+  const saved = readMonitorRoutings(consoleId).find((r) => r.mixKey === mixKey)
+  const snapshot = await readConsoleRouting((kind) => [
+    ...hostFxExtraAddresses(kind),
+    ...(mix.kind === 'bus' ? [busNameAddress(kind, mix.number)] : []),
+    ...Object.keys(saved?.requires ?? {}),
+  ])
+  if (saved) {
+    if (usbSend !== undefined && saved.usbChannels[0] !== usbSend) {
+      throw new MixingInputError(
+        `${saved.label} is monitored on USB ${saved.usbChannels.join('/')} already: release it first (monitor_routing_release).`,
+      )
+    }
+    const plan = new PlanBuilder(snapshot)
+    for (const [address, value] of Object.entries(saved.requires)) {
+      plan.want(
+        address,
+        value,
+        `${saved.label} on USB ${saved.usbChannels.join('/')} (monitor, set again)`,
+      )
+    }
+    return {
+      consoleId,
+      mix: saved.mix,
+      mixKey,
+      mixerKind: saved.mixerKind,
+      label: saved.label,
+      usbChannels: saved.usbChannels,
+      changes: plan.changes,
+      requires: saved.requires,
+      notes: [],
+      warnings: [],
+      conflicts: [],
+      held: true,
+    }
+  }
+  const busName =
+    mix.kind === 'bus'
+      ? snapshot.values[busNameAddress(snapshot.kind, mix.number)]
+      : undefined
+  const plan = planMonitorRouting(snapshot, mix, {
+    usbSend,
+    ...(busName && { busName: String(busName) }),
+    context: monitorContext(consoleId, mixKey),
+  })
+  return { ...plan, consoleId }
+}
