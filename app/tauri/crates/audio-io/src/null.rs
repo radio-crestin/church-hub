@@ -73,7 +73,9 @@ impl Drop for NullRunner {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
         if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
+            if thread.join().is_err() {
+                log::error!("the null device's clock thread panicked");
+            }
         }
     }
 }

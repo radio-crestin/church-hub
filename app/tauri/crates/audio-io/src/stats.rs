@@ -26,6 +26,10 @@ pub struct StreamStats {
     pub last_callback_frames: AtomicU32,
     /// Duplex: input frames held in hand before the output uses them.
     pub cushion_frames: AtomicU32,
+    /// What the host reports, from its callback timestamps: frames from the moment sound reaches the input to the
+    /// callback that gets it, and from the callback to the moment its output is heard. `u32::MAX` until it says.
+    pub host_input_frames: AtomicU32,
+    pub host_output_frames: AtomicU32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -46,6 +50,23 @@ pub struct StatsSnapshot {
 }
 
 impl StreamStats {
+    pub(crate) fn new() -> Self {
+        Self {
+            host_input_frames: AtomicU32::new(u32::MAX),
+            host_output_frames: AtomicU32::new(u32::MAX),
+            ..Self::default()
+        }
+    }
+
+    /// The host's latency each way, once a callback has reported it.
+    pub fn host_latency(&self) -> (Option<u32>, Option<u32>) {
+        let read = |a: &AtomicU32| Some(a.load(Ordering::Relaxed)).filter(|f| *f != u32::MAX);
+        (
+            read(&self.host_input_frames),
+            read(&self.host_output_frames),
+        )
+    }
+
     /// Records one callback that handled `frames` in `load` of its period.
     pub(crate) fn record(&self, frames: usize, load: f32) {
         let average = f32::from_bits(self.load_avg.load(Ordering::Relaxed));
@@ -63,7 +84,8 @@ impl StreamStats {
             .store(frames as u32, Ordering::Relaxed);
     }
 
-    /// The counters now; the load peak starts again from zero.
+    /// The counters now; the load peak starts again from zero (so each reader of `devices.streams` gets the peak
+    /// since the one before).
     pub fn snapshot(&self) -> StatsSnapshot {
         let read = |a: &AtomicU64| a.load(Ordering::Relaxed);
         StatsSnapshot {

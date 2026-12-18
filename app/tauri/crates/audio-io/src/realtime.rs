@@ -14,7 +14,7 @@ pub fn promote_current_thread(frames: u32, sample_rate: u32) -> bool {
             true
         }
         Err(error) => {
-            eprintln!("audio-io: realtime priority refused: {error}");
+            log::warn!("realtime priority refused: {error}");
             false
         }
     }

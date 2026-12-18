@@ -9,7 +9,6 @@
 //! - `tap`: copies channels out of the realtime thread into a ring a worker thread reads (recording, meters);
 //!   `feed`, its other end, plays frames a worker reads into outputs (playback).
 //! - `wav`: 24-bit WAV files that turn into RF64 past 4 GB, and reopen to append; any PCM or float WAV read back.
-//! - `ping`: round-trip latency by a loopback burst.
 //! - `realtime`, `denormals`: what an audio thread needs (priority, flush-to-zero).
 //!
 //! The callback path allocates nothing and takes no lock: the tests run it under an allocator that fails on any
@@ -23,7 +22,6 @@ mod duplex;
 pub mod feed;
 pub mod graph;
 mod null;
-pub mod ping;
 mod planar;
 pub mod practice;
 pub mod realtime;
@@ -35,7 +33,7 @@ pub mod wav;
 #[cfg(test)]
 mod realtime_tests;
 
-pub use block::{Block, MAX_CHANNELS};
+pub use block::{Block, MAX_BLOCK_FRAMES, MAX_CHANNELS};
 pub use devices::{find_device_info, list_devices, DeviceInfo};
 pub use feed::{Feed, FeedState, FeedWriter};
 pub use graph::{Graph, GraphHandle, Node, NodeId};

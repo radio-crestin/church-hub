@@ -125,7 +125,7 @@ pub(crate) fn null_device() -> DeviceInfo {
         outputs: NULL_CHANNELS,
         sample_rates: STANDARD_RATES.to_vec(),
         default_sample_rate: Some(NULL_SAMPLE_RATE),
-        buffer_sizes: Some(BufferRange { min: 16, max: 8192 }),
+        buffer_sizes: Some(BufferRange { min: 16, max: 1024 }),
         mixer: false,
         default_input: false,
         default_output: false,
