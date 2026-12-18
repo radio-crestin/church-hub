@@ -41,7 +41,14 @@ const errors = {
     content: errorBody,
   },
   '404': { description: 'No such tool', content: errorBody },
-  '409': { description: 'No console connected', content: errorBody },
+  '409': {
+    description: 'No console connected, or the audio process refused it',
+    content: errorBody,
+  },
+  '503': {
+    description: 'The audio process is missing, stopped or did not answer',
+    content: errorBody,
+  },
 }
 
 /** One tool's REST twin, documented from its own input schema. */

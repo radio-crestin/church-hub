@@ -10,8 +10,8 @@
  * with its space (macOS: inside `Church Hub.app/Contents/MacOS/` with
  * resources in `Contents/Resources/`; Windows: in a `Church Hub` folder with
  * the resources next to it; Linux, as the .deb and AppImage: `usr/bin/` with
- * resources in `usr/lib/Church Hub/`; FFmpeg next to the binary on every OS,
- * as `externalBin`), it gets the resources
+ * resources in `usr/lib/Church Hub/`; FFmpeg and the audio process next to
+ * the binary on every OS, as `externalBin`), it gets the resources
  * folder as the desktop shell passes it, and its database lives in a temp
  * folder, never in real app data.
  *
@@ -55,6 +55,10 @@ import {
 } from '../src/service/livestream/stream-engine/ffmpeg/ffmpegBinFile'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 import {
+  AUDIO_PROCESS_BINARY,
+  audioProcessFile,
+} from '../src/service/mixing/audio/audioProcessFile'
+import {
   OS_STORE_SERVICE,
   osEntryName,
 } from '../src/service/secret-store/data-key/osKeyStore'
@@ -77,6 +81,12 @@ const FETCHED_FFMPEG = resolve(
   import.meta.dir,
   '../../../tauri/bin',
   ffmpegBinFile(hostTargetTriple()),
+)
+/** Where `bun install` built this OS's audio process (scripts/build-audio.ts). */
+const BUILT_AUDIO = resolve(
+  import.meta.dir,
+  '../../../tauri/bin',
+  audioProcessFile(hostTargetTriple()),
 )
 // 127.0.0.1, not "localhost": Bun on Linux resolves localhost to ::1 first
 // while the server binds IPv4 only, so a fetch would hang.
@@ -273,6 +283,9 @@ function layOutForCompile(workDir: string) {
   // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
   const exe = process.platform === 'win32' ? '.exe' : ''
   copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
+  if (!existsSync(BUILT_AUDIO))
+    fail(`no audio process at ${BUILT_AUDIO}: run \`bun run build:audio\``)
+  copyFileSync(BUILT_AUDIO, join(binDir, `${AUDIO_PROCESS_BINARY}${exe}`))
   return { binaryPath: join(binDir, `sidecar${exe}`), resourcesDir }
 }
 
@@ -490,6 +503,28 @@ async function main() {
         .split(/\s+/)
       return ['srt', 'rtmps'].every((p) => protocols.includes(p))
     })
+    await check(
+      'the bundled audio process runs next to the sidecar and lists the sound cards',
+      async () => {
+        const res = await fetch(
+          `${BASE_URL}/api/mixing/tools/osc_list_audio_devices`,
+          {
+            method: 'POST',
+            headers: {
+              cookie: await adminCookie(),
+              'content-type': 'application/json',
+            },
+            body: '{}',
+          },
+        )
+        const body = (await res.json()) as {
+          data?: { devices: { id: string }[] }
+        }
+        const ids = body.data?.devices.map((device) => device.id) ?? []
+        process.stdout.write(`  sound cards: ${ids.join(', ')}\n`)
+        return res.status === 200 && ids.at(-1) === 'null'
+      },
+    )
     await check(
       'an agent mixes over `--mcp`: the bridge answers initialize, lists the know-how and the built-in playbooks, finds the bundled Python package, and ends with stdin',
       async () => {

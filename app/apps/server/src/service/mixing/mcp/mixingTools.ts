@@ -6,6 +6,7 @@ import { memoryTools } from '../tools/memory'
 import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
 import { playbooksTools } from '../tools/playbooks'
+import { recordingsTools } from '../tools/recordings'
 
 /** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
 export const MIXING_TOOLS: readonly MixingTool[] = [
@@ -16,6 +17,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...notesTools,
   ...pagesTools,
   ...analysisTools,
+  ...recordingsTools,
 ]
 
 /** A tool by its name, or undefined. */

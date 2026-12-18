@@ -195,6 +195,11 @@ fn describe(host: &str, device: &cpal::Device) -> Option<DeviceInfo> {
         .or_else(|_| device.default_input_config())
         .ok()
         .map(|c| c.sample_rate());
+    // A device whose formats can't be read (busy, its sound server not running for this user) can't be opened
+    // either; ALSA's own `null` PCM is what the null device already is.
+    if (inputs.is_empty() && outputs.is_empty()) || (host == "ALSA" && id.ends_with(":null")) {
+        return None;
+    }
     let mixer = looks_like_mixer(&name);
     let mut notes = Vec::new();
     if mixer && host == "WASAPI" && !asio_built() {

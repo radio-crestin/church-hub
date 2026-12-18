@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  church-hub-audio's entitlements (signMacBinary.ts, from build-audio.ts): it
+  records the console's USB interface, so it needs the microphone. Nothing
+  else: no JIT, no foreign dylibs, no camera. They take effect only under the
+  hardened runtime, which a Developer ID build adds (docs/macos-signing.md).
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>
