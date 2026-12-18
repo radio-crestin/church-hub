@@ -444,6 +444,8 @@ test.describe('Mixing meters on a phone', () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true)
+    // The strips are on the view's tab.
+    await page.getByTestId('workspace-tab-view').tap()
     const clip = await page
       .getByTestId('mixing-clip-ch/13')
       .evaluate((node) => {

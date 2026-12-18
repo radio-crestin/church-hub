@@ -87,9 +87,9 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
     <div
       data-testid="mixing-detail"
       data-target={blockKey}
-      className="flex h-full min-h-0 flex-col gap-3 p-3 lg:flex-row"
+      className="flex h-full min-h-0 flex-col gap-3 p-3 @2xl:flex-row"
     >
-      <div className="flex min-h-0 min-w-0 flex-col max-lg:shrink-0 lg:flex-1">
+      <div className="flex min-h-0 min-w-0 flex-col @max-2xl:shrink-0 @2xl:flex-1">
         {params.isLoading ? (
           <Message testId="mixing-detail-loading">
             {t('detail.loading')}
@@ -113,7 +113,7 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
         )}
       </div>
       {/* What was heard on this strip, and what the console's memory says about it. */}
-      <aside className="flex shrink-0 flex-col gap-4 border-line max-lg:border-t max-lg:pt-3 lg:w-72 lg:overflow-y-auto lg:border-l lg:pl-3 scrollbar-thin">
+      <aside className="flex shrink-0 flex-col gap-4 border-line @max-2xl:border-t @max-2xl:pt-3 @2xl:w-72 @2xl:overflow-y-auto @2xl:border-l @2xl:pl-3 scrollbar-thin">
         <StripNotes stripKey={blockKey} name={name} />
         <StripMemory name={name} />
       </aside>

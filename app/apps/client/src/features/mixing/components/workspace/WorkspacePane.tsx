@@ -45,7 +45,7 @@ export function WorkspacePane({
           </HeaderIconButton>
         )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto scrollbar-thin">
+      <div className="@container flex min-h-0 flex-1 flex-col overflow-auto scrollbar-thin">
         {children}
       </div>
     </aside>
