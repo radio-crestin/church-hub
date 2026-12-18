@@ -1542,13 +1542,14 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'scenes',
   'locators',
   'pages',
+  'signal',
 ])
 
 /**
  * Tells the pages the mixer changed (service/mixing); see
  * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
- * locator or an agent page goes only to the Mixing pages on screen, never to projector
- * screens (CH-259).
+ * locator, an agent page and a phone line check's progress go only to the
+ * Mixing pages on screen, never to projector screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {
   const onlyMixing = MIXING_ONLY.has(event.type)

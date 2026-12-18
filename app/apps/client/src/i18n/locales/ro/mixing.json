@@ -1054,15 +1054,134 @@
         "Modificările lui, cu Anulează",
         "Cheile prin care un asistent ajunge la mixer"
       ]
+    }
+  },
+  "signal": {
+    "pageTitle": "Semnal de test",
+    "connecting": "Se conectează la calculator…",
+    "unreachable": "Calculatorul nu răspunde. Telefonul este conectat la Wi‑Fi-ul bisericii?",
+    "progress": "{{step}} / {{total}}",
+    "goTo": "Mergi la",
+    "defaultInstruction": "Ține telefonul la aproximativ 10 cm de microfon, cu difuzorul spre el, apasă Redă, apoi atinge „Sunt la microfon”.",
+    "play": "Redă",
+    "stop": "Oprește",
+    "kinds": {
+      "pink-noise": "Zgomot roz",
+      "sweep": "Baleiaj (de la grave la acute)",
+      "tone": "Ton",
+      "voice": "Mostră de voce",
+      "voice-synthetic": "Mostră de voce (brută)"
     },
-    "phones": {
-      "title": "Telefoane și tablete",
-      "description": "Telefoane și tablete care mixează, ascultă sau redau semnale de test.",
-      "items": [
-        "Mixează de pe telefon în timp ce te plimbi prin sală",
-        "Ascultă orice mix în căști",
-        "Redă semnale de test de unde stai"
-      ]
+    "playsUntil": "{{signal}} · se redă până îl oprești",
+    "playingTapToStop": "Se redă {{what}} · atinge ca să oprești",
+    "loading": "Se încarcă semnalul…",
+    "cantPlay": "Nu se poate reda: {{error}}",
+    "atMic": "Sunt la microfon",
+    "listening": "Se ascultă…",
+    "ownFile": "Redă un fișier de pe telefon",
+    "anotherFile": "Alt fișier",
+    "useSignal": "Folosește semnalul de test",
+    "cantPlayFile": "Telefonul nu poate reda acest fișier",
+    "next": "Urmează: {{label}}",
+    "note": "Scoate telefonul de pe silențios și dă volumul tare, dar fără să distorsioneze. Păstrează același volum la fiecare microfon, ca să le putem compara. Difuzorul telefonului are puțin bas, așa că verificăm fiecare microfon și nivelul lui, nu frecvențele joase.",
+    "level": "Ce aude masa de sunet",
+    "levelValue": "{{db}} dB",
+    "messageFrom": "De la masa de sunet",
+    "end": {
+      "done": {
+        "title": "Toate microfoanele sunt verificate. Mulțumim!",
+        "detail": "Poți închide pagina."
+      },
+      "cancelled": {
+        "title": "Verificarea a fost oprită.",
+        "detail": "Poți închide pagina."
+      },
+      "expired": {
+        "title": "Linkul pentru semnalul de test a expirat.",
+        "detail": "Cere unul nou de la masa de sunet."
+      }
+    },
+    "messages": {
+      "goTo": "Mergi la {{label}} și apasă Redă.",
+      "goToAtMic": "Mergi la {{label}}, apasă Redă și atinge „Sunt la microfon” când telefonul e lângă grila microfonului.",
+      "listening": "Se ascultă… ține telefonul nemișcat.",
+      "stoppedEarly": "S-a oprit prea devreme. Apasă din nou Redă și ține telefonul la microfon.",
+      "noSignal": "Nu vine niciun semnal. Telefonul redă? Microfonul e pornit? Are nevoie de alimentare phantom?",
+      "unsteady": "Semnalul a venit și a dispărut. Ține telefonul nemișcat lângă grilă și nu te plimba cât se redă.",
+      "quiet": "Puțin cam încet pentru acest microfon. Dă telefonul puțin mai tare.",
+      "weak": "Microfonul acesta e mult mai încet decât ar trebui. Verifică întrerupătoarele lui (atenuator, low cut) și partea din care captează, apoi cablul.",
+      "ok": "Bine, semnalul vine frumos.",
+      "okNext": "Bine, semnalul vine frumos. Poți opri. Urmează: {{next}}.",
+      "okLast": "Bine, semnalul vine frumos. Poți opri: acesta a fost ultimul.",
+      "hot": "Prea tare. Îndepărtează puțin telefonul sau dă-l mai încet cu o treaptă.",
+      "clipping": "Prea tare, distorsionează. Dă telefonul mai încet cu o treaptă sau îndepărtează-l.",
+      "patching": "Aici nu vine nimic, dar îl aude canalul pentru {{mic}}: microfonul e conectat în altă parte.",
+      "patchingElsewhere": "Aici nu vine nimic, dar îl aude alt canal: microfonul e conectat în altă parte.",
+      "outlier": "Microfonul acesta e cu aproximativ {{db}} dB mai încet decât celelalte {{model}}. Verifică microfonul, apoi cablul, apoi intrarea."
+    }
+  },
+  "lineCheck": {
+    "title": "Verificarea microfoanelor cu telefonul",
+    "description": "Cineva trece pe la fiecare microfon cu un telefon care redă un semnal de test. Church Hub ascultă fiecare microfon și îi spune pe telefon cum se aude.",
+    "new": "Verificare nouă",
+    "none": "Nu rulează nicio verificare.",
+    "connectFirst": "Conectează mai întâi un mixer (Configurare › Dispozitive).",
+    "pageTitle": "Verificarea microfoanelor",
+    "mics": "Microfoanele de verificat",
+    "channel": "Canalul {{number}}",
+    "signal": "Semnal",
+    "start_one": "Începe cu {{count}} microfon",
+    "start_few": "Începe cu {{count}} microfoane",
+    "start_other": "Începe cu {{count}} de microfoane",
+    "cancel": "Renunță",
+    "at": "Microfonul {{step}} din {{total}}: {{label}}",
+    "status": {
+      "active": "În desfășurare",
+      "done": "Încheiată",
+      "cancelled": "Oprită"
+    },
+    "link": "Linkul pentru telefon",
+    "qr": "Cod QR: deschide-l pe telefonul de la microfoane",
+    "noNetwork": "Calculatorul nu are adresă de rețea, așa că telefonul nu poate deschide pagina. Conectează-l la rețeaua bisericii.",
+    "listen": "Ascultă {{label}}",
+    "waiting": "Se așteaptă telefonul la {{label}}…",
+    "next": "Microfonul următor",
+    "end": "Încheie",
+    "table": {
+      "mic": "Microfon",
+      "channel": "Canal",
+      "level": "Nivel",
+      "withoutGain": "Fără câștig",
+      "versusModel": "Față de model",
+      "verdict": "Rezultat"
+    },
+    "verdicts": {
+      "no-signal": "Fără semnal",
+      "too-low": "Mult prea încet",
+      "low": "Încet",
+      "ok": "Bine",
+      "hot": "Tare",
+      "clipping": "Distorsionează",
+      "unsteady": "Instabil"
+    }
+  },
+  "phones": {
+    "title": "Telefoane și tablete",
+    "description": "Telefoanele mixează și redau semnale de test prin acest calculator, pe Wi‑Fi-ul bisericii sau de oriunde, cu accesul de la distanță.",
+    "mix": {
+      "title": "Mixează de pe telefon în timp ce te plimbi prin sală",
+      "detail": "Conectează-l din Setări › Telefoane, apoi deschide Mixaj pe el: canale compacte, cu fadere mari, butoane Mut și Anulează.",
+      "action": "Conectează un telefon"
+    },
+    "tones": {
+      "title": "Redă semnale de test de unde stai",
+      "detail": "Verificarea microfoanelor dă un link pentru orice telefon, fără conectare: redă semnalul și arată ce aude masa de sunet.",
+      "action": "Verificarea cu telefonul"
+    },
+    "listen": {
+      "title": "Ascultă orice mix în căști",
+      "detail": "Ascultă pe telefon un canal sau un mix de monitor.",
+      "later": "Vine mai târziu"
     }
   },
   "settingsPages": {

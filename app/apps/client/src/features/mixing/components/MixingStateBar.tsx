@@ -40,7 +40,7 @@ export function MixingStateBar({ onOpenLayer }: MixingStateBarProps) {
         aria-hidden="true"
         className={`h-2 w-2 shrink-0 rounded-full ${isHealthy ? 'bg-ok' : 'bg-fg-hint'}`}
       />
-      <p className="min-w-0 flex-1 truncate">
+      <p className="min-w-0 flex-1 truncate pointer-coarse:leading-11">
         <span className="font-medium text-fg">
           {showsFollow ? t(`follow.${follow.state}`) : t(`state.${state}`)}
         </span>
@@ -52,7 +52,7 @@ export function MixingStateBar({ onOpenLayer }: MixingStateBarProps) {
               onClick={() => onOpenLayer(winning)}
               title={t('follow.review')}
               data-testid="mixing-mix-in-charge"
-              className="rounded text-fg-label underline decoration-line-strong underline-offset-4 hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+              className="relative rounded text-fg-label underline after:absolute after:-inset-y-3 after:-inset-x-1 decoration-line-strong underline-offset-4 hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
             >
               <LayerName layer={winning} />
             </button>
@@ -72,6 +72,7 @@ export function MixingStateBar({ onOpenLayer }: MixingStateBarProps) {
           disabled={setFollowing.isPending}
           onClick={() => setFollowing.mutate(!follow.following)}
           data-testid="mixing-follow-toggle"
+          className="pointer-coarse:h-11"
         >
           {follow.following ? t('follow.pause') : t('follow.resume')}
         </Button>
