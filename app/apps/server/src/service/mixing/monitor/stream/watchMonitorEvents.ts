@@ -33,10 +33,14 @@ export function watchMonitorEvents(): void {
     )
     if (!stream) return
     if (event.event === 'monitor.ended') {
+      // streamLost: the device went, and its monitor with it. encoderFailed: the monitor's tap is still there to stop.
+      const lost = event.reason !== 'encoderFailed'
       endMonitorStream(
         stream.mixKey,
-        { code: 'usbLost', message: "The console's USB audio was lost." },
-        true,
+        lost
+          ? { code: 'usbLost', message: "The console's USB audio was lost." }
+          : { code: 'audioProcess', message: "The monitor's encoder failed." },
+        lost,
       )
       return
     }

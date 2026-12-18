@@ -16,7 +16,7 @@
  *   the ASIO host.
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, renameSync } from 'node:fs'
+import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { signMacBinary } from './signMacBinary'
@@ -102,7 +102,13 @@ function main() {
   // rename doesn't (Linux, macOS).
   const staged = `${outfile}.${process.pid}.tmp`
   copyFileSync(built, staged)
-  renameSync(staged, outfile)
+  try {
+    renameSync(staged, outfile)
+  } catch (error) {
+    // Windows refuses to rename over a running .exe: no copy left behind.
+    rmSync(staged, { force: true })
+    throw error
+  }
   if (triple.endsWith('apple-darwin') && process.platform === 'darwin')
     signMacBinary(outfile, 'audio')
   console.log(`\x1b[32mchurch-hub-audio:\x1b[0m ${outfile}`)

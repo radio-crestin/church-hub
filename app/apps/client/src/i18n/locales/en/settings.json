@@ -1878,7 +1878,9 @@
       "opus": {
         "title": "Opus",
         "attribution": "Church Hub sends the mixer’s sound to phones and computers (Monitor audio) with the <source>Opus</source> audio codec: libopus, under the BSD 3-clause license, whose notice is below. Phones and browsers decode it with <decoder>opus-decoder</decoder> by Ethan Halsall, under the MIT license.",
-        "license": "License text"
+        "license": "License text",
+        "arrayref": "The Opus encoder in the audio process is built with <source>arrayref</source> by David Roundy, under the BSD 2-clause license, whose notice is below.",
+        "arrayrefLicense": "arrayref license text"
       }
     },
     "cloudDevices": {

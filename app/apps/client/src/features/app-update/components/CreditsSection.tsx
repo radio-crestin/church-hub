@@ -2,6 +2,7 @@ import { Heart } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '../../settings'
+import { ARRAYREF_LICENSE } from '../arrayrefLicense'
 import { OPUS_LICENSE } from '../opusLicense'
 
 const linkClass = 'text-focus hover:underline'
@@ -120,6 +121,36 @@ export function CreditsSection() {
             className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-field p-3 text-xs text-fg-label"
           >
             {OPUS_LICENSE}
+          </pre>
+        </details>
+        <p
+          data-testid="credits-arrayref"
+          className="text-sm text-fg-label mt-2"
+        >
+          <Trans
+            t={t}
+            i18nKey="sections.credits.opus.arrayref"
+            components={{
+              source: (
+                <a
+                  href="https://github.com/droundy/arrayref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+            }}
+          />
+        </p>
+        <details className="mt-2">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus rounded-md">
+            {t('sections.credits.opus.arrayrefLicense')}
+          </summary>
+          <pre
+            lang="en"
+            className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-field p-3 text-xs text-fg-label"
+          >
+            {ARRAYREF_LICENSE}
           </pre>
         </details>
       </div>
