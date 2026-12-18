@@ -46,7 +46,7 @@ The views are swapped from the control bar, and with `Tab` and number keys on a 
 | Mixer | Mixer section | The full desk: input strips, then buses and FX returns, then the main LR pinned on the right. |
 | Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
-| Stream | Return tracks | The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. Cameras come later. |
+| Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
 | Setup | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), **Safety** (the preacher's channel), **Playbooks**, **Terminals** (agent sessions and their tokens), and **Settings** (this device's strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
 
 A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section is left-aligned in a column as wide as reads well, never centred in the window.

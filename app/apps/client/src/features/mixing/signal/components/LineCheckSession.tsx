@@ -7,6 +7,13 @@ import { SignalMessageCard } from './SignalMessageCard'
 import { useMixingToolAction } from '../../agents/hooks/useMixingToolAction'
 import type { SignalSessionSummary } from '../types'
 
+/** How long the desk's check waits for the phone's "I'm at the mic", and then listens at most (signal_phone_check). */
+const WAIT_FOR_PHONE_SECONDS = 180
+const LISTEN_AT_MOST_SECONDS = 60
+/** The check runs that long by design: the request waits for it (its last window and the answer get a margin). */
+const CHECK_TIMEOUT_MS =
+  (WAIT_FOR_PHONE_SECONDS + LISTEN_AT_MOST_SECONDS + 30) * 1000
+
 interface LineCheckSessionProps {
   session: SignalSessionSummary
   canControl: boolean
@@ -20,7 +27,11 @@ export function LineCheckSession({
   isConnected,
 }: LineCheckSessionProps) {
   const { t } = useTranslation('mixing')
-  const check = useMixingToolAction('signal', 'signal_phone_check')
+  const check = useMixingToolAction(
+    'signal',
+    'signal_phone_check',
+    CHECK_TIMEOUT_MS,
+  )
   const update = useMixingToolAction('signal', 'signal_phone_update')
   const active = session.status === 'active'
   const current = session.steps[session.step]
@@ -66,7 +77,13 @@ export function LineCheckSession({
             size="lg"
             className="sm:h-9"
             disabled={!isConnected || check.isPending}
-            onClick={() => check.mutate({ sessionId: session.id })}
+            onClick={() =>
+              check.mutate({
+                sessionId: session.id,
+                waitSeconds: WAIT_FOR_PHONE_SECONDS,
+                maxSeconds: LISTEN_AT_MOST_SECONDS,
+              })
+            }
             data-testid="line-check-listen"
           >
             {check.isPending

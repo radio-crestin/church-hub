@@ -137,7 +137,7 @@ export type MixingEvent =
   | { type: 'scenes' }
   /** A locator was added, renamed, moved or removed (the Changes view). */
   | { type: 'locators' }
-  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
+  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), the performers, stage, equipment or console setups, or the OBS camera sync (a test's progress, its profiles, the last apply). */
   | {
       type:
         | 'playbooks'
@@ -149,6 +149,7 @@ export type MixingEvent =
         | 'stage'
         | 'equipment'
         | 'setup'
+        | 'obs_sync'
     }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }

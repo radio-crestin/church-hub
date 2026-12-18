@@ -8,9 +8,11 @@ import { equipmentTools } from '../tools/equipment'
 import { mapTools } from '../tools/map'
 import { memoryTools } from '../tools/memory'
 import { notesTools } from '../tools/notes'
+import { obsTools } from '../tools/obs'
 import { pagesTools } from '../tools/pages'
 import { performersTools } from '../tools/performers'
 import { playbooksTools } from '../tools/playbooks'
+import { recordingsTools } from '../tools/recordings'
 import { scenesTools } from '../tools/scenes'
 import { signalTools } from '../tools/signal'
 import { stageTools } from '../tools/stage'
@@ -31,6 +33,8 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...performersTools,
   ...stageTools,
   ...equipmentTools,
+  ...obsTools,
+  ...recordingsTools,
   ...signalTools,
 ]
 
