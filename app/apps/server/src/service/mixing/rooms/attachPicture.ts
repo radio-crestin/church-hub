@@ -1,27 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { join } from 'node:path'
 
 import { changeRoom } from './changeRoom'
+import { checkPictureSize } from './checkPictureSize'
+import { pictureExtension } from './pictureExtension'
 import { roomDir } from './roomDir'
 import { slugify } from './slugify'
 import type { RoomPicture } from './types'
 import { uniqueId } from './uniqueId'
-import { MixingInputError } from '../console/mixingErrors'
-
-export const PICTURE_EXTENSIONS = [
-  '.jpg',
-  '.jpeg',
-  '.png',
-  '.webp',
-  '.heic',
-  '.heif',
-  '.gif',
-  '.bmp',
-  '.tif',
-  '.tiff',
-]
-
-const MAX_BYTES = 40 * 1024 * 1024
 
 /** Stores a copy of a photo of the room in its pictures folder. */
 export function attachPicture(
@@ -30,16 +16,8 @@ export function attachPicture(
   data: Uint8Array,
   caption?: string,
 ): RoomPicture {
-  const ext = extname(fileName).toLowerCase()
-  if (!PICTURE_EXTENSIONS.includes(ext)) {
-    throw new MixingInputError(
-      `Not a picture: ${fileName} (${PICTURE_EXTENSIONS.join(', ')})`,
-    )
-  }
-  if (data.length === 0) throw new MixingInputError('The picture is empty')
-  if (data.length > MAX_BYTES) {
-    throw new MixingInputError('The picture is larger than 40 MB')
-  }
+  const ext = pictureExtension(fileName)
+  checkPictureSize(data.length)
   let saved!: RoomPicture
   changeRoom(roomId, (room) => {
     const base = slugify(fileName.slice(0, -ext.length))

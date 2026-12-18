@@ -8,6 +8,8 @@ import {
 } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { rawRequest } from './helpers/raw-request'
+import { signedInUser } from './helpers/signed-in-user'
 
 /**
  * Rooms for real (CH-294): the first room is "main", more can be added, each
@@ -303,8 +305,9 @@ test.describe('Mixing: rooms', () => {
     ).toContain('Nothing in this room has the id "nowhere"')
   })
 
-  test('a picture is uploaded, shown downscaled, captioned and removed; only an agent attaches by path', async ({
+  test('a picture is uploaded, shown downscaled, captioned and removed; only an administrator or a local agent attaches by path', async ({
     request,
+    baseURL,
   }) => {
     await freshHall(request)
     const data = readFileSync(PICTURE).toString('base64')
@@ -332,12 +335,40 @@ test.describe('Mixing: rooms', () => {
     expect([...jpeg.subarray(0, 2)]).toEqual([0xff, 0xd8])
     expect(jpeg.length).toBeLessThan(readFileSync(PICTURE).length)
 
+    // The super admin may copy a file of this computer; a file that isn't a picture is refused unread.
+    const byPath = await tool<{ id: string }>(request, 'room_attach_picture', {
+      roomId: HALL,
+      path: PICTURE,
+    })
+    await tool(request, 'room_remove_picture', {
+      roomId: HALL,
+      pictureId: byPath.id,
+    })
     expect(
       await refused(request, 'room_attach_picture', {
         roomId: HALL,
-        path: PICTURE,
+        path: fileURLToPath(import.meta.url),
       }),
-    ).toContain('Only an agent')
+    ).toContain('Not a picture')
+    // Anyone else with setup rights (on the church network) uploads instead.
+    const token = await signedInUser(request, baseURL as string, [
+      'mixing.view',
+      'mixing.setup',
+    ])
+    const setup = await rawRequest(
+      baseURL as string,
+      '/api/mixing/tools/room_attach_picture',
+      {
+        method: 'POST',
+        headers: {
+          Cookie: `user_auth=${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ roomId: HALL, path: PICTURE }),
+      },
+    )
+    expect(setup.status, setup.body).toBe(403)
+    expect(setup.body).toContain('Only an administrator or an agent')
     expect(
       await refused(request, 'room_attach_picture', {
         roomId: HALL,

@@ -2,21 +2,32 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { basename, isAbsolute } from 'node:path'
 import { z } from 'zod'
 
-import { MixingInputError } from '../../console/mixingErrors'
+import {
+  MixingInputError,
+  MixingPermissionError,
+} from '../../console/mixingErrors'
 import { defineTool } from '../../mcp/defineTool'
+import type { ToolCaller } from '../../mcp/types'
 import { attachPicture } from '../../rooms/attachPicture'
+import { checkPictureSize } from '../../rooms/checkPictureSize'
+import { pictureExtension } from '../../rooms/pictureExtension'
 import { requireRoom } from '../../rooms/requireRoom'
 import { roomIdInput } from '../../rooms/schemas'
 
-/** The picture's name and bytes: a file an agent names on this computer, or an upload. */
+/**
+ * The picture's name and bytes: a file on this computer, named by an
+ * administrator or an agent with this computer's agent token (any other
+ * caller could copy the host's files), or an upload. A file's name and size
+ * are checked before it is read.
+ */
 function pictureData(
   input: { path?: string; dataBase64?: string; fileName?: string },
-  agent: boolean,
+  caller: ToolCaller,
 ): { fileName: string; data: Uint8Array } {
   if (input.path) {
-    if (!agent) {
-      throw new MixingInputError(
-        'Only an agent on this computer can attach a picture by path; upload it instead (dataBase64 and fileName)',
+    if (!caller.admin && !caller.localAgent) {
+      throw new MixingPermissionError(
+        'Only an administrator or an agent on this computer can attach a picture by path; upload it instead (dataBase64 and fileName)',
       )
     }
     if (
@@ -26,6 +37,8 @@ function pictureData(
     ) {
       throw new MixingInputError(`Not a file: ${input.path}`)
     }
+    pictureExtension(input.path)
+    checkPictureSize(statSync(input.path).size)
     return { fileName: basename(input.path), data: readFileSync(input.path) }
   }
   if (input.dataBase64 && input.fileName) {
@@ -67,7 +80,7 @@ export const roomAttachPictureTool = defineTool({
   }),
   permission: 'mixing.setup',
   run: ({ roomId, caption, ...input }, caller) => {
-    const { fileName, data } = pictureData(input, caller.kind === 'agent')
+    const { fileName, data } = pictureData(input, caller)
     return attachPicture(requireRoom(roomId).id, fileName, data, caption)
   },
 })
