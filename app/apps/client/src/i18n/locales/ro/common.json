@@ -104,6 +104,7 @@
     "trigger": "Arată alte acțiuni"
   },
   "backButton": {
+    "back": "Înapoi",
     "to": "Înapoi la {{name}}"
   },
   "churchPc": {

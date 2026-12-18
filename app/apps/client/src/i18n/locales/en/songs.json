@@ -412,6 +412,8 @@
     "hideBackgroundDescription": "Use a black background in preview. Screens keep their background.",
     "toggleLayoutDescription": "Switch between the panel and PowerPoint layouts.",
     "editDescription": "Open the editor to change lyrics and slides",
+    "addToScheduleDescription": "Put this song in a presentation.",
+    "setKeyLineDescription": "Write down the key it is sung in.",
     "versionsDescription": "Other versions of this song, and suggested matches."
   },
   "selection": {
