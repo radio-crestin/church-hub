@@ -1974,7 +1974,8 @@
       "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
       "routingHeld": "Redarea nu poate porni: {{list}}.",
-      "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă."
+      "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă.",
+      "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Host FX le lasă cum sunt până se termină."
     },
     "recordingError": {
       "deviceLost": "Placa de sunet s-a deconectat.",

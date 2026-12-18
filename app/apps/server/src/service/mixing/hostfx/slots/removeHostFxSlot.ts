@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { activeConsoleId } from './activeConsoleId'
 import { changeAddress } from './changeAddress'
+import { readConsoleRouting } from './readConsoleRouting'
+import { refuseOverRecordings } from './refuseOverRecordings'
 import type { RestoreHeir } from './restoreHeir'
 import { routingMixValue } from './routingMixValue'
 import { savedSlot } from './savedSlot'
@@ -45,7 +47,9 @@ export interface RemovedSlot {
  * effects once the slot is forgotten. Keeps the slot, with
  * what is still to restore, when the console or the guard refuses some.
  * A value the console's other slots or monitors (CH-293) still need stays,
- * handed over to them. In the console's routing turn and the slot's.
+ * handed over to them. Refused while a recording or the playback holds a
+ * value it would put back (it waits for that to stop). In the console's
+ * routing turn and the slot's.
  */
 export function removeHostFxSlot(
   slotId: string,
@@ -84,16 +88,25 @@ async function removeInTurn(
     save: (restore) =>
       upsertMonitorRouting({ ...m, restore, updatedAt: Date.now() }),
   }))
-  const handedOver: RemovedSlot['handedOver'] = []
   const steps: RestoreValue[] = []
+  const heirs: { heir: RestoreHeir; step: RestoreValue }[] = []
   for (const step of [...slot.restore].reverse()) {
     const heir = [...others, ...monitors].find(
       (other) => step.address in other.requires,
     )
-    if (!heir) {
-      steps.push(step)
-      continue
-    }
+    if (heir) heirs.push({ heir, step })
+    else steps.push(step)
+  }
+  if (steps.length > 0) {
+    const snapshot = await readConsoleRouting(() => [])
+    refuseOverRecordings(
+      consoleId,
+      snapshot,
+      steps.map((s) => s.address),
+    )
+  }
+  const handedOver: RemovedSlot['handedOver'] = []
+  for (const { heir, step } of heirs) {
     if (!heir.restore.some((r) => r.address === step.address)) {
       heir.restore.push(step)
       heir.save(heir.restore)
