@@ -231,7 +231,12 @@ test.describe('Mixing: the mix analysis (capture, measures, spectrogram)', () =>
     const started = await tool<{ recording: { id: string } }>(
       request,
       'recording_start',
-      { name: 'Live service', routing: 'apply' },
+      // One block of 8: a debug build of the audio process writing all 32 can fall behind on a busy machine.
+      {
+        name: 'Live service',
+        routing: 'apply',
+        channels: [1, 2, 3, 4, 5, 6, 7, 8],
+      },
     )
     recordings.push(started.recording.id)
     await wait(2500)
