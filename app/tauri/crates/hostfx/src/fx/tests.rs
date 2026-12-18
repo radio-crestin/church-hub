@@ -718,6 +718,25 @@ fn every_effect_describes_itself() {
     }
 }
 
+/// The catalog the server lists and searches without starting the engine: `fx.effects` as JSON, committed
+/// beside the server's Host FX code. Regenerate it with `HOSTFX_CATALOG_UPDATE=1`.
+#[test]
+fn the_servers_catalog_json_is_current() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../apps/server/src/service/mixing/hostfx/catalog/effects.json");
+    let json = serde_json::to_string_pretty(&crate::plugin::catalog()).unwrap() + "\n";
+    if std::env::var_os("HOSTFX_CATALOG_UPDATE").is_some() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, json).unwrap();
+        return;
+    }
+    let committed = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(
+        committed == json,
+        "{} is stale: run HOSTFX_CATALOG_UPDATE=1 cargo test -p church-hub-hostfx --lib the_servers_catalog_json_is_current",
+        path.display()
+    );
+}
+
 // ---- The voice isolator with its model ----
 //
 // These need Inworld's weights and ONNX Runtime (neither is in the repository): download both, then
