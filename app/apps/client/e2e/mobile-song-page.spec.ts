@@ -130,9 +130,10 @@ test.describe('A song on a phone', () => {
       await expect(page.getByTestId('live-preview')).toHaveCount(0)
       await expect(page.getByTestId('song-phone-stage')).toHaveCount(0)
       await expect(page.getByTestId('workspace-pinned')).toHaveCount(0)
-      // The collapsed preview sits in the bar: a small picture of what is
-      // live, its kind's icon (the title spoken and a tooltip), then hide,
-      // previous and next as icons with spoken names only, next the biggest.
+      // The collapsed preview sits in the bar: the way to the control room
+      // (a small picture of what is live) taking the free room, its kind's
+      // icon (the title spoken and a tooltip), then Stop, previous and next
+      // as icons with spoken names only.
       await expect(page.getByTestId('song-phone-live-thumbnail')).toBeVisible()
       const content = page.getByTestId('song-phone-content')
       await expect(content).toHaveAccessibleName(/E2E Song on a phone/)
@@ -158,20 +159,27 @@ test.describe('A song on a phone', () => {
       expect(
         (next?.x ?? 0) - ((prev?.x ?? 0) + (prev?.width ?? 0)),
       ).toBeLessThanOrEqual(8)
-      // Previous and next as tall as the row allows, next much the widest:
-      // it takes the row's free room (CH-256).
+      // Previous and next as tall as the row allows, both compact: the
+      // control room's button takes the row's free room (CH-318).
       expect(prev?.height ?? 0).toBeGreaterThan(hide?.height ?? 0)
       expect(next?.height ?? 0).toBe(prev?.height ?? 0)
       expect(next?.height ?? 0).toBeGreaterThanOrEqual(52)
       expect(prev?.width ?? 0).toBeGreaterThan(hide?.width ?? 0)
-      expect(next?.width ?? 0).toBeGreaterThanOrEqual((prev?.width ?? 0) + 24)
+      expect(
+        Math.abs((next?.width ?? 0) - (prev?.width ?? 0)),
+      ).toBeLessThanOrEqual(8)
+      const room = await page
+        .getByTestId('song-phone-live-thumbnail')
+        .boundingBox()
+      expect(room?.width ?? 0).toBeGreaterThan(next?.width ?? 0)
+      expect(room?.height ?? 0).toBe(next?.height ?? 0)
       // The song's icon sits on the controls' filled background.
       const fill = (id: string) =>
         page
           .getByTestId(id)
           .evaluate((el) => getComputedStyle(el).backgroundColor)
       expect(await fill('song-phone-content')).toBe(
-        await fill('song-phone-hide'),
+        await fill('song-phone-prev'),
       )
       await expect(page.getByTestId('song-phone-hide')).toHaveAccessibleName(
         /Ascunde|Hide/,

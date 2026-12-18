@@ -28,6 +28,13 @@ interface AppLayoutProps {
   children: React.ReactNode
 }
 
+/**
+ * Hides a part of a phone's bottom stack while a message input
+ * (`data-message-input`) holds the focus, so the keyboard and the message
+ * get the room; it comes back on blur.
+ */
+const TYPING_HIDES = 'group-has-[[data-message-input]:focus-within]/main:hidden'
+
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation()
   const { isDebugMode } = useDebugMode()
@@ -106,7 +113,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           area's top sits under the status bar, not behind it; the bottom
           under the phone's bars (they paint behind the home indicator),
           else here. */}
-      <main className="flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-top safe-area-right max-md:pl-[env(safe-area-inset-left,0px)] lg:pb-(--bottom-inset) overflow-hidden">
+      <main className="group/main flex-1 flex flex-col min-h-0 min-w-0 bg-app safe-area-top safe-area-right max-md:pl-[env(safe-area-inset-left,0px)] lg:pb-(--bottom-inset) overflow-hidden">
         <div
           data-page-scroll
           className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain flex flex-col bg-app"
@@ -141,12 +148,16 @@ export function AppLayout({ children }: AppLayoutProps) {
             phone layout, and so its bar, up to `lg`; the tab bar gives way to
             the sidebar from `md`. */}
         <div className="group lg:hidden shrink-0 pb-(--bottom-inset) has-[[data-testid=mobile-tab-bar],[data-phone-bottom-bar]]:bg-panel">
-          <div ref={setPhoneBottomBarSlot} />
+          {/* While a message is typed, the page's controls and the live strip
+              step aside for it; the tab bar stays. */}
+          <div ref={setPhoneBottomBarSlot} className={TYPING_HIDES} />
           {isPhone && (
             <div className="group-has-[[data-replaces-tab-bar]]:hidden">
               {/* The control room is all about what is live already. */}
               {location.pathname !== '/present' && (
-                <div className="group-has-[[data-phone-bottom-bar]]:hidden">
+                <div
+                  className={`group-has-[[data-phone-bottom-bar]]:hidden ${TYPING_HIDES}`}
+                >
                   <MobileLiveStrip liveProgram={liveProgram} />
                 </div>
               )}
