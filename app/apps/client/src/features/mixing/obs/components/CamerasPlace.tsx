@@ -105,7 +105,7 @@ export function CamerasPlace() {
               {warning}
             </p>
           ))}
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start">
             <SceneSyncGrid
               scenes={scenes}
               programScene={data.programScene}

@@ -54,7 +54,10 @@ export function SyncResult({
                   ) : (
                     <span className="block text-xs text-fg-hint">
                       {t(`cameras.result.confidence_${result.confidence}`)}
-                      {` · ±${Math.round(result.jitterMs)} ms`}
+                      {' · '}
+                      <span className="whitespace-nowrap">
+                        ±{Math.round(result.jitterMs)} ms
+                      </span>
                     </span>
                   )}
                 </td>

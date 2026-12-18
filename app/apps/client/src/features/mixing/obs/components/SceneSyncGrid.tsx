@@ -84,7 +84,6 @@ export function SceneSyncGrid({
               <tr
                 key={scene}
                 data-testid={`obs-sync-scene-${scene}`}
-                aria-selected={isSelected}
                 className={`border-t border-line ${isSelected ? 'bg-selected' : 'hover:bg-hover'}`}
               >
                 <th
@@ -94,6 +93,7 @@ export function SceneSyncGrid({
                   <button
                     type="button"
                     onClick={() => onSelect(scene)}
+                    aria-pressed={isSelected}
                     className="flex min-h-11 w-full min-w-36 flex-col justify-center gap-0.5 px-3 py-1.5 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
                   >
                     <span className="flex items-center gap-2">
