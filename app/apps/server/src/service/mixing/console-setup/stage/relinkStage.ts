@@ -9,7 +9,8 @@ export function relinkStage(roomId: string, plan: ConsolePlan): StageMove[] {
     const moves: StageMove[] = []
     for (const c of moved) {
       const mic = c.micId ? stage.mics.find((m) => m.id === c.micId) : undefined
-      if (mic?.input) {
+      // Only while it is still on the channel the plan read (it may have moved since).
+      if (mic?.input?.channel === c.fromChannel) {
         mic.input = { channel: c.channel }
         moves.push({ micId: mic.id, from: c.fromChannel, to: c.channel })
       }
