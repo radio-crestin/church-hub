@@ -14,6 +14,15 @@ export const errorBody = json({
       description:
         'Set when the audio process refused it; then `error` is worded for people.',
     },
+    said: {
+      type: 'object',
+      description:
+        "What the app shows a person, in its language: a message key in the client's `mixing` namespace under `plan.` and its params (`{ key, params }`). Set on the refusals a person can meet in the app; `error` stays English, for agents.",
+      properties: {
+        key: { type: 'string' },
+        params: { type: 'object', additionalProperties: true },
+      },
+    },
   },
 })
 

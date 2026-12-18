@@ -6,6 +6,7 @@ import { PluginParams } from './PluginParams'
 import { useHostFxAction } from '../hooks/useHostFxAction'
 import type { PluginState } from '../types'
 import { hostFxErrorText } from '../utils/hostFxErrorText'
+import { pluginStateText } from '../utils/pluginStateText'
 
 interface PluginControlsProps {
   slotId: string
@@ -44,10 +45,7 @@ export function PluginControls({
         />
       )}
       <p className="text-xs text-fg-hint" data-testid="hostfx-plugin-state">
-        {plugin
-          ? (plugin.message ??
-            t('hostFx.plugin.state', { state: plugin.state }))
-          : t('hostFx.plugin.idle')}
+        {plugin ? pluginStateText(plugin, t) : t('hostFx.plugin.idle')}
       </p>
       {running && plugin?.hasEditor && canControl && (
         <Button

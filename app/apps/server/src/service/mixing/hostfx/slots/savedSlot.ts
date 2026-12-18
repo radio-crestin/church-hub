@@ -1,4 +1,5 @@
 import { MixingInputError } from '../../console/mixingErrors'
+import { text } from '../../planText/planText'
 import { readSlots } from '../store/readSlots'
 import type { HostFxSlot } from '../types'
 
@@ -8,6 +9,7 @@ export function savedSlot(consoleId: string, slotId: string): HostFxSlot {
   if (!slot) {
     throw new MixingInputError(
       `No Host FX routing is saved for slot "${slotId}" on this console: apply it first (host_fx_routing_apply).`,
+      text('refused.notSaved'),
     )
   }
   return slot

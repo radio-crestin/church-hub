@@ -1,5 +1,18 @@
-/** A mix value the console can't take (a channel it doesn't have, a level out of range): the request's fault. */
-export class MixingInputError extends Error {}
+import type { PlanText } from '../planText/planText'
+
+/**
+ * A mix value the console can't take (a channel it doesn't have, a level out
+ * of range): the request's fault. `message` is for agents; `said`, when a
+ * person can hit it from the app, is the same in the app's language.
+ */
+export class MixingInputError extends Error {
+  constructor(
+    message: string,
+    readonly said?: PlanText,
+  ) {
+    super(message)
+  }
+}
 
 /** The caller lacks the permission this call needs (installing, opening folders on this computer). */
 export class MixingPermissionError extends Error {}

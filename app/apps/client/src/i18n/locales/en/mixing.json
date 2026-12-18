@@ -1326,7 +1326,11 @@
       "cpu": "CPU",
       "dropouts": "Dropouts",
       "audioInterface": "Audio interface",
-      "addSlot": "Add slot"
+      "addSlot": "Add slot",
+      "recovery": {
+        "restarting": "The audio process stopped: starting the effects again (try {{attempt}} of {{max}}).",
+        "failed": "The audio process stopped and the effects didn't come back after {{attempt}} tries. Connect the console again to retry."
+      }
     },
     "slot": {
       "measure": "Measure latency",
@@ -1349,7 +1353,6 @@
     },
     "plugin": {
       "idle": "Runs once the slot plays",
-      "state": "Plug-in {{state}}",
       "openWindow": "Open window",
       "closeWindow": "Close window",
       "openWindowOf": "Open {{name}}'s window",
@@ -1357,12 +1360,22 @@
       "search": "Find a parameter",
       "searchOf": "Find a parameter of {{name}}",
       "more_one": "1 more: search for it",
-      "more_other": "{{count}} more: search for them"
+      "more_other": "{{count}} more: search for them",
+      "states": {
+        "loading": "Plug-in loading…",
+        "running": "Plug-in running",
+        "restarting": "The plug-in crashed: starting it again",
+        "crashed": "The plug-in crashed too often and isn't started again",
+        "failed": "The plug-in didn't load",
+        "notInstalled": "Not found on this computer: scan for plug-ins again"
+      }
     },
     "meters": {
       "in": "{{name}} in",
       "out": "{{name}} out"
     },
+    "pluginsOff_one": "Installed plug-ins are off on this computer: 1 effect in this chain doesn't run, the rest do.",
+    "pluginsOff_other": "Installed plug-ins are off on this computer: {{count}} effects in this chain don't run, the rest do.",
     "lost": {
       "text": "— the console lost this routing (a scene was loaded, or the console restarted).",
       "review": "Review and re-apply"
@@ -1477,6 +1490,24 @@
       "askAdmin": "An administrator downloads them once.",
       "unavailable": "The voice isolator can't run on this computer (ONNX Runtime has no build for it).",
       "failed": "The download failed: {{error}}"
+    },
+    "engineSays": {
+      "noDeviceChosen": "No audio interface is chosen for Host FX.",
+      "noDevice": "The audio interface {{device}} isn't plugged in.",
+      "deviceStopped": "The audio interface stopped; waiting for it to come back.",
+      "tooFewChannels": "The slot uses USB {{usb}}, but the audio interface has {{ins}} inputs and {{outs}} outputs.",
+      "asioBusy": "The ASIO driver may be in use by another program (a DAW, OBS) or set to another sample rate: close that program or check the rate, or use the mixer's Windows (WASAPI) device.",
+      "pingLost": "The ping didn't come back: loop the slot's USB return back to its USB send on the console and try again",
+      "measuring": "A measurement is already running.",
+      "pingNoUsb": "The slot needs a USB input and output to be measured.",
+      "pingTooFew": "The audio interface has {{ins}} USB inputs and {{outs}} outputs: too few for this slot.",
+      "pingStalled": "The measurement didn't finish: the engine stopped or stalled.",
+      "pluginLoading": "The plug-in is still loading.",
+      "pluginCrashed": "The plug-in crashed.",
+      "pluginFailed": "The plug-in didn't load.",
+      "pluginNotRunning": "The plug-in isn't running: its settings are read while it plays.",
+      "pluginHostStopped": "The program that runs the plug-ins stopped.",
+      "noAnswer": "The engine didn't answer in time. Try again."
     }
   },
   "plan": {
@@ -1654,6 +1685,44 @@
       "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
       "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
       "value": "{{address}} is {{now}}, the slot needs {{wanted}}."
+    },
+    "refused": {
+      "conflicts": "Not applied: it would break other routing. Review the changes again to see what.",
+      "needsUsbSend": "Not applied: no USB send is free. Choose which one the slot may take.",
+      "needsUsbReturn": "Not applied: no USB pair is free for the FX return. Choose which one it may play.",
+      "returnOccupied": "Not applied: the return lands on a channel in use. Pick a free channel, or confirm it may go there.",
+      "insertOccupied": "Not applied: the insert goes on a channel in use. Pick another channel, or confirm it may go there.",
+      "noConsole": "No console is chosen: connect one first.",
+      "notSaved": "This slot's routing isn't saved on this console: apply it first.",
+      "pluginsOff": "Installed plug-ins are off on this computer: they run other companies' code. An administrator turns them on.",
+      "chainFull": "\"{{name}}\" already has {{max}} effects, the most a slot holds: remove one first.",
+      "pluginLoading": "{{name}} is still loading. Try again in a moment.",
+      "pluginStopped": "{{name}} isn't running now, so its settings can't be changed.",
+      "pingLoopLeft": "A latency measurement's loop is still on the console for \"{{name}}\": put it back first.",
+      "pingLoopNotSet": "The console didn't take the measurement's loop, so nothing was measured. Try again.",
+      "pingFxReturn": "Latency can't be measured yet for a slot that returns on {{what}}. Measure one that returns on a channel.",
+      "pingReturnOff": "{{what}} doesn't play the slot's USB return now: re-apply the slot before measuring it.",
+      "pingPlaysOther": "{{what}} plays another USB return now: re-apply the slot before measuring it.",
+      "insertPatchUnknown": "The console didn't say which input Ch {{channel}} takes: read it again, or patch it in X Air Edit.",
+      "insertNotAnalog": "Ch {{channel}} isn't on an analog input: an insert needs a channel on In 1-16.",
+      "usbBlockBusy": "USB {{usb}} is in card block {{block}}, which brings inputs back for a return or insert: pick a USB channel in another block.",
+      "usbUnreachable": "No output can reach USB {{usb}}: other slots use them, or the console didn't say what they play. Pick another USB channel.",
+      "noOutputForBus": "No P16, aux or XLR output is free to carry the bus: other slots use them, or the console didn't say what they play.",
+      "noCardBlock": "No card block is free to carry the bus: each brings inputs back for a return, an insert or a playback.",
+      "stereoLast": "A stereo return needs the next channel too: pick one below {{last}}."
+    },
+    "plugins": {
+      "engineOff": "Installed plug-ins show once the engine runs (a slot with effects).",
+      "off": "Installed plug-ins are off on this computer: an administrator turns them on.",
+      "unavailable": "This version of the app can't run installed plug-ins.",
+      "scanning": "Looking for plug-ins ({{done}} of {{of}})…",
+      "notScanned": "Not searched for yet."
+    },
+    "install": {
+      "noBuild": "The download failed: ONNX Runtime has no build for this computer.",
+      "unreachable": "The download failed: the server couldn't be reached. Check the internet connection and try again.",
+      "refused": "The download failed: the server answered {{status}}. Try again later.",
+      "damaged": "The download failed: a file came down damaged (its checksum didn't match). Try again."
     }
   },
   "terminals": {

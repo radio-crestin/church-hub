@@ -26,10 +26,10 @@ export const hostFxEffectsTool = defineTool({
   permission: 'mixing.view',
   readOnly: true,
   run: async ({ category }) => {
-    const { plugins, note } = await installedSection(category)
+    const { plugins, note, said } = await installedSection(category)
     return {
       effects: describeEffects(category),
-      installed: { plugins, ...(note && { note }) },
+      installed: { plugins, ...(note && { note, said }) },
     }
   },
 })

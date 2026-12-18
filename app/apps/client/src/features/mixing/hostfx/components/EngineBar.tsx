@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { EngineStat } from './EngineStat'
+import { HostFxNotice } from './HostFxNotice'
 import type { HostFxLive } from '../types'
 import { deviceText } from '../utils/deviceText'
+import { engineText } from '../utils/engineText'
 
 interface EngineBarProps {
   engine: HostFxLive['engine'] | undefined
@@ -18,7 +20,7 @@ interface EngineBarProps {
 /**
  * The audio engine in one row: whether it runs (only while a slot has
  * effects), the interface, CPU and dropouts; then the audio interface and
- * "Add slot".
+ * "Add slot"; and, when the audio process died, its effects coming back.
  */
 export function EngineBar({
   engine,
@@ -94,7 +96,24 @@ export function EngineBar({
         )}
       </div>
       {state === 'error' && engine?.message && (
-        <p className="basis-full text-xs text-fg-label">{engine.message}</p>
+        <p
+          className="basis-full text-xs text-fg-label"
+          data-testid="hostfx-engine-message"
+        >
+          {engineText(engine.message, t)}
+        </p>
+      )}
+      {engine?.recovery && (
+        <div className="basis-full">
+          <HostFxNotice testId="hostfx-engine-recovery">
+            <p>
+              {t(`hostFx.engine.recovery.${engine.recovery.state}`, {
+                attempt: engine.recovery.attempt,
+                max: engine.recovery.max,
+              })}
+            </p>
+          </HostFxNotice>
+        </div>
       )}
     </div>
   )

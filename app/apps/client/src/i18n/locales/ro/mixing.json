@@ -1347,7 +1347,11 @@
       "cpu": "Procesor",
       "dropouts": "Întreruperi",
       "audioInterface": "Interfață audio",
-      "addSlot": "Adaugă slot"
+      "addSlot": "Adaugă slot",
+      "recovery": {
+        "restarting": "Procesul audio s-a oprit: efectele pornesc din nou (încercarea {{attempt}} din {{max}}).",
+        "failed": "Procesul audio s-a oprit, iar efectele n-au mai pornit după {{attempt}} încercări. Conectează din nou mixerul ca să mai încerci."
+      }
     },
     "slot": {
       "measure": "Măsoară întârzierea",
@@ -1370,7 +1374,6 @@
     },
     "plugin": {
       "idle": "Pornește când slotul cântă",
-      "state": "Plugin: {{state}}",
       "openWindow": "Deschide fereastra",
       "closeWindow": "Închide fereastra",
       "openWindowOf": "Deschide fereastra {{name}}",
@@ -1379,12 +1382,23 @@
       "searchOf": "Caută un parametru în {{name}}",
       "more_one": "Încă 1: caută-l",
       "more_few": "Încă {{count}}: caută-i",
-      "more_other": "Încă {{count}} de parametri: caută-i"
+      "more_other": "Încă {{count}} de parametri: caută-i",
+      "states": {
+        "loading": "Pluginul se încarcă…",
+        "running": "Pluginul rulează",
+        "restarting": "Pluginul s-a oprit brusc: pornește din nou",
+        "crashed": "Pluginul s-a oprit de prea multe ori și nu mai pornește singur",
+        "failed": "Pluginul nu s-a încărcat",
+        "notInstalled": "Nu a fost găsit pe acest calculator: caută din nou pluginurile"
+      }
     },
     "meters": {
       "in": "{{name}} intrare",
       "out": "{{name}} ieșire"
     },
+    "pluginsOff_one": "Pluginurile instalate sunt oprite pe acest calculator: un efect din lanț nu pornește, celelalte merg.",
+    "pluginsOff_few": "Pluginurile instalate sunt oprite pe acest calculator: {{count}} efecte din lanț nu pornesc, celelalte merg.",
+    "pluginsOff_other": "Pluginurile instalate sunt oprite pe acest calculator: {{count}} de efecte din lanț nu pornesc, celelalte merg.",
     "lost": {
       "text": "— mixerul a pierdut această rutare (s-a încărcat o scenă sau mixerul a repornit).",
       "review": "Verifică și aplică din nou"
@@ -1501,6 +1515,24 @@
       "askAdmin": "Un administrator le descarcă o singură dată.",
       "unavailable": "Izolatorul de voce nu poate rula pe acest calculator (ONNX Runtime nu are o versiune pentru el).",
       "failed": "Descărcarea nu a reușit: {{error}}"
+    },
+    "engineSays": {
+      "noDeviceChosen": "Nu e aleasă nicio interfață audio pentru Host FX.",
+      "noDevice": "Interfața audio {{device}} nu e conectată.",
+      "deviceStopped": "Interfața audio s-a oprit; se așteaptă să revină.",
+      "tooFewChannels": "Slotul folosește USB {{usb}}, dar interfața audio are {{ins}} intrări și {{outs}} ieșiri.",
+      "asioBusy": "Driverul ASIO poate fi folosit de alt program (un DAW, OBS) sau setat pe altă frecvență de eșantionare: închide acel program sau verifică frecvența, ori folosește dispozitivul Windows (WASAPI) al mixerului.",
+      "pingLost": "Pingul nu s-a întors: buclează pe mixer returul USB al slotului înapoi în sendul lui USB și încearcă din nou.",
+      "measuring": "O măsurare e deja în curs.",
+      "pingNoUsb": "Slotul are nevoie de o intrare și o ieșire USB ca să fie măsurat.",
+      "pingTooFew": "Interfața audio are {{ins}} intrări USB și {{outs}} ieșiri: prea puține pentru acest slot.",
+      "pingStalled": "Măsurarea nu s-a terminat: motorul s-a oprit sau s-a blocat.",
+      "pluginLoading": "Pluginul încă se încarcă.",
+      "pluginCrashed": "Pluginul s-a oprit brusc.",
+      "pluginFailed": "Pluginul nu s-a încărcat.",
+      "pluginNotRunning": "Pluginul nu rulează: setările lui se citesc doar cât cântă.",
+      "pluginHostStopped": "Programul care rulează pluginurile s-a oprit.",
+      "noAnswer": "Motorul nu a răspuns la timp. Încearcă din nou."
     }
   },
   "plan": {
@@ -1679,6 +1711,44 @@
       "fxPlaysAgain": "Returul FX {{n}} redă din nou {{effect}} al consolei: rtnsw este {{now}}.",
       "usbReturnOff": "{{strip}} nu mai redă returul său USB (efectul).",
       "value": "{{address}} este {{now}}, slotul are nevoie de {{wanted}}."
+    },
+    "refused": {
+      "conflicts": "Nu s-a aplicat: ar strica altă rutare. Verifică din nou modificările ca să vezi ce.",
+      "needsUsbSend": "Nu s-a aplicat: niciun send USB nu e liber. Alege pe care îl poate lua slotul.",
+      "needsUsbReturn": "Nu s-a aplicat: nicio pereche USB nu e liberă pentru returul FX. Alege pe care o poate reda.",
+      "returnOccupied": "Nu s-a aplicat: returul cade pe un canal folosit. Alege un canal liber sau confirmă că poate merge acolo.",
+      "insertOccupied": "Nu s-a aplicat: insertul cade pe un canal folosit. Alege alt canal sau confirmă că poate merge acolo.",
+      "noConsole": "Nu e ales niciun mixer: conectează întâi unul.",
+      "notSaved": "Rutarea acestui slot nu e salvată pe acest mixer: aplic-o întâi.",
+      "pluginsOff": "Pluginurile instalate sunt oprite pe acest calculator: rulează codul altor firme. Un administrator le poate porni.",
+      "chainFull": "„{{name}}” are deja {{max}} efecte, cât încape într-un slot: scoate întâi unul.",
+      "pluginLoading": "{{name}} încă se încarcă. Încearcă din nou peste câteva clipe.",
+      "pluginStopped": "{{name}} nu rulează acum, așa că setările lui nu se pot schimba.",
+      "pingLoopLeft": "Bucla unei măsurări a întârzierii e încă pe mixer pentru „{{name}}”: pune-o întâi înapoi.",
+      "pingLoopNotSet": "Mixerul nu a primit bucla de măsurare, așa că nu s-a măsurat nimic. Încearcă din nou.",
+      "pingFxReturn": "Întârzierea nu se poate măsura încă pentru un slot care se întoarce pe {{what}}. Măsoară unul care se întoarce pe un canal.",
+      "pingReturnOff": "{{what}} nu mai redă returul USB al slotului: aplică din nou slotul înainte să-l măsori.",
+      "pingPlaysOther": "{{what}} redă acum alt retur USB: aplică din nou slotul înainte să-l măsori.",
+      "insertPatchUnknown": "Mixerul nu a spus ce intrare ia canalul {{channel}}: citește-l din nou sau rutează-l din X Air Edit.",
+      "insertNotAnalog": "Canalul {{channel}} nu e pe o intrare analogică: un insert are nevoie de un canal pe In 1-16.",
+      "usbBlockBusy": "USB {{usb}} e în blocul {{block}} al plăcii, care aduce înapoi intrări pentru un retur sau un insert: alege un canal USB din alt bloc.",
+      "usbUnreachable": "Nicio ieșire nu ajunge la USB {{usb}}: le folosesc alte sloturi sau mixerul nu a spus ce redau. Alege alt canal USB.",
+      "noOutputForBus": "Nicio ieșire P16, aux sau XLR nu e liberă să ducă busul: le folosesc alte sloturi sau mixerul nu a spus ce redau.",
+      "noCardBlock": "Niciun bloc al plăcii nu e liber să ducă busul: fiecare aduce înapoi intrări pentru un retur, un insert sau o redare.",
+      "stereoLast": "Un retur stereo are nevoie și de canalul următor: alege unul sub {{last}}."
+    },
+    "plugins": {
+      "engineOff": "Pluginurile instalate apar când merge motorul (un slot cu efecte).",
+      "off": "Pluginurile instalate sunt oprite pe acest calculator: un administrator le poate porni.",
+      "unavailable": "Această versiune a aplicației nu poate rula pluginuri instalate.",
+      "scanning": "Se caută pluginuri ({{done}} din {{of}})…",
+      "notScanned": "Încă nu s-au căutat."
+    },
+    "install": {
+      "noBuild": "Descărcarea nu a reușit: ONNX Runtime nu are o versiune pentru acest calculator.",
+      "unreachable": "Descărcarea nu a reușit: serverul nu a putut fi contactat. Verifică conexiunea la internet și încearcă din nou.",
+      "refused": "Descărcarea nu a reușit: serverul a răspuns {{status}}. Încearcă din nou mai târziu.",
+      "damaged": "Descărcarea nu a reușit: un fișier a venit deteriorat (suma de control nu se potrivește). Încearcă din nou."
     }
   },
   "terminals": {

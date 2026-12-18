@@ -21,6 +21,7 @@ import { mixingLogger } from '../service/mixing/logger'
 import { findMixingTool, MIXING_TOOLS } from '../service/mixing/mcp/mixingTools'
 import { serveMixingMcp } from '../service/mixing/mcp/serveMixingMcp'
 import { ToolImage } from '../service/mixing/mcp/types'
+import { saidOf } from '../service/mixing/planText/saidOf'
 
 type HandleCors = (req: Request, res: Response) => Response
 
@@ -158,11 +159,13 @@ export async function handleMixingAgentRoutes(
       })
     }
     const message = error instanceof Error ? error.message : String(error)
-    // The audio process words its refusals for people (a ping that didn't come back): the app shows them as they are.
+    // The audio process words its refusals for people (a ping that didn't come back): the app says the ones it knows in its language.
     const source = error instanceof AudioProcessError ? 'audio' : undefined
+    // What a person sees, in the app's language: `error` stays the agents' English.
+    const said = saidOf(error)
     return handleCors(
       req,
-      Response.json({ error: message, source }, { status }),
+      Response.json({ error: message, source, said }, { status }),
     )
   }
 }
