@@ -33,7 +33,7 @@ export const SERVER_COUNT = Number(
 // Not 3000 (the installed app) nor 3001 (the dev server). A run that landed
 // on the running app drove its real projector and database ("slides appear
 // with nobody presenting", T-030).
-const BASE_PORT = Number(process.env.TEST_PORT ?? '3099')
+export const BASE_PORT = Number(process.env.TEST_PORT ?? '3099')
 
 // Every server the suite starts (these, the specs' own, their children)
 // keeps the data key sealing saved secrets in a file next to its database,

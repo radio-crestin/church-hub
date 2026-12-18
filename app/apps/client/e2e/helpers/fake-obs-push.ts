@@ -1,6 +1,7 @@
-import { type ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 
-import { killAndWait } from './temp-dir'
+import { killAndWait } from './kill-and-wait'
+import { spawnTracked } from './spawn-tracked'
 import { TEST_FFMPEG } from './test-ffmpeg'
 
 /**
@@ -13,7 +14,7 @@ export interface FakeObsPush {
 }
 
 export function startFakeObsPush(url: string): FakeObsPush {
-  const child: ChildProcess = spawn(
+  const child: ChildProcess = spawnTracked(
     TEST_FFMPEG,
     [
       '-hide_banner',
