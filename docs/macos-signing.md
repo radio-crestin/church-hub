@@ -53,6 +53,7 @@ Each of the app's own executables gets its own (`app/tauri/entitlements/`):
 | The app (`church-hub`) | `device.camera`, `device.audio-input` | macOS attributes FFmpeg's capture to the app, which asks for both (`Info.plist`'s usage descriptions). Only in the Developer ID build, through the shim. |
 | FFmpeg | `device.camera`, `device.audio-input` | The Camera stream source. No JIT, no foreign dylibs. |
 | Sidecar | `cs.allow-jit`, `cs.allow-unsigned-executable-memory`, `cs.disable-executable-page-protection`, `cs.disable-library-validation` | Bun's recommended set without `allow-dyld-environment-variables`: JavaScriptCore's JIT, bun:ffi's stubs compiled at run time (the CoreMIDI client), and the MIDI prebuild `midi.node`. No camera or microphone: those stay with FFmpeg. |
+| Plug-in host (`church-hub-plugin-host`) | `cs.disable-library-validation` | It loads one of the user's VST3 or CLAP plug-ins per process for Host FX, signed by their vendors' teams or not at all. The app and the sidecar never load plug-ins, so they don't need it for that. |
 
 Every build signs the sidecar and FFmpeg ad hoc: `app/apps/server/scripts/signMacBinary.ts`, from `compile.ts` (the sidecar) and `fetch-ffmpeg.ts` (FFmpeg), without the hardened runtime, so in an ad hoc build **none is enforced**; it needs no identity, so CI cannot fail for want of one. They are enforced in the Developer ID build, which signs with `--options runtime` (step 3 above).
 
