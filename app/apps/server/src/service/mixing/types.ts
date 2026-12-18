@@ -135,5 +135,7 @@ export type MixingEvent =
   | { type: 'consoles' }
   /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, or the controls an agent highlights (Map mode). */
   | { type: 'playbooks' | 'memory' | 'notes' | 'analysis' | 'map' }
+  /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
+  | { type: 'rooms' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */
   | { type: 'pages'; targets: string[] }

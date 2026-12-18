@@ -114,6 +114,11 @@ const savedConsole = {
     kind: consoleKind,
     host: { type: 'string', example: '192.168.1.50' },
     port: { type: 'integer', example: 10023 },
+    roomId: {
+      type: 'string',
+      description:
+        'The room this console mixes in (Mixing › Rooms; room_update with `active: true` chooses it). Absent: the first room.',
+    },
   },
 }
 

@@ -13,7 +13,7 @@ export const vocalBlendContextTool = defineTool({
       .string()
       .min(1)
       .optional()
-      .describe('The room (default and only one for now: "main")'),
+      .describe("The room (default: the active console's room)"),
     bandId: bandIdField,
     songId: songIdField,
     event: z.string().optional().describe('The service or rehearsal'),

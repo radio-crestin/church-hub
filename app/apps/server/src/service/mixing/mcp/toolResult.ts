@@ -10,8 +10,8 @@ export function toolResult(output: unknown, notices: string[]): CallToolResult {
       content: [
         {
           type: 'image',
-          data: Buffer.from(output.png).toString('base64'),
-          mimeType: 'image/png',
+          data: Buffer.from(output.bytes).toString('base64'),
+          mimeType: output.mimeType,
         },
         { type: 'text', text: output.text },
         ...extra,

@@ -70,8 +70,8 @@ async function callToolOverRest(
   }
   const output = await tool.run(parsed.data, callerOf(req, context, false))
   if (output instanceof ToolImage) {
-    return new Response(new Uint8Array(output.png), {
-      headers: { 'Content-Type': 'image/png' },
+    return new Response(new Uint8Array(output.bytes), {
+      headers: { 'Content-Type': output.mimeType },
     })
   }
   return Response.json({ data: output ?? null })

@@ -18,7 +18,7 @@ export const workspaceGetTool = defineTool({
       .enum(['mixer', 'room'])
       .optional()
       .describe(
-        "mixer (the console) or room (default both: the chosen console's, and the room's when roomId is given)",
+        "mixer (the console) or room (default both: the chosen console's and its room's)",
       ),
     deviceId: z
       .string()
@@ -30,7 +30,7 @@ export const workspaceGetTool = defineTool({
       .string()
       .optional()
       .describe(
-        'A room id (Church Hub has no rooms of its own yet: any short name, e.g. "main-hall")',
+        "A room id from room_list (default the active console's room)",
       ),
     limit: z
       .number()
