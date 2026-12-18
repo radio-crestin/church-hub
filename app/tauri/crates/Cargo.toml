@@ -1,8 +1,25 @@
-# Church Hub's Host FX crates: the engine (hostfx), the protocol it shares with the plug-in host
-# process (plugin-protocol), the plug-in host itself (plugin-host) and its test plug-ins.
+# Church Hub's native audio crates, a workspace of their own (own lockfile and target/): cpal 0.18
+# here can't share a build with the app's rodio, which links ALSA through cpal 0.16.
+# - audio-io: the sound card layer (devices, realtime duplex streams, taps, WAV/RF64 files).
+# - church-hub-audio: the one process that opens audio devices, an externalBin like the sidecar,
+#   run by the server (docs/audio-process.md).
+# - hostfx: the Host FX engine, a module of church-hub-audio.
+# - plugin-protocol: the protocol hostfx shares with the plug-in host process.
+# - plugin-host: church-hub-plugin-host, one user plug-in per process, and its test plug-ins.
 [workspace]
 resolver = "2"
-members = ["hostfx", "plugin-protocol", "plugin-host", "plugin-host/test-plugins/*"]
+members = [
+    "audio-io",
+    "church-hub-audio",
+    "hostfx",
+    "plugin-protocol",
+    "plugin-host",
+    "plugin-host/test-plugins/*",
+]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
 
 # The engine's DSP runs optimised in dev builds and tests too (their CPU budgets assume it).
 [profile.dev.package.church-hub-hostfx]

@@ -7,6 +7,7 @@ import { memoryTools } from '../tools/memory'
 import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
 import { playbooksTools } from '../tools/playbooks'
+import { recordingsTools } from '../tools/recordings'
 import { routingTools } from '../tools/routing'
 import { signalTools } from '../tools/signal'
 
@@ -21,6 +22,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...notesTools,
   ...pagesTools,
   ...analysisTools,
+  ...recordingsTools,
   ...signalTools,
 ]
 
