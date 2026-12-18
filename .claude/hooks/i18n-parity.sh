@@ -14,9 +14,13 @@ file_path="$(printf '%s' "$payload" | bun -e 'const d=JSON.parse(await Bun.stdin
 [ -z "$file_path" ] && exit 0
 [ -z "${CLAUDE_PROJECT_DIR:-}" ] && exit 0
 
+# Claude Code on Windows hands over C:\ paths: compare them with forward slashes
+file_path="${file_path//\\//}"
+project_dir="${CLAUDE_PROJECT_DIR//\\//}"
+
 # Only operate on edits inside this repo's i18n/locales/<lang>/<ns>.json
 case "$file_path" in
-  "$CLAUDE_PROJECT_DIR"/app/apps/client/src/i18n/locales/*/*.json) ;;
+  "$project_dir"/app/apps/client/src/i18n/locales/*/*.json) ;;
   *) exit 0 ;;
 esac
 
