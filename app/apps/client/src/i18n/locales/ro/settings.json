@@ -1546,6 +1546,13 @@
         "disabled": "Fereastra rămâne deschisă",
         "error": "Nu s-a putut salva setarea de închidere. Încearcă din nou."
       },
+      "showChords": {
+        "label": "Afișează acordurile",
+        "description": "Acordurile deasupra versurilor cântărilor",
+        "enabled": "Acordurile apar acum pe acest ecran",
+        "disabled": "Acordurile nu mai apar pe acest ecran",
+        "error": "Nu s-a putut salva setarea acordurilor. Încearcă din nou."
+      },
       "previewScreen": {
         "label": "Folosește în previzualizări",
         "description": "Previzualizările din Proiecție, Biblia, Cântări și Prezentări arată acest ecran. Dacă nu alegi alt ecran, se folosește ecranul principal.",

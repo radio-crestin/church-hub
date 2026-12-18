@@ -724,8 +724,11 @@ export interface SongContentConfig {
   songTitle?: SongTitleConfig
   clockEnabled?: boolean // Per-slide-type enable, uses global clockConfig for position/style
   displayKeyLine?: boolean // Whether to display the song key line on the first slide (default: true)
-  displayChords?: boolean // Whether to display chord annotations above lyrics (default: false)
-  chordFontSize?: number // Font size for chord annotations in px (default: 32)
+  /**
+   * Chord size as a share of the lyrics size (0.4–1, default 0.6). Whether a
+   * screen shows chords at all is its own switch, Screen.showChords.
+   */
+  chordScale?: number
 }
 
 /**
@@ -882,6 +885,8 @@ export interface Screen {
   isPreviewScreen: boolean
   /** Open this screen's window automatically when the app launches. */
   openOnStartup: boolean
+  /** Draw a song's chords above its lyrics on this screen. */
+  showChords: boolean
   /**
    * Name of the monitor this screen projects onto, as the OS reports it, or
    * null to open wherever the window lands.
@@ -938,6 +943,8 @@ export interface UpsertScreenInput {
   closeOnEscape?: boolean
   isPreviewScreen?: boolean
   openOnStartup?: boolean
+  /** Chords above the lyrics of songs on this screen. */
+  showChords?: boolean
   /** Monitor to project onto, or null to open wherever the window lands. */
   monitorName?: string | null
   /** Draw with this template. */
