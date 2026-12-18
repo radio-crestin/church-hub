@@ -1,5 +1,6 @@
 import { answerMixingChanges } from './mixing-changes'
 import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
+import { answerMixingEquipment } from './mixing-equipment'
 import { answerMixingMeters } from './mixing-meters'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
 import {
@@ -110,6 +111,7 @@ async function answer(
       return (
         (await answerMixingConsoles(req, url, () => readJson(req))) ??
         (await answerMixingMeters(req, url, () => readJson(req))) ??
+        (await answerMixingEquipment(req, url)) ??
         answerMixingChanges(req, url, userId)
       )
   }

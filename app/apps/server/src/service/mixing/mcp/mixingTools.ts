@@ -1,11 +1,14 @@
 import type { MixingTool } from './types'
 import { analysisTools } from '../tools/analysis'
 import { consoleTools } from '../tools/console'
+import { equipmentTools } from '../tools/equipment'
 import { mapTools } from '../tools/map'
 import { memoryTools } from '../tools/memory'
 import { notesTools } from '../tools/notes'
 import { pagesTools } from '../tools/pages'
+import { performersTools } from '../tools/performers'
 import { playbooksTools } from '../tools/playbooks'
+import { stageTools } from '../tools/stage'
 
 /** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
 export const MIXING_TOOLS: readonly MixingTool[] = [
@@ -16,6 +19,9 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...notesTools,
   ...pagesTools,
   ...analysisTools,
+  ...performersTools,
+  ...stageTools,
+  ...equipmentTools,
 ]
 
 /** A tool by its name, or undefined. */
