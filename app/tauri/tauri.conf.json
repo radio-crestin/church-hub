@@ -40,6 +40,9 @@
     "targets": ["app", "dmg", "nsis"],
     "createUpdaterArtifacts": true,
     "externalBin": ["bin/church-hub-sidecar", "bin/church-hub-ffmpeg"],
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    },
     "resources": {
       "../apps/client/dist": "client-dist",
       "resources/midi-native": "midi-native",
