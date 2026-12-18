@@ -8,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
 
 /**
@@ -91,9 +92,7 @@ function toastUndo(page: Page, message: RegExp) {
 test.describe('Mixing: the Changes pane', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })

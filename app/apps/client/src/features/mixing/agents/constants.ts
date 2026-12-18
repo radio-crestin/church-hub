@@ -9,6 +9,7 @@ export const AGENT_AREAS = [
   'pages',
   'analysis',
   'map',
+  'obs_sync',
   'signal',
   'recordings',
 ] as const

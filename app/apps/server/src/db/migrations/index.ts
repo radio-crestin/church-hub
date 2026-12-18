@@ -13,6 +13,7 @@ import { addMixLayers } from './add-mix-layers'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingMemory } from './add-mixing-memory'
+import { addMixingObsSync } from './add-mixing-obs-sync'
 import { addMixingPages } from './add-mixing-pages'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
 import { addMixingRecordings } from './add-mixing-recordings'
@@ -584,6 +585,10 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_recordings',
     'Running add mixing recordings migration',
     () => addMixingRecordings(rawDb),
+  )
+  // OBS camera sync profiles (CH-296).
+  runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>
+    addMixingObsSync(rawDb),
   )
 
   // Mixing's snapshots, console backups and the Changes view's locators.

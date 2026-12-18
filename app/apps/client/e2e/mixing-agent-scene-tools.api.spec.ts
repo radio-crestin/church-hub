@@ -8,6 +8,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { rawRequest } from './helpers/raw-request'
 import { TEST_USER_HOME } from '../playwright.config'
 
@@ -115,9 +116,7 @@ test.describe('Mixing: the Changes area as agent tools', () => {
   test.beforeAll(async ({ request }) => {
     rmSync(TEST_USER_HOME, { recursive: true, force: true })
     mkdirSync(join(TEST_USER_HOME, 'Downloads'), { recursive: true })
-    const res = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
