@@ -1,12 +1,10 @@
-import { MonitorSmartphone } from 'lucide-react'
-
 import { ConnectByAddressCard } from './ConnectByAddressCard'
 import { CurrentConsoleCard } from './CurrentConsoleCard'
 import { FindConsolesCard } from './FindConsolesCard'
+import { PhonesCard } from './PhonesCard'
 import { PracticeMixerCard } from './PracticeMixerCard'
 import { SavedConsolesCard } from './SavedConsolesCard'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
-import { Place } from '../places/Place'
 
 /** Settings › Devices: the consoles this computer knows, finding or adding one, the practice mixer, then phones and tablets. */
 export function DevicesSection() {
@@ -23,7 +21,7 @@ export function DevicesSection() {
         isInUse={status?.console?.kind === 'practice'}
         canSetup={canSetup}
       />
-      <Place place="phones" icon={MonitorSmartphone} />
+      <PhonesCard />
     </>
   )
 }

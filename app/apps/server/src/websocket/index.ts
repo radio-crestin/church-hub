@@ -1513,11 +1513,13 @@ export type MixingChangedMessage = {
 
 /**
  * Tells the pages the mixer changed (service/mixing); see
- * MixingChangedMessage. A console knob turn (`params`) goes only to the
- * Mixing pages on screen, never to projector screens (CH-259).
+ * MixingChangedMessage. A console knob turn (`params`), an agent page and
+ * a phone line check's progress go only to the Mixing pages on screen,
+ * never to projector screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {
-  const onlyMixing = event.type === 'params' || event.type === 'pages'
+  const onlyMixing =
+    event.type === 'params' || event.type === 'pages' || event.type === 'signal'
   const message = JSON.stringify({
     type: 'mixing_changed',
     payload: {
