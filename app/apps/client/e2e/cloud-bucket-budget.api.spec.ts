@@ -35,7 +35,7 @@ const PHONES = 3
 const s3 = new FakeS3()
 const service = new SyncService()
 const pc = new ExtraServer()
-const probeFile = sidecarProbeFile(pc.dataDir)
+const probeFile = () => sidecarProbeFile(pc.dataDir)
 const serviceHost = () => new URL(service.url).host
 const stateKey = (churchId: string) =>
   `/${SYNC_BUCKET}/sync-state/${churchId}.bin`
@@ -88,11 +88,11 @@ test.describe
     ) => {
       const from = Date.now()
       const logFrom = service.log.length
-      const before = readSidecarProbe(probeFile) as SidecarProbeSample
+      const before = readSidecarProbe(probeFile()) as SidecarProbeSample
       await act(from + PHASE_SECONDS * 1000)
       await sleep(Math.max(0, from + PHASE_SECONDS * 1000 - Date.now()))
       const to = Date.now()
-      const after = readSidecarProbe(probeFile) as SidecarProbeSample
+      const after = readSidecarProbe(probeFile()) as SidecarProbeSample
       const pc = sidecarUse(before, after)
       const pcToBackend = Object.fromEntries(
         Object.entries(pc.outboundByKey).filter(([key]) =>
@@ -143,7 +143,7 @@ test.describe
           CHURCH_HUB_SYNC_URL: service.url,
           CHURCH_HUB_BACKEND_URL: service.url,
           CHURCH_HUB_SIGNALING_URL: service.url,
-          SIDECAR_PROBE_FILE: probeFile,
+          SIDECAR_PROBE_FILE: probeFile(),
           // The song sources' check writes the library: not what is measured.
           CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
         },
