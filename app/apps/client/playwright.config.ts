@@ -183,8 +183,14 @@ export default defineConfig({
         storageState: SERVER.storageState,
         // The server's LAN stand-in, by a name the app doesn't take for
         // localhost (e2e/helpers/lan-address.ts).
+        // WebGL drawn in software (SwiftShader) on every machine, a GPU or
+        // none, so the Rooms 3D view's canvas is there wherever it runs.
         launchOptions: {
-          args: [`--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`],
+          args: [
+            `--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`,
+            '--use-angle=swiftshader',
+            '--enable-unsafe-swiftshader',
+          ],
         },
       },
       dependencies: ['setup'],

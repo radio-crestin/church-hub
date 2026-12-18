@@ -1,17 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  Box3,
-  PerspectiveCamera,
-  type Scene,
-  Vector3,
-  WebGLRenderer,
-} from 'three'
+import { Box3, PerspectiveCamera, type Scene, Vector3 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 import { useThemeVersion } from '../../../terminals/hooks/useThemeVersion'
 import type { Point2, Room } from '../../types'
 import { buildRoomScene } from '../../view3d/buildRoomScene'
+import { createRenderer } from '../../view3d/createRenderer'
 import { disposeScene } from '../../view3d/disposeScene'
 import { themeColours } from '../../view3d/themeColours'
 
@@ -38,7 +33,7 @@ export default function Room3dCanvas({ room, floor }: Room3dCanvasProps) {
   useEffect(() => {
     const element = host.current
     if (!element) return
-    const renderer = new WebGLRenderer({ antialias: true })
+    const renderer = createRenderer()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO))
     element.appendChild(renderer.domElement)
     const camera = new PerspectiveCamera(45, 1, 0.05, 1000)

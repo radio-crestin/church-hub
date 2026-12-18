@@ -285,6 +285,49 @@ test.describe('Mixing: the Rooms view', () => {
     await expect(canvas).toHaveAttribute('data-first', 'true')
   })
 
+  test('without WebGL the 3D tab says so in place and the rest of Mixing goes on', async ({
+    page,
+    request,
+  }) => {
+    await tool(request, 'room_create', {
+      name: 'Youth room',
+      dimensions: { length: 8, width: 6.5, height: 3 },
+    })
+    // A computer that gives the page no WebGL (a blocklisted GPU, Remote Desktop, a VM).
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        kind: string,
+        ...rest: unknown[]
+      ) {
+        if (/webgl/.test(kind)) return null
+        return (getContext as (...args: unknown[]) => unknown).call(
+          this,
+          kind,
+          ...rest,
+        )
+      } as typeof getContext
+    })
+    const crashes: string[] = []
+    page.on('pageerror', (error) => crashes.push(error.message))
+    await page.goto('/mixing?view=rooms')
+    await page.getByTestId('room-list-youth-room').click()
+
+    await page.getByTestId('room-tab-view3d').click()
+    const notice = page.getByTestId('room-3d-unavailable')
+    await expect(notice).toContainText('graphics acceleration')
+    await expect(page.getByTestId('room-3d')).toHaveCount(0)
+    await expect(page.getByText('Something went wrong')).toHaveCount(0)
+    expect(crashes).toEqual([])
+
+    // The plan shows the same room, and the room list still works.
+    await page.getByTestId('room-3d-show-plan').click()
+    await expect(page.getByTestId('room-plan')).toContainText('6.5 m')
+    await page.getByTestId('room-list-main').click()
+    await expect(page.getByTestId('room-title')).toBeVisible()
+  })
+
   test('pictures are added, captioned and removed', async ({
     page,
     request,

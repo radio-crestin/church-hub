@@ -1564,7 +1564,11 @@
     "view3d": {
       "label": "{{room}} in 3D",
       "fromModel": "Drawn from the room's 3D model. Drag to turn it, scroll or pinch to zoom.",
-      "fromSize": "A box of the room's size until an agent models its shape. Drag to turn it, scroll or pinch to zoom."
+      "fromSize": "A box of the room's size until an agent models its shape. Drag to turn it, scroll or pinch to zoom.",
+      "unavailable": "The 3D view can't open here",
+      "noGraphics": "It needs graphics acceleration, which this computer doesn't offer. The plan shows the same room.",
+      "notLoaded": "Its part of the app didn't load. Reload the app to try again; the plan shows the same room.",
+      "showPlan": "Show the plan"
     },
     "acoustics": {
       "measurement": "Measurement",

@@ -1587,7 +1587,11 @@
     "view3d": {
       "label": "Sala {{room}} în 3D",
       "fromModel": "Desenată din modelul 3D al sălii. Trage ca s-o rotești, derulează sau ciupește ca să mărești.",
-      "fromSize": "O cutie cu dimensiunile sălii, până când un agent îi modelează forma. Trage ca s-o rotești, derulează sau ciupește ca să mărești."
+      "fromSize": "O cutie cu dimensiunile sălii, până când un agent îi modelează forma. Trage ca s-o rotești, derulează sau ciupește ca să mărești.",
+      "unavailable": "Vederea 3D nu se poate deschide aici",
+      "noGraphics": "Are nevoie de accelerare grafică, pe care acest calculator nu o are. Planul arată aceeași sală.",
+      "notLoaded": "Partea ei din aplicație nu s-a încărcat. Repornește aplicația ca să încerci din nou; planul arată aceeași sală.",
+      "showPlan": "Arată planul"
     },
     "acoustics": {
       "measurement": "Măsurătoare",
