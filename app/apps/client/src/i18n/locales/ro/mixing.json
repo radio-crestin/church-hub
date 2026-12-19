@@ -3720,7 +3720,9 @@
       "unknownSettings": "Church Hub nu cunoaște încă reglajele acestui efect: schimbă-le de pe consolă.",
       "side": "Partea {{side}}",
       "band": "Banda {{band}}",
-      "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB."
+      "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB.",
+      "tap": "Bate",
+      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul"
     },
     "snapshots": {
       "onlyXair": "Instantaneele pe consolă le păstrează o consolă X Air. Consola aceasta își păstrează scenele chiar pe pupitru.",

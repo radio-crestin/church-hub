@@ -3647,7 +3647,9 @@
       "unknownSettings": "Church Hub doesn’t know this effect’s settings yet: change them on the console.",
       "side": "Side {{side}}",
       "band": "{{band}} band",
-      "bandInfo": "{{band}} band: {{value}}. Drag it, or double-click for 0 dB."
+      "bandInfo": "{{band}} band: {{value}}. Drag it, or double-click for 0 dB.",
+      "tap": "Tap",
+      "tapInfo": "Tap in time with the music: from the second tap, the delay follows the beat"
     },
     "snapshots": {
       "onlyXair": "Console snapshots are kept by an X Air console. This console keeps its own scenes on the desk.",

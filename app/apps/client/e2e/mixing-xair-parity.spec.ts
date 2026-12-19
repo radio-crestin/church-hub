@@ -23,6 +23,11 @@ test.describe.configure({ mode: 'serial' })
 
 let emulator: Xr18Emulator
 
+/** An effect slot's type and settings as the console holds them (scene tokens). */
+const fxType = (slot: number) => emulator.mixer.scene.get(`/fx/${slot}`)?.[0]
+const fxPar = (slot: number, index: number) =>
+  emulator.mixer.scene.get(`/fx/${slot}/par`)?.[index - 1]
+
 /** What the emulator holds at an address, as it answers a query (an enum's index, a float 0-1). */
 async function onConsole(address: string) {
   return (await emulator.mixer.request(address)).args[0]
@@ -60,6 +65,9 @@ async function openStrip(page: Page, strip: string, target: string) {
 test.describe('Mixing: X AIR Edit parity on an X Air', () => {
   test.beforeAll(async ({ request }) => {
     emulator = await startXr18Emulator({ ip: '127.0.0.1', port: 0 })
+    // Channel 3 inserts effect 1 (Fx1A), as the console has it when connected.
+    emulator.mixer.send('/ch/03/insert/on', 1)
+    emulator.mixer.send('/ch/03/insert/fxslot', 1)
     const res = await request.post('/api/mixing/connect', {
       data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
     })
@@ -176,5 +184,70 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     await expect
       .poll(() => consoleParam(request, '/-prefs/clockrate'))
       .toBe('44K1')
+  })
+
+  test('the effect editor: units, sides, band locks, the tap, starting values, and the insert panel', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/mixing?view=console&part=effects')
+
+    // A setting with no unit shows none (Size was "60 %").
+    const slot1 = page.getByTestId('mixing-fx-slot-1')
+    await expect(page.getByTestId('mixing-detail-fx:1-type')).toHaveValue(
+      'HALL',
+    )
+    await expect(
+      slot1.getByRole('slider', { name: 'Size', exact: true }),
+    ).toHaveAttribute('aria-valuetext', /^[\d.]+$/)
+    // A double-click puts back the effect's own starting value: Pre Delay 20 ms.
+    const fx1 = await request.get('/api/mixing/params?target=fx:1')
+    const preDelay = (
+      (await fx1.json()).data as {
+        param: string
+        defaultValue?: number
+      }[]
+    ).find((info) => info.param === 'par/01')
+    expect(preDelay?.defaultValue).toBe(20)
+
+    // A dual effect's two sides, told apart.
+    await page.getByTestId('mixing-detail-fx:3-type').selectOption('ENH2')
+    await expect.poll(() => fxType(3)).toBe('ENH2')
+    const slot3 = page.getByTestId('mixing-fx-slot-3')
+    await expect(
+      slot3.getByRole('slider', { name: 'Out Gain A', exact: true }),
+    ).toBeVisible()
+    await expect(
+      slot3.getByRole('slider', { name: 'Out Gain B', exact: true }),
+    ).toBeVisible()
+
+    // A combinator band's lock is a switch, by band.
+    await page.getByTestId('mixing-detail-fx:4-type').selectOption('CMB')
+    await expect.poll(() => fxType(4)).toBe('CMB')
+    const lock = page
+      .getByTestId('mixing-fx-slot-4')
+      .getByRole('button', { name: 'Bd Lock 1', exact: true })
+    await expect(lock).toHaveAttribute('aria-pressed', 'false')
+    await lock.click()
+    await expect.poll(async () => Number(fxPar(4, 16))).toBe(1)
+
+    // A delay's Time, tapped in: three taps 400 ms apart.
+    await page.getByTestId('mixing-detail-fx:2-type').selectOption('DLY')
+    await expect.poll(() => fxType(2)).toBe('DLY')
+    const tap = page.getByTestId('mixing-fx-tap-2')
+    for (let i = 0; i < 3; i++) {
+      await tap.click()
+      await page.waitForTimeout(400)
+    }
+    await expect.poll(async () => Number(fxPar(2, 2))).toBeGreaterThan(300)
+    expect(Number(fxPar(2, 2))).toBeLessThan(600)
+
+    // The insert panel edits the inserted effect as the rack does: every setting.
+    const detail = await openStrip(page, 'ch/03', 'channel:3')
+    const insert = detail.getByTestId('mixing-device-insert')
+    await expect(insert.getByTestId('mixing-fx-rack-1')).toBeVisible()
+    await expect(
+      insert.getByRole('slider', { name: 'Mod Speed', exact: true }),
+    ).toBeVisible()
   })
 })

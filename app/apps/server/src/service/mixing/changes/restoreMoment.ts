@@ -9,8 +9,11 @@ import { writeDiff } from './writeDiff'
 import { restoreBroadcastMoment } from '../broadcast/changes/restoreBroadcastMoment'
 import { connectedSession } from '../console/consoleConnection'
 import { restoreHostFxMoment } from '../hostfx/changes/restoreHostFxMoment'
-import type { RestoreResult } from '../scenes/types'
+import type { MixDiffEntry, RestoreResult } from '../scenes/types'
 import type { MixWriter } from '../tools/types'
+
+const isEffectType = (entry: MixDiffEntry) =>
+  entry.target.kind === 'fx' && entry.param === 'type'
 
 /** The reason a return to a moment is logged with: the app shows "Back to <time>". */
 export const MOMENT_REASON = 'moment:'
@@ -45,6 +48,9 @@ export async function restoreMoment(
       )
       // What is written is the value it had then.
       .map((entry) => ({ ...entry, before: entry.after, after: entry.before }))
+      // An effect's type first: loading it resets the slot's settings, which
+      // then go back in the units of the effect they were set on.
+      .sort((a, b) => Number(isEffectType(b)) - Number(isEffectType(a)))
     const result: RestoreResult = back.length
       ? await writeDiff({
           kind,

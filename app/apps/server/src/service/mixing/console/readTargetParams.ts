@@ -21,8 +21,11 @@ export interface MixParamInfo {
   /** The console's own words for it ("Channel 1 gate threshold"). */
   description: string
   type: ParameterType
+  /** Empty when it has none (an effect's Size); null when the console doesn't say. */
   unit: string | null
   readonly: boolean
+  /** Its own starting value, where the console has one per use (an effect's settings). */
+  defaultValue?: number
   /** null when the console didn't answer for it. */
   value: MixParamValue | null
 }

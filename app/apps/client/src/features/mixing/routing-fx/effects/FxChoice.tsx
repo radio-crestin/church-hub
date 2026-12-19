@@ -1,5 +1,6 @@
 import { useId } from 'react'
 
+import { FxToggle } from './FxToggle'
 import { fxParamName } from './fxParamName'
 import type { ParamWrite } from '../../components/detail/paramWrite'
 import { paramTestId } from '../../components/detail/paramWrite'
@@ -30,26 +31,13 @@ export function FxChoice({ info, disabled, onWrite }: FxChoiceProps) {
   if (values.length === 2 && values[0] === 'OFF' && values[1] === 'ON') {
     const isOn = word === 'ON'
     return (
-      <div className="flex min-w-0 flex-col items-center gap-1">
-        <span className="max-w-full truncate text-xs text-fg-label">
-          {name}
-        </span>
-        <button
-          type="button"
-          aria-pressed={isOn}
-          aria-label={name}
-          disabled={off}
-          onClick={() => onWrite(info, isOn ? 0 : 1)}
-          data-testid={testId}
-          className={`h-8 min-w-11 rounded-lg px-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 ${
-            isOn
-              ? 'bg-selected text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)]'
-              : 'bg-field text-fg-hint hover:bg-hover hover:text-fg-label'
-          }`}
-        >
-          {isOn ? 'ON' : 'OFF'}
-        </button>
-      </div>
+      <FxToggle
+        name={name}
+        isOn={isOn}
+        disabled={off}
+        onToggle={() => onWrite(info, isOn ? 0 : 1)}
+        testId={testId}
+      />
     )
   }
   return (
