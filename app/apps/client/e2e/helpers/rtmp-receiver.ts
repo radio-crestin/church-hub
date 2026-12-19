@@ -1,9 +1,10 @@
-import { type ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { freePort } from './free-port'
-import { killAndWait } from './temp-dir'
+import { killAndWait } from './kill-and-wait'
+import { spawnTracked } from './spawn-tracked'
 import { TEST_FFMPEG } from './test-ffmpeg'
 
 /**
@@ -42,7 +43,7 @@ export async function startRtmpReceiver(
     if (closed) return
     const file = join(dir, `youtube-received-${files.length}.flv`)
     files.push(file)
-    child = spawn(
+    child = spawnTracked(
       TEST_FFMPEG,
       [
         '-hide_banner',

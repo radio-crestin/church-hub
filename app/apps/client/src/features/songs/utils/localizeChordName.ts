@@ -23,29 +23,39 @@ const RO_TO_EN: Record<string, string> = {
   Si: 'B',
 }
 
+/** One side of a chord ("Am7", or the bass "E") with its note in solfège. */
+function localizeNote(part: string): string {
+  // Match the root note (with optional # or b)
+  const match = part.match(/^([A-G])(#|b)?(.*)$/)
+  if (!match) return part
+
+  const [, root, accidental = '', suffix] = match
+  return `${EN_TO_RO[root]}${accidental}${suffix}`
+}
+
+/** One side of a chord ("Lam7", or the bass "Mi") with its note as a letter. */
+function deLocalizeNote(part: string): string {
+  // Try each Romanian root (longest first to match "Sol" before "Si")
+  const roots = Object.keys(RO_TO_EN).sort((a, b) => b.length - a.length)
+  const roRoot = roots.find((root) => part.startsWith(root))
+  return roRoot ? `${RO_TO_EN[roRoot]}${part.slice(roRoot.length)}` : part
+}
+
 /**
  * Localizes a chord name for display based on the current language.
  * Chords are stored in English notation (C, D, E...) and translated
- * to solfège (Do, Re, Mi...) for Romanian.
+ * to solfège (Do, Re, Mi...) for Romanian, the bass of a slash chord too.
  *
  * Examples (ro):
  *   "Am"   -> "Lam"
  *   "C#m7" -> "Do#m7"
  *   "Bb"   -> "Sib"
  *   "Gsus4" -> "Solsus4"
+ *   "G/B"  -> "Sol/Si"
  */
 export function localizeChordName(chord: string, language: string): string {
   if (language !== 'ro') return chord
-
-  // Match the root note (with optional # or b)
-  const match = chord.match(/^([A-G])(#|b)?(.*)$/)
-  if (!match) return chord
-
-  const [, root, accidental = '', suffix] = match
-  const roRoot = EN_TO_RO[root]
-  if (!roRoot) return chord
-
-  return `${roRoot}${accidental}${suffix}`
+  return chord.split('/').map(localizeNote).join('/')
 }
 
 /**
@@ -55,18 +65,9 @@ export function localizeChordName(chord: string, language: string): string {
  *   "Lam"     -> "Am"
  *   "Do#m7"   -> "C#m7"
  *   "Solsus4" -> "Gsus4"
+ *   "Sol/Si"  -> "G/B"
  */
 export function deLocalizeChordName(chord: string, language: string): string {
   if (language !== 'ro') return chord
-
-  // Try each Romanian root (longest first to match "Sol" before "Si")
-  const roots = Object.keys(RO_TO_EN).sort((a, b) => b.length - a.length)
-  for (const roRoot of roots) {
-    if (chord.startsWith(roRoot)) {
-      const rest = chord.slice(roRoot.length)
-      return `${RO_TO_EN[roRoot]}${rest}`
-    }
-  }
-
-  return chord
+  return chord.split('/').map(deLocalizeNote).join('/')
 }

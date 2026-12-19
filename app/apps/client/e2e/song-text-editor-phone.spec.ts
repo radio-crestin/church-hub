@@ -13,7 +13,8 @@ import { setAppLanguage } from './helpers/app-language'
  * bold, italic and underline the screens show are drawn in place and put on
  * or taken off a word with a tap on it and one on B / I / U. The Chords button
  * shows the chords over the words; a tap on a word opens the chord picker, a
- * modal with its search focused, to pick, change or remove its chord. A typo fixed in the text keeps every chord and style on its word,
+ * modal with its search focused, to pick, change or remove its chord, or to
+ * add any chord typed. A typo fixed in the text keeps every chord and style on its word,
  * and the text read back from the slides is the text that was saved.
  */
 
@@ -103,6 +104,26 @@ async function setKeyboard(page: Page, px: number) {
   }, px)
 }
 
+/**
+ * The picker sits in the middle of the space the screen has left: between
+ * the top and the keyboard (`covered` px of it), wholly inside it.
+ */
+async function expectCenteredAboveKeyboard(
+  page: Page,
+  picker: Locator,
+  covered: number,
+) {
+  const keyboardTop = page.viewportSize()!.height - covered
+  await expect(async () => {
+    const box = (await picker.boundingBox())!
+    const above = box.y
+    const below = keyboardTop - (box.y + box.height)
+    expect(above).toBeGreaterThanOrEqual(0)
+    expect(below).toBeGreaterThanOrEqual(0)
+    expect(Math.abs(above - below)).toBeLessThanOrEqual(4)
+  }).toPass()
+}
+
 const marked = (page: Page, mark: string) =>
   page.getByTestId('song-text-editor').locator(`[data-mark~="${mark}"]`)
 
@@ -116,20 +137,16 @@ for (const phone of PHONES) {
     const input = page.getByTestId('song-text-input')
 
     try {
-      await test.step('Edit opens the text, with the slide numbers, labels and bold drawn in it', async () => {
+      await test.step('Edit opens the text, with the slide labels beside it and the bold drawn in it', async () => {
         await page.goto(`/songs/${songId}`)
         await page.getByTestId('song-edit').tap()
         await expect(page).toHaveURL(new RegExp(`/songs/${songId}\\?edit=text`))
         await expect(input).toHaveValue(
-          '#V1\nO Doamne mare când privesc\nLa tot ce mâna Ta a făcut\n\n#C1\nAtunci cântă al meu suflet',
+          'O Doamne mare când privesc\nLa tot ce mâna Ta a făcut\n\nAtunci cântă al meu suflet',
         )
-        await expect(page.getByTestId('song-text-slide-number')).toHaveText([
-          '1',
-          '2',
-        ])
-        await expect(page.getByTestId('song-text-label')).toHaveText([
-          '#V1',
-          '#C1',
+        await expect(page.getByTestId('song-text-slide-label')).toHaveText([
+          'V1',
+          'C1',
         ])
         await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
       })
@@ -200,14 +217,9 @@ for (const phone of PHONES) {
         const picker = page.getByRole('dialog', { name: 'Chord for “cântă”' })
         await expect(picker).toBeVisible()
         await expect(picker.getByTestId('slide-chord-filter')).toBeFocused()
-        // With the keyboard up, the list ends above it.
+        // With the keyboard up, it sits centered in the space above it.
         await setKeyboard(page, KEYBOARD_PX)
-        const keyboardTop = page.viewportSize()!.height - KEYBOARD_PX
-        await expect(async () => {
-          const box = (await picker.boundingBox())!
-          expect(box.y).toBeGreaterThanOrEqual(0)
-          expect(box.y + box.height).toBeLessThanOrEqual(keyboardTop)
-        }).toPass()
+        await expectCenteredAboveKeyboard(page, picker, KEYBOARD_PX)
         await page.keyboard.type('am')
         await expect(
           picker.getByTestId('slide-chord-option').first(),
@@ -253,11 +265,34 @@ for (const phone of PHONES) {
         await expect(page.getByTestId('slide-chord')).toHaveText(['G', 'D'])
       })
 
+      await test.step('any chord typed can be added, even one the lists only start with', async () => {
+        await chordWord(page, 'privesc').tap()
+        const picker = page.getByTestId('slide-chord-picker')
+        await page.keyboard.type('asus')
+        await expect(
+          picker.getByTestId('slide-chord-option').first(),
+        ).toHaveText('Asus2')
+        await expect(picker.getByTestId('slide-chord-create')).toHaveText(
+          'Add “Asus”',
+        )
+        await page.keyboard.press('Enter')
+        await expect(picker).toHaveCount(0)
+        await chordWord(page, 'Atunci').tap()
+        await page.keyboard.type('c/e')
+        await picker.getByTestId('slide-chord-create').tap()
+        await expect(page.getByTestId('slide-chord')).toHaveText([
+          'G',
+          'Asus',
+          'C/E',
+          'D',
+        ])
+      })
+
       let text = ''
       await test.step('back to the text, it reads as before, and as slides and back too', async () => {
         await page.getByTestId('song-text-chords-toggle').tap()
         await expect(input).toHaveValue(
-          '#V1\nO Doamne mare Tu, când privesc\nLa tot ce mâna Ta a făcut\n\n#C1\nAtunci cântă al meu suflet',
+          'O Doamne mare Tu, când privesc\nLa tot ce mâna Ta a făcut\n\nAtunci cântă al meu suflet',
         )
         text = await input.inputValue()
         await page.getByTestId('song-editor-mode-slides').tap()
@@ -274,8 +309,18 @@ for (const phone of PHONES) {
         })
         const song = await storedSong(request, songId)
         expect(song.slides.map((s) => s.label)).toEqual(['V1', 'C1'])
-        expect(song.slides[0].chords).toEqual([{ wordIndex: 0, chord: 'G' }])
-        expect(song.slides[1].chords).toEqual([{ wordIndex: 1, chord: 'D' }])
+        expect(song.slides[0].chords).toEqual([
+          { wordIndex: 0, chord: 'G' },
+          { wordIndex: 5, chord: 'Asus' },
+        ])
+        // Kept in the order they were put on, so read by word.
+        const byWord = [...(song.slides[1].chords ?? [])].sort(
+          (a, b) => a.wordIndex - b.wordIndex,
+        )
+        expect(byWord).toEqual([
+          { wordIndex: 0, chord: 'C/E' },
+          { wordIndex: 1, chord: 'D' },
+        ])
         expect(song.slides[0].styleOverrides?.ranges).toEqual([
           { start: 2, end: 13, bold: true },
         ])
@@ -293,3 +338,116 @@ for (const phone of PHONES) {
     }
   })
 }
+
+test('in Romanian, a chord typed in solfège is added, its bass in solfège too', async ({
+  page,
+  request,
+}) => {
+  await setAppLanguage(page, 'ro')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const songId = await createSong(request)
+  try {
+    await page.goto(`/songs/${songId}?edit=text`)
+    const toggle = page.getByTestId('song-text-chords-toggle')
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+      await toggle.tap()
+    }
+    await chordWord(page, 'Atunci').tap()
+    await page.keyboard.type('sol/si')
+    const create = page.getByTestId('slide-chord-create')
+    await expect(create).toHaveText('Adaugă „Sol/Si”')
+    await create.tap()
+    await expect(page.getByTestId('slide-chord')).toHaveText([
+      'Sol',
+      'Do',
+      'Sol/Si',
+    ])
+    await page.getByTestId('song-editor-save').tap()
+    await expect(page.getByTestId('song-editor')).toHaveCount(0, {
+      timeout: 10000,
+    })
+    const song = await storedSong(request, songId)
+    expect(song.slides[1].chords).toEqual([{ wordIndex: 0, chord: 'G/B' }])
+  } finally {
+    await request.delete(`/api/songs/${songId}`)
+  }
+})
+
+test('slides are labelled by themselves, and a label can be chosen or typed instead', async ({
+  page,
+  request,
+}) => {
+  await setAppLanguage(page, 'en')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const chorus = '<p>Cântă suflete</p><p>Cântă-I slavă</p>'
+  const response = await request.post('/api/songs', {
+    data: {
+      title: `E2E Auto labels ${Date.now()}`,
+      slides: [
+        '<p>Prima strofă</p>',
+        chorus,
+        '<p>A doua strofă</p>',
+        chorus,
+      ].map((content, sortOrder) => ({ content, sortOrder })),
+    },
+  })
+  const songId = ((await response.json()).data as { id: number }).id
+  const input = page.getByTestId('song-text-input')
+  const labels = page.getByTestId('song-text-slide-label')
+  try {
+    await page.goto(`/songs/${songId}?edit=text`)
+    // The words sung twice are the chorus.
+    await expect(labels).toHaveText(['V1', 'C1', 'V2', 'C1'])
+
+    // A new slide is the next verse.
+    await input.tap()
+    await input.press('ControlOrMeta+End')
+    await page.keyboard.type('\n\nA treia strofă')
+    await expect(labels).toHaveText(['V1', 'C1', 'V2', 'C1', 'V3'])
+
+    // Chosen by hand, a label stays; the others number around it.
+    await labels.nth(2).tap()
+    const picker = page.getByRole('dialog', { name: 'Label for slide 3' })
+    await expect(picker.getByTestId('slide-label-auto')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // Centered on the screen, or in the space above the keyboard when it is up.
+    await setKeyboard(page, 0)
+    await expectCenteredAboveKeyboard(page, picker, 0)
+    await setKeyboard(page, KEYBOARD_PX)
+    await expectCenteredAboveKeyboard(page, picker, KEYBOARD_PX)
+    await setKeyboard(page, 0)
+    await picker.getByTestId('slide-label-option').getByText('Bridge').tap()
+    await expect(picker).toHaveCount(0)
+    await expect(labels).toHaveText(['V1', 'C1', 'Bridge', 'C1', 'V2'])
+
+    // Typed by hand on the first; then the third back to automatic.
+    await labels.nth(0).tap()
+    await page.getByTestId('slide-label-input').fill('Start')
+    await page.getByTestId('slide-label-use').tap()
+    await labels.nth(2).tap()
+    await page.getByTestId('slide-label-auto').tap()
+    await expect(labels).toHaveText(['Start', 'C1', 'V1', 'C1', 'V2'])
+
+    // The chords view shows them beside the slides too.
+    await page.getByTestId('song-text-chords-toggle').tap()
+    await expect(labels).toHaveText(['Start', 'C1', 'V1', 'C1', 'V2'])
+    await page.getByTestId('song-text-chords-toggle').tap()
+
+    await page.getByTestId('song-editor-save').tap()
+    await expect(page.getByTestId('song-editor')).toHaveCount(0, {
+      timeout: 10000,
+    })
+    const song = await storedSong(request, songId)
+    expect(song.slides.map((s) => s.label)).toEqual([
+      'Start',
+      'C1',
+      'V1',
+      'C1',
+      'V2',
+    ])
+  } finally {
+    await request.delete(`/api/songs/${songId}`)
+  }
+})

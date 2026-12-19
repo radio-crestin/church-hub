@@ -330,10 +330,10 @@
   },
   "chords": {
     "setLabel": "Alege eticheta slide-ului",
-    "searchChord": "Caută acord…",
+    "searchChord": "Caută sau scrie un acord…",
     "removeChord": "Scoate acordul",
     "clearAll": "Șterge toate acordurile",
-    "useCustom": "Folosește „{{chord}}”",
+    "useCustom": "Adaugă „{{chord}}”",
     "guitar": "Chitară",
     "piano": "Pian",
     "noChordData": "Nu există diagramă",
@@ -440,17 +440,22 @@
     }
   },
   "textEditor": {
-    "placeholder": "#V1\nPrimul vers de pe primul slide\nAl doilea vers\n\n#C1\nAici începe refrenul",
+    "placeholder": "Primul vers de pe primul slide\nAl doilea vers\n\nUn rând gol începe slide-ul următor",
     "slideCount_one": "{{count}} slide",
     "slideCount_few": "{{count}} slide-uri",
     "slideCount_other": "{{count}} de slide-uri",
     "help": {
       "newSlide": "Rând gol: slide nou",
-      "label": "Etichetă slide"
+      "label": "Atinge o etichetă ca s-o schimbi"
     },
     "toolbar": "Stilul textului și acordurile",
     "chordsHint": "Atinge un cuvânt pentru acord",
-    "inputLabel": "Textul cântării"
+    "inputLabel": "Textul cântării",
+    "labelFor": "Eticheta slide-ului {{number}}",
+    "labelOf": "Eticheta slide-ului {{number}}: {{label}}",
+    "labelAuto": "Automată ({{label}})",
+    "labelOwn": "Sau scrie una proprie…",
+    "labelUse": "Folosește"
   },
   "contextMenu": {
     "open": "Deschide",

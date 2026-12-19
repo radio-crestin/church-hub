@@ -1,11 +1,12 @@
-import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import { freePort } from './helpers/free-port'
+import { killAndWait } from './helpers/kill-and-wait'
 import { rawRequest } from './helpers/raw-request'
-import { killAndWait, makeTempDir, removeTempDir } from './helpers/temp-dir'
+import { spawnTracked } from './helpers/spawn-tracked'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
  * While the server boots, a stand-in answers /health, which the desktop
@@ -40,7 +41,7 @@ test('the booting server answers /health cross-origin only to the app', async ()
   const port = await freePort()
   const dataDir = makeTempDir('church-hub-boot-origins-')
   // A first start: migrations and seeding keep the boot server up a while.
-  const server = spawn('bun', ['run', 'apps/server/src/index.ts'], {
+  const server = spawnTracked('bun', ['run', 'apps/server/src/index.ts'], {
     cwd: APP_ROOT,
     env: {
       ...process.env,

@@ -329,10 +329,10 @@
   },
   "chords": {
     "setLabel": "Choose slide label",
-    "searchChord": "Find chord…",
+    "searchChord": "Find or type a chord…",
     "removeChord": "Remove chord",
     "clearAll": "Clear all chords",
-    "useCustom": "Use “{{chord}}”",
+    "useCustom": "Add “{{chord}}”",
     "guitar": "Guitar",
     "piano": "Piano",
     "noChordData": "No diagram available",
@@ -438,16 +438,21 @@
     }
   },
   "textEditor": {
-    "placeholder": "#V1\nFirst line of the first slide\nSecond line\n\n#C1\nThe chorus starts here",
+    "placeholder": "First line of the first slide\nSecond line\n\nA blank line starts the next slide",
     "slideCount_one": "{{count}} slide",
     "slideCount_other": "{{count}} slides",
     "help": {
       "newSlide": "Blank line: new slide",
-      "label": "Slide label"
+      "label": "Tap a label to change it"
     },
     "toolbar": "Text style and chords",
     "chordsHint": "Tap a word to set its chord",
-    "inputLabel": "Song text"
+    "inputLabel": "Song text",
+    "labelFor": "Label for slide {{number}}",
+    "labelOf": "Slide {{number}} label: {{label}}",
+    "labelAuto": "Automatic ({{label}})",
+    "labelOwn": "Or type your own…",
+    "labelUse": "Use"
   },
   "contextMenu": {
     "open": "Open",

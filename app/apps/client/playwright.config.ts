@@ -36,7 +36,7 @@ process.env.SF_TEST_WORKERS = String(SERVER_COUNT)
 // on the running app drove its real projector and database ("slides appear
 // with nobody presenting", T-030). In a task's worktree it is the task's own
 // port block (test-port.ts).
-const BASE_PORT = testPort()
+export const BASE_PORT = testPort()
 process.env.TEST_PORT = String(BASE_PORT)
 
 // Every server the suite starts (these, the specs' own, their children)
