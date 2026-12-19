@@ -188,6 +188,11 @@ export async function startXr18Emulator(
         return;
       }
       if (snapshots.handle(address, args, (reply) => send(from, address, reply))) return;
+      if (address === '/-action/initall' && args.length > 0) {
+        // Initialise: the whole scene back to the factory's, as the console does.
+        for (const [node, values] of new FakeXr18Client().scene) mixer.scene.set(node, [...values]);
+        return;
+      }
       if (address.startsWith('/-')) {
         if (args.length === 0) send(from, address, [status.get(address) ?? 0]);
         else status.set(address, args[0]!);

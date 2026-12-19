@@ -379,10 +379,20 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     await expect(page.getByTestId('mixing-meter-ch/01')).toBeAttached()
   })
 
-  test("Initialise asks for the mixer's name and keeps a backup first", async ({
+  test("Initialise asks for the mixer's name, keeps a backup first, and one Undo brings the mix back", async ({
     page,
     request,
   }) => {
+    // A change made through Church Hub, as the console echoes any other.
+    const put = await request.post('/api/mixing/apply', {
+      data: {
+        changes: [
+          { target: { kind: 'channel', number: 12 }, param: 'grp/dca', value: 4 },
+        ],
+      },
+    })
+    expect(put.status()).toBe(200)
+    await expect.poll(() => onConsole('/ch/12/grp/dca')).toBe(4)
     const wrong = await request.post('/api/mixing/console-initialise', {
       data: { confirmName: 'Not it' },
     })
@@ -401,6 +411,11 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     await confirm.click()
     const body = await (await answered).json()
     expect(body.data.backupId).toBeGreaterThan(0)
+    // The console is back at its factory mix: Ch 12 is in no DCA.
+    expect(await onConsole('/ch/12/grp/dca')).toBe(0)
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).last().click()
+    await expect.poll(() => onConsole('/ch/12/grp/dca')).toBe(4)
   })
 
   test("an XR16's USB recorder: its transport writes the console's state", async ({

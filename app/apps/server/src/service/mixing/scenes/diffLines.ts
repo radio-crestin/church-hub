@@ -5,9 +5,11 @@ import {
 } from '@church-hub/mixer-osc'
 
 import type { MixDiffEntry, SceneFamily } from './types'
+import { sceneReader } from '../console-setup/mixer/sceneReader'
 import { mixParamOfAddress } from '../console/mixParamOfAddress'
 import { mixScope } from '../console/mixScope'
 import { fromConsoleValue } from '../console/paramValue'
+import { isFxParAddress } from '../console/xairFxParamDef'
 
 /**
  * The parameters that differ between two scenes (`before` → `after`), by the
@@ -21,6 +23,8 @@ export function diffLines(
   family: SceneFamily,
 ): MixDiffEntry[] {
   const schema = getSceneSchema(family)
+  const fxBefore = family === 'xair' ? sceneReader(before, 'xair') : null
+  const fxAfter = family === 'xair' ? sceneReader(after, 'xair') : null
   const entries: MixDiffEntry[] = []
   for (const field of diffScenes(before, after, schema)) {
     // A field one scene lacks (an imported file holds only the sound, a read
@@ -32,11 +36,12 @@ export function diffLines(
     if (scope === null) continue
     const value = (token: string) =>
       fromConsoleValue(meta, scnTokenToHuman(token, meta))
+    const fx = isFxParAddress(field.address) ? field.address : null
     entries.push({
       ...mixParamOfAddress(field.address),
       address: field.address,
-      before: value(field.oldValue),
-      after: value(field.newValue),
+      before: (fx && fxBefore?.(fx)) ?? value(field.oldValue),
+      after: (fx && fxAfter?.(fx)) ?? value(field.newValue),
       count: 1,
       ...(scope === 'sound' ? {} : { setup: scope }),
     })
