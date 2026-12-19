@@ -19,13 +19,17 @@ const lines = (suite: ListedSuite, titles: string[]): string[] => [
   ),
 ]
 
-/** The listing's own environment: one server, outside any running worker. */
+/** Set by a running Playwright: its worker, and where its reports go. */
+const RUN_ONLY = /^TEST_(WORKER|PARALLEL)_INDEX$|^PLAYWRIGHT_\w+_OUTPUT_/
+
+/**
+ * The listing's own environment: one server, its JSON on stdout, even when a
+ * running suite (the test:affected spec) asks for it.
+ */
 function listingEnv(): NodeJS.ProcessEnv {
-  const {
-    TEST_WORKER_INDEX: _worker,
-    TEST_PARALLEL_INDEX: _parallel,
-    ...env
-  } = process.env
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !RUN_ONLY.test(key)),
+  )
   return { ...env, CI: '1', SF_TEST_WORKERS: '1' }
 }
 
