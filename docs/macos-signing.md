@@ -17,7 +17,7 @@ The macOS app churches download (the DMGs and the updater archives on a GitHub r
    bun run release:macos:publish -- v<version> --dry-run
    bun run release:macos:publish -- v<version>
    ```
-4. Try the installers from the release page: install the signed DMG and start a camera livestream once from it (macOS asks for the camera and microphone, and the stream shows the camera). Then `scripts/release.sh promote`.
+4. Try the installers from the release page: install the signed DMG and start a camera livestream once from it (macOS asks for the camera and microphone, and the stream shows the camera). Then `scripts/release.sh promote`, which also updates the [Homebrew cask](#homebrew).
 
 If CI's macOS jobs are re-run after step 3, they upload unsigned files again: run step 3 again.
 
@@ -45,6 +45,16 @@ If CI's macOS jobs are re-run after step 3, they upload unsigned files again: ru
 - the release has no `latest.json` yet (CI has not finished, and would overwrite the files).
 
 Otherwise it uploads the eight macOS files with `--clobber`, so the download links stay the same. It also uploads CI's `latest.json` with only the `darwin-aarch64` and `darwin-x86_64` signatures changed; CI's original is kept in `ci/` next to the build. Then it checks that GitHub serves the new `latest.json`. With `--dry-run` it prints the file list and the new `latest.json`, and changes nothing on GitHub.
+
+## Homebrew
+
+Macs can also install the app with `brew install --cask radio-crestin/tap/church-hub`. The cask lives in the tap [radio-crestin/homebrew-tap](https://github.com/radio-crestin/homebrew-tap) as `Casks/church-hub.rb`; its source is `app/scripts/release/homebrew/church-hub.rb` here, so a change to it (a new data folder for `zap`, a new minimum macOS) goes through a PR like any other and reaches the tap with the next release. It installs the versioned DMG for the Mac's CPU, says `auto_updates true` (the app updates itself through `latest.json`, so `brew upgrade` leaves it alone), and `brew uninstall --zap` also removes the app's data, caches, preferences and its LaunchAgent.
+
+`scripts/release.sh promote` keeps it current, in two steps of `app/scripts/release/updateHomebrewCask.ts` (`bun run release:homebrew -- v<version>` from `app/`, to run it by hand):
+- before making the release Latest, with `--check`: both versioned DMGs on the release must have been uploaded by a person (the publish step above), not by CI's bot, whose DMGs are unsigned. Otherwise it stops, and nothing is promoted;
+- once it is Latest: it writes the version and both DMGs' sha256 into the cask, as GitHub computed them on upload, and commits it to the tap with your `gh` login, which needs push access to `radio-crestin/homebrew-tap`. The cask never points at a pre-release, so brew and the in-app updater offer the same version. If this step fails, run `scripts/release.sh promote` again: it only updates the cask then.
+
+To check the cask on a Mac: `brew style --cask radio-crestin/tap/church-hub` and `brew audit --cask --strict --online radio-crestin/tap/church-hub`.
 
 ## Entitlements
 
