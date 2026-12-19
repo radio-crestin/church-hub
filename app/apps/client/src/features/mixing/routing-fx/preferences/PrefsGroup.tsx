@@ -7,7 +7,7 @@ interface PrefsGroupProps {
   children: ReactNode
 }
 
-/** A panel of the console's preferences of one kind: a title, a line on what they do, the controls in a row that wraps. */
+/** A panel of the console's preferences of one kind: a title, a line on what they do, the controls in a row that wraps, aligned on their bottoms so a name on two lines keeps the row even. */
 export function PrefsGroup({
   title,
   description,
@@ -21,7 +21,7 @@ export function PrefsGroup({
     >
       <h3 className="text-base font-semibold text-fg">{title}</h3>
       <p className="text-xs text-fg-hint">{description}</p>
-      <div className="mt-3 flex flex-wrap items-start gap-4">{children}</div>
+      <div className="mt-3 flex flex-wrap items-end gap-4">{children}</div>
     </section>
   )
 }

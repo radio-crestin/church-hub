@@ -33,7 +33,7 @@ export function ParamControl({
   if (isSwitch(info)) {
     return (
       <div className="flex w-28 flex-col gap-1">
-        <span className="truncate text-xs text-fg-label">
+        <span className="line-clamp-2 text-xs text-fg-label">
           {label ?? deviceParamLabel(info.param, t)}
         </span>
         <ParamSwitch

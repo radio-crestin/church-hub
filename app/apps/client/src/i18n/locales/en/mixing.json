@@ -3387,8 +3387,8 @@
         "aux": "Aux in",
         "usb": "USB 17-18"
       },
-      "soloLevel": "Phones level",
-      "soloTrim": "Source trim",
+      "soloLevel": "Level",
+      "soloTrim": "Trim",
       "soloChannels": "Channel solo",
       "soloBuses": "Bus solo",
       "dim": "Dim",

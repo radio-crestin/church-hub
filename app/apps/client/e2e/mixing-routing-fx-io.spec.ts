@@ -183,6 +183,31 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     )
   })
 
+  test("every preference's name shows whole, in English and Romanian", async ({
+    page,
+  }) => {
+    for (const language of ['en', 'ro'] as const) {
+      await setAppLanguage(page, language)
+      await page.goto('/mixing?view=console&part=preferences')
+      await expect(
+        page.getByTestId('mixing-detail-console--config-solo-level'),
+      ).toBeVisible({ timeout: 15_000 })
+      const cut = await page
+        .getByTestId('mixing-preferences')
+        .locator('span')
+        .evaluateAll((labels) =>
+          labels
+            .filter(
+              (label) =>
+                label.scrollWidth > label.clientWidth + 1 ||
+                label.scrollHeight > label.clientHeight + 1,
+            )
+            .map((label) => label.textContent),
+        )
+      expect(cut, language).toEqual([])
+    }
+  })
+
   test('on a phone the rows stack and every list is a 44px target', async ({
     page,
   }) => {
