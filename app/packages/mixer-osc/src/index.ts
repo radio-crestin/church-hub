@@ -31,6 +31,7 @@ export {
 export {
   CARD_ROUTING_BLOCKS,
   pad2,
+  X32_OUTPUT_TAPS,
   X32_PORT,
 } from './drivers/x32/x32-constants.js'
 export { X32Driver } from './drivers/x32/x32-driver.js'

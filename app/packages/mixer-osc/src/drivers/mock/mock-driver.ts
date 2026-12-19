@@ -246,7 +246,7 @@ export class MockDriver extends X32Driver {
 
   /**
    * A scene saved by an older version lacks newer nodes (e.g. routing) or fields (e.g. output sources), or holds
-   * a placeholder where a number belongs: those get the demo's values.
+   * a placeholder where a number belongs or a number where an enum belongs: those get the demo's values.
    */
   private addMissingNodes(): void {
     const scene = new Map(this.readScene());
@@ -264,7 +264,12 @@ export class MockDriver extends X32Driver {
       schema.fieldNames(node).forEach((field, i) => {
         const meta = schema.meta(field ? `${node}/${field}` : node);
         const numeric = meta && ['int', 'linf', 'logf', 'level'].includes(meta.type.kind);
-        const broken = values[i] === undefined || (numeric && !Number.isFinite(Number(scnTokenToHuman(values[i], meta))));
+        const token = values[i];
+        const human = token === undefined || !meta ? undefined : scnTokenToHuman(token, meta);
+        // An older scene's field order can leave a number in an enum (an output's tap where its source was).
+        const broken = token === undefined
+          || (numeric && !Number.isFinite(Number(human)))
+          || (meta?.type.kind === 'enum' && /^\d+$/.test(token) && !meta.type.values.includes(String(human)));
         if (!broken || demo[i] === undefined) return;
         values[i] = demo[i];
         added = true;
