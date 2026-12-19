@@ -304,6 +304,22 @@ test.describe('Mixing: X Air parity of the agents tools (XR18 emulator)', () => 
     })
     expect(sound.status, sound.body).toBe(200)
   })
+
+  test('the console target takes a raw OSC address: every console-wide setting', async ({
+    request,
+  }) => {
+    const spec = await (await request.get('/api/openapi.json')).json()
+    const changes =
+      spec.paths['/api/mixing/tools/osc_set_parameter'].post.requestBody
+        .content['application/json'].schema.properties.changes.items.properties
+    expect(changes.target.description).toContain('`console`')
+    expect(changes.param.description).toContain('/-prefs/rta/decay')
+
+    await tool(request, 'osc_set_parameter', {
+      changes: [{ target: 'console', param: '/-prefs/rta/decay', value: 4 }],
+    })
+    expect(Number(await value(request, '/-prefs/rta/decay'))).toBeCloseTo(4, 0)
+  })
 })
 
 test.describe('Mixing: applying a console setup needs mixing.setup (practice mixer)', () => {
