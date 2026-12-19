@@ -1,4 +1,5 @@
 import type {
+  AgentQuestion,
   ConversationControl,
   QuestionContext,
   SessionMode,
@@ -62,6 +63,8 @@ export interface WaitingPrompt {
   /** The question, or the tool asking for permission. */
   text: string
   context: QuestionContext | null
+  /** The whole question (kind 'question'), for a card shown outside the chat (Guide me). */
+  question?: AgentQuestion
 }
 
 /** The program, its arguments and environment for one terminal. */

@@ -1,3 +1,4 @@
+import type { ShownUi } from '../../question-ui/types'
 import type { MixerKind } from '../../types'
 /** What a question asked during a playbook is about. */
 export interface QuestionContext {
@@ -15,12 +16,16 @@ export interface AgentQuestion {
   header: string
   options: { label: string; description: string }[]
   multiSelect: boolean
+  /** A component shown with it (ask_user's `ui`). */
+  ui?: ShownUi
 }
 
 export type ConversationItem =
   | { id: string; kind: 'user'; text: string; files: string[] }
   | { id: string; kind: 'text'; text: string }
   | { id: string; kind: 'thinking'; text: string }
+  /** A component the agent shows as an explanation (show_ui), with its words. */
+  | { id: string; kind: 'ui'; text: string; ui: ShownUi }
   | {
       id: string
       kind: 'tool'

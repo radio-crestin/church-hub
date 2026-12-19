@@ -18,7 +18,7 @@ const frontmatter = (fields: Record<string, string | null>) =>
  * Mixing's buildLaunchPlan files, plus Claude Code's):
  * - Claude Code: `church-hub.mcp.json` (Church Hub's MCP over HTTP, with the
  *   session's own token from the environment: it says which session calls), and the folder is a plugin
- *   whose `commands/` are the 29 know-how commands and whose `skills/` are
+ *   whose `commands/` are the 30 know-how commands and whose `skills/` are
  *   the playbooks.
  * - Codex: `AGENTS.md` (the mixing instructions), the commands and the
  *   playbooks as skills in `.codex/skills/`.

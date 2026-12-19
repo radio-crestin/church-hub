@@ -1407,7 +1407,8 @@
       },
       "context": "{{playbook}} · pasul {{step}}: {{title}}",
       "ownAnswer": "Sau scrie răspunsul tău…",
-      "ownAnswerLabel": "Răspunsul tău"
+      "ownAnswerLabel": "Răspunsul tău",
+      "answerFailed": "Răspunsul n-a ajuns la agent. Încearcă din nou."
     },
     "waiting": {
       "question": "{{agent}} te întreabă",

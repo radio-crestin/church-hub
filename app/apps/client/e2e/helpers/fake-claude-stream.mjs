@@ -12,12 +12,17 @@
 //   channel 5 (refused there), then proposes it with proposal_save, saying
 //   in the evidence what Church Hub answered;
 // - "playbook": starts power-up, reports its step 1 done, then asks the
-//   user about step 2 with ask_user, in its own Church Hub chat;
+//   user about step 2 with ask_user and a checklist, in its own Church Hub chat;
+// - "micui", "showui", "customui", "escapeui", "brokenui": asks with a
+//   component (or shows one), saying what Church Hub answered
+//   (fake-question-ui.mjs);
 // - anything else: echoes it back in Markdown.
 // It keeps a transcript where Claude Code does, so `--resume` finds it.
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+
+import { questionUiCall } from './fake-question-ui.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name) => {
@@ -123,6 +128,14 @@ const ask = (request) =>
 let interrupted = null
 
 async function answer(text, content) {
+  const uiCall = questionUiCall(text, () => church().url)
+  if (uiCall) {
+    const [name, input] = uiCall
+    const res = await callTool(name, input)
+    say(`${name}: ${await res.text()}`)
+    done()
+    return
+  }
   if (/\breview\b/.test(text)) {
     const listed = (await toolNames()).includes('mixing_channels')
     const pan = {
@@ -176,6 +189,13 @@ async function answer(text, content) {
             },
             { label: 'Not yet', description: 'I wait until it is on.' },
           ],
+          ui: {
+            type: 'checklist',
+            items: [
+              { label: 'Console on' },
+              { label: 'Network cable in', detail: 'The port marked Remote' },
+            ],
+          },
           playbookId: 'power-up',
           step: 2,
         },

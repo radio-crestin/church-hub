@@ -62,6 +62,11 @@ const terminal = {
             mixer: { type: 'string', enum: ['console', 'virtual'] },
           },
         },
+        question: {
+          type: 'object',
+          description:
+            "The whole question (a `question` only): `question`, `header`, `options` ({label, description}), `multiSelect` and its `ui`, a component the app draws (the ask_user tool's `ui`; an agent-made one by its `hash`, its frame from the app_ui_html tool).",
+        },
       },
     },
   },
@@ -279,6 +284,45 @@ export const mixingTerminalsPaths = {
         '403': error('Not an administrator holding `mixing.terminals_run`'),
         '404': error('No such terminal'),
         '409': error('The agent is working on a turn'),
+      },
+    },
+  },
+  '/api/mixing/terminals/{id}/answer': {
+    post: {
+      tags,
+      summary: "Answer an agent's question outside its chat",
+      description:
+        "Answers the question a conversation's agent asked with ask_user (its `waiting.requestId`) from elsewhere in the app, such as the Guide me panel: the card is marked answered and the answer said to the agent as the person's next message, as if answered in the chat. 409 when it no longer waits. Only an administrator (a super admin or the system token) holding `mixing.terminals_run`, from this computer or with other devices allowed; never the agent token.",
+      security,
+      parameters: [idParam],
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          required: ['requestId', 'answers'],
+          properties: {
+            requestId: { type: 'string', example: 'ask-user-m4x1abcd' },
+            answers: {
+              type: 'object',
+              additionalProperties: { type: 'string' },
+              description:
+                "The question's text → the answer, the chosen labels comma separated.",
+            },
+          },
+        }),
+      },
+      responses: {
+        '200': {
+          description: 'Answered',
+          content: data({
+            type: 'object',
+            properties: { answered: { type: 'boolean', const: true } },
+          }),
+        },
+        '400': error('Not a request id and answers'),
+        '403': error('Not an administrator holding `mixing.terminals_run`'),
+        '404': error('No such terminal, or not a conversation'),
+        '409': error('The question no longer waits'),
       },
     },
   },

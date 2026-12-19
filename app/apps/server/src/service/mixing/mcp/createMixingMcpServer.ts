@@ -9,7 +9,7 @@ import type { Permission } from '../../users'
 
 /**
  * Church Hub's mixing MCP server for one caller: the tools it may use (by
- * permission; a Mix review session's never write to a mixer), the 29 commands of mixing know-how as prompts, and the
+ * permission; a Mix review session's never write to a mixer), the 30 commands of mixing know-how as prompts, and the
  * know-how's instructions. Every tool is the same function the app's REST
  * twin calls, so there is one set of safety rules and one change log.
  */

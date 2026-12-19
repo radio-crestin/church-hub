@@ -55,6 +55,9 @@ import oscSnapshot from '../know-how/commands/osc-snapshot.md' with {
 }
 import oscStatus from '../know-how/commands/osc-status.md' with { type: 'text' }
 import oscUndo from '../know-how/commands/osc-undo.md' with { type: 'text' }
+import questionUi from '../know-how/commands/question-ui.md' with {
+  type: 'text',
+}
 import roomMeasure from '../know-how/commands/room-measure.md' with {
   type: 'text',
 }
@@ -63,7 +66,7 @@ import instructions from '../know-how/instructions.md' with { type: 'text' }
 /** The server's instructions: how an agent mixes in Church Hub (AI Mixing's plugin CLAUDE.md). */
 export const KNOW_HOW_INSTRUCTIONS: string = instructions
 
-/** The 29 commands of mixing know-how (AI Mixing's plugin/commands), as MCP prompts. Imported as text so the compiled sidecar carries them. */
+/** The 30 commands of mixing know-how (AI Mixing's plugin/commands), as MCP prompts. Imported as text so the compiled sidecar carries them. */
 export const KNOW_HOW_PROMPTS = Object.entries({
   'analyze-python': analyzePython,
   'host-fx': hostFx,
@@ -93,5 +96,6 @@ export const KNOW_HOW_PROMPTS = Object.entries({
   'osc-snapshot': oscSnapshot,
   'osc-status': oscStatus,
   'osc-undo': oscUndo,
+  'question-ui': questionUi,
   'room-measure': roomMeasure,
 }).map(([name, markdown]) => parseCommand(name, markdown))

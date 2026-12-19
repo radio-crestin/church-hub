@@ -1,0 +1,119 @@
+{
+  "mic": {
+    "topView": "Top view",
+    "sideView": "Side view",
+    "topAria": "Top view, {{source}}: the mic is {{distance}} away. {{angle}}. {{offset}}.",
+    "sideAria": "Side view, {{source}}: the mic is {{height}} above the floor, the source at {{sourceHeight}}. {{tilt}}.",
+    "angle": {
+      "straight": "Pointing straight at it",
+      "right": "Turned {{angle}} to the right",
+      "left": "Turned {{angle}} to the left"
+    },
+    "offset": {
+      "center": "Centred",
+      "right": "{{offset}} right of centre",
+      "left": "{{offset}} left of centre"
+    },
+    "tilt": {
+      "level": "Level",
+      "up": "Tilted {{angle}} up",
+      "down": "Tilted {{angle}} down"
+    },
+    "facts": {
+      "mic": "Mic",
+      "pattern": "Pattern",
+      "distance": "Distance",
+      "angle": "Angle",
+      "offset": "Off centre",
+      "height": "Height",
+      "tilt": "Tilt"
+    },
+    "aimAt": "Aim at:",
+    "sources": {
+      "vocal": "Vocal",
+      "speech": "Speech",
+      "pulpit": "Pulpit",
+      "choir": "Choir",
+      "acoustic-guitar": "Acoustic guitar",
+      "guitar-cab": "Guitar amp",
+      "bass-cab": "Bass amp",
+      "kick": "Kick drum",
+      "snare": "Snare",
+      "tom": "Tom",
+      "hi-hat": "Hi-hat",
+      "overheads": "Drum kit (overheads)",
+      "piano": "Piano",
+      "organ": "Organ",
+      "keyboard-amp": "Keyboard amp",
+      "strings": "Strings",
+      "brass": "Brass",
+      "woodwind": "Woodwind"
+    },
+    "types": {
+      "dynamic": "Dynamic",
+      "small-condenser": "Small-diaphragm condenser",
+      "large-condenser": "Large-diaphragm condenser",
+      "ribbon": "Ribbon",
+      "lavalier": "Lavalier",
+      "headset": "Headset",
+      "boundary": "Boundary",
+      "shotgun": "Shotgun"
+    },
+    "patterns": {
+      "cardioid": "Cardioid",
+      "supercardioid": "Supercardioid",
+      "hypercardioid": "Hypercardioid",
+      "omni": "Omnidirectional",
+      "figure-8": "Figure-8",
+      "shotgun": "Shotgun"
+    }
+  },
+  "stage": {
+    "size": "{{width}} wide, {{depth}} deep, as the audience sees it",
+    "audience": "Audience",
+    "pickLabel": "Stage: tap a spot, or move it with the arrow keys",
+    "pickHint": "Tap the spot on the stage.",
+    "picked": "Chosen: {{spot}}",
+    "spot": "{{x}} from the left, {{y}} from the front edge",
+    "item": "{{label}}: {{spot}}"
+  },
+  "eq": {
+    "aria": "EQ curve: {{bands}}",
+    "before": "Before",
+    "after": "After",
+    "bands": {
+      "peq": "{{f}} {{g}} Q {{q}}",
+      "lowshelf": "Low shelf {{f}} {{g}}",
+      "highshelf": "High shelf {{f}} {{g}}",
+      "highpass": "HPF {{f}}",
+      "lowpass": "LPF {{f}}"
+    }
+  },
+  "level": {
+    "range": "{{min}} to {{max}}",
+    "targetOnly": "Target {{range}}",
+    "now": "Now {{value}} · target {{range}}",
+    "over": "{{by}} over the target",
+    "under": "{{by}} under the target",
+    "onTarget": "On target"
+  },
+  "beforeAfter": {
+    "setting": "Setting",
+    "before": "Before",
+    "after": "After"
+  },
+  "choice": {
+    "recommended": "Recommended"
+  },
+  "checklist": {
+    "allDone": "All done: {{done}}",
+    "noneDone": "Nothing done yet: {{open}}",
+    "answer": "Done: {{done}}; not done: {{open}}"
+  },
+  "custom": {
+    "timeout": "This took too long to show.",
+    "gone": "This is no longer available: ask the agent to show it again.",
+    "error": "This couldn't be shown.",
+    "details": "Details"
+  }
+}

@@ -47,6 +47,7 @@
     "ppt-to-text": "^1.0.1",
     "preact": "^10.29.1",
     "spessasynth_core": "^4.4.12",
+    "tailwindcss": "^4.2.2",
     "werift": "^0.22.9",
     "zod": "^4.3.6"
   },
