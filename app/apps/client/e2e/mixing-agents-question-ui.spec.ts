@@ -159,10 +159,12 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
   test('an agent-made component reaches neither the network nor the app, and a broken one falls back', async ({
     page,
   }) => {
-    const probes: string[] = []
-    page.on('request', (request) => {
-      if (request.url().includes('/api/escape-probe'))
-        probes.push(request.url())
+    // Chromium reports a request the CSP blocks (as blocked:csp), but none
+    // gets an answer: nothing reached the server.
+    const answered: string[] = []
+    page.on('response', (response) => {
+      if (response.url().includes('/api/escape-probe'))
+        answered.push(response.url())
     })
     const conversation = await startClaude(page)
 
@@ -177,8 +179,8 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
     await expect(conversation).toContainText(
       'Answer to "What could the component reach?": parent blocked, storage blocked, cookie blocked, fetch blocked',
     )
-    // Not even its image went out: the CSP stops it before any request.
-    expect(probes).toEqual([])
+    // Not even its image went out: the CSP stops it before the network.
+    expect(answered).toEqual([])
     await expect(page).toHaveURL(/view=agents/)
 
     // One that throws: its title and why, and my own words still answer.
@@ -219,7 +221,8 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
       conversation.getByTestId('mixing-conversation-question'),
     ).toHaveAttribute('data-status', 'pending')
 
-    // On the desk, the guide's step 2 holds the agent's question.
+    // On the desk, the guide holds the agent's question above its steps, though
+    // Church Hub already sees step 2 (the console) done.
     const desk = await page.context().newPage()
     await setAppLanguage(desk, 'en')
     await desk.goto('/mixing?view=mixer')
@@ -228,13 +231,16 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
       .getByTestId('mixing-sunday')
       .getByTestId('mixing-sunday-power-up')
       .click()
-    const step = desk
-      .getByTestId('mixing-sunday-open')
-      .getByTestId('mixing-playbook-step-2')
-    const asked = step.getByTestId('mixing-waiting-question')
+    const guide = desk.getByTestId('mixing-sunday-open')
+    await expect(guide.getByTestId('mixing-playbook-step-2')).toHaveAttribute(
+      'data-state',
+      'verified',
+    )
+    await expect(guide.getByTestId('mixing-playbook-waiting')).toHaveCount(0)
+    const asked = guide.getByTestId('mixing-waiting-question')
     await expect(asked).toContainText('Is the console on and on the network?')
-    await asked.getByText('Console on').click()
-    await asked.getByText('Network cable in').click()
+    await asked.getByText('Console on', { exact: true }).click()
+    await asked.getByText('Network cable in', { exact: true }).click()
     await asked.getByTestId('mixing-conversation-answer').click()
     await expect(asked).toHaveCount(0)
     await desk.close()
