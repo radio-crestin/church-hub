@@ -5,24 +5,31 @@
 //!   pause or a crash left, each cut to the shortest so the tracks stay in step. → `{sampleRate, deviceName}`
 //! - `record.pause {id, paused}`: paused, the inputs are still metered but nothing is written, so the files leave
 //!   the paused stretch out. → `{frames}`
-//! - `record.stop {id}`: drains, finishes the files. → `{frames, droppedFrames}`
+//! - `record.stop {id}`: closes its node (the stream with its last one), drains, and answers once every track reads
+//!   to its last frame, within `STOP_TIMEOUT` (else `timeout`); the disk sync goes on in the background, so a busy
+//!   disk never holds up the stop or the requests after it. → `{frames, droppedFrames}`
 //! - `record.status`: every recording running. → `{recordings: [...]}`
+//! - `record.testStall {id, drainMs?, syncMs?}`: test servers only (CHURCH_HUB_TEST_MIXING_HOOKS=true): the writer
+//!   stalls, once stopped, before its last frames (`drainMs`: a stop that can't answer) or before the disk sync
+//!   (`syncMs`), as a disk that doesn't answer.
 //!
 //! Events: `record.levels {id, peaks, frames}` (each track's peak in dBFS since the last one, every `levelsMs`,
-//! 100 by default, 0 for none) and `record.ended {id, error?, reason?, frames}` when one ends without being asked
-//! (a file that can't be written, the device gone).
+//! 100 by default, 0 for none), `record.ended {id, error?, reason?, frames}` when one ends without being asked
+//! (a file that can't be written, the device gone), and `record.finished {id, frames, error?}` once a recording's
+//! files are on the disk and closed (or why they couldn't be).
 
 use crate::out::Out;
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
 use audio_io::{
-    NodeId, StreamInfo, StreamOptions, Tap, TapCounters, TapReader, TapSource, WavWriter,
+    NodeId, StreamInfo, StreamOptions, Syncer, Tap, TapCounters, TapReader, TapSource, WavWriter,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -31,6 +38,8 @@ use std::time::{Duration, Instant};
 const TAP_SECONDS: usize = 2;
 const WRITE_EVERY: Duration = Duration::from_millis(20);
 const SYNC_EVERY: Duration = Duration::from_secs(1);
+/// How long a stop may take to drain and bring the headers up to date before it answers `timeout`.
+const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -59,6 +68,16 @@ struct IdArgs {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StallArgs {
+    id: String,
+    #[serde(default)]
+    drain_ms: u64,
+    #[serde(default)]
+    sync_ms: u64,
+}
+
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PauseArgs {
     id: String,
@@ -72,7 +91,12 @@ struct Shared {
     paused: AtomicBool,
     frames: AtomicU64,
     done: AtomicBool,
+    /// Test servers only (`record.testStall`): ms the writer stalls before its last frames, and before the sync.
+    stall_drain_ms: AtomicU64,
+    stall_sync_ms: AtomicU64,
 }
+
+type Written = JoinHandle<Result<u64, String>>;
 
 struct Session {
     device: String,
@@ -80,25 +104,39 @@ struct Session {
     tracks: usize,
     sample_rate: u32,
     shared: Arc<Shared>,
-    thread: Option<JoinHandle<Result<u64, String>>>,
+    thread: Written,
+    /// The writer's frames once every track reads to its end (or why not), before the disk sync.
+    readable: Receiver<Result<u64, String>>,
     tap: TapCounters,
-}
-
-impl Session {
-    /// Stops the writer and waits for it: the frames written, or why it failed.
-    fn finish(&mut self) -> Result<u64, String> {
-        self.shared.stop.store(true, Ordering::Relaxed);
-        match self.thread.take().map(|t| t.join()) {
-            Some(Ok(result)) => result,
-            Some(Err(_)) => Err("the recording's writer stopped unexpectedly".into()),
-            None => Ok(self.shared.frames.load(Ordering::Relaxed)),
-        }
-    }
 }
 
 #[derive(Default)]
 pub struct Record {
     sessions: BTreeMap<String, Session>,
+    /// Writers told to stop, syncing their files in the background.
+    finishing: Vec<Written>,
+}
+
+/// The process is exiting (stdin closed): every writer stops and closes its files before it goes.
+impl Drop for Record {
+    fn drop(&mut self) {
+        for session in self.sessions.values() {
+            session.shared.stop.store(true, Ordering::Relaxed);
+        }
+        let running = std::mem::take(&mut self.sessions)
+            .into_values()
+            .map(|s| s.thread);
+        for thread in running.chain(self.finishing.drain(..)) {
+            if thread.join().is_err() {
+                crate::log!(Error, "a recording's writer panicked");
+            }
+        }
+    }
+}
+
+/// Whether this process serves a test server, which alone takes `record.testStall`.
+fn test_hooks() -> bool {
+    std::env::var("CHURCH_HUB_TEST_MIXING_HOOKS").is_ok_and(|v| v == "true")
 }
 
 impl Module for Record {
@@ -117,18 +155,22 @@ impl Module for Record {
             }
             "stop" => {
                 let IdArgs { id } = args(raw)?;
-                let mut session = self
-                    .sessions
-                    .remove(&id)
-                    .ok_or_else(|| Failure::failed(format!("No recording {id} running")))?;
-                let _ = ctx.engine.remove_node(&session.device, session.node);
-                let dropped = session.tap.dropped_frames();
-                let frames = session.finish().map_err(Failure::failed)?;
+                self.stop(id, ctx)
+            }
+            "testStall" if test_hooks() => {
+                let StallArgs {
+                    id,
+                    drain_ms,
+                    sync_ms,
+                } = args(raw)?;
+                let shared = &self.session(&id)?.shared;
+                shared.stall_drain_ms.store(drain_ms, Ordering::Relaxed);
+                shared.stall_sync_ms.store(sync_ms, Ordering::Relaxed);
                 crate::log!(
-                    Info,
-                    "recording {id} stopped: {frames} frames, {dropped} dropped"
+                    Warning,
+                    "recording {id}: the writer will stall {drain_ms} ms before its last frames, {sync_ms} ms before the sync (test)"
                 );
-                Ok(json!({ "frames": frames, "droppedFrames": dropped }))
+                Ok(json!({}))
             }
             "status" => Ok(
                 json!({ "recordings": self.sessions.iter().map(|(id, s)| json!({
@@ -153,10 +195,11 @@ impl Module for Record {
             .map(|(id, _)| id.clone())
             .collect();
         for id in lost {
-            let mut session = self.sessions.remove(&id).expect("listed above");
-            let frames = session
-                .finish()
-                .unwrap_or_else(|_| session.shared.frames.load(Ordering::Relaxed));
+            // Its node went with the stream: the writer drains what came before and closes the files on its own.
+            let session = self.sessions.remove(&id).expect("listed above");
+            session.shared.stop.store(true, Ordering::Relaxed);
+            let frames = session.shared.frames.load(Ordering::Relaxed);
+            self.finishing.push(session.thread);
             ctx.out.event(
                 "record.ended",
                 json!({ "id": id, "reason": "deviceLost", "frames": frames }),
@@ -171,10 +214,15 @@ impl Module for Record {
             .filter(|(_, s)| s.shared.done.load(Ordering::Relaxed))
             .map(|(id, _)| id.clone())
             .collect();
+        self.finishing.retain(|thread| !thread.is_finished());
         for id in ended {
-            let mut session = self.sessions.remove(&id).expect("listed above");
+            let session = self.sessions.remove(&id).expect("listed above");
             let _ = ctx.engine.remove_node(&session.device, session.node);
-            let result = session.finish();
+            // Done: the writer has closed its files and is returning.
+            let result = session
+                .thread
+                .join()
+                .unwrap_or_else(|_| Err("the recording's writer stopped unexpectedly".into()));
             let frames = session.shared.frames.load(Ordering::Relaxed);
             let error = result.err().unwrap_or_else(|| "the recording ended".into());
             crate::log!(Error, "recording {id} ended: {error}");
@@ -191,6 +239,46 @@ impl Record {
         self.sessions
             .get(id)
             .ok_or_else(|| Failure::failed(format!("No recording {id} running")))
+    }
+
+    /// Closes the recording's node first (the device is free before anything waits on the disk), then answers from
+    /// a thread of its own once the writer has drained and every track reads to its end: the request loop never
+    /// waits on the disk, and a writer that doesn't get there within STOP_TIMEOUT answers `timeout`.
+    fn stop(&mut self, id: String, ctx: &mut Ctx) -> Result<Value, Failure> {
+        let session = self
+            .sessions
+            .remove(&id)
+            .ok_or_else(|| Failure::failed(format!("No recording {id} running")))?;
+        let _ = ctx.engine.remove_node(&session.device, session.node);
+        session.shared.stop.store(true, Ordering::Relaxed);
+        self.finishing.push(session.thread);
+        let responder = ctx.defer(STOP_TIMEOUT);
+        let (readable, tap) = (session.readable, session.tap);
+        std::thread::Builder::new()
+            .name(format!("record-stop-{id}"))
+            .spawn(move || {
+                let outcome = readable
+                    .recv()
+                    .unwrap_or_else(|_| Err("the recording's writer stopped unexpectedly".into()));
+                let dropped = tap.dropped_frames();
+                match &outcome {
+                    Ok(frames) => crate::log!(
+                        Info,
+                        "recording {id} stopped: {frames} frames, {dropped} dropped"
+                    ),
+                    Err(e) => crate::log!(Error, "recording {id} stopped with an error: {e}"),
+                }
+                if responder.is_cancelled() {
+                    crate::log!(Warning, "recording {id}: the stop's answer came too late");
+                }
+                responder.reply(
+                    outcome
+                        .map(|frames| json!({ "frames": frames, "droppedFrames": dropped }))
+                        .map_err(Failure::failed),
+                );
+            })
+            .map_err(|e| Failure::failed(format!("No thread to stop a recording: {e}")))?;
+        Ok(Value::Null)
     }
 
     fn start(&mut self, a: StartArgs, ctx: &mut Ctx) -> Result<Value, Failure> {
@@ -281,6 +369,12 @@ impl Record {
         let shared = Arc::new(Shared::default());
         shared.frames.store(frames, Ordering::Relaxed);
         let tap = reader.counters();
+        let handles: std::io::Result<Vec<_>> = writers.iter().map(WavWriter::sync_handle).collect();
+        let syncer = match handles.and_then(|h| Syncer::new(format!("record-sync-{}", a.id), h)) {
+            Ok(syncer) => syncer,
+            Err(e) => return refuse(ctx.engine, format!("No disk sync for the tracks: {e}")),
+        };
+        let (tell_readable, readable) = channel();
         let worker = Writer {
             id: a.id.clone(),
             reader,
@@ -288,6 +382,8 @@ impl Record {
             shared: shared.clone(),
             out: ctx.out.clone(),
             levels_every: Duration::from_millis(a.levels_ms.unwrap_or(100)),
+            readable: tell_readable,
+            syncer,
         };
         let thread = std::thread::Builder::new()
             .name(format!("record-{}", a.id))
@@ -309,7 +405,8 @@ impl Record {
                 tracks: a.tracks.len(),
                 sample_rate: info.sample_rate,
                 shared,
-                thread: Some(thread),
+                thread,
+                readable,
                 tap,
             },
         );
@@ -347,21 +444,57 @@ struct Writer {
     shared: Arc<Shared>,
     out: Out,
     levels_every: Duration,
+    readable: Sender<Result<u64, String>>,
+    /// Puts the tracks on the disk every `SYNC_EVERY`, never holding up the writing.
+    syncer: Syncer,
+}
+
+/// Test servers only: sleeps the stall `record.testStall` set, once.
+fn stall(ms: &AtomicU64) {
+    let ms = ms.swap(0, Ordering::Relaxed);
+    if ms > 0 {
+        std::thread::sleep(Duration::from_millis(ms));
+    }
 }
 
 impl Writer {
+    /// Writes until stopped (or a write fails), says when every track reads to its end (the stop answers then),
+    /// then syncs and closes the files, slow on a busy disk, and says so with `record.finished`.
     fn run(mut self) -> Result<u64, String> {
-        let result = self.write_until_stopped();
-        let finished = self
-            .writers
-            .drain(..)
-            .try_for_each(|w| w.finish())
-            .map_err(|e| e.to_string());
-        if result.is_err() || finished.is_err() {
+        let readable = self.write_until_stopped().and_then(|()| {
+            self.writers
+                .iter_mut()
+                .try_for_each(|w| w.flush())
+                .map_err(|e| e.to_string())
+        });
+        let frames = self.shared.frames.load(Ordering::Relaxed);
+        // Nobody listens when it ended on its own: the tick reports it then.
+        let _ = self.readable.send(readable.clone().map(|()| frames));
+        stall(&self.shared.stall_sync_ms);
+        let synced = self.syncer.stop().map_or(Ok(()), Err);
+        let finished = synced.and_then(|()| {
+            self.writers
+                .drain(..)
+                .try_for_each(|w| w.finish())
+                .map_err(|e| e.to_string())
+        });
+        let result = readable.and(finished);
+        match &result {
+            Ok(()) => crate::log!(Info, "recording {}: {frames} frames on disk", self.id),
+            Err(e) => crate::log!(
+                Error,
+                "recording {}: the files could not be closed: {e}",
+                self.id
+            ),
+        }
+        self.out.event(
+            "record.finished",
+            json!({ "id": self.id, "frames": frames, "error": result.as_ref().err() }),
+        );
+        if result.is_err() {
             self.shared.done.store(true, Ordering::Relaxed);
         }
-        result.and(finished)?;
-        Ok(self.shared.frames.load(Ordering::Relaxed))
+        result.map(|()| frames)
     }
 
     fn write_until_stopped(&mut self) -> Result<(), String> {
@@ -373,6 +506,9 @@ impl Writer {
         let mut last_levels = Instant::now();
         loop {
             let stopping = self.shared.stop.load(Ordering::Relaxed);
+            if stopping {
+                stall(&self.shared.stall_drain_ms);
+            }
             interleaved.clear();
             let frames = self.reader.read_into(&mut interleaved);
             for (i, sample) in interleaved.iter().enumerate() {
@@ -393,9 +529,13 @@ impl Writer {
             }
             if last_sync.elapsed() >= SYNC_EVERY {
                 for writer in self.writers.iter_mut() {
-                    writer.sync().map_err(|e| e.to_string())?;
+                    writer.flush().map_err(|e| e.to_string())?;
                 }
+                self.syncer.sync();
                 last_sync = Instant::now();
+            }
+            if let Some(e) = self.syncer.failed() {
+                return Err(format!("Putting the tracks on the disk: {e}"));
             }
             if !self.levels_every.is_zero() && last_levels.elapsed() >= self.levels_every {
                 let db: Vec<f32> = peaks
@@ -420,19 +560,10 @@ impl Writer {
 #[cfg(test)]
 mod tests {
     use crate::out::capture::Lines;
-    use crate::serve::Server;
+    use crate::serve::{reply_to as request, Server};
     use audio_io::{WavReader, WavWriter};
-    use serde_json::{json, Value};
+    use serde_json::json;
     use std::time::Duration;
-
-    fn request(server: &mut Server, lines: &Lines, action: &str, args: Value) -> Value {
-        server.line(&json!({ "id": 1, "action": action, "args": args }).to_string());
-        lines
-            .take()
-            .into_iter()
-            .find(|l| l.get("event").is_none())
-            .expect("a reply")
-    }
 
     fn temp_dir(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(

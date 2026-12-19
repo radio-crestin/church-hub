@@ -263,7 +263,7 @@ mod tests {
     use super::*;
     use crate::engine::Engine;
     use crate::out::capture::Lines;
-    use crate::serve::Server;
+    use crate::serve::{reply_to as request, Server};
 
     #[test]
     fn a_monitor_on_the_null_device_sends_packets_until_stopped() {
@@ -326,15 +326,6 @@ mod tests {
         );
         assert!(beyond.unwrap_err().message.contains("inputs"));
         assert!(ctx.engine.is_idle());
-    }
-
-    fn request(server: &mut Server, lines: &Lines, action: &str, args: Value) -> Value {
-        server.line(&json!({ "id": 1, "action": action, "args": args }).to_string());
-        lines
-            .take()
-            .into_iter()
-            .find(|l| l.get("event").is_none())
-            .expect("a reply")
     }
 
     fn packets_in(lines: &Lines, wait: Duration) -> usize {

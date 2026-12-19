@@ -183,4 +183,9 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: `${MX}/test/measure-routing/restore`,
     permission: 'mixing.control',
   },
+  {
+    method: 'POST',
+    path: `${MX}/test/recording-stall`,
+    permission: 'mixing.control',
+  },
 ]

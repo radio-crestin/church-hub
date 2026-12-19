@@ -2091,7 +2091,9 @@
       "appStoppedRecording": "Church Hub s-a oprit în timpul înregistrării: ce s-a înregistrat până atunci se păstrează.",
       "importFailed": "Importul nu a reușit: {{detail}}",
       "startFailed": "Placa de sunet nu a pornit: {{detail}}",
-      "failed": "Înregistrarea s-a oprit cu o eroare: {{detail}}"
+      "failed": "Înregistrarea s-a oprit cu o eroare: {{detail}}",
+      "stopTimedOut": "Procesul audio n-a răspuns la timp la oprire: ce s-a înregistrat până atunci se păstrează.",
+      "stopFailed": "Înregistrarea nu s-a oprit corect: {{detail}}"
     },
     "restore": {
       "failed": "Canalele nu au putut fi readuse cum erau: {{detail}}",

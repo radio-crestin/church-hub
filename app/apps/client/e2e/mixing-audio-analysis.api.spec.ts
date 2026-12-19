@@ -152,7 +152,9 @@ test.describe('Mixing: the mix analysis (capture, measures, spectrogram)', () =>
     expect(post?.gate.closedShare).toBeGreaterThan(0.1)
     expect(post?.gate.openings).toBeGreaterThan(0)
 
-    const prepost = analysis.pairs.find((p) => p.kind === 'prepost') as {
+    const prepost = analysis.pairs.find(
+      (p) => p.kind === 'prepost',
+    ) as unknown as {
       ratio: number
       gatedShare: number
       eq: { hz: number; db: number }[]
@@ -165,7 +167,7 @@ test.describe('Mixing: the mix analysis (capture, measures, spectrogram)', () =>
     expect(cut?.db).toBeLessThan(-4)
     expect(post?.buildups).toEqual([])
 
-    const delay = analysis.pairs.find((p) => p.kind === 'delay') as {
+    const delay = analysis.pairs.find((p) => p.kind === 'delay') as unknown as {
       delayMs: number
       inverted: boolean
       confidence: number

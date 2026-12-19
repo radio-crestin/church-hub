@@ -5,28 +5,36 @@ import fs from 'node:fs';
 import { parseScene } from '../scene/scn-format.js';
 import type { OscArg } from '../osc/osc-types.js';
 import { FakeXr18Client } from './fake-xr18.js';
+import { inputsBank, levelsBank, type MeterScene, QUIET_BANK_SIZES, quietBank, reductionBank, rtaBank, stripBank } from './xr18-meter-banks.js';
 
 /**
  * An XR18 on UDP, for the real XairDriver (and the app) to connect to: the scene logic of FakeXr18Client (typed
  * writes change the scene, `/` set-node lines are ignored as firmware 1.26 does, /node answers a line), plus what
  * the driver needs on the wire: /info, value reads, /xremote(nfb) clients that get every write made by another
- * client, and /meters subscriptions (bank 1 levels, bank 6 gain reduction, bank 4 the RTA).
+ * client, and meter subscriptions as the console takes them (xr18-meter-banks has what the banks read).
  *
- * Meters: a channel that is named and switched on reads about -30 dBFS, others the noise floor, unless set with
- * the emulator's own `/-emu/level ,if <meter index 0-39> <dBFS>` (a negative index clears every override).
- * `/-emu/quit` stops it.
+ * Meters: `/meters ,s[iii] <bank> [arg arg factor]` and `/batchsubscribe ,ssiii <alias> <bank> arg arg factor` (what
+ * X AIR Edit sends) stream a bank every 50 ms × its time factor (0 counts as 1) for 10 s; `/renew ,s <alias>` (none:
+ * all of that client's) restarts the 10 s, `/unsubscribe ,s <alias>` stops one. A bank comes back under its alias as
+ * given (X AIR Edit's `meters/1`), which for /meters is the bank itself. A channel named and switched on swells around -30 dBFS, others
+ * rest at the noise floor, unless set with the emulator's own `/-emu/level ,if <meter index 0-39> <dBFS>` (a
+ * negative index clears every override). Each bank sent is counted in `sent`. `/-emu/quit` stops it.
  */
 export interface Xr18Emulator {
   ip: string;
   port: number;
   mixer: FakeXr18Client;
+  /** Meter banks sent so far, by bank (`/meters/1`). */
+  sent: Map<string, number>;
   close(): Promise<void>;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const XREMOTE_MS = 10_000;
+/** A meter subscription lasts this long unless renewed. */
 const METERS_MS = 10_000;
-const METER_INTERVAL_MS = 100;
+/** The console's meter clock: a bank goes out every tick × its time factor. */
+const METER_TICK_MS = 50;
 
 function oscString(s: string): Buffer {
   const raw = Buffer.from(s + '\0', 'utf8');
@@ -100,7 +108,7 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
   }
   const socket = dgram.createSocket('udp4');
   const remotes = new Map<string, { port: number; address: string; until: number }>();
-  const meters = new Map<string, { port: number; address: string; bank: string; until: number }>();
+  const meters = new Map<string, { port: number; address: string; alias: string; name: string; bank: string; arg: number; factor: number; until: number }>();
   const overrides = new Map<number, number>();
   // What isn't in a scene: the solo switches and state (/-stat/...), actions. Read back as last written, 0 at first.
   const status = new Map<string, OscArg>();
@@ -108,17 +116,21 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
   const send = (to: { port: number; address: string }, address: string, args: OscArg[]) =>
     socket.send(encode(address, args), to.port, to.address);
   const value = (address: string) => mixer.scene.get(address.replace(/\/[^/]+$/, ''));
-  const levels = (): number[] => {
-    const out: number[] = [];
-    const noise = () => -92 + Math.random() * 4;
-    for (let ch = 1; ch <= 16; ch++) {
-      const name = value(`/ch/${pad2(ch)}/config/name`)?.[0]?.replace(/"/g, '') ?? '';
-      const on = mixer.scene.get(`/ch/${pad2(ch)}/mix`)?.[0] === 'ON';
-      out.push(name && on ? -30 + Math.random() * 6 : noise());
-    }
-    while (out.length < 40) out.push(noise());
-    for (const [i, db] of overrides) out[i] = db;
-    return out;
+  const scene: MeterScene = {
+    live: (ch) =>
+      Boolean(value(`/ch/${pad2(ch)}/config/name`)?.[0]?.replace(/"/g, '')) && mixer.scene.get(`/ch/${pad2(ch)}/mix`)?.[0] === 'ON',
+    override: (index) => overrides.get(index),
+    rtaSource: () => Number(status.get('/-stat/rta/source')) || 0,
+  };
+  const sent = new Map<string, number>();
+
+  /** Takes a subscription: a bank (`/meters/1`) under an alias (`meters/1`), its argument and time factor. */
+  const subscribe = (from: { port: number; address: string }, alias: string, bank: string, arg: number, factor: number) => {
+    const name = alias.replace(/^\//, '');
+    meters.set(`${from.address}:${from.port}|${name}`, {
+      port: from.port, address: from.address, alias, name, bank: '/' + bank.replace(/^\//, ''), arg, factor: Math.max(1, factor),
+      until: Date.now() + METERS_MS,
+    });
   };
 
   socket.on('message', (buf, from) => {
@@ -140,9 +152,21 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         remotes.set(who, { port: from.port, address: from.address, until: Date.now() + XREMOTE_MS });
         return;
       }
-      if (address === '/meters' || address === '/renew') {
-        const bank = '/' + String(args[0] ?? '').replace(/^\//, '');
-        meters.set(`${who}${bank}`, { port: from.port, address: from.address, bank, until: Date.now() + METERS_MS });
+      if (address === '/meters') {
+        const [bank, arg, , factor] = args as [string, number?, number?, number?];
+        return subscribe(from, bank, bank, arg ?? 0, factor ?? 1);
+      }
+      if (address === '/batchsubscribe') {
+        const [alias, bank, arg, , factor] = args as [string, string, number?, number?, number?];
+        return subscribe(from, alias, bank, arg ?? 0, factor ?? 1);
+      }
+      if (address === '/renew' || address === '/unsubscribe') {
+        const name = args[0] === undefined ? null : String(args[0]).replace(/^\//, '');
+        for (const [key, sub] of meters) {
+          if (!key.startsWith(`${who}|`) || (name !== null && sub.name !== name)) continue;
+          if (address === '/unsubscribe') meters.delete(key);
+          else sub.until = Date.now() + METERS_MS;
+        }
         return;
       }
       if (address === '/node') {
@@ -177,15 +201,30 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
     }
   });
 
+  let tick = 0;
+  const started = performance.now();
   const timer = setInterval(() => {
+    tick++;
     const now = Date.now();
+    const t = (performance.now() - started) / 1000;
+    let levels: number[] | null = null;
     for (const [key, sub] of meters) {
       if (sub.until < now) { meters.delete(key); continue; }
-      if (sub.bank === '/meters/1') send(sub, '/meters/1', [meterBlob(levels())]);
-      else if (sub.bank === '/meters/6') send(sub, '/meters/6', [meterBlob(new Array(39).fill(0))]);
-      else if (sub.bank === '/meters/4') send(sub, '/meters/4', [meterBlob(Array.from({ length: 100 }, () => -70 + Math.random() * 10))]);
+      if (tick % sub.factor !== 0) continue;
+      levels ??= levelsBank(scene, t);
+      const values =
+        sub.bank === '/meters/1' ? levels
+        : sub.bank === '/meters/6' ? reductionBank(levels)
+        : sub.bank === '/meters/4' ? rtaBank(levels, scene.rtaSource(), t)
+        : sub.bank === '/meters/0' ? stripBank(levels, sub.arg)
+        : sub.bank === '/meters/2' ? inputsBank(levels)
+        : QUIET_BANK_SIZES[sub.bank] ? quietBank(QUIET_BANK_SIZES[sub.bank]!)
+        : null;
+      if (!values) continue;
+      send(sub, sub.alias, [meterBlob(values)]);
+      sent.set(sub.bank, (sent.get(sub.bank) ?? 0) + 1);
     }
-  }, METER_INTERVAL_MS);
+  }, METER_TICK_MS);
 
   await new Promise<void>((resolve, reject) => {
     socket.once('error', reject);
@@ -200,5 +239,5 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
     await new Promise<void>((resolve) => socket.close(() => resolve()));
   }
 
-  return { ip, port: socket.address().port, mixer, close };
+  return { ip, port: socket.address().port, mixer, sent, close };
 }

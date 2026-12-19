@@ -2045,7 +2045,9 @@
       "appStoppedRecording": "Church Hub stopped while recording: what was recorded until then is kept.",
       "importFailed": "The import failed: {{detail}}",
       "startFailed": "The sound card didn't start: {{detail}}",
-      "failed": "The recording failed: {{detail}}"
+      "failed": "The recording failed: {{detail}}",
+      "stopTimedOut": "The audio process didn't answer the stop in time: what was recorded until then is kept.",
+      "stopFailed": "The recording didn't stop cleanly: {{detail}}"
     },
     "restore": {
       "failed": "The channels could not be switched back: {{detail}}",
