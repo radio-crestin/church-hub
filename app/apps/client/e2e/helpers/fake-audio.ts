@@ -6,13 +6,16 @@ import { FAKE_AUDIO_PORT } from '../../playwright.config'
 const SCRIPT = fileURLToPath(new URL('./fake-audio-server.ts', import.meta.url))
 
 /**
- * Starts the stand-in audio server where the test server looks for one, so
- * a click on a track really starts it. Returns the function that stops it.
+ * Starts the stand-in audio server where the test server looks for one (or
+ * on `port`, for an extra server), so a click on a track really starts it.
+ * Returns the function that stops it.
  */
-export async function startFakeAudioServer(): Promise<() => void> {
+export async function startFakeAudioServer(
+  port = FAKE_AUDIO_PORT,
+): Promise<() => void> {
   const child = spawn(
     process.platform === 'win32' ? 'bun.exe' : 'bun',
-    [SCRIPT, String(FAKE_AUDIO_PORT)],
+    [SCRIPT, String(port)],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   )
   await new Promise<void>((resolve, reject) => {

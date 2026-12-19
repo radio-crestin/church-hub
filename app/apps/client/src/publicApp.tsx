@@ -5,6 +5,8 @@ import './styles.css'
 
 import { offerStoreApp } from './features/app-banner/offerStoreApp'
 import { captureInstallPrompt } from './features/app-install/service/captureInstallPrompt'
+import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
+import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { isDemoPage, isDemoScreenPage } from './features/demo/demoPaths'
 import { FirstPaintMarks } from './features/public-app/components/FirstPaintMarks'
 import { initPublicI18n } from './features/public-app/i18n'
@@ -48,6 +50,10 @@ import { hideLoadingScreen } from './features/startup/loadingScreen'
  * its data, so a song's link downloads that page alone, not the app.
  * docs/web-app-boot-measurements.md measures it.
  */
+// The chat keys an invite brought, out of the address before anything reads
+// or logs it.
+takeChatKeysOfPage()
+
 const BASE = import.meta.env.BASE_URL
 
 // The demo installs nothing: it is a page inside another.
@@ -190,6 +196,14 @@ void (async () => {
       './features/shared-screens/viewer/SharedScreenViewer'
     )
     return renderPage(<SharedScreenViewer target={watch} />)
+  }
+  // A chat room's secret link: that room, as a guest, nothing else.
+  const guestChat = parseGuestChatUrl(new URL(window.location.href))
+  if (guestChat) {
+    const { startGuestChat } = await import(
+      './features/chat/guest/service/startGuestChat'
+    )
+    return startGuestChat(guestChat)
   }
   // A short join or screen link, under the church's address: the app's.
   if (isShortLink(new URL(window.location.href))) return startApp()

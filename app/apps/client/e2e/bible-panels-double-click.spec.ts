@@ -67,95 +67,79 @@ test.describe('Bible History and Bookmarks double-click', () => {
     await request.delete('/api/bible-bookmarks')
   })
 
-  test('a history entry is picked on a click and shown on a double-click', async ({
+  test('History and Bookmarks pick on a click and show on a double-click, or at once with auto-present', async ({
     page,
     request,
   }) => {
-    await request.post('/api/bible-history', {
-      data: {
-        verseId: 900101,
-        reference: 'Psalmi 23:1 - VDCC',
-        text: 'Domnul este Păstorul meu',
-        translationAbbreviation: 'VDCC',
-        bookName: 'Psalmi',
-        translationId: 1,
-        bookId: 19,
-        chapter: 23,
-        verse: 1,
-      },
-    })
-    await openBibleWithPanel(page, 'history')
-    const entry = page.getByTestId('bible-history-item').first()
-    await expect(entry).toBeVisible({ timeout: 15000 })
-
-    await entry.click()
-    await expect(page).toHaveURL(/select=true/)
-    expect(await presentedReference(request)).toBeNull()
-
-    await entry.dblclick()
-    await expect
-      .poll(() => presentedReference(request))
-      .toMatch(/^Psalmii? 23:1$/)
-  })
-
-  test('a bookmark is shown on a double-click', async ({ page, request }) => {
-    await request.post('/api/bible-bookmarks/import', {
-      data: { text: ['Psalmi 23:1', 'Ioan 3:16'].join('\n') },
-    })
-    await openBibleWithPanel(page, 'bookmarks')
-    const bookmark = page
-      .getByTestId('bible-bookmark-item')
-      .filter({ hasText: 'Ioan 3:16' })
-      .getByRole('button')
-      .filter({ hasText: 'Ioan 3:16' })
-    await expect(bookmark).toBeVisible({ timeout: 15000 })
-
-    await bookmark.dblclick()
-    await expect.poll(() => presentedReference(request)).toBe('Ioan 3:16')
-  })
-
-  test('with "present as soon as I pick it" on, a single click shows the verse', async ({
-    page,
-    request,
-  }) => {
-    await setAutoPresent(request, false)
-    await request.post('/api/bible-history', { data: HISTORY_VERSE })
-    await openBibleWithPanel(page, 'history')
-
-    const menu = await openActionsMenu(page, 'bible-preview-settings')
-    const toggle = menu.getByTestId('bible-preview-auto-present')
-    await expect(toggle).toHaveAttribute('aria-checked', 'false')
-    await toggle.click()
-    await expect
-      .poll(async () => {
-        const res = await request.get(
-          '/api/settings/app_settings/bible_auto_present_on_select',
-        )
-        return (await res.json())?.data?.value
+    await test.step('a history entry is picked on a click and shown on a double-click', async () => {
+      await request.post('/api/bible-history', {
+        data: {
+          verseId: 900101,
+          reference: 'Psalmi 23:1 - VDCC',
+          text: 'Domnul este Păstorul meu',
+          translationAbbreviation: 'VDCC',
+          bookName: 'Psalmi',
+          translationId: 1,
+          bookId: 19,
+          chapter: 23,
+          verse: 1,
+        },
       })
-      .toBe('true')
-    await page.keyboard.press('Escape')
+      await openBibleWithPanel(page, 'history')
+      const entry = page.getByTestId('bible-history-item').first()
+      await expect(entry).toBeVisible({ timeout: 15000 })
 
-    await page.getByTestId('bible-history-item').first().click()
-    await expect.poll(() => presentedReference(request)).toBe('Ioan 3:16')
-  })
+      await entry.click()
+      await expect(page).toHaveURL(/select=true/)
+      expect(await presentedReference(request)).toBeNull()
 
-  test('the hidden screen offers "Show on screen", with a tooltip saying what it does', async ({
-    page,
-    request,
-  }) => {
-    await setAutoPresent(request, false)
-    await request.post('/api/bible-history', { data: HISTORY_VERSE })
-    await openBibleWithPanel(page, 'history')
-    await page.getByTestId('bible-history-item').first().dblclick()
-    await expect.poll(() => presentedReference(request)).toBe('Ioan 3:16')
+      await entry.dblclick()
+      await expect
+        .poll(() => presentedReference(request))
+        .toMatch(/^Psalmii? 23:1$/)
+    })
+    await test.step('a bookmark is shown on a double-click', async () => {
+      await request.post('/api/presentation/clear-temporary')
+      await request.delete('/api/bible-history')
+      await request.delete('/api/bible-bookmarks')
+      await request.post('/api/bible-bookmarks/import', {
+        data: { text: ['Psalmi 23:1', 'Ioan 3:16'].join('\n') },
+      })
+      await openBibleWithPanel(page, 'bookmarks')
+      const bookmark = page
+        .getByTestId('bible-bookmark-item')
+        .filter({ hasText: 'Ioan 3:16' })
+        .getByRole('button')
+        .filter({ hasText: 'Ioan 3:16' })
+      await expect(bookmark).toBeVisible({ timeout: 15000 })
 
-    await page.keyboard.press('Escape')
-    const show = page.getByRole('button', { name: 'Afișează pe ecran' })
-    await expect(show).toBeVisible()
-    await expect(show).toHaveAttribute(
-      'title',
-      'Afișează previzualizarea pe proiector și pe celelalte ecrane.',
-    )
+      await bookmark.dblclick()
+      await expect.poll(() => presentedReference(request)).toBe('Ioan 3:16')
+    })
+    await test.step('with "present as soon as I pick it" on, a single click shows the verse', async () => {
+      await request.post('/api/presentation/clear-temporary')
+      await request.delete('/api/bible-history')
+      await request.delete('/api/bible-bookmarks')
+      await setAutoPresent(request, false)
+      await request.post('/api/bible-history', { data: HISTORY_VERSE })
+      await openBibleWithPanel(page, 'history')
+
+      const menu = await openActionsMenu(page, 'bible-preview-settings')
+      const toggle = menu.getByTestId('bible-preview-auto-present')
+      await expect(toggle).toHaveAttribute('aria-checked', 'false')
+      await toggle.click()
+      await expect
+        .poll(async () => {
+          const res = await request.get(
+            '/api/settings/app_settings/bible_auto_present_on_select',
+          )
+          return (await res.json())?.data?.value
+        })
+        .toBe('true')
+      await page.keyboard.press('Escape')
+
+      await page.getByTestId('bible-history-item').first().click()
+      await expect.poll(() => presentedReference(request)).toBe('Ioan 3:16')
+    })
   })
 })

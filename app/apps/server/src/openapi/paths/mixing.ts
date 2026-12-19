@@ -243,7 +243,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'Change the mix',
       description:
-        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first against the console's parameters: a strip or parameter the console lacks, or a value out of its range, refuses the request (400) and writes nothing. A drag (`gesture`) sends each move with the same id and `end: false`, then `end: true` on release: every move reaches the console at once, and the drag is logged as one change (from the value before it to the last), undone in one step; a drag left 1.5 s ends by itself. Needs `mixing.control`.",
+        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first against the console's parameters: a strip or parameter the console lacks, or a value out of its range, refuses the request (400) and writes nothing. A drag (`gesture`) sends each move with the same id and `end: false`, then `end: true` on release: every move reaches the console at once, and the drag is logged as one change (from the value before it to the last), undone in one step; a drag left 1.5 s ends by itself. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
       security,
       requestBody: {
         required: true,
@@ -290,6 +290,11 @@ export const mixingPaths = {
         },
         '400': {
           description: 'A change the console cannot take',
+          content: errorBody,
+        },
+        '403': {
+          description:
+            "A change to the console's setup (routing, +48V, its own settings) without `mixing.setup`",
           content: errorBody,
         },
         '409': {

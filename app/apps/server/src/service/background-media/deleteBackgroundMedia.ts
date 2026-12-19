@@ -4,6 +4,7 @@ import { isBuiltInMedia } from './isBuiltInMedia'
 import { createLogger } from '../../utils/logger'
 import { isServiceUnreachable } from '../backend'
 import { deleteCloudMedia } from '../cloud-media/deleteCloudMedia'
+import { rememberDeletedHere } from '../cloud-media/deletionsMadeHere'
 import { addPendingMediaDelete } from '../cloud-media/pendingMediaDeletes'
 import { readCloudMediaIndex } from '../cloud-media/readCloudMediaIndex'
 import { syncCloudMedia } from '../cloud-media/syncCloudMedia'
@@ -36,6 +37,7 @@ export async function deleteBackgroundMedia(id: string): Promise<void> {
   if (identity && inCloud) {
     try {
       await deleteCloudMedia(identity, id)
+      rememberDeletedHere(id)
       await readCloudMediaIndex(identity.readUrl, { fresh: true })
     } catch (error) {
       if (!deletedHere || !isServiceUnreachable(error)) throw error

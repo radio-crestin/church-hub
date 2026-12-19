@@ -16,6 +16,6 @@ export const securitySchemes = {
     in: 'header',
     name: 'X-User-Auth',
     description:
-      'A session token in a header: a WebRTC tunnel carries no cookies (device sessions, screen links)',
+      'A session token in a header: a WebRTC tunnel carries no cookies (device sessions, screen links, a chat room’s guest links)',
   },
 }

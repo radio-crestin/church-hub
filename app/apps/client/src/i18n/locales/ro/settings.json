@@ -361,7 +361,8 @@
         "queue_manager": "Responsabil cu lista de redare",
         "song_key_only": "Doar gamele cântărilor",
         "public": "Public",
-        "worship_team": "Echipa de laudă"
+        "worship_team": "Echipa de laudă",
+        "worship_team_lead": "Liderul echipei de laudă"
       },
       "groups": {
         "songs": "Cântări",
@@ -375,7 +376,11 @@
         "users": "Administrarea utilizatorilor",
         "song_key": "Gamele cântărilor",
         "logs": "Jurnale",
-        "mixing": "Mixaj"
+        "chat": "Mesaje",
+        "mixing": "Mixaj",
+        "music": "Muzică",
+        "livestream": "Transmisiune live",
+        "live_translation": "Traducere live"
       },
       "permissionLabels": {
         "songs.view": "Vizualizare cântări",
@@ -395,11 +400,14 @@
         "bible.present_now": "Afișare imediată a versetelor biblice",
         "control_room.view": "Acces la pagina Proiecție",
         "control_room.control": "Controlul conținutului de pe ecran",
+        "control_room.propose": "Propunerea de cântări și versete la Proiecție",
         "programs.view": "Vizualizare prezentări",
         "programs.create": "Creare prezentări",
         "programs.edit": "Editare prezentări",
         "programs.delete": "Ștergere prezentări",
         "programs.import_to_queue": "Adăugare de prezentări în lista de redare",
+        "programs.propose": "Propunere de modificări la prezentări",
+        "programs.approve": "Aprobarea modificărilor propuse",
         "queue.view": "Vizualizare listă de redare",
         "queue.add": "Adăugare în lista de redare",
         "queue.remove": "Scoatere din lista de redare",
@@ -420,11 +428,16 @@
         "song_key.edit": "Editarea gamelor cântărilor",
         "logs.view": "Vizualizarea jurnalelor aplicației",
         "logs.clear": "Ștergerea jurnalelor aplicației",
+        "chat.use": "Citirea și trimiterea mesajelor",
+        "chat.manage": "Administrarea mesajelor",
         "mixing.view": "Vizualizarea mixerului",
         "mixing.control": "Modificarea sunetului din mixer",
         "mixing.setup": "Alegerea și conectarea mixerului",
         "mixing.terminals_watch": "Urmărirea terminalelor agenților",
-        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele (doar administratorii)"
+        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele (doar administratorii)",
+        "music.use": "Redarea muzicii de pe calculatorul bisericii: pornire, pauză, volum, liste de redare",
+        "livestream.use": "Controlul transmisiunii live: pornire, oprire, scene",
+        "live_translation.use": "Pornirea și oprirea traducerii live"
       },
       "actions": {
         "edit": "Editează",
@@ -455,7 +468,7 @@
           "userName": "Utilizator",
           "description": "Scanează codul QR cu dispozitivul căruia vrei să îi dai acces.",
           "networkInterface": "Conexiune de rețea",
-          "warning": "Codul de acces apare o singură dată. Salvează-l dacă ai nevoie de el.",
+          "private": "Oricine are acest link intră în cont ca acest utilizator. Dacă ajunge la cine nu trebuie, alege „Schimbă codul de acces” din meniul utilizatorului.",
           "manualUrl": "Sau deschide acest link",
           "done": "Gata"
         },
@@ -468,6 +481,16 @@
           "title": "Dezactivează utilizatorul",
           "message": "„{{name}}” nu se va mai putea conecta.",
           "confirm": "Dezactivează"
+        },
+        "administrator": {
+          "title": "Acces de administrator pentru „{{name}}”?",
+          "message": "„{{name}}” va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Dă-l doar cuiva în care ai deplină încredere.",
+          "confirm": "Dă acces de administrator"
+        },
+        "administratorInvite": {
+          "title": "Inviți cu acces de administrator?",
+          "message": "„{{name}}” este administrator. Cine se conectează cu acest link sau cod QR va controla totul în Church Hub: utilizatorii și permisiunile lor, setările, cântările, programele și ce apare pe ecran. Trimite-l doar cuiva în care ai deplină încredere.",
+          "confirm": "Arată linkul"
         },
         "devicesSignedOut_one": "Dispozitivul va fi deconectat. Adaugă-l din nou ca să-l reconectezi.",
         "devicesSignedOut_few": "Toate cele {{count}} dispozitive vor fi deconectate. Adaugă-le din nou ca să le reconectezi.",
@@ -780,7 +803,8 @@
       },
       "remote": {
         "label": "Acces de oriunde",
-        "description": "După ce scanezi codul, poți conecta telefonul prin internet și din afara rețelei Wi-Fi a bisericii. Pe telefoanele deja conectate, scanează din nou codul."
+        "description": "După ce scanezi codul, poți conecta telefonul prin internet și din afara rețelei Wi-Fi a bisericii. Pe telefoanele deja conectate, scanează din nou codul.",
+        "turnsOnWithLink": "„Acces de oriunde” e oprit. Crearea linkului îl pornește, ca dispozitivul să se poată conecta la acest calculator de oriunde."
       },
       "account": "Cont",
       "noAccounts": "Încă nu ai niciun cont pe care să-l poți folosi pe telefon.",
@@ -815,6 +839,7 @@
         "emptyUrl": "Introdu adresa serverului.",
         "invalidUrl": "Verifică adresa sau lipește linkul complet de conectare din Church Hub.",
         "connectionFailed": "Nu s-a putut stabili conexiunea la server. Verifică adresa și încearcă din nou.",
+        "notChurchHub": "Adresa nu este a unui calculator cu Church Hub. Verifică adresa sau scanează codul de pe calculatorul bisericii.",
         "testFirst": "Testează conexiunea înainte să salvezi.",
         "cameraDenied": "Church Hub are nevoie de cameră ca să scaneze codul. Permite accesul din setările telefonului.",
         "scanFailed": "Codul nu a putut fi citit. Încearcă din nou sau scrie linkul mai jos."
@@ -843,6 +868,10 @@
           "notice": "Demonstrație. Modificările nu se salvează.",
           "description": "Folosești o biserică de exemplu. Modificările nu se salvează."
         }
+      },
+      "camera": {
+        "hint": "Îndreaptă camera spre codul QR din Church Hub de pe calculatorul bisericii, din Setări › Telefoane.",
+        "typeAddress": "Scrie adresa"
       }
     },
     "kiosk": {
@@ -1000,7 +1029,8 @@
         "linkShown": "Copiază linkul de conectare și deschide-l într-o fereastră privată.",
         "deleteSuccess": "Copie de rezervă ștearsă",
         "deleteFailed": "Nu s-a putut șterge copia de rezervă ({{error}}).",
-        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou."
+        "insufficientSpace": "Nu s-a putut face copia de rezervă. Eliberează spațiu în Google Drive și încearcă din nou.",
+        "checkFailed": "Copia de rezervă nu a trecut verificarea, așa că nu a fost păstrată. Încearcă din nou. Dacă tot nu merge, baza de date de pe acest calculator ar putea fi deteriorată."
       },
       "copyLink": "Copiază linkul",
       "copyLinkHint": "Copiază linkul de conectare ca să-l deschizi într-o fereastră privată, de exemplu ca să folosești alt cont Google.",
@@ -1468,6 +1498,12 @@
           "role": "Rol",
           "user": "Utilizator"
         },
+        "settingName": {
+          "search_synonyms": "Sinonime pentru căutare",
+          "sidebar_configuration": "Paginile din bara laterală",
+          "bible_reading_speed": "Viteza de citire",
+          "screen_links": "Linkuri pentru ecrane live"
+        },
         "needs": "Necesită {{permission}}",
         "needsSpecial": {
           "super_admin": "un superadministrator",
@@ -1481,7 +1517,6 @@
     },
     "screens": {
       "title": "Ecrane",
-      "description": "Fiecare ecran e o fereastră pe care o poți afișa pe proiector, pe un ecran de scenă sau în transmisiunea live. Alege un ecran ca să stabilești cum arată și unde apare.",
       "addScreen": "Adaugă ecran",
       "noScreens": "Adaugă un ecran ca să afișezi slide-uri aici.",
       "status": {
@@ -1923,7 +1958,6 @@
       "account": "Cont",
       "name": "Numele dispozitivului",
       "namePlaceholder": "De ex., telefonul lui Andrei",
-      "remoteOff": "„Acces de oriunde” e oprit, așa că dispozitivul va primi cântările doar din cloud. Pornește accesul înainte să creezi linkul ca dispozitivul să se poată conecta live când calculatorul e pornit.",
       "create": "Creează linkul",
       "creating": "Se creează…",
       "createFailed": "Linkul nu a putut fi creat ({{error}}).",
@@ -1934,7 +1968,7 @@
       "addedOn": "adăugat pe {{date}}",
       "revoke": "Retrage accesul",
       "revoked": "Acces retras",
-      "revokeFailed": "Nu s-a putut retrage accesul dispozitivului ({{error}}).",
+      "revokeFailed": "Nu s-a putut retrage accesul dispozitivului. Încearcă din nou.",
       "revokeConfirm": {
         "title": "Retragi accesul acestui dispozitiv?",
         "message": "{{name}} nu va mai putea citi sau modifica datele bisericii. Celelalte dispozitive vor funcționa în continuare."
@@ -2002,22 +2036,18 @@
   },
   "developerPages": {
     "overview": {
-      "description": "Găsește cauza problemelor din Church Hub și conectează alte aplicații.",
       "debugging": "Modul de depanare și folderul cu jurnale",
       "api": "Documentația API și tokenul de sistem",
       "database": "Index de căutare, import, export și resetarea setărilor"
     },
     "debugging": {
-      "title": "Depanare",
-      "description": "Vezi ce face aplicația ca să găsești cauza unei probleme."
+      "title": "Depanare"
     },
     "api": {
-      "title": "API",
-      "description": "Conectează alte aplicații la Church Hub."
+      "title": "API"
     },
     "database": {
-      "title": "Baza de date",
-      "description": "Gestionează indexul de căutare, importă sau exportă baza de date de pe acest calculator și resetează setările aplicației."
+      "title": "Baza de date"
     }
   },
   "aiProvider": {
@@ -2031,5 +2061,15 @@
     "connection": "Verifică legătura cu calculatorul bisericii și încearcă din nou.",
     "unsupported": "Acest browser nu acceptă MIDI. Încearcă aplicația desktop.",
     "access": "Permite accesul la dispozitivele MIDI în browser și încearcă din nou."
+  },
+  "lanAccess": {
+    "why": "Ca telefoanele și ecranele din rețeaua Wi-Fi a bisericii să poată deschide acest link, calculatorul va cere voie ca Church Hub să găsească dispozitive în rețeaua locală.",
+    "allow": "Permite în rețeaua bisericii",
+    "blocked": {
+      "title": "Telefoanele din rețeaua Wi-Fi nu pot ajunge la acest calculator",
+      "macos": "Church Hub nu are voie în rețeaua locală. Activează-l în Configurări sistem › Confidențialitate și securitate › Rețea locală, apoi revino aici.",
+      "windows": "Paravanul de protecție Windows blochează Church Hub. Permite-l în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție, pentru rețele private, apoi revino aici.",
+      "anywhere": "Până atunci, folosește linkul care merge de oriunde."
+    }
   }
 }

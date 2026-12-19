@@ -5,6 +5,7 @@ export const SIDEBAR_GROUPS: SidebarGroupId[] = ['live', 'library', 'tools']
 /** Where a page goes when the operator hasn't chosen: anything not listed (custom pages too) is a tool. */
 const DEFAULT_GROUP: Record<string, SidebarGroupId> = {
   present: 'live',
+  chat: 'live',
   mixing: 'live',
   songs: 'library',
   bible: 'library',

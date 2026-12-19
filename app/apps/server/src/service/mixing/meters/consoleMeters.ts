@@ -1,7 +1,7 @@
 import type { X32Driver } from '@church-hub/mixer-osc'
 
+import { endOfTurn } from './endOfTurn'
 import { foldMeterBank, type HeldLevel } from './foldMeterBank'
-import { frameThrottle } from './frameThrottle'
 import { meterDemand } from './meterWatches'
 import type {
   GainReduction,
@@ -12,9 +12,6 @@ import type {
 } from './types'
 import { currentSession } from '../console/consoleConnection'
 import { mixingLogger } from '../logger'
-
-/** Frames go out at most this often (20 a second); pages draw between them at their display's rate. */
-const FRAME_MS = 50
 
 type FrameListener = (
   frame:
@@ -37,8 +34,6 @@ const CONSOLE_CATEGORIES: ReadonlySet<string> = new Set([
   'console_out',
   'console_dca',
 ])
-/** They change slowly next to a strip's meter: 10 frames a second. */
-const CONSOLE_FRAME_MS = 100
 
 const listeners = new Set<FrameListener>()
 let attached: Attached | null = null
@@ -63,22 +58,22 @@ const toLevel = ({ left, right }: HeldLevel): StripLevel =>
   right === undefined ? left : [left, right]
 
 /**
- * Holds the loudest level and deepest reduction of each strip between frames, and sends them as banks arrive, at most
- * every FRAME_MS. A frame is partial by design (the banks that came since the last one): the page merges each into its
- * strips (meterStore).
+ * Sends each strip's level and reduction as the console's banks arrive (an X Air's 20 a second), the banks that
+ * came together as one frame. A frame is partial by design (the banks that came since the last one): the page merges
+ * each into its strips (meterStore).
  */
 function followLevels(driver: X32Driver): () => void {
   const others = new Set(driver.consoleMeterAddresses)
   const levels = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()
-  const frames = frameThrottle(() => {
+  const frames = endOfTurn(() => {
     const frame: LevelsFrame = { levels: {}, gr: {} }
     for (const [strip, held] of levels) frame.levels[strip] = toLevel(held)
     for (const [strip, held] of reduction) frame.gr[strip] = held
     levels.clear()
     reduction.clear()
     emit({ set: 'levels', frame })
-  }, FRAME_MS)
+  })
   const stop = driver.meterState.onUpdate((address, bank) => {
     if (others.has(address)) return
     foldMeterBank(bank, levels, reduction)
@@ -93,20 +88,21 @@ function followLevels(driver: X32Driver): () => void {
 /**
  * Holds the loudest of each of the console's other meters between frames and
  * sends them as a levels frame of their own labels (`in/01`, `out/lr`; the
- * automixer's gains as `automix` reductions), at most every CONSOLE_FRAME_MS.
+ * automixer's gains as `automix` reductions), the banks that came together
+ * as one frame.
  */
 function followConsole(driver: X32Driver): () => void {
   const banks = new Set(driver.consoleMeterAddresses)
   const levels = new Map<string, HeldLevel>()
   const reduction = new Map<string, GainReduction>()
-  const frames = frameThrottle(() => {
+  const frames = endOfTurn(() => {
     const frame: LevelsFrame = { levels: {}, gr: {} }
     for (const [label, held] of levels) frame.levels[label] = toLevel(held)
     for (const [label, held] of reduction) frame.gr[label] = held
     levels.clear()
     reduction.clear()
     emit({ set: 'console', frame })
-  }, CONSOLE_FRAME_MS)
+  })
   const stop = driver.meterState.onUpdate((address, bank) => {
     if (!banks.has(address)) return
     foldMeterBank(bank, levels, reduction, CONSOLE_CATEGORIES)
@@ -118,15 +114,15 @@ function followConsole(driver: X32Driver): () => void {
   }
 }
 
-/** Sends the analyser's newest frame as it arrives, at most every FRAME_MS. */
-function followRta(driver: X32Driver, source: string | null): () => void {
+/** Sends the analyser's frames as they arrive. */
+function followRta(driver: X32Driver, source: () => string | null): () => void {
   let latest: number[] | null = null
-  const frames = frameThrottle(() => {
+  const frames = endOfTurn(() => {
     if (!latest) return
     const bins = latest.map((db) => Math.round(Math.max(-90, db) * 10) / 10)
     latest = null
-    emit({ set: 'rta', frame: { bins, source } })
-  }, FRAME_MS)
+    emit({ set: 'rta', frame: { bins, source: source() } })
+  })
   const stop = driver.rtaState.onUpdate(({ bins }) => {
     latest = bins
     frames.poke()
@@ -182,16 +178,21 @@ async function pointRta(driver: X32Driver, source: string): Promise<boolean> {
   }
 }
 
+/**
+ * Points the analyser while it keeps streaming, as X AIR Edit does (no new subscription, no gap). Frames on the way
+ * carry no source, so no page draws another strip's under its own.
+ */
 async function syncRta(
   current: Attached,
   source: string | null,
 ): Promise<void> {
   if (current.stopRta && current.rtaSource === source) return
-  stopRta(current)
+  current.rtaSource = null
   const pointed = source ? await pointRta(current.driver, source) : false
   if (attached !== current) return
   current.rtaSource = pointed ? source : null
-  current.stopRta = followRta(current.driver, current.rtaSource)
+  if (current.stopRta) return
+  current.stopRta = followRta(current.driver, () => current.rtaSource)
   current.driver.startRta()
 }
 

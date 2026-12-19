@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process'
+import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -21,6 +22,10 @@ const BOOT_TIMEOUT_MS = 240_000
  * (this worker's server port + 600, never 3000), so the suite's server is untouched.
  * Boot it, stop it, change its database, boot it again on the same folder.
  * A spec that needs two (two computers) gives the second offset 601.
+ * It starts as an install that has made a link for the church network
+ * before, so phones, screens and other computers reach it; `lanAccess:
+ * false` starts it as a new install, on localhost until its first link
+ * (T-286).
  */
 export class ExtraServer {
   readonly dataDir = makeTempDir('church-hub-e2e-')
@@ -28,9 +33,20 @@ export class ExtraServer {
   readonly port: number
   readonly baseURL: string
 
-  constructor(portOffset: 600 | 601 = 600) {
+  private readonly lanAccess: boolean
+
+  constructor(
+    portOffset: 600 | 601 = 600,
+    { lanAccess = true }: { lanAccess?: boolean } = {},
+  ) {
+    this.lanAccess = lanAccess
     this.port = SERVER_PORT + portOffset
     this.baseURL = `http://localhost:${this.port}`
+  }
+
+  /** The server's own record of it (service/lan-access/lanAccessFile.ts). */
+  get lanAccessFile(): string {
+    return join(this.dataDir, 'lan-access.json')
   }
   private process: ChildProcess | undefined
   private output = ''
@@ -45,13 +61,26 @@ export class ExtraServer {
     return this.process?.pid
   }
 
-  /** `env`: more environment for the server, e.g. a stand-in API's address. */
-  async start(env: Record<string, string> = {}): Promise<void> {
+  /**
+   * `env`: more environment for the server, e.g. a stand-in API's address.
+   * `preload`: a module Bun loads before the server, e.g. a probe measuring it.
+   */
+  async start(
+    env: Record<string, string> = {},
+    { preload }: { preload?: string } = {},
+  ): Promise<void> {
     if (this.port === 3000) throw new Error('port 3000 is the user dev server')
     extendTimeoutForBoot()
+    if (this.lanAccess && !existsSync(this.lanAccessFile)) {
+      writeFileSync(this.lanAccessFile, JSON.stringify({ on: true }))
+    }
     const child = spawn(
       process.platform === 'win32' ? 'bun.exe' : 'bun',
-      ['run', 'apps/server/src/index.ts'],
+      [
+        'run',
+        ...(preload ? ['--preload', preload] : []),
+        'apps/server/src/index.ts',
+      ],
       {
         cwd: APP_DIR,
         env: {

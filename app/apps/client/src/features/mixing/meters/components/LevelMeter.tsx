@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 
 import { useMeterCanvas } from '../hooks/useMeterCanvas'
-import { levelsAge, readLevel } from '../service/meterStore'
+import { levelsAge, readLevel, STALE_MS } from '../service/meterStore'
 import { follow, restingBallistics } from '../utils/ballistics'
 import { drawMeterBar } from '../utils/drawMeterBar'
 
@@ -13,8 +13,6 @@ interface LevelMeterProps {
   className?: string
 }
 
-/** Levels older than this are silence: the console stopped sending them. */
-const STALE_MS = 500
 const GAP = 1
 
 /**

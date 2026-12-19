@@ -34,64 +34,69 @@ export function DiscoveryHeader({
   const { t, i18n } = useTranslation('songDiscovery')
   const { t: tSidebar } = useTranslation('sidebar')
 
-  const description = isChecking
+  const checkState = isChecking
     ? t('source.checkingAll')
-    : checkedAt
-      ? t('source.lastChecked', {
-          when: formatRelativeTime(checkedAt, i18n.language),
-        })
-      : t('page.description')
+    : checkedAt &&
+      t('source.lastChecked', {
+        when: formatRelativeTime(checkedAt, i18n.language),
+      })
 
   return (
-    <div className="flex items-start gap-2">
-      {onBack && (
-        <BackButton
-          destination={tSidebar('navigation.songs')}
-          onClick={onBack}
-          testId="discovery-back"
-          className="md:mt-1"
-        />
-      )}
-      <div className="min-w-0 flex-1">
-        <PageHeader
-          title={t('page.title')}
-          description={description}
-          actions={
-            <>
-              <Button
-                variant="primary"
-                onClick={onImport}
-                disabled={selectedCount === 0 || isImporting}
-                className="gap-2"
-              >
-                {isImporting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="h-4 w-4" />
-                )}
-                {includesUpdates
-                  ? t('toolbar.applySelected', { count: selectedCount })
-                  : selectedCount === totalCount
-                    ? t('toolbar.importAll', { count: selectedCount })
-                    : t('toolbar.importSelected', { count: selectedCount })}
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={onCheckAgain}
-                disabled={isChecking}
-                title={t('source.checkAll')}
-                aria-label={t('source.checkAll')}
-                className="gap-2"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`}
-                />
-                <span className="hidden sm:inline">{t('source.checkAll')}</span>
-              </Button>
-            </>
-          }
-        />
-      </div>
-    </div>
+    <PageHeader
+      back={
+        onBack && (
+          <BackButton
+            destination={tSidebar('navigation.songs')}
+            onClick={onBack}
+            testId="discovery-back"
+          />
+        )
+      }
+      title={t('page.title')}
+      meta={
+        checkState && (
+          <span
+            data-testid="discovery-check-state"
+            className="text-sm text-fg-hint"
+          >
+            {checkState}
+          </span>
+        )
+      }
+      actions={
+        <>
+          <Button
+            variant="primary"
+            onClick={onImport}
+            disabled={selectedCount === 0 || isImporting}
+            className="gap-2"
+          >
+            {isImporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {includesUpdates
+              ? t('toolbar.applySelected', { count: selectedCount })
+              : selectedCount === totalCount
+                ? t('toolbar.importAll', { count: selectedCount })
+                : t('toolbar.importSelected', { count: selectedCount })}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={onCheckAgain}
+            disabled={isChecking}
+            title={t('source.checkAll')}
+            aria-label={t('source.checkAll')}
+            className="gap-2"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`}
+            />
+            <span className="hidden sm:inline">{t('source.checkAll')}</span>
+          </Button>
+        </>
+      }
+    />
   )
 }

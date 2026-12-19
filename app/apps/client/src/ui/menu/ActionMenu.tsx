@@ -1,4 +1,4 @@
-import { Check, MoreVertical } from 'lucide-react'
+import { Check, type LucideIcon, MoreVertical } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -32,6 +32,8 @@ interface ActionMenuProps {
    * header that gains the trigger keeps its height.
    */
   size?: 'default' | 'compact'
+  /** The trigger's icon; "more" (three dots) when not given. */
+  icon?: LucideIcon
 }
 
 const PANEL_MIN_WIDTH = 264
@@ -59,6 +61,7 @@ export function ActionMenu({
   className,
   align = 'end',
   size = 'default',
+  icon: TriggerIcon = MoreVertical,
 }: ActionMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -297,7 +300,7 @@ export function ActionMenu({
           tabIndex={index === activeIndex ? 0 : -1}
           onClick={(event) => handleSelect(item, event.detail === 0)}
           onMouseEnter={() => !item.disabled && setActiveIndex(index)}
-          className="w-full flex items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+          className="w-full flex items-start gap-2.5 rounded-lg px-2.5 py-2 touch:py-3 text-left transition-colors hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
           <span className="shrink-0 mt-px w-4 h-4 inline-flex items-center justify-center text-fg-label [&>svg]:w-4 [&>svg]:h-4">
             {item.icon}
@@ -343,19 +346,19 @@ export function ActionMenu({
         onKeyDown={handleTriggerKeyDown}
         className={
           size === 'compact'
-            ? `inline-flex items-center justify-center p-1.5 rounded-md transition-colors max-md:h-11 max-md:w-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+            ? `inline-flex items-center justify-center p-1.5 touch:min-h-11 touch:min-w-11 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                 isOpen
                   ? 'bg-selected text-fg'
                   : 'text-fg-label hover:bg-hover hover:text-fg'
               }`
-            : `inline-flex items-center justify-center h-8 w-8 max-md:h-11 max-md:w-11 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+            : `inline-flex items-center justify-center h-8 w-8 touch:h-11 touch:w-11 rounded-lg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                 isOpen
                   ? 'bg-selected text-fg'
                   : 'bg-raised text-fg-label hover:bg-hover hover:text-fg'
               }`
         }
       >
-        <MoreVertical
+        <TriggerIcon
           size={size === 'compact' ? 14 : 16}
           strokeWidth={size === 'compact' ? 1.75 : 1.5}
         />

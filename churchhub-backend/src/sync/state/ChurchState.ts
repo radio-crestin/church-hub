@@ -20,7 +20,10 @@ export interface DeviceRecord {
   installationId?: string | null
   /** The PC's name (its hostname), shown to the other PC on a conflict. */
   installationName?: string | null
-  /** Unix seconds the server's installation last called (to the minute). */
+  /**
+   * Unix seconds the device last called as of its making, or of a state
+   * before T-263: since, its calls are kept apart (noteSeen, readSeen).
+   */
   lastSeenAt?: number | null
   /**
    * A device a Church Hub super admin opened (openMemberDevice): the admin's
@@ -125,6 +128,11 @@ export interface ChurchState {
   pcRoom?: PcRoom | null
   /** The screen links that stand, so a link's device finds where to reach its screen. */
   screenLinks?: ScreenLinkRecord[]
+  /**
+   * The church's encrypted chat log on the backend (routes/chat.ts) is on,
+   * as a Church Hub super admin set it in the admin panel. Absent: off.
+   */
+  chatLog?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -161,4 +169,9 @@ export interface SyncStore {
   states: Bucket
   /** SYNC_SECRET: hashes device tokens and (derived) encrypts the states. */
   secret: string
+  /**
+   * When each device last called (noteSeen): kept out of the church's
+   * state, so a call never rewrites it.
+   */
+  seen: KVNamespace
 }

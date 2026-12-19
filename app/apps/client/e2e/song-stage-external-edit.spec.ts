@@ -116,193 +116,100 @@ async function replaceFirstSlideText(editor: Locator, text: string) {
   await input.fill([text, ...rest].join('\n\n'))
 }
 
-test.describe('PowerPoint stage and saves made elsewhere', () => {
-  test('a save from the editor modal shows on the stage without a reload', async ({
-    page,
-    request,
-  }) => {
-    const title = `E2E Stage Modal ${Date.now()}`
-    const song = await createSong(request, title, [
-      { content: 'Alpha original' },
-      { content: 'Beta original' },
-      { content: 'Gamma original' },
-    ])
+test('saves made elsewhere reach the PowerPoint stage, and its autosave never undoes them', async ({
+  page,
+  request,
+}) => {
+  const title = `E2E Stage Elsewhere ${Date.now()}`
+  const song = await createSong(request, title, [
+    {
+      content: 'Alpha original',
+      notes: 'Alpha speaker note',
+      styleOverrides: { fontScale: 1.5 },
+    },
+    {
+      content: 'Beta original',
+      notes: 'Beta speaker note',
+      styleOverrides: { fontScale: 0.8 },
+    },
+    { content: 'Gamma original' },
+  ])
+  const notesAndStyles = async () =>
+    (await readSlides(request, song.id))
+      .slice(0, 2)
+      .map(({ notes, styleOverrides }) => ({ notes, styleOverrides }))
+  const keptNotesAndStyles = [
+    { notes: 'Alpha speaker note', styleOverrides: { fontScale: 1.5 } },
+    { notes: 'Beta speaker note', styleOverrides: { fontScale: 0.8 } },
+  ]
 
-    try {
-      await request.post('/api/song-bookmarks', { data: { songId: song.id } })
-      await openStage(page, song.id, 3)
-      const stage = page.locator('[data-editing]')
-      await expect(stage).toContainText('Alpha original', { timeout: 10000 })
+  try {
+    await request.post('/api/song-bookmarks', { data: { songId: song.id } })
+    await openStage(page, song.id, 3)
+    const stage = page.locator('[data-editing]')
+    const thumbs = page.getByTestId('stage-thumbnail')
+    const editable = page.getByTestId('slide-canvas-editable')
 
+    await test.step('a save from the editor modal shows on the stage without a reload', async () => {
+      await expect(stage).toContainText('Alpha original')
       await saveFirstSlideFromModal(page, title, song.id, 'Alpha from modal')
-
-      const thumbs = page.getByTestId('stage-thumbnail')
       await expect(thumbs.nth(0)).toContainText('Alpha from modal')
       await expect(stage).toContainText('Alpha from modal')
       await expect(thumbs.nth(0)).toHaveAttribute('aria-current', 'true')
-    } finally {
-      await removeSong(request, song.id)
-    }
-  })
+      // Notes and styling are not in the text: the save leaves them be.
+      expect(await notesAndStyles()).toEqual(keptNotesAndStyles)
+    })
 
-  test('editing the stage after a modal save keeps the modal edit', async ({
-    page,
-    request,
-  }) => {
-    const title = `E2E Stage No Clobber ${Date.now()}`
-    const song = await createSong(request, title, [
-      { content: 'Alpha original' },
-      { content: 'Beta original' },
-      { content: 'Gamma original' },
-    ])
-
-    try {
-      await request.post('/api/song-bookmarks', { data: { songId: song.id } })
-      await openStage(page, song.id, 3)
-
-      await saveFirstSlideFromModal(page, title, song.id, 'Alpha from modal')
-
-      // An unrelated edit on the stage autosaves the whole song…
-      await page.getByTestId('stage-thumbnail').nth(1).click()
-      await page.locator('[data-editing]').click()
-      await expect(page.getByTestId('slide-canvas-editable')).toBeVisible()
+    await test.step('editing the stage after it keeps the modal edit', async () => {
+      await thumbs.nth(1).click()
+      await stage.click()
+      await expect(editable).toBeVisible()
       await page.keyboard.type(' plus stage')
       await expect
-        .poll(async () => (await readSlides(request, song.id))[1].content, {
-          timeout: 10000,
-        })
+        .poll(async () => (await readSlides(request, song.id))[1].content)
         .toContain('plus stage')
+      expect((await readSlides(request, song.id))[0].content).toContain(
+        'Alpha from modal',
+      )
+    })
 
-      // …and must not write the stage's old copy of slide 1 over the modal's.
-      const slides = await readSlides(request, song.id)
-      expect(slides[0].content).toContain('Alpha from modal')
-    } finally {
-      await removeSong(request, song.id)
-    }
-  })
-
-  test('a save made elsewhere replaces the text of a slide open for editing', async ({
-    page,
-    request,
-  }) => {
-    const title = `E2E Stage Open Editor ${Date.now()}`
-    const song = await createSong(request, title, [
-      { content: 'Alpha original' },
-      { content: 'Beta original' },
-    ])
-
-    try {
-      await openStage(page, song.id, 2)
-      const stage = page.locator('[data-editing]')
+    await test.step('a save made elsewhere replaces the text of a slide open for editing', async () => {
+      await thumbs.nth(2).click()
       await stage.click()
-      const editable = page.getByTestId('slide-canvas-editable')
-      await expect(editable).toContainText('Alpha original')
-
-      // Another device saves the song while the slide is open but untouched.
+      await expect(editable).toContainText('Gamma original')
       const slides = await readSlides(request, song.id)
       const response = await request.post('/api/songs', {
         data: {
           id: song.id,
           title,
-          slides: [
-            { id: slides[0].id, content: 'Alpha from elsewhere', sortOrder: 0 },
-            { id: slides[1].id, content: 'Beta original', sortOrder: 1 },
-          ],
+          slides: slides.map((slide, sortOrder) => ({
+            id: slide.id,
+            content: sortOrder === 2 ? 'Gamma from elsewhere' : slide.content,
+            notes: slide.notes,
+            styleOverrides: slide.styleOverrides,
+            sortOrder,
+          })),
         },
       })
       expect(response.ok()).toBeTruthy()
-
-      await expect(editable).toContainText('Alpha from elsewhere', {
-        timeout: 10000,
-      })
+      await expect(editable).toContainText('Gamma from elsewhere')
       await expect(stage).toHaveAttribute('data-editing', 'true')
-    } finally {
-      await removeSong(request, song.id)
-    }
-  })
+    })
 
-  test('a save from the song editor shows on the stage when it returns', async ({
-    page,
-    request,
-  }) => {
-    const song = await createSong(
-      request,
-      `E2E Stage Edit Page ${Date.now()}`,
-      [
-        { content: 'Alpha original' },
-        {
-          content: 'Beta original',
-          notes: 'Beta speaker note',
-          styleOverrides: { fontScale: 1.25 },
-        },
-      ],
-    )
-
-    try {
-      await openStage(page, song.id, 2)
-
+    await test.step('a save from the song editor shows on the stage when it returns', async () => {
       await page.getByTestId('song-edit').click()
       await page.waitForURL(/edit=slides/)
       await replaceFirstSlideText(
         page.getByTestId('song-editor'),
         'Alpha from edit page',
       )
-      // Save stores the song and closes the editor.
       await page.getByTestId('song-editor-save').click()
       await page.waitForURL((url) => !url.search.includes('edit='))
-      const thumbs = page.getByTestId('stage-thumbnail')
-      await expect(thumbs).toHaveCount(2, { timeout: 10000 })
-      await expect(thumbs.nth(0)).toContainText('Alpha from edit page', {
-        timeout: 10000,
-      })
-
-      // Notes and styling are not in the text, so saving it must leave them
-      // as they were.
-      const slides = await readSlides(request, song.id)
-      expect(slides[1].notes).toBe('Beta speaker note')
-      expect(slides[1].styleOverrides).toEqual({ fontScale: 1.25 })
-    } finally {
-      await removeSong(request, song.id)
-    }
-  })
-
-  test('speaker notes and slide styling survive a modal save', async ({
-    page,
-    request,
-  }) => {
-    const title = `E2E Stage Modal Notes ${Date.now()}`
-    const song = await createSong(request, title, [
-      {
-        content: 'Alpha original',
-        notes: 'Alpha speaker note',
-        styleOverrides: { fontScale: 1.5 },
-      },
-      {
-        content: 'Beta original',
-        notes: 'Beta speaker note',
-        styleOverrides: { fontScale: 0.8 },
-      },
-    ])
-
-    try {
-      await request.post('/api/song-bookmarks', { data: { songId: song.id } })
-      await openStage(page, song.id, 2)
-
-      await saveFirstSlideFromModal(page, title, song.id, 'Alpha from modal')
-
-      const slides = await readSlides(request, song.id)
-      expect(slides[0].content).toContain('Alpha from modal')
-      expect(
-        slides.map((slide) => ({
-          notes: slide.notes,
-          styleOverrides: slide.styleOverrides,
-        })),
-      ).toEqual([
-        { notes: 'Alpha speaker note', styleOverrides: { fontScale: 1.5 } },
-        { notes: 'Beta speaker note', styleOverrides: { fontScale: 0.8 } },
-      ])
-    } finally {
-      await removeSong(request, song.id)
-    }
-  })
+      await expect(thumbs).toHaveCount(3)
+      await expect(thumbs.nth(0)).toContainText('Alpha from edit page')
+      expect(await notesAndStyles()).toEqual(keptNotesAndStyles)
+    })
+  } finally {
+    await removeSong(request, song.id)
+  }
 })

@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { LinkVersionsModal } from './LinkVersionsModal'
+import { SongVersionsSheetHeader } from './SongVersionsSheetHeader'
 import { useLinkSongs } from '../hooks/useLinkSongs'
 import { useSetPrimarySong } from '../hooks/useSetPrimarySong'
 import { useSimilarSongs } from '../hooks/useSimilarSongs'
@@ -345,6 +346,8 @@ interface SongVersionsPanelProps {
   attentionBadge?: string | null
   /** Opens the other songs on the same theme (a button next to the CTA). */
   onShowSameTheme?: () => void
+  /** Closes the sheet it sits in (a phone's), whose header it gets (SongVersionsSheetHeader). */
+  onClose?: () => void
 }
 
 /**
@@ -370,8 +373,9 @@ export function SongVersionsPanel({
   onToggleCollapse,
   attentionBadge,
   onShowSameTheme,
+  onClose,
 }: SongVersionsPanelProps) {
-  const { t } = useTranslation('songs')
+  const { t } = useTranslation(['songs', 'common'])
   const { data: group, isLoading } = useSongGroup(songId)
   const setPrimary = useSetPrimarySong()
   const unlink = useUnlinkSong()
@@ -392,76 +396,90 @@ export function SongVersionsPanel({
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel">
-      {/* Header — mirrors SongBookmarksPanel: chevron (optional) + icon +
-          title + count + attention badge + CTA on the right. */}
-      <div
-        data-panel-header
-        className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2"
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          {onToggleCollapse ? (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-expanded={!isCollapsed}
-              aria-label={
-                isCollapsed
-                  ? t('versions.expand', 'Expand')
-                  : t('versions.collapse', 'Collapse')
-              }
-              data-testid="versions-collapse-toggle"
-              className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
-            >
-              <ChevronDown
-                size={14}
-                className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-              />
-            </button>
-          ) : null}
-          <Layers
-            className="h-4 w-4 shrink-0 text-fg-label"
-            strokeWidth={1.5}
-          />
-          <span className="truncate text-sm font-medium text-fg">
-            {t('versions.title')}
-          </span>
-          {memberCount > 0 ? (
-            <span className="text-xs text-fg-hint tabular-nums">
-              ({memberCount})
+      {/* Header — on a computer or tablet it mirrors SongBookmarksPanel:
+          chevron (optional) + icon + title + count + attention badge + CTA
+          on the right. A phone's sheet (onClose) has room for neither in one
+          row, so it gets its own. */}
+      {onClose ? (
+        <SongVersionsSheetHeader
+          memberCount={memberCount}
+          attentionBadge={attentionBadge}
+          onAdd={
+            canAdd && !isLoading ? () => setLinkModalOpen(true) : undefined
+          }
+          onShowSameTheme={onShowSameTheme}
+          onClose={onClose}
+        />
+      ) : (
+        <div
+          data-panel-header
+          className="flex flex-shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            {onToggleCollapse ? (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-expanded={!isCollapsed}
+                aria-label={
+                  isCollapsed
+                    ? t('versions.expand', 'Expand')
+                    : t('versions.collapse', 'Collapse')
+                }
+                data-testid="versions-collapse-toggle"
+                className="-ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-fg-hint transition-transform hover:bg-hover"
+              >
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
+                />
+              </button>
+            ) : null}
+            <Layers
+              className="h-4 w-4 shrink-0 text-fg-label"
+              strokeWidth={1.5}
+            />
+            <span className="truncate text-sm font-medium text-fg">
+              {t('versions.title')}
             </span>
-          ) : null}
-          {attentionBadge ? (
-            <span className="text-xs font-medium text-fg-label">
-              {attentionBadge}
-            </span>
-          ) : null}
+            {memberCount > 0 ? (
+              <span className="text-xs text-fg-hint tabular-nums">
+                ({memberCount})
+              </span>
+            ) : null}
+            {attentionBadge ? (
+              <span className="text-xs font-medium text-fg-label">
+                {attentionBadge}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {onShowSameTheme ? (
+              <button
+                type="button"
+                onClick={onShowSameTheme}
+                title={t('sameTheme.title')}
+                aria-label={t('sameTheme.title')}
+                data-testid="versions-same-theme"
+                className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
+              >
+                <Compass size={14} strokeWidth={1.75} />
+                <span className="hidden xl:inline">{t('sameTheme.title')}</span>
+              </button>
+            ) : null}
+            {canAdd && !isLoading ? (
+              <button
+                type="button"
+                onClick={() => setLinkModalOpen(true)}
+                className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
+              >
+                <Plus size={14} strokeWidth={1.75} />
+                {t('versions.addButton')}
+              </button>
+            ) : null}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {onShowSameTheme ? (
-            <button
-              type="button"
-              onClick={onShowSameTheme}
-              title={t('sameTheme.title')}
-              aria-label={t('sameTheme.title')}
-              data-testid="versions-same-theme"
-              className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
-            >
-              <Compass size={14} strokeWidth={1.75} />
-              <span className="hidden xl:inline">{t('sameTheme.title')}</span>
-            </button>
-          ) : null}
-          {canAdd && !isLoading ? (
-            <button
-              type="button"
-              onClick={() => setLinkModalOpen(true)}
-              className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg"
-            >
-              <Plus size={14} strokeWidth={1.75} />
-              {t('versions.addButton')}
-            </button>
-          ) : null}
-        </div>
-      </div>
+      )}
 
       {/* Body — gated by isCollapsed. The three states (loading / no group /
           grouped) share the same chrome so transitions don't flicker. */}
@@ -574,7 +592,7 @@ export function SongVersionsPanel({
                             }}
                             disabled={unlink.isPending}
                             title={t('versions.unlink')}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-red-600 disabled:opacity-50"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-danger disabled:opacity-50"
                           >
                             <Unlink size={16} strokeWidth={1.5} />
                           </button>

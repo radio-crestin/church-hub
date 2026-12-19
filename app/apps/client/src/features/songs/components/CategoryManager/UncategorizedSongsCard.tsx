@@ -81,7 +81,7 @@ export function UncategorizedSongsCard() {
           <button
             type="button"
             onClick={() => setShowDeleteAllModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 rounded transition-colors shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 touch:min-h-11 text-xs font-medium text-danger bg-danger-tint hover:bg-danger/15 rounded transition-colors shrink-0"
             title={t('sections.categories.uncategorized.deleteAll')}
           >
             <Trash2 size={14} />
@@ -90,7 +90,7 @@ export function UncategorizedSongsCard() {
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex h-7 w-7 items-center justify-center text-fg-label hover:bg-hover hover:text-fg rounded-lg transition-colors shrink-0"
+            className="flex h-7 w-7 touch:h-11 touch:w-11 items-center justify-center text-fg-label hover:bg-hover hover:text-fg rounded-lg transition-colors shrink-0"
           >
             {isExpanded ? (
               <ChevronUp size={20} className="text-fg-hint" />
@@ -115,7 +115,7 @@ export function UncategorizedSongsCard() {
                   onClick={() =>
                     setSongToDelete({ id: song.id, title: song.title })
                   }
-                  className="p-1.5 text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-colors shrink-0"
+                  className="p-1.5 text-fg-hint hover:text-danger transition-colors shrink-0"
                   title={t('sections.categories.uncategorized.deleteSong')}
                 >
                   <Trash2 size={14} />

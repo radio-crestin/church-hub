@@ -20,7 +20,7 @@ export function ServerChangedNotice() {
     <div
       data-testid="server-changed-notice"
       role="alert"
-      className="fixed inset-x-4 top-4 z-[60] mx-auto flex max-w-xl items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-popover dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+      className="fixed inset-x-4 top-4 z-[60] mx-auto flex max-w-xl items-start gap-3 rounded-xl border border-warning bg-panel p-4 text-fg shadow-popover"
     >
       <AlertTriangle strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 flex-1 text-sm">
@@ -31,7 +31,7 @@ export function ServerChangedNotice() {
         type="button"
         onClick={() => setVisible(false)}
         aria-label={t('serverChanged.dismiss')}
-        className="shrink-0 rounded-lg p-1 hover:bg-amber-100 dark:hover:bg-amber-900"
+        className="shrink-0 rounded-lg p-1 hover:bg-hover"
       >
         <X strokeWidth={1.5} className="h-4 w-4" />
       </button>

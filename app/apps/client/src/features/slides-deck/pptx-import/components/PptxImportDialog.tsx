@@ -99,10 +99,7 @@ export function PptxImportDialog({ pptx }: { pptx: PptxImport }) {
             <PptxImportSummary result={state.result} />
           )}
           {state.status === 'error' && (
-            <p
-              data-testid="pptx-import-error"
-              className="text-sm text-red-600 dark:text-red-400"
-            >
+            <p data-testid="pptx-import-error" className="text-sm text-danger">
               {t(
                 state.failed === 'read'
                   ? 'slidesImport.readFailed'
@@ -117,7 +114,7 @@ export function PptxImportDialog({ pptx }: { pptx: PptxImport }) {
               type="button"
               data-testid="pptx-import-done"
               onClick={pptx.close}
-              className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-indigo-700"
+              className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-white hover:bg-primary/90"
             >
               {t('slidesImport.close')}
             </button>

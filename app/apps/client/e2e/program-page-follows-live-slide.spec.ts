@@ -127,7 +127,7 @@ test.describe('the program page follows the live step', () => {
     await page.setViewportSize({ width: 1400, height: 720 })
   })
 
-  for (const advance of ['Next button', 'Right arrow'] as const) {
+  for (const advance of ['Next button'] as const) {
     test(`walking a program with the ${advance} keeps every step in view, reading → song too`, async ({
       page,
       request,

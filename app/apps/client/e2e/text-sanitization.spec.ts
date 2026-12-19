@@ -1,78 +1,105 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
- * Slide HTML is turned into plain text in many places (the projection, the
- * slide list, exports). Tags are now removed until none is left and entities
- * are decoded in one pass, so text a user typed as `&lt;b&gt;` stays that
- * text instead of turning into `<b>`. The server's error and health replies
- * never carry a stack trace.
+ * Slide HTML is turned into plain text in many places (the projection, its
+ * "next" strip, the slide list, search). Songs already in a church's library
+ * store some characters as HTML codes (`&#039;`, `&quot;`, `&lt;`, real rows
+ * from a production database, 2026-10-04): they show as the characters. Tags
+ * are removed until none is left and entities decoded in one pass (#89), so
+ * text a user typed as `&lt;b&gt;` stays that text instead of turning into
+ * `<b>`. The server's health reply never carries a stack trace.
  */
 
-const PLAIN_LINE = 'Tom & Jerry <3'
-const ESCAPED_LINE = 'Type &lt;b&gt; for bold'
-const SLIDE_HTML =
-  '<p>Tom &amp; Jerry &lt;3</p><p>Type &amp;lt;b&amp;gt; for bold</p>'
+const STORED_CODES = [
+  '<p>A fost chemat în Cana Galileea</p><p>Acolo apa&#039;n vin se prefăcuse</p>',
+  '<p>&lt;number&gt; Isus, Isus al nostru soare</p><p>În locu&#039;n care ești &quot;chemat&quot;.</p>',
+  '<p>Tom &amp; Jerry &lt;3</p><p>Type &amp;lt;b&amp;gt; for bold</p>',
+]
+const SHOWN = [
+  "Acolo apa'n vin se prefăcuse",
+  '<number> Isus, Isus al nostru soare',
+  'În locu\'n care ești "chemat".',
+  'Tom & Jerry <3',
+  'Type &lt;b&gt; for bold',
+]
 
-async function createSong(request: APIRequestContext, title: string) {
-  const response = await request.post('/api/songs', {
-    data: { title, slides: [{ content: SLIDE_HTML, sortOrder: 0 }] },
+test('stored HTML codes show as characters, and escaped text stays as typed', async ({
+  page,
+  request,
+}) => {
+  const created = await request.post('/api/songs', {
+    data: {
+      title: `E2E Entities qzent${Date.now()}`,
+      slides: STORED_CODES.map((content, sortOrder) => ({
+        content,
+        sortOrder,
+      })),
+    },
   })
-  expect(response.status()).toBe(201)
-  return (await response.json()).data as { id: number }
-}
+  expect(created.status()).toBe(201)
+  const songId = (await created.json()).data.id as number
+  const screen = await request.post('/api/screens', {
+    data: { name: `E2E Entities stage ${Date.now()}`, type: 'stage' },
+  })
+  const screenId = (await screen.json()).data.id as number
+  const { data: read } = await (
+    await request.get(`/api/screens/${screenId}`)
+  ).json()
+  await request.put(`/api/screens/${screenId}/next-slide-config`, {
+    data: { config: { ...read.nextSlideConfig, enabled: true } },
+  })
 
-test.describe('Slide text sanitization', () => {
-  test('the projection shows entity-escaped text literally', async ({
-    page,
-    request,
-  }) => {
-    const song = await createSong(request, `E2E Sanitize Screen ${Date.now()}`)
-    const screensResponse = await request.get('/api/screens')
-    const { data: screens } = await screensResponse.json()
-    const screen = screens[0] as { id: number } | undefined
-    test.skip(!screen, 'no screens configured')
-
-    try {
+  try {
+    await test.step('on the projection and its next-slide strip', async () => {
       await request.post('/api/presentation/temporary-song', {
-        data: { songId: song.id },
+        data: { songId, slideIndex: 0 },
       })
-      await page.goto(`/screen/${screen?.id}`)
-      await page.waitForLoadState('networkidle')
-
+      await page.goto(`/screen/${screenId}`)
       const body = page.locator('body')
-      await expect(body).toContainText(PLAIN_LINE, { timeout: 10000 })
-      await expect(body).toContainText(ESCAPED_LINE)
-      await expect(body).not.toContainText('Type <b> for bold')
-    } finally {
-      await request.post('/api/presentation/clear-temporary').catch(() => {})
-      await request.delete(`/api/songs/${song.id}`).catch(() => {})
-    }
-  })
-
-  test('the song page slide list shows the same text', async ({
-    page,
-    request,
-  }) => {
-    const song = await createSong(request, `E2E Sanitize List ${Date.now()}`)
-    try {
-      await page.goto(`/songs/${song.id}`)
-      await page.waitForLoadState('networkidle')
-      await expect(page.getByText(PLAIN_LINE).first()).toBeVisible({
-        timeout: 10000,
+      // The live slide, and the next one in the strip.
+      for (const text of SHOWN.slice(0, 3)) {
+        await expect(body).toContainText(text)
+      }
+      // On the second slide, the third is the next one.
+      await request.post('/api/presentation/navigate-temporary', {
+        data: { direction: 'next', requestTimestamp: Date.now() },
       })
-      await expect(page.getByText(ESCAPED_LINE).first()).toBeVisible()
-    } finally {
-      await request.delete(`/api/songs/${song.id}`).catch(() => {})
-    }
-  })
-})
+      for (const text of SHOWN.slice(3)) await expect(body).toContainText(text)
+      await expect(body).not.toContainText('Type <b> for bold')
+      for (const code of ['&#039;', '&quot;', '&amp;']) {
+        await expect(body).not.toContainText(code)
+      }
+    })
 
-test.describe('API replies carry no stack trace', () => {
-  test('health reports the boot state without a stack', async ({ request }) => {
-    const response = await request.get('/api/health')
-    expect(response.ok()).toBeTruthy()
-    const text = await response.text()
-    expect(JSON.parse(text).ready).toBe(true)
-    expect(text).not.toContain('stack')
-  })
+    await test.step('in the song page slide list', async () => {
+      await page.goto(`/songs/${songId}`)
+      for (const text of SHOWN) {
+        await expect(page.getByText(text).first()).toBeVisible()
+      }
+      await expect(page.getByText('&#039;')).toHaveCount(0)
+    })
+
+    await test.step('in search, typed with a plain apostrophe', async () => {
+      await expect
+        .poll(async () => {
+          const response = await request.get(
+            `/api/songs/search?q=${encodeURIComponent("apa'n vin se prefăcuse")}`,
+          )
+          const { data } = await response.json()
+          return (data as Array<{ id: number }>).some((s) => s.id === songId)
+        })
+        .toBe(true)
+    })
+
+    await test.step('health reports the boot state without a stack', async () => {
+      const response = await request.get('/api/health')
+      const text = await response.text()
+      expect(JSON.parse(text).ready).toBe(true)
+      expect(text).not.toContain('stack')
+    })
+  } finally {
+    await request.post('/api/presentation/clear-temporary')
+    await request.delete(`/api/songs/${songId}`)
+    await request.delete(`/api/screens/${screenId}`)
+  }
 })

@@ -180,10 +180,6 @@
       "settings": "App settings"
     },
     "settingsLink": "Layout and AI agents",
-    "descriptions": {
-      "devices": "The mixer this computer uses, the others it knows, and how to add one.",
-      "safety": "What automation and agents may never turn down."
-    },
     "soloLoop": {
       "title": "Solo loop",
       "description": "Cable the console's Phones output back into one or two of its inputs and choose them here: Listen then hears whatever is soloed. These channels stay muted and in no mix, so the phones never feed back.",
@@ -2060,23 +2056,10 @@
       "python": "Python"
     },
     "overview": {
-      "description": "How Mixing looks on this device, and the AI agents that mix with you.",
       "layout": "Strips, the info line and the panes, on this device",
       "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
       "memory": "What agents remember about the console, the room and how you mix",
       "python": "The Python and Rust agents analyse the sound with"
-    },
-    "layout": {
-      "description": "Each computer, phone and tablet keeps its own."
-    },
-    "agents": {
-      "description": "Agents mix with you through Church Hub. Everything they change shows in Changes and can be undone."
-    },
-    "memory": {
-      "description": "Agents read it at the start of every session and add to it as they learn."
-    },
-    "python": {
-      "description": "Kept in Church Hub’s data folder, and installed only once an administrator allows it."
     },
     "status": {
       "active_one": "{{count}} working now",

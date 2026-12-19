@@ -102,42 +102,44 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-test('a screen on the old factory design gets left lyrics and a right Amin', async () => {
-  expect(server.log).toContain(
-    'Aligned the factory song slides of 2 template(s)',
-  )
-  for (const name of ['Main', 'Kiosk']) {
-    expect(alignments(await songLayouts(name)), name).toEqual({
-      lyrics: ['left', 'left', 'left'],
-      amen: ['right', 'right'],
+test('the factory song design moves to left lyrics and a right Amin, never a customised one', async () => {
+  await test.step('a screen on the old factory design gets left lyrics and a right Amin', async () => {
+    expect(server.log).toContain(
+      'Aligned the factory song slides of 2 template(s)',
+    )
+    for (const name of ['Main', 'Kiosk']) {
+      expect(alignments(await songLayouts(name)), name).toEqual({
+        lyrics: ['left', 'left', 'left'],
+        amen: ['right', 'right'],
+      })
+    }
+  })
+
+  await test.step('a customised song design stays centred', async () => {
+    const layouts = await songLayouts('Live Stream')
+    expect(alignments(layouts)).toEqual({
+      lyrics: ['center', 'center', 'center'],
+      amen: ['center', 'center'],
     })
-  }
-})
-
-test('a customised song design stays centred', async () => {
-  const layouts = await songLayouts('Live Stream')
-  expect(alignments(layouts)).toEqual({
-    lyrics: ['center', 'center', 'center'],
-    amen: ['center', 'center'],
+    expect(layouts.song.mainText?.style.maxFontSize).toBe(CUSTOM_FONT_SIZE)
   })
-  expect(layouts.song.mainText?.style.maxFontSize).toBe(CUSTOM_FONT_SIZE)
-})
 
-test('a centre chosen after the migration survives a restart', async () => {
-  const id = screenIds.Main
-  const song = (await songLayouts('Main')).song
-  song.mainText!.style.alignment = 'center'
-  const saved = await api.put(`/api/screens/${id}/config/song`, {
-    data: { config: song },
+  await test.step('a centre chosen after the migration survives a restart', async () => {
+    const id = screenIds.Main
+    const song = (await songLayouts('Main')).song
+    song.mainText!.style.alignment = 'center'
+    const saved = await api.put(`/api/screens/${id}/config/song`, {
+      data: { config: song },
+    })
+    expect(saved.ok()).toBeTruthy()
+
+    await api.dispose()
+    await server.stop()
+    await server.start()
+    api = await server.adminRequest()
+
+    expect(server.log).not.toContain('Aligned the factory song slides')
+    const after = await songLayouts('Main')
+    expect(after.song.mainText?.style.alignment).toBe('center')
   })
-  expect(saved.ok()).toBeTruthy()
-
-  await api.dispose()
-  await server.stop()
-  await server.start()
-  api = await server.adminRequest()
-
-  expect(server.log).not.toContain('Aligned the factory song slides')
-  const after = await songLayouts('Main')
-  expect(after.song.mainText?.style.alignment).toBe('center')
 })

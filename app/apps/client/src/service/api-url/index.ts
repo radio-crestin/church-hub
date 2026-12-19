@@ -1,5 +1,5 @@
 export {
-  clearApiUrl,
+  forgetComputer,
   getStoredApiUrl,
   isValidApiUrl,
   parseAuthUrl,
@@ -11,3 +11,4 @@ export {
   getStoredUserToken,
   setStoredUserToken,
 } from './userToken'
+export { withoutToken } from './withoutToken'

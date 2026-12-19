@@ -7,14 +7,14 @@ import { AppMark } from '../brand/AppMark'
 interface SidebarHeaderProps {
   /** Collapsed applies on desktop only; the phone menu always shows the name. */
   isCollapsed: boolean
-  /** The notifications bell (and the phone menu's close button), at the right of the name. */
+  /** The notifications bell, the Settings gear (and the phone menu's close button), at the right of the name. */
   action?: ReactNode
 }
 
 /**
  * The sidebar's top: the app mark and name (on the web app, a link to the
- * site's home page, the landing), then the bell and, on a phone, the
- * menu's close button.
+ * site's home page, the landing), then the bell, the Settings gear and,
+ * on a phone, the menu's close button.
  */
 export function SidebarHeader({ isCollapsed, action }: SidebarHeaderProps) {
   const { t } = useTranslation('sidebar')

@@ -4,12 +4,6 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useWebSocket } from '~/features/presentation/hooks/useWebSocket'
 import type { QueueOrder, ServerPlayerState } from '../types'
 
-const VOLUME_STORAGE_KEY = 'music-player-volume'
-
-function storeVolume(volume: number): void {
-  localStorage.setItem(VOLUME_STORAGE_KEY, String(volume))
-}
-
 const defaultState: ServerPlayerState = {
   isPlaying: false,
   currentTime: 0,
@@ -17,6 +11,8 @@ const defaultState: ServerPlayerState = {
   volume: 0,
   isMuted: false,
   queueOrder: 'in_order',
+  loop: false,
+  startAtZeroVolume: false,
   currentIndex: -1,
   queueLength: 0,
   currentTrack: null,
@@ -92,7 +88,6 @@ export function useServerAudioPlayer() {
     (volume: number) => {
       const level = Math.round(volume * 100)
       send({ type: 'music_volume', payload: { level } })
-      storeVolume(volume)
     },
     [send],
   )
@@ -150,6 +145,17 @@ export function useServerAudioPlayer() {
     [send],
   )
 
+  const toggleLoop = useCallback(() => {
+    send({ type: 'music_loop', payload: { loop: !state?.loop } })
+  }, [send, state?.loop])
+
+  const setStartAtZeroVolume = useCallback(
+    (enabled: boolean) => {
+      send({ type: 'music_start_at_zero_volume', payload: { enabled } })
+    },
+    [send],
+  )
+
   const currentTrack = state?.currentTrack
     ? {
         queueId: String(state.currentTrack.id),
@@ -163,9 +169,15 @@ export function useServerAudioPlayer() {
       }
     : null
 
+  const shownState = state ?? defaultState
+
   return {
-    state: state ?? defaultState,
+    state: shownState,
     currentTrack,
+    canPlayPrevious: shownState.currentIndex > 0,
+    canPlayNext:
+      shownState.currentIndex < shownState.queueLength - 1 ||
+      (shownState.loop && shownState.queueLength > 0),
     isConnected: status === 'connected',
     play,
     pause,
@@ -182,6 +194,8 @@ export function useServerAudioPlayer() {
     removeFromQueue,
     clearQueue,
     setQueueOrder,
+    toggleLoop,
+    setStartAtZeroVolume,
   }
 }
 

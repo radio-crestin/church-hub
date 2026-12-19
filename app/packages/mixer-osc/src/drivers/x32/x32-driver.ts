@@ -265,7 +265,9 @@ export class X32Driver implements DeviceDriver {
 
     const rtaAddress = this.getRtaAddress();
 
-    this.monitor.start(this.client!, (msg) => {
+    this.monitor.start(this.client!, (message) => {
+      // An X Air answers a meter subscription under its name as given: `meters/1`, with no leading slash.
+      const msg = message.address.startsWith('meters/') ? { ...message, address: `/${message.address}` } : message;
       if (!msg.address.startsWith('/')) return;
 
       // Handle RTA data (frequency bins)

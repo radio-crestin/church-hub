@@ -172,7 +172,7 @@ export function CustomPageView({ pageId }: CustomPageViewProps) {
         {/* Error state */}
         {webviewError && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-field gap-4 p-8">
-            <AlertCircle strokeWidth={1.5} className="w-12 h-12 text-red-500" />
+            <AlertCircle strokeWidth={1.5} className="w-12 h-12 text-danger" />
             <div className="text-center max-w-md">
               <p className="text-fg font-medium mb-2">
                 {t('sections.sidebar.loadError', {

@@ -12,7 +12,7 @@ interface SystemTokenInfo {
 }
 
 export function SystemTokenManager() {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
   const [tokenInfo, setTokenInfo] = useState<SystemTokenInfo | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -68,7 +68,7 @@ export function SystemTokenManager() {
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return t('sections.systemToken.never')
-    return new Date(dateString).toLocaleString()
+    return new Date(dateString).toLocaleString(i18n.language)
   }
 
   return (
@@ -161,7 +161,7 @@ export function SystemTokenManager() {
                 ? t('sections.systemToken.regenerating')
                 : t('sections.systemToken.regenerate')}
             </button>
-            <p className="text-xs text-amber-600 dark:text-amber-400">
+            <p className="text-xs text-warning">
               {t('sections.systemToken.regenerateWarning')}
             </p>
           </div>

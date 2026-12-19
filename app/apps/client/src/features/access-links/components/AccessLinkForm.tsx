@@ -2,18 +2,28 @@ import { ChevronRight, Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { RemoteAccessSwitch, useRemoteAccess } from '~/features/remote-access'
+import { LanAccessTurnsOnNote, useLanAccess } from '~/features/lan-access'
+import {
+  RemoteAccessTurnsOnNote,
+  useRemoteAccessForLinks,
+} from '~/features/remote-access'
 import { useUsers } from '~/features/users'
+import type { DefaultAccountKey } from '~/features/users/types'
 import { Button } from '~/ui/button/Button'
 import { Input } from '~/ui/input'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
+import { createLogger } from '~/utils/logger'
 import { CloudNotConnected } from './CloudNotConnected'
 import { NewUserOption } from './NewUserOption'
 import { UserChoice } from './UserChoice'
 import { useCloudConnected } from '../hooks/useCloudConnected'
 import type { CreateAccessLinkInput } from '../service/accessLinksApi'
 
+const logger = createLogger('access-links')
+
 interface AccessLinkFormProps {
+  /** The default account picked until the operator picks another. */
+  account?: DefaultAccountKey
   creating: boolean
   onCreate: (input: CreateAccessLinkInput) => void
 }
@@ -23,18 +33,40 @@ interface AccessLinkFormProps {
  * advanced settings, whether it works on the church network only instead
  * of from anywhere through Church Hub Cloud.
  */
-export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
+export function AccessLinkForm({
+  account,
+  creating,
+  onCreate,
+}: AccessLinkFormProps) {
   const { t } = useTranslation('settings')
   const nameId = useId()
   const { data: users = [], isLoading } = useUsers()
-  const { remoteAccess } = useRemoteAccess()
+  const remoteAccess = useRemoteAccessForLinks()
+  const lan = useLanAccess()
   const cloud = useCloudConnected()
   const accounts = users.filter((user) => user.isActive)
-  const [userId, setUserId] = useState<number | null>(null)
+  const [picked, setUserId] = useState<number | null>(null)
+  const userId =
+    picked ??
+    accounts.find((user) => account && user.defaultAccount === account)?.id ??
+    null
   const [name, setName] = useState('')
   const [advanced, setAdvanced] = useState(false)
   const [networkOnly, setNetworkOnly] = useState(false)
   const needsCloud = !networkOnly && cloud.connected === false
+  const fromAnywhere = !networkOnly && cloud.connected === true
+  const create = async (chosen: number) => {
+    if (fromAnywhere) await remoteAccess.turnOnIfOff()
+    // The OS asks about the local network now, before the link is shown.
+    if (networkOnly && lan.lanAccess?.on === false) {
+      await lan
+        .turnOn()
+        .catch((error) =>
+          logger.error('LAN access not turned on for the link', error),
+        )
+    }
+    onCreate({ userId: chosen, name: name.trim(), networkOnly })
+  }
   const useNetworkOnly = () => {
     setAdvanced(true)
     setNetworkOnly(true)
@@ -67,7 +99,7 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
           aria-expanded={advanced}
           onClick={() => setAdvanced(!advanced)}
           data-testid="access-link-advanced"
-          className="-mx-1 flex h-8 items-center gap-1.5 self-start rounded-lg px-1 text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
+          className="-mx-1 flex h-8 touch:h-11 items-center gap-1.5 self-start rounded-lg px-1 text-sm text-fg-label hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus"
         >
           <ChevronRight
             size={14}
@@ -85,19 +117,20 @@ export function AccessLinkForm({ creating, onCreate }: AccessLinkFormProps) {
             testId="access-link-network-only"
           />
         )}
-        {!networkOnly && cloud.connected && remoteAccess?.enabled === false && (
-          <RemoteAccessSwitch />
-        )}
+        {fromAnywhere && remoteAccess.isOff && <RemoteAccessTurnsOnNote />}
+        {networkOnly && lan.lanAccess?.on === false && <LanAccessTurnsOnNote />}
       </div>
       {needsCloud ? (
         <CloudNotConnected onNetworkOnly={useNetworkOnly} />
       ) : (
         <Button
-          onClick={() =>
-            userId !== null &&
-            onCreate({ userId, name: name.trim(), networkOnly })
+          onClick={() => userId !== null && void create(userId)}
+          disabled={
+            creating ||
+            remoteAccess.isTurningOn ||
+            lan.isTurningOn ||
+            userId === null
           }
-          disabled={creating || userId === null}
           data-testid="access-link-create"
           className="w-full"
         >

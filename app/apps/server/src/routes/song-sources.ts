@@ -170,8 +170,9 @@ export async function handleSongSourceRoutes(
     return deny('songs.view') ?? respond(200, { data: listSongSources() })
   }
 
+  // Only for who may act on it (run, cancel, sync): songs.create.
   if (req.method === 'GET' && pathname === '/api/song-sources/updates') {
-    return deny('songs.view') ?? respond(200, { data: getSongUpdatesState() })
+    return deny('songs.create') ?? respond(200, { data: getSongUpdatesState() })
   }
 
   if (req.method === 'POST' && pathname === '/api/song-sources/updates/run') {

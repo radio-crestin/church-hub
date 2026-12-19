@@ -4,11 +4,18 @@ import type { OscClient } from '../../osc/osc-client.js';
 import type { OscMessage } from '../../osc/osc-types.js';
 import { logger } from '../../logger.js';
 
-const XREMOTE_INTERVAL_MS = 8000;
-/** A meter subscription lasts 10 s on both consoles: it is renewed well before. */
+/** /xremote lasts 10 s on both consoles: renewed every 2 s, as X AIR Edit does, so a lost packet or two never ends it. */
+const XREMOTE_INTERVAL_MS = 2000;
+/** X32: a meter subscription lasts 10 s, sent again well before. */
 const METER_RENEW_INTERVAL_MS = 7000;
-/** X32: a bank every 50 ms × this. */
-const X32_TIME_FACTOR = 1;
+/** A bank every 50 ms × this (the console's fastest). */
+const TIME_FACTOR = 1;
+/** X Air, as X AIR Edit does: each bank renewed by its name every 2 s, and subscribed afresh every 10 s. */
+const XAIR_RENEW_MS = 2000;
+const XAIR_RESUBSCRIBE_EVERY = 5;
+
+/** The name an X Air bank is subscribed and answered under: the bank without its slash (X AIR Edit's `meters/1`). */
+const xairAlias = (address: string) => address.replace(/^\//, '');
 
 export interface MonitorOptions {
   /** Device protocol: how meters are subscribed (/meters ,si on X32, ,siii on X-Air) */
@@ -17,9 +24,9 @@ export interface MonitorOptions {
 
 export class OscMonitor {
   private xremoteInterval: ReturnType<typeof setInterval> | null = null;
-  private renewInterval: ReturnType<typeof setInterval> | null = null;
-  private rtaRenewInterval: ReturnType<typeof setInterval> | null = null;
-  private consoleRenewInterval: ReturnType<typeof setInterval> | null = null;
+  private meters: (() => void) | null = null;
+  private rta: (() => void) | null = null;
+  private consoleMeters: (() => void) | null = null;
   private unsubscribe: (() => void) | null = null;
   private protocol: 'x32' | 'xair' = 'x32';
 
@@ -48,69 +55,79 @@ export class OscMonitor {
   }
 
   /**
-   * Asks for a meter bank for the next 10 s: X32 `/meters ,si <bank> 1` (every
-   * 50 ms), X-Air `/meters ,siii <bank> 0 0 0`.
+   * Keeps meter banks streaming until the returned stop: X Air `/batchsubscribe ,ssiii <alias> <bank> 0 0 1` (a bank
+   * every 50 ms), renewed by `/renew ,s <alias>` every 2 s and subscribed afresh every 10 s, then `/unsubscribe`d so the
+   * console stops at once (what X AIR Edit sends); X32 `/meters ,si <bank> 1`, sent again every 7 s.
    */
-  private subscribe(oscClient: OscClient, address: string): void {
-    if (this.protocol === 'xair') oscClient.sendMeterSubscribe(address);
-    else oscClient.send('/meters', address, X32_TIME_FACTOR);
-  }
-
-  /** Subscribes to the banks now and again every 7 s, before the console's 10 s run out. */
-  private keepSubscribed(oscClient: OscClient, addresses: string[]): ReturnType<typeof setInterval> {
+  private keepSubscribed(oscClient: OscClient, addresses: string[]): () => void {
+    if (this.protocol !== 'xair') {
+      const subscribe = () => {
+        for (const address of addresses) oscClient.send('/meters', address, TIME_FACTOR);
+      };
+      subscribe();
+      const timer = setInterval(subscribe, METER_RENEW_INTERVAL_MS);
+      return () => clearInterval(timer);
+    }
     const subscribe = () => {
-      for (const address of addresses) this.subscribe(oscClient, address);
+      for (const address of addresses) oscClient.send('/batchsubscribe', xairAlias(address), address, 0, 0, TIME_FACTOR);
     };
     subscribe();
-    return setInterval(subscribe, METER_RENEW_INTERVAL_MS);
+    let renewals = 0;
+    const timer = setInterval(() => {
+      if (++renewals % XAIR_RESUBSCRIBE_EVERY === 0) subscribe();
+      else for (const address of addresses) oscClient.send('/renew', xairAlias(address));
+    }, XAIR_RENEW_MS);
+    return () => {
+      clearInterval(timer);
+      for (const address of addresses) oscClient.send('/unsubscribe', xairAlias(address));
+    };
   }
 
   /** Streams the meter banks (CH-259: only while someone watches them). */
   startMeters(oscClient: OscClient, addresses: string[]): void {
     this.stopMeters();
-    this.renewInterval = this.keepSubscribed(oscClient, addresses);
+    this.meters = this.keepSubscribed(oscClient, addresses);
   }
 
-  /** Stops renewing: the console sends none once its subscription runs out. */
+  /** Stops the banks: an X Air at once, an X32 once its subscription runs out. */
   stopMeters(): void {
-    if (this.renewInterval) clearInterval(this.renewInterval);
-    this.renewInterval = null;
+    this.meters?.();
+    this.meters = null;
   }
 
   get isMetering(): boolean {
-    return this.renewInterval !== null;
+    return this.meters !== null;
   }
 
   /** Streams the console's other banks (inputs, effects, outputs…), on demand, apart from the strips' levels. */
   startConsoleMeters(oscClient: OscClient, addresses: string[]): void {
     this.stopConsoleMeters();
-    if (addresses.length > 0) this.consoleRenewInterval = this.keepSubscribed(oscClient, addresses);
+    if (addresses.length > 0) this.consoleMeters = this.keepSubscribed(oscClient, addresses);
   }
 
   stopConsoleMeters(): void {
-    if (this.consoleRenewInterval) clearInterval(this.consoleRenewInterval);
-    this.consoleRenewInterval = null;
+    this.consoleMeters?.();
+    this.consoleMeters = null;
   }
 
   get isConsoleMetering(): boolean {
-    return this.consoleRenewInterval !== null;
+    return this.consoleMeters !== null;
   }
 
   /** Streams the analyser's bank, on demand, apart from the level meters. */
   startRta(oscClient: OscClient, rtaAddress: string): void {
     this.stopRta();
-    this.rtaRenewInterval = this.keepSubscribed(oscClient, [rtaAddress]);
+    this.rta = this.keepSubscribed(oscClient, [rtaAddress]);
     logger.info('RTA subscription started', { rtaAddress, protocol: this.protocol });
   }
 
-  /** Stop the RTA meter subscription */
   stopRta(): void {
-    if (this.rtaRenewInterval) clearInterval(this.rtaRenewInterval);
-    this.rtaRenewInterval = null;
+    this.rta?.();
+    this.rta = null;
   }
 
   get isRtaActive(): boolean {
-    return this.rtaRenewInterval !== null;
+    return this.rta !== null;
   }
 
   stop(): void {

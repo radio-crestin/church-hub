@@ -68,7 +68,6 @@ export function RoutingFxView() {
       </div>
       <SettingsSubpage
         title={t(`routingFx.sections.${entry.key}`)}
-        description={t(`routingFx.descriptions.${entry.key}`)}
         actions={
           <MixerTag kind="console" name={status?.console?.name} showName />
         }

@@ -21,7 +21,6 @@ export function LayoutSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsPages.rail.layout')}
-      description={t('settingsPages.layout.description')}
       testId="mixing-settings-layout"
     >
       <SettingsSection

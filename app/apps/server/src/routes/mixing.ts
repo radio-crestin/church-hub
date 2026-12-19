@@ -12,6 +12,7 @@ import { MIXING_PERMISSIONS } from './mixing-permissions'
 import { answerMixingRecordingTest } from './mixing-recording-test'
 import { answerMixingRouting } from './mixing-routing'
 import { answerMixingScenes } from './mixing-scenes'
+import { refuseSetup } from './mixing-setting-access'
 import { answerMixingWatch } from './mixing-watch'
 import {
   type CheckPermission,
@@ -72,6 +73,7 @@ async function answer(
   req: Request,
   url: URL,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
   switch (route) {
@@ -94,8 +96,11 @@ async function answer(
     case 'POST /api/mixing/apply': {
       // A person's change: logged, and locked from automation until resumed.
       const body = await readJson(req)
+      const changes = parseMixValues(body)
+      const refused = refuseSetup(changes, checkPermission)
+      if (refused) return refused
       const result = await applyTracked({
-        changes: parseMixValues(body),
+        changes,
         source: 'operator',
         reason: null,
         userId,
@@ -146,7 +151,7 @@ async function answer(
         (await answerMixingMeters(req, url, () => readJson(req))) ??
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(req, url, () => readJson(req), userId)) ??
-        (await answerMixingChanges(req, url, userId)) ??
+        (await answerMixingChanges(req, url, userId, checkPermission)) ??
         (await answerMixingRecordingTest(req, url)) ??
         answerMixingMeasureTest(req, url, userId)
       )
@@ -179,7 +184,7 @@ export async function handleMixingRoutes(
   )
   if (refused) return refused
   try {
-    const response = await answer(req, url, userId)
+    const response = await answer(req, url, userId, checkPermission)
     return response && handleCors(req, response)
   } catch (error) {
     const status = errorStatus(error)

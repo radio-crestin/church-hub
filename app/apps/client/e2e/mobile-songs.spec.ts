@@ -6,10 +6,9 @@ import {
 } from '@playwright/test'
 
 /**
- * The songs pages on a phone (CH-045): a tab bar at the bottom, the song's
- * preview pinned on top while the verses scroll under it, previous / hide /
- * next under the thumb, Marcaje / Programe / Versiuni as tabs, and what is
- * live reachable from any page.
+ * The songs pages on a phone (CH-045): a tab bar at the bottom, Marcaje and
+ * Programe as tabs on the list, and what is live reachable from any page. A
+ * song's own page on a phone: mobile-song-page.spec.ts.
  */
 
 const PHONE = { width: 390, height: 844 }
@@ -56,14 +55,14 @@ test.describe('Songs on a phone', () => {
     await request.delete(`/api/songs/${songId}`).catch(() => {})
   })
 
-  test('the tab bar leads to every page, and only on a phone', async ({
-    page,
-  }) => {
+  test('the tab bar leads to every page, and only on a phone', {
+    tag: '@smoke',
+  }, async ({ page }) => {
     await onPhone(page)
     await page.goto('/songs?fromSong=true')
     const tabs = page.getByTestId('mobile-tab-bar')
     await expect(tabs).toBeInViewport()
-    for (const id of ['songs', 'bible', 'schedules', 'present', 'more']) {
+    for (const id of ['songs', 'bible', 'chat', 'present', 'more']) {
       await expect(page.getByTestId(`mobile-tab-${id}`)).toBeVisible()
     }
     await expect(page.getByTestId('mobile-tab-songs')).toHaveAttribute(
@@ -86,40 +85,57 @@ test.describe('Songs on a phone', () => {
     await expect(tabs).toBeHidden()
   })
 
-  test('the preview stays in view while a lower verse is shown', async ({
+  test('every tab shows its whole name, "Control room" too', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await page.addInitScript(() => {
+      window.localStorage.setItem('church-hub-language', 'en')
+    })
+    await page.goto('/songs?fromSong=true')
+    await expect(page.getByTestId('mobile-tab-present')).toBeVisible()
+    // The labels only: an unread count spills out of its icon on purpose.
+    for (const label of await page
+      .getByTestId('mobile-tab-bar')
+      .locator('span.truncate')
+      .filter({ hasText: /\S/ })
+      .all()) {
+      const clipped = await label.evaluate(
+        (el) => el.scrollWidth > el.clientWidth,
+      )
+      expect(clipped, await label.innerText()).toBe(false)
+    }
+  })
+
+  // The song page has no preview on a phone (mobile-song-page.spec.ts): what
+  // is live stays in view as the marked verse and the bar's small picture.
+  test('what is live stays in view while a lower verse is shown', async ({
     page,
     request,
   }) => {
     await onPhone(page)
     await page.goto(`/songs/${songId}`)
-    const stage = page.getByTestId('song-phone-stage')
-    await expect(stage).toBeVisible()
-    // The song page has its own controls in place of the tab bar.
-    await expect(page.getByTestId('song-phone-controls')).toBeInViewport()
-    await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
-
-    const lastVerse = page.getByText('Strofa 4 rândul unu')
+    const lastVerse = page.getByTestId('song-slide-3')
     await lastVerse.scrollIntoViewIfNeeded()
     await lastVerse.click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(3)
 
-    // Scrolled down to verse 4, the preview is still on screen, shrunk.
-    await expect(page.getByTestId('workspace-pinned')).toHaveAttribute(
-      'data-stuck',
-      'true',
-    )
-    await expect(stage).toBeInViewport()
-    await expect(stage).toContainText('Strofa 4 rândul unu')
+    await expect(lastVerse).toHaveAttribute('aria-current', 'true')
+    await expect(lastVerse).toBeInViewport()
+    await expect(page.getByTestId('song-phone-live-thumbnail')).toBeInViewport()
+    await expect(page.getByTestId('song-phone-controls')).toBeInViewport()
+    await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
 
     await page.getByTestId('song-phone-prev').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(2)
+    await expect(page.getByTestId('song-slide-2')).toBeInViewport()
     await page.getByTestId('song-phone-next').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(3)
     await page.getByTestId('song-phone-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
   })
 
-  test('Marcaje, Programe and Versiuni are tabs on the song page', async ({
+  test('Marcaje and Programe are tabs on the songs list', async ({
     page,
     request,
   }) => {
@@ -128,25 +144,13 @@ test.describe('Songs on a phone', () => {
     })
     const bookmarkId = (await marked.json()).data.id as number
     await onPhone(page)
-    await page.goto(`/songs/${songId}`)
-    await expect(page.getByTestId('workspace-panel-slides')).toBeVisible()
-
-    await page.getByTestId('workspace-tab-bookmarks').click()
-    const bookmarks = page.getByTestId('workspace-panel-bookmarks')
-    await expect(bookmarks.getByText(title)).toBeVisible()
-    await expect(page.getByTestId('workspace-panel-slides')).toBeHidden()
-
-    await page.getByTestId('workspace-tab-schedules').click()
-    await expect(page.getByTestId('workspace-panel-schedules')).toBeVisible()
-    await page.getByTestId('workspace-tab-versions').click()
-    await expect(page.getByTestId('workspace-panel-versions')).toBeVisible()
-
-    // The songs list has Marcaje and Programe as tabs too.
     await page.goto('/songs?fromSong=true')
     await page.getByTestId('workspace-tab-bookmarks').click()
     await expect(
       page.getByTestId('workspace-panel-bookmarks').getByText(title),
     ).toBeVisible()
+    await page.getByTestId('workspace-tab-schedules').click()
+    await expect(page.getByTestId('workspace-panel-schedules')).toBeVisible()
     await request.delete(`/api/song-bookmarks/${bookmarkId}`)
   })
 
@@ -162,10 +166,18 @@ test.describe('Songs on a phone', () => {
     await page.goto('/schedules')
     const strip = page.getByTestId('mobile-live-strip')
     await expect(strip).toBeInViewport()
-    await expect(strip.getByText(title)).toBeVisible()
+    // What is live is only its kind's icon, its title spoken and a tooltip.
+    const content = page.getByTestId('mobile-live-strip-content')
+    await expect(content).toHaveAccessibleName(title)
+    await expect(content).toHaveAttribute('title', title)
+    expect(await content.innerText()).toBe('')
 
     await page.getByTestId('mobile-live-strip-next').click()
     await expect.poll(() => presentedSlideIndex(request)).toBe(1)
+    // The icon opens the song, as its title did.
+    await content.click()
+    await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
+    await page.goBack()
     await page.getByTestId('mobile-live-strip-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
     await expect(strip).toBeHidden()

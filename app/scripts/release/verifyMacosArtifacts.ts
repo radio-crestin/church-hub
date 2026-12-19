@@ -2,7 +2,8 @@
 /**
  * What Gatekeeper will say on a church's Mac, asked before anything is
  * uploaded: the .app signed, notarized and stapled, the DMG too. Prints each
- * tool's answer and stops on the first one that is not an acceptance.
+ * tool's answer and stops on the first one that is not an acceptance. A build
+ * that is not notarized (--no-notarize) is checked for its signature only.
  */
 import { spawnSync } from 'node:child_process'
 
@@ -20,12 +21,17 @@ function expectOutput(command: string, args: string[], expected: RegExp) {
     throw new Error(`${command} ${args.join(' ')} did not pass`)
 }
 
-export function verifyMacosArtifacts(app: string, dmg: string): void {
+export function verifyMacosArtifacts(
+  app: string,
+  dmg: string,
+  notarized: boolean,
+): void {
   expectOutput(
     'codesign',
     ['--verify', '--deep', '--strict', '--verbose=2', app],
     /satisfies its Designated Requirement/,
   )
+  if (!notarized) return
   expectOutput(
     'spctl',
     ['--assess', '--type', 'execute', '-vv', app],

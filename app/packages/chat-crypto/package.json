@@ -1,0 +1,10 @@
+{
+  "name": "@church-hub/chat-crypto",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The church chat's end-to-end encryption, shared by the client and the PC server: AES-GCM 256 on WebCrypto, the message envelope, and the chat keys' wire formats.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false
+}

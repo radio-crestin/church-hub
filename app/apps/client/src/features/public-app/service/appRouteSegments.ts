@@ -9,6 +9,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'admin',
   'auth',
   'bible',
+  'chat',
   'custom-page',
   'dashboard',
   'gallery',

@@ -9,23 +9,29 @@ import { CrossfadeScreenBackground } from './CrossfadeScreenBackground'
 import { ScreenContentLayers } from './ScreenContentLayers'
 import { TypewriterContext } from './TypewriterContext'
 import { backgroundTransition } from './utils/backgroundTransition'
+import { WatchScreenControls } from './WatchScreenControls'
 import { getNextVerse } from '../../../bible/service/bible'
 import { canAutoFocus } from '../../../demo'
 import { useKioskSettings } from '../../../kiosk'
 import { useOBSScenes } from '../../../livestream/hooks'
-import { useClearSlide, useNavigateTemporary, useWebSocket } from '../../hooks'
+import { useClearSlide, useNavigateTemporary } from '../../hooks'
 import { usePresentationContent } from '../../hooks/usePresentationContent'
 import { useScreen } from '../../hooks/useScreen'
 import { useSlideHighlights } from '../../hooks/useSlideHighlights'
 import { ScreenShareView } from '../../screen-share'
+import { useServerAway } from '../../socket/useServerAway'
 import type { ScreenShareContentConfig } from '../../types'
 import { setWindowFullscreen } from '../../utils/fullscreen'
 import { isTauri } from '../../utils/openDisplayWindow'
 
 const logger = createLogger('ScreenRenderer')
 
-// Number of missed pings before hiding content on disconnection
-const DISCONNECT_HIDE_THRESHOLD = 5
+/**
+ * How long the server may be away before the screen hides its content, so
+ * a projector never keeps showing a slide nobody can change. A sidecar
+ * restarting comes back well within it.
+ */
+const HIDE_WHEN_AWAY_MS = 15_000
 
 interface ScreenRendererProps {
   screenId: number
@@ -38,14 +44,22 @@ interface ScreenRendererProps {
     goNext: () => Promise<void>
     goPrev: () => Promise<void>
   } | null
+  /**
+   * Opened on someone's own device to follow it (OpenScreenMenu): its keys
+   * change nothing, a tap anywhere shows the toolbar, and the toolbar has
+   * full screen and the way back.
+   */
+  watchOnly?: boolean
 }
 
 export function ScreenRenderer({
   screenId,
   liveProgram = null,
+  watchOnly = false,
 }: ScreenRendererProps) {
   const { t } = useTranslation('presentation')
-  const { debugInfo: wsDebugInfo } = useWebSocket()
+  // Hidden once the server stopped answering; re-renders only when it flips
+  const isDisconnectedAndHidden = useServerAway(HIDE_WHEN_AWAY_MS)
   const navigate = useNavigate()
 
   const { data: ownScreen, isLoading, isError } = useScreen(screenId)
@@ -91,7 +105,8 @@ export function ScreenRenderer({
 
   // Fullscreen state and toolbar visibility
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [showToolbar, setShowToolbar] = useState(false)
+  // A watcher sees it at first, so they find the way back.
+  const [showToolbar, setShowToolbar] = useState(watchOnly)
   const toolbarTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Track if we're in a native display window (fullscreen only allowed there)
@@ -437,34 +452,45 @@ export function ScreenRenderer({
   }, [])
 
   // Show toolbar on touch near the top
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    // Use larger threshold for mobile to account for iOS safe area insets
-    const threshold = isMobile() ? 120 : 60
-    const touch = e.touches[0]
-    if (touch && touch.clientY < threshold) {
-      setShowToolbar(true)
-      if (toolbarTimeoutRef.current) {
-        clearTimeout(toolbarTimeoutRef.current)
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      // Use larger threshold for mobile to account for iOS safe area insets
+      const threshold = isMobile() ? 120 : 60
+      const touch = e.touches[0]
+      if (touch && (watchOnly || touch.clientY < threshold)) {
+        setShowToolbar(true)
+        if (toolbarTimeoutRef.current) {
+          clearTimeout(toolbarTimeoutRef.current)
+        }
+        toolbarTimeoutRef.current = setTimeout(() => {
+          setShowToolbar(false)
+        }, 3000)
       }
-      toolbarTimeoutRef.current = setTimeout(() => {
-        setShowToolbar(false)
-      }, 3000)
-    }
-  }, [])
+    },
+    [watchOnly],
+  )
 
   // Show toolbar on click near the top
-  const handleClick = useCallback((e: React.MouseEvent) => {
-    const threshold = isMobile() ? 120 : 60
-    if (e.clientY < threshold) {
-      setShowToolbar(true)
-      if (toolbarTimeoutRef.current) {
-        clearTimeout(toolbarTimeoutRef.current)
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      const threshold = isMobile() ? 120 : 60
+      if (watchOnly || e.clientY < threshold) {
+        setShowToolbar(true)
+        if (toolbarTimeoutRef.current) {
+          clearTimeout(toolbarTimeoutRef.current)
+        }
+        toolbarTimeoutRef.current = setTimeout(() => {
+          setShowToolbar(false)
+        }, 3000)
       }
-      toolbarTimeoutRef.current = setTimeout(() => {
-        setShowToolbar(false)
-      }, 3000)
-    }
-  }, [])
+    },
+    [watchOnly],
+  )
+
+  useEffect(() => {
+    if (!watchOnly) return
+    toolbarTimeoutRef.current = setTimeout(() => setShowToolbar(false), 3000)
+  }, [watchOnly])
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -520,6 +546,7 @@ export function ScreenRenderer({
     !!presentationState?.currentSongSlideId ||
     !!presentationState?.temporaryContent
   useEffect(() => {
+    if (watchOnly) return
     const handleKeyDown = (e: KeyboardEvent) => {
       switch (e.key) {
         case 'F11':
@@ -574,6 +601,7 @@ export function ScreenRenderer({
     navigateTemporary,
     hasNavigableContent,
     liveProgram,
+    watchOnly,
   ])
 
   // Take the keyboard for the page itself.
@@ -599,13 +627,6 @@ export function ScreenRenderer({
     return () => window.removeEventListener('focus', takeKeyboard)
   }, [])
 
-  // Clock tick for real-time updates (must be before any early returns)
-  const [, setClockTick] = useState(0)
-  useEffect(() => {
-    const interval = setInterval(() => setClockTick((t) => t + 1), 1000)
-    return () => clearInterval(interval)
-  }, [])
-
   // Keep transparent background while loading or on error
   if (isError || isLoading || !screen) {
     return (
@@ -617,10 +638,6 @@ export function ScreenRenderer({
   }
 
   const hasContent = Object.keys(contentData).length > 0
-
-  // Check if we should hide content due to disconnection (5+ missed pings)
-  const isDisconnectedAndHidden =
-    wsDebugInfo.missedPongs >= DISCONNECT_HIDE_THRESHOLD
 
   // Visibility is false when hidden, during exit animation, or disconnected with too many missed pings
   // During exit animation, content is still rendered but animating out
@@ -692,7 +709,9 @@ export function ScreenRenderer({
         >
           <div className="flex gap-2">
             {/* For kiosk screens (by type or kiosk mode), show exit button */}
-            {screen?.type === 'kiosk' || isKioskModeScreen ? (
+            {watchOnly ? (
+              <WatchScreenControls />
+            ) : screen?.type === 'kiosk' || isKioskModeScreen ? (
               <button
                 type="button"
                 onClick={() => navigate({ to: '/settings' })}

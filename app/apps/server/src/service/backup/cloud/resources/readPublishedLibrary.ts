@@ -1,7 +1,10 @@
 import { slidesFingerprint } from './slidesFingerprint'
 import { createLogger } from '../../../../utils/logger'
 import { BUILT_IN_SONG_SOURCES } from '../../../song-sources'
-import { readSourceSongList } from '../../../song-sources/updates/readSourceSongList'
+import {
+  openSourceSongs,
+  sourceSongBatches,
+} from '../../../song-sources/updates/openSourceSongs'
 import { logSafeError } from '../logSafeError'
 
 const logger = createLogger('backup')
@@ -44,17 +47,20 @@ export async function readPublishedLibrary(): Promise<PublishedLibrary> {
   const library: PublishedLibrary = new Map()
   for (const source of publicSources()) {
     try {
-      for (const song of await readSourceSongList(source)) {
-        if (!song.sourceFilename) continue
-        const fingerprint = slidesFingerprint(
-          song.parsed.slides.map((slide) => ({
-            content: slide.htmlContent,
-            label: slide.label,
-          })),
-        )
-        const known = library.get(song.sourceFilename) ?? new Set<string>()
-        known.add(fingerprint)
-        library.set(song.sourceFilename, known)
+      const reader = await openSourceSongs(source)
+      for await (const songs of sourceSongBatches(reader)) {
+        for (const song of songs) {
+          if (!song.sourceFilename) continue
+          const fingerprint = slidesFingerprint(
+            song.parsed.slides.map((slide) => ({
+              content: slide.htmlContent,
+              label: slide.label,
+            })),
+          )
+          const known = library.get(song.sourceFilename) ?? new Set<string>()
+          known.add(fingerprint)
+          library.set(song.sourceFilename, known)
+        }
       }
     } catch (error) {
       logger.warning(

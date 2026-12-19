@@ -8,14 +8,20 @@ import { isStandalonePage } from './features/app-links/service/isStandalonePage'
 import { listenForAppLinks } from './features/app-links/service/listenForAppLinks'
 import { startAppOn } from './features/app-links/service/startAppOn'
 import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddress'
+import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
+import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
 import { isSignalPage } from './features/mixing/signal/isSignalPage'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
-import { reachComputer } from './features/remote-access'
+import { reachComputer, waitBeforeRetry } from './features/remote-access'
 import { appStartAllowed } from './features/startup/appStartGate'
 import { initPostHog } from './posthog'
 import { apiFetch } from './utils/apiFetch'
 import { appBasepath } from './utils/appBasepath'
+
+// The chat keys a pairing link brought, out of the address before anything
+// reads or logs it.
+takeChatKeysOfPage()
 
 // PostHog as early as the app starts, for error tracking; it asks the server
 // for consent, so not before the web app reached its server (appStartGate).
@@ -56,18 +62,26 @@ import { i18nReady } from './i18n/config'
 import { routeTree } from './routeTree.gen'
 import DefaultCatchBoundary from './ui/DefaultCatchBoundary'
 import { ErrorBoundary } from './ui/error-boundary'
+import NotFound from './ui/NotFound'
 import { captureActivity } from './utils/activity-logger'
 import { getServerConfig, restartServer } from './utils/tauri-commands'
+import { timeJoinStep } from './utils/timeJoinStep'
 
 const router = createRouter({
   routeTree,
   // The build's base, or the web app's church address (`/<slug>`).
   basepath: appBasepath(),
-  // The landing page's demo moves between pages in memory (features/demo).
+  // Every demo (the landing's, the phone's) moves between pages in memory,
+  // from Songs (features/demo).
   history: demoHistory(),
   defaultPreload: 'intent',
+  // Pages' loaders only warm React Query's cache, which decides what is
+  // fresh: the router keeps no preloaded result of its own.
+  defaultPreloadStaleTime: 0,
   // Catch + report render errors thrown inside route components.
   defaultErrorComponent: DefaultCatchBoundary,
+  // A mistyped or old address says so in the app's language, with a way out.
+  defaultNotFoundComponent: NotFound,
 })
 
 declare module '@tanstack/react-router' {
@@ -319,7 +333,7 @@ async function runDesktopStartup(): Promise<void> {
 
 /** A phone says this soon that the church computer can't be reached… */
 const PHONE_UNREACHABLE_BUDGET_MS = 15_000
-/** …and tries again this often until it can. */
+/** …and tries again this often until it can (not while in the background). */
 const PHONE_RETRY_MS = 10_000
 let phoneFailureReported = false
 
@@ -351,17 +365,21 @@ async function runMobileStartup(): Promise<void> {
   updateLoadingMessage(startupText('connecting'))
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
   const joinedByInvite = joinedDevice(apiUrl) !== null
-  await reachComputer(apiUrl, { startOverOnClose: joinedByInvite })
+  await timeJoinStep('start: computer reached', () =>
+    reachComputer(apiUrl, { startOverOnClose: joinedByInvite }),
+  )
   // Joined by an invite: signed in as its device's user, as the web app is.
-  await signInJoinedPhone(apiUrl)
-  const result = await pollServerHealth(apiUrl, {
-    fetchFn: apiFetch,
-    retryDelayMs,
-    unreachableBudgetMs: PHONE_UNREACHABLE_BUDGET_MS,
-  })
+  await timeJoinStep('start: signed in', () => signInJoinedPhone(apiUrl))
+  const result = await timeJoinStep('start: computer ready', () =>
+    pollServerHealth(apiUrl, {
+      fetchFn: apiFetch,
+      retryDelayMs,
+      unreachableBudgetMs: PHONE_UNREACHABLE_BUDGET_MS,
+    }),
+  )
 
   if (result.status === 'ready') {
-    await showApp()
+    await timeJoinStep('start: app shown', () => showApp())
     return
   }
 
@@ -379,16 +397,19 @@ async function runMobileStartup(): Promise<void> {
   }
   // Off the church Wi-Fi with Church Hub's backend down there is no way to
   // the computer: say so plainly and keep trying on our own.
-  const retry = setTimeout(() => void runMobileStartup(), PHONE_RETRY_MS)
+  let retried = false
+  const retry = () => {
+    if (retried) return
+    retried = true
+    void runMobileStartup()
+  }
+  void waitBeforeRetry(PHONE_RETRY_MS).then(retry)
   setLoadingError(
     startupText('pcUnreachable'),
     startupText('pcUnreachableHint'),
     {
       label: startupText('retry'),
-      onClick: () => {
-        clearTimeout(retry)
-        void runMobileStartup()
-      },
+      onClick: retry,
     },
     undefined,
     false,
@@ -446,6 +467,9 @@ if (typeof window !== 'undefined') {
   window.__appVersion = __appVersion
   window.__envMode = __envMode
 
+  const guestChatLink = isTauri
+    ? null
+    : parseGuestChatUrl(new URL(window.location.href))
   if (window.location.pathname.startsWith('/monitor-badge/')) {
     // A monitor badge reads nothing from the server and is up for three
     // seconds: it draws at once instead of waiting through the start-up.
@@ -455,6 +479,14 @@ if (typeof window !== 'undefined') {
     // The phone test-signal page needs no sign-in and no start-up: it is
     // opened by its link from the computer that serves it.
     void showApp()
+  } else if (guestChatLink) {
+    // A chat room's secret link on the church network: the guest page
+    // alone, signed in with the link (never the app).
+    import('./features/chat/guest/service/startGuestChat')
+      .then(({ startGuestChat }) => startGuestChat(guestChatLink))
+      .catch((error) =>
+        captureError(error, { source: 'startup', component: 'chat-guest' }),
+      )
   } else if (isTauri) {
     logClientTiming('tauri_block_start')
     const startup = isMobile() ? runPhoneApp() : runDesktopStartup()

@@ -9,6 +9,7 @@ import {
 } from '../churchProfile/churchProfileOpenApi'
 import { libraryOpenApiPaths } from '../library/libraryOpenApi'
 import { liveOpenApiPaths, liveSchemas } from '../live/liveOpenApi'
+import { chatOpenApiPaths, chatSchemas } from '../chat/chatOpenApi'
 import { screenLinksOpenApiPaths } from '../screenLinks/screenLinksOpenApi'
 import { songLinksOpenApiPaths } from '../songLinks/songLinksOpenApi'
 import { adminOpenApiPaths } from '../admin/adminOpenApi'
@@ -190,6 +191,7 @@ export const syncOpenApi = {
       },
       ...churchProfileSchemas,
       ...liveSchemas,
+      ...chatSchemas,
       Change: {
         type: 'object',
         properties: {
@@ -769,6 +771,7 @@ export const syncOpenApi = {
     ...adminOpenApiPaths,
     ...cdnOpenApiPaths,
     ...liveOpenApiPaths,
+    ...chatOpenApiPaths,
     ...screenLinksOpenApiPaths,
     '/sync/openapi.json': {
       get: {

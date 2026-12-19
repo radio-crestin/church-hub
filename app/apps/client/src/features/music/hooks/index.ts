@@ -1,3 +1,4 @@
+export * from './useCanUseMusic'
 export * from './useLibraryTracks'
 export * from './useMusicFiles'
 export * from './useMusicFolders'

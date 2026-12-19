@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { WaitingCount } from '~/features/program-proposals'
 import type { SyncChangeKind } from '~/features/sync'
 import { SyncUpdateBadge } from '~/features/sync'
 import { ActionMenu } from '~/ui/menu'
@@ -28,6 +29,8 @@ interface ScheduleCardProps {
   isSaving?: boolean
   /** Unseen sync change applied from another device (renders a badge). */
   syncChangeKind?: SyncChangeKind
+  /** Proposed changes waiting for who approves them. */
+  waitingCount?: number
 }
 
 export function ScheduleCard({
@@ -36,6 +39,7 @@ export function ScheduleCard({
   onSaveClick,
   isSaving,
   syncChangeKind,
+  waitingCount = 0,
 }: ScheduleCardProps) {
   const { t, i18n } = useTranslation('schedules')
   const { t: tCommon } = useTranslation('common')
@@ -69,6 +73,7 @@ export function ScheduleCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="font-medium text-fg truncate">{schedule.title}</h3>
+            <WaitingCount count={waitingCount} />
             {syncChangeKind && (
               <span className="flex-shrink-0">
                 <SyncUpdateBadge changeKind={syncChangeKind} />

@@ -1,0 +1,123 @@
+{
+  "title": "Messages",
+  "empty": {
+    "title": "No messages yet.",
+    "hint": "Write to the control room or the worship team. Messages are kept for 30 days."
+  },
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "you": "You",
+  "controlRoom": "Control room",
+  "member": "Team member",
+  "composer": {
+    "label": "Message",
+    "placeholder": "Write a message",
+    "send": "Send"
+  },
+  "errors": {
+    "load": "Couldn’t load the messages.",
+    "tooFast": "Too many messages at once. Wait a moment.",
+    "failed": "Couldn’t send the message. Try again."
+  },
+  "rooms": {
+    "label": "Groups",
+    "new": "New group",
+    "create": "Create group",
+    "renameTitle": "Rename group",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Youth",
+    "actions": "Group actions",
+    "rename": "Rename",
+    "share": "Share with a guest",
+    "clear": "Clear messages",
+    "delete": "Delete group",
+    "lastRoom": "The last group can’t be deleted.",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages",
+    "unreadElsewhere_one": "{{count}} unread message in other groups",
+    "unreadElsewhere_other": "{{count}} unread messages in other groups",
+    "clearConfirm": {
+      "title": "Clear the messages in “{{name}}”?",
+      "message": "Every message in this group is deleted for everyone. The group stays."
+    },
+    "deleteConfirm": {
+      "title": "Delete “{{name}}”?",
+      "message": "The group, its messages and its guest links are deleted for everyone."
+    },
+    "errors": {
+      "save": "Couldn’t save the group. Try again.",
+      "clear": "Couldn’t clear the messages. Try again.",
+      "delete": "Couldn’t delete the group. Try again."
+    }
+  },
+  "link": {
+    "title": "Share “{{name}}” with a guest",
+    "description": "Anyone with this link can read and write in this group only, without an account, for 30 days. You can revoke it at any time.",
+    "create": "Create link",
+    "making": "Creating link…",
+    "error": "Couldn’t create the link. Try again.",
+    "way": "Opens",
+    "internet": "Over the internet",
+    "network": "On the church network ({{address}})",
+    "internetOff": "Turn on “Access from anywhere” in Settings › Phones to share this group over the internet.",
+    "unreachable": "This computer can’t be reached from another device. Connect it to a network first.",
+    "qrAlt": "QR code for the guest link",
+    "urlLabel": "Guest link",
+    "copy": "Copy",
+    "copied": "Link copied",
+    "copyError": "Couldn’t copy the link.",
+    "shownOnce": "Copy it now: the link is shown only once.",
+    "active": "Links in use",
+    "none": "No links yet.",
+    "period": "Made {{made}} · ends {{ends}}",
+    "revoke": "Revoke",
+    "revoked": "Link revoked. Its guests can no longer write here.",
+    "revokeError": "Couldn’t revoke the link. Try again."
+  },
+  "guest": {
+    "badge": "Guest",
+    "joinTitle": "Join “{{room}}”",
+    "joinHint": "Choose the name others will see. You can read and write in this group only.",
+    "nameLabel": "Your name",
+    "join": "Join",
+    "writingAs": "As {{name}}",
+    "changeName": "Change name",
+    "reaching": "Connecting to the church…",
+    "refusedTitle": "This link no longer works.",
+    "refusedHint": "It was revoked or it expired. Ask for a new one.",
+    "unreachableTitle": "The church computer can’t be reached.",
+    "unreachableHint": "It may be turned off. Try again later.",
+    "retry": "Try again"
+  },
+  "notify": {
+    "settingsTitle": "Notifications",
+    "enabled": "Notify me of new messages",
+    "enabledHint": "On this device. Never for your own messages, nor for the group you’re reading.",
+    "sound": "Play a sound",
+    "soundHint": "The system’s notification sound, with each notification.",
+    "systemAsk": "Allow notifications to hear of new messages while you work in another app.",
+    "systemAllow": "Allow notifications",
+    "systemDenied": "Notifications are blocked in this browser’s settings. New messages still show in the app while it’s open.",
+    "systemDeniedApp": "Notifications for Church Hub are off in the system’s settings. New messages still show in the app while it’s open.",
+    "systemUnsupported": "The app tells you of new messages while it’s open.",
+    "title": "New message in {{room}}",
+    "body": "{{sender}}: {{text}}",
+    "proposal": "{{sender}} proposes “{{title}}”",
+    "fromGuest": "{{sender}} (guest)",
+    "open": "Open"
+  },
+  "cloud": {
+    "pending": "Not sent yet",
+    "linkHint": "Link this church to Church Hub Cloud so the chat keeps working when this computer is off.",
+    "linkAction": "Link it",
+    "staleKey": "This device doesn’t have the chat’s new key yet. Your messages wait here and go once it connects to the church computer."
+  },
+  "keys": {
+    "confirm": {
+      "title": "Use the church computer’s chat keys?",
+      "message": "This device’s message keys don’t match the church computer’s. That happens after the computer was reinstalled. Use its keys only if this is your church’s computer: the app then gives it the older keys so it can read past messages.",
+      "take": "Use its keys",
+      "notNow": "Not now"
+    }
+  }
+}

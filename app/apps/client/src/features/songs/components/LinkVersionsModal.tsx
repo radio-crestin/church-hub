@@ -185,7 +185,7 @@ export function LinkVersionsModal({
         </div>
 
         {linkMutation.isError ? (
-          <p className="px-4 pt-3 text-sm text-red-600 dark:text-red-400">
+          <p className="px-4 pt-3 text-sm text-danger">
             {t('versions.linkError', {
               error: linkMutation.error?.message ?? '',
             })}
@@ -205,7 +205,7 @@ export function LinkVersionsModal({
             type="button"
             onClick={handleSubmit}
             disabled={selectedId === null || linkMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary h-9 px-3.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary h-9 px-3.5 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-60"
           >
             {linkMutation.isPending ? (
               <Loader2 size={14} className="animate-spin" />

@@ -15,7 +15,7 @@ import { RoutingSection } from '../routing/RoutingSection'
 import { SnapshotsSection } from '../snapshots/SnapshotsSection'
 
 interface RoutingFxSectionEntry {
-  /** Its `?part=` in the URL; its name is `mixing:routingFx.sections.<key>`, its line `routingFx.descriptions.<key>`. */
+  /** Its `?part=` in the URL; its name is `mixing:routingFx.sections.<key>`. */
   key: string
   icon: LucideIcon
   /** What the section shows; it reads what it needs itself. */

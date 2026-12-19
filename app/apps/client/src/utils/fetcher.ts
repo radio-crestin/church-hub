@@ -82,6 +82,13 @@ export async function fetchJsonWithStatus<T>(
       throw timeoutError
     }
 
+    // The caller cancelled it (a page left, a query no longer watched):
+    // nothing failed.
+    if (options?.signal?.aborted) {
+      logger.debug(`API ${options?.method ?? 'GET'} ${url} cancelled`)
+      throw error
+    }
+
     logger.error(
       `API ${options?.method ?? 'GET'} ${url} failed (${duration.toFixed(0)}ms)`,
       error,

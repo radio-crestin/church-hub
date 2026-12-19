@@ -11,7 +11,9 @@ import { getDatabasePath, getDataDir } from '../../utils/paths'
 import { rebuildSearchIndex as rebuildBibleSearchIndex } from '../bible/search'
 import { rebuildScheduleSearchIndex } from '../schedules/search'
 import { sealDatabaseSecrets } from '../secret-store/stored-secrets'
+import { withSongUpdatesPaused } from '../song-sources/updates/songUpdatesRunner'
 import { rebuildSearchIndex as rebuildSongsSearchIndex } from '../songs/search'
+import { withCloudSyncStopped } from '../sync/cloud/runCloudSyncCycle'
 
 const logger = createLogger('database')
 
@@ -19,12 +21,6 @@ export interface DatabaseInfo {
   path: string
   dataDir: string
   sizeBytes: number
-}
-
-export interface ExportResult {
-  success: boolean
-  exportedPath: string
-  error?: string
 }
 
 export interface ImportResult {
@@ -66,39 +62,6 @@ export async function getDatabaseInfo(): Promise<DatabaseInfo> {
 }
 
 /**
- * Exports the database to the specified path using file copy
- * This properly handles WAL mode by checkpointing first to ensure all data is in main file
- * Uses streaming file copy to avoid loading entire database into memory
- */
-export async function checkpointAndExport(
-  destinationPath: string,
-): Promise<ExportResult> {
-  try {
-    const sqlite = getRawDatabase()
-    const sourcePath = getDatabasePath()
-
-    // Checkpoint WAL first to ensure all writes are in main file
-    sqlite.run('PRAGMA wal_checkpoint(TRUNCATE)')
-
-    // Use file copy instead of serialize() to avoid loading entire database into memory
-    // This streams the file instead of loading it all at once
-    await copyFile(sourcePath, destinationPath)
-
-    return {
-      success: true,
-      exportedPath: destinationPath,
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    return {
-      success: false,
-      exportedPath: destinationPath,
-      error: message,
-    }
-  }
-}
-
-/**
  * Validates that a file is a valid SQLite database by checking the header
  * We can't use PRAGMA integrity_check because WAL-mode databases fail in readonly mode
  */
@@ -117,10 +80,16 @@ async function validateSqliteDatabase(filePath: string): Promise<boolean> {
  * Imports a database from the specified path, replacing the current database
  * Creates a backup of the current database before replacing
  * Properly handles WAL mode by serializing the source database
+ * The song updates' worker, the other connection to it, is stopped meanwhile,
+ * and so is cloud sync: a cycle under way belongs to the database it read.
  */
-export async function importDatabase(
-  sourcePath: string,
-): Promise<ImportResult> {
+export function importDatabase(sourcePath: string): Promise<ImportResult> {
+  return withSongUpdatesPaused(() =>
+    withCloudSyncStopped(() => replaceDatabase(sourcePath)),
+  )
+}
+
+async function replaceDatabase(sourcePath: string): Promise<ImportResult> {
   const destPath = getDatabasePath()
   const backupPath = `${destPath}.backup`
 

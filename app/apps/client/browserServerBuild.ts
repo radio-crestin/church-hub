@@ -83,6 +83,8 @@ const SERVER_FILE_SWAPS: Record<string, string> = {
   'service/mixing/terminals/launch/sessionFiles.ts': shim(
     'terminalSessionFiles.ts',
   ),
+  'service/mixing/console/createDriver.ts': shim('createDriver.ts'),
+  'service/chat-keys/keepsChatKeys.ts': shim('keepsChatKeys.ts'),
 }
 
 /**

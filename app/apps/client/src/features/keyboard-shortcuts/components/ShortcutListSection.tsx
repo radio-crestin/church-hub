@@ -63,11 +63,7 @@ export function ShortcutListSection({
                 allowMidi={allowMidi}
                 scopeKind={scopeKind}
               />
-              {error && (
-                <p className="mt-1 text-red-600 text-xs dark:text-red-400">
-                  {error}
-                </p>
-              )}
+              {error && <p className="mt-1 text-danger text-xs">{error}</p>}
             </div>
           )
         })}
@@ -77,7 +73,7 @@ export function ShortcutListSection({
         type="button"
         onClick={() => onChange([...shortcuts, ''])}
         data-testid={testId ? `${testId}-add` : undefined}
-        className="flex items-center gap-2 h-8 px-2 -mx-2 rounded-lg text-sm text-fg-label hover:bg-hover hover:text-fg transition-colors"
+        className="flex items-center gap-2 h-8 touch:h-11 px-2 -mx-2 rounded-lg text-sm text-fg-label hover:bg-hover hover:text-fg transition-colors"
       >
         <Plus size={16} strokeWidth={1.5} />
         {t('sections.shortcuts.addShortcut')}

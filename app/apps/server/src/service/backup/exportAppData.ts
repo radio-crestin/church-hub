@@ -3,9 +3,12 @@ import { join } from 'node:path'
 
 import { appDataExportFolder, findAppDataFiles } from './appDataFiles'
 import { buildBackupFileName } from './constants'
+import { saveBackupCopy } from './saveBackupCopy'
 import type { UserFile } from '../../utils/findUserFiles'
 import { withoutPath } from '../../utils/findUserFiles'
-import { checkpointAndExport } from '../database/database'
+import { createLogger } from '../../utils/logger'
+
+const logger = createLogger('backup')
 
 export type ExportAppDataResult =
   | { success: true; file: UserFile }
@@ -13,7 +16,8 @@ export type ExportAppDataResult =
 
 /**
  * Saves a copy of Church Hub's whole database (songs, programs, settings,
- * the mixer's snapshots, backups and changes) as one backup file in
+ * the mixer's snapshots, backups and changes; without the chat, as every
+ * backup on this computer: saveBackupCopy) as one backup file in
  * Documents/Church Hub/Backups, to keep elsewhere or move to another
  * computer; it restores like any backup. AI Mixing: app_data_backup_export.
  */
@@ -21,9 +25,12 @@ export async function exportAppData(): Promise<ExportAppDataResult> {
   const folder = appDataExportFolder()
   await mkdir(folder.path, { recursive: true })
   const name = buildBackupFileName(process.env.APP_VERSION || 'dev')
-  const result = await checkpointAndExport(join(folder.path, name))
-  if (!result.success) {
-    return { success: false, error: result.error ?? 'export_failed' }
+  try {
+    await saveBackupCopy(join(folder.path, name))
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    logger.error(`App data export failed: ${message}`)
+    return { success: false, error: message }
   }
   const file = (await findAppDataFiles()).find(
     (found) => found.id === `${folder.key}/${name}`,

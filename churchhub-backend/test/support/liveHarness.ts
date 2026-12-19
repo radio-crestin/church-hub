@@ -10,6 +10,7 @@ import { createSyncStore } from '../../src/sync/state/createSyncStore'
 import { readChurch } from '../../src/sync/state/readChurch'
 import type { Bindings } from '../../src/types'
 import { MemoryS3 } from './memoryS3'
+import { memoryKv } from './memoryKv'
 
 /**
  * The /live tests' setting: an in-memory S3 behind `fetch`, the bindings
@@ -23,6 +24,7 @@ export const live = { s3: new MemoryS3(), env: liveEnv() }
 export function liveEnv(registry = createLiveRegistry(createMemoryHub())): Bindings {
   return {
     SYNC_SECRET: 'test-sync-secret',
+    SIGNALING_KV: memoryKv() as unknown as KVNamespace,
     S3_ENDPOINT: 'https://s3.test',
     S3_BUCKET: 'sync',
     S3_STATE_BUCKET: STATE_BUCKET,
