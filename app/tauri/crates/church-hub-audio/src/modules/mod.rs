@@ -1,6 +1,7 @@
 //! Every module this build serves, one namespace each.
 
 mod acoustics;
+mod broadcast;
 mod devices;
 mod fx;
 mod listen;
@@ -23,5 +24,6 @@ pub fn all() -> Vec<Box<dyn Module>> {
         Box::new(measure::Measure::default()),
         Box::new(listen::Listen::default()),
         Box::new(monitor::Monitor::default()),
+        Box::<broadcast::Broadcast>::default(),
     ]
 }

@@ -249,7 +249,8 @@ mod tests {
                 "acoustics",
                 "measure",
                 "listen",
-                "monitor"
+                "monitor",
+                "broadcast"
             ])
         );
     }
