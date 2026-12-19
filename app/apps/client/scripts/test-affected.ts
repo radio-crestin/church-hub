@@ -71,8 +71,8 @@ const testList = [
 ]
 let passed = runUnitSuites(selection.unit)
 if (testList.length > 0) {
-  const listFile = `${CLIENT_DIR}test-results/affected-tests.txt`
-  Bun.write(listFile, '') // makes the folder
+  // Beside the reports: Playwright empties test-results/ before it reads it.
+  const listFile = `${CLIENT_DIR}e2e-affected-tests.txt`
   writeFileSync(listFile, `${testList.join('\n')}\n`)
   const port = testPort()
   const files = specs.length + smokeFiles.length

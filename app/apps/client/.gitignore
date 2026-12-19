@@ -12,3 +12,5 @@ e2e/_*.spec.ts
 e2e-report.json
 e2e-junit.xml
 e2e-shard.txt
+# test:affected's list of the tests it runs
+e2e-affected-tests.txt
