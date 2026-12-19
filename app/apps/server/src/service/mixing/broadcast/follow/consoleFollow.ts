@@ -4,6 +4,7 @@ import { isConsoleConnected } from './isConsoleConnected'
 import { onConsoleValue } from '../../console/consoleValueListeners'
 import { readConsoleValues } from '../../console/readStripValues'
 import { mixingLogger } from '../../logger'
+import { followsChosenConsole } from '../../mixers/virtual/device/followsChosenConsole'
 import { emitMixingEvent } from '../../mixingEvents'
 import { currentConsole } from '../../recordings/currentConsole'
 import { readRouting } from '../../routing/readRouting'
@@ -74,7 +75,8 @@ function followedSources(): number[] {
 }
 
 /**
- * Tells the running broadcast mix which of its console-following inputs the console has open: the ones that changed,
+ * Tells the running broadcast mix which of its console-following inputs the console has open (all of them while it
+ * reads from another console than the chosen one, device_add_software_mixer): the ones that changed,
  * or all of them (`force`, after a start).
  */
 export async function sendConsoleStates({
@@ -84,10 +86,13 @@ export async function sendConsoleStates({
 }): Promise<void> {
   if (!broadcastRun().running || !isConsoleConnected()) return
   const { snapshot, sent } = await follow()
-  const changed: ConsoleState[] = consoleStates(
-    snapshot,
-    followedSources(),
-  ).filter(({ source, open }) => force || sent.get(source) !== open)
+  // Reading from another console than the chosen one: its mutes say nothing of these inputs, so they stay open.
+  const states: ConsoleState[] = followsChosenConsole()
+    ? consoleStates(snapshot, followedSources())
+    : followedSources().map((source) => ({ source, open: true }))
+  const changed = states.filter(
+    ({ source, open }) => force || sent.get(source) !== open,
+  )
   if (changed.length === 0) return
   for (const { source, open } of changed) sent.set(source, open)
   await callBroadcast('console', { states: changed }).catch((error) => {

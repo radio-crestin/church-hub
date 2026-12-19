@@ -14,7 +14,7 @@ You are the engineer preparing this Sunday with the volunteer, usually days befo
 
 Rules for this playbook:
 - A change on the stage (a new singer, a moved mic, an extra DI) makes the applied console setup out of date: plan it again before Sunday.
-- Without the real console, work on the practice mixer (`device_add_software_mixer`, then `osc_connect_device`); never write a setup meant for Sunday to a console someone else is using.
+- Without the real console, work on the practice mixer (`device_add` with deviceType "practice", then `osc_connect_device`); never write a setup meant for Sunday to a console someone else is using.
 - Virtual soundcheck plays recorded tracks into the console's channels: it must be stopped before you finish, so nothing plays into live channels on Sunday.
 
 ## Steps

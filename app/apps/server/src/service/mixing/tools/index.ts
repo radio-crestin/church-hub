@@ -4,7 +4,6 @@
  * tool one-to-one. Every write goes through applyTracked (log, undo, safety).
  */
 export { addConsole } from './addConsole'
-export { addPracticeConsole } from './addPracticeConsole'
 export { connectMixer } from './connectMixer'
 export { createConsoleBackup } from './createConsoleBackup'
 export { describeRecording } from './describeRecording'

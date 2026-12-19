@@ -102,7 +102,7 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_disconnect_device`, `/osc-disconnect` | `disconnectMixer` |
 | `osc_remove_device`, `device_remove` | `removeConsole` |
 | `device_add` | `addConsole` |
-| `device_add_software_mixer` | `addPracticeConsole` |
+| `device_add_software_mixer` | `upsertVirtualDevice` (the broadcast mix as a device: its console, room and memory) |
 | `device_update` | `updateConsole` |
 | `device_duplicate` | `duplicateConsole` |
 | `osc_get_state`, `osc_get_scene` | `getMixerState` |
