@@ -5,6 +5,7 @@ import {
 } from './activeRecordings'
 import { filesClosed } from './filesClosed'
 import { finishRecording } from './finishRecording'
+import { filesReleased } from './openFiles'
 import { systemWriter } from './systemWriter'
 import { onAudioEvent } from '../../audio/audioSidecarClient'
 import { mixingLogger } from '../../logger'
@@ -54,6 +55,7 @@ export function watchRecordingEvents(): void {
       return
     }
     if (event.event === 'record.finished') {
+      filesReleased(String(event.id))
       filesClosed(
         String(event.id),
         Number(event.frames),
@@ -62,6 +64,7 @@ export function watchRecordingEvents(): void {
       return
     }
     if (event.event === 'process.exited') {
+      filesReleased()
       for (const active of [...activeRecordings.values()]) {
         mixingLogger.warn('The audio process stopped while recording', {
           id: active.id,
