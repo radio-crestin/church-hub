@@ -1,8 +1,9 @@
 import { consoleSnapshotSession, pad2 } from './consoleSnapshotSession'
 import type { ConsoleSnapshotWrite } from './types'
+import { applyTracked } from '../changes/applyTracked'
 import { MixingInputError } from '../console/mixingErrors'
-import { writeOwnValue } from '../console/writeOwnValue'
 import { activeMixer } from '../mixers/activeMixer'
+import type { MixWriter } from '../tools/types'
 
 /** The X Air keeps a snapshot's name to this many characters. */
 const NAME_MAX = 31
@@ -14,17 +15,23 @@ export function snapshotName(raw: unknown): string {
   return name
 }
 
-/** Names the console's snapshot `slot` (its memory, not the mix: nothing is logged). */
+/** Names the console's snapshot `slot`: logged, so Undo puts the old name back. */
 export async function renameConsoleSnapshot(
   slot: number,
   rawName: unknown,
+  writer: MixWriter,
 ): Promise<ConsoleSnapshotWrite> {
-  const session = consoleSnapshotSession(slot)
+  consoleSnapshotSession(slot)
   const name = snapshotName(rawName)
-  const written = await writeOwnValue(
-    session,
-    `/-snap/${pad2(slot)}/name`,
-    name,
-  )
-  return { slot, name: String(written.value), mixer: activeMixer() }
+  await applyTracked({
+    ...writer,
+    changes: [
+      {
+        target: { kind: 'console' },
+        param: `/-snap/${pad2(slot)}/name`,
+        value: name,
+      },
+    ],
+  })
+  return { slot, name, mixer: activeMixer() }
 }

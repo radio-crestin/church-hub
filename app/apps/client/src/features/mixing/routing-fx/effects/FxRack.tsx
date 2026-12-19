@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { FxSettings } from './FxSettings'
 import { FxTypeSelect } from './FxTypeSelect'
 import { GRAPHIC_EQ_TYPES } from './fxTypes'
+import { TapTempo } from './TapTempo'
 import type { ParamWrite } from '../../components/detail/paramWrite'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import { useTargetParams } from '../../hooks/useTargetParams'
@@ -42,14 +43,23 @@ export function FxRack({ number, disabled }: FxRackProps) {
       /^par\/\d+$/.test(info.param) &&
       !(info.type.kind === 'linf' && info.type.min <= -100000),
   )
+  // A delay's Time (ms) can be tapped in, as X AIR Edit's Tap does.
+  const time = settings.find(
+    (info) => info.description === 'Time' && info.unit === 'ms',
+  )
   return (
     <div
       className="flex flex-col gap-4"
       data-testid={`mixing-fx-rack-${number}`}
     >
       {type && (
-        <div className="sm:max-w-64">
-          <FxTypeSelect info={type} disabled={disabled} onWrite={onWrite} />
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1 sm:max-w-64">
+            <FxTypeSelect info={type} disabled={disabled} onWrite={onWrite} />
+          </div>
+          {time && (
+            <TapTempo time={time} disabled={disabled} onWrite={onWrite} />
+          )}
         </div>
       )}
       <FxSettings

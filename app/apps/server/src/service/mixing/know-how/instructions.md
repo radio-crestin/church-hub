@@ -46,7 +46,7 @@ A session started as a Mix review (the person's prompt says what to listen to) f
 - `mix/on` `"ON"` = unmuted. `preamp/hpon` is the high-pass, not phantom. Mic gain is `/headamp/…/gain`; `preamp/trim` is digital.
 - X32: `/ch/01`–32, `/bus/01`–16, `/auxin/01`, `/fxrtn/01`, `/mtx/01`, `/main/st`, `/main/m`, `/dca/1`–8, `/fx/1`–8, `/headamp/000` = input 1.
 - X Air: `/ch/01`–16, `/bus/1`–6, `/rtn/1`, `/rtn/aux`, `/fxsend/1`, `/lr`, `/dca/1`–4, `/fx/1`–4, `/headamp/01` = input 1; sends `mix/01`–06 buses, `mix/07`–10 FX; a send is off at `level` −90. No matrices, subgroups (use DCAs), channel delay or `dyn/pos`.
-- `osc_list_parameters` with a section (`ch/01/eq`): addresses, ranges, labels. `mixing_eq`, `mixing_gate`, `mixing_compressor` and the other `mixing_*` tools set a whole block in one call.
+- `osc_list_parameters` with a section (`ch/01/eq`): addresses, ranges, labels. `mixing_eq`, `mixing_gate`, `mixing_compressor` and the other `mixing_*` tools set a whole block in one call. `mixing_strip_preset` starts a gate or compressor from X AIR Edit's presets (kick, snare, vocal…) or resets an EQ flat.
 
 ## Prompts
 Workflows: `mixing-` + input, gate, eq, compressor, channels, sends, fx, busses, main, analyze; why: `mixing-reference`; console: `osc-` + connect, status, disconnect, get, set, params, meters, snapshot, export, import, undo, record, memory, multitrack; Python and pages: `analyze-python`; the room and ring-out: `room-measure`; components in the chat: `question-ui`; computer FX: `host-fx`; cameras: `obs-sync`.

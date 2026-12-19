@@ -44,7 +44,12 @@ export function ParamBits({
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="truncate text-xs text-fg-label">{name}</span>
-      <div role="group" aria-label={name} className="flex gap-1" {...infoProps}>
+      <div
+        role="group"
+        aria-label={name}
+        className="flex flex-wrap gap-1"
+        {...infoProps}
+      >
         {members.map((bit) => {
           const isIn = (value & (1 << bit)) !== 0
           return (
@@ -59,7 +64,7 @@ export function ParamBits({
               disabled={disabled || info.readonly}
               onClick={() => onWrite(info, value ^ (1 << bit))}
               data-testid={`${testId}-${bit + 1}`}
-              className={`h-8 min-w-8 rounded-lg px-2 text-xs font-medium tabular-nums transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11 ${
+              className={`h-8 min-w-8 whitespace-nowrap rounded-lg px-2 text-xs font-medium tabular-nums transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11 ${
                 isIn
                   ? 'bg-selected text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)]'
                   : 'bg-field text-fg-hint hover:bg-hover hover:text-fg-label'

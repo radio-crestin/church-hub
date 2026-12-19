@@ -33,7 +33,8 @@ export function ParamKnob({
   const { t } = useTranslation('mixing')
   const scale = scaleFor(info.type)
   const unit = info.unit ?? paramUnit(info.param)
-  const defaultValue = paramDefault(info.param, scale, bandCount)
+  const defaultValue =
+    info.defaultValue ?? paramDefault(info.param, scale, bandCount)
   const name = label ?? deviceParamLabel(info.param, t)
   return (
     <Knob

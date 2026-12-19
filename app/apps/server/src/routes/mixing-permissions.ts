@@ -39,12 +39,18 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/console-snapshots`, permission: 'mixing.view' },
   {
     method: 'POST',
-    path: /^\/api\/mixing\/console-snapshots\/\d+\/(save|rename)$/,
+    path: /^\/api\/mixing\/console-snapshots\/\d+\/(save|rename|scope)$/,
     permission: 'mixing.control',
   },
   {
     method: 'POST',
     path: /^\/api\/mixing\/console-snapshots\/\d+\/load$/,
+    permission: 'mixing.setup',
+  },
+  // Initialising resets the whole console, its routing and setup with it.
+  {
+    method: 'POST',
+    path: `${MX}/console-initialise`,
     permission: 'mixing.setup',
   },
   {

@@ -1,5 +1,6 @@
 import { connectedSession } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
+import { CONSOLE_METER_CATEGORIES } from '../meters/consoleMeterCategories'
 import { leaseMeters } from '../meters/meterLease'
 
 export const METER_CATEGORIES = [
@@ -11,6 +12,8 @@ export const METER_CATEGORIES = [
   'main',
   'main_out',
   'matrix',
+  'console',
+  ...CONSOLE_METER_CATEGORIES,
 ] as const
 
 export type MeterCategory = (typeof METER_CATEGORIES)[number]
@@ -22,17 +25,30 @@ export interface MeterReading {
   flag: 'hot' | 'clip' | null
 }
 
-/** Gain reduction is never hot: 0 dB there means the gate or compressor is idle. */
+const REDUCTIONS = new Set(['gate', 'compressor', 'console_automix'])
+const CONSOLE_SET: ReadonlySet<string> = new Set(CONSOLE_METER_CATEGORIES)
+
+/** Gain reduction is never hot: 0 dB there means the gate, compressor or automixer is idle. */
 const flagOf = (db: number, category: string): MeterReading['flag'] => {
-  if (category === 'gate' || category === 'compressor') return null
+  if (REDUCTIONS.has(category)) return null
   return db >= -0.5 ? 'clip' : db > -6 ? 'hot' : null
+}
+
+/** Whether a reading of this category is asked for. */
+function wanted(asked: MeterCategory, category: string): boolean {
+  if (asked === 'all') return !CONSOLE_SET.has(category)
+  if (asked === 'console') return CONSOLE_SET.has(category)
+  return asked === category
 }
 
 /**
  * The console's meters now, by bank, in one category (`input` pre-fader,
  * `gate` and `compressor` as gain reduction, `bus`, `main`, `main_out`
- * (X Air), `matrix`) or all. Streams them for a few seconds
- * and stops when nobody reads. AI Mixing: osc_get_meters, /osc-meters.
+ * (X Air), `matrix`) or all the strips' (`all`); or, on an X Air, its other
+ * banks (`console`: inputs and USB returns, effects, outputs, automix
+ * gains, DCAs, or one `console_*` of them), the meters Routing & FX ›
+ * Meters draws. Streams the set for a few seconds and stops when nobody
+ * reads. AI Mixing: osc_get_meters, /osc-meters.
  */
 export async function getMeters(category: MeterCategory = 'all'): Promise<{
   ageMs: number | null
@@ -44,12 +60,25 @@ export async function getMeters(category: MeterCategory = 'all'): Promise<{
     )
   }
   const { driver } = connectedSession()
-  await leaseMeters('levels', () => driver.meterState.age < 1000)
+  const others = driver.consoleMeterAddresses
+  const consoleSet = category === 'console' || CONSOLE_SET.has(category)
+  if (consoleSet && others.length === 0) {
+    throw new MixingInputError(
+      "This console has no other meter banks: an X Air's inputs, effects, outputs, automix and DCA meters",
+    )
+  }
+  if (consoleSet) {
+    await leaseMeters('console', () =>
+      others.some((address) => driver.meterState.getBank(address)),
+    )
+  } else {
+    await leaseMeters('levels', () => driver.meterState.age < 1000)
+  }
   const snapshot = driver.meterState.getAll()
   const meters: Record<string, MeterReading[]> = {}
   for (const bank of Object.values(snapshot.banks)) {
     const readings = bank.channels
-      .filter((c) => category === 'all' || c.category === category)
+      .filter((c) => wanted(category, c.category))
       .map(({ label, category: of, sample }) => {
         const db = Math.round(Math.max(-90, sample.db) * 10) / 10
         return { channel: label, db, flag: flagOf(db, of) }

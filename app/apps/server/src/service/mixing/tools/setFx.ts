@@ -11,8 +11,8 @@ export interface FxInput {
   number?: number
   /** The effect, as the console names it (HALL, PLAT, DLY…). */
   type?: string
-  /** Its parameters by number (1-based), as the console's 0-100 % scale or value. */
-  params?: Record<number, number>
+  /** Its parameters by number (1-based), as the console's 0-100 % scale or value; an X Air choice also by its word ("1/4": applyMix writes its index, fxChoiceWire). */
+  params?: Record<number, number | string>
   /** A strip's insert: which slot, before or after the EQ, on. */
   insert?: { target: StripTarget; on?: boolean; sel?: string; pos?: string }
 }

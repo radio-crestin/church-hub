@@ -7,6 +7,8 @@ import { captureTools } from '../tools/capture'
 import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
 import { consoleSetupTools } from '../tools/console-setup'
+import { consoleSnapshotTools } from '../tools/console-snapshots'
+import { mixingCopyStripTool } from '../tools/copy-strip/mixingCopyStrip'
 import { equipmentTools } from '../tools/equipment'
 import { hearingTools } from '../tools/hearing'
 import { hostFxTools } from '../tools/hostFx'
@@ -47,6 +49,8 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...monitorTools,
   ...changesTools,
   ...scenesTools,
+  ...consoleSnapshotTools,
+  mixingCopyStripTool,
   ...appDataTools,
   ...mapTools,
   ...proposalsTools,

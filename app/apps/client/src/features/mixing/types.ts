@@ -138,8 +138,11 @@ export interface MixParamInfo {
   address: string
   description: string
   type: ParameterType
+  /** Empty when it has none (an effect's Size); null when the console doesn't say. */
   unit: string | null
   readonly: boolean
+  /** Its own starting value, where it has one per use (an effect's settings). */
+  defaultValue?: number
   value: MixParamValue | null
 }
 

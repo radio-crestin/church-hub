@@ -141,7 +141,7 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     await expect(changes).toContainText('→ Bus 1')
   })
 
-  test('Preferences switch a link and a solo setting and read them back; the network is only shown', async ({
+  test("Preferences switch a link and a solo setting and read them back; the network's addresses are only shown", async ({
     page,
     request,
   }) => {
@@ -199,9 +199,10 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     await expect(
       page.getByTestId('mixing-preferences-network').locator('select, button'),
     ).toHaveCount(0)
-    await expect(page.getByTestId('mixing-preferences-clockrate')).toHaveText(
-      '48 kHz',
-    )
+    // The sample rate is a list now (CH-336), changed only once confirmed.
+    await expect(
+      page.getByTestId('mixing-console--prefs-clockrate'),
+    ).toHaveValue('48K')
   })
 
   test("every preference's name shows whole, in English and Romanian", async ({

@@ -70,12 +70,37 @@ export function fxParamValue(
   return Number.isFinite(value) ? value : null
 }
 
+/** Dual effects' sides: FAC1M works on the middle and the sides of a stereo pair, the others on two channels. */
+const sidesOf = (type: string) =>
+  type === 'FAC1M' ? ['Mid', 'Side'] : ['A', 'B']
+
+/**
+ * Each parameter's name, told apart where the effect repeats it: a dual
+ * effect's two sides ("Gain A", "Gain B"), a combinator's bands ("BdLock 3").
+ * Behringer's list names them alike; X AIR Edit shows them side by side.
+ */
+export function fxParamLabels(type: string, defs: FxParamDef[]): string[] {
+  const names = defs.map((def) => def.name.replace(/\s+/g, ' ').trim())
+  const counts = new Map<string, number>()
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+  const seen = new Map<string, number>()
+  return names.map((name) => {
+    const count = counts.get(name) ?? 1
+    if (count === 1) return name
+    const nth = seen.get(name) ?? 0
+    seen.set(name, nth + 1)
+    return count === 2 ? `${name} ${sidesOf(type)[nth]}` : `${name} ${nth + 1}`
+  })
+}
+
 /**
  * An X Air effect slot's parameters in the units of the effect it holds
  * (xair-fx-table): each `par/NN` named ("Decay"), with its unit and range,
  * and only as many as that effect has. The catalogue's placeholder for
  * them can't say what they are, since that depends on the slot's type.
- * A choice comes as its words; it is written as its index.
+ * A choice comes as its words; it is written as its index. A number
+ * carries the effect's own starting value (`defaultValue`, what a
+ * double-click puts back) and its unit, empty when it has none.
  */
 export async function xairFxParamInfos(
   infos: MixParamInfo[],
@@ -84,6 +109,7 @@ export async function xairFxParamInfos(
   const typeInfo = infos.find((info) => info.param === 'type')
   const type = typeInfo?.value
   const defs = typeof type === 'string' ? fxParams(type) : []
+  const labels = typeof type === 'string' ? fxParamLabels(type, defs) : []
   if (typeInfo && typeof type === 'string') {
     const slot = typeInfo.address.replace(/\/type$/, '')
     await readFxParams(
@@ -101,10 +127,11 @@ export async function xairFxParamInfos(
     return [
       {
         ...info,
-        description: def.name,
-        unit: def.unit || null,
+        description: labels[def.index - 1] ?? def.name,
+        unit: def.unit,
         type: fxParamType(def),
         value: fxParamValue(def, session.values.get(info.address)),
+        ...(!def.choice && { defaultValue: def.default }),
       },
     ]
   })

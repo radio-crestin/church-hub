@@ -61,7 +61,7 @@ const FX_TYPES: Record<string, { name: string; group: FxGroup }> = {
   CMB: { name: 'Stereo Combinator', group: 'dynamics' },
   CMB2: { name: 'Dual Combinator', group: 'dynamics' },
   FAC: { name: 'Stereo Fair Compressor', group: 'dynamics' },
-  FAC1M: { name: 'Mono Fair Compressor', group: 'dynamics' },
+  FAC1M: { name: 'M/S Fair Compressor', group: 'dynamics' },
   FAC2: { name: 'Dual Fair Compressor', group: 'dynamics' },
   LEC: { name: 'Stereo Leisure Compressor', group: 'dynamics' },
   LEC2: { name: 'Dual Leisure Compressor', group: 'dynamics' },

@@ -106,7 +106,7 @@ export const mixingListenPaths = {
       tags: ['Mixing'],
       summary: 'Clear solo',
       description:
-        "The console's Clear solo: a listen on now ends, then every solo switch still on goes off. Solos are the desk's state: nothing is logged. Needs `mixing.control`.",
+        "The console's Clear solo: a listen on now ends, then every solo switch still on goes off, as one change-log group (undo solos them again). Needs `mixing.control`. MCP: mixing_clear_solo.",
       security,
       responses: {
         '200': {
@@ -153,7 +153,7 @@ export const mixingListenPaths = {
       tags: ['Mixing'],
       summary: 'Listen to a strip',
       description:
-        "Solos one strip alone on the console's phones: the console's other solos are cleared and remembered, and come back when the listen ends (a listen moved to another strip keeps them). Refuses a strip with no solo switch, and what would feed the solo loop into itself (the loop channel, or a mix carrying it). Needs `mixing.control`.",
+        "Solos one strip alone on the console's phones: the console's other solos are cleared and remembered, and come back when the listen ends (a listen moved to another strip keeps them). Refuses a strip with no solo switch, and what would feed the solo loop into itself (the loop channel, or a mix carrying it). Its solo writes are one change-log group. Needs `mixing.control`; a `mode` (the console's PFL/AFL setting, `/config/solo/*`) also needs `mixing.setup`. MCP: mixing_listen.",
       security,
       requestBody: {
         required: true,
@@ -182,6 +182,10 @@ export const mixingListenPaths = {
           description: 'No solo switch, or unsafe for the solo loop',
           content: errorBody,
         },
+        '403': {
+          description: 'A mode without `mixing.setup`',
+          content: errorBody,
+        },
         '409': { description: 'No console connected', content: errorBody },
       },
     },
@@ -189,7 +193,7 @@ export const mixingListenPaths = {
       tags: ['Mixing'],
       summary: 'Stop listening',
       description:
-        'Puts every solo switch and solo setting back as the console had them. Needs `mixing.control`.',
+        'Puts every solo switch and solo setting back as the console had them, as one change-log group. Needs `mixing.control`. MCP: mixing_listen with stop.',
       security,
       responses: {
         '200': {

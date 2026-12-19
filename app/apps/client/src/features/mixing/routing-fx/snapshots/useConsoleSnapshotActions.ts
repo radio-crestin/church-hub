@@ -6,12 +6,13 @@ import {
   loadConsoleSnapshot,
   renameConsoleSnapshot,
   saveConsoleSnapshot,
+  setConsoleSnapshotScope,
 } from './consoleSnapshotsService'
 import { useMixingMutation } from '../../hooks/useMixingMutation'
 import { useUndoMixChange } from '../../hooks/useUndoMixChange'
 
 /**
- * Loading, saving, renaming and deleting the console's own snapshots. A load
+ * Loading, saving, renaming, scoping and deleting the console's own snapshots. A load
  * says what it changed, with Undo for its one change group; the dialogs ask
  * first, since the console replaces the live mix or the slot.
  */
@@ -51,9 +52,13 @@ export function useConsoleSnapshotActions() {
     ({ slot, name }: { slot: number; name: string }) =>
       renameConsoleSnapshot(slot, name),
   )
+  const scope = useMixingMutation(
+    ({ slot, scope }: { slot: number; scope: string }) =>
+      setConsoleSnapshotScope(slot, scope),
+  )
   const remove = useMixingMutation(
     (slot: number) => deleteConsoleSnapshot(slot),
     'mixing-write',
   )
-  return { load, save, rename, remove }
+  return { load, save, rename, scope, remove }
 }

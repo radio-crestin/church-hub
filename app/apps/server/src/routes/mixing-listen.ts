@@ -1,3 +1,4 @@
+import type { CheckPermission } from '../middleware/route-permissions'
 import { MixingInputError } from '../service/mixing'
 import { clearSolo } from '../service/mixing/listen/clearSolo'
 import { listenStatus } from '../service/mixing/listen/listenStatus'
@@ -29,7 +30,9 @@ export async function answerMixingListen(
   url: URL,
   body: () => Promise<unknown>,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
+  const by = { userId, agent: null }
   if (url.pathname === '/api/mixing/solo-loop' && req.method === 'GET') {
     return Response.json({ data: await soloLoopReport() })
   }
@@ -37,14 +40,16 @@ export async function answerMixingListen(
     url.pathname === '/api/mixing/console/clear-solo' &&
     req.method === 'POST'
   ) {
-    return Response.json({ data: await clearSolo() })
+    return Response.json({ data: await clearSolo(by) })
   }
   if (url.pathname !== '/api/mixing/listen') return null
   if (req.method === 'GET') return Response.json({ data: listenStatus() })
   if (req.method === 'POST') {
     const { strip, mode } = parseListen(await body())
+    // A mode is the console's solo setting: beginListen asks for mixing.setup.
+    const setup = checkPermission('mixing.setup') === null
     return Response.json({
-      data: await startListen(strip, mode, { userId, agent: null }),
+      data: await startListen(strip, mode, by, setup ? ['mixing.setup'] : []),
     })
   }
   if (req.method === 'DELETE')

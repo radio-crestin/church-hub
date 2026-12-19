@@ -102,6 +102,10 @@
       "name": "Nume",
       "color": "Culoarea pe consolă",
       "colorHint": "Culoarea apare doar pe afișajul consolei; în Church Hub canalele rămân gri."
+    },
+    "spill": {
+      "label": "Doar DCA",
+      "button": "Arată doar canalele din {{name}}"
     }
   },
   "setup": {
@@ -755,6 +759,36 @@
       },
       "fx": {
         "par": "Parametru de efect: rolul lui depinde de efect."
+      }
+    },
+    "preset": {
+      "named": "Presetare {{name}}",
+      "kick": "Toba mare",
+      "snare": "Toba mică",
+      "acoustic": "Acustică",
+      "bass": "Bas",
+      "vocal": "Voce",
+      "gateHint": "Poarta de pornire din X AIR Edit; un Anulează îți aduce setările înapoi",
+      "dynHint": "Compresorul de pornire din X AIR Edit; un Anulează îți aduce setările înapoi",
+      "eqReset": "Resetează egalizatorul",
+      "eqResetHint": "Toate benzile plate, la frecvențele de pornire; un Anulează le aduce înapoi"
+    },
+    "copy": {
+      "copy": "Copiază",
+      "paste": "Lipește",
+      "copied": "Ai copiat {{name}}: alege alt canal și apasă Lipește",
+      "copyInfo": "Copiază setările acestui canal, ca să le lipești pe altul de același fel",
+      "pasteInfo": "Lipește setările lui {{name}} pe acest canal: alegi care, iar un Anulează le aduce înapoi",
+      "pasteNothing": "Copiază întâi un canal de același fel",
+      "pasteTitle": "Lipești {{from}} peste {{to}}?",
+      "pasteMessage": "Părțile bifate din {{from}} le înlocuiesc pe ale acestui canal. Un Anulează le aduce înapoi.",
+      "section": {
+        "config": "Nume, culoare, sursă",
+        "input": "Intrare",
+        "gate": "Poartă",
+        "eq": "Egalizator",
+        "comp": "Compresor",
+        "sends": "Trimiteri și ieșire"
       }
     }
   },
@@ -3700,7 +3734,9 @@
       "unknownSettings": "Church Hub nu cunoaște încă reglajele acestui efect: schimbă-le de pe consolă.",
       "side": "Partea {{side}}",
       "band": "Banda {{band}}",
-      "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB."
+      "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB.",
+      "tap": "Bate",
+      "tapInfo": "Bate în ritmul muzicii: de la a doua bătaie, ecoul urmează tempoul"
     },
     "snapshots": {
       "onlyXair": "Instantaneele pe consolă le păstrează o consolă X Air. Consola aceasta își păstrează scenele chiar pe pupitru.",
@@ -3741,7 +3777,42 @@
       "emptySlots_few": "{{count}} locuri goale",
       "emptySlots_other": "{{count}} de locuri goale",
       "more": "Mai multe pentru {{name}}",
-      "reason": "Încărcat instantaneul {{slot}} de pe consolă: {{name}}"
+      "reason": "Încărcat instantaneul {{slot}} de pe consolă: {{name}}",
+      "scope": {
+        "open": "Ce reîncarcă",
+        "openHint": "Ce pune la loc când o încarci și ce lasă neatins",
+        "title": "Ce reîncarcă „{{name}}”",
+        "message": "Gri: când încarci instantaneul, se pune la loc. Gol: rămâne cum e (protejat). Anulează aduce înapoi alegerea.",
+        "save": "Salvează",
+        "all": "Toate",
+        "none": "Niciunul",
+        "group": {
+          "strips": "Canale",
+          "settings": "Setări",
+          "global": "Consolă"
+        },
+        "section": {
+          "channel": "Can {{number}}",
+          "aux": "Aux",
+          "fxReturn": "Retur FX {{number}}",
+          "bus": "Bus {{number}}",
+          "fxSend": "Trimitere FX {{number}}",
+          "main": "Main LR",
+          "dca": "DCA {{number}}",
+          "fxSlot": "Slot FX {{number}}",
+          "source": "Sursă",
+          "input": "Intrare",
+          "config": "Nume și culoare",
+          "eq": "Egalizator",
+          "dyn": "Dinamică",
+          "sendBus": "Trimitere în bus {{number}}",
+          "sendFx": "Trimitere în FX {{number}}",
+          "faderPan": "Fader și panoramare",
+          "mute": "Mute",
+          "inOut": "Intrări/Ieșiri",
+          "globalConfig": "Setările consolei"
+        }
+      }
     },
     "meters": {
       "none": "Consola aceasta nu trimite alte indicatoare în afara celor de pe canale.",
@@ -3826,20 +3897,65 @@
       "automixY": "Grupul Y",
       "automixYLock": "Grupul Y blocat",
       "console": "Consolă",
-      "consoleHelp": "Cum dă consola mute, cum pornește și ce măsoară analizorul ei.",
+      "consoleHelp": "Cum taie sunetul și cum pornește consola și cum măsoară analizorul.",
       "powerOnMute": "Pe mute la pornire",
       "hardMute": "Grupurile de mute opresc tot",
       "dcaMute": "DCA-ul dă mute canalelor lui",
       "playNext": "Redă fișierul următor",
       "rtaDetector": "Detectorul analizorului",
       "audio": "Sunet",
-      "audioHelp": "Doar afișate aici: dacă schimbi oricare, consola pierde sunetul, iar Church Hub pierde înregistrarea pe USB. Schimbă-le pe consolă când nu cântă nimic.",
+      "audioHelp": "Dacă schimbi oricare, consola pierde sunetul o clipă, iar Church Hub pierde și înregistrarea pe USB: schimbă-le când nu cântă nimic.",
       "sampleRate": "Frecvența de eșantionare",
       "usbChannels": "Canale USB",
       "network": "Rețea",
-      "networkHelp": "Doar afișată aici: o schimbare ar tăia legătura dintre Church Hub și consolă. Folosește X AIR Edit sau setările consolei.",
+      "networkHelp": "Numele mixerului este și numele rețelei lui Wi-Fi. Adresele sunt doar afișate: o schimbare ar tăia legătura dintre Church Hub și consolă (se face din setările consolei).",
       "mixerName": "Numele mixerului",
-      "address": "Adresa"
+      "address": "Adresa",
+      "rtaDecay": "Revenirea analizorului",
+      "midi": "MIDI",
+      "midiHelp": "Pe ce porturi MIDI ascultă și trimite consola: mufele DIN și portul USB.",
+      "midiPorts": "Porturi",
+      "midiBit": {
+        "dinRx": "Intrare DIN",
+        "dinTx": "Ieșire DIN",
+        "dinOsc": "OSC prin DIN",
+        "usbRx": "Intrare USB",
+        "usbTx": "Ieșire USB",
+        "usbOsc": "OSC prin USB",
+        "passThru": "Din USB în DIN"
+      },
+      "sampleRateHelp": "Frecvența de eșantionare a consolei; sunetul USB din Church Hub o urmează",
+      "usbChannelsHelp": "Câte canale duce interfața audio USB a consolei în fiecare sens",
+      "confirm": {
+        "change": "Schimbă",
+        "clockrateTitle": "Schimbi frecvența de eșantionare?",
+        "clockrateMessage": "Consola își repornește sunetul: se oprește o clipă, iar o înregistrare pe USB în curs se oprește.",
+        "usbifcmodeTitle": "Schimbi canalele USB?",
+        "usbifcmodeMessage": "Consola își repornește sunetul pe USB: înregistrarea și monitorizarea pe USB din Church Hub se opresc o clipă.",
+        "nameTitle": "Redenumești mixerul?",
+        "nameMessage": "Rețeaua lui Wi-Fi primește numele nou: telefoanele și tabletele conectate la cea veche trebuie să se conecteze din nou."
+      },
+      "recorder": {
+        "title": "Recorder USB",
+        "help": "Recorderul consolei, pe stickul USB din ea.",
+        "rewind": "Înapoi",
+        "stop": "Stop",
+        "play": "Redă",
+        "pause": "Pauză",
+        "record": "Înregistrează",
+        "forward": "Înainte",
+        "noFile": "Niciun fișier"
+      },
+      "initialise": {
+        "group": "Resetare",
+        "help": "Aduce toată consola la setările din fabrică. Church Hub păstrează întâi o copie de siguranță, iar Anulează aduce mixajul înapoi.",
+        "button": "Resetează consola…",
+        "title": "Resetezi consola?",
+        "message": "Toate canalele, efectele și rutările de pe {{name}} revin la setările din fabrică. Church Hub păstrează întâi o copie de siguranță, iar Anulează aduce mixajul înapoi.",
+        "typeName": "Scrie numele mixerului ca să confirmi",
+        "confirm": "Resetează",
+        "done": "Consola a revenit la setările din fabrică"
+      }
     }
   },
   "mixers": {

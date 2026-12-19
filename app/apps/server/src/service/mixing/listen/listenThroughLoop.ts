@@ -58,7 +58,7 @@ export async function listenThroughLoop(
         `Someone is listening to ${held.label} on the phones now: ask them before listening to something else.`,
       )
     }
-    return beginListen(request.strip, request.mode, by)
+    return beginListen(request.strip, request.mode, by, caller.permissions)
   })
   const status = listenStatusOf(mine)
   let heard: LoopHeard

@@ -32,6 +32,16 @@ export const XAIR_RTA_SOURCES = [
   'Ch01', 'Ch02', 'Ch03', 'Ch04', 'Ch05', 'Ch06', 'Ch07', 'Ch08', 'Ch09', 'Ch10', 'Ch11', 'Ch12', 'Ch13', 'Ch14', 'Ch15', 'Ch16',
   'Aux', 'Fx1', 'Fx2', 'Fx3', 'Fx4', 'Bus1', 'Bus2', 'Bus3', 'Bus4', 'Bus5', 'Bus6', 'Send1', 'Send2', 'Send3', 'Send4', 'LR', 'MON',
 ] as const;
+/** /-prefs/lan/mode, from Behringer's X Air OSC list (firmware 1.14). */
+export const XAIR_LAN_MODES = ['STATIC', 'DHCP', 'DHCPS'] as const;
+/** /-stat/keysolo 0-39: off, a channel's gate key (G), a channel's or a bus's compressor key (D, DB), the main's (DLR). */
+export const XAIR_KEY_SOLO_SOURCES = [
+  'OFF',
+  ...Array.from({ length: 16 }, (_, i) => `G${pad2(i + 1)}`),
+  ...Array.from({ length: 16 }, (_, i) => `D${pad2(i + 1)}`),
+  ...Array.from({ length: 6 }, (_, i) => `DB${i + 1}`),
+  'DLR',
+] as const;
 /** USB recorder transport, /-stat/tape/state (XR12 and XR16; the XR18 has no recorder). */
 export const XAIR_TAPE_STATES = ['STOP', 'PPAUSE', 'PLAY', 'RPAUSE', 'REC', 'FF', 'REW'] as const;
 
@@ -45,14 +55,15 @@ export function buildXairGlobalParameters(): ParameterMetadata[] {
     pm('/-prefs/dcamute', 'DCA mutes follow the DCA groups', onOff),
     pm('/-prefs/playnext', 'USB player continues with the next file', onOff),
     pm('/-prefs/midiconfig', 'MIDI configuration', { kind: 'bitmap', bits: 7 }),
-    pm('/-prefs/lan/mode', 'LAN address mode (0 STATIC)', { kind: 'int', min: 0, max: 2 }, status),
+    pm('/-prefs/lan/mode', 'LAN address mode (applied by /-action/updnet)', { kind: 'enum', values: [...XAIR_LAN_MODES] }),
     pm('/-prefs/rta/det', 'RTA detector', { kind: 'enum', values: ['PEAK', 'RMS'] }),
+    pm('/-prefs/rta/decay', 'RTA decay time', { kind: 'logf', min: 0.25, max: 16, steps: 19 }, { unit: 's' }),
 
     // What the RTA (/meters/4) measures: one strip, before or after its EQ. Reads on fw 1.25: source 32 (MON), pos 0.
     pm('/-stat/rta/source', 'RTA source', { kind: 'enum', values: [...XAIR_RTA_SOURCES] }),
     pm('/-stat/rta/pos', 'RTA tap: before or after the EQ', { kind: 'enum', values: ['PRE', 'POST'] }),
     pm('/-stat/solo', 'Any solo is on', onOff, status),
-    pm('/-stat/keysolo', 'Key solo: the strip whose key the solo follows', { kind: 'int', min: 0, max: 39 }, status),
+    pm('/-stat/keysolo', 'Key solo: the strip whose key the solo follows', { kind: 'enum', values: [...XAIR_KEY_SOLO_SOURCES] }, status),
     pm('/-stat/autosave', 'Mixer autosave', onOff, status),
     pm('/-stat/netmode', 'Network mode (0 LAN)', { kind: 'int', min: 0, max: 3 }, status),
     pm('/-stat/usbmounted', 'A USB stick is mounted', onOff, status),

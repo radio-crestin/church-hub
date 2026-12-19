@@ -100,8 +100,12 @@ function meterBlob(values: number[]): Buffer {
   return blob;
 }
 
-export async function startXr18Emulator(options: { ip?: string; port?: number; scenePath?: string } = {}): Promise<Xr18Emulator> {
+/** `model`: the X Air it says it is (/info): XR18 unless an XR12 or XR16 is tried (their recorder, their outs). */
+export async function startXr18Emulator(
+  options: { ip?: string; port?: number; scenePath?: string; model?: 'XR12' | 'XR16' | 'XR18' } = {},
+): Promise<Xr18Emulator> {
   const ip = options.ip ?? '127.0.0.1';
+  const model = options.model ?? 'XR18';
   const mixer = new FakeXr18Client();
   if (options.scenePath) {
     const lines = fs.readFileSync(options.scenePath, 'utf8').split(/\r?\n/).filter((l) => l.startsWith('/'));
@@ -114,8 +118,9 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
   const remotes = new Map<string, { port: number; address: string; until: number }>();
   const meters = new Map<string, { port: number; address: string; alias: string; name: string; bank: string; arg: number; factor: number; until: number }>();
   const overrides = new Map<number, number>();
-  // What isn't in a scene: the solo switches and state (/-stat/...), actions. Read back as last written, 0 at first.
-  const status = new Map<string, OscArg>();
+  // What isn't in a scene: the solo switches and state (/-stat/...), actions. Read back as last written, 0 at first;
+  // the mixer's name answers as /info does.
+  const status = new Map<string, OscArg>([['/-prefs/name', `${model}-EMULATOR`]]);
   const snapshots = new Xr18Snapshots(mixer);
 
   const send = (to: { port: number; address: string }, address: string, args: OscArg[]) =>
@@ -150,9 +155,9 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         if (index < 0) overrides.clear(); else overrides.set(index, db);
         return;
       }
-      if (address === '/info') return send(from, '/info', ['V0.04', 'XR18-EMULATOR', 'XR18', '1.26']);
-      if (address === '/xinfo') return send(from, '/xinfo', [ip, 'XR18-EMULATOR', 'XR18', '1.26']);
-      if (address === '/status') return send(from, '/status', ['active', ip, 'XR18-EMULATOR']);
+      if (address === '/info') return send(from, '/info', ['V0.04', `${model}-EMULATOR`, model, '1.26']);
+      if (address === '/xinfo') return send(from, '/xinfo', [ip, `${model}-EMULATOR`, model, '1.26']);
+      if (address === '/status') return send(from, '/status', ['active', ip, `${model}-EMULATOR`]);
       if (address === '/xremote' || address === '/xremotenfb') {
         remotes.set(who, { port: from.port, address: from.address, until: Date.now() + XREMOTE_MS });
         return;
@@ -183,6 +188,11 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         return;
       }
       if (snapshots.handle(address, args, (reply) => send(from, address, reply))) return;
+      if (address === '/-action/initall' && args.length > 0) {
+        // Initialise: the whole scene back to the factory's, as the console does.
+        for (const [node, values] of new FakeXr18Client().scene) mixer.scene.set(node, [...values]);
+        return;
+      }
       if (address.startsWith('/-')) {
         if (args.length === 0) send(from, address, [status.get(address) ?? 0]);
         else status.set(address, args[0]!);

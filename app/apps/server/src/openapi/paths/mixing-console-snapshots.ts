@@ -105,7 +105,7 @@ export const mixingConsoleSnapshotsPaths = {
       tags: ['Mixing'],
       summary: 'Save the live mix into a console snapshot',
       description:
-        'Has the console save the live mix into the slot under `name`, replacing what it held. Only with `confirmed: true`. Needs `mixing.control`.',
+        'Has the console save the live mix into the slot under `name`, replacing what it held. Only with `confirmed: true`: the console keeps no copy of what the slot held, so it cannot be undone (the new name is logged). Needs `mixing.control`.',
       security,
       parameters: [slotParameter],
       requestBody: {
@@ -130,7 +130,7 @@ export const mixingConsoleSnapshotsPaths = {
       tags: ['Mixing'],
       summary: 'Rename a console snapshot',
       description:
-        'Names the slot on the console (its memory, not the mix: nothing is logged). Needs `mixing.control`.',
+        'Names the slot on the console; logged in the change log, so Undo puts the old name back. Needs `mixing.control`.',
       security,
       parameters: [slotParameter],
       requestBody: {
@@ -143,6 +143,30 @@ export const mixingConsoleSnapshotsPaths = {
       },
       responses: {
         '200': { description: 'Renamed', content: slotWrite },
+        ...refused,
+      },
+    },
+  },
+  '/api/mixing/console-snapshots/{slot}/scope': {
+    post: {
+      tags: ['Mixing'],
+      summary: "Set a console snapshot's recall scope",
+      description:
+        'What loading the slot recalls, as X AIR Edit sets it: 59 characters, each `+` (recalled) or `-` (kept safe), in this order: channels 1-16, aux, FX returns 1-4, buses 1-6, FX sends 1-4, main LR, DCAs 1-4, FX slots 1-4, then source, input, config, EQ, dynamics, sends to buses 1-6, sends to FX 1-4, fader and pan, mute, In/Out, global config. Logged, so Undo puts it back. Needs `mixing.control`.',
+      security,
+      parameters: [slotParameter],
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          required: ['scope'],
+          properties: {
+            scope: { type: 'string', pattern: '^[+-]{59}$' },
+          },
+        }),
+      },
+      responses: {
+        '200': { description: 'Set', content: slotWrite },
         ...refused,
       },
     },
@@ -165,6 +189,42 @@ export const mixingConsoleSnapshotsPaths = {
       },
       responses: {
         '200': { description: 'Deleted', content: slotWrite },
+        ...refused,
+      },
+    },
+  },
+  '/api/mixing/console-initialise': {
+    post: {
+      tags: ['Mixing'],
+      summary: 'Initialise the console (factory reset)',
+      description:
+        "X AIR Edit's Initialize: resets the whole X Air to its factory mix. Only with `confirmName` equal to the mixer's name. A backup of the live mix is kept first and what changed is logged as one change group, so one Undo puts the mix back. Needs `mixing.setup`.",
+      security,
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          required: ['confirmName'],
+          properties: { confirmName: { type: 'string' } },
+        }),
+      },
+      responses: {
+        '200': {
+          description: 'Initialised',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'object',
+                properties: {
+                  groupId: { type: 'string', nullable: true },
+                  changed: { type: 'integer' },
+                  backupId: { type: 'integer' },
+                },
+              },
+            },
+          }),
+        },
         ...refused,
       },
     },

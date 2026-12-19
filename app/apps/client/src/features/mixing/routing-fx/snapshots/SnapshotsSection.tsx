@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { SaveSnapshotDialog } from './SaveSnapshotDialog'
+import { ScopeDialog } from './ScopeDialog'
 import { SnapshotSlotRow } from './SnapshotSlotRow'
 import type { ConsoleSnapshotSlot } from './types'
 import { useConsoleSnapshotActions } from './useConsoleSnapshotActions'
@@ -13,7 +14,7 @@ import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 
 type Asking =
-  | { kind: 'load' | 'delete'; slot: ConsoleSnapshotSlot }
+  | { kind: 'load' | 'delete' | 'scope'; slot: ConsoleSnapshotSlot }
   | { kind: 'save'; slot: number; fixed: boolean }
   | null
 
@@ -117,6 +118,7 @@ function SnapshotSlots() {
                 onRename={(name) =>
                   actions.rename.mutate({ slot: slot.slot, name })
                 }
+                onScope={() => setAsking({ kind: 'scope', slot })}
                 onDelete={() => setAsking({ kind: 'delete', slot })}
               />
             ))}
@@ -199,6 +201,14 @@ function SnapshotSlots() {
         }}
         onCancel={close}
         testId="mixing-console-snapshot-delete-dialog"
+      />
+      <ScopeDialog
+        slot={asking?.kind === 'scope' ? asking.slot : null}
+        onSave={(slot, scope) => {
+          actions.scope.mutate({ slot, scope })
+          close()
+        }}
+        onCancel={close}
       />
       <SaveSnapshotDialog
         slot={asking?.kind === 'save' ? asking.slot : null}

@@ -6,7 +6,8 @@ import type { OscArg } from '../osc/osc-types.js';
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const SLOTS = 64;
 /** A full recall: one + per section, as a snapshot saved with nothing kept safe. */
-const FULL_SCOPE = '+'.repeat(16);
+// X AIR Edit's recall scope: one + (recalled) or - (kept safe) per section, 59 of them.
+const FULL_SCOPE = '+'.repeat(59);
 
 interface Slot {
   name: string;
@@ -17,7 +18,7 @@ interface Slot {
 /**
  * The XR18's 64 snapshot slots (`/-snap`): save keeps the live scene in a slot, load puts it back and marks it the
  * last loaded (`/-snap/index`, `/-snap/name`), delete empties it; `/-snap/NN/name` and `scope` answer and take a
- * name. `handle` answers what it knows and returns false for any other address.
+ * new value (a scope only on a saved slot). `handle` answers what it knows and returns false for any other address.
  */
 export class Xr18Snapshots {
   private slots = new Map<number, Slot>();
@@ -51,7 +52,9 @@ export class Xr18Snapshots {
     if (!field) return false;
     const slot = Number(field[1]);
     if (field[2] === 'scope') {
-      if (args.length === 0) reply([this.slots.get(slot)?.scope ?? '']);
+      const saved = this.slots.get(slot);
+      if (args.length === 0) reply([saved?.scope ?? '']);
+      else if (saved) saved.scope = String(args[0]);
       return true;
     }
     if (args.length === 0) reply([this.names.get(slot) ?? '']);

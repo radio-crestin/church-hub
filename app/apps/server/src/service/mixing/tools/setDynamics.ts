@@ -26,6 +26,8 @@ export interface DynamicsInput {
   /** Parallel compression: the dry/wet mix, %. */
   mix?: number
   auto?: boolean
+  /** The key source, as the console numbers or names it (a side-chain from another channel): routing, so `mixing.setup`. */
+  keysrc?: number | string
   /** The side-chain filter (de-essing: a high band). */
   filter?: { on?: boolean; type?: string; f?: number }
 }

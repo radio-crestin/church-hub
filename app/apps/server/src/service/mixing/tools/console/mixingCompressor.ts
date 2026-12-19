@@ -38,6 +38,12 @@ export const mixingCompressorTool = defineTool({
       .optional()
       .describe('Parallel compression: the dry/wet mix, %'),
     auto: z.boolean().optional().describe('Automatic attack and release'),
+    keysrc: z
+      .union([z.number(), z.string()])
+      .optional()
+      .describe(
+        'The key source, as the console numbers or names it (side-chain from another channel); routing, so it needs mixing.setup',
+      ),
     filter: sideChainFilterSchema.describe(
       'The side-chain filter (de-essing: a high band)',
     ),

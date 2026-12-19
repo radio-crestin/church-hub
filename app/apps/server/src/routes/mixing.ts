@@ -14,6 +14,7 @@ import { answerMixingRouting } from './mixing-routing'
 import { answerMixingScenes } from './mixing-scenes'
 import { refuseSetup } from './mixing-setting-access'
 import { answerMixingWatch } from './mixing-watch'
+import { errorStatus } from './mixingErrorStatus'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -22,11 +23,7 @@ import {
   applyTracked,
   discoverConsoles,
   getMixingStatus,
-  MixingConflictError,
   MixingInputError,
-  MixingNotConnectedError,
-  MixingNotFoundError,
-  MixingTooLargeError,
   parseMixValues,
   parseTargetKey,
   readMixState,
@@ -150,21 +147,18 @@ async function answer(
         (await answerMixingRouting(req, url)) ??
         (await answerMixingMeters(req, url, () => readJson(req))) ??
         (await answerMixingEquipment(req, url)) ??
-        (await answerMixingListen(req, url, () => readJson(req), userId)) ??
+        (await answerMixingListen(
+          req,
+          url,
+          () => readJson(req),
+          userId,
+          checkPermission,
+        )) ??
         (await answerMixingChanges(req, url, userId, checkPermission)) ??
         (await answerMixingRecordingTest(req, url)) ??
         answerMixingMeasureTest(req, url, userId)
       )
   }
-}
-
-function errorStatus(error: unknown): number {
-  if (error instanceof MixingInputError) return 400
-  if (error instanceof MixingNotFoundError) return 404
-  if (error instanceof MixingNotConnectedError) return 409
-  if (error instanceof MixingConflictError) return 409
-  if (error instanceof MixingTooLargeError) return 413
-  return 500
 }
 
 /** /api/mixing: the console's connection and saved consoles, its strips and parameters, typed mix changes (no raw OSC from clients), the change log, undo and the operator's locks. */

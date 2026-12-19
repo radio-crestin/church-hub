@@ -23,10 +23,10 @@ export const mixingFxTool = defineTool({
       .optional()
       .describe('The effect, as the console names it (HALL, PLAT, DLY…)'),
     params: z
-      .record(z.string().regex(/^\d+$/), z.number())
+      .record(z.string().regex(/^\d+$/), z.union([z.number(), z.string()]))
       .optional()
       .describe(
-        'Its parameters by number (1-based), on the console\'s scale: { "1": 40, "2": 2.5 } (osc_list_parameters section "fx/1/par")',
+        'Its parameters by number (1-based), on the console\'s scale: { "1": 40, "2": 2.5 } (osc_list_parameters section "fx/1/par"); an X Air choice also by its word, as the effect names it: { "3": "1/4", "7": "ON" }',
       ),
     insert: z
       .object({

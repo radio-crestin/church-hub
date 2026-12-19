@@ -5,6 +5,7 @@ import { applyTracked } from '../../changes/applyTracked'
 import { inConsoleTurn } from '../../changes/consoleTurn'
 import type { MixChange } from '../../changes/types'
 import { MixingInputError } from '../../console/mixingErrors'
+import { requireSetupPermission } from '../../console/requireSetupPermission'
 import { inRoutingTurn } from '../../hostfx/locks/inRoutingTurn'
 import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { changeAddress } from '../../hostfx/slots/changeAddress'
@@ -39,7 +40,8 @@ export interface AppliedMonitor {
  * overwrote, so release puts it back. Again on a held mix: sets back only
  * what the console lost, keeping the values it first overwrote. Refuses
  * when it would break a Host FX slot or another monitor, or when no USB
- * send is free (the person picks one). Planned and applied in the console's
+ * send is free (the person picks one), and without `mixing.setup` (the
+ * routing is the console's setup). Planned and applied in the console's
  * routing turn, so what Host FX slots and other monitors claim is checked as
  * it is then, and inside it in the console's turn, so no restore or undo
  * writes between its read and its writes.
@@ -72,8 +74,10 @@ async function applyInTurn(
       'monitorNeedsChoice',
     )
   }
+  const changes = plan.changes.map((c) => routingMixValue(c.address, c.value))
+  requireSetupPermission(changes, caller.permissions)
   const result = await applyTracked({
-    changes: plan.changes.map((c) => routingMixValue(c.address, c.value)),
+    changes,
     ...writerOf(caller, `Monitor: ${plan.label} on USB`),
     groupId: randomUUID(),
   })
