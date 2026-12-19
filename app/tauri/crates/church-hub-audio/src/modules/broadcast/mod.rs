@@ -10,6 +10,7 @@
 mod args;
 mod build;
 mod config;
+mod detect;
 mod diff;
 mod graph;
 mod measure;
@@ -25,6 +26,7 @@ use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
 use args::*;
 use audio_io::{NodeId, StreamOptions, Tap, TapSource};
+use config::BroadcastConfig;
 use graph::probe::Probe;
 use graph::Graph;
 use model::Model;
@@ -59,6 +61,9 @@ struct Running {
     output: Option<output::Output>,
     /// The backup held on air by hand (kept across output restarts).
     hand: bool,
+    detection: Option<detect::Detection>,
+    /// The microphones' quiet levels the detection learned, handed to the next one.
+    quiet: detect::QuietLevels,
 }
 
 #[derive(Default)]
@@ -209,17 +214,21 @@ impl Broadcast {
             ffmpeg: a.ffmpeg_path,
             output: None,
             hand: false,
+            detection: None,
+            quiet: detect::QuietLevels::default(),
         });
         ctx.out.event(
             "broadcast.state",
             json!({ "running": true, "problem": null }),
         );
         self.start_output(ctx);
+        self.start_detection(ctx);
         Ok(json!({ "sampleRate": rate, "inputs": inputs, "latencyMs": latency_ms }))
     }
 
     fn stop(&mut self, ctx: &mut Ctx, problem: Option<&str>) {
         self.stop_output(ctx);
+        self.stop_detection(ctx);
         let Some(run) = self.running.take() else {
             return;
         };
@@ -261,12 +270,18 @@ impl Broadcast {
         let output = (&a.config.output, a.config.target_lufs);
         let output_changed = output != (&model.config.output, model.config.target_lufs);
         let next_output = (a.config.output.clone(), a.config.target_lufs);
+        let detect_changed = a.config.detect != model.config.detect
+            || listened(&a.config) != listened(&model.config);
+        let next_detect = detect_changed.then(|| a.config.clone());
         if diff::structural(&model.config, &a.config) {
             drop(model);
             let responder = ctx.defer(Duration::from_secs(30));
             build::spawn(run.model.clone(), a.config, run.rate, BLOCK, responder);
             if output_changed {
                 self.restart_output(ctx, next_output);
+            }
+            if let Some(next) = next_detect {
+                self.restart_detection(ctx, &next);
             }
             return Ok(Value::Null);
         }
@@ -277,6 +292,9 @@ impl Broadcast {
         drop(model);
         if output_changed {
             self.restart_output(ctx, next_output);
+        }
+        if let Some(next) = next_detect {
+            self.restart_detection(ctx, &next);
         }
         Ok(json!({ "latencyMs": latency_ms, "rebuilt": false }))
     }
@@ -343,6 +361,52 @@ impl Broadcast {
             (model.config.output, model.config.target_lufs) = next;
         }
         self.start_output(ctx);
+    }
+
+    fn start_detection(&mut self, ctx: &mut Ctx) {
+        let Some(run) = self.running.as_ref() else {
+            return;
+        };
+        let config = run.model.lock().expect("model lock").config.clone();
+        self.start_detection_on(ctx, &config);
+    }
+
+    /// Listens on `config`'s role microphones (the model may not hold it yet: a rebuild is still running).
+    fn start_detection_on(&mut self, ctx: &mut Ctx, config: &BroadcastConfig) {
+        let Some(run) = self.running.as_mut() else {
+            return;
+        };
+        let started = detect::Detection::start(
+            ctx,
+            &run.device,
+            run.rate,
+            config,
+            run.quiet.clone(),
+            run.model.clone(),
+        );
+        match started {
+            Ok(detection) => run.detection = detection,
+            Err(e) => {
+                log::error!("broadcast: no detection: {e}");
+                let model = run.model.lock().expect("model lock");
+                model.event("error", format!("The detection didn't start: {e}"));
+            }
+        }
+    }
+
+    fn stop_detection(&mut self, ctx: &mut Ctx) {
+        let Some(run) = self.running.as_mut() else {
+            return;
+        };
+        if let Some(detection) = run.detection.take() {
+            detection.stop(ctx);
+        }
+    }
+
+    /// A new detection setup or new role microphones: listening starts again, keeping the quiet levels.
+    fn restart_detection(&mut self, ctx: &mut Ctx, next: &BroadcastConfig) {
+        self.stop_detection(ctx);
+        self.start_detection_on(ctx, next);
     }
 
     fn on_air(&mut self, a: OnAirArgs) -> Result<Value, Failure> {
@@ -503,6 +567,10 @@ impl Module for Broadcast {
                         .output
                         .as_ref()
                         .map_or(Value::Null, output::Output::status);
+                    let heard = r
+                        .detection
+                        .as_ref()
+                        .map(|d| d.status.lock().expect("detect status").clone());
                     status::live(
                         &r.model.lock().expect("model lock"),
                         &r.shared,
@@ -510,6 +578,7 @@ impl Module for Broadcast {
                         r.rate,
                         r.started,
                         output,
+                        heard,
                     )
                 }))
             }
@@ -593,6 +662,18 @@ impl Module for Broadcast {
             self.stop(ctx, Some("mixFailed"));
         }
     }
+}
+
+/// The channels the detection listens to, by name and input: a change to them restarts it.
+fn listened(config: &BroadcastConfig) -> Vec<(&str, u16)> {
+    let d = &config.detect;
+    let roles: Vec<&String> = d.speech.iter().chain(&d.team).chain(&d.room).collect();
+    config
+        .channels
+        .iter()
+        .filter(|c| roles.contains(&&c.name))
+        .map(|c| (c.name.as_str(), c.source))
+        .collect()
 }
 
 /// Whether this process serves a test server, which alone takes `broadcast.testFeedDrop`.

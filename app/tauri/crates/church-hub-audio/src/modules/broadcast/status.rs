@@ -2,6 +2,7 @@
 //! atomics and its last published levels, never from the graph itself (the mix thread owns it).
 
 use super::config::{BroadcastConfig, Follow, OFF_DB};
+use super::detect::detector::DetectStatus;
 use super::graph::InsertHandle;
 use super::model::Model;
 use super::node::Node;
@@ -29,7 +30,9 @@ pub fn live(
     rate: u32,
     started: Instant,
     output: Value,
+    heard: Option<DetectStatus>,
 ) -> Value {
+    let heard = heard.unwrap_or_default();
     let levels = shared.levels();
     let loudness = shared.loudness();
     let (cpu, cpu_peak) = shared.cpu();
@@ -98,6 +101,10 @@ pub fn live(
             "enabled": config.detect.enabled,
             "mode": model.mode,
             "sinceMs": model.mode_since.elapsed().as_millis() as u64,
+            "scores": heard.scores,
+            "roomMusic": heard.room_music,
+            "bestRoom": heard.best_room,
+            "warmingUp": heard.warming_up,
         },
         "profile": model.profile_status(),
         "output": output,

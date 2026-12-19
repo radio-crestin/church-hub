@@ -177,6 +177,45 @@ fn refuses_a_setup_that_names_an_input_the_card_lacks() {
     );
 }
 
+#[test]
+fn listens_for_content_when_detection_is_on_and_stops_when_it_goes_off() {
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let mut config = setup(true);
+    config["detect"] = json!({ "enabled": true, "speech": ["Voice"], "room": ["Room"] });
+    let started = request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": config }),
+    );
+    assert!(started["result"].is_object(), "{started}");
+    std::thread::sleep(Duration::from_millis(2_300));
+    let content = status(&mut server, &lines)["content"].clone();
+    assert_eq!(content["enabled"], true, "{content}");
+    assert_eq!(
+        content["warmingUp"], true,
+        "a minute of listening first: {content}"
+    );
+    assert_eq!(
+        content["bestRoom"], "Room",
+        "a 2 s window was heard: {content}"
+    );
+
+    config["detect"]["enabled"] = json!(false);
+    let applied = request(
+        &mut server,
+        &lines,
+        "broadcast.apply",
+        json!({ "config": config }),
+    );
+    assert_eq!(applied["result"]["rebuilt"], false, "{applied}");
+    let content = status(&mut server, &lines)["content"].clone();
+    assert_eq!(content["enabled"], false, "{content}");
+    assert_eq!(content["bestRoom"], Value::Null, "{content}");
+    request(&mut server, &lines, "broadcast.stop", json!({}));
+}
+
 /// The bundled ffmpeg `bun run build:audio` (or the release) put next to the sidecars, if it's there.
 fn bundled_ffmpeg() -> Option<std::path::PathBuf> {
     let bin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bin");
