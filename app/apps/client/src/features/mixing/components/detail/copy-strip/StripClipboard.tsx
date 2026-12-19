@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
 import { type PasteSection, PasteStripDialog } from './PasteStripDialog'
-import { copyStrip, useCopiedStrip } from './stripClipboard'
+import { copyStrip, useCopiedStrip } from './stripClipboardStore'
 import { useInfo } from '../../../hooks/useInfoLine'
 import { useMixingMutation } from '../../../hooks/useMixingMutation'
 import { mixingRequest } from '../../../service/mixingRequest'
