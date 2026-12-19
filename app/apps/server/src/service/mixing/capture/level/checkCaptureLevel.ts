@@ -1,69 +1,48 @@
-import { randomUUID } from 'node:crypto'
-
+import { type HearOptions, hearMic } from './hearMic'
 import { levelAdvice } from './levelAdvice'
 import { suggestGain } from './suggestGain'
-import { MixingInputError } from '../../console/mixingErrors'
 import { judgeInput } from '../../signal/levels/judgeInput'
 import { levelStats } from '../../signal/levels/levelStats'
-import { listenToInputs } from '../../signal/levels/listenToInputs'
-import {
-  type SimulatedPhone,
-  simulatedLevels,
-} from '../../signal/levels/simulatedLevels'
 import { getCaptureSetup } from '../getCaptureSetup'
 import { requireSetupConsole } from '../mixer/requireSetupConsole'
 import type { LevelCheck } from '../types'
 import { upsertCaptureSetup } from '../upsertCaptureSetup'
 
-export interface LevelCheckOptions {
-  seconds: number
-  /** A dry run: the channel reads this level, no console needed. */
-  simulate?: Pick<SimulatedPhone, 'levelDbfs' | 'noiseFloorDbfs'>
-  abort?: AbortSignal
-}
+export type LevelCheckOptions = HearOptions
 
 /**
- * Listens to a "mixer" setup's mic on the console's input meter of its
- * channel (pre-fader) while someone talks, claps or plays pink noise at it,
- * judges the level (judgeInput: pauses gated out, a mic heard on another
- * channel named) and suggests a preamp gain. Kept as the setup's last check.
- * The computer's own capture is checked once Church Hub records audio
- * (CH-292): an interface setup has nothing to read until then.
+ * Listens to a setup's mic while someone talks, claps or plays pink noise at
+ * it: a "mixer" setup on the console's input meter of its channel
+ * (pre-fader), an interface setup recorded through the computer's sound
+ * card; from now, or from a tap on the phone page (startOn). Judges the
+ * level (judgeInput: pauses gated out, a mic heard on another console
+ * channel named) and suggests a preamp gain, or for an interface the change
+ * to make on its gain knob. Kept as the setup's last check.
  */
 export async function checkCaptureLevel(
   setupId: string,
   options: LevelCheckOptions,
 ) {
   const setup = getCaptureSetup(setupId)
-  const mixer = setup.mixer
-  if (setup.route !== 'mixer' || !mixer) {
-    throw new MixingInputError(
-      `${setup.name} records through an audio interface: its level is checked once Church Hub records audio from the computer`,
-    )
-  }
-  const channel = mixer.channel ?? mixer.input
-  if (!options.simulate) requireSetupConsole(mixer)
-  const heard = options.simulate
-    ? await simulatedLevels(
-        channel,
-        options.simulate,
-        options.seconds,
-        0,
-        undefined,
-        options.abort,
-      )
-    : await listenToInputs(
-        `capture-level-${randomUUID()}`,
-        options.seconds * 1000,
-        { signal: options.abort },
-      )
-  const target = heard.find((l) => l.channel === channel) ?? {
+  const mixer = setup.route === 'mixer' ? setup.mixer : undefined
+  if (mixer && !options.simulate) requireSetupConsole(mixer)
+  // The console's strip, or the sound card's input.
+  const channel = mixer
+    ? (mixer.channel ?? mixer.input)
+    : setup.computer.inputChannel
+  const heard = await hearMic(setup, channel, options)
+  if ('cancelled' in heard) return heard
+  const target = heard.levels.find((l) => l.channel === channel) ?? {
     channel,
     ...levelStats([]),
   }
-  const check = judgeInput(target, heard)
+  const check = judgeInput(target, mixer ? heard.levels : [target])
   const advice = levelAdvice(check, setup)
-  const suggestedGainDb = suggestGain(check, mixer.gainDb)
+  const suggestedGainDb = mixer ? suggestGain(check, mixer.gainDb) : undefined
+  const gainChangeDb =
+    !mixer && check.verdict !== 'ok' && check.verdict !== 'no-signal'
+      ? check.suggestedTrimDb
+      : undefined
   const lastLevelCheck: LevelCheck = {
     date: new Date().toISOString(),
     peakDbfs: check.level.peakDbfs,
@@ -73,7 +52,11 @@ export async function checkCaptureLevel(
     }),
     verdict: check.verdict,
     advice,
-    source: options.simulate ? 'simulated' : 'console-meter',
+    source: options.simulate
+      ? 'simulated'
+      : mixer
+        ? 'console-meter'
+        : 'sound-card',
   }
   upsertCaptureSetup({
     ...setup,
@@ -82,12 +65,22 @@ export async function checkCaptureLevel(
   })
   return {
     channel,
+    ...(!mixer && {
+      device: setup.computer.inputDevice,
+      inputChannel: setup.computer.inputChannel,
+    }),
     ...lastLevelCheck,
     ...(check.louderOn !== undefined && { louderOn: check.louderOn }),
     ...(suggestedGainDb !== undefined && { suggestedGainDb }),
-    ...(!mixer.configuredAt && {
-      warning:
-        'The input is not configured (capture_configure_mixer_input): its gain, phantom and processing may not be the setup’s yet.',
+    ...(gainChangeDb !== undefined && { gainChangeDb }),
+    ...(heard.tappedAtMs !== undefined && {
+      tappedAtMs: heard.tappedAtMs,
+      startedAfterTapMs: heard.startedAfterTapMs,
     }),
+    ...(mixer &&
+      !mixer.configuredAt && {
+        warning:
+          'The input is not configured (capture_configure_mixer_input): its gain, phantom and processing may not be the setup’s yet.',
+      }),
   }
 }

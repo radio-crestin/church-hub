@@ -3,7 +3,7 @@ import { judgeInput, NO_TARGET_NOTE } from '../levels/judgeInput'
 import { listenToInputs } from '../levels/listenToInputs'
 import { PHONE_SPEAKER_NOTE, PHONE_VOLUME_NOTE } from '../levels/phoneLevels'
 import type { InputCheck, InputSource } from '../levels/types'
-import type { SignalPrompt } from '../sessions/types'
+import type { TapStart } from '../sessions/types'
 
 export interface ListenInput {
   /** Every channel to report, targets and references together. */
@@ -15,13 +15,7 @@ export interface ListenInput {
   seconds: number
   source: InputSource
   /** Listen from a tap on a phone page instead of from now. */
-  startOn?: {
-    sessionId: string
-    /** 1-based. */
-    step?: number
-    prompt: Omit<SignalPrompt, 'seconds'>
-    waitSeconds: number
-  }
+  startOn?: TapStart
 }
 
 /**

@@ -193,17 +193,25 @@ test.describe('Mixing: measurement-mic capture setups', () => {
       { setupId: 'UMIK on the laptop USB 2' },
     )
     expect(got.setup.name).toBe('UMIK on the laptop')
-    expect(got.next).toBe('Ready to measure.')
+    expect(got.next).toContain('capture_level_check')
     expect((await setups(request)).map((s) => s.id)).toContain(
       'minidsp-umik-1-interface',
     )
 
+    // Its level is checked on the computer's sound card (a dry run here: the card isn't plugged in).
     expect(
-      await refused(request, 'capture_level_check', {
+      await tool(request, 'capture_level_check', {
         setupId: 'UMIK on the laptop',
         simulate: { levelDbfs: -20 },
       }),
-    ).toContain('audio interface')
+    ).toMatchObject({ verdict: 'ok', source: 'simulated', device: 'Umik-1' })
+    expect(
+      (
+        await tool<{ next: string }>(request, 'capture_get_setup', {
+          setupId: 'UMIK on the laptop',
+        })
+      ).next,
+    ).toBe('Ready to measure.')
 
     expect(
       await tool(request, 'capture_remove_setup', {
