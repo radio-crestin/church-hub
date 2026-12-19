@@ -198,7 +198,8 @@ test('saves made elsewhere reach the PowerPoint stage, and its autosave never un
 
     await test.step('a save from the song editor shows on the stage when it returns', async () => {
       await page.getByTestId('song-edit').click()
-      await page.waitForURL(/edit=slides/)
+      // In the mode last chosen on this device: the text, since the modal.
+      await page.waitForURL(/edit=(slides|text)/)
       await replaceFirstSlideText(
         page.getByTestId('song-editor'),
         'Alpha from edit page',
