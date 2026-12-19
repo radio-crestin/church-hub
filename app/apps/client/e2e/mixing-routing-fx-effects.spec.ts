@@ -129,6 +129,9 @@ test.describe('Mixing: Routing & FX › Effects', () => {
         'select[data-testid="mixing-detail-fx:3-par-03"]',
       )
       await expect(mode).toHaveValue('M')
+      // A report within a second of Church Hub's own write of M is that
+      // write's echo (OwnWrites): X AIR Edit moves it later than that.
+      await page.waitForTimeout(1_100)
       // X AIR Edit picks the delay's first mode, ST, by its index.
       otherApp.send('/fx/3/par/03', 0)
       await expect(mode).toHaveValue('ST')

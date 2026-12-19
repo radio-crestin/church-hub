@@ -19,7 +19,8 @@ const usable = (raw: string | number | undefined) =>
 /**
  * Asks the console for the parameters it has no usable value of: all of
  * them once the slot holds another effect (loading one resets them), else
- * the choices a scene read can't give ("1/4" isn't a number).
+ * the choices a scene read can't give ("1/4" isn't a number). The answers
+ * are Church Hub's own reads (OwnWrites), never an operator's moves.
  */
 async function readFxParams(
   session: ConsoleSession,
@@ -33,13 +34,18 @@ async function readFxParams(
   types.set(slot, type)
   for (const address of addresses) {
     if (!retyped && usable(session.values.get(address))) continue
+    // Church Hub's own read: what it answers (a new effect's defaults) is
+    // nobody's move of the parameter.
+    session.ownWrites.announce([address])
     const answer = await session.driver
       .getParameter(address)
       .catch((error: unknown) => {
         mixingLogger.debug('The console did not answer', { address, error })
         return null
       })
-    if (answer) session.values.set(address, answer.value)
+    if (!answer) continue
+    session.ownWrites.confirm(address, answer.value)
+    session.values.set(address, answer.value)
   }
 }
 
