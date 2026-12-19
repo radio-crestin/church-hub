@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
+import { ParamBits } from './ParamBits'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import { ParamSwitch } from './ParamSwitch'
+import { ParamText } from './ParamText'
 import type { ParamWrite } from './paramWrite'
 import type { MixParamInfo } from '../../types'
 import { deviceParamLabel } from '../../utils/deviceParamLabel'
@@ -20,7 +22,7 @@ const isSwitch = (info: MixParamInfo) =>
   info.type.values.includes('OFF') &&
   info.type.values.includes('ON')
 
-/** Any console parameter, with the control its type calls for: a switch, a list, a knob, or its value as text. */
+/** Any console parameter, with the control its type calls for: a switch, a list, a knob, a name typed in, or a chip per member. */
 export function ParamControl({
   info,
   disabled,
@@ -31,7 +33,7 @@ export function ParamControl({
   if (isSwitch(info)) {
     return (
       <div className="flex w-28 flex-col gap-1">
-        <span className="truncate text-xs text-fg-label">
+        <span className="line-clamp-2 text-xs text-fg-label">
           {label ?? deviceParamLabel(info.param, t)}
         </span>
         <ParamSwitch
@@ -56,16 +58,24 @@ export function ParamControl({
         </div>
       )
     case 'string':
+      return (
+        <div className="w-28">
+          <ParamText
+            info={info}
+            disabled={disabled}
+            onWrite={onWrite}
+            label={label}
+          />
+        </div>
+      )
     case 'bitmap':
       return (
-        <div className="flex w-28 flex-col gap-1">
-          <span className="truncate text-xs text-fg-label">
-            {label ?? deviceParamLabel(info.param, t)}
-          </span>
-          <span className="truncate text-sm tabular-nums text-fg">
-            {info.value === null ? '—' : String(info.value)}
-          </span>
-        </div>
+        <ParamBits
+          info={info}
+          disabled={disabled}
+          onWrite={onWrite}
+          label={label}
+        />
       )
     default:
       return (

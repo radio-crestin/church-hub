@@ -1,8 +1,9 @@
 import { connectedSession } from './consoleConnection'
+import { consoleResets } from './consoleResets'
 import { flushStrips, recordValue } from './consoleSession'
 import { emitConsoleValue } from './consoleValueListeners'
 import { currentValue } from './currentValue'
-import { fromConsoleValue } from './paramValue'
+import { loggedValue } from './loggedValue'
 import { resolveMixValue } from './resolveMixValue'
 import type { AppliedMixValue, MixValue } from '../types'
 
@@ -19,7 +20,8 @@ export interface ApplyMixResult {
  * a value the console doesn't take stops the rest. Each applied value carries
  * its parameter by its one name and what the console had before, for an
  * undo. Its echo from the console is known as Church Hub's own (OwnWrites),
- * never someone else's change.
+ * never someone else's change, and so are the values the console resets
+ * because of it as it takes it (consoleResets: a new effect's defaults).
  */
 export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
   const session = connectedSession()
@@ -32,15 +34,17 @@ export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
       for (const { change, address, meta, wire } of writes) {
         try {
           const before = await currentValue(session, address)
-          session.ownWrites.announce([address])
+          const resets = consoleResets(address)
+          session.ownWrites.announce([address, ...resets])
           const written = await session.driver.setParameter(address, wire)
           session.ownWrites.confirm(address, written.value)
+          session.ownWrites.settle(resets)
           recordValue(session, written)
           emitConsoleValue({ address, value: written.value, own: true })
           applied.push({
             change,
-            before: fromConsoleValue(meta, before),
-            after: fromConsoleValue(meta, written.value),
+            before: loggedValue(session, address, meta, before),
+            after: loggedValue(session, address, meta, written.value),
           })
         } catch (error) {
           return { applied, failed: { change, error: String(error) } }

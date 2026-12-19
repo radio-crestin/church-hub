@@ -133,7 +133,7 @@ test.describe('Mixing › Agents', () => {
       page.getByTestId('mixing-setup-section-terminals'),
     ).toHaveCount(0)
     // The number keys reach it too.
-    await page.keyboard.press('7')
+    await page.keyboard.press('8')
     await expect(page).toHaveURL(/view=agents/)
   })
 

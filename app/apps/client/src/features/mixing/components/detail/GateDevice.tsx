@@ -4,6 +4,7 @@ import { DevicePanel } from './DevicePanel'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
+import { SidechainRow } from './SidechainRow'
 import { TransferCurve } from './TransferCurve'
 import { DeviceReductionMeter } from '../../meters/components/DeviceReductionMeter'
 import { type Device, findParam } from '../../utils/deviceChain'
@@ -34,40 +35,48 @@ export function GateDevice({ device, disabled, onWrite }: GateDeviceProps) {
 
   return (
     <DevicePanel device={device} disabled={disabled} onWrite={onWrite}>
-      <div className="flex flex-wrap gap-3 sm:flex-nowrap">
-        <div className="flex shrink-0 flex-col gap-2">
-          <div className="flex gap-1.5">
-            <TransferCurve
-              output={(input) =>
-                gateOutput(input, { threshold, range, mode: modeValue })
-              }
-              floor={-80}
-              threshold={threshold}
-              label={t('detail.gate.curve')}
-              testId="mixing-gate-curve"
-            />
-            <DeviceReductionMeter
-              device="gate"
-              name={t('detail.device.gate')}
-            />
-          </div>
-          {mode && (
-            <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
-          )}
-        </div>
-        <div className="grid grid-cols-3 content-start gap-x-1 gap-y-2">
-          {KNOBS.map((param) => {
-            const info = at(param)
-            return info ? (
-              <ParamKnob
-                key={param}
-                info={info}
-                disabled={disabled}
-                onWrite={onWrite}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-3 sm:flex-nowrap">
+          <div className="flex shrink-0 flex-col gap-2">
+            <div className="flex gap-1.5">
+              <TransferCurve
+                output={(input) =>
+                  gateOutput(input, { threshold, range, mode: modeValue })
+                }
+                floor={-80}
+                threshold={threshold}
+                label={t('detail.gate.curve')}
+                testId="mixing-gate-curve"
               />
-            ) : null
-          })}
+              <DeviceReductionMeter
+                device="gate"
+                name={t('detail.device.gate')}
+              />
+            </div>
+            {mode && (
+              <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
+            )}
+          </div>
+          <div className="grid grid-cols-3 content-start gap-x-1 gap-y-2">
+            {KNOBS.map((param) => {
+              const info = at(param)
+              return info ? (
+                <ParamKnob
+                  key={param}
+                  info={info}
+                  disabled={disabled}
+                  onWrite={onWrite}
+                />
+              ) : null
+            })}
+          </div>
         </div>
+        <SidechainRow
+          device={device}
+          section="gate"
+          disabled={disabled}
+          onWrite={onWrite}
+        />
       </div>
     </DevicePanel>
   )

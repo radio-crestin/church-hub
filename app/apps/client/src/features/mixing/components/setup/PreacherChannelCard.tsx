@@ -30,6 +30,7 @@ export function PreacherChannelCard({ canSetup }: { canSetup: boolean }) {
       level: 0,
       pan: null,
       dcas: [],
+      muteGroups: [],
     }))
 
   return (

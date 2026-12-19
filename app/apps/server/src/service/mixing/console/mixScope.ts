@@ -66,7 +66,8 @@ export function mixScope(
   const field = address.slice(node.length + 1)
   if (field === 'phantom') return 'phantom'
   if (ROUTING_FIELDS.has(field)) return 'routing'
-  if (category === 'insert' && field === 'sel') return 'routing'
+  if (category === 'insert' && (field === 'sel' || field === 'fxslot'))
+    return 'routing'
   return 'sound'
 }
 

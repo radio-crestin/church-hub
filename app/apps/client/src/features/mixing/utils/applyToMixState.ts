@@ -13,6 +13,9 @@ function withValue(strip: MixStrip, { param, value }: MixValue): MixStrip {
   if (param === 'name' && typeof value === 'string') {
     return { ...strip, name: value }
   }
+  if (param === 'color' && typeof value === 'string') {
+    return { ...strip, color: value }
+  }
   return strip
 }
 
@@ -22,7 +25,7 @@ function matches(strip: MixStrip, { target }: MixValue): boolean {
   return strip.kind === target.kind && strip.number === target.number
 }
 
-/** The mix state with a strip's mute, fader, pan or name already changed, shown before the console answers. */
+/** The mix state with a strip's mute, fader, pan, name or colour already changed, shown before the console answers. */
 export function applyToMixState(state: MixState, value: MixValue): MixState {
   const update = (strip: MixStrip) =>
     matches(strip, value) ? withValue(strip, value) : strip

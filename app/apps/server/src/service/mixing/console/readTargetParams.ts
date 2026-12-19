@@ -10,6 +10,7 @@ import { mixParamOfAddress } from './mixParamOfAddress'
 import { stripPath } from './mixValueAddress'
 import { fromConsoleValue } from './paramValue'
 import { readConsoleValues } from './readStripValues'
+import { xairFxParamInfos } from './xairFxParamInfos'
 import type { ConsoleKind, MixParam, MixParamValue, MixTarget } from '../types'
 
 /** A parameter of a target as the Detail pane and the assistant read it. */
@@ -81,7 +82,7 @@ export async function readTargetParams(
     const read = await readConsoleValues(session.driver, kind, missing)
     for (const [address, value] of read) session.values.set(address, value)
   }
-  return params.map((meta) => {
+  const infos = params.map((meta): MixParamInfo => {
     const raw = session.values.get(meta.address)
     return {
       ...mixParamOfAddress(meta.address),
@@ -93,4 +94,8 @@ export async function readTargetParams(
       value: raw === undefined ? null : fromConsoleValue(meta, raw),
     }
   })
+  // An X Air effect's parameters are named and scaled by the effect it holds.
+  return target.kind === 'fx' && kind === 'xair'
+    ? await xairFxParamInfos(infos, session)
+    : infos
 }

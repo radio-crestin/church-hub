@@ -34,6 +34,7 @@ import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
+import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
 import { allStrips } from '../utils/allStrips'
@@ -220,6 +221,7 @@ function MixingWorkspace({
             />
           )}
           {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
+          {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && <StreamView />}

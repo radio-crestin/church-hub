@@ -50,7 +50,11 @@ export async function answerMixingMeters(
       return Response.json({ data: { ticket: issueMeterTicket() } })
     case 'GET /api/mixing/meters/streaming':
       return Response.json({
-        data: { levels: isStreaming('levels'), rta: isStreaming('rta') },
+        data: {
+          levels: isStreaming('levels'),
+          rta: isStreaming('rta'),
+          console: isStreaming('console'),
+        },
       })
     case 'GET /api/mixing/meters':
       return Response.json({

@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
 import { DevicePanel } from './DevicePanel'
-import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
 import { useTargetParams } from '../../hooks/useTargetParams'
+import { FxSetting } from '../../routing-fx/effects/FxSetting'
 import { type Device, findParam } from '../../utils/deviceChain'
 
 interface InsertDeviceProps {
@@ -25,7 +25,10 @@ function insertedEffect(slot: unknown): number | null {
 /** The insert: which effect slot it uses, before or after the processing, and that effect's type and first parameters. */
 export function InsertDevice({ device, disabled, onWrite }: InsertDeviceProps) {
   const { t } = useTranslation('mixing')
-  const slot = findParam(device.params, 'insert/sel')
+  // X32 `insert/sel`, X Air `insert/fxslot`.
+  const slot =
+    findParam(device.params, 'insert/sel') ??
+    findParam(device.params, 'insert/fxslot')
   const position = findParam(device.params, 'insert/pos')
   const effect = insertedEffect(slot?.value)
   const fx = useTargetParams(
@@ -41,7 +44,12 @@ export function InsertDevice({ device, disabled, onWrite }: InsertDeviceProps) {
       <div className="flex w-full flex-col gap-3 sm:w-[13.5rem]">
         <div className="grid grid-cols-2 gap-2">
           {slot && (
-            <ParamSelect info={slot} disabled={disabled} onWrite={onWrite} />
+            <ParamSelect
+              info={slot}
+              disabled={disabled}
+              onWrite={onWrite}
+              label={t('param.insert.sel')}
+            />
           )}
           {position && (
             <ParamSelect
@@ -65,7 +73,7 @@ export function InsertDevice({ device, disabled, onWrite }: InsertDeviceProps) {
             )}
             <div className="grid grid-cols-3 gap-x-1 gap-y-2">
               {fxParams.map((info) => (
-                <ParamKnob
+                <FxSetting
                   key={info.address}
                   info={info}
                   disabled={disabled}

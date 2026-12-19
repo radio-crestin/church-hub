@@ -5,6 +5,7 @@ import { InputDevice } from './InputDevice'
 import { InsertDevice } from './InsertDevice'
 import type { ParamWrite } from './paramWrite'
 import { SendsDevice } from './SendsDevice'
+import { SetupDevice } from './SetupDevice'
 import { AnalyserPanel } from '../../meters/components/AnalyserPanel'
 import { useMeterStrip } from '../../meters/context/MeterStripContext'
 import type { Device } from '../../utils/deviceChain'
@@ -16,6 +17,7 @@ interface DeviceChainProps {
 }
 
 const DEVICES = {
+  setup: SetupDevice,
   input: InputDevice,
   gate: GateDevice,
   eq: EqDevice,

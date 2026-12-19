@@ -1,7 +1,14 @@
 import type { MixParamInfo } from '../types'
 
 /** The Detail pane's devices, in signal order. */
-export type DeviceKind = 'input' | 'gate' | 'eq' | 'dyn' | 'insert' | 'sends'
+export type DeviceKind =
+  | 'setup'
+  | 'input'
+  | 'gate'
+  | 'eq'
+  | 'dyn'
+  | 'insert'
+  | 'sends'
 
 export interface Device {
   kind: DeviceKind
@@ -10,13 +17,35 @@ export interface Device {
   activator: MixParamInfo | null
 }
 
-const ORDER: DeviceKind[] = ['input', 'gate', 'eq', 'dyn', 'insert', 'sends']
+const ORDER: DeviceKind[] = [
+  'setup',
+  'input',
+  'gate',
+  'eq',
+  'dyn',
+  'insert',
+  'sends',
+]
 
-/** Which device a parameter belongs to; null for what the strip itself shows (fader, mute, name, groups). */
+/** What the strip is and where it goes: its name, colour, source, USB return, main and group assignments. */
+const SETUP_PARAMS = new Set([
+  'name',
+  'color',
+  'preamp/rtnsw',
+  'preamp/rtntrim',
+  'mix/lr',
+  'mix/st',
+  'mix/mono',
+  'mix/mlevel',
+])
+const SETUP_SECTIONS = new Set(['config', 'grp', 'automix'])
+
+/** Which device a parameter belongs to; null for what the strip itself shows (fader, mute, pan). */
 function deviceOf({ target, param }: MixParamInfo): DeviceKind | null {
   if (target.kind === 'headamp') return 'input'
   if (target.kind === 'send') return 'sends'
-  const section = param.split('/')[0]
+  const section = param.split('/')[0] ?? ''
+  if (SETUP_PARAMS.has(param) || SETUP_SECTIONS.has(section)) return 'setup'
   if (section === 'preamp' || section === 'delay') return 'input'
   if (section === 'gate') return 'gate'
   if (section === 'eq' || section === 'geq') return 'eq'
@@ -29,8 +58,8 @@ function deviceOf({ target, param }: MixParamInfo): DeviceKind | null {
 
 /**
  * A block's parameters as the chain of devices the Detail pane shows, left to
- * right in signal order: input, gate, EQ, compressor, insert, sends. Only the
- * devices this block has: a DCA has none.
+ * right: its setup, then in signal order input, gate, EQ, compressor, insert,
+ * sends. Only the devices this block has: a DCA has only its setup.
  */
 export function deviceChain(params: MixParamInfo[]): Device[] {
   const byKind = new Map<DeviceKind, MixParamInfo[]>()

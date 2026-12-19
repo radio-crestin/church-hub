@@ -5,13 +5,15 @@ import fs from 'node:fs';
 import { parseScene } from '../scene/scn-format.js';
 import type { OscArg } from '../osc/osc-types.js';
 import { FakeXr18Client } from './fake-xr18.js';
-import { inputsBank, levelsBank, type MeterScene, QUIET_BANK_SIZES, quietBank, reductionBank, rtaBank, stripBank } from './xr18-meter-banks.js';
+import { automixBank, dcaBank, inputsBank, levelsBank, type MeterScene, outputsBank, QUIET_BANK_SIZES, quietBank, reductionBank, rtaBank, stripBank } from './xr18-meter-banks.js';
+import { Xr18Snapshots } from './xr18-snapshots.js';
 
 /**
  * An XR18 on UDP, for the real XairDriver (and the app) to connect to: the scene logic of FakeXr18Client (typed
  * writes change the scene, `/` set-node lines are ignored as firmware 1.26 does, /node answers a line), plus what
  * the driver needs on the wire: /info, value reads, /xremote(nfb) clients that get every write made by another
- * client, and meter subscriptions as the console takes them (xr18-meter-banks has what the banks read).
+ * client, meter subscriptions as the console takes them (xr18-meter-banks has what the banks read), and the
+ * console's own 64 snapshots (xr18-snapshots).
  *
  * Meters: `/meters ,s[iii] <bank> [arg arg factor]` and `/batchsubscribe ,ssiii <alias> <bank> arg arg factor` (what
  * X AIR Edit sends) stream a bank every 50 ms × its time factor (0 counts as 1) for 10 s; `/renew ,s <alias>` (none:
@@ -26,6 +28,8 @@ export interface Xr18Emulator {
   mixer: FakeXr18Client;
   /** Meter banks sent so far, by bank (`/meters/1`). */
   sent: Map<string, number>;
+  /** The meter banks some client is subscribed to now (`/meters/1`…), each until its 10 s run out. */
+  meterBanks(): string[];
   close(): Promise<void>;
 }
 
@@ -112,6 +116,7 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
   const overrides = new Map<number, number>();
   // What isn't in a scene: the solo switches and state (/-stat/...), actions. Read back as last written, 0 at first.
   const status = new Map<string, OscArg>();
+  const snapshots = new Xr18Snapshots(mixer);
 
   const send = (to: { port: number; address: string }, address: string, args: OscArg[]) =>
     socket.send(encode(address, args), to.port, to.address);
@@ -177,10 +182,13 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         });
         return;
       }
+      if (snapshots.handle(address, args, (reply) => send(from, address, reply))) return;
       if (address.startsWith('/-')) {
         if (args.length === 0) send(from, address, [status.get(address) ?? 0]);
         else status.set(address, args[0]!);
         if (args.length === 0) return;
+        // The scene's own (/-stat/solosw): its /node read answers what was written.
+        mixer.send(address, ...args);
         for (const [key, remote] of remotes) if (key !== who && remote.until >= Date.now()) send(remote, address, args);
         return;
       }
@@ -218,6 +226,9 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         : sub.bank === '/meters/4' ? rtaBank(levels, scene.rtaSource(), t)
         : sub.bank === '/meters/0' ? stripBank(levels, sub.arg)
         : sub.bank === '/meters/2' ? inputsBank(levels)
+        : sub.bank === '/meters/5' ? outputsBank(levels)
+        : sub.bank === '/meters/7' ? automixBank()
+        : sub.bank === '/meters/8' ? dcaBank(levels)
         : QUIET_BANK_SIZES[sub.bank] ? quietBank(QUIET_BANK_SIZES[sub.bank]!)
         : null;
       if (!values) continue;
@@ -239,5 +250,7 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
     await new Promise<void>((resolve) => socket.close(() => resolve()));
   }
 
-  return { ip, port: socket.address().port, mixer, sent, close };
+  const meterBanks = () =>
+    [...new Set([...meters.values()].filter((sub) => sub.until >= Date.now()).map((sub) => sub.bank))].sort();
+  return { ip, port: socket.address().port, mixer, sent, meterBanks, close };
 }

@@ -1,4 +1,5 @@
 import { MixingInputError } from '../service/mixing'
+import { clearSolo } from '../service/mixing/listen/clearSolo'
 import { listenStatus } from '../service/mixing/listen/listenStatus'
 import { startListen } from '../service/mixing/listen/startListen'
 import { stopListen } from '../service/mixing/listen/stopListen'
@@ -22,7 +23,7 @@ function parseListen(body: unknown): {
   return { strip: strip.trim(), mode: mode ?? null }
 }
 
-/** /api/mixing/listen: one strip soloed alone on the phones (Listen), and back; /api/mixing/solo-loop: the loop it hears through. */
+/** /api/mixing/listen: one strip soloed alone on the phones (Listen), and back; /api/mixing/solo-loop: the loop it hears through; /api/mixing/console/clear-solo: every solo off. */
 export async function answerMixingListen(
   req: Request,
   url: URL,
@@ -31,6 +32,12 @@ export async function answerMixingListen(
 ): Promise<Response | null> {
   if (url.pathname === '/api/mixing/solo-loop' && req.method === 'GET') {
     return Response.json({ data: await soloLoopReport() })
+  }
+  if (
+    url.pathname === '/api/mixing/console/clear-solo' &&
+    req.method === 'POST'
+  ) {
+    return Response.json({ data: await clearSolo() })
   }
   if (url.pathname !== '/api/mixing/listen') return null
   if (req.method === 'GET') return Response.json({ data: listenStatus() })

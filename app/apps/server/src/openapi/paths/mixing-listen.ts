@@ -101,6 +101,30 @@ const soloLoopReport = {
 }
 
 export const mixingListenPaths = {
+  '/api/mixing/console/clear-solo': {
+    post: {
+      tags: ['Mixing'],
+      summary: 'Clear solo',
+      description:
+        "The console's Clear solo: a listen on now ends, then every solo switch still on goes off. Solos are the desk's state: nothing is logged. Needs `mixing.control`.",
+      security,
+      responses: {
+        '200': {
+          description: 'Cleared',
+          content: data({
+            type: 'object',
+            properties: {
+              cleared: {
+                type: 'integer',
+                description: 'How many solo switches it turned off',
+              },
+            },
+          }),
+        },
+        '409': { description: 'No console connected', content: errorBody },
+      },
+    },
+  },
   '/api/mixing/solo-loop': {
     get: {
       tags: ['Mixing'],

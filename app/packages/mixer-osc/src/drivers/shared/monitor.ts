@@ -26,6 +26,7 @@ export class OscMonitor {
   private xremoteInterval: ReturnType<typeof setInterval> | null = null;
   private meters: (() => void) | null = null;
   private rta: (() => void) | null = null;
+  private consoleMeters: (() => void) | null = null;
   private unsubscribe: (() => void) | null = null;
   private protocol: 'x32' | 'xair' = 'x32';
 
@@ -98,6 +99,21 @@ export class OscMonitor {
     return this.meters !== null;
   }
 
+  /** Streams the console's other banks (inputs, effects, outputs…), on demand, apart from the strips' levels. */
+  startConsoleMeters(oscClient: OscClient, addresses: string[]): void {
+    this.stopConsoleMeters();
+    if (addresses.length > 0) this.consoleMeters = this.keepSubscribed(oscClient, addresses);
+  }
+
+  stopConsoleMeters(): void {
+    this.consoleMeters?.();
+    this.consoleMeters = null;
+  }
+
+  get isConsoleMetering(): boolean {
+    return this.consoleMeters !== null;
+  }
+
   /** Streams the analyser's bank, on demand, apart from the level meters. */
   startRta(oscClient: OscClient, rtaAddress: string): void {
     this.stopRta();
@@ -120,6 +136,7 @@ export class OscMonitor {
       this.xremoteInterval = null;
     }
     this.stopMeters();
+    this.stopConsoleMeters();
     this.stopRta();
     if (this.unsubscribe) {
       this.unsubscribe();

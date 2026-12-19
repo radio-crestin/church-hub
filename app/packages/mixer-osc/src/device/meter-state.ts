@@ -41,6 +41,11 @@ export class MeterState {
     return () => this.listeners.delete(listener);
   }
 
+  /** Forgets one bank (it stopped streaming). */
+  delete(bankAddress: string): void {
+    this.banks.delete(bankAddress);
+  }
+
   getBank(bankAddress: string): MeterBankData | undefined {
     return this.banks.get(bankAddress);
   }

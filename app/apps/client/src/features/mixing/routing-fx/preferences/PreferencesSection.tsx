@@ -1,0 +1,190 @@
+import { useTranslation } from 'react-i18next'
+
+import { PrefsGroup } from './PrefsGroup'
+import { PREF_LABEL_KEYS } from './prefLabelKeys'
+import { ReadOnlyValue } from './ReadOnlyValue'
+import { ParamControl } from '../../components/detail/ParamControl'
+import { MixingNotice } from '../../components/MixingNotice'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
+import type { MixParamInfo } from '../../types'
+import { soloSourceLabel } from '../../utils/soloSourceLabel'
+import { byAddress, useConsoleSection } from '../hooks/useConsoleSection'
+import { useConsoleSectionWrite } from '../hooks/useConsoleSectionWrite'
+import { ConsoleChoice } from '../routing/ConsoleChoice'
+
+const SECTIONS = [
+  'config/linkcfg',
+  'config/solo',
+  'config/amixenable',
+  'config/amixlock',
+  '-prefs',
+] as const
+
+/**
+ * Preferences: how the console links channel pairs, solos to the phones,
+ * mixes automatically (automix groups X and Y), behaves at power on and
+ * mutes, and what its analyser measures. The sample rate and the USB
+ * interface's channel count are shown, not changed: either change drops the
+ * console's audio and Church Hub's USB recording and monitoring with it.
+ * The network is shown too, never changed: a change would cut Church Hub
+ * off from the console mid-change (X AIR Edit or the console's own setup
+ * does it). The analyser's decay (`/-prefs/rta/decay`) waits on a read of a
+ * real XR18 to know its type, so it isn't here yet.
+ */
+export function PreferencesSection() {
+  const { t } = useTranslation('mixing')
+  const { status, canSetup } = useMixingConsole()
+  const prefs = useConsoleSection(SECTIONS)
+  const onWrite = useConsoleSectionWrite(SECTIONS)
+
+  if (status?.console?.kind !== 'xair') {
+    return (
+      <MixingNotice testId="mixing-preferences-not-xair">
+        {t('routingFx.preferences.onlyXair')}
+      </MixingNotice>
+    )
+  }
+  if (prefs.isError) {
+    return (
+      <MixingNotice testId="mixing-preferences-error">
+        {t('detail.unavailable')}
+      </MixingNotice>
+    )
+  }
+  if (prefs.isLoading) {
+    return (
+      <p
+        data-testid="mixing-preferences-reading"
+        className="text-sm text-fg-hint"
+      >
+        {t('detail.loading')}
+      </p>
+    )
+  }
+  const disabled = !canSetup
+  const control = (address: string) => {
+    const info = byAddress(prefs.data, address)
+    return (
+      info && (
+        <ParamControl
+          key={address}
+          info={info}
+          disabled={disabled}
+          onWrite={onWrite}
+          label={t(`routingFx.preferences.${PREF_LABEL_KEYS[address]}`)}
+        />
+      )
+    )
+  }
+  const text = (info: MixParamInfo | undefined) =>
+    info?.value === null || info?.value === undefined ? '' : String(info.value)
+  const soloSource = byAddress(prefs.data, '/config/solo/source')
+  const soloSourceValues =
+    soloSource?.type.kind === 'enum' ? soloSource.type.values : []
+
+  return (
+    <div data-testid="mixing-preferences" className="flex flex-col gap-4">
+      <PrefsGroup
+        title={t('routingFx.preferences.link')}
+        description={t('routingFx.preferences.linkHelp')}
+        testId="mixing-preferences-link"
+      >
+        {control('/config/linkcfg/preamp')}
+        {control('/config/linkcfg/eq')}
+        {control('/config/linkcfg/dyn')}
+        {control('/config/linkcfg/fdrmute')}
+      </PrefsGroup>
+      <PrefsGroup
+        title={t('routingFx.preferences.solo')}
+        description={t('routingFx.preferences.soloHelp')}
+        testId="mixing-preferences-solo"
+      >
+        {soloSource && (
+          <div className="w-64 max-w-full">
+            <ConsoleChoice
+              info={soloSource}
+              options={soloSourceValues.map((value) => ({
+                value,
+                label: soloSourceLabel(value, t),
+              }))}
+              label={t('routingFx.preferences.soloSourceLabel')}
+              showLabel
+              help={t('routingFx.preferences.soloSourceHelp')}
+              disabled={disabled}
+              onWrite={onWrite}
+            />
+          </div>
+        )}
+        {control('/config/solo/level')}
+        {control('/config/solo/sourcetrim')}
+        {control('/config/solo/chmode')}
+        {control('/config/solo/busmode')}
+        {control('/config/solo/dim')}
+        {control('/config/solo/dimatt')}
+        {control('/config/solo/dimpfl')}
+        {control('/config/solo/mono')}
+        {control('/config/solo/mute')}
+      </PrefsGroup>
+      <PrefsGroup
+        title={t('routingFx.preferences.automix')}
+        description={t('routingFx.preferences.automixHelp')}
+        testId="mixing-preferences-automix"
+      >
+        {control('/config/amixenable/X')}
+        {control('/config/amixlock/X')}
+        {control('/config/amixenable/Y')}
+        {control('/config/amixlock/Y')}
+      </PrefsGroup>
+      <PrefsGroup
+        title={t('routingFx.preferences.console')}
+        description={t('routingFx.preferences.consoleHelp')}
+        testId="mixing-preferences-console"
+      >
+        {control('/-prefs/ponmute')}
+        {control('/-prefs/hardmute')}
+        {control('/-prefs/dcamute')}
+        {control('/-prefs/playnext')}
+        {control('/-prefs/rta/det')}
+      </PrefsGroup>
+      <PrefsGroup
+        title={t('routingFx.preferences.audio')}
+        description={t('routingFx.preferences.audioHelp')}
+        testId="mixing-preferences-audio"
+      >
+        <ReadOnlyValue
+          label={t('routingFx.preferences.sampleRate')}
+          value={text(byAddress(prefs.data, '/-prefs/clockrate')).replace(
+            /^(\d+)K(\d?)$/,
+            (_, khz: string, tenth: string) =>
+              `${khz}${tenth ? `.${tenth}` : ''} kHz`,
+          )}
+          testId="mixing-preferences-clockrate"
+        />
+        <ReadOnlyValue
+          label={t('routingFx.preferences.usbChannels')}
+          value={text(byAddress(prefs.data, '/-prefs/usbifcmode'))}
+          testId="mixing-preferences-usbifcmode"
+        />
+      </PrefsGroup>
+      <PrefsGroup
+        title={t('routingFx.preferences.network')}
+        description={t('routingFx.preferences.networkHelp')}
+        testId="mixing-preferences-network"
+      >
+        <ReadOnlyValue
+          label={t('routingFx.preferences.mixerName')}
+          value={
+            text(byAddress(prefs.data, '/-prefs/name')) ||
+            (status.console.name ?? '')
+          }
+          testId="mixing-preferences-name"
+        />
+        <ReadOnlyValue
+          label={t('routingFx.preferences.address')}
+          value={status.console.host}
+          testId="mixing-preferences-address"
+        />
+      </PrefsGroup>
+    </div>
+  )
+}

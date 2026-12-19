@@ -47,7 +47,12 @@ function stripParamAddress(
     string,
     string
   >
-  if (param in named && param !== 'pan' && param !== 'dcas') {
+  if (
+    param in named &&
+    param !== 'pan' &&
+    param !== 'dcas' &&
+    param !== 'muteGroups'
+  ) {
     return named[param] as string
   }
   return `/${id}/${param}`
