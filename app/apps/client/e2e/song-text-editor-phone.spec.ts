@@ -117,20 +117,16 @@ for (const phone of PHONES) {
     const input = page.getByTestId('song-text-input')
 
     try {
-      await test.step('Edit opens the text, with the slide numbers, labels and bold drawn in it', async () => {
+      await test.step('Edit opens the text, with the slide labels beside it and the bold drawn in it', async () => {
         await page.goto(`/songs/${songId}`)
         await page.getByTestId('song-edit').tap()
         await expect(page).toHaveURL(new RegExp(`/songs/${songId}\\?edit=text`))
         await expect(input).toHaveValue(
-          '#V1\nO Doamne mare când privesc\nLa tot ce mâna Ta a făcut\n\n#C1\nAtunci cântă al meu suflet',
+          'O Doamne mare când privesc\nLa tot ce mâna Ta a făcut\n\nAtunci cântă al meu suflet',
         )
-        await expect(page.getByTestId('song-text-slide-number')).toHaveText([
-          '1',
-          '2',
-        ])
-        await expect(page.getByTestId('song-text-label')).toHaveText([
-          '#V1',
-          '#C1',
+        await expect(page.getByTestId('song-text-slide-label')).toHaveText([
+          'V1',
+          'C1',
         ])
         await expect(marked(page, 'bold')).toHaveText(['Doamne mare'])
       })
@@ -281,7 +277,7 @@ for (const phone of PHONES) {
       await test.step('back to the text, it reads as before, and as slides and back too', async () => {
         await page.getByTestId('song-text-chords-toggle').tap()
         await expect(input).toHaveValue(
-          '#V1\nO Doamne mare Tu, când privesc\nLa tot ce mâna Ta a făcut\n\n#C1\nAtunci cântă al meu suflet',
+          'O Doamne mare Tu, când privesc\nLa tot ce mâna Ta a făcut\n\nAtunci cântă al meu suflet',
         )
         text = await input.inputValue()
         await page.getByTestId('song-editor-mode-slides').tap()
@@ -357,6 +353,79 @@ test('in Romanian, a chord typed in solfège is added, its bass in solfège too'
     })
     const song = await storedSong(request, songId)
     expect(song.slides[1].chords).toEqual([{ wordIndex: 0, chord: 'G/B' }])
+  } finally {
+    await request.delete(`/api/songs/${songId}`)
+  }
+})
+
+test('slides are labelled by themselves, and a label can be chosen or typed instead', async ({
+  page,
+  request,
+}) => {
+  await setAppLanguage(page, 'en')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const chorus = '<p>Cântă suflete</p><p>Cântă-I slavă</p>'
+  const response = await request.post('/api/songs', {
+    data: {
+      title: `E2E Auto labels ${Date.now()}`,
+      slides: [
+        '<p>Prima strofă</p>',
+        chorus,
+        '<p>A doua strofă</p>',
+        chorus,
+      ].map((content, sortOrder) => ({ content, sortOrder })),
+    },
+  })
+  const songId = ((await response.json()).data as { id: number }).id
+  const input = page.getByTestId('song-text-input')
+  const labels = page.getByTestId('song-text-slide-label')
+  try {
+    await page.goto(`/songs/${songId}?edit=text`)
+    // The words sung twice are the chorus.
+    await expect(labels).toHaveText(['V1', 'C1', 'V2', 'C1'])
+
+    // A new slide is the next verse.
+    await input.tap()
+    await input.press('ControlOrMeta+End')
+    await page.keyboard.type('\n\nA treia strofă')
+    await expect(labels).toHaveText(['V1', 'C1', 'V2', 'C1', 'V3'])
+
+    // Chosen by hand, a label stays; the others number around it.
+    await labels.nth(2).tap()
+    const picker = page.getByRole('dialog', { name: 'Label for slide 3' })
+    await expect(picker.getByTestId('slide-label-auto')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await picker.getByTestId('slide-label-option').getByText('Bridge').tap()
+    await expect(picker).toHaveCount(0)
+    await expect(labels).toHaveText(['V1', 'C1', 'Bridge', 'C1', 'V2'])
+
+    // Typed by hand on the first; then the third back to automatic.
+    await labels.nth(0).tap()
+    await page.getByTestId('slide-label-input').fill('Start')
+    await page.getByTestId('slide-label-use').tap()
+    await labels.nth(2).tap()
+    await page.getByTestId('slide-label-auto').tap()
+    await expect(labels).toHaveText(['Start', 'C1', 'V1', 'C1', 'V2'])
+
+    // The chords view shows them beside the slides too.
+    await page.getByTestId('song-text-chords-toggle').tap()
+    await expect(labels).toHaveText(['Start', 'C1', 'V1', 'C1', 'V2'])
+    await page.getByTestId('song-text-chords-toggle').tap()
+
+    await page.getByTestId('song-editor-save').tap()
+    await expect(page.getByTestId('song-editor')).toHaveCount(0, {
+      timeout: 10000,
+    })
+    const song = await storedSong(request, songId)
+    expect(song.slides.map((s) => s.label)).toEqual([
+      'Start',
+      'C1',
+      'V1',
+      'C1',
+      'V2',
+    ])
   } finally {
     await request.delete(`/api/songs/${songId}`)
   }

@@ -71,6 +71,8 @@ export function songTextToSlides(
         {
           ...original,
           ...parsed,
+          // Labels are not in the text; one typed as `#C1` replaces it.
+          label: parsed.label ?? original.label ?? null,
           sortOrder: index,
           styleOverrides: remapStyles(original, parsed.content),
         },

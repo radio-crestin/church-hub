@@ -1,8 +1,9 @@
-import { Plus, Trash2, X } from 'lucide-react'
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LetterChoice } from './LetterChoice'
+import { PickerDialog } from './PickerDialog'
 import { COMMON_CHORDS } from '../../utils/commonChords'
 import {
   deLocalizeChordName,
@@ -29,12 +30,11 @@ interface ChordPickerProps {
 }
 
 /**
- * The chord list for one word, in a modal with its search field focused, so a
- * chord can be typed at once: the song's own chords on top, then the common
- * ones, each big enough to hit with a thumb. Any chord typed that is not in
- * the lists ("Asus", "C/E") is offered first, to create it. On a phone it hangs from the top
- * and ends above the on-screen keyboard (followKeyboard), so the list stays in
- * sight while the keyboard is up.
+ * The chord list for one word, in a modal (PickerDialog) with its search
+ * field focused, so a chord can be typed at once: the song's own chords on
+ * top, then the common ones, each big enough to hit with a thumb. Any chord
+ * typed that is not in the lists ("Asus", "C/E") is offered first, to create
+ * it.
  */
 export function ChordPicker({
   word,
@@ -47,15 +47,11 @@ export function ChordPicker({
   const { t, i18n } = useTranslation('songs')
   const language = i18n.language?.split('-')[0] || 'en'
   const [filter, setFilter] = useState('')
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
-  const pressedOn = useRef<EventTarget | null>(null)
-  const titleId = useId()
 
-  // Open as soon as it is drawn, still in the tap that asked for it, so a
+  // Still in the tap that opened the picker (just shown by PickerDialog), so a
   // phone brings its keyboard up for the search.
   useLayoutEffect(() => {
-    dialogRef.current?.showModal()
     searchRef.current?.focus()
   }, [])
 
@@ -100,45 +96,11 @@ export function ChordPicker({
   )
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      data-testid="slide-chord-picker"
-      className="inset-x-0 top-0 mx-auto mt-[calc(var(--top-inset)+0.75rem)] max-h-[calc(100dvh-var(--keyboard-height,0px)-var(--top-inset)-1.5rem)] w-[calc(100%-1.5rem)] max-w-md flex-col overflow-hidden rounded-xl border border-line bg-panel p-0 text-fg shadow-popover backdrop:bg-black/50 open:flex sm:mt-[12vh]"
-      // Escape asks to close; the editor closes it by taking it away.
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      // Escape stays in the picker: the editor around it has its own.
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') event.stopPropagation()
-      }}
-      // A press that starts and ends on the backdrop closes it.
-      onPointerDown={(event) => {
-        pressedOn.current = event.target
-      }}
-      onClick={(event) => {
-        const dialog = dialogRef.current
-        if (event.target === dialog && pressedOn.current === dialog) onClose()
-      }}
+    <PickerDialog
+      title={t('chords.chordFor', { word })}
+      onClose={onClose}
+      testId="slide-chord-picker"
     >
-      <div className="flex items-center gap-2 py-2 pr-2 pl-4">
-        <h2
-          id={titleId}
-          className="min-w-0 flex-1 truncate text-base font-semibold"
-        >
-          {t('chords.chordFor', { word })}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common:buttons.close')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-label hover:bg-hover sm:size-9"
-        >
-          <X size={18} />
-        </button>
-      </div>
       <div className="px-3 pb-2">
         <input
           ref={searchRef}
@@ -215,6 +177,6 @@ export function ChordPicker({
           </button>
         </div>
       )}
-    </dialog>
+    </PickerDialog>
   )
 }

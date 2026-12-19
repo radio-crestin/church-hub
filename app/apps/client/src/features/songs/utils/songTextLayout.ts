@@ -10,7 +10,7 @@ export interface SongTextLine {
   slide: number | null
   /** A `#C1` label line. */
   isLabel: boolean
-  /** The slide's first line, where its number goes. */
+  /** The slide's first line, where its label goes. */
   isFirst: boolean
   /** Where the line starts in its slide's lyrics (`SongTextBlock.lyrics`). */
   lyricStart: number
