@@ -1,0 +1,10 @@
+{
+  "name": "church-hub-repo",
+  "private": true,
+  "description": "The entry points Superfactory's `sf test` runs; the app and its dependencies live in app/.",
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "test:affected": "cd app && bun run test:affected",
+    "test:full": "cd app && bun run test:full"
+  }
+}

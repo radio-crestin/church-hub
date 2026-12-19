@@ -17,6 +17,8 @@
     "deploy:public": "bun run build:public && bunx wrangler pages deploy dist-public --project-name church-hub",
     "preview": "vite preview",
     "size:public": "bun scripts/check-public-bundle-size.ts",
+    "test:affected": "bun scripts/test-affected.ts",
+    "test:full": "bun scripts/test-full.ts",
     "test:e2e": "npx playwright test",
     "test:smoke": "bun scripts/test-smoke.ts",
     "test:e2e:ui": "npx playwright test --ui",
