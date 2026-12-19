@@ -7,9 +7,13 @@
  *   # a server on a fresh DB, e.g. on port 3199
  *   NODE_ENV=production CLIENT_DIST_PATH=apps/client/dist \
  *     DATABASE_PATH=<scratch>/app.db PORT=3199 bun run apps/server/src/index.ts
- *   # then, in app/apps/client
- *   SCREENSHOT_PORT=3199 node scripts/readme-screenshots.ts [name ...]
+ *   # then, in app/apps/client, the README's shots
+ *   SCREENSHOT_PORT=3199 node scripts/readme-screenshots.ts songs-list \
+ *     control-room songs-view phone-songs song-editor schedule-song \
+ *     livestream music control-room-settings mixing messages backup \
+ *     settings bible live-translation
  *
+ * Each run needs a fresh database: the demo it seeds edits a bundled song.
  * The client must be built for that port (VITE_API_PORT / VITE_SERVER_PORT).
  * The landing page's shots (docs/landing-page.md says which) take
  * the same scenes in either theme and language, into a folder of their own:
@@ -129,6 +133,56 @@ async function setUpLiveTranslation(request: APIRequestContext) {
   if (!response.ok()) throw new Error(`live translation → ${response.status()}`)
 }
 
+/** Mixing on the practice mixer, a pretend X32 with a small band. */
+async function connectPracticeMixer(request: APIRequestContext) {
+  await json(
+    await request.post('/api/mixing/connect', { data: { kind: 'practice' } }),
+  )
+}
+
+/** The worship team lead and the control room talking before the service. */
+const CHAT = {
+  en: [
+    ['lead', 'Good morning! We are ready for the soundcheck.'],
+    ['admin', 'Great, the program is up. Start with "Cât de mare ești Isus".'],
+    ['lead', 'Can we sing it in D today instead of C?'],
+    ['admin', 'Done: the key is changed for the band.'],
+  ],
+  ro: [
+    ['lead', 'Bună dimineața! Suntem gata de proba de sunet.'],
+    [
+      'admin',
+      'Super, programul e pregătit. Începem cu „Cât de mare ești Isus”.',
+    ],
+    ['lead', 'Putem s-o cântăm azi în Re în loc de Do?'],
+    ['admin', 'Gata: tonalitatea e schimbată pentru formație.'],
+  ],
+} as const
+
+/** A few messages in the church's first group, from the lead and from us. */
+async function seedChat(browser: Browser, admin: APIRequestContext) {
+  const users = await json<{ id: number; name: string }[]>(
+    await admin.get('/api/auth/local-users'),
+  )
+  const leadUser = users.find((u) => /lider|lead/i.test(u.name))
+  if (!leadUser) throw new Error('no worship team lead: use a fresh database')
+  const leadContext = await browser.newContext({ baseURL: BASE_URL })
+  const lead = leadContext.request
+  await json(
+    await lead.post('/api/auth/login', { data: { userId: leadUser.id } }),
+  )
+  const rooms = await json<{ id: number }[]>(await admin.get('/api/chat/rooms'))
+  const lines = LANGUAGE === 'ro' ? CHAT.ro : CHAT.en
+  for (const [who, text] of lines)
+    await json(
+      await (who === 'lead' ? lead : admin).post(
+        `/api/chat/rooms/${rooms[0].id}/messages`,
+        { data: { text } },
+      ),
+    )
+  await leadContext.close()
+}
+
 /** Drags the page's first column divider right, so its titles show whole. */
 async function widenFirstColumn(page: Page, by: number) {
   const box = await page.getByRole('separator').first().boundingBox()
@@ -139,13 +193,6 @@ async function widenFirstColumn(page: Page, by: number) {
   await page.mouse.move(box.x + box.width / 2 + by, y, { steps: 8 })
   await page.mouse.up()
   await page.waitForTimeout(500)
-}
-
-async function openSongAction(page: Page, songId: number, action: string) {
-  await open(page, `/songs/${songId}`)
-  await page.getByTestId('song-actions-menu').click()
-  await page.getByTestId(action).click()
-  await page.waitForTimeout(1000)
 }
 
 const SHOTS: Shot[] = [
@@ -216,15 +263,9 @@ const SHOTS: Shot[] = [
     take: (p, d) => open(p, `/songs/${d.songIds[0]}?edit=slides`),
   },
   {
-    name: 'song-history',
-    take: (p, d) => openSongAction(p, d.songIds[0], 'song-history'),
-  },
-  { name: 'schedules', take: (p) => open(p, '/schedules') },
-  {
     name: 'schedule-song',
     take: (p, d) => open(p, `/schedules/${d.scheduleId}`),
   },
-  { name: 'gallery', take: (p) => open(p, '/gallery') },
   { name: 'livestream', take: (p) => open(p, '/livestream') },
   {
     name: 'music',
@@ -234,16 +275,24 @@ const SHOTS: Shot[] = [
       await p.waitForTimeout(1500)
     },
   },
-  { name: 'song-key', take: (p) => open(p, '/song-key') },
+  { name: 'control-room-settings', take: (p) => open(p, '/settings/screens') },
+  // Mixing on the practice mixer, a strip's processing open below.
   {
-    name: 'screen-editor',
+    name: 'mixing',
     take: async (p) => {
-      await open(p, '/settings/screens')
-      await p.getByRole('button', { name: 'Edit layout' }).first().click()
-      await p.waitForTimeout(2500)
+      await connectPracticeMixer(p.request)
+      await open(p, '/mixing')
+      await p.getByText('Kick', { exact: true }).first().click()
+      await p.waitForTimeout(2000)
     },
   },
-  { name: 'control-room-settings', take: (p) => open(p, '/settings/screens') },
+  {
+    name: 'messages',
+    take: async (p) => {
+      await seedChat(p.context().browser() as Browser, p.request)
+      await open(p, '/chat')
+    },
+  },
   { name: 'backup', take: (p) => open(p, '/settings/backup') },
   { name: 'settings', take: (p) => open(p, '/settings/users') },
   // Last: presenting a verse takes the song off the screens.
