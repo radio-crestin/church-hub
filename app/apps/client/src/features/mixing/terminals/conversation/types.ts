@@ -81,7 +81,14 @@ export type ConversationItem =
       kind: 'notice'
       text: string
       /** Church Hub's own line (`terminals.conversation.notices.*`), in place of `text`. */
-      key?: 'terminalWork' | 'codexRefused' | 'codexNoThread' | 'codexFailed'
+      key?:
+        | 'terminalWork'
+        | 'codexRefused'
+        | 'codexNoThread'
+        | 'codexFailed'
+        | 'audioSent'
+      /** What the line names (`{{seconds}}`, …). */
+      values?: Record<string, string>
     }
 
 export type ConversationControl =

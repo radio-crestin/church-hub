@@ -1,6 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 
 import { restoreHolderText } from './restoreHolderText'
+import { routingHolder } from './routingHolder'
 import type { RoutingRestore } from './types'
 import { getDatabase } from '../../../db'
 import { mixingRoutingRestores } from '../../../db/schema/mixing-recordings'
@@ -33,5 +34,10 @@ export function listPendingRestores(consoleId?: string): RoutingRestore[] {
     recordingId: row.recordingId,
     createdAt: row.createdAt.toISOString(),
     fromEarlierRun: row.createdAt.getTime() < RUN_STARTED_AT,
+    running:
+      routingHolder({
+        kind: row.owner as RoutingRestore['owner'],
+        id: row.ownerId,
+      }) !== null,
   }))
 }

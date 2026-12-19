@@ -4,10 +4,10 @@ import { mixKeyOf } from './mixKeyOf'
 import { mixLabel } from './mixLabel'
 import { mixLabelText } from './mixLabelText'
 import { mixSources } from './mixSources'
-import { planX32Monitor } from './planX32Monitor'
 import { planXairMonitor } from './planXairMonitor'
 import { check } from '../../hostfx/plan/check'
 import { conflictsWith } from '../../hostfx/plan/conflictsWith'
+import { x32SourcesToCard } from '../../hostfx/plan/x32SourcesToCard'
 import type { PlanContext } from '../../hostfx/types'
 import { text } from '../../planText/planText'
 import { usbText } from '../../planText/usbText'
@@ -78,7 +78,13 @@ export function planMonitorRouting(
   const planned =
     kind === 'xair'
       ? planXairMonitor(snapshot, sources, usbSend, context)
-      : planX32Monitor(snapshot, sources, usbSend, others)
+      : x32SourcesToCard(
+          snapshot,
+          sources,
+          usbSend,
+          others,
+          text('undo.releaseMonitor'),
+        )
   return {
     ...base,
     ...planned,

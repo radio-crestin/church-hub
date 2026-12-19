@@ -21,9 +21,10 @@ import { writeProblemMix } from './helpers/problem-mix'
 
 /**
  * The Mix review mode (CH-326): the person starts it from Proposals with what
- * to listen to; Claude Code or Codex runs the mix-review playbook in a session
- * that has only Church Hub's MCP server and can't write to any mixer, so it
- * proposes instead. mix_check runs the Python mixcheck on a recording or a
+ * to listen to; Claude Code or Codex runs the mix-review playbook and makes
+ * the changes itself, each undone in Agent changes. With Approve each change,
+ * its session has only Church Hub's MCP server and can't write to any mixer,
+ * so it proposes instead. mix_check runs the Python mixcheck on a recording or a
  * capture, and its numbers are a proposal's evidence, naming its mixer.
  */
 
@@ -84,6 +85,12 @@ async function closeTerminals(request: APIRequestContext) {
   }
 }
 
+/** A channel's pan as the console state has it (its own scale). */
+async function pan(request: APIRequestContext, channel: number) {
+  const res = await request.get('/api/mixing/state')
+  return (await res.json()).data.channels[channel - 1].pan as number
+}
+
 /** The proposal a session saved, once it has. */
 async function proposalOf(request: APIRequestContext, sessionId: string) {
   let saved: Proposal | undefined
@@ -133,7 +140,59 @@ test.describe('Mixing: the Mix review mode', () => {
     rmSync(folder, { recursive: true, force: true })
   })
 
-  test('started from Proposals with a request, Claude Code runs the mix-review playbook and proposes instead of writing', async ({
+  test('started from Proposals with a request, Claude Code runs the mix-review playbook and makes the change itself, undone in Agent changes', async ({
+    page,
+    request,
+  }) => {
+    installFakeAgent('claude')
+    await waitForAgentWriteWindow(request)
+    const before = await pan(request, 5)
+    await page.goto('/mixing')
+    await openAgentSection(page, 'proposals')
+
+    const form = page.getByTestId('mixing-review-start')
+    await expect(form).toBeVisible()
+    await expect(
+      form.getByRole('checkbox', { name: 'Approve each change' }),
+    ).not.toBeChecked()
+    await form
+      .getByTestId('mixing-review-request')
+      .fill('Listen to the worship team and make the vocals blend better')
+    await form.getByTestId('mixing-review-run').click()
+
+    await expect(page).toHaveURL(/view=agents/)
+    // Its first message: the playbook, how to change the mix, the request.
+    await expect(
+      page.getByText(
+        'What to review: Listen to the worship team and make the vocals blend better',
+      ),
+    ).toBeVisible()
+    await expect(page.getByText(/playbook mix-review/).first()).toBeVisible()
+    await expect(
+      page.getByText(/Make the changes yourself/).first(),
+    ).toBeVisible()
+    await expect(page.getByText(/panned/).first()).toBeVisible()
+    // A full session: no tag, its own MCP config, nothing proposed.
+    await expect(
+      page.locator('[data-testid^="mixing-terminal-review-"]'),
+    ).toHaveCount(0)
+    expect(fakeAgentCalls('claude').at(-1)).not.toContain('--strict-mcp-config')
+    await expect.poll(() => pan(request, 5)).not.toBe(before)
+    expect(
+      (await proposals(request)).filter((p) => p.status === 'pending'),
+    ).toHaveLength(0)
+
+    // Undo in Agent changes puts it back.
+    await openAgentSection(page, 'changes')
+    const changes = page.getByTestId('mixing-agent-changes')
+    await expect(
+      changes.getByText('Pan channel 5 a little to the left').first(),
+    ).toBeVisible()
+    await changes.locator('[data-testid$="-undo"]').first().click()
+    await expect.poll(() => pan(request, 5)).toBe(before)
+  })
+
+  test('with Approve each change, Claude Code gets only Church Hub and proposes instead of writing', async ({
     page,
     request,
   }) => {
@@ -143,7 +202,9 @@ test.describe('Mixing: the Mix review mode', () => {
     await openAgentSection(page, 'proposals')
 
     const form = page.getByTestId('mixing-review-start')
-    await expect(form).toBeVisible()
+    const approve = form.getByRole('checkbox', { name: 'Approve each change' })
+    await approve.check()
+    await expect(form).toContainText('Nothing changes until you apply it.')
     await form
       .getByTestId('mixing-review-request')
       .fill('Listen to the worship team and propose a better vocal blend')
@@ -151,18 +212,14 @@ test.describe('Mixing: the Mix review mode', () => {
 
     await expect(page).toHaveURL(/view=agents/)
     const tag = page.locator('[data-testid^="mixing-terminal-review-"]')
-    await expect(tag).toHaveText('Review')
+    await expect(tag).toHaveText('Proposes only')
     const sessionId = (await tag.getAttribute('data-testid'))?.replace(
       'mixing-terminal-review-',
       '',
     ) as string
-    // Its first message: the playbook, then the person's request.
     await expect(
-      page.getByText(
-        'What to review: Listen to the worship team and propose a better vocal blend',
-      ),
+      page.getByText(/I approve each change: propose them/).first(),
     ).toBeVisible()
-    await expect(page.getByText(/playbook mix-review/).first()).toBeVisible()
     expect(fakeAgentCalls('claude').at(-1)).toContain('--strict-mcp-config')
 
     const saved = await proposalOf(request, sessionId)
@@ -174,9 +231,17 @@ test.describe('Mixing: the Mix review mode', () => {
         .getByTestId('mixing-proposals-pending')
         .getByText('Pan channel 5 a little to the left'),
     ).toBeVisible()
+    // This device keeps the choice for the next review.
+    await page.reload()
+    await openAgentSection(page, 'proposals')
+    await expect(
+      page
+        .getByTestId('mixing-review-start')
+        .getByRole('checkbox', { name: 'Approve each change' }),
+    ).toBeChecked()
   })
 
-  test("Codex gets the same review: only Church Hub's MCP server, its write refused, a proposal instead", async ({
+  test("Codex approving each change gets the same: only Church Hub's MCP server, its write refused, a proposal instead", async ({
     request,
   }) => {
     installFakeAgent('codex')
@@ -185,6 +250,7 @@ test.describe('Mixing: the Mix review mode', () => {
       data: {
         agent: 'codex',
         mode: 'conversation',
+        mixReview: true,
         review: true,
         prompt: 'the preacher sounds boomy',
       },
@@ -205,8 +271,10 @@ test.describe('Mixing: the Mix review mode', () => {
 
     // A review starts as a conversation, never a raw terminal or a shell.
     for (const data of [
+      { agent: 'codex', mode: 'terminal', mixReview: true },
       { agent: 'codex', mode: 'terminal', review: true },
       { agent: 'shell', mode: 'terminal', review: true },
+      { agent: 'shell', mode: 'terminal', mixReview: true },
     ]) {
       const refused = await request.post('/api/mixing/terminals', { data })
       expect(refused.status()).toBe(400)

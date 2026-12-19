@@ -11,6 +11,12 @@ import { mixingLogger } from '../logger'
 const IDLE_CLOSE_MS = Number(process.env.CHURCH_HUB_AUDIO_IDLE_MS) || 30_000
 /** How long a closed process has to exit before it is killed (stuck in a driver call). */
 const EXIT_GRACE_MS = 5_000
+/**
+ * The longest line read from the audio process, as its own request bound
+ * (serve.rs MAX_LINE_BYTES): an installed plug-in's state travels base64 in
+ * one `fx.pluginState` line and can reach megabytes.
+ */
+const AUDIO_MAX_LINE = 16 << 20
 /** A listing on Windows reads every WASAPI input's formats: seconds, not minutes. */
 const DEFAULT_TIMEOUT_MS = 30_000
 
@@ -143,11 +149,12 @@ function start(): Running {
     (line) => onLine(run, line),
     (length) =>
       mixingLogger.error(
-        'audio: a line over 1 MiB from the audio process, dropped',
+        'audio: a line over 16 MiB from the audio process, dropped',
         {
           length,
         },
       ),
+    AUDIO_MAX_LINE,
   )
   void proc.exited.then((code) => {
     if (running === run) running = null

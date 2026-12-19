@@ -1,4 +1,5 @@
 import { getCapture } from './captures'
+import { recordingTrackPoint } from './recordingTrackPoint'
 import type { CaptureTrack } from './types'
 import { MixingInputError } from '../console/mixingErrors'
 import { getRecording } from '../recordings/getRecording'
@@ -34,7 +35,7 @@ export function analysisTracks(from: {
       usb: t.index,
       label: t.name,
       channel: t.channels[0],
-      point: 'unknown',
+      point: recordingTrackPoint(recording, t),
       path: trackPath(recording, t),
     })),
   }

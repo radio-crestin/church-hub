@@ -19,9 +19,9 @@ interface ProposalCardProps {
 
 /**
  * One agent proposal: the mixer it is for (a grey tag), what and why, the
- * evidence, its values, and Apply or Dismiss while it waits. A virtual-mixer
- * proposal, or one for a console that isn't connected, can only be dismissed
- * for now, and says why.
+ * evidence, its values, and Apply or Dismiss while it waits. One for a
+ * console that isn't connected, or for its Host FX slots, can only be
+ * dismissed for now, and says why.
  */
 export function ProposalCard({
   proposal,
@@ -35,14 +35,17 @@ export function ProposalCard({
   const { t } = useTranslation('mixing')
   const { target } = proposal
   const otherConsole = target.kind === 'console' && target.id !== mixerId
-  const blocked =
-    target.kind === 'virtual'
-      ? t('agents.proposals.virtualNotYet')
-      : otherConsole
-        ? t('agents.proposals.otherConsole', {
-            name: target.name ?? t('mixers.console'),
-          })
-        : null
+  // A Host FX slot belongs to the console it is routed on.
+  const otherSlots = proposal.changes.some(
+    (c) => c.target.kind === 'hostfx' && c.target.console !== mixerId,
+  )
+  const blocked = otherConsole
+    ? t('agents.proposals.otherConsole', {
+        name: target.name ?? t('mixers.console'),
+      })
+    : otherSlots
+      ? t('agents.proposals.otherConsoleSlots')
+      : null
   const pending = proposal.status === 'pending'
 
   return (
@@ -100,7 +103,11 @@ export function ProposalCard({
               data-testid="mixing-proposal-apply"
               className="max-md:h-11"
             >
-              {t('mixers.applyConsole')}
+              {t(
+                target.kind === 'virtual'
+                  ? 'mixers.applyVirtual'
+                  : 'mixers.applyConsole',
+              )}
             </Button>
           )}
           <Button

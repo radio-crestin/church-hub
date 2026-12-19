@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { Checkbox } from '~/ui/checkbox'
 import { createLogger } from '~/utils/logger'
 import { MixingNotice } from '../../../components/MixingNotice'
 import {
@@ -22,10 +23,15 @@ const logger = createLogger('mixing:review')
 /** The longest request the server takes as a conversation's first message. */
 const REQUEST_MAX = 2000
 
+/** Whether this device's Mix reviews wait for the person to approve each change. */
+const APPROVE_EACH_KEY = 'church-hub-mix-review-approve-each'
+
 /**
  * Starts a Mix review: the person says what to listen to, and Claude Code or
- * Codex runs the mix-review playbook in a conversation of its own, which
- * proposes here and can't change any mixer. Its chat opens in Agents.
+ * Codex runs the mix-review playbook in a conversation of its own. It makes
+ * the changes itself, each undoable in Changes; with Approve each change, it
+ * proposes them here instead and can't change any mixer. Its chat opens in
+ * Agents.
  */
 export function MixReviewStart() {
   const { t } = useTranslation('mixing')
@@ -35,6 +41,9 @@ export function MixReviewStart() {
   const { start } = useTerminalActions()
   const [request, setRequest] = useState('')
   const [chosen, setChosen] = useState<TerminalAgent | null>(null)
+  const [approveEach, setApproveEach] = useState(
+    () => localStorage.getItem(APPROVE_EACH_KEY) === 'true',
+  )
   if (!canRun) return null
   const agent = chosen && available.includes(chosen) ? chosen : preferred
   if (!agent) {
@@ -53,7 +62,8 @@ export function MixReviewStart() {
         mode: 'conversation',
         cols: DEFAULT_COLS,
         rows: DEFAULT_ROWS,
-        review: true,
+        mixReview: true,
+        review: approveEach,
         ...(text && { prompt: text }),
       })
       .catch((error: Error) => {
@@ -78,7 +88,13 @@ export function MixReviewStart() {
       <label htmlFor={fieldId} className="text-sm font-medium text-fg">
         {t('agents.review.title')}
       </label>
-      <p className="text-xs text-fg-hint">{t('agents.review.description')}</p>
+      <p className="text-xs text-fg-hint">
+        {t(
+          approveEach
+            ? 'agents.review.descriptionApprove'
+            : 'agents.review.description',
+        )}
+      </p>
       <textarea
         id={fieldId}
         value={request}
@@ -107,6 +123,16 @@ export function MixReviewStart() {
             testId="mixing-review-agent"
           />
         )}
+        <Checkbox
+          id={`${fieldId}-approve`}
+          checked={approveEach}
+          onCheckedChange={(checked) => {
+            setApproveEach(checked)
+            localStorage.setItem(APPROVE_EACH_KEY, String(checked))
+          }}
+          label={t('agents.review.approveEach')}
+          className="min-h-9 max-md:min-h-11"
+        />
         <Button
           type="submit"
           size="sm"

@@ -19,7 +19,9 @@ export async function captureFromRecording(
   sends: UsbSend[],
   seconds: number,
   signal?: AbortSignal,
-): Promise<Omit<Capture, 'id' | 'consoleKey' | 'missing' | 'createdAt'>> {
+): Promise<
+  Omit<Capture, 'id' | 'consoleKey' | 'missing' | 'createdAt' | 'warnings'>
+> {
   const active = activeRecordings.get(recordingId)
   if (!active) {
     throw new MixingConflictError(`The recording ${recordingId} has ended.`)

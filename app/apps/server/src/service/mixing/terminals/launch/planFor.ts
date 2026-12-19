@@ -8,7 +8,7 @@ import type { LaunchPlan } from '../types'
 
 /**
  * A terminal's launch plan with Church Hub's MCP address as it is now, the
- * session's own token (its identity: a Mix review's is refused every write
+ * session's own token (its identity: a proposals-only one's is refused every write
  * to a mixer), and
  * the agents' permission modes as Settings › Mixing › AI agents has them.
  * An agent that can't launch (not installed, arguments Windows would split)

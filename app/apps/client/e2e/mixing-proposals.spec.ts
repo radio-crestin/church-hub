@@ -17,12 +17,13 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { signedInUser } from './helpers/signed-in-user'
 
 /**
- * Saved proposals and the Mix review gate (CH-325): a Mix review session
+ * Saved proposals and the proposals-only gate (CH-325): a proposals-only session
  * connects with its own token, so Church Hub knows it is calling; its
  * writes to a mixer are refused and it proposes instead. Each proposal
  * names its mixer (CH-324), shows that as a grey tag, and a person applies
  * (a console backup first, then one undoable change group), dismisses, or
- * applies them all. The fake Claude Code (helpers/fake-claude-stream.mjs)
+ * applies them all; a Host FX proposal is the virtual mixer's, applied
+ * through its change log (CH-295). The fake Claude Code (helpers/fake-claude-stream.mjs)
  * plays the agent; the real one never runs. A change to the console's
  * setup (routing, +48V) needs `mixing.setup` from the person applying it.
  */
@@ -100,6 +101,31 @@ async function dismissPending(request: APIRequestContext) {
   }
 }
 
+const HOST_FX_SLOT = 'proposal-chain'
+
+/** The plate's decay in the proposals' Host FX slot. */
+async function plateDecay(request: APIRequestContext) {
+  const { slots } = await tool<{
+    slots: {
+      slotId: string
+      chain: { id: string; params: Record<string, number> }[]
+    }[]
+  }>(request, 'host_fx_slots', {})
+  const slot = slots.find((s) => s.slotId === HOST_FX_SLOT)
+  return slot?.chain.find((e) => e.id === 'plate')?.params.decay
+}
+
+async function removeHostFxRouting(request: APIRequestContext) {
+  const { slots } = await tool<{ slots: { slotId: string }[] }>(
+    request,
+    'host_fx_routing_status',
+    {},
+  )
+  for (const slot of slots) {
+    await tool(request, 'host_fx_routing_remove', { slotId: slot.slotId })
+  }
+}
+
 async function closeTerminals(request: APIRequestContext) {
   const list = await request.get('/api/mixing/terminals')
   for (const terminal of (await list.json()).data.terminals) {
@@ -107,7 +133,7 @@ async function closeTerminals(request: APIRequestContext) {
   }
 }
 
-test.describe('Mixing: saved proposals and the Mix review gate', () => {
+test.describe('Mixing: saved proposals and the proposals-only gate', () => {
   test.describe.configure({ mode: 'serial' })
 
   test.beforeAll(async ({ request }) => {
@@ -128,7 +154,7 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test("a Mix review session's write is refused, and it proposes instead", async ({
+  test("a proposals-only session's write is refused, and it proposes instead", async ({
     request,
   }) => {
     await closeTerminals(request)
@@ -198,17 +224,20 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
         evidence: 'Vocal −24 LUFS, 6 dB under the band',
         changes: [{ target: 'channel:13', param: 'level', value: -6 }],
       })
-      const forVirtual = await tool<Proposal>(agent, 'proposal_save', {
-        reason: 'Add a de-esser on the stream',
-        changes: [{ target: 'channel:13', param: 'level', value: -6 }],
-        mixer: { kind: 'virtual', id: 'virtual' },
+      const toDismiss = await tool<Proposal>(agent, 'proposal_save', {
+        reason: 'Pull the lead vocal down 3 dB',
+        changes: [{ target: 'channel:13', param: 'level', value: -13 }],
       })
       expect(forConsole.target.kind).toBe('console')
-      expect(forVirtual.target).toEqual({
-        kind: 'virtual',
-        id: 'virtual',
-        name: 'Virtual mixer',
+      // The virtual mixer takes only its own (Host FX) values.
+      const mixed = await agent.post('/api/mixing/tools/proposal_save', {
+        data: {
+          reason: 'A console value for the virtual mixer',
+          changes: [{ target: 'channel:13', param: 'level', value: -6 }],
+          mixer: { kind: 'virtual', id: 'virtual' },
+        },
       })
+      expect(mixed.status()).toBe(400)
       // Saved, not written.
       expect(await level(request, 13)).toBe(-10)
 
@@ -216,28 +245,11 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
       await openAgentSection(page, 'proposals')
       const cards = page.getByTestId('mixing-proposals-pending')
       const consoleCard = cards.locator(`[data-proposal-id="${forConsole.id}"]`)
-      const virtualCard = cards.locator(`[data-proposal-id="${forVirtual.id}"]`)
+      const dismissCard = cards.locator(`[data-proposal-id="${toDismiss.id}"]`)
       await expect(consoleCard.getByTestId('mixer-tag')).toHaveText('Console')
       await expect(
         consoleCard.getByTestId('mixing-proposal-evidence'),
       ).toHaveText('Vocal −24 LUFS, 6 dB under the band')
-      await expect(virtualCard.getByTestId('mixer-tag')).toHaveText(
-        'Virtual mixer',
-      )
-      // The virtual mixer's changes can't be undone yet: no Apply, and why.
-      await expect(
-        virtualCard.getByTestId('mixing-proposal-apply'),
-      ).toHaveCount(0)
-      await expect(
-        virtualCard.getByTestId('mixing-proposal-blocked'),
-      ).toContainText('virtual mixer can’t apply proposals yet')
-      const refused = await request.post(
-        '/api/mixing/tools/app_proposal_decide',
-        { data: { id: forVirtual.id, decision: 'apply' } },
-      )
-      expect(refused.status()).toBe(400)
-      expect((await refused.json()).code).toBe('proposalVirtual')
-
       // Apply: a backup first, then the agent's change approved by the person, tagged Console.
       await consoleCard.getByTestId('mixing-proposal-apply').click()
       await expect.poll(() => level(request, 13)).toBe(-6)
@@ -269,13 +281,123 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
       await expect.poll(() => level(request, 13)).toBe(-10)
 
       // Dismiss writes nothing.
-      await virtualCard.getByTestId('mixing-proposal-dismiss').click()
+      await openAgentSection(page, 'proposals')
+      await dismissCard.getByTestId('mixing-proposal-dismiss').click()
       await expect(
-        decided.locator(`[data-proposal-id="${forVirtual.id}"]`),
+        decided.locator(`[data-proposal-id="${toDismiss.id}"]`),
       ).toHaveAttribute('data-status', 'dismissed')
       expect(await level(request, 13)).toBe(-10)
     } finally {
       await agent.dispose()
+    }
+  })
+
+  test("a Host FX proposal is the virtual mixer's: Apply writes it through the change log, with no console backup, and Undo in Changes puts it back", async ({
+    page,
+    request,
+  }) => {
+    await removeHostFxRouting(request)
+    await tool(request, 'host_fx_routing_apply', {
+      kind: 'insert',
+      channel: 2,
+      name: 'Proposal Chain',
+    })
+    await tool(request, 'host_fx_add', {
+      slotId: HOST_FX_SLOT,
+      effect: 'plate',
+      preset: 'Lead vocal',
+    })
+    expect(await plateDecay(request)).toBe(1.8)
+    const agent = await asAgent(request)
+    try {
+      // Host FX values go to the virtual mixer without naming it, in a proposal of their own.
+      const forVirtual = await tool<Proposal>(agent, 'proposal_save', {
+        reason: 'A shorter plate on the vocal',
+        changes: [
+          {
+            target: `hostfx:${HOST_FX_SLOT}:plate`,
+            param: 'decay',
+            value: 1.2,
+          },
+        ],
+      })
+      expect(forVirtual.target).toEqual({
+        kind: 'virtual',
+        id: 'virtual',
+        name: 'Virtual mixer',
+      })
+      const mixed = await agent.post('/api/mixing/tools/proposal_save', {
+        data: {
+          reason: 'Host FX and a fader together',
+          changes: [
+            {
+              target: `hostfx:${HOST_FX_SLOT}:plate`,
+              param: 'decay',
+              value: 1.2,
+            },
+            { target: 'channel:13', param: 'level', value: -6 },
+          ],
+        },
+      })
+      expect(mixed.status()).toBe(400)
+      const outOfRange = await agent.post('/api/mixing/tools/proposal_save', {
+        data: {
+          reason: 'Too long a plate',
+          changes: [
+            {
+              target: `hostfx:${HOST_FX_SLOT}:plate`,
+              param: 'decay',
+              value: 30,
+            },
+          ],
+        },
+      })
+      expect(outOfRange.status()).toBe(400)
+      // Saved, not written.
+      expect(await plateDecay(request)).toBe(1.8)
+
+      await page.goto('/mixing?view=mixer')
+      await openAgentSection(page, 'proposals')
+      const card = page
+        .getByTestId('mixing-proposals-pending')
+        .locator(`[data-proposal-id="${forVirtual.id}"]`)
+      await expect(card.getByTestId('mixer-tag')).toHaveText('Virtual mixer')
+      await expect(card.getByTestId('mixing-proposal-values')).toContainText(
+        'Proposal Chain · Vocal Plate · Decay → 1.2',
+      )
+      await expect(card.getByTestId('mixing-proposal-blocked')).toHaveCount(0)
+      await expect(card.getByTestId('mixing-proposal-apply')).toHaveText(
+        'Apply in the virtual mixer',
+      )
+
+      await card.getByTestId('mixing-proposal-apply').click()
+      await expect.poll(() => plateDecay(request)).toBe(1.2)
+      const applied = (await proposals(request)).find(
+        (p) => p.id === forVirtual.id,
+      ) as Proposal
+      expect(applied.status).toBe('applied')
+      // A console backup doesn't hold Host FX: none is taken; Changes undoes it.
+      expect(applied.snapshotId).toBeNull()
+      const written = (await loggedChanges(request)).find(
+        (c) => c.groupId === applied.groupId,
+      ) as LoggedChange
+      expect(written).toMatchObject({
+        source: 'ai',
+        agent: 'Claude Code',
+        change: { param: 'param/decay' },
+        after: 1.2,
+        mixer: { kind: 'virtual', id: 'virtual' },
+      })
+
+      await openAgentSection(page, 'changes')
+      await page
+        .getByTestId('mixing-agent-changes')
+        .getByTestId(`mixing-change-${written.id}-undo`)
+        .click()
+      await expect.poll(() => plateDecay(request)).toBe(1.8)
+    } finally {
+      await agent.dispose()
+      await removeHostFxRouting(request)
     }
   })
 

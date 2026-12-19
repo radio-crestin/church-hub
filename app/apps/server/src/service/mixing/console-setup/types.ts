@@ -3,9 +3,10 @@
 // record kept of each proposal (Mixing › Settings › Console setup).
 // Ported from AI Mixing's console setup. Left out on purpose: the room's
 // speakers and geometry (Church Hub's rooms have none yet, so no house mixes on
-// buses, no fill matrices from speakers, no stage pans from positions), host
-// FX on the computer (another task), preamp gains from recordings, capture
-// setups and the solo loop.
+// buses, no fill matrices from speakers, no stage pans from positions),
+// preamp gains from recordings, capture setups and the solo loop. Host FX
+// slots and monitors on USB are planned around: what they hold is never
+// written, and their channels keep their inputs (held/).
 import type { DiffGroup } from '@church-hub/mixer-osc'
 
 import type { PerformerRole } from '../performers'
@@ -152,6 +153,12 @@ export interface ChannelLink {
   why: string
 }
 
+/** A channel strip a Host FX slot or a monitor on USB holds (it needs values on it), and who. */
+export interface HeldChannel {
+  channel: number
+  holder: PlanText
+}
+
 /** An X Air USB send at a channel tap: it records whatever input the strip takes. */
 export interface UsbSendNow {
   usb: number
@@ -182,6 +189,8 @@ export interface MixerNow {
   returns?: ReturnNow[]
   /** X Air: the USB sends that tap a channel strip. */
   usbSends?: UsbSendNow[]
+  /** Channels a Host FX slot or a monitor on USB holds: their inputs stay where they are. */
+  held?: HeldChannel[]
 }
 
 export interface PlanRequest {

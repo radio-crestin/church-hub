@@ -1,14 +1,16 @@
-/** The longest line kept: a longer one is dropped (and reported), never buffered whole. */
+/** The longest line kept by default (1 Mi characters): a longer one is dropped (and reported), never buffered whole. */
 const MAX_LINE_CHARS = 1 << 20
 
 /**
  * Calls `onLine` for each line of `stream` (\r too: FFmpeg's own updates).
- * A line longer than MAX_LINE_CHARS is dropped and reported to `onTooLong`.
+ * A line longer than `maxLine` characters is dropped and reported to
+ * `onTooLong`.
  */
 export async function readLines(
   stream: ReadableStream<Uint8Array>,
   onLine: (line: string) => void,
   onTooLong?: (length: number) => void,
+  maxLine = MAX_LINE_CHARS,
 ): Promise<void> {
   const reader = stream.getReader()
   const decoder = new TextDecoder()
@@ -19,7 +21,7 @@ export async function readLines(
     if (skipped > 0) {
       onTooLong?.(skipped + line.length)
       skipped = 0
-    } else if (line.length > MAX_LINE_CHARS) onTooLong?.(line.length)
+    } else if (line.length > maxLine) onTooLong?.(line.length)
     else if (line) onLine(line)
   }
   while (true) {
@@ -30,7 +32,7 @@ export async function readLines(
     )
     rest = lines.pop() ?? ''
     for (const line of lines) take(line)
-    if (rest.length > MAX_LINE_CHARS) {
+    if (rest.length > maxLine) {
       skipped += rest.length
       rest = ''
     }

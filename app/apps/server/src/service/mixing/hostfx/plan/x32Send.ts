@@ -29,6 +29,7 @@ export function x32Send(
   check(
     returns.every((c) => c <= 32),
     'A stereo return needs the next channel too: pick 1-31.',
+    text('refused.stereoLast', { last: 32 }),
   )
 
   const usb = x32SourceToCard(

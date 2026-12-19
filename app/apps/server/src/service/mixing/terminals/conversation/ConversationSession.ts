@@ -220,6 +220,12 @@ export class ConversationSession {
     return id
   }
 
+  /** A clip the agent hears itself, in its running turn; false when it can't (not Codex on an audio model, ended). */
+  hear(path: string, text: string): boolean {
+    if (this.exited) return false
+    return this.protocol.hear?.(path, text) ?? false
+  }
+
   /** The conversation so far, for a session replacing this one. */
   history(): ConversationItem[] {
     return [...this.items]

@@ -103,7 +103,7 @@ export function ConversationItemView({
           className="max-w-[min(100%,48rem)] rounded-lg bg-field px-3 py-2 text-sm whitespace-pre-wrap text-fg-label"
         >
           {item.key
-            ? t(`terminals.conversation.notices.${item.key}`)
+            ? t(`terminals.conversation.notices.${item.key}`, item.values)
             : item.text}
         </p>
       )

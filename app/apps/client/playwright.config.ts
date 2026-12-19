@@ -71,6 +71,7 @@ function testServer(index: number) {
     // The home folder files are exported to and found in (Documents,
     // Downloads, the Desktop), per server: a spec never writes into a real one.
     userHome: join(ROOT_DIR, `e2e/.test-data/server-${index}/home`),
+    hostFxPluginsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/plugins`),
     // AI agents (mixing-agents-setup): the server looks for `claude` and
     // `codex` only in its `bin`, where specs put stand-ins, and reads and
     // writes the agents' configs here, never the developer's own.
@@ -240,6 +241,8 @@ export default defineConfig({
       DATABASE_PATH: server.databasePath,
       CHURCH_HUB_STREAMS_DIR: server.streamsDir,
       CHURCH_HUB_USER_HOME: server.userHome,
+      // Plug-ins installed from the app (Host FX): each server its own folder.
+      CHURCH_HUB_HOSTFX_PLUGINS_DIR: server.hostFxPluginsDir,
       PORT: String(server.port),
       // Loopback only: a test server opens no LAN port, so Windows raises no
       // firewall prompt (T-193). LAN specs use the stand-in port instead.
@@ -265,6 +268,9 @@ export default defineConfig({
       // Mixing specs write as automation or the assistant
       // (POST /api/mixing/test/apply-tracked).
       CHURCH_HUB_TEST_MIXING_HOOKS: 'true',
+      // Host FX runs on an in-process fake audio engine: slots kept, a fixed
+      // latency ping, no daemon binary or sound card.
+      CHURCH_HUB_TEST_FAKE_AUDIO: 'true',
       // AI agents' programs are looked for only here, their configs kept
       // beside them (the agents' own variables).
       CHURCH_HUB_TEST_AGENT_BIN_DIR: join(server.agentsDir, 'bin'),

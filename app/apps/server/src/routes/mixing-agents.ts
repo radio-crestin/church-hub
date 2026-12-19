@@ -2,22 +2,13 @@ import { z } from 'zod'
 
 import { answerAgentSetup } from './mixing-agent-setup'
 import { callerOf, permissionsOf } from './mixingCaller'
+import { errorStatus } from './mixingErrorStatus'
 import type { CheckPermission } from '../middleware/route-permissions'
 import type { RequestContext } from '../middleware/types'
 import { agentConnection } from '../service/mixing/agents/agentConnection'
-import { AgentCliError } from '../service/mixing/agents/connect/runAgentCli'
 import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
-import { audioErrorStatus } from '../service/mixing/audio/audioErrorStatus'
-import { AudioProcessError } from '../service/mixing/audio/audioProcessError'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
-import {
-  MixingConflictError,
-  MixingInputError,
-  MixingNotConnectedError,
-  MixingNotFoundError,
-  MixingPermissionError,
-  MixingTooLargeError,
-} from '../service/mixing/console/mixingErrors'
+import { MixingInputError } from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
 import { findMixingTool } from '../service/mixing/mcp/mixingTools'
 import { requireAllowedInSession } from '../service/mixing/mcp/requireAllowedInSession'
@@ -113,19 +104,6 @@ async function answer(
     default:
       return answerAgentSetup(req, url, context, checkPermission)
   }
-}
-
-function errorStatus(error: unknown): number {
-  if (error instanceof MixingInputError) return 400
-  if (error instanceof MixingPermissionError) return 403
-  if (error instanceof MixingNotConnectedError) return 409
-  if (error instanceof AudioProcessError) return audioErrorStatus(error)
-  if (error instanceof MixingNotFoundError) return 404
-  if (error instanceof MixingTooLargeError) return 413
-  if (error instanceof MixingConflictError) return 409
-  // The agent's own command failed: Church Hub is fine, the agent isn't.
-  if (error instanceof AgentCliError) return 502
-  return 500
 }
 
 /**

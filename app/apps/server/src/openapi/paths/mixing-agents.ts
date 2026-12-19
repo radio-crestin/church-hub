@@ -47,28 +47,9 @@ const errors = {
   },
   '409': {
     description:
-      'No console connected, a change that conflicts with the current state, or the audio process refused it. ' +
-      "A refusal the app says in the person's language carries `data.text`: a key under `plan.` in the client's " +
-      '`mixing` namespace and its params (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).',
-    content: json({
-      type: 'object',
-      properties: {
-        error: { type: 'string' },
-        data: {
-          type: 'object',
-          properties: {
-            text: {
-              type: 'object',
-              properties: {
-                key: { type: 'string' },
-                params: { type: 'object', additionalProperties: true },
-              },
-              required: ['key'],
-            },
-          },
-        },
-      },
-    }),
+      'No console connected, a change that conflicts with the current state, or the audio process refused it (then `source` is `audio` and `error` says why, in plain words). ' +
+      "A refusal the app says in the person's language carries `data.text` (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).",
+    content: errorBody,
   },
   '413': {
     description: 'A file over its limit (a scene file: 1 MB)',
@@ -97,7 +78,7 @@ const toolPath = (tool: (typeof MIXING_TOOLS)[number]) => [
     post: {
       tags: ['Mixing agents'],
       summary: tool.name,
-      description: `${tool.description}\n\nThe same function as the MCP tool \`${tool.name}\`. Needs \`${tool.permission}\`.${tool.readOnly || tool.review ? '' : ' Refused (403) to a Mix review session.'}`,
+      description: `${tool.description}\n\nThe same function as the MCP tool \`${tool.name}\`. Needs \`${tool.permission}\`.${tool.readOnly || tool.review ? '' : ' Refused (403) to a proposals-only session.'}`,
       security,
       requestBody: {
         required: false,
@@ -130,7 +111,7 @@ export const mixingAgentsPaths = {
       tags: ['Mixing agents'],
       summary: 'MCP for AI agents (streamable HTTP)',
       description:
-        "The Model Context Protocol endpoint for AI agents (Claude Code, Claude Desktop, Codex, any MCP client): every tool below, the 30 commands of mixing know-how as prompts, and the know-how as the server's instructions. Stateless: each request is answered on its own (no session). Every write goes through the same change log, safety rules and locks as the app, logged as source `ai` with the agent's name (from the `X-Church-Hub-Agent` header or the client's User-Agent). Authenticate with the agent token from this computer (`Authorization: Bearer`), a Church Hub session's own token (which says which session calls), or as a signed-in or paired client; tools are listed by the caller's permissions. A Mix review session's tools are only those that read or write to no mixer: it proposes (proposal_save), and every other tool is refused. Needs `mixing.view`.",
+        "The Model Context Protocol endpoint for AI agents (Claude Code, Claude Desktop, Codex, any MCP client): every tool below, the 30 commands of mixing know-how as prompts, and the know-how as the server's instructions. Stateless: each request is answered on its own (no session). Every write goes through the same change log, safety rules and locks as the app, logged as source `ai` with the agent's name (from the `X-Church-Hub-Agent` header or the client's User-Agent). Authenticate with the agent token from this computer (`Authorization: Bearer`), a Church Hub session's own token (which says which session calls), or as a signed-in or paired client; tools are listed by the caller's permissions. A proposals-only session's tools (the person approves each change) are only those that read or write to no mixer: it proposes (proposal_save), and every other tool is refused. Needs `mixing.view`.",
       security,
       requestBody: {
         required: true,

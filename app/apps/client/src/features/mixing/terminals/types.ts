@@ -32,7 +32,7 @@ export interface TerminalInfo {
   busy: boolean
   /** What its agent waits on the person for; null when nothing. */
   waiting: WaitingPrompt | null
-  /** A Mix review: its agent proposes and never writes to a mixer. */
+  /** Proposals-only: the person approves each change; its agent proposes and never writes to a mixer. */
   review: boolean
 }
 

@@ -115,6 +115,8 @@ export type ConversationItem =
       text: string
       /** Church Hub's own line, shown in the viewer's language. */
       key?: NoticeKey
+      /** What the line names (`{{seconds}}`, …). */
+      values?: Record<string, string>
     }
 
 /** Church Hub's reasons a turn ended badly (`terminals.conversation.endErrors.*`). */
@@ -126,6 +128,7 @@ export type NoticeKey =
   | 'codexRefused'
   | 'codexNoThread'
   | 'codexFailed'
+  | 'audioSent'
 
 /** What a viewer answers to an `ask` or `question` item. */
 export type ConversationAnswer =

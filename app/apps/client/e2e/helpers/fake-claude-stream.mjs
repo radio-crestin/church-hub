@@ -8,9 +8,11 @@
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
 // - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
-// - "review": as a Mix review would: reads which tools it has, tries to pan
-//   channel 5 (refused there), then proposes it with proposal_save, saying
-//   in the evidence what Church Hub answered;
+// - "review": as a Mix review would: reads which tools it has, pans channel
+//   5, or, where that is refused (the person approves each change), proposes
+//   it with proposal_save, saying in the evidence what Church Hub answered;
+// - "hear <captureId>": hears track 1 with audio_hear, then proposes a cut
+//   with what it heard as the evidence (or says it was refused);
 // - "playbook": starts power-up, reports its step 1 done, then asks the
 //   user about step 2 with ask_user and a checklist, in its own Church Hub chat;
 // - "micui", "showui", "customui", "escapeui", "brokenui": asks with a
@@ -136,6 +138,36 @@ async function answer(text, content) {
     done()
     return
   }
+  const hear = /\bhear (cap-[\w-]+)/.exec(text)
+  if (hear) {
+    const input = {
+      captureId: hear[1],
+      track: 1,
+      question: 'Is it muddy?',
+      seconds: 3,
+    }
+    toolUse('tool-6', 'mcp__church-hub__audio_hear', input)
+    const res = await callTool('audio_hear', input)
+    const body = await res.text()
+    toolResult('tool-6', body, !res.ok)
+    if (!res.ok) {
+      say(`audio_hear was refused (${res.status}).`)
+      done()
+      return
+    }
+    const { heard, answer: said } = JSON.parse(body).data
+    const proposal = {
+      reason: 'Cut the low mids on channel 1',
+      evidence: `${heard} heard: ${said}`,
+      changes: [{ target: 'channel:1', param: 'mix/pan', value: -10 }],
+    }
+    toolUse('tool-7', 'mcp__church-hub__proposal_save', proposal)
+    const proposed = await callTool('proposal_save', proposal)
+    toolResult('tool-7', await proposed.text(), !proposed.ok)
+    say(`I **heard** it through ${heard} and proposed a fix.`)
+    done()
+    return
+  }
   if (/\breview\b/.test(text)) {
     const listed = (await toolNames()).includes('mixing_channels')
     const pan = {
@@ -145,6 +177,11 @@ async function answer(text, content) {
     toolUse('tool-4', 'mcp__church-hub__mixing_channels', pan)
     const tried = await callTool('mixing_channels', pan)
     toolResult('tool-4', await tried.text(), !tried.ok)
+    if (tried.ok) {
+      say('I **panned** channel 5 a little to the left.')
+      done()
+      return
+    }
     const proposal = {
       reason: 'Pan channel 5 a little to the left',
       evidence: `mixing_channels answered ${tried.status}; listed: ${listed}`,

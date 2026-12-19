@@ -133,6 +133,27 @@ export function fakeCodexResumes(): Record<string, unknown>[] {
     .map((line) => JSON.parse(line))
 }
 
+function jsonLines<T>(path: string): T[] {
+  if (!existsSync(path)) return []
+  return readFileSync(path, 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as T)
+}
+
+/** What Church Hub steered into the stand-in Codex's running turns (turn/steer's params). */
+export function fakeCodexSteers() {
+  return jsonLines<{
+    expectedTurnId: string
+    input: { type: string; text?: string; path?: string }[]
+  }>(join(BIN, 'codex-steers.jsonl'))
+}
+
+/** The `-c` overrides the stand-in Codex was started with, one list per start. */
+export function fakeCodexOverrides() {
+  return jsonLines<string[]>(join(BIN, 'codex-overrides.jsonl'))
+}
+
 /** The stand-in Codex can't start a thread (not signed in) while `out`. */
 export function signOutFakeCodex(out: boolean) {
   if (out) writeFileSync(CODEX_SIGNED_OUT, '')

@@ -2,11 +2,14 @@ import type { MixingTool } from './types'
 import { agentPaneTools } from '../tools/agentPane'
 import { analysisTools } from '../tools/analysis'
 import { appDataTools } from '../tools/appData'
+import { broadcastTools } from '../tools/broadcast'
 import { captureTools } from '../tools/capture'
 import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
 import { consoleSetupTools } from '../tools/console-setup'
 import { equipmentTools } from '../tools/equipment'
+import { hearingTools } from '../tools/hearing'
+import { hostFxTools } from '../tools/hostFx'
 import { listenTools } from '../tools/listen'
 import { mapTools } from '../tools/map'
 import { measureTools } from '../tools/measure'
@@ -38,6 +41,8 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...mixersTools,
   ...consoleSetupTools,
   ...routingTools,
+  ...hostFxTools,
+  ...broadcastTools,
   ...listenTools,
   ...monitorTools,
   ...changesTools,
@@ -64,6 +69,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...recordingTimelineTools,
   ...recordingAnalysisTools,
   ...mixAnalysisTools,
+  ...hearingTools,
   ...signalTools,
   ...ringoutTools,
 ]

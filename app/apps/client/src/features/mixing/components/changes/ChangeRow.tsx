@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { useHostFxChangeText } from '../../hostfx/hooks/useHostFxChangeText'
 import type { MixChange, MixState } from '../../types'
 import { isUndoable } from '../../utils/isUndoable'
 import { mixValueText } from '../../utils/mixValueText'
@@ -30,15 +31,20 @@ export function ChangeRow({
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
+  // Host FX on the virtual mixer: named by its effects and their parameters.
+  const hostFx = useHostFxChangeText(change, asked)
   const details = (
     <>
       <p className="truncate text-sm text-fg">
         {targetLabel(target, mix, t)}
-        <span className="text-fg-hint"> · {paramLabel(param, t)}</span>
+        <span className="text-fg-hint">
+          {' '}
+          · {hostFx?.param ?? paramLabel(param, t)}
+        </span>
       </p>
-      <p className="text-xs tabular-nums text-fg-label">
-        {mixValueText(param, change.before, t)} →{' '}
-        {mixValueText(param, asked, t)}
+      <p className="truncate text-xs tabular-nums text-fg-label">
+        {hostFx?.before ?? mixValueText(param, change.before, t)} →{' '}
+        {hostFx?.after ?? mixValueText(param, asked, t)}
         {change.skipReason && (
           <span className="text-fg-hint">
             {' · '}

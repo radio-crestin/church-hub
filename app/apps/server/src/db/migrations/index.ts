@@ -35,6 +35,7 @@ import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRingouts } from './add-mixing-ringouts'
 import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
+import { addMixingSongHostFx } from './add-mixing-song-hostfx'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addMixingStage } from './add-mixing-stage'
 import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
@@ -662,6 +663,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_console_setups',
     'Running add mixing console setups migration',
     () => addMixingConsoleSetups(rawDb),
+  )
+  // Host FX saved with a song, set again when it comes back (CH-295).
+  runStep(
+    'add_mixing_song_hostfx',
+    'Running add mixing song Host FX migration',
+    () => addMixingSongHostFx(rawDb),
   )
   // Multitrack recordings, their imports and analysis (CH-292).
   runStep(

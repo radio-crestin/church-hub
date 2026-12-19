@@ -1,0 +1,92 @@
+# The broadcast mix: the livestream's own mix
+
+The hall and the stream need different mixes: what sounds right in the room (the preacher's voice reinforced, the band
+partly acoustic) sounds thin or unbalanced on a phone. The broadcast mix is a second mix, made on this computer from the
+console's USB inputs, that only the stream hears. It never writes to the console, so the hall's mix stays the sound
+engineer's. Open this when you work on any part of it: the mix itself, its tools, its output to OBS or the relay, or
+its page.
+
+## In short
+
+- **Where it runs.** The audio process (`church-hub-audio`, [audio-process.md](audio-process.md), its `broadcast`
+  module) taps the console's USB inputs on the same sound card a recording uses, and joins a running recording rather
+  than opening the card again. A recording's routing and timing are never touched, and changing the mix never slows it.
+- **What it is.** Channels (a USB input each, with trim, polarity, delay, fader, pan and up to 8 inserts), up to 8
+  groups, up to 4 effects buses and a master. The master always ends with a −1 dBTP true-peak limiter, and its
+  loudness is measured (EBU R128) against a target (−16 LUFS by default). It runs in 10 ms blocks on a thread of its
+  own. The inserts are Church Hub's Host FX effects ([CH-295](../app/apps/server/src/service/mixing/README.md#host-fx-hostfx-ch-295)).
+- **Following the console.** A channel set to *follow the console* is on the air only while the console has it open:
+  its on switch, its DCAs and mute groups. Church Hub reads the routing once, then follows the console's own events, so
+  there is no polling timer. *Always on* and *always off* ignore the console.
+- **Profiles.** Named sets of channels on or off and insert values ("Sermon", "Worship"). They are chosen by the OBS
+  scene, by what the mix hears (speech, a song, a prayer), or by hand. The detection listens on a tap of its own and
+  compares each microphone with its own quiet level.
+- **Output.** The mix leaves as AAC in MPEG-TS over SRT on `127.0.0.1`, with a backup feed beside it. The backup is
+  made from one or two USB inputs, so it doesn't depend on the mix. Either:
+  - **OBS** (`target: obs`): Church Hub creates two Media Sources over obs-websocket, "Church Hub · Broadcast mix" and
+    "Church Hub · Backup" (muted), in every scene. Nothing is installed in OBS. When the mix feed drops after OBS was
+    reading it, OBS plays the backup; once the mix has been back for 3 s, OBS plays the mix again. OBS's own
+    unmuted audio inputs are reported, never muted.
+  - **The relay** (`target: relay`): Church Hub's stream engine (the OBS relay or the camera stream) takes the mix
+    feed as its sound in place of the source's own. It restarts only when the feed comes or goes. If the feed is down
+    when the stream starts, it starts with the source's own sound and says so in the events.
+- **Monitoring.** `monitor.start {source: "broadcast"}` plays the mix's monitor point on a phone or a computer
+  ([monitor-audio.md](monitor-audio.md)); solo (PFL or AFL) changes only what the monitor hears.
+- **Offline.** A multitrack recording can be played into the live mix in place of some channels (`broadcast_play`), or
+  rendered through the mix faster than real time (`broadcast_render`). A render reports the loudness per part, the
+  speech-to-pause ratio, the tone, every insert's meters and the detection's decisions.
+
+## The virtual mixer and the change log
+
+The broadcast mix lives on the **virtual mixer** (`{kind: 'virtual', id: 'virtual'}`), next to Host FX. Every write is
+logged in Changes with the value it replaced (target `{kind: 'broadcast', node, name?, insert?}`), so Undo and "Back to
+here" work as they do for the console. A virtual mixer configuration saves the mix's whole setup (section
+`broadcast`), but not its output, which stays this computer's.
+
+While the mix is **on air** (a service is live, or the mix runs with an output), the assistant's and automation's
+writes are guarded:
+
+- **Structural changes are refused** (409, "On air: the operator applies this"): a new setup, inserts added or
+  removed, the output, switching the mix off, putting the backup on air, removing a profile.
+- **Skipped, with a reason:**
+  - `locked`: a value a person set;
+  - `protected`: the master pulled down, or a speech channel pulled down or set always off;
+  - `step_too_large`: a level step over 10 dB;
+  - `rate_limited`: writing too often.
+
+The setup is checked by the audio process's own rules (`broadcast.validate` when the mix is stopped, `broadcast.apply`
+when it runs), so the server keeps no copy of them. A setup it refuses comes back as a 400 with its reason, and
+nothing is saved.
+
+## Tools
+
+The 28 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agents/tools`, each with a REST twin at
+`POST /api/mixing/tools/{name}`):
+
+- **The mix:**
+  - `broadcast_status`, `broadcast_get`, `broadcast_apply`, `broadcast_enable`;
+  - `broadcast_channel_set`, `broadcast_bus_set`;
+  - `broadcast_effects`, `broadcast_insert_add`, `broadcast_insert_set`, `broadcast_insert_remove`,
+    `broadcast_insert_params`.
+- **Profiles and the air:**
+  - `broadcast_profiles`, `broadcast_profile_set`, `broadcast_profile_save`, `broadcast_rules_set`;
+  - `broadcast_on_air`, `broadcast_output` (changing it needs `mixing.setup`), `broadcast_solo`.
+- **Measuring:**
+  - `broadcast_events`, `broadcast_diagnose`, `broadcast_reset_loudness`, `broadcast_record`.
+- **History:**
+  - `broadcast_versions`, `broadcast_restore`.
+- **Recordings:**
+  - `broadcast_play`, `broadcast_play_stop`, `broadcast_render`, `broadcast_render_status`.
+
+## Where the code is
+
+- `app/tauri/crates/church-hub-audio/src/modules/broadcast/`: the mix, the detection, the output and the render.
+- `app/apps/server/src/service/mixing/broadcast/`:
+  - `engine/` (start, stop, apply, recovery after the card or the process goes);
+  - `follow/` (the console and the OBS scene);
+  - `changes/` (the change log, the guards, undo, restore);
+  - `output/` (feed ports, OBS inputs and failover, the relay's arguments);
+  - `meters/`, `render/`, `store/` (app setting `mixing_broadcast`).
+- e2e: `mixing-broadcast.api.spec.ts` (the setup, follow, undo, inserts, profiles, versions, a viewer) and
+  `mixing-broadcast-output.api.spec.ts` (OBS's Media Sources, failover, the on-air guards). Two test-server-only hooks
+  help them: `POST /api/mixing/test/broadcast-write` and `/api/mixing/test/broadcast-feed-drop`.

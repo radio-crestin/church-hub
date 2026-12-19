@@ -1,0 +1,13 @@
+[package]
+name = "clap-gain"
+version = "0.1.0"
+edition = "2021"
+description = "A CLAP test plugin for the plugin host's tests: gain, a stepped mode, latency and a crash switch"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+clack-plugin = "0.2"
+clack-extensions = { version = "0.2", features = ["clack-plugin", "audio-ports", "latency", "params", "state"] }
