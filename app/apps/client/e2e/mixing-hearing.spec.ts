@@ -201,7 +201,7 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
 
     await page.getByTestId('mixing-hearing-allow').click()
     await expect(page.getByTestId('mixing-hearing-sends')).toHaveText(
-      'On: clips leave this computer for Gemini through OpenRouter (google/gemini-2.5-flash).',
+      'On: clips leave this computer for Gemini through OpenRouter (~google/gemini-flash-latest).',
     )
 
     // The key never comes back: only that it is set.
@@ -220,7 +220,7 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     await setAppLanguage(page, 'ro')
     await page.reload()
     await expect(page.getByTestId('mixing-hearing-sends')).toHaveText(
-      'Pornit: fragmentele pleacă de pe acest calculator la Gemini prin OpenRouter (google/gemini-2.5-flash).',
+      'Pornit: fragmentele pleacă de pe acest calculator la Gemini prin OpenRouter (~google/gemini-flash-latest).',
     )
   })
 
@@ -239,7 +239,7 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
 
     const saved = await proposalOf(request, sessionId)
     expect(saved.evidence).toBe(
-      `OpenRouter (google/gemini-2.5-flash) heard: ${HEARD}`,
+      `OpenRouter (~google/gemini-flash-latest) heard: ${HEARD}`,
     )
     expect(saved.target.kind).toBe('console')
 
@@ -247,7 +247,7 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0]?.path).toBe('/api/v1/chat/completions')
     expect(sent[0]?.authorization).toBe(`Bearer ${OPENROUTER_KEY}`)
-    expect(sent[0]?.model).toBe('google/gemini-2.5-flash')
+    expect(sent[0]?.model).toBe('~google/gemini-flash-latest')
     expect(sent[0]?.audio).toHaveLength(1)
     expect(sent[0]?.audio[0]?.format).toBe('wav')
     // 3 s of 16-bit mono at 48 kHz, and its header.
@@ -256,7 +256,7 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     await page.goto('/mixing?view=agents')
     await expect(
       page.getByTestId('mixing-conversation-notice').filter({
-        hasText: 'went to OpenRouter (google/gemini-2.5-flash) to be heard',
+        hasText: 'went to OpenRouter (~google/gemini-flash-latest) to be heard',
       }),
     ).toBeVisible()
     await expect(page.getByText(/heard/).first()).toBeVisible()
