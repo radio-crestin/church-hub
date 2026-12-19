@@ -170,20 +170,6 @@ export class OscClient {
     this.socket.send(buf, 0, buf.length, this.targetPort, this.targetIp);
   }
 
-  /** X-Air meter subscribe: /meters ,siii "<meterPath>" 0 0 0 */
-  sendMeterSubscribe(meterPath: string): void {
-    if (this.closed) return;
-    const buf = encodeOscMessage('/meters', [meterPath, 0, 0, 0]);
-    this.socket.send(buf, 0, buf.length, this.targetPort, this.targetIp);
-  }
-
-  /** X-Air meter renew: /renew ,s "<meterPath>" (path without leading slash) */
-  sendRenew(meterPath: string): void {
-    if (this.closed) return;
-    const buf = encodeOscMessage('/renew', [meterPath]);
-    this.socket.send(buf, 0, buf.length, this.targetPort, this.targetIp);
-  }
-
   sendFloat(address: string, value: number): void {
     if (this.closed) return;
     const addressBuf = writeOscString(address);
