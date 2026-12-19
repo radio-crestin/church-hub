@@ -50,6 +50,8 @@ export interface SettingsVisibilityContext {
   hasPermission: (permission: Permission) => boolean
   isMobile: boolean
   isLocalhost: boolean
+  /** A phone or a tablet: no keys to press, so no keyboard shortcuts. */
+  isTouchScreen: boolean
 }
 
 export type SettingsStatusTone = 'ok' | 'busy' | 'off' | 'error'
@@ -382,7 +384,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         labelKey: 'nav.items.shortcuts',
         icon: Keyboard,
         to: '/settings/shortcuts',
-        visible: canEdit,
+        visible: (ctx) => !ctx.isTouchScreen && canEdit(ctx),
         settings: [
           'settings:sections.shortcuts.actions.showSlide.label',
           'settings:sections.shortcuts.actions.nextSlide.label',
