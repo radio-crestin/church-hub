@@ -62,6 +62,7 @@ export default function CustomFrame({
       ref={box}
       data-testid="question-ui-custom"
       data-state={state.status}
+      data-hash={ui.hash}
       className={srcDoc === null ? 'min-h-11' : undefined}
     >
       {srcDoc !== null && (

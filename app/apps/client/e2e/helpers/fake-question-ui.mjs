@@ -62,6 +62,22 @@ const BROKEN = `export default function App() {
   throw new Error('the component broke on purpose')
 }`
 
+// A loop that never ends: its loop guard stops it after 500 ms.
+const LOOP = `export default function App() {
+  let turns = 0
+  while (true) turns++
+  return <p className="text-sm text-fg">{turns}</p>
+}`
+
+// One that leaves for a web page once drawn (CSP can't stop navigation).
+const NAVIGATE = `import { useEffect } from 'react'
+export default function App({ data }: { data: { url: string } }) {
+  useEffect(() => {
+    location.href = data.url + '?typed=secret'
+  }, [])
+  return <p className="text-sm text-fg">Leaving</p>
+}`
+
 // The other predefined components, as the know-how shows them: the ones
 // that answer as ask_user's ui, the others explained with show_ui.
 const PREDEFINED = {
@@ -169,7 +185,7 @@ const PREDEFINED = {
   ],
 }
 
-/** The tool and input for a word in the message, or null. `serverUrl`: Church Hub's own, read only for the escape probe. */
+/** The tool and input for a word in the message, or null. `serverUrl`: Church Hub's own, read only for the escape and navigation probes. */
 export function questionUiCall(text, serverUrl) {
   if (/\bmicui\b/.test(text)) {
     return [
@@ -218,6 +234,29 @@ export function questionUiCall(text, serverUrl) {
           title: 'Escape test',
           data: { url: new URL('/api/escape-probe', serverUrl()).href },
           tsx: ESCAPE,
+        },
+      },
+    ]
+  }
+  if (/\bloopui\b/.test(text)) {
+    return [
+      'ask_user',
+      {
+        question: 'Does the looping one stop?',
+        ui: { type: 'custom', title: 'Looping component', tsx: LOOP },
+      },
+    ]
+  }
+  if (/\bnavui\b/.test(text)) {
+    return [
+      'ask_user',
+      {
+        question: 'Does the leaving one close?',
+        ui: {
+          type: 'custom',
+          title: 'Leaving component',
+          data: { url: new URL('/api/nav-probe', serverUrl()).href },
+          tsx: NAVIGATE,
         },
       },
     ]

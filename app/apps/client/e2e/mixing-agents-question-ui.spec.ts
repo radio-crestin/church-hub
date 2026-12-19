@@ -210,6 +210,70 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
     await expect(conversation).toContainText(
       'Answer to "How far apart are the choir mics?": 1.5 m apart',
     )
+
+    // Had it frozen the app (it never finished loading), it waits for a tap
+    // next time; once drawn, it is no longer held.
+    const hash = await custom.getAttribute('data-hash')
+    await page.evaluate(
+      (left) =>
+        localStorage.setItem('church-hub-ui-loading', JSON.stringify([left])),
+      hash,
+    )
+    await write(page, 'customui')
+    const again = conversation
+      .getByTestId('mixing-conversation-question')
+      .last()
+    await expect(again.getByTestId('question-ui-custom-held')).toContainText(
+      'Last time this froze the app.',
+    )
+    await expect(again.getByTestId('question-ui-custom-frame')).toHaveCount(0)
+    await again.getByTestId('question-ui-custom-load').click()
+    await expect(again.getByTestId('question-ui-custom')).toHaveAttribute(
+      'data-state',
+      'ready',
+    )
+    expect(
+      await page.evaluate(() => localStorage.getItem('church-hub-ui-loading')),
+    ).toBe('[]')
+  })
+
+  test('an agent-made component that loops forever or leaves for a web page is closed, and the app keeps working', async ({
+    page,
+  }) => {
+    const conversation = await startClaude(page)
+
+    // A loop that never ends is stopped by its guard: the fallback shows,
+    // and the app still answers.
+    await write(page, 'loopui')
+    const looping = conversation
+      .getByTestId('mixing-conversation-question')
+      .last()
+    await expect(
+      looping.getByTestId('question-ui-custom-fallback'),
+    ).toContainText('This took too long to show.')
+    await looping
+      .getByTestId('mixing-conversation-own-answer')
+      .fill('It stopped')
+    await looping.getByTestId('mixing-conversation-answer').click()
+    await expect(conversation).toContainText(
+      'Answer to "Does the looping one stop?": It stopped',
+    )
+    // It finished loading (it failed), so it won't wait for a tap next time.
+    expect(
+      await page.evaluate(() => localStorage.getItem('church-hub-ui-loading')),
+    ).toBe('[]')
+
+    // One that leaves for a web page is closed as soon as the page loads.
+    await write(page, 'navui')
+    const leaving = conversation
+      .getByTestId('mixing-conversation-question')
+      .last()
+    await expect(
+      leaving.getByTestId('question-ui-custom-fallback'),
+    ).toContainText('This tried to open a web page, so it was closed.')
+    await expect(leaving.getByTestId('question-ui-custom-frame')).toHaveCount(0)
+    await expect(leaving).toHaveAttribute('data-status', 'pending')
+    await expect(page).toHaveURL(/view=agents/)
   })
 
   test('an agent-made component reaches neither the network nor the app, and a broken one falls back', async ({
