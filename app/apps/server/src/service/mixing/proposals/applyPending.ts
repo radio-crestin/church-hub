@@ -9,8 +9,8 @@ import { pingIfShown } from '../map/pingIfShown'
  * Writes an approved proposal through its console's write path, as the
  * agent's change approved by the person: one change group, logged with its
  * mixer, undone as one in Changes. Applying is the person's choice for these
- * parameters, so it resumes any they hold by hand (the other safety rules
- * still apply). `snapshotId`: the backup taken just before.
+ * parameters, so it resumes any they hold by hand and isn't held to the
+ * agent's pace (the other safety rules still apply). `snapshotId`: the backup taken just before.
  */
 export async function applyPending(
   proposal: MixProposal,
@@ -21,6 +21,7 @@ export async function applyPending(
   const result = await applyTracked({
     changes: proposal.changes,
     source: 'ai',
+    approved: true,
     reason: proposal.reason,
     userId,
     agent: proposal.agent,

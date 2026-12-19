@@ -6,7 +6,7 @@
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
-// - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
+// - "mix" (without "review"): pans channel 5 through Church Hub's mixing tool, as itself;
 // - "review": as a Mix review would: reads which tools it has, tries to pan
 //   channel 5 (refused there), then proposes it with proposal_save, saying
 //   in the evidence what Church Hub answered;
@@ -202,7 +202,7 @@ async function answer(text, content) {
     done()
     return
   }
-  if (/\bmix\b/.test(text)) {
+  if (/\bmix\b/.test(text) && !/\breview\b/.test(text)) {
     const input = {
       channels: [{ target: 'channel:5', pan: -20 }],
       reason: 'Pan channel 5 a little to the left',
@@ -220,19 +220,26 @@ async function answer(text, content) {
   }
   if (/\breview\b/.test(text)) {
     const listed = (await toolNames()).includes('mixing_channels')
-    const tried = await callTool('mixing_channels', {
+    const pan = {
       channels: [{ target: 'channel:5', pan: -20 }],
       reason: 'Pan channel 5 a little to the left',
-    })
-    const proposed = await callTool('proposal_save', {
+    }
+    toolUse('tool-4', 'mcp__church-hub__mixing_channels', pan)
+    const tried = await callTool('mixing_channels', pan)
+    toolResult('tool-4', await tried.text(), !tried.ok)
+    const proposal = {
       reason: 'Pan channel 5 a little to the left',
       evidence: `mixing_channels answered ${tried.status}; listed: ${listed}`,
       changes: [{ target: 'channel:5', param: 'mix/pan', value: -20 }],
-    })
+    }
+    toolUse('tool-5', 'mcp__church-hub__proposal_save', proposal)
+    const proposed = await callTool('proposal_save', proposal)
+    const answer = await proposed.text()
+    toolResult('tool-5', answer, !proposed.ok)
     say(
       proposed.ok
-        ? 'I proposed it.'
-        : `proposal_save failed: ${await proposed.text()}`,
+        ? `Church Hub refused my write (${tried.status}), so I **proposed** it instead.`
+        : `proposal_save failed: ${answer}`,
     )
     done()
     return

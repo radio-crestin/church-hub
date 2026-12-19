@@ -35,6 +35,7 @@ interface Proposal {
   status: 'pending' | 'applied' | 'dismissed'
   groupId: string | null
   snapshotId: number | null
+  skipped: number
 }
 
 interface LoggedChange {
@@ -140,7 +141,7 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
         agent: 'claude-code',
         mode: 'conversation',
         review: true,
-        prompt: 'review the vocal mix',
+        prompt: 'review the vocals',
       },
     })
     expect(started.status(), await started.text()).toBe(201)
@@ -156,12 +157,15 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
     // writes, and the proposal it saves instead is its session's.
     let saved: Proposal | undefined
     await expect
-      .poll(async () => {
-        saved = (await proposals(request)).find(
-          (p) => p.sessionId === terminal.id,
-        )
-        return saved
-      })
+      .poll(
+        async () => {
+          saved = (await proposals(request)).find(
+            (p) => p.sessionId === terminal.id,
+          )
+          return saved
+        },
+        { timeout: 30_000 },
+      )
       .toBeTruthy()
     expect(saved).toMatchObject({
       agent: 'Claude Code',
@@ -209,12 +213,8 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
       await page.goto('/mixing?view=mixer')
       await openAgentSection(page, 'proposals')
       const cards = page.getByTestId('mixing-proposals-pending')
-      const consoleCard = cards
-        .getByTestId('mixing-proposal')
-        .filter({ hasText: 'Bring the lead vocal up 4 dB' })
-      const virtualCard = cards
-        .getByTestId('mixing-proposal')
-        .filter({ hasText: 'Add a de-esser on the stream' })
+      const consoleCard = cards.locator(`[data-proposal-id="${forConsole.id}"]`)
+      const virtualCard = cards.locator(`[data-proposal-id="${forVirtual.id}"]`)
       await expect(consoleCard.getByTestId('mixer-tag')).toHaveText('Console')
       await expect(
         consoleCard.getByTestId('mixing-proposal-evidence'),
@@ -246,9 +246,7 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
       expect(applied.snapshotId).not.toBeNull()
       const decided = page.getByTestId('mixing-proposals-decided')
       await expect(
-        decided
-          .getByTestId('mixing-proposal')
-          .filter({ hasText: 'Bring the lead vocal up 4 dB' }),
+        decided.locator(`[data-proposal-id="${forConsole.id}"]`),
       ).toHaveAttribute('data-status', 'applied')
       const written = (await loggedChanges(request)).find(
         (c) => c.groupId === applied.groupId,
@@ -262,15 +260,16 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
 
       // Undo in the agent's changes puts it back.
       await openAgentSection(page, 'changes')
-      await page.getByTestId(`mixing-change-${written.id}-undo`).click()
+      await page
+        .getByTestId('mixing-agent-changes')
+        .getByTestId(`mixing-change-${written.id}-undo`)
+        .click()
       await expect.poll(() => level(request, 13)).toBe(-10)
 
       // Dismiss writes nothing.
       await virtualCard.getByTestId('mixing-proposal-dismiss').click()
       await expect(
-        decided
-          .getByTestId('mixing-proposal')
-          .filter({ hasText: 'Add a de-esser on the stream' }),
+        decided.locator(`[data-proposal-id="${forVirtual.id}"]`),
       ).toHaveAttribute('data-status', 'dismissed')
       expect(await level(request, 13)).toBe(-10)
     } finally {
@@ -310,6 +309,8 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
       const a = after.find((p) => p.id === first.id) as Proposal
       const b = after.find((p) => p.id === second.id) as Proposal
       expect([a.status, b.status]).toEqual(['applied', 'applied'])
+      // A person's Apply all isn't held to the agent's pace: nothing skipped.
+      expect([a.skipped, b.skipped]).toEqual([0, 0])
       // One backup before them all; each undone on its own.
       expect(a.snapshotId).toBe(b.snapshotId)
       expect(a.groupId).not.toBe(b.groupId)

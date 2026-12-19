@@ -48,6 +48,7 @@ export function ProposalCard({
   return (
     <li
       data-testid="mixing-proposal"
+      data-proposal-id={proposal.id}
       data-status={proposal.status}
       data-mixer={target.kind}
       className="flex flex-col gap-1.5 rounded-xl border border-line bg-panel px-3 py-2"
