@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { SidebarSubmenuVariant } from '~/ui/sidebar/sidebar-submenu-types'
 import type { MixingView } from '../../types'
-import { MIXING_VIEWS } from '../../utils/isMixingView'
+import { DEFAULT_MIXING_VIEW, MIXING_VIEWS } from '../../utils/isMixingView'
 
 interface MixingSidebarViewLinkProps {
   view: MixingView
@@ -29,7 +29,7 @@ export function MixingSidebarViewLink({
   return (
     <Link
       to="/mixing"
-      search={view === 'service' ? {} : { view }}
+      search={view === DEFAULT_MIXING_VIEW ? {} : { view }}
       // Marked current by the view alone: a layer or a section open in it doesn't count.
       activeOptions={{ exact: true }}
       aria-current={isCurrent ? 'page' : undefined}

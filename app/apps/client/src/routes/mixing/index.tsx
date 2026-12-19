@@ -11,7 +11,10 @@ import type {
   SetupSection,
   StreamPlace,
 } from '~/features/mixing/types'
-import { isMixingView } from '~/features/mixing/utils/isMixingView'
+import {
+  DEFAULT_MIXING_VIEW,
+  isMixingView,
+} from '~/features/mixing/utils/isMixingView'
 import { isSetupSection } from '~/features/mixing/utils/isSetupSection'
 import {
   layerFromParam,
@@ -48,7 +51,12 @@ export const Route = createFileRoute('/mixing/')({
 })
 
 function MixingRoute() {
-  const { view = 'service', layer, section, place } = Route.useSearch()
+  const {
+    view = DEFAULT_MIXING_VIEW,
+    layer,
+    section,
+    place,
+  } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
@@ -59,7 +67,7 @@ function MixingRoute() {
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
-            ...(next === 'service' ? {} : { view: next }),
+            ...(next === DEFAULT_MIXING_VIEW ? {} : { view: next }),
             ...(options.layer ? { layer: layerToParam(options.layer) } : {}),
             ...(next === 'settings' && options.section
               ? { section: options.section }

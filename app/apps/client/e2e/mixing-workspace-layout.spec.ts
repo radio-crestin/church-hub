@@ -219,16 +219,17 @@ test.describe('Mixing: the panes as a workspace', () => {
     )
   })
 
-  test('an old link to the Changes view opens Service, with Changes on the right', async ({
+  test('an old link to the Changes view opens Mixing on its first view, with Changes on the right', async ({
     page,
   }) => {
     await page.goto('/mixing?view=changes')
-    await expect(page.getByTestId('mixing-view-panel-service')).toBeVisible()
-    await expect(
-      page.getByTestId('sidebar-mixing-view-service'),
-    ).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByTestId('mixing-view-panel-mixer')).toBeVisible()
+    await expect(page.getByTestId('sidebar-mixing-view-mixer')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
     const pane = await boxOf(page, 'mixing-pane-changes')
-    const view = await boxOf(page, 'mixing-view-panel-service')
+    const view = await boxOf(page, 'mixing-view-panel-mixer')
     expect(pane.x).toBeGreaterThanOrEqual(view.x + view.width)
   })
 

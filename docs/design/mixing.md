@@ -39,15 +39,15 @@ The control bar is the top row, always visible. It holds, left to right:
 
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
-- **The submenu** lists the views in their order (Service, Mixer, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
+- **The submenu** lists the views in their order (Mixer, Service, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
 - **Open or closed** from the chevron at the right of the Mixing row, remembered per person on the device. It unfolds on its height with a light fade, 180 ms ease-out, and not at all with reduced motion. The arrow keys move through it (right opens it or steps in, left steps out or closes it, up and down along the views).
 - **The sidebar collapsed to icons:** the views open beside the Mixing icon, on hover or with the right arrow, at once.
 - **Without a sidebar beside the page** (a phone, Mixing in a window of its own), the control bar has the views as a row of tabs instead. On a phone it is a row of its own under the control bar that scrolls sideways, each view one tap away; the phone's menu has the same submenu as the sidebar.
 
 | View | Like Ableton's | Holds |
 |---|---|---|
+| Mixer | Mixer section | The full desk: input strips, then buses and FX returns, then the main LR pinned on the right. Mixing opens on it (`/mixing`, user's choice 2026-12-19). |
 | Service | Session view | The service's items as rows (songs, sermon, prayer). Launching a row recalls its mix, and a row follows the presentation when "Follow" is on. Strips sit below. |
-| Mixer | Mixer section | The full desk: input strips, then buses and FX returns, then the main LR pinned on the right. |
 | Recordings | (none) | Each service recorded track by track over USB: listen back, a virtual soundcheck, notes, and opening a recording in an audio editor. |
 | Rooms | (none) | Measurement, ring-out, line check and test signals, and suggested EQ and delay for the speakers. |
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
@@ -157,7 +157,7 @@ The Mixing views are a row of tabs under the control bar (and a submenu in the m
 - Changes
 - the agent pane
 
-The phone's home is the Service view with compact strips and the pinned macros. Touch targets are 44px.
+On the phone too, Mixing opens on the Mixer view; the Service view, one tab away, has the compact strips and the pinned macros. Touch targets are 44px.
 
 A phone mixes through Church Hub's own pairing and remote access, and plays the test signal of the phone line check from a link with no sign-in: [mixing-phones.md](../mixing-phones.md).
 

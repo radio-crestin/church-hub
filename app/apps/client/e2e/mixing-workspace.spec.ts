@@ -102,19 +102,23 @@ test.describe('Mixing workspace', () => {
     await expect(bar.getByTestId('mixing-console-badge')).toContainText(
       'practice',
     )
-    await expect(
-      page.getByTestId('sidebar-mixing-view-service'),
-    ).toHaveAttribute('aria-current', 'page')
-    // The Service view opens with the browser; the Mixer view with the Detail pane.
-    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
-    await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
-
-    await blur(page)
-    await page.keyboard.press('2')
-    await expect(page).toHaveURL(/view=mixer/)
+    // Mixing opens on the Mixer view, with the Detail pane; Service, with the browser.
+    await expect(page.getByTestId('sidebar-mixing-view-mixer')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
     await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
+    await blur(page)
+    await page.keyboard.press('2')
+    await expect(page).toHaveURL(/view=service/)
+    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
+    await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
+
+    await page.keyboard.press('1')
+    await expect(page).not.toHaveURL(/view=/)
+    await expect(page.getByTestId('mixing-pane-detail')).toBeVisible()
     // Shown here, the browser stays in the Mixer view after a reload.
     await page.getByTestId('mixing-pane-toggle-browser').click()
     await expect(
@@ -125,10 +129,10 @@ test.describe('Mixing workspace', () => {
     await page.keyboard.press('ControlOrMeta+Alt+KeyB')
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
-    // Tab swaps Service and Mixer while nothing has focus.
+    // Tab swaps Mixer and Service while nothing has focus.
     await blur(page)
     await page.keyboard.press('Tab')
-    await expect(page).not.toHaveURL(/view=/)
+    await expect(page).toHaveURL(/view=service/)
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
     await page
       .getByTestId('mixing-pane-browser')
@@ -369,7 +373,7 @@ test.describe('Mixing workspace', () => {
   }) => {
     await setLevel(request, -10)
     try {
-      await page.goto('/mixing')
+      await page.goto('/mixing?view=service')
       const fader = page.getByTestId('mixing-strip-ch/13-fader')
       const level = page.getByTestId('mixing-strip-ch/13-level')
       await expect(level).toHaveText('-10.0 dB')
@@ -789,10 +793,15 @@ test.describe('Mixing workspace', () => {
       await page.goto('/mixing')
       // No pane opens by itself on a phone.
       await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
+      // It opens on the Mixer view; Service is one tap away, and back.
       const mixer = page.getByTestId('mixing-view-mixer')
-      expect((await mixer.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      await expect(mixer).toHaveAttribute('aria-selected', 'true')
+      const service = page.getByTestId('mixing-view-service')
+      expect((await service.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      await service.click()
+      await expect(page).toHaveURL(/view=service/)
       await mixer.click()
-      await expect(page).toHaveURL(/view=mixer/)
+      await expect(page).not.toHaveURL(/view=/)
       await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
       // Whatever size was chosen on a computer, a phone shows compact strips.
       await expect(page.getByTestId('mixing-desk')).toHaveAttribute(

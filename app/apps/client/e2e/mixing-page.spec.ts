@@ -150,7 +150,7 @@ test.describe('Mixing page', () => {
     )
 
     await page.getByTestId('sidebar-mixing-view-service').click()
-    await expect(page).not.toHaveURL(/view=/)
+    await expect(page).toHaveURL(/view=service/)
     // The named channels and the main mix; not the unnamed ones.
     await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toContainText(
@@ -161,6 +161,7 @@ test.describe('Mixing page', () => {
 
     // The Mixer view is the whole desk, in groups that fold.
     await page.getByTestId('sidebar-mixing-view-mixer').click()
+    await expect(page).not.toHaveURL(/view=/)
     await expect(page.getByTestId('mixing-strip-ch/32')).toBeAttached()
     await expect(page.getByTestId('mixing-strip-bus/01')).toContainText(
       'Mon Vox',
@@ -394,7 +395,7 @@ test.describe('Mixing page', () => {
     expect(song.status()).toBe(201)
     const songId = (await song.json()).data.id as number
     try {
-      await page.goto('/mixing?layer=default')
+      await page.goto('/mixing?view=service&layer=default')
       const panel = page.getByTestId('mixing-overrides')
       await expect(panel).toContainText('The default mix sets nothing yet')
       await page.getByTestId('mixing-capture-default').click()
@@ -525,7 +526,7 @@ test.describe('Mixing page', () => {
       )?.values
     }
     try {
-      await page.goto('/mixing?layer=default')
+      await page.goto('/mixing?view=service&layer=default')
       await page.getByRole('button', { name: 'A scene' }).click()
       await page.locator('#mixing-override-scene').selectOption(sceneName)
       await page.getByRole('button', { name: 'Add', exact: true }).click()
@@ -627,7 +628,7 @@ test.describe('Mixing page', () => {
     // The preacher's channel: chosen in Settings › Safety, the Service view stops asking.
     await usePracticeMixer(request)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
-    await page.goto('/mixing')
+    await page.goto('/mixing?view=service')
     await expect(page.getByTestId('mixing-no-preacher')).toBeVisible()
     await page
       .getByTestId('mixing-no-preacher')
@@ -702,7 +703,7 @@ test.describe('Mixing page', () => {
     await watcher.keyboard.press('ControlOrMeta+KeyZ')
     // A key handled after it: had Ctrl+Z sent an undo, it would have gone out by now.
     await watcher.keyboard.press('2')
-    await expect(watcher).toHaveURL(/view=mixer/)
+    await expect(watcher).toHaveURL(/view=service/)
     expect(undos).toEqual([])
     await watcher.goto('/mixing?view=settings')
     await expect(watcher.getByTestId('mixing-setup-locked')).toBeVisible()

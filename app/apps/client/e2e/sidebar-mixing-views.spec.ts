@@ -12,8 +12,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  */
 
 const VIEWS = [
-  'service',
   'mixer',
+  'service',
   'console',
   'recordings',
   'rooms',
@@ -57,14 +57,14 @@ test.describe('Sidebar: Mixing views', () => {
     const toggle = toggleOf(page)
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     // One way to switch on a wide window: the control bar has no views of its own.
-    await expect(page.getByTestId('mixing-view-service')).toHaveCount(0)
+    await expect(page.getByTestId('mixing-view-mixer')).toHaveCount(0)
 
     // Its views in their order, with no mixer headings among them.
     await expect(
       page.getByTestId('main-sidebar').locator('[data-submenu-row]'),
     ).toHaveText([
-      'Service',
       'Mixer',
+      'Service',
       'Routing & FX',
       'Recordings',
       'Rooms',
@@ -78,7 +78,7 @@ test.describe('Sidebar: Mixing views', () => {
 
     for (const view of VIEWS) {
       await rowOf(page, view).click()
-      if (view === 'service') await expect(page).not.toHaveURL(/view=/)
+      if (view === 'mixer') await expect(page).not.toHaveURL(/view=/)
       else await expect(page).toHaveURL(new RegExp(`view=${view}`))
       await expect(page.getByTestId(`mixing-view-panel-${view}`)).toBeVisible()
       await expect(rowOf(page, view)).toHaveAttribute('aria-current', 'page')
@@ -152,12 +152,12 @@ test.describe('Sidebar: Mixing views', () => {
     const toggle = toggleOf(page)
     await toggle.focus()
     await page.keyboard.press('ArrowDown')
-    await expect(rowOf(page, 'service')).toBeFocused()
-    await page.keyboard.press('ArrowDown')
     await expect(rowOf(page, 'mixer')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(rowOf(page, 'service')).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/view=mixer/)
-    await expect(rowOf(page, 'mixer')).toHaveAttribute('aria-current', 'page')
+    await expect(page).toHaveURL(/view=service/)
+    await expect(rowOf(page, 'service')).toHaveAttribute('aria-current', 'page')
     await page.keyboard.press('End')
     await expect(rowOf(page, 'agents')).toBeFocused()
     await page.keyboard.press('ArrowLeft')
@@ -167,7 +167,7 @@ test.describe('Sidebar: Mixing views', () => {
     await page.keyboard.press('ArrowRight')
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('ArrowRight')
-    await expect(rowOf(page, 'service')).toBeFocused()
+    await expect(rowOf(page, 'mixer')).toBeFocused()
   })
 
   test('expands on its height with a light fade, and not at all with reduced motion', async ({
@@ -201,9 +201,7 @@ test.describe('Sidebar: Mixing views', () => {
     await page.mouse.move(900, 500)
     await mixing.focus()
     await page.keyboard.press('ArrowRight')
-    await expect(
-      flyout.getByTestId('sidebar-mixing-view-service'),
-    ).toBeFocused()
+    await expect(flyout.getByTestId('sidebar-mixing-view-mixer')).toBeFocused()
     await expect(
       flyout.getByTestId('sidebar-mixing-view-stream'),
     ).toHaveAttribute('aria-current', 'page')
@@ -219,7 +217,7 @@ test.describe('Sidebar: Mixing views', () => {
       page,
     }) => {
       await page.goto('/mixing')
-      await expect(page.getByTestId('mixing-view-service')).toBeVisible()
+      await expect(page.getByTestId('mixing-view-mixer')).toBeVisible()
       await page.getByTestId('mobile-tab-more').tap()
       const row = rowOf(page, 'recordings')
       await expect(row).toBeVisible()
