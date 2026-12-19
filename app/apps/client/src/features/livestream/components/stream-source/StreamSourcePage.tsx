@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSubpage } from '~/features/settings'
+import { BroadcastMixSection } from './BroadcastMixSection'
 import { CameraSourceSection } from './CameraSourceSection'
 import { RelaySourceSection } from './RelaySourceSection'
 import { SourcePickerSection } from './SourcePickerSection'
@@ -42,6 +43,7 @@ export function StreamSourcePage() {
           {config.source === 'camera' && (
             <CameraSourceSection config={config} locked={isLive} />
           )}
+          <BroadcastMixSection />
         </>
       )}
     </SettingsSubpage>

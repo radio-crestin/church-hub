@@ -20,6 +20,8 @@ export const AGENT_AREAS = [
   'agent_pane',
   'signal',
   'recordings',
+  // The broadcast mix (CH-299): its setup and status, read again on its own ping.
+  'broadcast',
   // The console's input channels read live (room_list_inputs): no ping reads
   // them again, only opening the stage or its Refresh (no idle OSC traffic).
   'inputs',

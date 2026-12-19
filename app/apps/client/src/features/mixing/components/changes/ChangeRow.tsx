@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { broadcastChangeText } from '../../broadcast/utils/broadcastChangeText'
 import { useHostFxChangeText } from '../../hostfx/hooks/useHostFxChangeText'
 import type { MixChange, MixState } from '../../types'
 import { isUndoable } from '../../utils/isUndoable'
@@ -31,8 +32,12 @@ export function ChangeRow({
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
-  // Host FX on the virtual mixer: named by its effects and their parameters.
-  const hostFx = useHostFxChangeText(change, asked)
+  // Host FX and the broadcast mix on the virtual mixer: named by their own parameters.
+  const hostFx =
+    useHostFxChangeText(change, asked) ??
+    (target.kind === 'broadcast'
+      ? broadcastChangeText(param, change.before, asked, t)
+      : null)
   const details = (
     <>
       <p className="truncate text-sm text-fg">

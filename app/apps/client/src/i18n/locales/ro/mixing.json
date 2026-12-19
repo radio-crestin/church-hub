@@ -1120,18 +1120,6 @@
       "view": "Vedere"
     }
   },
-  "places": {
-    "holds": "Ce va fi aici",
-    "broadcast": {
-      "title": "Mixajul transmisiunii",
-      "description": "Ce aud transmisiunea și înregistrarea, separat de sală.",
-      "items": [
-        "Nivelurile proprii ale transmisiunii pentru fiecare canal",
-        "Volum constant pentru cei de acasă",
-        "Un indicator pentru ce iese pe transmisiune"
-      ]
-    }
-  },
   "signal": {
     "pageTitle": "Semnal de test",
     "connecting": "Se conectează la calculator…",
@@ -3579,5 +3567,188 @@
     "switchedSame": "Ești deja pe {{name}}: nu diferă nimic.",
     "filterLabel": "Mixer",
     "filterAll": "Toate mixerele"
+  },
+  "broadcast": {
+    "title": "Mixajul transmisiunii",
+    "back": "Transmisiune",
+    "desk": "Pupitrul transmisiunii",
+    "noChannels": "Încă nu sunt canale: pornește mixajul și le ia din intrările USB ale consolei.",
+    "place": {
+      "description": "Ce aude transmisiunea, mixat pe acest calculator separat de sală: nivelurile, efectele și volumul ei constant.",
+      "enable": "Mixajul transmisiunii",
+      "open": "Deschide pupitrul",
+      "running_one": "Pornit · {{count}} canal · {{latency}} ms",
+      "running_few": "Pornit · {{count}} canale · {{latency}} ms",
+      "running_other": "Pornit · {{count}} de canale · {{latency}} ms",
+      "stopped": "Oprit: pornește din nou când sunetul USB al consolei e aici.",
+      "disabled": "Oprit: transmisiunea aude mixajul consolei."
+    },
+    "onAir": {
+      "title": "În emisie",
+      "mix": "Mixaj",
+      "backup": "Rezervă",
+      "failovers_one": "A trecut pe rezervă o dată",
+      "failovers_few": "A trecut pe rezervă de {{count}} ori",
+      "failovers_other": "A trecut pe rezervă de {{count}} de ori",
+      "feed": {
+        "starting": "{{leg}}: pornește",
+        "listening": "{{leg}}: așteaptă OBS",
+        "connected": "{{leg}}: trimis",
+        "down": "{{leg}}: căzut"
+      }
+    },
+    "profile": {
+      "auto": "Automat",
+      "byScene": "După scena OBS: {{scene}}",
+      "byMode": "Se aude: {{mode}}",
+      "manual": "Ales de mână",
+      "none": "Niciun profil",
+      "choose": "Alege un profil"
+    },
+    "content": {
+      "quiet": "liniște",
+      "speech": "vorbire",
+      "song": "cântare",
+      "prayer": "rugăciune"
+    },
+    "loudness": {
+      "title": "Volum",
+      "momentary": "Momentan",
+      "shortTerm": "Pe termen scurt",
+      "integrated": "Integrat",
+      "range": "Interval",
+      "truePeak": "Vârf real",
+      "target": "Țintă {{target}} LUFS",
+      "reset": "Resetează"
+    },
+    "strip": {
+      "source": "USB {{input}}",
+      "sourceField": "Intrare USB",
+      "sourceChanged": "{{name}} ia USB {{input}}",
+      "followField": "În emisie",
+      "follow": {
+        "console": "Consolă",
+        "alwaysOn": "Mereu pornit",
+        "alwaysOff": "Mereu oprit"
+      },
+      "followLabel": "{{name}} în emisie: {{follow}} ({{state}}). Schimbă",
+      "onAir": "În emisie",
+      "offAir": "Nu e în emisie",
+      "consoleMuted": "Oprit pe consolă",
+      "stopped": "Mixajul e oprit",
+      "solo": "Solo",
+      "soloLabel": "Solo {{name}} în căști",
+      "settings": "Setări",
+      "settingsTitle": "Setări pentru {{name}}",
+      "trim": "Trim",
+      "invert": "Inversează polaritatea",
+      "delay": "Întârziere",
+      "group": "Grup",
+      "sendTo": "Trimite la {{name}}",
+      "kind": {
+        "group": "Grup",
+        "fx": "Efecte",
+        "master": "Master"
+      }
+    },
+    "chain": {
+      "title": "Efectele pentru {{name}}",
+      "add": "Adaugă efect",
+      "addTitle": "Adaugă un efect pe {{name}}",
+      "addDescription": "Efectele incluse în calculator; pluginurile nu rulează aici, ca transmisiunea să nu se blocheze.",
+      "empty": "Încă nu sunt efecte: adaugă unul ca să potrivești sunetul pentru transmisiune.",
+      "latency": "+{{ms}} ms",
+      "bypassedBy": {
+        "tooSlow": "Ocolit: prea lent pe acest calculator",
+        "noModel": "Ocolit: modelul de voce nu e descărcat"
+      }
+    },
+    "output": {
+      "title": "Ieșire",
+      "description": "Unde merge mixajul transmisiunii, trimis doar pe acest calculator.",
+      "targetField": "Trimite la",
+      "target": {
+        "obs": "OBS (Media Source)",
+        "relay": "Transmisiunea Church Hub",
+        "none": "Nicăieri"
+      },
+      "port": "Port",
+      "bitrate": "Bitrate",
+      "backup": "Intrări USB de rezervă",
+      "backupHint": "Una sau două intrări pe care le ia rezerva (de exemplu mixajul principal al consolei), auzite dacă mixajul se oprește.",
+      "needsSetup": "Pentru a schimba ieșirea ai nevoie de permisiunea de configurare a mixajului.",
+      "obsInputs": "În OBS",
+      "missing": "Lipsește",
+      "muted": "Pe mut",
+      "heard": "Se aude",
+      "doubleAudio": "OBS mai redă și {{inputs}}: transmisiunea l-ar auzi de două ori. Pune-l pe mut în OBS."
+    },
+    "profiles": {
+      "title": "Profiluri",
+      "description": "Ce canale sunt în emisie în fiecare parte a slujbei și ce le alege.",
+      "saved": "Profiluri salvate",
+      "none": "Încă nu sunt profiluri.",
+      "allOff": "Toate oprite",
+      "name": "Nume",
+      "namePlaceholder": "Predică",
+      "save": "Salvează ce e în emisie",
+      "remove": "Șterge {{name}}",
+      "modes": "După ce se aude",
+      "keep": "Păstrează-l pe cel pornit",
+      "scenes": "După scena OBS",
+      "noScenes": "Încă nu sunt reguli pentru scene.",
+      "scene": "Scena OBS",
+      "profile": "Profil",
+      "sceneRule": "{{scene}} → {{profile}}",
+      "addScene": "Adaugă",
+      "removeScene": "Șterge regula pentru {{scene}}",
+      "detect": "Ascultă după vorbire și cântări",
+      "detectHint": "Al cui e fiecare canal, ca mixajul să deosebească predica de o cântare.",
+      "roles": {
+        "none": "Altceva",
+        "speech": "Predicator",
+        "team": "Echipa de laudă",
+        "room": "Sală"
+      }
+    },
+    "solo": {
+      "title": "Solo",
+      "hearing": "Căștile aud {{strips}}, nu transmisiunea",
+      "pfl": "Înainte de fader",
+      "afl": "După fader",
+      "clear": "Șterge"
+    },
+    "playback": {
+      "title": "Redare",
+      "playing": "Se redă {{name}} în mixaj",
+      "stop": "Oprește"
+    },
+    "errors": {
+      "onAirRefused": "Nu în timpul emisiei: doar o persoană schimbă asta în timpul transmisiunii."
+    },
+    "changes": {
+      "earlier": "înainte",
+      "new": "acum",
+      "param": {
+        "faderDb": "Fader",
+        "trimDb": "Trim",
+        "pan": "Pan",
+        "delayMs": "Întârziere",
+        "invert": "Polaritate inversată",
+        "group": "Grup",
+        "follow": "În emisie",
+        "bypass": "Ocolire",
+        "preset": "Presetare",
+        "inserts": "Efecte",
+        "config": "Configurație",
+        "enabled": "Mixajul transmisiunii",
+        "onAir": "În emisie",
+        "manualProfile": "Profil",
+        "profiles": "Profiluri",
+        "rules": "Regulile profilurilor",
+        "detect": "Ascultare",
+        "output": "Ieșire"
+      }
+    }
   }
 }

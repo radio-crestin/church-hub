@@ -1103,18 +1103,6 @@
       "view": "View"
     }
   },
-  "places": {
-    "holds": "What will be here",
-    "broadcast": {
-      "title": "Broadcast mix",
-      "description": "What the stream and the recording hear, set apart from the hall.",
-      "items": [
-        "The broadcast’s own levels for every channel",
-        "Loudness kept steady for listeners at home",
-        "A meter for what goes out on the stream"
-      ]
-    }
-  },
   "signal": {
     "pageTitle": "Test signal",
     "connecting": "Connecting to the computer…",
@@ -3503,5 +3491,186 @@
     "switchedSame": "Already on {{name}}: nothing differs.",
     "filterLabel": "Mixer",
     "filterAll": "All mixers"
+  },
+  "broadcast": {
+    "title": "Broadcast mix",
+    "back": "Stream",
+    "desk": "Broadcast desk",
+    "noChannels": "No channels yet: switch the mix on and it takes them from the console's USB inputs.",
+    "place": {
+      "description": "What the stream hears, mixed on this computer apart from the hall: its own levels, effects and steady loudness.",
+      "enable": "Broadcast mix",
+      "open": "Open the desk",
+      "running_one": "Running · {{count}} channel · {{latency}} ms",
+      "running_other": "Running · {{count}} channels · {{latency}} ms",
+      "stopped": "Stopped: it starts again once the console's USB audio is here.",
+      "disabled": "Off: the stream hears the console's own mix."
+    },
+    "onAir": {
+      "title": "On air",
+      "mix": "Mix",
+      "backup": "Backup",
+      "failovers_one": "Fell back to the backup once",
+      "failovers_other": "Fell back to the backup {{count}} times",
+      "feed": {
+        "starting": "{{leg}}: starting",
+        "listening": "{{leg}}: waiting for OBS",
+        "connected": "{{leg}}: sent",
+        "down": "{{leg}}: down"
+      }
+    },
+    "profile": {
+      "auto": "Automatic",
+      "byScene": "By OBS scene: {{scene}}",
+      "byMode": "Heard: {{mode}}",
+      "manual": "Set by hand",
+      "none": "No profile",
+      "choose": "Choose a profile"
+    },
+    "content": {
+      "quiet": "quiet",
+      "speech": "speech",
+      "song": "song",
+      "prayer": "prayer"
+    },
+    "loudness": {
+      "title": "Loudness",
+      "momentary": "Momentary",
+      "shortTerm": "Short-term",
+      "integrated": "Integrated",
+      "range": "Range",
+      "truePeak": "True peak",
+      "target": "Target {{target}} LUFS",
+      "reset": "Reset"
+    },
+    "strip": {
+      "source": "USB {{input}}",
+      "sourceField": "USB input",
+      "sourceChanged": "{{name}} takes USB {{input}}",
+      "followField": "On air",
+      "follow": {
+        "console": "Console",
+        "alwaysOn": "Always on",
+        "alwaysOff": "Always off"
+      },
+      "followLabel": "{{name}} on air: {{follow}} ({{state}}). Change",
+      "onAir": "On air",
+      "offAir": "Off air",
+      "consoleMuted": "Off on the console",
+      "stopped": "The mix is stopped",
+      "solo": "Solo",
+      "soloLabel": "Solo {{name}} in the headphones",
+      "settings": "Settings",
+      "settingsTitle": "{{name}} settings",
+      "trim": "Trim",
+      "invert": "Flip polarity",
+      "delay": "Delay",
+      "group": "Group",
+      "sendTo": "Send to {{name}}",
+      "kind": {
+        "group": "Group",
+        "fx": "Effects",
+        "master": "Master"
+      }
+    },
+    "chain": {
+      "title": "{{name}} effects",
+      "add": "Add effect",
+      "addTitle": "Add an effect to {{name}}",
+      "addDescription": "The computer's built-in effects; plug-ins never run here, so the stream can't stall.",
+      "empty": "No effects yet: add one to shape this sound for the stream.",
+      "latency": "+{{ms}} ms",
+      "bypassedBy": {
+        "tooSlow": "Passed by: too slow on this computer",
+        "noModel": "Passed by: its voice model isn't downloaded"
+      }
+    },
+    "output": {
+      "title": "Output",
+      "description": "Where the broadcast mix goes, sent on this computer only.",
+      "targetField": "Send to",
+      "target": {
+        "obs": "OBS (Media Sources)",
+        "relay": "Church Hub stream",
+        "none": "Nowhere"
+      },
+      "port": "Port",
+      "bitrate": "Bitrate",
+      "backup": "Backup USB inputs",
+      "backupHint": "One or two inputs the backup takes (e.g. the console's main mix), heard if the mix stops.",
+      "needsSetup": "Changing the output needs the mixing setup permission.",
+      "obsInputs": "In OBS",
+      "missing": "Missing",
+      "muted": "Muted",
+      "heard": "Heard",
+      "doubleAudio": "OBS also plays {{inputs}}: the stream would hear it twice. Mute it in OBS."
+    },
+    "profiles": {
+      "title": "Profiles",
+      "description": "Which channels are on air for each part of the service, and what picks them.",
+      "saved": "Saved profiles",
+      "none": "No profiles yet.",
+      "allOff": "All off",
+      "name": "Name",
+      "namePlaceholder": "Sermon",
+      "save": "Save what's on air",
+      "remove": "Remove {{name}}",
+      "modes": "By what it hears",
+      "keep": "Keep the one on",
+      "scenes": "By OBS scene",
+      "noScenes": "No scene rules yet.",
+      "scene": "OBS scene",
+      "profile": "Profile",
+      "sceneRule": "{{scene}} → {{profile}}",
+      "addScene": "Add",
+      "removeScene": "Remove the rule for {{scene}}",
+      "detect": "Listen for speech and songs",
+      "detectHint": "Whose each channel is, so the mix can tell a sermon from a song.",
+      "roles": {
+        "none": "Other",
+        "speech": "Preacher",
+        "team": "Worship team",
+        "room": "Room"
+      }
+    },
+    "solo": {
+      "title": "Solo",
+      "hearing": "Headphones hear {{strips}}, not the stream",
+      "pfl": "Before fader",
+      "afl": "After fader",
+      "clear": "Clear"
+    },
+    "playback": {
+      "title": "Playback",
+      "playing": "Playing {{name}} into the mix",
+      "stop": "Stop"
+    },
+    "errors": {
+      "onAirRefused": "Not while on air: only a person changes this during the stream."
+    },
+    "changes": {
+      "earlier": "earlier",
+      "new": "new",
+      "param": {
+        "faderDb": "Fader",
+        "trimDb": "Trim",
+        "pan": "Pan",
+        "delayMs": "Delay",
+        "invert": "Polarity flipped",
+        "group": "Group",
+        "follow": "On air",
+        "bypass": "Bypass",
+        "preset": "Preset",
+        "inserts": "Effects",
+        "config": "Setup",
+        "enabled": "Broadcast mix",
+        "onAir": "On air",
+        "manualProfile": "Profile",
+        "profiles": "Profiles",
+        "rules": "Profile rules",
+        "detect": "Listening",
+        "output": "Output"
+      }
+    }
   }
 }

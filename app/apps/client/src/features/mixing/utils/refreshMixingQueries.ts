@@ -68,6 +68,8 @@ export function refreshMixingQueries(
       refreshDiffs(queryClient)
       // A change to the console may have taken a Host FX slot's routing (its banner shows it).
       refresh(hostFxKey('routing'))
+      // An undo on the virtual mixer may have put the broadcast mix back.
+      refresh(agentQueryKey('broadcast'))
       return
     case 'hostfx':
       return refresh(HOSTFX_QUERY_KEY)
