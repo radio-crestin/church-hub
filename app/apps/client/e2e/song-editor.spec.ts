@@ -126,14 +126,23 @@ test('a song edited as slides and as text keeps its chords, labels, notes and ke
       await page.getByTestId('song-editor-mode-text').click()
       const textarea = page.getByTestId('song-text-input')
       await expect(textarea).toHaveValue(
-        '#V1\nHar minunat ce m-a salvat\n\n#C2\nRefrenul cântării',
+        'Har minunat ce m-a salvat\n\nRefrenul cântării',
       )
-      // Chords stay off the text and on their words; one typed in brackets
-      // still lands on its word.
+      await expect(page.getByTestId('song-text-slide-label')).toHaveText([
+        'V1',
+        'C2',
+      ])
+      // Chords and labels stay off the text and on their slides; a chord typed
+      // in brackets still lands on its word, and a label typed as `#V2` is
+      // the slide's.
       await textarea.fill(
         '#V1\nHar minunat ce [Em]m-a salvat\n\n#C2\nRefrenul cântării nou\n\n#V2\n[C]A doua strofă',
       )
-      await expect(page.getByTestId('song-text-slide-number')).toHaveCount(3)
+      await expect(page.getByTestId('song-text-slide-label')).toHaveText([
+        'V1',
+        'C2',
+        'V2',
+      ])
       await page.getByTestId('song-editor-mode-slides').click()
       await expect(page.getByTestId('stage-thumbnail')).toHaveCount(3)
       await expect(page.getByTestId('stage-thumbnail').nth(1)).toContainText(
