@@ -102,9 +102,9 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Away and back: the same session, still running.
-    await page.getByTestId('mixing-view-service').click()
+    await page.getByTestId('sidebar-mixing-view-service').click()
     await expect(page.getByTestId('mixing-terminal')).toHaveCount(0)
-    await page.getByTestId('mixing-view-agents').click()
+    await page.getByTestId('sidebar-mixing-view-agents').click()
     const terminal = page.getByTestId('mixing-terminal')
     await expect(terminal).toHaveAttribute('data-terminal-id', id)
     await expect(terminal).toHaveAttribute('data-connected', 'true')
@@ -123,11 +123,11 @@ test.describe('Mixing › Agents', () => {
     page,
   }) => {
     await page.goto('/mixing')
-    await page.getByTestId('mixing-view-agents').click()
+    await page.getByTestId('sidebar-mixing-view-agents').click()
     await expect(page).toHaveURL(/view=agents/)
     await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
     await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
-    await page.getByTestId('mixing-view-settings').click()
+    await page.getByTestId('sidebar-mixing-view-settings').click()
     await expect(page.getByTestId('mixing-setup-section-devices')).toBeVisible()
     await expect(
       page.getByTestId('mixing-setup-section-terminals'),

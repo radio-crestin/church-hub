@@ -325,18 +325,6 @@
     },
     "close": "Close the mix"
   },
-  "views": {
-    "label": "Mixing views",
-    "shortcut": "{{view}} ({{key}})",
-    "service": "Service",
-    "mixer": "Mixer",
-    "console": "Routing & FX",
-    "stream": "Stream",
-    "recordings": "Recordings",
-    "rooms": "Rooms",
-    "settings": "Settings",
-    "agents": "Agents"
-  },
   "bar": {
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
@@ -3775,8 +3763,6 @@
     }
   },
   "mixers": {
-    "console": "Console",
-    "virtual": "Virtual mixer",
     "onConsole": "On the console",
     "onConsoleNamed": "On the console {{name}}",
     "inVirtual": "In Church Hub's virtual mixer",

@@ -134,10 +134,10 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(pane).toHaveCount(0)
 
     // Hidden in the Mixer view only: the Service view still has it.
-    await page.getByTestId('mixing-view-service').click()
+    await page.getByTestId('sidebar-mixing-view-service').click()
     await expect(pane).toBeVisible()
     // Recordings opens without it, and the bar brings it in there too.
-    await page.getByTestId('mixing-view-recordings').click()
+    await page.getByTestId('sidebar-mixing-view-recordings').click()
     await expect(pane).toHaveCount(0)
     await toggle.click()
     await expect(pane).toBeVisible()
@@ -145,7 +145,7 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(pane).toHaveCount(0)
 
     // Back in the Mixer view, Ctrl/Cmd+Alt+C shows it again.
-    await page.getByTestId('mixing-view-mixer').click()
+    await page.getByTestId('sidebar-mixing-view-mixer').click()
     await page.locator('body').click({ position: { x: 5, y: 5 } })
     await page.keyboard.press('ControlOrMeta+Alt+KeyC')
     await expect(pane).toBeVisible()
@@ -224,10 +224,9 @@ test.describe('Mixing: the panes as a workspace', () => {
   }) => {
     await page.goto('/mixing?view=changes')
     await expect(page.getByTestId('mixing-view-panel-service')).toBeVisible()
-    await expect(page.getByTestId('mixing-view-service')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    await expect(
+      page.getByTestId('sidebar-mixing-view-service'),
+    ).toHaveAttribute('aria-current', 'page')
     const pane = await boxOf(page, 'mixing-pane-changes')
     const view = await boxOf(page, 'mixing-view-panel-service')
     expect(pane.x).toBeGreaterThanOrEqual(view.x + view.width)

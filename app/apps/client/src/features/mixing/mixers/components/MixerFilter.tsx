@@ -25,8 +25,8 @@ export function MixerFilter({ value, onChange }: MixerFilterProps) {
       value: mixer.id,
       label:
         mixer.kind === 'virtual'
-          ? t('mixers.virtual')
-          : `${t('mixers.console')} · ${mixer.name ?? ''}`,
+          ? t('sidebar:mixers.virtual')
+          : `${t('sidebar:mixers.console')} · ${mixer.name ?? ''}`,
     })),
   ]
   return (

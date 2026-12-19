@@ -193,7 +193,7 @@ test.describe('Mixing: memory and sound notes', () => {
     await expect(logged.getByRole('button')).toHaveCount(0)
 
     // Deleted in the Detail pane: gone everywhere.
-    await page.getByTestId('mixing-view-mixer').click()
+    await page.getByTestId('sidebar-mixing-view-mixer').click()
     await page.getByTestId('mixing-strip-ch/13-select').click()
     await page.getByTestId(`${noteId}-delete`).click()
     await expect(page.getByTestId(noteId)).toHaveCount(0)

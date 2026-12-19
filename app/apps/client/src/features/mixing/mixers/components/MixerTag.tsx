@@ -40,7 +40,9 @@ export function MixerTag({
     >
       <Icon aria-hidden="true" strokeWidth={1.5} className="h-3 w-3" />
       <span className="truncate">
-        {kind === 'console' ? t('mixers.console') : t('mixers.virtual')}
+        {kind === 'console'
+          ? t('sidebar:mixers.console')
+          : t('sidebar:mixers.virtual')}
         {showName && name && ` · ${name}`}
       </span>
     </span>

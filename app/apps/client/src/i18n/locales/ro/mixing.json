@@ -332,18 +332,6 @@
     },
     "close": "Închide mixajul"
   },
-  "views": {
-    "label": "Vederile de mixaj",
-    "shortcut": "{{view}} ({{key}})",
-    "service": "Slujbă",
-    "mixer": "Mixer",
-    "console": "Rutare și efecte",
-    "stream": "Transmisiune",
-    "recordings": "Înregistrări",
-    "rooms": "Săli",
-    "settings": "Setări",
-    "agents": "Agenți"
-  },
   "bar": {
     "noConsole": "Niciun mixer",
     "consoleLabel": "{{name}}, {{state}}. Alege un mixer sau o configurație",
@@ -3851,8 +3839,6 @@
     }
   },
   "mixers": {
-    "console": "Consolă",
-    "virtual": "Mixer virtual",
     "onConsole": "Pe consolă",
     "onConsoleNamed": "Pe consola {{name}}",
     "inVirtual": "În mixerul virtual Church Hub",

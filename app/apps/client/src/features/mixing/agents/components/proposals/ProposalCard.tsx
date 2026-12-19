@@ -41,7 +41,7 @@ export function ProposalCard({
   )
   const blocked = otherConsole
     ? t('agents.proposals.otherConsole', {
-        name: target.name ?? t('mixers.console'),
+        name: target.name ?? t('sidebar:mixers.console'),
       })
     : otherSlots
       ? t('agents.proposals.otherConsoleSlots')

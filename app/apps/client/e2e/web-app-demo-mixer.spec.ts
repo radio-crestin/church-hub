@@ -159,7 +159,7 @@ test.describe
       await expect(mute).toHaveAttribute('aria-pressed', String(!before.on))
 
       // Disconnected and connected again, the mixer has the scene it had.
-      await page.getByTestId('mixing-view-settings').click()
+      await page.getByTestId('sidebar-mixing-view-settings').click()
       await page.getByTestId('mixing-disconnect').click()
       await expect(badge).toHaveAttribute('data-state', 'disconnected')
       await page.getByTestId('mixing-use-practice').click()
@@ -168,7 +168,7 @@ test.describe
         on: before.on,
         level: expect.closeTo(lowered, 0),
       })
-      await page.getByTestId('mixing-view-service').click()
+      await page.getByTestId('sidebar-mixing-view-service').click()
       await expect(
         page.getByTestId(`mixing-strip-${LEAD_VOX}-level`),
       ).toHaveText(`${lowered.toFixed(1)} dB`)

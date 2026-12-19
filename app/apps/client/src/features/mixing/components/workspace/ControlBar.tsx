@@ -23,9 +23,11 @@ interface ControlBarProps {
   history: ReturnType<typeof useUndoRedo>
   /** A wide screen: the panes are toggled here and laid out with Edit layout; narrower, they are tabs. */
   isWide: boolean
+  /** The views, where no sidebar lists them (a phone, a page's own window). */
+  showViews: boolean
 }
 
-/** The top row, always in view: the mixer picker, the views, safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
+/** The top row, always in view: the mixer picker, the views (where the sidebar doesn't list them), safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
 export function ControlBar({
   view,
   onView,
@@ -34,6 +36,7 @@ export function ControlBar({
   onOpenSetup,
   history,
   isWide,
+  showViews,
 }: ControlBarProps) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
@@ -43,7 +46,7 @@ export function ControlBar({
       className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-panel p-1"
     >
       <MixerPicker onOpenSetup={() => onOpenSetup('devices')} />
-      <ViewSwitcher value={view} onChange={onView} />
+      {showViews && <ViewSwitcher value={view} onChange={onView} />}
       <div className="flex grow items-center justify-end gap-1">
         <AgentActivity onOpen={() => onTogglePane('agent', true)} />
         <SafetyBadge onOpenSetup={() => onOpenSetup('safety')} />
