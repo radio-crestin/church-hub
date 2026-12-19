@@ -2,8 +2,20 @@ import { resolve } from 'node:path'
 
 import { roomForAcoustics } from './roomForAcoustics'
 import type { AnalyzeOptions } from './types'
+import { MixingInputError } from '../../console/mixingErrors'
 import type { Room } from '../../rooms/types'
-import type { MeasurementSession } from '../store/types'
+import type { CaptureRecord, MeasurementSession } from '../store/types'
+
+/** Where the capture's impulse response comes from: its own file, or its recording deconvolved with the sweep. */
+function irSource(c: CaptureRecord, dir: string) {
+  if (c.ir) return { irPath: resolve(dir, c.ir) }
+  if (c.recording) {
+    return { recordingPath: resolve(dir, c.recording), sweep: c.sweep }
+  }
+  throw new MixingInputError(
+    `The capture of ${c.speakerId} at ${c.micPositionId} has no recording or impulse response: measure it again.`,
+  )
+}
 
 /**
  * acoustics.analyze's request for a measurement: the room with only the
@@ -31,9 +43,7 @@ export function analyzeRequest(
     captures: session.captures.map((c) => ({
       speakerId: c.speakerId,
       micPositionId: c.micPositionId,
-      ...(c.ir
-        ? { irPath: resolve(dir, c.ir) }
-        : { recordingPath: resolve(dir, c.recording), sweep: c.sweep }),
+      ...irSource(c, dir),
       sampleRate: c.sampleRate,
       arrivalMs: c.arrivalMs,
       synchronized: c.synchronized,

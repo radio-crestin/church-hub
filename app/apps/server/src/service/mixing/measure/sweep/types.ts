@@ -1,4 +1,5 @@
 import type { PlanText } from '../../planText/planText'
+import type { SimulatedSpeaker, SimulationOverrides } from '../simulate/types'
 import type { SweepSettings } from '../store/types'
 
 /** How loud the sweeps may be and how long they play. */
@@ -8,6 +9,8 @@ export interface LevelChoice {
   /** The mic peak the sweep aims for (dBFS). */
   targetPeakDbfs: number
   durationS: number
+  /** Sweeps played per speaker, their recordings averaged: each doubling wins back 3 dB of SNR. */
+  repeats: number
 }
 
 export type LevelPreset = 'normal' | 'quiet'
@@ -25,10 +28,15 @@ export interface MeasureSpeakersInput {
   level: LevelPreset
   targetPeakDbfs?: number
   maxLevelDbfs?: number
+  repeats?: number
   muteOtherSources: boolean
   userAgreed: boolean
   /** The user confirmed measuring while the service is streamed or recorded. */
   allowWhileLive: boolean
+  /** A dry run with no console or sound card: the room synthesised from its geometry, these fields overriding it. */
+  simulate: false | SimulationOverrides
+  /** Per speaker id: simulation fields for that speaker alone. */
+  simulateOverrides?: Record<string, SimulationOverrides>
 }
 
 /** measure.sweep's answer: the recording written, and how it went. */
@@ -74,6 +82,8 @@ export type SpeakerOutcome =
       warningTexts: PlanText[]
       sharedWith?: string
       routing?: unknown
+      /** A dry run: the room as it was synthesised for this speaker. */
+      simulation?: SimulatedSpeaker
     }
   | {
       speakerId: string

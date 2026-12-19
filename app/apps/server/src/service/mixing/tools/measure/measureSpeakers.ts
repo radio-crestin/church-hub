@@ -4,6 +4,7 @@ import { setupIdInput } from '../../capture/schemas'
 import { defineTool } from '../../mcp/defineTool'
 import { writerOf } from '../../mcp/writerOf'
 import { allowWhileLiveInput, measurementIdInput } from '../../measure/schemas'
+import { simulationOverridesInput } from '../../measure/simulate/schemas'
 import { measureSpeakers } from '../../measure/sweep/measureSpeakers'
 import { roomIdInput } from '../../rooms/schemas'
 import { reasonArg } from '../console/schemas'
@@ -11,7 +12,7 @@ import { reasonArg } from '../console/schemas'
 export const measureSpeakersTool = defineTool({
   name: 'measure_speakers',
   description:
-    "Measure a room's speakers one at a time at one mic position. For each speaker: the console is routed so only it plays the stimulus channel (that channel labelled TEST SIG and sent to the speaker's mix alone, the mix's processing taken out (a verification keeps its EQ), the strips feeding it and the other speakers' mixes muted), as one change set in the change log; a short -40 dBFS probe sweep sets the level that brings the mic to targetPeakDbfs (never above maxLevelDbfs; a probe stands in for a pink-noise ramp); then a log sine sweep plays on the computer's output while the setup's input records the mic, on one sound card so the recording starts with the sweep. The routing is put back afterwards, whatever happened. Recordings go to the measurement's folder and session.json; arrival times, polarity and the impulse responses come from measure_analyze, which deconvolves them. Speakers fed by the same mix play together: measured once, sharing the capture. Before calling: the room has its speakers (with outputs) and this mic position (room_set_speaker, room_set_mic_position), the capture setup passed capture_level_check, and the user was warned that loud sweeps will play (hearing protection, nobody next to the speakers) and agreed: userAgreed. On the console an agent may not raise a level past the safety guard: when the stimulus channel's fader is down, ask the user to run it. Call again with the same measurementId for more mic positions, then measure_analyze. Refused while another measurement runs, and while the service is streamed or recorded (OBS or Church Hub) unless the user confirms (allowWhileLive). Cancelling the call stops the sweep and measures no more speakers. On the practice mixer, a setup on its card (\"practice\") records the practice band: for trying the tools only.",
+    "Measure a room's speakers one at a time at one mic position. For each speaker: the console is routed so only it plays the stimulus channel (that channel labelled TEST SIG and sent to the speaker's mix alone, the mix's processing taken out (a verification keeps its EQ), the strips feeding it and the other speakers' mixes muted), as one change set in the change log; a short -40 dBFS probe sweep sets the level that brings the mic to targetPeakDbfs (never above maxLevelDbfs; a probe stands in for a pink-noise ramp); then a log sine sweep plays on the computer's output while the setup's input records the mic, on one sound card so the recording starts with the sweep. The routing is put back afterwards, whatever happened. Recordings go to the measurement's folder and session.json; arrival times, polarity and the impulse responses come from measure_analyze, which deconvolves them. Speakers fed by the same mix play together: measured once, sharing the capture. Before calling: the room has its speakers (with outputs) and this mic position (room_set_speaker, room_set_mic_position), the capture setup passed capture_level_check, and the user was warned that loud sweeps will play (hearing protection, nobody next to the speakers) and agreed: userAgreed. On the console an agent may not raise a level past the safety guard: when the stimulus channel's fader is down, ask the user to run it. repeats averages several sweeps per speaker. Call again with the same measurementId for more mic positions, then measure_analyze. simulate runs it all without hardware, for trying the tools. Refused while another measurement runs, and while the service is streamed or recorded (OBS or Church Hub) unless the user confirms (allowWhileLive). Cancelling the call stops the sweep and measures no more speakers. On the practice mixer, a setup on its card (\"practice\") records the practice band: for trying the tools only.",
   input: z.object({
     roomId: roomIdInput,
     setupId: setupIdInput,
@@ -91,6 +92,27 @@ export const measureSpeakersTool = defineTool({
       .describe(
         'The loudest digital stimulus ever played (default -10, quiet -16)',
       ),
+    repeats: z
+      .number()
+      .int()
+      .min(1)
+      .max(8)
+      .optional()
+      .describe(
+        'Sweeps per speaker, their recordings averaged: each doubling wins back 3 dB of SNR, for a noisy room (default 1)',
+      ),
+    simulate: z
+      .union([z.boolean(), simulationOverridesInput])
+      .default(false)
+      .describe(
+        "Dry run without hardware (no console, no sound card, no userAgreed): each speaker's impulse response is synthesised from the room (its distance to the mic and the card's latency for the arrival, the first reflections off the room's dimensions, the predicted RT60, the mic's noise), written to the measurement for measure_analyze. An object overrides simulation fields for every speaker",
+      ),
+    simulateOverrides: z
+      .record(z.string(), simulationOverridesInput)
+      .optional()
+      .describe(
+        'Per speaker id, simulation fields for that speaker alone, e.g. {"sub": {"extraDelayMs": 6, "polarity": -1}}',
+      ),
     muteOtherSources: z
       .boolean()
       .default(false)
@@ -107,6 +129,10 @@ export const measureSpeakersTool = defineTool({
     reason: reasonArg,
   }),
   permission: 'mixing.control',
-  run: ({ reason, ...input }, caller) =>
-    measureSpeakers(input, writerOf(caller, reason ?? null), caller.signal),
+  run: ({ reason, simulate, ...input }, caller) =>
+    measureSpeakers(
+      { ...input, simulate: simulate === true ? {} : simulate },
+      writerOf(caller, reason ?? null),
+      caller.signal,
+    ),
 })
