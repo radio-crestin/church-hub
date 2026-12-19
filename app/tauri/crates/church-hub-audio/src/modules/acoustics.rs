@@ -3,6 +3,9 @@
 //! every core), so the requests after it don't wait and a burst of them queues instead of piling up threads.
 //! - `acoustics.predict`, `acoustics.roomView`, `acoustics.analyze`, `acoustics.analyzeAudio`,
 //!   `acoustics.designPeq`, `acoustics.eqResponse`: room-acoustics' actions, their args its request.
+//! - `acoustics.analyzeMix {tracks: [{path, name?}], startS?, durationS?, pairs?, masking?}`: room-acoustics' mix
+//!   analysis (per channel and between channels, `room_acoustics::mix`) on WAV files read here (`mix_files`), a
+//!   recording still being written included.
 //! - `timeoutMs` (default 120000) among the args bounds the wait, queued time included; after it the work stops
 //!   (a queued job never starts, a running one stops at its next check) and is not answered.
 //!
@@ -21,6 +24,8 @@ use std::time::Duration;
 pub struct Acoustics;
 
 const DEFAULT_TIMEOUT_MS: u64 = 120_000;
+/// The action whose files are read here, not by room-acoustics.
+const ANALYZE_MIX: &str = "analyzeMix";
 /// Acoustics jobs running at once.
 const WORKERS: usize = 2;
 
@@ -36,7 +41,7 @@ impl Module for Acoustics {
     }
 
     fn handle(&mut self, action: &str, mut args: Value, ctx: &mut Ctx) -> Result<Value, Failure> {
-        if !room_acoustics::ACTIONS.contains(&action) {
+        if !room_acoustics::ACTIONS.contains(&action) && action != ANALYZE_MIX {
             return Err(Failure::unknown_action(&format!("acoustics.{action}")));
         }
         let timeout = args
@@ -98,8 +103,13 @@ fn work(taken: &Mutex<Receiver<Job>>) {
         if responder.is_cancelled() {
             continue; // timed out while queued
         }
-        let outcome = room_acoustics::handle_cancellable(&action, &args, responder.cancel_flag())
-            .map_err(failure_of);
+        let cancel = responder.cancel_flag();
+        let outcome = if action == ANALYZE_MIX {
+            room_acoustics::util::with_cancel(cancel, || super::mix_files::analyze(&args))
+        } else {
+            room_acoustics::handle_cancellable(&action, &args, cancel)
+        }
+        .map_err(failure_of);
         if !responder.is_cancelled() {
             responder.reply(outcome);
         }

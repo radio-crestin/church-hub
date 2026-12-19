@@ -53,7 +53,7 @@ through the engine; the engine opens a device's stream with its first node and c
 | `listen.*` | CH-293 | `listen.start {deviceId, channels, sampleRate?}` → `{id, sampleRate}`: taps the USB channels carrying the console's solo loop; `listen.stop {id}` → what it heard (levels, bands, stereo); `listen.list` |
 | `monitor.*` | CH-293 | `monitor.start {deviceId, channels, bitrate?}` → `{id, sampleRate, channels, frame}`: a mix's USB channels as 10 ms Opus packets (events `monitor.packet {id, data}`, `monitor.ended {id, reason}`), encoded on a worker thread; `monitor.stop {id}`; `monitor.list` ([monitor-audio.md](monitor-audio.md)) |
 | `measure.*` | CH-294 | `measure.sweep {device, output, input, path, sampleRate?, sweep?, timeoutMs?}`: plays room-acoustics' exponential sweep on an output (1-based) while recording an input, both in one node so the recording starts on the stimulus's first frame; writes a mono WAV at `path` and answers `{path, sampleRate, frames, peakDbfs, noiseFloorDbfs, noisePeakDbfs, droppedFrames, starvedFrames, sweep}` once the decay is in (deferred; the noise read in the silence before the sweep). One sweep at a time; its node leaves the stream on the next tick. A `sweep` over 0 dBFS, longer than 60 s or under two octaves is refused. `measure.stop` → `{stopped}`: the playing sweep leaves its stream at once and its request answers `failed`; a lost stream stops it the same way |
-| `acoustics.*` | CH-294 | the room-acoustics crate's maths, each on its own thread through `ctx.defer` (`timeoutMs` in the args, default 120 s): `predict`, `roomView`, `analyze`, `analyzeAudio`, `designPeq`, `eqResponse`; a bad request is `bad_request` with a message for the user |
+| `acoustics.*` | CH-294 | the room-acoustics crate's maths, each on its own thread through `ctx.defer` (`timeoutMs` in the args, default 120 s): `predict`, `roomView`, `analyze`, `analyzeAudio`, `designPeq`, `eqResponse`; a bad request is `bad_request` with a message for the user. CH-313: `analyzeMix {tracks: [{path, name?}], startS?, durationS?, pairs?: [{a, b, kind: delay\|prepost}], masking?}` reads WAVs here (audio-io's reader: RF64, a recording still being written; a negative `startS` counts from the end) and runs `room_acoustics::mix`: per track peak, true peak, RMS, crest, LUFS (integrated, loudest short-term, range; ebur128), noise floor, share playing, clipping, a gate's work, third-octave bands, ringing peaks (Q, feedback risk) and build-ups; masking between tracks; `delay` (GCC-PHAT time, polarity, confidence) and `prepost` (gain, EQ, crest change, compression slope and ratio, gated share) per asked pair. At most 64 tracks, 120 s and 32 pairs |
 
 The **null device** (`id: "null"`, 32 inputs and outputs at 48 kHz) is always listed last: it runs on a timer with
 silence in and nothing out, so tests and machines with no sound card have a device. The **practice card**
@@ -114,8 +114,23 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   `externalBin`, next to the sidecar, where `getAudioProcessPath` looks in the bundle.
 - The crates have their own workspace and lockfile (`app/tauri/crates`): cpal 0.18 there, while the Tauri shell keeps
   rodio's cpal.
-- Windows: with `CPAL_ASIO_DIR` pointing at Steinberg's ASIO SDK (fetched at build time, never committed), the build
-  adds the ASIO host.
+- Windows: every build has the ASIO host, listed before WASAPI, so an X32 or XR18 records all its USB channels on the
+  driver's clock. `scripts/asioSdk.ts` fetches Steinberg's ASIO SDK at build time (pinned version and SHA-256, cached in
+  `%LOCALAPPDATA%\church-hub\asio-sdk` or `~/.cache/church-hub/asio-sdk`, never committed); `CPAL_ASIO_DIR` names an
+  SDK already on the machine instead. bindgen needs LLVM's libclang (GitHub's Windows runners have it). A release fails
+  without the SDK; `--if-cargo` (install, e2e) warns and builds without ASIO. The pin is SDK 2.3.4 (the first under
+  GPLv3): asio-sys 0.4.0 can't compile 2.3.5's headers, which cpal fixed after that release.
+- Checking the Windows build from Linux, with no Windows machine: cross-compile it with
+  [cargo-xwin](https://github.com/rust-cross/cargo-xwin) (it fetches Microsoft's CRT and SDK headers) and the
+  toolchain's `x86_64-pc-windows-msvc` target. lld-link can be the toolchain's `rust-lld` under that name. Set
+  `VCINSTALLDIR` to any folder, so asio-sys doesn't look for Visual Studio's `vcvarsall.bat`:
+  `CPAL_ASIO_DIR=<sdk> VCINSTALLDIR=<xwin cache> LIBCLANG_PATH=<llvm lib> cargo xwin build --manifest-path
+  app/tauri/crates/Cargo.toml -p church-hub-audio --release --target x86_64-pc-windows-msvc --features asio`.
+- **Licence**: the SDK is used under its GPLv3 option, so the audio process and the crates it is built from
+  (`church-hub-audio`, `audio-io`, `room-acoustics`) are GPL-3.0-or-later (`church-hub-audio/LICENSE` and `NOTICE.md`,
+  shipped in the bundle's `licenses/church-hub-audio/`, and named in Settings › About › Credits). It is a separate
+  program run over stdin/stdout, so the rest of Church Hub keeps its own terms. The app names the host API "ASIO" as the
+  driver lists it and shows no ASIO logo (Steinberg's trademark rules).
 - macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input.
 - `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards.
 - **libopus** (BSD 3-clause) is compiled in through `unsafe-libopus` 0.2, libopus 1.3.1 transpiled to Rust (no C
