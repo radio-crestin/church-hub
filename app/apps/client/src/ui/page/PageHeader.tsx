@@ -20,19 +20,19 @@ interface PageHeaderProps {
   /**
    * On a phone, everything on the title's line: the menu, a bare Back
    * chevron, the title (cut short with an ellipsis) over its facts in small
-   * type, then the actions as 40px icons. For the song and the Bible, whose
+   * type, then the actions as 44px icons. For the song and the Bible, whose
    * content then starts right under one compact bar.
    */
   oneLineOnPhone?: boolean
 }
 
 /**
- * The actions beside the title on a phone, one line with it: each a 40px
- * square (44px to a tap, `.touch-targets`) with a 20px icon, a word only
- * where one is shown (what is on screen).
+ * The actions beside the title on a phone, one line with it: each a 44px
+ * square (a full touch target) with a 20px icon, a word only where one is
+ * shown (what is on screen).
  */
 const PHONE_ONE_LINE_ACTIONS =
-  'max-md:gap-1 max-md:[&_button]:h-10 max-md:[&_button]:w-auto max-md:[&_button]:min-w-10 max-md:[&_button_svg]:size-5'
+  'max-md:gap-1 max-md:[&_button]:h-11 max-md:[&_button]:w-auto max-md:[&_button]:min-w-11 max-md:[&_button_svg]:size-5'
 
 /**
  * Every page's top bar, the same on all of them: the phone's menu button, the

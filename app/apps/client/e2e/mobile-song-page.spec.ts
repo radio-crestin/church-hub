@@ -91,8 +91,8 @@ test.describe('A song on a phone', () => {
         'aria-current',
         'page',
       )
-      // One line: the menu, Back, the title, then the actions as 40px icons
-      // (44px to a tap), Edit a filled square with its word spoken.
+      // One line: the menu, Back, the title, then the actions as 44px icons,
+      // Edit a filled square with its word spoken.
       const titleBox = await page.getByTestId('page-title').boundingBox()
       const titleMiddle = (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2
       for (const id of [
@@ -103,8 +103,8 @@ test.describe('A song on a phone', () => {
         'song-edit',
       ]) {
         const box = await page.getByTestId(id).boundingBox()
-        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(40)
-        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(32)
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
         expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(
           phone.width,
         )
