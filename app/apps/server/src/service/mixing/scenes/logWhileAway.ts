@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import type { MixDiffEntry } from './types'
+import { getDatabase } from '../../../db'
 import { upsertChange } from '../changes/log/upsertChange'
 import { emitMixingEvent } from '../mixingEvents'
 
@@ -18,21 +19,31 @@ export function logWhileAway(entries: MixDiffEntry[]): number {
   const logged = entries.filter((e) => e.after !== null).slice(0, MAX_LOGGED)
   if (logged.length === 0) return 0
   const groupId = randomUUID()
-  for (const entry of logged) {
-    upsertChange({
-      groupId,
-      source: 'console',
-      reason: WHILE_AWAY_REASON,
-      change: { target: entry.target, param: entry.param, value: entry.after! },
-      before: entry.before,
-      after: entry.after,
-      status: 'applied',
-      skipReason: null,
-      undoOf: null,
-      user: null,
-      agent: null,
-    })
-  }
+  // One transaction: a commit per row blocks the server on a busy disk.
+  getDatabase().transaction(
+    () => {
+      for (const entry of logged) {
+        upsertChange({
+          groupId,
+          source: 'console',
+          reason: WHILE_AWAY_REASON,
+          change: {
+            target: entry.target,
+            param: entry.param,
+            value: entry.after!,
+          },
+          before: entry.before,
+          after: entry.after,
+          status: 'applied',
+          skipReason: null,
+          undoOf: null,
+          user: null,
+          agent: null,
+        })
+      }
+    },
+    { behavior: 'immediate' },
+  )
   emitMixingEvent({ type: 'changes' })
   return logged.length
 }

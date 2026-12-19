@@ -136,6 +136,11 @@ export class X32Driver implements DeviceDriver {
     return this.getParameter(address);
   }
 
+  /** Each write goes out as it is made: a console has nothing to gather them in. */
+  async writeBatch<T>(run: () => Promise<T>): Promise<T> {
+    return run();
+  }
+
   /** One OSC message with the argument type the mixer expects: ,i for choices and counts, ,f for levels, ,s for text. */
   protected sendWire(address: string, wireValue: string | number, meta: ParameterMetadata): void {
     if (typeof wireValue === 'string') {
