@@ -166,11 +166,7 @@ export function SongControlPanel({
                     <EyeOff size={16} strokeWidth={1.5} />
                   )}
                   <span>{t('bible:controls.hide')}</span>
-                  <KeyboardShortcutBadge
-                    shortcut="Escape"
-                    variant="muted"
-                    className="hidden sm:inline-block"
-                  />
+                  <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
                 </button>
               ) : previewMode ? (
                 canProject ? (

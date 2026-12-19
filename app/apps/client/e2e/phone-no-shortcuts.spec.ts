@@ -7,8 +7,9 @@ import {
 
 /**
  * A phone has no keys to press (CH-317): its pages show no keyboard shortcut
- * hints, at phone width and on a touch screen, and Settings has no Keyboard
- * shortcuts page there. A computer keeps both.
+ * hints, at phone width and on a touch screen of any width (a phone turned
+ * sideways gets the computer's layout), and Settings has no Keyboard shortcuts
+ * page there. A computer keeps both, but its left sidebar shows no keys.
  */
 
 const PHONE = { width: 390, height: 844 }
@@ -46,6 +47,9 @@ test.describe('Phone: no keyboard shortcuts', () => {
       await page.goto(`/songs/${songId}`)
       await page.waitForLoadState('networkidle')
       await expect(page.locator('kbd:visible').first()).toBeVisible()
+      // The left sidebar names its pages, without their keys.
+      await expect(page.locator('aside a[href="/bible"]')).toBeVisible()
+      await expect(page.locator('aside kbd')).toHaveCount(0)
     })
 
     await test.step('phone width: none show', async () => {
@@ -78,6 +82,10 @@ test.describe('Phone: no keyboard shortcuts', () => {
 
       await page.goto('/settings/shortcuts')
       await expect(page).not.toHaveURL(/\/settings\/shortcuts/)
+
+      // Turned sideways: the computer's layout, still no keys.
+      await page.setViewportSize({ width: 844, height: 390 })
+      await expectNoKeyHints(page, ['/songs', `/songs/${songId}`, '/bible'])
     } finally {
       await context.close()
     }

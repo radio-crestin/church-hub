@@ -12,7 +12,7 @@ import { contrastRatio } from './helpers/contrast'
 /**
  * A phone's live bar (CH-318): Stop in danger's rose, a filled square, its
  * name still "Hide"; Previous and Next compact, the way to the control room
- * ("Proiecție") taking the free room, as tall as they are; and the bar, or
+ * (the live picture alone, no word) taking the free room, as tall as they are; and the bar, or
  * the live strip, out of the way while a message is typed, back on blur. A
  * search keeps it: a verse found is shown from there.
  */
@@ -151,14 +151,10 @@ test.describe('The live bar on a phone', () => {
         await expect(
           page.getByTestId('song-phone-live-thumbnail'),
         ).toHaveAccessibleName('Deschide pagina Proiecție')
-        // Its word whole, at 360 px too (a smaller picture there).
-        const word = page
-          .getByTestId('song-phone-live-thumbnail')
-          .getByText('Proiecție')
-        await expect(word).toBeVisible()
-        expect(
-          await word.evaluate((el) => el.scrollWidth <= el.clientWidth),
-        ).toBe(true)
+        // The live picture alone: no word written beside it.
+        await expect(
+          page.getByTestId('song-phone-live-thumbnail'),
+        ).not.toContainText('Proiecție')
 
         // Stop still takes what is live off the screens.
         await stop.click()

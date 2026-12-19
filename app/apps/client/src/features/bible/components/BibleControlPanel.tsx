@@ -125,11 +125,7 @@ export function BibleControlPanel({
                 <EyeOff size={18} />
               )}
               <span className="hidden sm:inline">{t('controls.hide')}</span>
-              <KeyboardShortcutBadge
-                shortcut="Escape"
-                variant="muted"
-                className="hidden sm:inline-block"
-              />
+              <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
             </button>
           ) : (
             <button
@@ -150,7 +146,6 @@ export function BibleControlPanel({
                 <KeyboardShortcutBadge
                   shortcut={showSlideShortcut}
                   variant="muted"
-                  className="hidden sm:inline-block"
                 />
               )}
             </button>
