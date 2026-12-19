@@ -1,6 +1,10 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ParamName } from './ParamName'
+import { ChangePictureSlot } from '../../shown/components/ChangePictureSlot'
+import { PictureToggle } from '../../shown/components/PictureToggle'
+import type { PictureSpec } from '../../shown/types'
 import type { MixDiffEntry, MixState } from '../../types'
 import { consoleValueText } from '../../utils/consoleValueText'
 import { mixValueText } from '../../utils/mixValueText'
@@ -11,11 +15,20 @@ interface DiffRowProps {
   mix: MixState | undefined
   selected: boolean
   onSelect: (() => void) | null
+  /** The control it differs on, drawn before → after when the row is opened. */
+  picture?: PictureSpec
 }
 
 /** One parameter that differs: what, from → to, and how many changes took it there; setup (routing, +48V) says so, as a restore leaves it unless asked. */
-export function DiffRow({ entry, mix, selected, onSelect }: DiffRowProps) {
+export function DiffRow({
+  entry,
+  mix,
+  selected,
+  onSelect,
+  picture,
+}: DiffRowProps) {
   const { t } = useTranslation('mixing')
+  const [isOpen, setIsOpen] = useState(false)
   const valueText = (value: MixDiffEntry['before']) =>
     consoleValueText(entry.param, value, mix, t) ??
     mixValueText(entry.param, value, t)
@@ -50,19 +63,30 @@ export function DiffRow({ entry, mix, selected, onSelect }: DiffRowProps) {
     </>
   )
   const className = `-mx-1 flex min-h-9 w-[calc(100%+0.5rem)] items-center gap-3 rounded-md px-1 text-left max-md:min-h-11 ${selected ? 'bg-selected' : ''}`
+  const row = onSelect ? (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`${className} hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus`}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={className}>{body}</div>
+  )
+  if (!picture) return <li data-testid="mixing-diff-row">{row}</li>
   return (
     <li data-testid="mixing-diff-row">
-      {onSelect ? (
-        <button
-          type="button"
-          onClick={onSelect}
-          className={`${className} hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus`}
-        >
-          {body}
-        </button>
-      ) : (
-        <div className={className}>{body}</div>
-      )}
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">{row}</div>
+        <PictureToggle
+          isOpen={isOpen}
+          name={targetLabel(entry.target, mix, t)}
+          onToggle={() => setIsOpen((open) => !open)}
+          testId="mixing-diff-row-picture"
+        />
+      </div>
+      {isOpen && <ChangePictureSlot spec={picture} mix={mix} />}
     </li>
   )
 }

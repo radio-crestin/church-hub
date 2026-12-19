@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { ProposalPictures } from './ProposalPictures'
 import { ProposalValues } from './ProposalValues'
 import { MixerTag } from '../../../mixers/components/MixerTag'
 import { mixingErrorKey } from '../../../utils/mixingErrorKey'
@@ -85,6 +86,9 @@ export function ProposalCard({
         isConnected={isConnected}
         testId="mixing-proposal-values"
       />
+      {pending && isConnected && target.kind === 'console' && !otherConsole && (
+        <ProposalPictures changes={proposal.changes} />
+      )}
       {pending && blocked && (
         <p
           className="text-sm text-fg-hint"

@@ -4090,5 +4090,31 @@
         "output": "Ieșire"
       }
     }
+  },
+  "shown": {
+    "picture": "Doar imagine",
+    "pictureHint": "O imagine a acestor valori: nu schimbă nimic pe mixer",
+    "aria": "{{name}}: o imagine a acestor valori, nu schimbă nimic pe mixer",
+    "before": "Înainte",
+    "after": "După",
+    "kinds": {
+      "eq-curve": "EQ",
+      "knob": "Setări",
+      "dynamics": "Compresor",
+      "gate": "Poartă",
+      "strip": "Fader",
+      "geq": "EQ grafic",
+      "ringout": "Microfonie"
+    },
+    "ratio": "{{ratio}}:1",
+    "muted": "Pe mut",
+    "on": "Pornit",
+    "was": "era {{value}}",
+    "band": "{{band}} Hz: {{value}}",
+    "show": "Arată",
+    "hide": "Ascunde",
+    "showLabel": "Arată {{name}} ca pe mixer",
+    "loading": "Citesc mixerul…",
+    "unavailable": "Conectează mixerul ca să vezi asta ca pe mixer."
   }
 }
