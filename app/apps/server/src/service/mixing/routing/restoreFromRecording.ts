@@ -1,3 +1,4 @@
+import { requireRoutingSetup } from './requireRoutingSetup'
 import { routingBusyError } from './routingBusyError'
 import { routingHolders } from './routingHolders'
 import type { RoutingWrite } from './types'
@@ -5,15 +6,15 @@ import { writeRouting } from './writeRouting'
 import { MixingInputError } from '../console/mixingErrors'
 import { currentConsole } from '../recordings/currentConsole'
 import { getRecording } from '../recordings/getRecording'
-import type { MixWriter } from '../tools/types'
+import type { ToolWriter } from '../tools/types'
 
 /**
  * Sets the connected console's USB routing back to how it was before a recording changed it (its saved `before`);
- * refused while a recording or the playback runs on it.
+ * refused while a recording or the playback runs on it, and without `mixing.setup` (routing is the console's setup).
  */
 export async function restoreFromRecording(
   recordingId: string,
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<{ consoleId: string; restored: RoutingWrite[]; complete: boolean }> {
   const { key } = currentConsole()
   const running = routingHolders.get(key)
@@ -34,6 +35,10 @@ export async function restoreFromRecording(
       address: change.address,
       value: before[change.address] as string | number,
     }))
+  requireRoutingSetup(
+    writes.map((w) => w.address),
+    writer.permissions,
+  )
   const restored = await writeRouting(writes, {
     source: writer.source,
     userId: writer.userId,

@@ -11,7 +11,9 @@ import { relinkStage } from './stage/relinkStage'
 import { saveSetupPerformers } from './stage/saveSetupPerformers'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { toConsoleChanges } from './toConsoleChanges'
+import type { Permission } from '../../users'
 import { applyTracked } from '../changes/applyTracked'
+import { requireSetupPermission } from '../console/requireSetupPermission'
 import { currentConsole } from '../recordings/currentConsole'
 import { refuseOverRecordings } from '../routing/refuseOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
@@ -52,11 +54,14 @@ export interface AppliedSetup {
  * group (a person's layout, so no agent rate limit and no locks), reads them
  * back to verify, and only then moves the stage's mics with their channels,
  * saves the performers and, given `sceneName`, saves the console as that
- * snapshot. A partial apply is still undoable.
+ * snapshot. A partial apply is still undoable. What it writes of the
+ * console's setup (routing, +48V, its own settings) needs `mixing.setup`
+ * from the person applying it (requireSetupPermission): refused before
+ * the backup, nothing written.
  */
 export function applySetup(
   setupId: string,
-  userId: number | null,
+  by: { userId: number | null; permissions: readonly Permission[] },
   sceneName?: string,
 ): Promise<AppliedSetup> {
   return inSetupTurn(async () => {
@@ -70,6 +75,8 @@ export function applySetup(
       changedSettings(beforeLines, setup.settings, kind),
       heldAddresses(consoleHolders(getActiveConsole().console?.id)),
     ).free
+    const consoleChanges = toConsoleChanges(changes)
+    requireSetupPermission(consoleChanges, by.permissions)
     refuseOverRecordings(
       currentConsole().key,
       changes.map((s) => s.address),
@@ -79,10 +86,10 @@ export function applySetup(
       name: 'Before console setup',
     })
     const result = await applyTracked({
-      changes: toConsoleChanges(changes),
+      changes: consoleChanges,
       source: 'operator',
       reason: 'Console setup',
-      userId,
+      userId: by.userId,
       lock: false,
     })
     // All of them: writes that left a value as it was aren't logged, and a

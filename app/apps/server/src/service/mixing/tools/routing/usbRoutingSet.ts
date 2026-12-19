@@ -10,6 +10,7 @@ import { applyRoutingWithRestore } from '../../routing/applyRoutingWithRestore'
 import { compactList } from '../../routing/compactList'
 import { getUsbRouting } from '../../routing/getUsbRouting'
 import { planPlaybackRouting } from '../../routing/planPlaybackRouting'
+import { requireRoutingSetup } from '../../routing/requireRoutingSetup'
 import { checkDeviceId } from '../console/checkDeviceId'
 import { deviceIdArg } from '../console/schemas'
 
@@ -18,7 +19,7 @@ export const usbRoutingSetTool = defineTool({
   description:
     'Change the USB routing. "multitrack": X Air: the recording\'s suggested and approved changes (a missing channel on a free send at tap IN; sends carrying a mix such as Main L/R are never touched); X32 and the practice mixer: each input on its own card channel. It stays set (undo it from the change log). ' +
     '"playback": switch the given channels to their USB returns (X32: whole blocks of 8), saving what they were first: put it back with usb_routing_restore. ' +
-    'Show the user what will change (dryRun) and ask before changing it.',
+    "Show the user what will change (dryRun) and ask before changing it. Needs mixing.setup (routing is the console's setup), except for a dryRun.",
   input: z.object({
     deviceId: deviceIdArg,
     preset: z.enum(['multitrack', 'playback']),
@@ -52,6 +53,10 @@ export const usbRoutingSetTool = defineTool({
     }
     const plan = await planPlaybackRouting(channels)
     if (dryRun) return { dryRun, ...plan }
+    requireRoutingSetup(
+      plan.changes.map((c) => c.address),
+      caller.permissions,
+    )
     const label = `Channels ${compactList(channels)} on USB`
     const { applied } = await applyRoutingWithRestore({
       label,

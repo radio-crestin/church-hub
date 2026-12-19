@@ -1,16 +1,18 @@
 import { listPendingRestores } from './listPendingRestores'
 import { ownerOf } from './ownerOf'
 import { refuseWhileOwnersRun } from './refuseWhileOwnersRun'
+import { requireRoutingSetup } from './requireRoutingSetup'
 import { restoreRouting } from './restoreRouting'
 import type { RoutingWrite } from './types'
 import { currentConsole } from '../recordings/currentConsole'
-import type { MixWriter } from '../tools/types'
+import type { ToolWriter } from '../tools/types'
 
 /**
  * Puts back every restore point on the connected console (after a crash, or a restore that failed), each owner's
- * as one change-log group. Refuses while an owner still runs: stopping it puts its routing back.
+ * as one change-log group. Refuses while an owner still runs: stopping it puts its routing back; and without
+ * `mixing.setup` (routing is the console's setup).
  */
-export async function restorePending(writer: MixWriter): Promise<{
+export async function restorePending(writer: ToolWriter): Promise<{
   consoleId: string
   restored: RoutingWrite[]
   complete: boolean
@@ -18,6 +20,10 @@ export async function restorePending(writer: MixWriter): Promise<{
   const { key } = currentConsole()
   const points = listPendingRestores(key)
   refuseWhileOwnersRun(points)
+  requireRoutingSetup(
+    points.flatMap((p) => Object.keys(p.before)),
+    writer.permissions,
+  )
   const restored: RoutingWrite[] = []
   let complete = true
   for (const point of points.reverse()) {
