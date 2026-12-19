@@ -132,6 +132,11 @@ export function StagePositionView({
             />
           ))}
       </svg>
+      {/* The stage's front edge, toward the audience. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 -bottom-px h-0.5 bg-fg-label"
+      />
       {ui.items.map((item, index) => (
         <StageItemMarker
           key={`${item.label}-${index}`}
@@ -155,7 +160,7 @@ export function StagePositionView({
     </>
   )
   const stageClass =
-    'relative block min-h-24 w-full rounded-lg border border-line border-b-2 border-b-fg-label bg-field'
+    'relative block min-h-24 w-full rounded-t-lg border border-line bg-field'
   const aspectRatio = `${ui.widthM} / ${ui.depthM}`
 
   return (
