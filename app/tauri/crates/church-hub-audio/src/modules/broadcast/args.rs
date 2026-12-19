@@ -15,6 +15,9 @@ pub struct StartArgs {
     #[serde(default)]
     pub buffer_frames: Option<u32>,
     pub config: BroadcastConfig,
+    /// The bundled ffmpeg, for the feeds; none: no output.
+    #[serde(default)]
+    pub ffmpeg_path: Option<PathBuf>,
     #[serde(default)]
     pub ort_lib_path: Option<PathBuf>,
     #[serde(default)]
@@ -111,4 +114,23 @@ fn output_stage() -> Stage {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PlayArgs {
     pub job: PlayJob,
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum OnAir {
+    Mix,
+    Backup,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OnAirArgs {
+    pub on_air: OnAir,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FeedDropArgs {
+    pub feed: String,
 }

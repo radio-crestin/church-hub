@@ -16,6 +16,7 @@ mod measure;
 mod model;
 mod node;
 mod offline;
+mod output;
 mod profile;
 mod run;
 mod status;
@@ -33,7 +34,8 @@ use run::mix_thread::{self, MixThread, BLOCK};
 use run::shared::Shared;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::sync::atomic::Ordering;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -53,6 +55,10 @@ struct Running {
     garbage: Receiver<Garbage>,
     next_probe: u64,
     started: Instant,
+    ffmpeg: Option<PathBuf>,
+    output: Option<output::Output>,
+    /// The backup held on air by hand (kept across output restarts).
+    hand: bool,
 }
 
 #[derive(Default)]
@@ -151,7 +157,7 @@ impl Broadcast {
         let mut model = Model {
             config: a.config,
             inserts: graph.inserts(),
-            latency_frames: graph.latency(),
+            latency: Arc::new(AtomicUsize::new(graph.latency())),
             opens: Vec::new(),
             console: BTreeMap::new(),
             scene: None,
@@ -172,7 +178,7 @@ impl Broadcast {
             model.opens.push(open);
             graph.jump_open(c, open);
         }
-        let latency_ms = model.latency_frames as f64 * 1000.0 / rate as f64;
+        let latency_ms = model.latency_frames() as f64 * 1000.0 / rate as f64;
         let started = measure::loudness::spawn(loudness, rate, shared.clone()).and_then(|()| {
             mix_thread::spawn(MixThread {
                 graph,
@@ -200,15 +206,20 @@ impl Broadcast {
             garbage,
             next_probe: LOUDNESS_PROBE + 1,
             started: Instant::now(),
+            ffmpeg: a.ffmpeg_path,
+            output: None,
+            hand: false,
         });
         ctx.out.event(
             "broadcast.state",
             json!({ "running": true, "problem": null }),
         );
+        self.start_output(ctx);
         Ok(json!({ "sampleRate": rate, "inputs": inputs, "latencyMs": latency_ms }))
     }
 
     fn stop(&mut self, ctx: &mut Ctx, problem: Option<&str>) {
+        self.stop_output(ctx);
         let Some(run) = self.running.take() else {
             return;
         };
@@ -247,17 +258,101 @@ impl Broadcast {
             )));
         }
         let mut model = run.model.lock().expect("model lock");
+        let output = (&a.config.output, a.config.target_lufs);
+        let output_changed = output != (&model.config.output, model.config.target_lufs);
+        let next_output = (a.config.output.clone(), a.config.target_lufs);
         if diff::structural(&model.config, &a.config) {
             drop(model);
             let responder = ctx.defer(Duration::from_secs(30));
             build::spawn(run.model.clone(), a.config, run.rate, BLOCK, responder);
+            if output_changed {
+                self.restart_output(ctx, next_output);
+            }
             return Ok(Value::Null);
         }
         diff::apply_values(&mut model, a.config);
         model.resolve_profile(true);
         model.sync_opens(false);
-        let latency_ms = model.latency_frames as f64 * 1000.0 / run.rate as f64;
+        let latency_ms = model.latency_frames() as f64 * 1000.0 / run.rate as f64;
+        drop(model);
+        if output_changed {
+            self.restart_output(ctx, next_output);
+        }
         Ok(json!({ "latencyMs": latency_ms, "rebuilt": false }))
+    }
+
+    /// Starts the feeds when there is somewhere to send them: an ffmpeg, a target and a port.
+    fn start_output(&mut self, ctx: &mut Ctx) {
+        let Some(run) = self.running.as_ref() else {
+            return;
+        };
+        let model = run.model.lock().expect("model lock");
+        let (config, target_lufs) = (model.config.output.clone(), model.config.target_lufs);
+        let (latency, out) = (model.latency.clone(), model.out.clone());
+        drop(model);
+        let wanted = config.target != config::Target::None && config.port != 0;
+        let Some(ffmpeg) = run.ffmpeg.clone().filter(|_| wanted) else {
+            return;
+        };
+        let start = output::Start {
+            device: &run.device,
+            rate: run.rate,
+            config: &config,
+            target_lufs,
+            ffmpeg,
+            hand: run.hand,
+            latency,
+            out,
+        };
+        let started = output::Output::start(ctx, start);
+        let run = self.running.as_mut().expect("checked above");
+        let model = run.model.lock().expect("model lock");
+        match started {
+            Ok((output, queue)) => {
+                let _ = model.commands.send(Command::Output(Some(queue)));
+                model.event(
+                    "output",
+                    format!("Feeding the mix on SRT port {}", config.port),
+                );
+                drop(model);
+                run.output = Some(output);
+            }
+            Err(e) => {
+                log::error!("broadcast: no output: {e}");
+                model.event("error", format!("The output didn't start: {e}"));
+            }
+        }
+    }
+
+    fn stop_output(&mut self, ctx: &mut Ctx) {
+        let Some(run) = self.running.as_mut() else {
+            return;
+        };
+        if let Some(output) = run.output.take() {
+            output.stop(ctx);
+            let model = run.model.lock().expect("model lock");
+            let _ = model.commands.send(Command::Output(None));
+        }
+    }
+
+    /// A new output setup: the feeds start again on it (a caller reconnects by itself).
+    fn restart_output(&mut self, ctx: &mut Ctx, next: (config::OutputConfig, f32)) {
+        self.stop_output(ctx);
+        if let Some(run) = self.running.as_ref() {
+            let mut model = run.model.lock().expect("model lock");
+            (model.config.output, model.config.target_lufs) = next;
+        }
+        self.start_output(ctx);
+    }
+
+    fn on_air(&mut self, a: OnAirArgs) -> Result<Value, Failure> {
+        let run = self.running()?;
+        run.hand = a.on_air == OnAir::Backup;
+        let Some(output) = run.output.as_ref() else {
+            return Ok(Value::Null);
+        };
+        output.set_hand(run.hand);
+        Ok(output.status())
     }
 
     fn with_model<T>(&mut self, f: impl FnOnce(&mut Model) -> T) -> Result<T, Failure> {
@@ -388,15 +483,33 @@ impl Module for Broadcast {
                 })
             }
             "solo" => self.solo(args(raw)?),
+            "onAir" => self.on_air(args(raw)?),
+            "testFeedDrop" => {
+                let FeedDropArgs { feed } = args(raw)?;
+                if !test_hooks() {
+                    return Err(Failure::unknown_action("broadcast.testFeedDrop"));
+                }
+                let run = self.running()?;
+                let dropped = run.output.as_ref().is_some_and(|o| o.drop_feed(&feed));
+                if !dropped {
+                    return Err(Failure::bad_request(format!("No feed {feed}")));
+                }
+                Ok(json!({}))
+            }
             "status" => {
                 let run = self.running.as_ref();
                 Ok(run.map_or_else(status::stopped, |r| {
+                    let output = r
+                        .output
+                        .as_ref()
+                        .map_or(Value::Null, output::Output::status);
                     status::live(
                         &r.model.lock().expect("model lock"),
                         &r.shared,
                         &r.device,
                         r.rate,
                         r.started,
+                        output,
                     )
                 }))
             }
@@ -480,6 +593,11 @@ impl Module for Broadcast {
             self.stop(ctx, Some("mixFailed"));
         }
     }
+}
+
+/// Whether this process serves a test server, which alone takes `broadcast.testFeedDrop`.
+fn test_hooks() -> bool {
+    std::env::var("CHURCH_HUB_TEST_MIXING_HOOKS").is_ok_and(|v| v == "true")
 }
 
 #[cfg(test)]

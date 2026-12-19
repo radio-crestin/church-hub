@@ -176,3 +176,137 @@ fn refuses_a_setup_that_names_an_input_the_card_lacks() {
         "{refused}"
     );
 }
+
+/// The bundled ffmpeg `bun run build:audio` (or the release) put next to the sidecars, if it's there.
+fn bundled_ffmpeg() -> Option<std::path::PathBuf> {
+    let bin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bin");
+    std::fs::read_dir(bin)
+        .ok()?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("church-hub-ffmpeg-"))
+        })
+}
+
+/// A UDP port with the next one free too (the mix feed and the backup's).
+fn free_port_pair() -> u16 {
+    loop {
+        let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let port = socket.local_addr().unwrap().port();
+        if port < u16::MAX && std::net::UdpSocket::bind(("127.0.0.1", port + 1)).is_ok() {
+            return port;
+        }
+    }
+}
+
+/// Calls a feed as OBS would and keeps `seconds` of it as a WAV; its peak in dBFS.
+fn call_feed(ffmpeg: &std::path::Path, port: u16, seconds: u32, path: &std::path::Path) -> f64 {
+    let url = format!("srt://127.0.0.1:{port}?mode=caller&latency=120000");
+    let status = std::process::Command::new(ffmpeg)
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            &url,
+            "-t",
+            &seconds.to_string(),
+            "-ac",
+            "2",
+        ])
+        .arg(path)
+        .stdin(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success(), "the caller got the feed");
+    let mut reader = WavReader::open(path).unwrap();
+    let mut samples = Vec::new();
+    reader.read(reader.frames() as usize, &mut samples).unwrap();
+    let peak = samples.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+    20.0 * f64::from(peak.max(1e-9)).log10()
+}
+
+#[test]
+fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
+    let Some(ffmpeg) = bundled_ffmpeg() else {
+        eprintln!("no bundled ffmpeg in app/tauri/bin: skipped (run `bun run build:audio` in app/apps/server)");
+        return;
+    };
+    std::env::set_var("CHURCH_HUB_TEST_MIXING_HOOKS", "true");
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let port = free_port_pair();
+    let mut config = setup(false);
+    config["output"] = json!({ "target": "obs", "port": port, "backup": [25, 26] });
+    let started = request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": config, "ffmpegPath": ffmpeg }),
+    );
+    assert_eq!(started["result"]["sampleRate"], 48_000, "{started}");
+    std::thread::sleep(Duration::from_millis(500));
+    let feeds = status(&mut server, &lines)["output"]["feeds"].clone();
+    assert_eq!(feeds.as_array().map(Vec::len), Some(2), "{feeds}");
+
+    let dir = std::env::temp_dir();
+    let wav = |name: &str| {
+        dir.join(format!(
+            "church-hub-broadcast-{}-{name}.wav",
+            std::process::id()
+        ))
+    };
+    assert!(
+        call_feed(&ffmpeg, port, 2, &wav("mix")) > -40.0,
+        "the mix feed carries the band"
+    );
+    assert!(
+        call_feed(&ffmpeg, port + 1, 2, &wav("backup")) > -60.0,
+        "the backup feed carries the room"
+    );
+
+    let held = request(
+        &mut server,
+        &lines,
+        "broadcast.onAir",
+        json!({ "onAir": "backup" }),
+    );
+    assert_eq!(held["result"]["mode"], "backup", "{held}");
+    std::thread::sleep(Duration::from_millis(100));
+    let output = status(&mut server, &lines)["output"].clone();
+    assert_eq!(
+        (output["leg"].clone(), output["failovers"].clone()),
+        (json!("backup"), json!(0)),
+        "{output}"
+    );
+    request(
+        &mut server,
+        &lines,
+        "broadcast.onAir",
+        json!({ "onAir": "mix" }),
+    );
+
+    // A feed whose ffmpeg dies comes back by itself.
+    let dropped = request(
+        &mut server,
+        &lines,
+        "broadcast.testFeedDrop",
+        json!({ "feed": "mix" }),
+    );
+    assert!(dropped.get("error").is_none(), "{dropped}");
+    std::thread::sleep(Duration::from_millis(1_500));
+    let feeds = status(&mut server, &lines)["output"]["feeds"].clone();
+    assert!(feeds[0]["restarts"].as_u64().unwrap() >= 1, "{feeds}");
+    assert!(
+        call_feed(&ffmpeg, port, 1, &wav("again")) > -40.0,
+        "the mix feed is back"
+    );
+
+    request(&mut server, &lines, "broadcast.stop", json!({}));
+    for name in ["mix", "backup", "again"] {
+        let _ = std::fs::remove_file(wav(name));
+    }
+}

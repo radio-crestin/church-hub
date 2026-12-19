@@ -10,13 +10,16 @@ use super::run::commands::Command;
 use crate::out::Out;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
+use std::sync::Arc;
 use std::time::Instant;
 
 pub struct Model {
     pub config: BroadcastConfig,
     pub inserts: Vec<InsertHandle>,
-    pub latency_frames: usize,
+    /// Samples from a card input to the mix's output; the output thread reads it to line the backup up.
+    pub latency: Arc<AtomicUsize>,
     /// Each channel on air or not, as last sent to the mix thread.
     pub opens: Vec<bool>,
     /// The console's state per card input (1-based): open (unmuted) or not; missing: unknown, taken as open.
@@ -39,6 +42,10 @@ pub struct Model {
 }
 
 impl Model {
+    pub fn latency_frames(&self) -> usize {
+        self.latency.load(Ordering::Relaxed)
+    }
+
     /// Whether channel `c` is on air: its follow mode and the console, within what the profile allows.
     pub fn should_open(&self, c: usize) -> bool {
         let Some(channel) = self.config.channels.get(c) else {

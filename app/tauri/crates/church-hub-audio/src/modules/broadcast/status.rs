@@ -22,7 +22,14 @@ pub fn stopped() -> Value {
     json!({ "running": false, "problem": null, "deviceId": null, "sampleRate": 0, "latencyMs": 0 })
 }
 
-pub fn live(model: &Model, shared: &Shared, device: &str, rate: u32, started: Instant) -> Value {
+pub fn live(
+    model: &Model,
+    shared: &Shared,
+    device: &str,
+    rate: u32,
+    started: Instant,
+    output: Value,
+) -> Value {
     let levels = shared.levels();
     let loudness = shared.loudness();
     let (cpu, cpu_peak) = shared.cpu();
@@ -67,14 +74,14 @@ pub fn live(model: &Model, shared: &Shared, device: &str, rate: u32, started: In
         "problem": null,
         "deviceId": device,
         "sampleRate": rate,
-        "latencyMs": model.latency_frames as f64 * 1000.0 / rate as f64,
+        "latencyMs": model.latency_frames() as f64 * 1000.0 / rate as f64,
         "uptimeS": started.elapsed().as_secs(),
         "health": {
             "cpu": cpu,
             "cpuPeak": cpu_peak,
             "slowBlocks": shared.slow_blocks.load(Ordering::Relaxed),
             "tapOverruns": shared.dropped_frames.load(Ordering::Relaxed),
-            "missedBlocks": 0,
+            "missedBlocks": output["missedBlocks"].as_u64().unwrap_or(0),
         },
         "loudness": {
             "momentaryLufs": loudness.momentary_lufs,
@@ -93,7 +100,7 @@ pub fn live(model: &Model, shared: &Shared, device: &str, rate: u32, started: In
             "sinceMs": model.mode_since.elapsed().as_millis() as u64,
         },
         "profile": model.profile_status(),
-        "output": null,
+        "output": output,
         "playback": model.playing.as_ref().map(|name| json!({
             "name": name,
             "positionS": shared.play_position.load(Ordering::Relaxed) as f64 / rate as f64,

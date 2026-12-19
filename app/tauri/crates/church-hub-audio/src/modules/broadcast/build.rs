@@ -36,7 +36,8 @@ pub fn spawn(
             }
             m.config = next;
             m.inserts = graph.inserts();
-            m.latency_frames = graph.latency();
+            m.latency
+                .store(graph.latency(), std::sync::atomic::Ordering::Relaxed);
             m.resolve_profile(true);
             let channels = m.config.channels.len();
             m.opens.resize(channels, false);
@@ -49,7 +50,7 @@ pub fn spawn(
             m.solo.retain(|n| graph.has_node(*n));
             m.solo.iter().for_each(|n| graph.set_solo(*n, true));
             graph.set_solo_afl(m.solo_afl);
-            let latency_ms = m.latency_frames as f64 * 1000.0 / rate as f64;
+            let latency_ms = m.latency_frames() as f64 * 1000.0 / rate as f64;
             let _ = m.commands.send(Command::Swap(graph));
             m.event("apply", "New setup".into());
             drop(m);

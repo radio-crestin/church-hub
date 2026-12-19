@@ -23,7 +23,6 @@ pub enum Command {
     Play(Box<Playback>),
     PlayStop,
     /// Where the finished blocks go (the output thread's queue), or nowhere.
-    #[allow(dead_code)] // sent by the output (next commit)
     Output(Option<rtrb::Producer<f32>>),
 }
 
