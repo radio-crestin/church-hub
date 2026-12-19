@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { defineTool } from '../../mcp/defineTool'
 import { mixValueInput } from '../../mcp/schemas'
-import { toMixValues } from '../../mcp/toMixValues'
+import { proposalValues } from '../../proposals/proposalValues'
 import { saveProposal } from '../../proposals/saveProposal'
 
 export const proposalSaveTool = defineTool({
@@ -11,7 +11,9 @@ export const proposalSaveTool = defineTool({
     'Propose mix changes for the person to apply: they are saved (proposal_list) and shown in the Mixing page with your reason, your evidence and the mixer they are for, ' +
     'where the person presses Apply or Dismiss, or Apply all. Nothing is written until they apply: then a console backup is taken first, the values go through ' +
     "that mixer's own write path as your change, approved by them, and can be undone in Changes. One proposal per idea (one problem, its fix), smallest change first. " +
-    "In a Mix review session this is how you change the mix: every write tool is refused there. The virtual mixer's proposals are saved and shown, but can't be applied yet.",
+    'In a Mix review session this is how you change the mix: every write tool is refused there. ' +
+    "The virtual mixer's Host FX: target `hostfx:<slotId>:<effectId>` (host_fx_slots), param `bypass` or a parameter's id (host_fx_params), in a proposal of its own; " +
+    'no console backup is taken for those, and each is undone in Changes.',
   input: z.object({
     reason: z
       .string()
@@ -39,7 +41,7 @@ export const proposalSaveTool = defineTool({
       })
       .optional()
       .describe(
-        'The mixer it is for (list_mixers): the connected console when omitted. A saved console that is not connected can be named: it is applied once that console is connected.',
+        'The mixer it is for (list_mixers): the connected console when omitted, the virtual mixer for Host FX values. A saved console that is not connected can be named: it is applied once that console is connected.',
       ),
     playbookId: z
       .string()
@@ -54,8 +56,7 @@ export const proposalSaveTool = defineTool({
       {
         reason: input.reason,
         evidence: input.evidence,
-        changes: toMixValues(input.changes),
-        mixer: input.mixer,
+        ...proposalValues(input.changes, input.mixer),
         playbookId: input.playbookId,
         step: input.step,
       },

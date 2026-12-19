@@ -11,7 +11,7 @@ import { emitMixingEvent } from '../mixingEvents'
 
 export interface ApplyAllResult {
   applied: MixProposal[]
-  /** Those left pending, and why (for the virtual mixer, another console, routing in use, a setup change without mixing.setup). */
+  /** Those left pending, and why (for another console, or Host FX slots of one; routing in use, a setup change without mixing.setup). */
   left: { id: string; reason: string }[]
 }
 
@@ -31,10 +31,10 @@ const refusal = (
 
 /**
  * A person applies every pending proposal that can be applied now, oldest
- * first: one console backup before them all, then each as its own change
- * group, so each can still be undone on its own in Changes. Those that
- * can't (the virtual mixer, another console, a setup change the person
- * may not make) stay pending, with why.
+ * first: one console backup before them all (when one is for the console),
+ * then each as its own change group, so each can still be undone on its own
+ * in Changes. Those that can't (another console, or its Host FX slots; a
+ * setup change the person may not make) stay pending, with why.
  */
 export function applyAllProposals(
   userId: number | null,
@@ -50,10 +50,12 @@ export function applyAllProposals(
     })
     const applied: MixProposal[] = []
     if (ready.length > 0) {
-      const snapshotId = await snapshotBeforeApply(
-        `applying ${ready.length} proposals`,
-      )
+      const forConsole = ready.some((p) => p.target.kind === 'console')
+      const backup = forConsole
+        ? await snapshotBeforeApply(`applying ${ready.length} proposals`)
+        : null
       for (const proposal of ready) {
+        const snapshotId = proposal.target.kind === 'console' ? backup : null
         applied.push(await applyPending(proposal, snapshotId, userId))
       }
       emitMixingEvent({ type: 'proposals' })
