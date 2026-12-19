@@ -94,6 +94,9 @@ test.describe('Mixing: the Detail pane on an X Air', () => {
     await expect(changes).toContainText('Mute groups')
     await expect(changes).toContainText('None → 1')
     await expect(changes).toContainText('None → 2')
+    // A colour and a source as their lists say them.
+    await expect(changes).toContainText('→ Red')
+    await expect(changes).toContainText('→ In 5')
 
     await detail
       .getByTestId('mixing-detail-channel:1-automix-group')
