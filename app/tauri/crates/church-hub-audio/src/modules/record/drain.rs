@@ -3,7 +3,7 @@
 //! slow disk only grows the backlog instead of backing up into the tap. The backlog holds up to a minute; what
 //! doesn't fit is dropped and counted, never waited for.
 
-use super::Shared;
+use super::{stall, Shared};
 use crate::out::Out;
 use audio_io::TapReader;
 use serde_json::json;
@@ -38,6 +38,9 @@ impl Drain {
         let mut last_levels = Instant::now();
         loop {
             let stopping = self.shared.stop.load(Ordering::Relaxed);
+            if stopping {
+                stall(&self.shared.stall_drain_ms);
+            }
             let mut chunk = Vec::new();
             let frames = self.reader.read_into(&mut chunk) as u64;
             for (i, sample) in chunk.iter().enumerate() {

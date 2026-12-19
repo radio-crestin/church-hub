@@ -24,5 +24,6 @@ export function readPlaybookRuns(now = Date.now()): RunProgress[] {
       status: row.status as RunStatus,
       ...(row.note && { note: row.note }),
       updatedAt: row.updatedAt.toISOString(),
+      sessionId: row.sessionId,
     }))
 }

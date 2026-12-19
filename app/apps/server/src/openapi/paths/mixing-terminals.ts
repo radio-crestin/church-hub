@@ -40,6 +40,25 @@ const terminal = {
       type: 'boolean',
       description: "A conversation's agent is working on a turn.",
     },
+    waiting: {
+      type: ['object', 'null'],
+      description:
+        "What a conversation's agent waits on the person for, the newest first: a `question` (Claude Code's AskUserQuestion, or one asked with the ask_user tool, with `context`: the playbook, step and mixer it is about) or an `ask` (a permission prompt, `text` the tool). The app shows a notice until it is answered; null when nothing waits.",
+      properties: {
+        requestId: { type: 'string' },
+        kind: { type: 'string', enum: ['question', 'ask'] },
+        text: { type: 'string' },
+        context: {
+          type: ['object', 'null'],
+          properties: {
+            playbookTitle: { type: 'string' },
+            step: { type: 'integer' },
+            stepTitle: { type: 'string' },
+            mixer: { type: 'string', enum: ['console', 'virtual'] },
+          },
+        },
+      },
+    },
   },
 }
 
@@ -108,6 +127,12 @@ export const mixingTerminalsPaths = {
                 },
                 cols: { type: 'integer', default: 100 },
                 rows: { type: 'integer', default: 30 },
+                prompt: {
+                  type: 'string',
+                  maxLength: 2000,
+                  description:
+                    'The conversation\'s first message, said as the agent starts (Mixing\'s Start on a playbook: "Run the Church Hub playbook …"). Only for an agent shown as a conversation.',
+                },
               },
             },
           },
@@ -184,7 +209,7 @@ export const mixingTerminalsPaths = {
       tags,
       summary: "A ticket to attach to a terminal's socket",
       description:
-        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` the viewer may type; anyone else with a terminal permission watches read-only. A session shown as a conversation sends `{t:"conversation",items,busy,canInput,running}` instead of `hello` and output, then `{t:"item",item}` (an item added, or replaced whole by its `id`: `user`, `text`, `thinking`, `tool` with its result, `ask` (a permission prompt), `question`, `end` of a turn, `notice`; an `end` or `notice` Church Hub wrote itself carries `errorKey` or `key`, shown in the language of the viewer), `{t:"delta",id,text}` (more words of a `text` item, appended), `{t:"busy",busy}`, `exit`, `closed` and `replaced`; its viewer sends `{t:"say",text,files}` (`files`: paths from `POST /api/mixing/terminals/{id}/files`; any other path is dropped), `{t:"answer",requestId,allow,always}` or `{t:"answer",requestId,answers}` (a question: its text → the chosen labels) and `{t:"stop"}`. What is said is never logged. From another device only with other devices allowed; turning them off lets every such viewer go. A socket without a valid ticket, for another terminal, or from another device while they are off is refused (403).',
+        'A one-time ticket (60 s) for `GET /ws/terminal?ticket=&cols=&rows=&from=`, a WebSocket: binary frames carry the output (and input); text frames carry JSON. The server sends `hello` (`offset`, `reset`, `live`, `cols`, `rows`, `yours`, `canInput`, `running`, `exitCode`, `windowsPty`), the scrollback since `from` (or all it holds after a reset), then live output, `size`, `exit`, `closed` and `replaced`. The viewer sends `{t:"input",data}`, `{t:"resize",cols,rows}` and `{t:"activate"}`; the PTY takes the size of the viewer used last. Output streams only to attached viewers, and nothing typed or printed is logged. When `canRun` the viewer may type; anyone else with a terminal permission watches read-only. A session shown as a conversation sends `{t:"conversation",items,busy,canInput,running}` instead of `hello` and output, then `{t:"item",item}` (an item added, or replaced whole by its `id`: `user`, `text`, `thinking`, `tool` with its result, `ask` (a permission prompt), `question` (one asked with ask_user carries `context`: the playbook, step and mixer), `playbook` (a playbook step the agent finished or skipped, or the end of the playbook, with its mixer and note), `end` of a turn, `notice`; an `end` or `notice` Church Hub wrote itself carries `errorKey` or `key`, shown in the language of the viewer), `{t:"delta",id,text}` (more words of a `text` item, appended), `{t:"busy",busy}`, `exit`, `closed` and `replaced`; its viewer sends `{t:"say",text,files}` (`files`: paths from `POST /api/mixing/terminals/{id}/files`; any other path is dropped), `{t:"answer",requestId,allow,always}` or `{t:"answer",requestId,answers}` (a question: its text → the chosen labels) and `{t:"stop"}`. What is said is never logged. From another device only with other devices allowed; turning them off lets every such viewer go. A socket without a valid ticket, for another terminal, or from another device while they are off is refused (403).',
       security,
       parameters: [idParam],
       responses: {

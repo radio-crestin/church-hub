@@ -1,3 +1,7 @@
+import type { PlaybookCheckId } from './checks/checkIds'
+import type { StepPlace } from './stepPlaces'
+import type { MixerKind } from '../mixers/types'
+
 /**
  * Playbooks: Markdown procedures an agent follows step by step (line check,
  * ring-out, vocal blend), asking the user in its own chat whenever they must
@@ -14,7 +18,17 @@ export interface PlaybookStep {
   user?: string
   /** Text of the step outside the Agent and User parts. */
   notes?: string
+  /** Which mixer the step acts on (`**Mixer:**`): the console, or Church Hub's virtual mixer. */
+  mixer?: MixerKind
+  /** The state that shows the step done (`**Check:**`), one of PLAYBOOK_CHECK_IDS. */
+  check?: PlaybookCheckId
+  /** Where in the app the step is done (`**Opens:**`), one of STEP_PLACES. */
+  opens?: StepPlace
+  /** A playbook that goes deeper into the step (`**Playbook:**`). */
+  playbook?: string
 }
+
+export type PlaybookCadence = 'once' | 'week' | 'day'
 
 export interface Playbook {
   name: string
@@ -22,6 +36,8 @@ export interface Playbook {
   description: string
   equipment: string[]
   estimatedTime?: string
+  /** How long its marks last (`cadence:`): set up once, done each week, or each day (the default). */
+  cadence?: PlaybookCadence
   /** Markdown before the steps: purpose and rules for the whole run. */
   intro: string
   steps: PlaybookStep[]
@@ -112,4 +128,9 @@ export interface RunProgress {
   note?: string
   /** ISO time. */
   updatedAt: string
+  /** The Church Hub session reporting it; null for an agent outside Church Hub or a person. */
+  sessionId: string | null
 }
+
+/** What playbook_progress reports: a run's status, or one step finished or skipped. */
+export type ProgressStatus = RunStatus | 'step-done' | 'skipped'

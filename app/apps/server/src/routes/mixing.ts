@@ -8,6 +8,7 @@ import { answerMixingMeters } from './mixing-meters'
 import { answerMixingMixers } from './mixing-mixers'
 import { answerMixingMoments } from './mixing-moments'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
+import { answerMixingRecordingTest } from './mixing-recording-test'
 import { answerMixingScenes } from './mixing-scenes'
 import { answerMixingWatch } from './mixing-watch'
 import {
@@ -18,6 +19,7 @@ import {
   applyTracked,
   discoverConsoles,
   getMixingStatus,
+  MixingConflictError,
   MixingInputError,
   MixingNotConnectedError,
   MixingNotFoundError,
@@ -129,6 +131,7 @@ async function answer(
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(req, url, () => readJson(req), userId)) ??
         (await answerMixingChanges(req, url, userId)) ??
+        (await answerMixingRecordingTest(req, url)) ??
         answerMixingMeasureTest(req, url, userId)
       )
   }
@@ -138,6 +141,7 @@ function errorStatus(error: unknown): number {
   if (error instanceof MixingInputError) return 400
   if (error instanceof MixingNotFoundError) return 404
   if (error instanceof MixingNotConnectedError) return 409
+  if (error instanceof MixingConflictError) return 409
   if (error instanceof MixingTooLargeError) return 413
   return 500
 }

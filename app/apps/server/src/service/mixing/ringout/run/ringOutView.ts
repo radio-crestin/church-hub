@@ -1,6 +1,7 @@
 import { ringOutState } from './ringOutState'
 import { summarizeRingOut } from './summarizeRingOut'
 import type { RingOutRecord } from './types'
+import { mixerTag } from '../../mixers/consoleTag'
 
 /** A kept ring-out as the tools and the panel show it. */
 export function ringOutView(record: RingOutRecord) {
@@ -10,6 +11,8 @@ export function ringOutView(record: RingOutRecord) {
     state: ringOutState(record),
     summary: summarizeRingOut(record),
     console: record.consoleName,
+    /** The console it ran on, as changes name their mixer (null before consoles were saved). */
+    mixer: mixerTag('console', record.consoleId),
     roomId: record.roomId,
     micChannel: record.micChannel,
     into: record.into,

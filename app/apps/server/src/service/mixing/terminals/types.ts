@@ -1,4 +1,8 @@
-import type { ConversationControl, SessionMode } from './conversation/types'
+import type {
+  ConversationControl,
+  QuestionContext,
+  SessionMode,
+} from './conversation/types'
 
 /** What a terminal runs: an agent connected to Church Hub's mixing, or this computer's shell. */
 export type TerminalAgent = 'claude-code' | 'codex' | 'shell'
@@ -18,6 +22,8 @@ export interface TerminalRequest {
   mode: SessionMode
   cols: number
   rows: number
+  /** A conversation's first message, said as the agent starts (Start on a playbook). */
+  prompt?: string
 }
 
 /** A terminal as the list shows it (AI Mixing's TerminalInfo). */
@@ -41,6 +47,17 @@ export interface TerminalInfo {
   mode: SessionMode
   /** A conversation's agent is working on a turn. */
   busy: boolean
+  /** What its agent waits on the person for (a question, a permission); null when nothing. */
+  waiting: WaitingPrompt | null
+}
+
+/** A question or permission prompt a session waits on, for the app's notice. */
+export interface WaitingPrompt {
+  requestId: string
+  kind: 'question' | 'ask'
+  /** The question, or the tool asking for permission. */
+  text: string
+  context: QuestionContext | null
 }
 
 /** The program, its arguments and environment for one terminal. */

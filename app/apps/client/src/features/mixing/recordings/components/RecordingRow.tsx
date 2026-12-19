@@ -6,6 +6,8 @@ import { RecordingRowStatus } from './RecordingRowStatus'
 import type { Recording } from '../types'
 import { formatDateTime } from '../utils/formatDateTime'
 import { formatDuration } from '../utils/formatDuration'
+import { listenTargetLabel } from '../utils/listenTargetLabel'
+import { recordingName } from '../utils/recordingName'
 
 interface RecordingRowProps {
   recording: Recording
@@ -47,8 +49,19 @@ export function RecordingRow({
             <span
               className={`min-w-0 truncate text-sm ${selected ? 'text-fg' : 'text-fg-body'}`}
             >
-              {recording.name}
+              {recordingName(recording, t)}
             </span>
+            {/* A take in Church Hub's own name already says Listen: only a named one is tagged. */}
+            {recording.listen?.named && (
+              <span
+                title={t('recordings.row.listenHint', {
+                  label: listenTargetLabel(recording.listen.target, t),
+                })}
+                className="shrink-0 rounded border border-line px-1.5 text-xs leading-5 text-fg-hint"
+              >
+                {t('recordings.row.listen')}
+              </span>
+            )}
             <RecordingRowStatus recording={recording} />
           </span>
           <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-fg-hint tabular-nums">

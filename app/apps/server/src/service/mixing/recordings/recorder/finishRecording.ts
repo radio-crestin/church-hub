@@ -13,8 +13,9 @@ import { upsertRecording } from '../upsertRecording'
 
 /**
  * Ends a recording the audio process has stopped: its length from the frames written, the frames it lost, done (or
- * interrupted, with why), and the USB routing it changed put back; the console is free again. A restore that fails stays pending, for
- * the banner.
+ * interrupted, with why), and the USB routing it changed put back; the console is free again. A restore that fails
+ * stays pending, for the banner. Ended once: a stop and the audio process stopping at the same moment keep the first
+ * one's outcome.
  */
 export async function finishRecording(
   id: string,
@@ -22,41 +23,38 @@ export async function finishRecording(
   writer: MixWriter,
 ): Promise<Recording> {
   const active = activeRecordings.get(id)
+  if (!active) return getRecording(id)
   activeRecordings.delete(id)
   endTimeline(id)
   const recording = getRecording(id)
   const now = Date.now()
-  if (active?.pausedAt != null) closePauseNote(id, now - active.pausedAt)
+  if (active.pausedAt !== null) closePauseNote(id, now - active.pausedAt)
+  // Files that couldn't be closed (filesClosed) may have said why first.
+  const error = end.error ?? recording.error
   upsertRecording({
     ...recording,
-    status: end.error ? 'interrupted' : 'done',
-    error: end.error ?? null,
-    durationMs: active
-      ? (end.frames / active.sampleRate) * 1000
-      : recording.durationMs,
+    status: error ? 'interrupted' : 'done',
+    error,
+    durationMs: (end.frames / active.sampleRate) * 1000,
     pausedAt: null,
     droppedFrames: end.droppedFrames,
     updatedAt: new Date(now).toISOString(),
   })
-  if (recording.routing.changed.length) {
-    try {
-      await restoreRouting(writer, { kind: 'recording', id })
-    } catch (error) {
-      mixingLogger.warn(
-        'The routing a recording changed could not be put back',
-        {
-          id,
-          error: String(error),
-        },
-      )
-    }
+  // Also when it changed nothing itself: a monitor released while it recorded handed it what to put back.
+  try {
+    await restoreRouting(writer, { kind: 'recording', id })
+  } catch (error) {
+    mixingLogger.warn('The routing a recording changed could not be put back', {
+      id,
+      error: String(error),
+    })
   }
   releaseRouting({ kind: 'recording', id })
   const finished = {
     id,
     frames: end.frames,
     droppedFrames: end.droppedFrames,
-    error: end.error,
+    error,
   }
   if (end.droppedFrames > 0) {
     mixingLogger.warn('Recording finished with audio lost', finished)

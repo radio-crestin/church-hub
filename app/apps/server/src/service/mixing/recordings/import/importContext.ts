@@ -1,19 +1,22 @@
+import { stageByChannel } from './stageByChannel'
 import type { ImportContext } from './types'
 import { currentSession, readMixState } from '../../console/consoleConnection'
 import { mixingLogger } from '../../logger'
+import { findPerformer } from '../../performers/findPerformer'
 import { requireRoom } from '../../rooms/requireRoom'
 import { readRouting } from '../../routing/readRouting'
 import { routingKindOf } from '../../routing/routingKindOf'
 import { USB_CHANNELS } from '../../routing/usbChannels'
+import { readStage } from '../../stage/readStage'
 import { getActiveConsole } from '../../tools/getActiveConsole'
 import { currentConsole } from '../currentConsole'
 import { channelNamesNow } from '../recorder/channelNamesNow'
 
 /**
  * What an import's channels are proposed against: the connected console's channel names (an X Air's aux return as
- * 17-18) and USB routing, in the room the console mixes in. Church Hub keeps no mics or sources per channel yet, so
- * tracks match channel names only (`stage` stays empty). With no console connected: nothing but the chosen console's
- * kind.
+ * 17-18) and USB routing, in the room the console mixes in, with that room's stage by channel (its mics, sources and
+ * the performers on them), so a track named after a mic or a person goes to its channel. With no console connected:
+ * nothing but the chosen console's kind.
  */
 export async function importContext(): Promise<ImportContext> {
   const session = currentSession()
@@ -52,7 +55,10 @@ export async function importContext(): Promise<ImportContext> {
     routingKind,
     channels: USB_CHANNELS[routingKind],
     channelNames,
-    stage: new Map(),
+    stage: stageByChannel(
+      readStage(room.id),
+      (performerId) => findPerformer(performerId)?.name,
+    ),
     routing,
   }
 }
