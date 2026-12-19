@@ -11,17 +11,23 @@ interface SongChordsViewProps {
   /** The saved song, whose chord version the user may be editing. */
   songId: number | null
   slides: LocalSlide[]
+  /** Each slide's label (V1, C1, …), shown beside it. */
+  labels: string[]
+  /** A tap on a slide's label, to change it. */
+  onLabelTap: (slide: number) => void
   onSlidesChange: (slides: LocalSlide[]) => void
 }
 
 /**
- * The song's text with its chords over the words, slide under slide, for the
- * text editor's Chords button: a tap on a word puts, changes or takes off its
- * chord.
+ * The song's text with its chords over the words, slide under slide, each
+ * with its label beside it, for the text editor's Chords button: a tap on a
+ * word puts, changes or takes off its chord.
  */
 export function SongChordsView({
   songId,
   slides,
+  labels,
+  onLabelTap,
   onSlidesChange,
 }: SongChordsViewProps) {
   const { t } = useTranslation('songs')
@@ -48,13 +54,19 @@ export function SongChordsView({
       )}
       {slides.map((slide, index) => (
         <section key={slide.id} className="flex gap-1 py-2 pr-1">
-          <span className="w-9 shrink-0 pt-2 text-center text-xs tabular-nums text-fg-hint">
-            {index + 1}
-          </span>
+          <button
+            type="button"
+            onClick={() => onLabelTap(index)}
+            aria-label={t('textEditor.labelOf', {
+              number: index + 1,
+              label: labels[index],
+            })}
+            data-testid="song-text-slide-label"
+            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-md px-0.5 text-xs font-semibold text-fg-label hover:bg-hover"
+          >
+            <span className="truncate">{labels[index]}</span>
+          </button>
           <div className="min-w-0 flex-1">
-            <p className="px-2 text-xs font-semibold text-fg-label">
-              {slide.label || t('slideMenu.label', { number: index + 1 })}
-            </p>
             <SlideChordEditor
               content={slide.content}
               chords={slideChords.chordsOf(index)}

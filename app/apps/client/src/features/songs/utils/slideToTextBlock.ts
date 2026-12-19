@@ -2,8 +2,11 @@ import { htmlToMarkdown } from './slidesMarkdown'
 import type { LocalSlide } from '../types'
 
 /**
- * One slide as a block of the song's text: an optional `#label` line, then
- * its lyrics, a line each.
+ * One slide as a block of the song's text: its lyrics, a line each.
+ *
+ * The slide's label stays out of the text: the text editor shows it beside
+ * the block, and keeps it when the block is edited (see `songTextToSlides`).
+ * A `#label` line typed at the top of a block still sets it.
  *
  * Chords stay out of the text: they are placed over the words with the text
  * editor's chords view, and kept on their words when the text is edited (see
@@ -15,6 +18,5 @@ export function slideToTextBlock(slide: LocalSlide): string {
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
-  const label = slide.label?.trim()
-  return [...(label ? [`#${label}`] : []), ...lines].join('\n')
+  return lines.join('\n')
 }
