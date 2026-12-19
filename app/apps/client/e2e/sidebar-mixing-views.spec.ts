@@ -218,7 +218,7 @@ test.describe('Sidebar: Mixing views', () => {
     }) => {
       await page.goto('/mixing')
       await expect(page.getByTestId('mixing-view-mixer')).toBeVisible()
-      await page.getByTestId('mobile-tab-more').tap()
+      await page.getByTestId('phone-menu-button').tap()
       const row = rowOf(page, 'recordings')
       await expect(row).toBeVisible()
       expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44)

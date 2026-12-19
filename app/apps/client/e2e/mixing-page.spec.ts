@@ -119,7 +119,7 @@ test.describe('Mixing page', () => {
   test('on a phone the menu lists Mixing, and it opens', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/songs')
-    await page.getByTestId('mobile-tab-more').click()
+    await page.getByTestId('phone-menu-button').click()
     await expect(page.getByTestId('sidebar-link-songs')).toBeVisible()
     await page.getByTestId('sidebar-link-mixing').click()
     await expect(page).toHaveURL(/\/mixing/)
