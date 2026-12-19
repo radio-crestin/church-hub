@@ -8,7 +8,10 @@
 //!   frame: samples per channel in a packet).
 //! - event `monitor.packet {id, data}`: one Opus packet, base64.
 //! - event `monitor.ended {id, reason}`: it stopped by itself: `streamLost` (the device went, and the monitor with
-//!   it), or `encoderFailed` (its worker panicked; `monitor.stop` still removes its tap).
+//!   it), `sourceStopped` (the broadcast mix it played stopped), or `encoderFailed` (its worker panicked;
+//!   `monitor.stop` still removes its tap).
+//! - `monitor.start {source: "broadcast", bitrate?}`: the broadcast mix's monitor point instead (the livestream's
+//!   own mix, or what is soloed on it), in stereo, while it runs; it ends with `sourceStopped` when the mix stops.
 //! - `monitor.stop {id}`; `monitor.list`.
 //!
 //! Debugging only: with `CHURCH_HUB_MONITOR_RECORD=<folder>`, each monitor also writes what its encoder was fed to
@@ -17,30 +20,28 @@
 //! never set it on a church's computer.
 
 mod encoder;
+mod input;
 mod packetizer;
 mod resampler;
+mod worker;
 
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
 use audio_io::{NodeId, StreamOptions, Tap, TapSource, WavWriter};
-use base64::Engine as _;
 use encoder::{FRAME, SAMPLE_RATE};
+use input::Input;
 use packetizer::Packetizer;
-use resampler::Resampler;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
-
-/// The worker reads its ring this often, one packet's worth; the ring holds a second, so a slow wake never drops.
-const READ_EVERY: Duration = Duration::from_millis(10);
+use worker::Worker;
 
 struct Running {
-    device: String,
-    node: NodeId,
+    /// The card and the tap on it; none for the broadcast mix.
+    tap: Option<(String, NodeId)>,
     stop: Arc<AtomicBool>,
 }
 
@@ -53,12 +54,23 @@ pub struct Monitor {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct StartArgs {
-    device_id: String,
+    #[serde(default)]
+    source: Option<SourceKind>,
+    #[serde(default)]
+    device_id: Option<String>,
+    #[serde(default)]
     channels: Vec<usize>,
     #[serde(default)]
     bitrate: Option<i32>,
     #[serde(default)]
     sample_rate: Option<u32>,
+}
+
+#[derive(Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+enum SourceKind {
+    Card,
+    Broadcast,
 }
 
 #[derive(Deserialize)]
@@ -88,12 +100,14 @@ fn input_recording(folder: Option<PathBuf>, id: u64, width: usize) -> Option<Wav
 
 impl Monitor {
     fn start(&mut self, a: StartArgs, ctx: &mut Ctx) -> Result<Value, Failure> {
-        if a.channels.is_empty() || a.channels.len() > 2 || a.channels.contains(&0) {
+        let broadcast = a.source == Some(SourceKind::Broadcast);
+        let width = if broadcast { 2 } else { a.channels.len() };
+        if !broadcast && (a.channels.is_empty() || a.channels.len() > 2 || a.channels.contains(&0))
+        {
             return Err(Failure::bad_request(
                 "`channels` are the mix's 1 or 2 input channels, 1-based",
             ));
         }
-        let width = a.channels.len();
         let bitrate = a
             .bitrate
             .unwrap_or(if width == 2 { 160_000 } else { 96_000 });
@@ -102,7 +116,51 @@ impl Monitor {
                 "`bitrate` is 16000-256000 bits per second",
             ));
         }
-        let mut packets = Packetizer::new(width, bitrate).map_err(Failure::failed)?;
+        let packets = Packetizer::new(width, bitrate).map_err(Failure::failed)?;
+        let (input, rate, tap) = if broadcast {
+            let feed = crate::modules::broadcast::monitor_source::monitor_reader()
+                .ok_or_else(|| Failure::failed("The broadcast mix isn't running"))?;
+            let rate = feed.rate;
+            (Input::Broadcast(feed), rate, None)
+        } else {
+            let (reader, rate, tap) = Self::tap_card(&a, ctx)?;
+            (Input::Card(reader), rate, Some(tap))
+        };
+        self.next_id += 1;
+        let id = self.next_id;
+        let stop = Arc::new(AtomicBool::new(false));
+        let worker = Worker {
+            id,
+            input,
+            width,
+            rate,
+            packets,
+            stop: stop.clone(),
+            out: ctx.out.clone(),
+        };
+        if let Err(e) = std::thread::Builder::new()
+            .name("monitor".into())
+            .spawn(move || worker.run())
+        {
+            if let Some((device, node)) = &tap {
+                let _ = ctx.engine.remove_node(device, *node);
+            }
+            return Err(Failure::failed(format!("No monitor thread: {e}")));
+        }
+        self.running.insert(id, Running { tap, stop });
+        Ok(json!({ "id": id, "sampleRate": SAMPLE_RATE, "channels": width, "frame": FRAME }))
+    }
+
+    /// A tap on the card's mix channels: it joins the card's stream at the rate it runs (a recording's), or opens
+    /// it at `sampleRate`, never forcing a rate a recording would then be refused for.
+    fn tap_card(
+        a: &StartArgs,
+        ctx: &mut Ctx,
+    ) -> Result<(audio_io::TapReader, u32, (String, NodeId)), Failure> {
+        let device = a
+            .device_id
+            .clone()
+            .ok_or_else(|| Failure::bad_request("`deviceId` names the card"))?;
         let options = StreamOptions {
             sample_rate: a.sample_rate,
             input: true,
@@ -110,104 +168,28 @@ impl Monitor {
             ..Default::default()
         };
         // The stream may already run (a recording on the same card): its rate is the one that counts.
-        let rate_now = ctx.engine.stream(&a.device_id).map(|s| s.info.sample_rate);
+        let rate_now = ctx.engine.stream(&device).map(|s| s.info.sample_rate);
         let ring = rate_now
             .or(a.sample_rate)
             .unwrap_or(SAMPLE_RATE)
             .max(SAMPLE_RATE) as usize;
         let indexes: Vec<usize> = a.channels.iter().map(|c| c - 1).collect();
-        let (tap, mut reader) = Tap::new(indexes, TapSource::Input, ring);
+        let (tap, reader) = Tap::new(indexes, TapSource::Input, ring);
         let node = ctx
             .engine
-            .add_node(&a.device_id, &options, Box::new(tap))
+            .add_node(&device, &options, Box::new(tap))
             .map_err(Failure::failed)?;
-        let info = &ctx
-            .engine
-            .stream(&a.device_id)
-            .expect("opened by add_node")
-            .info;
+        let info = &ctx.engine.stream(&device).expect("opened by add_node").info;
         let card_rate = info.sample_rate;
         let inputs = info.input_channels as usize;
         let refusal = a.channels.iter().find(|c| **c > inputs).map(|beyond| {
-            format!(
-                "{} has {inputs} inputs: channel {beyond} isn't one of them",
-                a.device_id
-            )
+            format!("{device} has {inputs} inputs: channel {beyond} isn't one of them")
         });
         if let Some(message) = refusal {
-            let _ = ctx.engine.remove_node(&a.device_id, node);
+            let _ = ctx.engine.remove_node(&device, node);
             return Err(Failure::failed(message));
         }
-        self.next_id += 1;
-        let id = self.next_id;
-        let mut record = input_recording(
-            std::env::var_os("CHURCH_HUB_MONITOR_RECORD").map(PathBuf::from),
-            id,
-            width,
-        );
-        let stop = Arc::new(AtomicBool::new(false));
-        let stopping = stop.clone();
-        let out = ctx.out.clone();
-        std::thread::Builder::new()
-            .name("monitor".into())
-            .spawn(move || {
-                // A panic in the encoder must still end the stream: listeners hear why, and the server stops it.
-                let worked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    let mut read = Vec::with_capacity(ring * width);
-                    let mut resampled = Vec::with_capacity(SAMPLE_RATE as usize * width);
-                    let mut resampler = (card_rate != SAMPLE_RATE)
-                        .then(|| Resampler::new(width, card_rate, SAMPLE_RATE));
-                    let base64 = base64::engine::general_purpose::STANDARD;
-                    while !stopping.load(Ordering::Relaxed) {
-                        std::thread::sleep(READ_EVERY);
-                        read.clear();
-                        reader.read_into(&mut read);
-                        let buffer = match resampler.as_mut() {
-                            Some(r) => {
-                                resampled.clear();
-                                r.push(&read, &mut resampled);
-                                &resampled
-                            }
-                            None => &read,
-                        };
-                        if let Some(wav) = record.as_mut() {
-                            if let Err(e) = wav.write(buffer) {
-                                log::warn!("monitor {id}: recording stopped: {e}");
-                                record = None;
-                            }
-                        }
-                        packets.push(buffer, |packet| {
-                            out.event(
-                                "monitor.packet",
-                                json!({ "id": id, "data": base64.encode(packet) }),
-                            );
-                        });
-                    }
-                    if let Some(Err(e)) = record.map(WavWriter::finish) {
-                        log::warn!("monitor {id}: recording not finished: {e}");
-                    }
-                }));
-                if worked.is_err() {
-                    log::error!("monitor {id}: its encoder panicked");
-                    out.event(
-                        "monitor.ended",
-                        json!({ "id": id, "reason": "encoderFailed" }),
-                    );
-                }
-            })
-            .map_err(|e| {
-                let _ = ctx.engine.remove_node(&a.device_id, node);
-                Failure::failed(format!("No monitor thread: {e}"))
-            })?;
-        self.running.insert(
-            id,
-            Running {
-                device: a.device_id,
-                node,
-                stop,
-            },
-        );
-        Ok(json!({ "id": id, "sampleRate": SAMPLE_RATE, "channels": width, "frame": FRAME }))
+        Ok((reader, card_rate, (device, node)))
     }
 
     fn stop(&mut self, id: u64, ctx: &mut Ctx) -> Result<Value, Failure> {
@@ -217,7 +199,9 @@ impl Monitor {
             .ok_or_else(|| Failure::failed(format!("No monitor {id}")))?;
         run.stop.store(true, Ordering::Relaxed);
         // The stream may be gone already (stream_lost): its node went with it.
-        let _ = ctx.engine.remove_node(&run.device, run.node);
+        if let Some((device, node)) = &run.tap {
+            let _ = ctx.engine.remove_node(device, *node);
+        }
         Ok(json!({ "id": id }))
     }
 }
@@ -235,7 +219,7 @@ impl Module for Monitor {
                 self.stop(id, ctx)
             }
             "list" => Ok(json!({
-                "monitors": self.running.iter().map(|(id, r)| json!({ "id": id, "deviceId": r.device })).collect::<Vec<_>>(),
+                "monitors": self.running.iter().map(|(id, r)| json!({ "id": id, "deviceId": r.tap.as_ref().map(|(d, _)| d) })).collect::<Vec<_>>(),
             })),
             _ => Err(Failure::unknown_action(&format!("monitor.{action}"))),
         }
@@ -245,7 +229,7 @@ impl Module for Monitor {
         let lost: Vec<u64> = self
             .running
             .iter()
-            .filter(|(_, r)| r.device == device)
+            .filter(|(_, r)| r.tap.as_ref().is_some_and(|(d, _)| d == device))
             .map(|(id, _)| *id)
             .collect();
         for id in lost {
@@ -264,6 +248,8 @@ mod tests {
     use crate::engine::Engine;
     use crate::out::capture::Lines;
     use crate::serve::{reply_to as request, Server};
+    use base64::Engine as _;
+    use std::time::Duration;
 
     #[test]
     fn a_monitor_on_the_null_device_sends_packets_until_stopped() {

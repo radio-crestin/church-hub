@@ -5,7 +5,11 @@ use crate::out::capture::Lines;
 use crate::serve::{reply_to as request, Server};
 use audio_io::WavReader;
 use serde_json::{json, Value};
+use std::sync::Mutex;
 use std::time::Duration;
+
+/// One live mix at a time: the monitor point is published process-wide.
+static LIVE: Mutex<()> = Mutex::new(());
 
 fn setup(extra: bool) -> Value {
     let mut channels = vec![
@@ -27,6 +31,7 @@ fn status(server: &mut Server, lines: &Lines) -> Value {
 
 #[test]
 fn mixes_the_practice_card_live_and_changes_without_stopping() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     let lines = Lines::default();
     let mut server = Server::new(lines.out(), crate::modules::all());
     let started = request(
@@ -161,6 +166,7 @@ fn mixes_the_practice_card_live_and_changes_without_stopping() {
 
 #[test]
 fn refuses_a_setup_that_names_an_input_the_card_lacks() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     let lines = Lines::default();
     let mut server = Server::new(lines.out(), crate::modules::all());
     let config =
@@ -179,6 +185,7 @@ fn refuses_a_setup_that_names_an_input_the_card_lacks() {
 
 #[test]
 fn listens_for_content_when_detection_is_on_and_stops_when_it_goes_off() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     let lines = Lines::default();
     let mut server = Server::new(lines.out(), crate::modules::all());
     let mut config = setup(true);
@@ -214,6 +221,60 @@ fn listens_for_content_when_detection_is_on_and_stops_when_it_goes_off() {
     assert_eq!(content["enabled"], false, "{content}");
     assert_eq!(content["bestRoom"], Value::Null, "{content}");
     request(&mut server, &lines, "broadcast.stop", json!({}));
+}
+
+#[test]
+fn the_monitor_hears_the_broadcast_mix_until_it_stops() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let refused = request(
+        &mut server,
+        &lines,
+        "monitor.start",
+        json!({ "source": "broadcast" }),
+    );
+    assert!(
+        refused["error"].to_string().contains("isn't running"),
+        "{refused}"
+    );
+    request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": setup(false) }),
+    );
+    let started = request(
+        &mut server,
+        &lines,
+        "monitor.start",
+        json!({ "source": "broadcast" }),
+    );
+    assert_eq!(started["result"]["channels"], 2, "{started}");
+    let id = started["result"]["id"].clone();
+    std::thread::sleep(Duration::from_millis(300));
+    let packets = lines
+        .take()
+        .into_iter()
+        .filter(|l| l["event"] == "monitor.packet" && l["id"] == id)
+        .count();
+    assert!(packets >= 10, "{packets} packets in 300 ms");
+    let listed = request(&mut server, &lines, "monitor.list", json!({}));
+    assert_eq!(
+        listed["result"]["monitors"][0]["deviceId"],
+        Value::Null,
+        "{listed}"
+    );
+
+    request(&mut server, &lines, "broadcast.stop", json!({}));
+    std::thread::sleep(Duration::from_millis(100));
+    let ended = lines
+        .take()
+        .into_iter()
+        .find(|l| l["event"] == "monitor.ended")
+        .expect("the monitor ends with the mix");
+    assert_eq!(ended["reason"], "sourceStopped", "{ended}");
+    request(&mut server, &lines, "monitor.stop", json!({ "id": id }));
 }
 
 /// The bundled ffmpeg `bun run build:audio` (or the release) put next to the sidecars, if it's there.
@@ -270,6 +331,7 @@ fn call_feed(ffmpeg: &std::path::Path, port: u16, seconds: u32, path: &std::path
 
 #[test]
 fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     let Some(ffmpeg) = bundled_ffmpeg() else {
         eprintln!("no bundled ffmpeg in app/tauri/bin: skipped (run `bun run build:audio` in app/apps/server)");
         return;

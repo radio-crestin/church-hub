@@ -15,6 +15,7 @@ mod diff;
 mod graph;
 mod measure;
 mod model;
+pub mod monitor_source;
 mod node;
 mod offline;
 mod output;
@@ -223,6 +224,12 @@ impl Broadcast {
             "broadcast.state",
             json!({ "running": true, "problem": null }),
         );
+        let run = self.running.as_ref().expect("just started");
+        monitor_source::publish(monitor_source::Source {
+            commands: run.model.lock().expect("model lock").commands.clone(),
+            shared: run.shared.clone(),
+            rate,
+        });
         self.start_output(ctx);
         self.start_detection(ctx);
         Ok(json!({ "sampleRate": rate, "inputs": inputs, "latencyMs": latency_ms }))
@@ -235,6 +242,7 @@ impl Broadcast {
             return;
         };
         run.shared.stop.store(true, Ordering::Relaxed);
+        monitor_source::withdraw(&run.shared);
         // The stream may be gone already (stream_lost): the node went with it.
         let _ = ctx.engine.remove_node(&run.device, run.tap);
         let model = run.model.lock().expect("model lock");
