@@ -21,10 +21,11 @@ export function KeyboardShortcutBadge({
   const variantClasses =
     variant === 'default' ? 'text-fg-label' : 'text-fg-hint'
 
-  // A touch screen has no keys to press: the hint only takes room there.
+  // A touch screen has no keys to press, and the phone layout is for one:
+  // the hint only takes room there.
   return (
     <kbd
-      className={`inline-flex items-center justify-center box-border font-sans font-medium rounded-[5px] bg-keycap shadow-[inset_0_0_0_1px_var(--color-keycap-ring)] touch:hidden ${sizeClasses} ${variantClasses} ${className}`}
+      className={`inline-flex items-center justify-center box-border font-sans font-medium rounded-[5px] bg-keycap shadow-[inset_0_0_0_1px_var(--color-keycap-ring)] touch:hidden max-md:hidden ${sizeClasses} ${variantClasses} ${className}`}
     >
       {formatShortcutForDisplay(shortcut)}
     </kbd>
