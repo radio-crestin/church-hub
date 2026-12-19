@@ -126,6 +126,11 @@ impl Detector {
         }
     }
 
+    /// The 2 s windows decided so far.
+    pub fn windows(&self) -> u32 {
+        self.windows
+    }
+
     /// Interleaved frames, `width` columns wide. Returns the new mode when it changes.
     pub fn push(&mut self, frames: &[f32], width: usize) -> Option<Mode> {
         let mut changed = None;

@@ -285,7 +285,7 @@ pub fn diagnose(model: &Model, shared: &Shared, c: usize) -> Result<Value, Failu
     Ok(json!({ "steps": steps }))
 }
 
-fn node_name(config: &BroadcastConfig, node: Node) -> String {
+pub fn node_name(config: &BroadcastConfig, node: Node) -> String {
     match node {
         Node::Channel { index } => config.channels.get(index as usize).map(|c| c.name.clone()),
         Node::Group { index } => config.groups.get(index as usize).map(|b| b.name.clone()),

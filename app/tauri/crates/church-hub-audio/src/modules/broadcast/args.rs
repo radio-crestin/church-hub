@@ -3,6 +3,7 @@
 use super::config::BroadcastConfig;
 use super::node::{Node, Stage};
 use super::offline::playback::PlayJob;
+use super::offline::render::job::RenderJob;
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -114,6 +115,15 @@ fn output_stage() -> Stage {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PlayArgs {
     pub job: PlayJob,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RenderArgs {
+    pub job: RenderJob,
+    /// The render's folder (excerpts go here) and the master's file.
+    pub dir: PathBuf,
+    pub out: PathBuf,
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq)]

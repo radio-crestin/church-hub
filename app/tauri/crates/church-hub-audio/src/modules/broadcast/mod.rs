@@ -37,7 +37,7 @@ use run::shared::Shared;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -69,6 +69,8 @@ struct Running {
 #[derive(Default)]
 pub struct Broadcast {
     running: Option<Running>,
+    /// A render runs (one at a time, with or without the live mix).
+    rendering: Arc<AtomicBool>,
 }
 
 impl Broadcast {
@@ -603,6 +605,15 @@ impl Module for Broadcast {
                 run.shared.reset_loudness.store(true, Ordering::Relaxed);
                 Ok(json!({}))
             }
+            "render" => {
+                let RenderArgs { job, dir, out } = args(raw)?;
+                if self.rendering.load(Ordering::Relaxed) {
+                    return Err(Failure::failed("A render is running"));
+                }
+                offline::render::spawn(job, dir, out, ctx.out.clone(), self.rendering.clone())
+                    .map_err(Failure::bad_request)?;
+                Ok(json!({ "started": true }))
+            }
             "play" => self.play(args(raw)?),
             "playStop" => self.play_stop(),
             "record" => {
@@ -661,6 +672,10 @@ impl Module for Broadcast {
         if run.shared.stop.load(Ordering::Relaxed) {
             self.stop(ctx, Some("mixFailed"));
         }
+    }
+
+    fn busy(&self) -> bool {
+        self.rendering.load(Ordering::Relaxed)
     }
 }
 
