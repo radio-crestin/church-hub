@@ -34,6 +34,8 @@ test.describe('Mixing: Routing & FX › Effects', () => {
       data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
     })
     expect(res.status()).toBe(200)
+    // Nothing held by hand from another spec: this one counts its own.
+    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
@@ -43,6 +45,7 @@ test.describe('Mixing: Routing & FX › Effects', () => {
 
   test('changes an effect, a setting and a choice on the console', async ({
     page,
+    request,
   }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=console&part=effects')
@@ -91,6 +94,22 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     const changes = page.getByTestId('mixing-pane-changes')
     await expect(changes).toContainText('Mode')
     await expect(changes).toContainText('X → M')
+    // An effect's type by its name, as its list says it, not the console's code.
+    await expect(changes).toContainText('Hall Reverb → Plate Reverb')
+
+    // Held by hand: what the operator changed, not the defaults each new
+    // effect loaded with (the console resets them, as part of the write).
+    const locks = await request.get('/api/mixing/locks')
+    const held = ((await locks.json()).data as { key: string }[])
+      .map((l) => l.key)
+      .filter((key) => key.startsWith('fx:'))
+      .sort()
+    expect(held).toEqual([
+      'fx:1:par/02',
+      'fx:1:type',
+      'fx:3:par/03',
+      'fx:3:type',
+    ])
   })
 
   test("logs a choice another app makes on the console in the effect's words", async ({

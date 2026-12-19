@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { consoleColorLabel } from './consoleColorLabel'
 import { soloSourceLabel } from './soloSourceLabel'
+import { fxTypeName } from '../routing-fx/effects/fxTypes'
 
 /** A source the console names by its socket, USB channel or strip ("In05", "U0102", "Ch03", "Bus2"), in words; null for any other. */
 function sourceLabel(value: string, t: TFunction): string | null {
@@ -26,7 +27,7 @@ function sourceLabel(value: string, t: TFunction): string | null {
   return null
 }
 
-/** A choice of an enum parameter as read: "4:1", "Low shelf", "12 dB/oct", "In 5", "USB 1–2"; the console's own word when it has no name. */
+/** A choice of an enum parameter as read: "4:1", "Low shelf", "12 dB/oct", "In 5", "USB 1–2", "Hall Reverb"; the console's own word when it has no name. */
 export function choiceLabel(
   param: string,
   value: string,
@@ -45,6 +46,8 @@ export function choiceLabel(
     return t('mixing:detail.sidechain.band', { q: value })
   }
   if (param === '/config/solo/source') return soloSourceLabel(value, t)
+  // An effect slot's type (`/fx/N/type`), by the effect's name.
+  if (param === 'type') return fxTypeName(value)
   if (param === 'config/insrc' && (value === 'L' || value === 'R')) {
     return t(`mixing:detail.setup.auxIn${value}`)
   }
