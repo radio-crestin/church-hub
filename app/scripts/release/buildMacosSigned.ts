@@ -148,6 +148,7 @@ function buildTarget(target: MacosTarget, build: Build): void {
   smokeSignedApp(target, app, build)
 
   copyFileSync(dmg, join(build.outDir, names.versionedDmg))
+  copyFileSync(dmg, join(build.outDir, names.latestDmg))
   copyFileSync(dmg, join(build.outDir, names.dmg))
   copyFileSync(updater, join(build.outDir, names.updater))
   copyFileSync(`${updater}.sig`, join(build.outDir, names.updaterSignature))

@@ -35,7 +35,7 @@ The church PC runs the desktop app (a Tauri shell with a local server); the proj
 - Works offline: the library, the Bible and the presentation run on the church PC with no internet. Cloud sync, the live stream and live translation need the internet.
 - Saved passwords, API keys and sign-ins stay on the computer, encrypted; they are never synced to the cloud (`syncedTables.ts`, `docs/secrets-at-rest.md`).
 - Live translation uses the church's own OpenAI or Gemini API key.
-- Releases are on GitHub; assets are named by version (`church-hub-macos-arm64-v-<x.y.z>.dmg`, `…-macos-x64-…dmg`, `…-windows-x64-….exe`, `…-linux-x64-….AppImage`).
+- Releases are on GitHub; assets are named by version (`church-hub-macos-arm64-v-<x.y.z>.dmg`, `…-macos-x64-…dmg`, `…-windows-x64-….exe`, `…-linux-x64-….AppImage`), each installer also without its version (`church-hub-macos-arm64.dmg`, `church-hub-macos-x64.dmg`, `church-hub-windows-x64.exe`), which the README links through `/releases/latest/download/`.
 - Every user-facing string is in English and Romanian.
 
 ## Brand Commitments

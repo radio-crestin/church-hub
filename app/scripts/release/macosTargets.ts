@@ -53,13 +53,18 @@ export function githubAssetName(fileName: string) {
   return fileName.replace(/[^a-zA-Z0-9_.-]/g, '.').replace(/\.\.+/g, '.')
 }
 
-/** The release assets of one Mac, named as CI names them. */
+/**
+ * The release assets of one Mac, named as CI names them. `latestDmg` has no
+ * version, so /releases/latest/download/<name> (the README's download links)
+ * always serves the newest installer.
+ */
 export function macosAssetNames(target: MacosTarget, version: string) {
   const tauriBase = githubAssetName(
     `${readTauriConfig().productName}_${version}_${target.tauriArch}`,
   )
   return {
     versionedDmg: `church-hub-macos-${target.arch}-v-${version}.dmg`,
+    latestDmg: `church-hub-macos-${target.arch}.dmg`,
     dmg: `${tauriBase}.dmg`,
     updater: `${tauriBase}.app.tar.gz`,
     updaterSignature: `${tauriBase}.app.tar.gz.sig`,
