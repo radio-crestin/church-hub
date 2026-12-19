@@ -402,67 +402,27 @@ export function SidebarItemSettingsModal({
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto p-4 space-y-6">
-            {/* Switch to Page Shortcuts Section */}
-            <div className="space-y-3">
-              <div>
-                <h3 className="text-sm font-medium text-fg">
-                  {t('sections.sidebarItem.shortcuts.switchTitle')}
-                </h3>
-                <p className="text-xs text-fg-hint mt-0.5">
-                  {t('sections.sidebarItem.shortcuts.switchDescription')}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                {shortcuts.map((shortcut, index) => (
-                  <ShortcutRecorder
-                    key={index}
-                    value={shortcut}
-                    onChange={(value) => handleUpdateShortcut(index, value)}
-                    onRemove={() => handleRemoveShortcut(index)}
-                    error={getShortcutError(shortcut, index, shortcuts)}
-                    namespace="settings"
-                    scopeKind="sidebar"
-                  />
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleAddShortcut}
-                className="flex items-center gap-2 text-sm text-focus hover:underline"
-              >
-                <Plus size={16} strokeWidth={1.5} />
-                {t('sections.shortcuts.addShortcut')}
-              </button>
-            </div>
-
-            {/* Focus Search Shortcuts Section (only for pages with search) */}
-            {hasSearch && (
-              <div className="space-y-3 pt-2 border-t border-line">
+            {/* Keyboard shortcuts: none on a touch screen, which has no keys */}
+            <div className="space-y-6 touch:hidden">
+              {/* Switch to Page Shortcuts Section */}
+              <div className="space-y-3">
                 <div>
                   <h3 className="text-sm font-medium text-fg">
-                    {t('sections.sidebarItem.shortcuts.focusSearchTitle')}
+                    {t('sections.sidebarItem.shortcuts.switchTitle')}
                   </h3>
                   <p className="text-xs text-fg-hint mt-0.5">
-                    {t('sections.sidebarItem.shortcuts.focusSearchDescription')}
+                    {t('sections.sidebarItem.shortcuts.switchDescription')}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  {focusSearchShortcuts.map((shortcut, index) => (
+                  {shortcuts.map((shortcut, index) => (
                     <ShortcutRecorder
                       key={index}
                       value={shortcut}
-                      onChange={(value) =>
-                        handleUpdateFocusSearchShortcut(index, value)
-                      }
-                      onRemove={() => handleRemoveFocusSearchShortcut(index)}
-                      error={getShortcutError(
-                        shortcut,
-                        index,
-                        focusSearchShortcuts,
-                      )}
+                      onChange={(value) => handleUpdateShortcut(index, value)}
+                      onRemove={() => handleRemoveShortcut(index)}
+                      error={getShortcutError(shortcut, index, shortcuts)}
                       namespace="settings"
                       scopeKind="sidebar"
                     />
@@ -471,14 +431,59 @@ export function SidebarItemSettingsModal({
 
                 <button
                   type="button"
-                  onClick={handleAddFocusSearchShortcut}
+                  onClick={handleAddShortcut}
                   className="flex items-center gap-2 text-sm text-focus hover:underline"
                 >
                   <Plus size={16} strokeWidth={1.5} />
                   {t('sections.shortcuts.addShortcut')}
                 </button>
               </div>
-            )}
+
+              {/* Focus Search Shortcuts Section (only for pages with search) */}
+              {hasSearch && (
+                <div className="space-y-3 pt-2 border-t border-line">
+                  <div>
+                    <h3 className="text-sm font-medium text-fg">
+                      {t('sections.sidebarItem.shortcuts.focusSearchTitle')}
+                    </h3>
+                    <p className="text-xs text-fg-hint mt-0.5">
+                      {t(
+                        'sections.sidebarItem.shortcuts.focusSearchDescription',
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    {focusSearchShortcuts.map((shortcut, index) => (
+                      <ShortcutRecorder
+                        key={index}
+                        value={shortcut}
+                        onChange={(value) =>
+                          handleUpdateFocusSearchShortcut(index, value)
+                        }
+                        onRemove={() => handleRemoveFocusSearchShortcut(index)}
+                        error={getShortcutError(
+                          shortcut,
+                          index,
+                          focusSearchShortcuts,
+                        )}
+                        namespace="settings"
+                        scopeKind="sidebar"
+                      />
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAddFocusSearchShortcut}
+                    className="flex items-center gap-2 text-sm text-focus hover:underline"
+                  >
+                    <Plus size={16} strokeWidth={1.5} />
+                    {t('sections.shortcuts.addShortcut')}
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* Icon Color Section */}
             <div className="space-y-3 pt-2 border-t border-line">

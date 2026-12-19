@@ -125,6 +125,11 @@ export interface TemporarySongSlide {
 export interface ChordMapping {
   wordIndex: number
   chord: string
+  /**
+   * The letter of the word the chord starts on (its offset in the word, as
+   * slideWords splits it); absent or 0: the word's first letter.
+   */
+  charIndex?: number
 }
 
 /**
@@ -163,6 +168,10 @@ export interface TemporarySongContent {
   /** The slide template screens that follow presentations draw it with. */
   templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
+  /** Who presented the song: their chord version pick is what screens show. */
+  presenterUserId?: number
+  /** The chord version on screen; null/absent = the song's default chords. */
+  chordVersionId?: number | null
 }
 
 /**
@@ -414,6 +423,8 @@ export interface PresentTemporarySongInput {
   /** The slide template screens that follow presentations draw it with. */
   templateId?: number | null
   scheduleItemIndex?: number // Index in flatItems for navigation
+  /** The signed-in user presenting it, whose chord version pick it shows. */
+  presenterUserId?: number
 }
 
 /**
@@ -552,6 +563,8 @@ export interface Screen {
   isPreviewScreen: boolean
   /** Open this screen's window automatically when the app launches. */
   openOnStartup: boolean
+  /** Draw a song's chords above its lyrics on this screen. */
+  showChords: boolean
   /**
    * Name of the monitor this screen projects onto, as the OS reports it, or
    * null to open wherever the window lands.
@@ -740,6 +753,8 @@ export interface UpsertScreenInput {
   closeOnEscape?: boolean
   isPreviewScreen?: boolean
   openOnStartup?: boolean
+  /** Chords above the lyrics of songs on this screen. */
+  showChords?: boolean
   /** Monitor to project onto, or null to open wherever the window lands. */
   monitorName?: string | null
   /** Draw with this template (slide_templates.id). */

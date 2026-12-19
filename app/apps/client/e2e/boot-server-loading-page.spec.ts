@@ -1,11 +1,12 @@
-import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import { freePort } from './helpers/free-port'
+import { killAndWait } from './helpers/kill-and-wait'
 import { rawRequest } from './helpers/raw-request'
-import { killAndWait, makeTempDir, removeTempDir } from './helpers/temp-dir'
+import { spawnTracked } from './helpers/spawn-tracked'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
  * A browser that opens Church Hub while the server is still starting (a phone
@@ -30,7 +31,7 @@ test('a page opened while the server starts shows the loading page, then reloads
   const baseURL = `http://127.0.0.1:${port}`
   const dataDir = makeTempDir('church-hub-boot-page-')
   // A first start: migrations and seeding keep the boot server up a while.
-  const server = spawn('bun', ['run', 'apps/server/src/index.ts'], {
+  const server = spawnTracked('bun', ['run', 'apps/server/src/index.ts'], {
     cwd: APP_ROOT,
     env: {
       ...process.env,

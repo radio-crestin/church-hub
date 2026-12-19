@@ -3,7 +3,8 @@ import type { BuiltInMenuItemId } from '~/features/sidebar-config/types'
 
 /**
  * The church computer's pages the demo simulates on its own server: Mixing
- * on the demo mixer, Music and Live stream on stand-ins (no sound, no OBS).
+ * on the demo mixer, Music and Live stream on stand-ins (no OBS; the
+ * hymns play in the page).
  */
 const SIMULATED_PAGES = new Set<BuiltInMenuItemId>([
   'mixing',

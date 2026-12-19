@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ChordVersionPicker } from '~/features/chord-versions'
 import { usePageShortcutEvent } from '~/features/keyboard-shortcuts/utils'
 import {
   clearSectionLastVisited,
@@ -102,6 +103,7 @@ import { warmSongPage } from '~/features/songs/loaders/warmSongPage'
 import type { SongSlide } from '~/features/songs/types'
 import { expandSongSlidesWithChoruses } from '~/features/songs/utils/expandSongSlides'
 import { getSongOnScreen } from '~/features/songs/utils/getSongOnScreen'
+import { preferredSongEditorMode } from '~/features/songs/utils/preferredSongEditorMode'
 import { useLibraryLoadingKnown, useMarkEntitySeen } from '~/features/sync'
 import type { WorkspaceLayout, WorkspacePanel } from '~/features/workspace'
 import {
@@ -112,6 +114,7 @@ import {
 } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { usePhoneBack } from '~/hooks/usePhoneBack'
 import { usePermissions } from '~/provider/permissions-provider'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
@@ -210,7 +213,9 @@ function SongPage() {
   const navigate = useNavigate()
   const local = useLocalId('songs', songId)
   if (songId === 'new') {
-    return <SongEditorPage songId={null} mode={edit ?? 'slides'} />
+    return (
+      <SongEditorPage songId={null} mode={edit ?? preferredSongEditorMode()} />
+    )
   }
   return (
     <LinkedItemGate
@@ -251,22 +256,22 @@ function SongEditorPage({
     () => navigate({ to: '/songs', search: { q } }),
     [navigate, q],
   )
+  // Closing the editor returns to the page it was opened from (the song, the
+  // list) rather than adding one, so a phone's Back never reopens it.
+  const backToSong = usePhoneBack(
+    useCallback(
+      () =>
+        navigate({ to: '/songs/$songId', params: { songId }, search: { q } }),
+      [navigate, songId, q],
+    ),
+  )
 
   return (
     <PagePermissionGuard permission={isNew ? 'songs.create' : 'songs.edit'}>
       <SongEditor
         songId={id}
         initialMode={mode}
-        onClose={
-          isNew
-            ? backToList
-            : () =>
-                navigate({
-                  to: '/songs/$songId',
-                  params: { songId },
-                  search: { q },
-                })
-        }
+        onClose={isNew ? backToList : backToSong}
         onCreated={(id) =>
           navigate({
             to: '/songs/$songId',
@@ -534,9 +539,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     !isThisSongLive &&
     !!presentationState?.temporaryContent &&
     !presentationState.isHidden
-  // A phone has no preview of its own: while anything is live, a small
-  // picture of it sits in the bottom bar, and only then is the bar there.
-  const showsLiveBar = isPhone && (isThisSongLive || isOtherLive)
 
   // Default the staged slide whenever Preview mode turns on (or the song
   // changes while it's on) so the small stage immediately shows text: the live
@@ -609,7 +611,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     setStagedSlideIndex(null)
   }, [stagedSlideIndex, presentSlide])
 
-  const handleGoBack = useCallback(() => {
+  const backToList = useCallback(() => {
     // Clear last visited so returning from another page shows the list
     // (not the song we just navigated away from)
     clearSectionLastVisited('songs')
@@ -624,6 +626,10 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       },
     })
   }, [navigate, searchQuery, numericId, aiSearchId])
+  // A phone goes back where the song was opened from (the list, a program, a
+  // search); the list it returns to still highlights this song, the one last
+  // visited.
+  const handleGoBack = usePhoneBack(backToList)
 
   const handlePrevSlide = useCallback(async () => {
     // Walking a program: step back through the program's own running order, so
@@ -669,7 +675,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     navigate({
       to: '/songs/$songId',
       params: { songId },
-      search: { q: searchQuery, edit: 'slides' },
+      search: { q: searchQuery, edit: preferredSongEditorMode() },
     })
   }, [navigate, songId, searchQuery])
 
@@ -1110,6 +1116,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                     />
                   )
                 }
+                toolbar={<ChordVersionPicker songId={numericId} />}
                 previewContent={stagedPreviewContent}
                 hideBackground={hidePreviewBackground}
               />
@@ -1127,6 +1134,32 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
    * instead.
    */
   const actionMenuItems: ActionMenuItem[] = [
+    // A phone's title line has room for the bookmark only: adding to a
+    // program and setting the key open from here.
+    ...(isPhone && canAddToProgram
+      ? [
+          {
+            id: 'add-to-schedule',
+            label: t('actions.addToSchedule'),
+            description: t('actionsMenu.addToScheduleDescription'),
+            icon: <CalendarPlus size={16} strokeWidth={1.5} />,
+            onSelect: () => setShowAddToScheduleModal(true),
+            testId: 'song-add-to-schedule',
+          },
+        ]
+      : []),
+    ...(isPhone && canSetKey
+      ? [
+          {
+            id: 'set-key-line',
+            label: t('actions.setKeyLine'),
+            description: t('actionsMenu.setKeyLineDescription'),
+            icon: <Music size={16} strokeWidth={1.5} />,
+            onSelect: handleOpenKeyLineDialog,
+            testId: 'song-set-key-line',
+          },
+        ]
+      : []),
     // A phone has no right column: the versions open from here, in a sheet.
     ...(isPhone && canViewSongVersions
       ? [
@@ -1233,11 +1266,12 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
             destination={tSidebar('navigation.songs')}
             onClick={handleGoBack}
             escapeGoesBack={escapeGoesBack && expandedSlidesCount > 0}
+            compactOnPhone
             testId="song-back"
           />
         }
         title={song.title}
-        actionsBelowOnPhone
+        oneLineOnPhone
         meta={
           hasSongFacts && (
             <>
@@ -1300,7 +1334,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
               label={isBookmarked ? t('bookmarks.remove') : t('bookmarks.add')}
               testId="song-bookmark-toggle"
             />
-            {canAddToProgram && (
+            {canAddToProgram && !isPhone && (
               <button
                 type="button"
                 onClick={() => setShowAddToScheduleModal(true)}
@@ -1312,7 +1346,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 <CalendarPlus size={16} strokeWidth={1.5} />
               </button>
             )}
-            {canSetKey && (
+            {canSetKey && !isPhone && (
               <button
                 type="button"
                 onClick={handleOpenKeyLineDialog}
@@ -1358,6 +1392,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           data-testid="song-phone-slides"
           className="flex-1 min-h-0 overflow-y-auto"
         >
+          {/* The chords this user sees in their previews (the control room
+              a tap on the live picture opens). */}
+          {canSeeScreen && (
+            <div className="flex pb-2">
+              <ChordVersionPicker songId={numericId} />
+            </div>
+          )}
           {slidesPanel.render()}
         </div>
       ) : (
@@ -1380,7 +1421,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       )}
 
       {/* The PowerPoint stage has its own previous / next. */}
-      {!isLargeScreen && !isPowerpointLayout && (!isPhone || showsLiveBar) && (
+      {/* A phone has no preview of its own: the bar shows the screen. */}
+      {!isLargeScreen && !isPowerpointLayout && (
         <PhoneSlideControls
           testId="song-phone"
           onPrev={handlePrevSlide}
@@ -1393,7 +1435,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           onHide={handleHidePresentation}
           isHiding={clearTemporary.isPending}
           keepsTabBar
-          showsLive={showsLiveBar}
           movesLive={isOtherLive}
           project={
             previewMode &&

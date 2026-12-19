@@ -32,6 +32,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -118,6 +119,13 @@ const BUNDLED_BACKGROUNDS_DIR = resolve(
   '../../../tauri/resources',
   DEFAULT_BACKGROUND_MEDIA_RESOURCE_DIR,
 )
+/** The sample hymns, shipped in the client build (client-dist/sample-hymns). */
+const SAMPLE_HYMNS_DIR = resolve(
+  import.meta.dir,
+  '../../client/public/sample-hymns',
+)
+/** Where the bundle keeps the client build, as tauri.conf.json bundles it. */
+const CLIENT_DIST_RESOURCE = 'client-dist'
 
 /**
  * The backend baked into the smoke build, and the one this machine sets at
@@ -358,6 +366,11 @@ function layOutForCompile(workDir: string) {
     { recursive: true },
   )
   cpSync(PYTHON_PACKAGE_DIR, join(resourcesDir, 'python'), { recursive: true })
+  cpSync(
+    SAMPLE_HYMNS_DIR,
+    join(resourcesDir, CLIENT_DIST_RESOURCE, 'sample-hymns'),
+    { recursive: true },
+  )
   // The MIDI module, as compile.ts copies it into the bundle's resources.
   const midiModule = join(resourcesDir, MIDI_NATIVE_RESOURCE)
   mkdirSync(dirname(midiModule), { recursive: true })
@@ -420,6 +433,7 @@ async function main() {
           process.platform === 'win32'
             ? `\\\\?\\${resourcesDir}`
             : resourcesDir,
+        CLIENT_DIST_PATH: join(resourcesDir, CLIENT_DIST_RESOURCE),
         DATABASE_PATH: join(workDir, 'data', 'app.db'),
         CHURCH_HUB_BACKEND_URL: RUNTIME_BACKEND_URL,
       },
@@ -521,6 +535,32 @@ async function main() {
             item.size === statSync(join(BUNDLED_BACKGROUNDS_DIR, fileName)).size
           )
         })
+      },
+    )
+    await check(
+      'the music library starts with the bundled sample hymns, read from the bundle',
+      async () => {
+        const hymns = readdirSync(SAMPLE_HYMNS_DIR).filter((name) =>
+          name.endsWith('.mp3'),
+        )
+        const cookie = await adminCookie()
+        const bundle = comparablePath(realpathSync(workDir))
+        // The folder is scanned in the background after the start.
+        for (let attempt = 0; attempt < 40; attempt++) {
+          const res = await fetch(`${BASE_URL}/api/music/files`, {
+            headers: { cookie },
+          })
+          const { data } = (await res.json()) as { data: { path: string }[] }
+          if (data.length === hymns.length) {
+            return data.every(
+              (file) =>
+                existsSync(file.path) &&
+                comparablePath(file.path).startsWith(bundle),
+            )
+          }
+          await Bun.sleep(500)
+        }
+        return false
       },
     )
     if (process.platform === 'darwin') {

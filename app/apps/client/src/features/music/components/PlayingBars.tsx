@@ -9,9 +9,12 @@ const DELAYS = ['0s', '-0.45s', '-0.25s']
  */
 export function PlayingBars({
   animated,
+  size = 'h-3.5 w-3.5',
   className = '',
 }: {
   animated: boolean
+  /** Its box; the bars keep their proportions in it. */
+  size?: string
   className?: string
 }) {
   return (
@@ -19,12 +22,12 @@ export function PlayingBars({
       aria-hidden="true"
       data-testid="music-playing-bars"
       data-animated={animated || undefined}
-      className={`flex h-3.5 w-3.5 items-end justify-between ${className}`}
+      className={`flex ${size} items-end justify-between ${className}`}
     >
       {REST_HEIGHTS.map((rest, index) => (
         <span
           key={rest}
-          className={`h-full w-[3px] origin-bottom rounded-full bg-current ${
+          className={`h-full w-[22%] origin-bottom rounded-full bg-current ${
             animated
               ? 'motion-safe:animate-[playing-bar_0.9s_ease-in-out_infinite]'
               : ''

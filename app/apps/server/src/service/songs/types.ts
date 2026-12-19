@@ -6,6 +6,11 @@ import type { ScreenBackgroundConfig } from '../presentation/types'
 export interface ChordMapping {
   wordIndex: number
   chord: string
+  /**
+   * The letter of the word the chord starts on (its offset in the word, as
+   * slideWords splits it); absent or 0: the word's first letter.
+   */
+  charIndex?: number
 }
 
 /**

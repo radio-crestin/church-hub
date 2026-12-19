@@ -86,6 +86,15 @@ interface SongUpdatedMessage {
   }
 }
 
+/** A song's chord versions, or someone's pick of one, changed. */
+interface ChordVersionsUpdatedMessage {
+  type: 'chord_versions_updated'
+  payload: {
+    songId: number
+    updatedAt: number
+  }
+}
+
 interface SettingsUpdatedMessage {
   type: 'settings_updated'
   payload: {
@@ -187,6 +196,7 @@ export type ServerMessageData =
   | HighlightColorsUpdatedMessage
   | SlideHighlightsUpdatedMessage
   | SongUpdatedMessage
+  | ChordVersionsUpdatedMessage
   | SettingsUpdatedMessage
   | MusicStateMessage
   | SidebarNavigationMessage

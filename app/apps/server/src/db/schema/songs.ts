@@ -270,7 +270,7 @@ export const songEditHistory = sqliteTable(
     songId: integer('song_id')
       .notNull()
       .references(() => songs.id, { onDelete: 'cascade' }),
-    // 'created' | 'edited' | 'restored'
+    // 'created' | 'edited' | 'restored' | 'chords_default'
     kind: text('kind').notNull(),
     // Kept next to the id so the name survives the user being deleted or renamed.
     editedByUserId: integer('edited_by_user_id'),

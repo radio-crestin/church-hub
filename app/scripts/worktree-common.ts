@@ -15,17 +15,13 @@ import {
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { PORTS_PER_SERVER } from '../apps/client/e2e/helpers/server-ports'
+import {
+  TASK_PORT_BLOCK,
+  taskFirstPort,
+  WORKTREE_E2E_WORKERS,
+} from '../apps/client/e2e/helpers/task-port-block'
 
-/**
- * Each task owns a block of ports for its e2e run, one server per worker:
- * TASK_PORT_BASE + n × TASK_PORT_BLOCK onwards. Blocks never overlap, stay
- * clear of 3000/3001 and the review ports (4100 + n), and stay below the
- * OS's ephemeral range (Linux starts at 32768) up to task ~1000.
- */
-export const WORKTREE_E2E_WORKERS = 2
-const TASK_PORT_BLOCK = WORKTREE_E2E_WORKERS * PORTS_PER_SERVER
-const TASK_PORT_BASE = 20000
+export { WORKTREE_E2E_WORKERS }
 const REVIEW_PORT_BASE = 4100
 
 function taskNumberOf(taskId: string | undefined, usage: string): number {
@@ -36,7 +32,7 @@ function taskNumberOf(taskId: string | undefined, usage: string): number {
 
 /** A task's own port, the first of its block (T-052 → 20624). */
 export function portFor(taskId: string | undefined, usage: string): number {
-  return TASK_PORT_BASE + taskNumberOf(taskId, usage) * TASK_PORT_BLOCK
+  return taskFirstPort(taskNumberOf(taskId, usage))
 }
 
 /** Every port of a task's block: its server and its e2e workers' ports. */

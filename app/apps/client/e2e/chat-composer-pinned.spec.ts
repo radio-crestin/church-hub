@@ -170,14 +170,11 @@ async function expectBoxStaysWhenScrolled(page: Page) {
  * shrinks only the visual viewport, which a desktop browser can't do.
  */
 async function openKeyboard(page: Page) {
-  await page.evaluate(
-    (px) =>
-      document.documentElement.style.setProperty(
-        '--keyboard-height',
-        `${px}px`,
-      ),
-    KEYBOARD_PX,
-  )
+  await page.evaluate((px) => {
+    const root = document.documentElement
+    root.style.setProperty('--keyboard-height', `${px}px`)
+    root.dataset.keyboardOpen = ''
+  }, KEYBOARD_PX)
 }
 
 const firstMessage = (page: Page) =>
@@ -202,8 +199,9 @@ for (const viewport of ['phone', 'desktop'] as const) {
     await expectPinned(page)
     if (viewport === 'phone') {
       await openKeyboard(page)
-      // The tab bar goes up with the app, the box over it.
-      await expectPinned(page)
+      // The tab bar steps aside: the box sits right on the keyboard.
+      await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
+      await expectPinned(page, KEYBOARD_PX)
     }
     await page.context().close()
   })

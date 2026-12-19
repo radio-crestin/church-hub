@@ -1445,7 +1445,11 @@
           "role_one": "{{count, number}} role",
           "role_other": "{{count, number}} roles",
           "user_one": "{{count, number}} user",
-          "user_other": "{{count, number}} users"
+          "user_other": "{{count, number}} users",
+          "chord_version_one": "{{count, number}} chord version",
+          "chord_version_other": "{{count, number}} chord versions",
+          "user_chord_choice_one": "{{count, number}} chord version pick",
+          "user_chord_choice_other": "{{count, number}} chord version picks"
         },
         "pendingListed": "Latest {{listed, number}} of {{total, number}}",
         "showMore": "Show more",
@@ -1472,7 +1476,9 @@
           "music_playlist": "Playlist",
           "setting": "Setting",
           "role": "Role",
-          "user": "User"
+          "user": "User",
+          "chord_version": "Chord version",
+          "user_chord_choice": "Chord version pick"
         },
         "settingName": {
           "search_synonyms": "Search synonyms",
@@ -1529,6 +1535,13 @@
         "enabled": "Window closes when nothing is shown",
         "disabled": "Window stays open",
         "error": "Couldn’t save the window closing setting. Try again."
+      },
+      "showChords": {
+        "label": "Show chords",
+        "description": "Chords above the lyrics of songs",
+        "enabled": "Chords now show on this screen",
+        "disabled": "Chords no longer show on this screen",
+        "error": "Couldn’t save the chords setting. Try again."
       },
       "previewScreen": {
         "label": "Use in previews",
@@ -1905,6 +1918,11 @@
       "bibleTopics": {
         "title": "Bible verses by topic",
         "attribution": "The topics and their verses come from the <site>OpenBible.info topical Bible</site> under the <licence>CC BY 4.0</licence> license. We translated the topic titles into Romanian. Verse text comes from the Bible translations you’ve installed."
+      },
+      "sampleHymns": {
+        "title": "Sample hymns",
+        "attribution": "The recordings in the music library’s Sample Hymns folder, which every new library starts with:",
+        "source": "Source"
       },
       "ffmpeg": {
         "title": "FFmpeg",

@@ -7,6 +7,14 @@ import {
   serializeBookmarkNotes,
   upsertBookmarkNote,
 } from './records/bookmarkNotes'
+import {
+  serializeChordChoices,
+  upsertChordChoice,
+} from './records/chordChoices'
+import {
+  serializeChordVersions,
+  upsertChordVersion,
+} from './records/chordVersions'
 import { serializePlaylists, upsertPlaylist } from './records/playlists'
 import { serializeRoles, upsertRole } from './records/roles'
 import { serializeSettings, upsertSetting } from './records/settings'
@@ -94,6 +102,16 @@ const COLLECTIONS: Record<
       serialize: () => serializeBookmarkNotes('bible_bookmark_notes'),
       upsert: (note) => upsertBookmarkNote('bible_bookmark_notes', note),
     },
+  },
+  chord_version: {
+    key: 'chordVersions',
+    titleOf: field('songTitle'),
+    records: { serialize: serializeChordVersions, upsert: upsertChordVersion },
+  },
+  user_chord_choice: {
+    key: 'chordChoices',
+    titleOf: field('songTitle'),
+    records: { serialize: serializeChordChoices, upsert: upsertChordChoice },
   },
   schedule: { key: 'schedules', titleOf: field('title') },
   music_playlist: {

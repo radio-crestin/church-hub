@@ -1,9 +1,10 @@
-import { type ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { killAndWait } from './helpers/kill-and-wait'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
-import { killAndWait } from './helpers/temp-dir'
+import { spawnTracked } from './helpers/spawn-tracked'
 import { TEST_FFMPEG } from './helpers/test-ffmpeg'
 
 /**
@@ -60,7 +61,7 @@ const muted = (name: string) =>
 /** What OBS's Media Source does: reads the feed as an SRT caller. */
 function readFeed(port: number): void {
   callers.push(
-    spawn(
+    spawnTracked(
       TEST_FFMPEG,
       [
         '-hide_banner',

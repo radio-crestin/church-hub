@@ -24,6 +24,8 @@ const DEFAULTS: Record<SyncEntityType, Fields> = {
   setting: {},
   role: { isSystem: 0, permissions: [] },
   user: { isActive: 1, isSuperAdmin: 0, permissions: [] },
+  chord_version: { slides: [] },
+  user_chord_choice: {},
 }
 
 const ITEM_DEFAULTS: Fields = {

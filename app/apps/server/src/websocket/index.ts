@@ -128,6 +128,14 @@ export type SongUpdatedMessage = {
   }
 }
 
+export type ChordVersionsUpdatedMessage = {
+  type: 'chord_versions_updated'
+  payload: {
+    songId: number
+    updatedAt: number
+  }
+}
+
 export type SyncAppliedMessage = {
   type: 'sync_applied'
   payload: {
@@ -1298,6 +1306,25 @@ export function broadcastSongUpdated(songId: number) {
     `Broadcasting song update (id=${songId}) to ${clients.size} clients`,
   )
 
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * Tells every client a song's chord versions, or someone's pick of one,
+ * changed: each refetches its own view of them.
+ */
+export function broadcastChordVersionsUpdated(songId: number) {
+  const message = JSON.stringify({
+    type: 'chord_versions_updated',
+    payload: { songId, updatedAt: Date.now() },
+  } satisfies ChordVersionsUpdatedMessage)
   for (const [clientId, conn] of clients) {
     try {
       sendToClient(conn.ws, message)

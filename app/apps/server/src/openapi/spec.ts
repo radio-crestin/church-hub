@@ -14,6 +14,7 @@ import {
   bibleTopicsPaths,
   categoriesPaths,
   chatPaths,
+  chordVersionPaths,
   cloudBackupPaths,
   conversionPaths,
   databasePaths,
@@ -82,6 +83,7 @@ import {
 import {
   backgroundMediaSchemas,
   bibleSchemas,
+  chordVersionSchemas,
   commonSchemas,
   deviceSchemas,
   liveEventSchemas,
@@ -162,6 +164,10 @@ export const openApiSpec = {
     {
       name: 'Song History',
       description: 'Who edited a song and when, with restore',
+    },
+    {
+      name: 'Chord Versions',
+      description: "Each user's own chords for a song, and their pick",
     },
     {
       name: 'Song Sources',
@@ -306,6 +312,7 @@ export const openApiSpec = {
     ...songsPaths,
     ...songGroupsPaths,
     ...songHistoryPaths,
+    ...chordVersionPaths,
     ...songSourcesPaths,
     ...songBookmarksPaths,
     ...categoriesPaths,
@@ -338,6 +345,7 @@ export const openApiSpec = {
       ...deviceSchemas,
       ...songSchemas,
       ...songHistorySchemas,
+      ...chordVersionSchemas,
       ...songSourceSchemas,
       ...bibleSchemas,
       ...scheduleSchemas,

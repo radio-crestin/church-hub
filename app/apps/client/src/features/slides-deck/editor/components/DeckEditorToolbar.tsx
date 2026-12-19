@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import { BackButton, HeaderIconButton } from '~/ui/button'
+import { PhoneMenuButton } from '~/ui/layout/phone-menu-button'
 import { type DeckInsertChoice, InsertMenu } from './InsertMenu'
 import type { DeckElement } from '../../types'
 import type { DeckSaveStatus } from '../state/useDeckAutosave'
@@ -54,6 +55,7 @@ export function DeckEditorToolbar({
   const none = !selected
   return (
     <header className="touch-targets flex flex-wrap items-center gap-1 border-b border-line bg-panel px-2 py-1.5">
+      <PhoneMenuButton />
       <BackButton
         destination={backTo}
         onClick={onBack}

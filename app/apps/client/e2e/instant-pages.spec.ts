@@ -360,8 +360,8 @@ test.describe('Main pages show their content in their first frame', () => {
       await expectWholeInFirstFrame(page, check, { linkPrefix: 'mobile-tab' })
       await backToControlRoom()
     }
-    // Programs is under More.
-    await page.getByTestId('mobile-tab-more').click()
+    // Programs opens from the menu button.
+    await page.getByTestId('phone-menu-button').click()
     await expectWholeInFirstFrame(page, programsCheck())
     await backToControlRoom()
   })

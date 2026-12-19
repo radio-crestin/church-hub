@@ -51,6 +51,14 @@ const PERMISSIONS: Record<
   },
   role: { create: 'users.create', edit: 'users.edit', delete: 'users.delete' },
   user: { create: 'users.create', edit: 'users.edit', delete: 'users.delete' },
+  // Everyone who sees songs keeps chord versions and picks; the app lets
+  // only a version's owner change it.
+  chord_version: { create: 'songs.view', edit: 'songs.view', delete: 'songs.view' },
+  user_chord_choice: {
+    create: 'songs.view',
+    edit: 'songs.view',
+    delete: 'songs.view',
+  },
 }
 
 /** Settings another permission may change too, as the app's route allows. */

@@ -31,6 +31,7 @@ import { handleBackgroundMediaRoutes } from '../routes/background-media'
 import { handleBibleTopicRoutes } from '../routes/bible-topics'
 import { handleChatRoutes } from '../routes/chat'
 import { handleChatGuestRoutes } from '../routes/chat-guest'
+import { handleChordVersionRoutes } from '../routes/chord-versions'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
@@ -4055,7 +4056,11 @@ export function createFetchHandler(): (
         const body = (await req.json()) as PresentTemporarySongInput
         // Stop any active screen share when presenting other content
         endScreenShareSession()
-        const state = presentTemporarySong(body)
+        // The screens show the presenter's chord version pick.
+        const state = presentTemporarySong({
+          ...body,
+          presenterUserId: _context?.userId,
+        })
         broadcastPresentationState(state)
         triggerSceneAutomation(state)
 
@@ -8118,6 +8123,15 @@ export function createFetchHandler(): (
       _context,
     )
     if (songHistoryResponse) return songHistoryResponse
+
+    // Each user's own chord versions of a song, and their picks
+    const chordVersionResponse = await handleChordVersionRoutes(
+      req,
+      url,
+      handleCors,
+      _context,
+    )
+    if (chordVersionResponse) return chordVersionResponse
 
     // Song sources (built-in configs and the user's own)
     const songSourcesResponse = await handleSongSourceRoutes(

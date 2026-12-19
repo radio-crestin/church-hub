@@ -12,8 +12,8 @@ import { setAppLanguage } from './helpers/app-language'
  * with the live one marked, and the tab bar under them, always. No big
  * preview: while anything is live, a low bar docked above the tab bar holds a
  * small picture of it, its kind's icon and hide / previous / next as icons, on the song, the
- * songs list and the Bible, whichever tab is open. The header's actions
- * are big enough for a thumb, and the versions open from its ⋯ menu in a
+ * songs list and the Bible, whichever tab is open. The header is one line
+ * (menu, Back, title, actions), and the versions open from its ⋯ menu in a
  * sheet. A computer keeps its preview. The phone's menu opens from the button at the left of every top
  * bar, or with a swipe from the left edge.
  */
@@ -91,25 +91,38 @@ test.describe('A song on a phone', () => {
         'aria-current',
         'page',
       )
-      // The header's actions are a row of 48px targets under the title, Edit
-      // taking the rest with its word where it fits.
+      // One line: the menu, Back, the title, then the actions as 44px icons,
+      // Edit a filled square with its word spoken.
+      const titleBox = await page.getByTestId('page-title').boundingBox()
+      const titleMiddle = (titleBox?.y ?? 0) + (titleBox?.height ?? 0) / 2
       for (const id of [
+        'phone-menu-button',
+        'song-back',
         'song-bookmark-toggle',
-        'song-add-to-schedule',
-        'song-set-key-line',
         'song-actions-menu',
         'song-edit',
       ]) {
         const box = await page.getByTestId(id).boundingBox()
-        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(48)
-        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(48)
+        expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+        expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
         expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(
           phone.width,
         )
+        const middle = (box?.y ?? 0) + (box?.height ?? 0) / 2
+        expect(Math.abs(middle - titleMiddle), id).toBeLessThanOrEqual(12)
       }
+      const edit = await page.getByTestId('song-edit').boundingBox()
+      expect(edit?.width ?? 0).toBeLessThanOrEqual(44)
       await expect(page.getByTestId('song-edit')).toHaveAccessibleName(
         /Editează|Edit/,
       )
+      // Adding to a presentation and setting the key open from the ⋯ menu.
+      await expect(page.getByTestId('song-add-to-schedule')).toHaveCount(0)
+      await page.getByTestId('song-actions-menu').click()
+      await expect(page.getByTestId('song-add-to-schedule')).toBeVisible()
+      await expect(page.getByTestId('song-set-key-line')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('song-add-to-schedule')).toHaveCount(0)
       // Nothing else: no preview, no tabs of side panels, no versions tab.
       await expect(
         page.locator('[data-testid^="song-phone-tab-"]'),
@@ -117,9 +130,10 @@ test.describe('A song on a phone', () => {
       await expect(page.getByTestId('live-preview')).toHaveCount(0)
       await expect(page.getByTestId('song-phone-stage')).toHaveCount(0)
       await expect(page.getByTestId('workspace-pinned')).toHaveCount(0)
-      // The collapsed preview sits in the bar: a small picture of what is
-      // live, its kind's icon (the title spoken and a tooltip), then hide,
-      // previous and next as icons with spoken names only, next the biggest.
+      // The collapsed preview sits in the bar: the way to the control room
+      // (a small picture of what is live) taking the free room, its kind's
+      // icon (the title spoken and a tooltip), then Stop, previous and next
+      // as icons with spoken names only.
       await expect(page.getByTestId('song-phone-live-thumbnail')).toBeVisible()
       const content = page.getByTestId('song-phone-content')
       await expect(content).toHaveAccessibleName(/E2E Song on a phone/)
@@ -145,20 +159,27 @@ test.describe('A song on a phone', () => {
       expect(
         (next?.x ?? 0) - ((prev?.x ?? 0) + (prev?.width ?? 0)),
       ).toBeLessThanOrEqual(8)
-      // Previous and next as tall as the row allows, next much the widest:
-      // it takes the row's free room (CH-256).
-      expect(prev?.height ?? 0).toBeGreaterThan(hide?.height ?? 0)
+      // One height for the row; previous and next the widest buttons, the
+      // screen taking the row's free room (CH-318).
+      expect(prev?.height ?? 0).toBe(hide?.height ?? 0)
       expect(next?.height ?? 0).toBe(prev?.height ?? 0)
-      expect(next?.height ?? 0).toBeGreaterThanOrEqual(52)
+      expect(next?.height ?? 0).toBeGreaterThanOrEqual(56)
       expect(prev?.width ?? 0).toBeGreaterThan(hide?.width ?? 0)
-      expect(next?.width ?? 0).toBeGreaterThanOrEqual((prev?.width ?? 0) + 24)
+      expect(
+        Math.abs((next?.width ?? 0) - (prev?.width ?? 0)),
+      ).toBeLessThanOrEqual(8)
+      const room = await page
+        .getByTestId('song-phone-live-thumbnail')
+        .boundingBox()
+      expect(room?.width ?? 0).toBeGreaterThan(next?.width ?? 0)
+      expect(room?.height ?? 0).toBe(next?.height ?? 0)
       // The song's icon sits on the controls' filled background.
       const fill = (id: string) =>
         page
           .getByTestId(id)
           .evaluate((el) => getComputedStyle(el).backgroundColor)
       expect(await fill('song-phone-content')).toBe(
-        await fill('song-phone-hide'),
+        await fill('song-phone-prev'),
       )
       await expect(page.getByTestId('song-phone-hide')).toHaveAccessibleName(
         /Ascunde|Hide/,
@@ -171,7 +192,7 @@ test.describe('A song on a phone', () => {
       )
       // One low row.
       const bar = await page.getByTestId('song-phone-controls').boundingBox()
-      expect(bar?.height ?? 0).toBeLessThanOrEqual(62)
+      expect(bar?.height ?? 0).toBeLessThanOrEqual(66)
       await expect(page.locator('[data-testid^="workspace-tab-"]')).toHaveCount(
         0,
       )
@@ -224,8 +245,10 @@ test.describe('A song on a phone', () => {
 
       await page.getByTestId('song-phone-hide').click()
       await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-      // Nothing live: no bar at all, the slides reach the tab bar.
-      await expect(page.getByTestId('song-phone-controls')).toHaveCount(0)
+      // Nothing live: the bar stays, its screen empty.
+      await expect(
+        page.getByTestId('song-phone-live-thumbnail'),
+      ).toHaveAttribute('data-live', 'false')
     })
   }
 

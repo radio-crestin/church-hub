@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
@@ -29,7 +29,6 @@ import { AdminSidebarItem } from '../../features/public-app/components/admin/Adm
 import {
   usePageUnreadCounts,
   useSidebarConfig,
-  useSidebarItemShortcuts,
 } from '../../features/sidebar-config'
 import type {
   CustomPageMenuItem,
@@ -67,27 +66,12 @@ export function Sidebar({
   // Get sidebar configuration
   const { config } = useSidebarConfig()
 
-  // Get keyboard shortcuts for sidebar items from sidebar config
-  const sidebarShortcuts = useSidebarItemShortcuts()
-
   // What each page counts in its title ("(3) WhatsApp"), for its badge,
   // and the messages from the worship team or the control room
   const unreadCounts: Record<string, string | undefined> = {
     ...usePageUnreadCounts(),
     chat: useChatUnreadBadge(),
   }
-
-  // Map route paths to their configured shortcuts
-  const routeShortcuts = useMemo(() => {
-    const map: Record<string, string | undefined> = {}
-    for (const s of sidebarShortcuts) {
-      // Only use the first shortcut for each route
-      if (!map[s.route]) {
-        map[s.route] = s.shortcut
-      }
-    }
-    return map
-  }, [sidebarShortcuts])
 
   // Get native window settings and icon name for an item
   const getItemNativeWindowSettings = useCallback(
@@ -298,8 +282,6 @@ export function Sidebar({
                   className: 'md:flex',
                   onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
                     handleSidebarItemClick(item.to, e),
-                  shortcut:
-                    routeShortcuts[item.to as keyof typeof routeShortcuts],
                   nativeWindowSettings: getItemNativeWindowSettings(item.id),
                   iconName: getItemIconName(item.id),
                   externalUrl: getItemExternalUrl(item.id),

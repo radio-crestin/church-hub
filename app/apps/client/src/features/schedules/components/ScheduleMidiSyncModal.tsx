@@ -214,7 +214,7 @@ export function ScheduleMidiSyncModal({
               : t('midi.syncNext')}
           </button>
         </div>
-        <p className="mt-2 hidden text-center text-xs text-fg-hint sm:block">
+        <p className="mt-2 text-center text-xs text-fg-hint touch:hidden max-md:hidden">
           {t('midi.keys')}
         </p>
       </div>

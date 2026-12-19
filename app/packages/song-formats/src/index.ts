@@ -20,9 +20,14 @@ export * from './romanian-letters'
 export { sanitizeFilename } from './sanitizeFilename'
 export { sanitizeSongTitle } from './sanitizeSongTitle'
 export {
+  type ChordedWord,
+  slideChordLines,
+} from './slideChordLines'
+export {
   type SlideForOpenSong,
   slidesToOpenSongVerses,
 } from './slidesToOpenSongVerses'
+export { slideWords } from './slideWords'
 export type {
   OpenSongMetadata,
   ParsedOpenSong,

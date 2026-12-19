@@ -53,7 +53,6 @@
       "../apps/server/python": "python",
       "resources/midi-native": "midi-native",
       "resources/ffmpeg": "ffmpeg",
-      "resources/sample-music": "sample-music",
       "resources/default-backgrounds": "default-backgrounds",
       "resources/theme-backgrounds": "theme-backgrounds",
       "resources/song-libraries": "song-libraries",

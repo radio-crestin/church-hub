@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 
+import { ChordLead } from '~/features/songs/components/ChordLead'
 import type { SharedSongWord } from '../service/sharedSong'
 
 interface SharedSongLineProps {
@@ -19,11 +20,15 @@ export function SharedSongLine({ words, showChords }: SharedSongLineProps) {
           {index > 0 && ' '}
           <span className="inline-flex flex-col align-bottom">
             {withChords && (
-              <span
-                className="min-h-[1.4em] text-sm font-semibold text-key"
-                data-testid="shared-song-chord"
-              >
-                {word.chord ?? ''}
+              <span className="flex min-h-[1.4em] items-end">
+                <ChordLead letters={word.word.slice(0, word.charIndex ?? 0)} />
+                <span
+                  className="text-sm font-semibold text-key"
+                  data-testid="shared-song-chord"
+                  data-chord-at={word.charIndex ?? 0}
+                >
+                  {word.chord ?? ''}
+                </span>
               </span>
             )}
             <span>{word.word}</span>

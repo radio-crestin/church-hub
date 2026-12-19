@@ -9,7 +9,8 @@ import {
  * The control room on a phone (CH-048): previous, hide and next under the
  * thumb above the tab bar (a phone has no arrow keys), the preview at the
  * top instead of floating in an empty box, and the livestream page in
- * proper Romanian.
+ * proper Romanian. Its bottom bar is the live row of every other page: the
+ * small picture of what is live, then the song's icon, which opens the song.
  */
 
 const PHONE = { width: 390, height: 844 }
@@ -80,5 +81,42 @@ test.describe('The control room on a phone', () => {
       'data-live',
       'false',
     )
+  })
+
+  test('the bottom bar is the live row of every other page', async ({
+    page,
+  }) => {
+    await onPhone(page)
+    const bars = [
+      { path: '/songs', bar: 'mobile-live-strip', id: 'mobile-live-strip' },
+      {
+        path: '/present',
+        bar: 'control-room-phone-controls',
+        id: 'control-room-phone',
+      },
+    ]
+    const layouts: string[][] = []
+    for (const { path, bar, id } of bars) {
+      await page.goto(path)
+      const row = page.getByTestId(bar)
+      await expect(row.getByTestId(`${id}-live-thumbnail`)).toBeVisible()
+      await expect(row.getByTestId(`${id}-content`)).toBeVisible()
+      // The same buttons, in the same order and at the same widths.
+      layouts.push(
+        await row
+          .locator('button')
+          .evaluateAll((buttons) =>
+            buttons.map(
+              (b) =>
+                `${(b.getAttribute('data-testid') ?? '').replace(/^.*-(live-thumbnail|content|hide|prev|next)$/, '$1')}:${Math.round(b.getBoundingClientRect().width)}`,
+            ),
+          ),
+      )
+    }
+    expect(layouts[1]).toEqual(layouts[0])
+
+    // The song's icon opens the song that is live.
+    await page.getByTestId('control-room-phone-content').click()
+    await expect(page).toHaveURL(new RegExp(`/songs/${songId}`))
   })
 })

@@ -112,6 +112,7 @@
     "trigger": "Arată alte acțiuni"
   },
   "backButton": {
+    "back": "Înapoi",
     "to": "Înapoi la {{name}}"
   },
   "churchPc": {
@@ -137,7 +138,7 @@
     },
     "cloudChat": "Calculatorul bisericii e oprit. Mesajele ajung totuși la toți, criptate de la un capăt la altul.",
     "demo": {
-      "music": "În demo nu se aude nimic. Pe calculatorul bisericii, muzica se aude în boxele lui.",
+      "music": "În demo, muzica se aude pe acest dispozitiv. Pe calculatorul bisericii, se aude în boxele bisericii.",
       "livestream": "În demo, OBS și YouTube sunt simulate. Schimbă scenele sau pornește transmisiunea: nu se transmite nimic."
     }
   },

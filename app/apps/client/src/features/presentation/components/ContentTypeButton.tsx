@@ -20,7 +20,7 @@ const WITH_NAME =
 
 // On the filled background of the controls beside it (a phone's bar).
 const ICON_ONLY =
-  'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-field text-fg-label hover:bg-hover active:bg-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  'flex h-14 w-12 shrink-0 items-center justify-center rounded-lg bg-field text-fg-label hover:bg-hover active:bg-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 /** What is live, by its kind's icon and name; a tap opens where it came from. */
 export function ContentTypeButton({

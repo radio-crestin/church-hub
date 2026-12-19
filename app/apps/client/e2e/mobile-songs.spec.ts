@@ -62,7 +62,7 @@ test.describe('Songs on a phone', () => {
     await page.goto('/songs?fromSong=true')
     const tabs = page.getByTestId('mobile-tab-bar')
     await expect(tabs).toBeInViewport()
-    for (const id of ['songs', 'bible', 'chat', 'present', 'more']) {
+    for (const id of ['songs', 'bible', 'chat', 'present', 'music']) {
       await expect(page.getByTestId(`mobile-tab-${id}`)).toBeVisible()
     }
     await expect(page.getByTestId('mobile-tab-songs')).toHaveAttribute(
@@ -73,8 +73,18 @@ test.describe('Songs on a phone', () => {
     await page.getByTestId('mobile-tab-bible').click()
     await expect(page).toHaveURL(/\/bible/)
 
-    // "Mai mult" opens the full menu, with the pages that have no tab.
-    await page.getByTestId('mobile-tab-more').click()
+    // Music has the last tab (CH-319), "Mai multe" is gone.
+    await expect(page.getByTestId('mobile-tab-more')).toHaveCount(0)
+    await page.getByTestId('mobile-tab-music').click()
+    await expect(page).toHaveURL(/\/music/)
+    await expect(page.getByTestId('mobile-tab-music')).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    // The menu button at the top left opens the full menu, with the pages
+    // that have no tab.
+    await page.getByTestId('phone-menu-button').click()
     await expect
       .poll(
         async () => (await page.getByTestId('main-sidebar').boundingBox())?.x,
@@ -180,6 +190,8 @@ test.describe('Songs on a phone', () => {
     await page.goBack()
     await page.getByTestId('mobile-live-strip-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-    await expect(strip).toBeHidden()
+    // The strip stays, its screen empty and Stop grey.
+    await expect(strip).toBeVisible()
+    await expect(page.getByTestId('mobile-live-strip-hide')).toBeDisabled()
   })
 })

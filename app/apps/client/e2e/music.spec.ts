@@ -69,7 +69,7 @@ const row = (page: Page, title: string) =>
 
 async function openMusic(page: Page) {
   await page.goto('/music')
-  await expect(page.getByTestId('music-track-row')).toHaveCount(3, {
+  await expect(page.getByTestId('music-track-row')).toHaveCount(6, {
     timeout: 20_000,
   })
 }

@@ -37,7 +37,7 @@ export function SongEditorModeSwitch({
           aria-checked={mode === id}
           onClick={() => onChange(id)}
           data-testid={`song-editor-mode-${id}`}
-          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm md:min-h-0 font-medium transition-colors ${
             mode === id
               ? 'bg-panel text-fg shadow-sm'
               : 'text-fg-label hover:text-fg'

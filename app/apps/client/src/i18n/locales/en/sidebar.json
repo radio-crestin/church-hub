@@ -22,6 +22,7 @@
     "expand": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",
     "openMenu": "Open menu",
+    "openMenuUnread": "Open menu, unread messages",
     "closeMenu": "Close menu",
     "resize": "Sidebar width"
   },
@@ -46,9 +47,7 @@
     "unread": "Unread notifications"
   },
   "tabs": {
-    "present": "Control room",
-    "more": "More",
-    "moreUnread": "More, unread messages"
+    "present": "Control room"
   },
   "groups": {
     "live": "Live",
