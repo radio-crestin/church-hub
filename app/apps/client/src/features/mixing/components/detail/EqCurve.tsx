@@ -11,11 +11,14 @@ import {
 
 interface EqCurveProps {
   bands: EqBand[]
-  selected: number
+  /** The curve it replaces: drawn dashed behind (a shown EQ's before). */
+  before?: EqBand[]
+  /** The selected band's index; -1 for none. */
+  selected?: number
   disabled?: boolean
-  onSelect: (index: number) => void
-  /** A handle dragged: its band's frequency and gain (null for a cut), and whether the drag ended. */
-  onDrag: (
+  onSelect?: (index: number) => void
+  /** A handle dragged: its band's frequency and gain (null for a cut), and whether the drag ended. Without it the curve is a picture: its handles can't be grabbed. */
+  onDrag?: (
     index: number,
     change: { f: number; g: number | null },
     end: boolean,
@@ -24,6 +27,7 @@ interface EqCurveProps {
   label: string
   /** Drawn behind the curve on its 20 Hz – 20 kHz axis (the live analyser). */
   underlay?: ReactNode
+  testId?: string
 }
 
 const WIDTH = 320
@@ -52,20 +56,32 @@ const fromY = (y: number) => ((HEIGHT / 2 - y) / (HEIGHT / 2)) * MAX_DB
 const roundF = (f: number) => Number(f.toPrecision(3))
 const roundG = (g: number) => Math.round(Math.max(-15, Math.min(15, g)) * 4) / 4
 
+function curvePath(bands: EqBand[]): string {
+  const response = eqResponse(bands, FREQS)
+  return FREQS.map(
+    (f, i) =>
+      `${i === 0 ? 'M' : 'L'}${toX(f).toFixed(1)} ${toY(response[i] ?? 0).toFixed(1)}`,
+  ).join(' ')
+}
+
 /**
  * The EQ's curve in greys (docs/design/mixing.md "Devices"): the summed
  * response in `text`, the grid in `border`, a 12px handle per band (a 44px
  * hit area on touch); the selected band has a focus ring. Dragging a handle
  * moves its frequency across and its gain up and down, as one change each.
+ * Without `onDrag` it is a picture of values (Changes, an agent's): the
+ * curve it replaces dashed behind, nothing to grab.
  */
 export function EqCurve({
   bands,
-  selected,
+  before,
+  selected = -1,
   disabled,
   onSelect,
   onDrag,
   label,
   underlay,
+  testId = 'mixing-eq-curve',
 }: EqCurveProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const drag = useRef<{
@@ -75,11 +91,6 @@ export function EqCurve({
     moved: boolean
   } | null>(null)
   const isCoarse = useMediaQuery('(pointer: coarse)')
-  const response = eqResponse(bands, FREQS)
-  const path = FREQS.map(
-    (f, i) =>
-      `${i === 0 ? 'M' : 'L'}${toX(f).toFixed(1)} ${toY(response[i] ?? 0).toFixed(1)}`,
-  ).join(' ')
   const half = bands.length / 2
 
   const pointIn = (event: PointerEvent) => {
@@ -105,7 +116,7 @@ export function EqCurve({
       if (disabled || event.button !== 0) return
       event.preventDefault()
       svgRef.current?.setPointerCapture(event.pointerId)
-      onSelect(index)
+      onSelect?.(index)
       const band = bands[index]
       drag.current = {
         index,
@@ -124,14 +135,14 @@ export function EqCurve({
     if (next.f === current.last.f && next.g === current.last.g) return
     current.last = next
     current.moved = true
-    onDrag(current.index, next, false)
+    onDrag?.(current.index, next, false)
   }
 
   const onPointerUp = () => {
     const current = drag.current
     if (!current) return
     drag.current = null
-    if (current.moved) onDrag(current.index, current.last, true)
+    if (current.moved) onDrag?.(current.index, current.last, true)
   }
 
   return (
@@ -142,12 +153,14 @@ export function EqCurve({
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
         aria-label={label}
-        data-testid="mixing-eq-curve"
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        data-testid={testId}
+        {...(onDrag && {
+          onPointerMove,
+          onPointerUp,
+          onPointerCancel: onPointerUp,
+        })}
         // A curve that can't be dragged leaves the page free to scroll under a finger.
-        className={`relative block w-full select-none ${disabled ? '' : 'touch-none'}`}
+        className={`relative block w-full select-none ${disabled || !onDrag ? '' : 'touch-none'}`}
       >
         {GRID_F.map((f) => (
           <line
@@ -185,8 +198,19 @@ export function EqCurve({
             {text}
           </text>
         ))}
+        {before && before.length > 0 && (
+          <path
+            d={curvePath(before)}
+            fill="none"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+            strokeLinejoin="round"
+            className="stroke-fg-hint"
+            data-testid="mixing-eq-curve-before"
+          />
+        )}
         <path
-          d={path}
+          d={curvePath(bands)}
           fill="none"
           strokeWidth="1.5"
           strokeLinejoin="round"
@@ -223,14 +247,16 @@ export function EqCurve({
                 strokeWidth="1.5"
                 className="fill-raised stroke-fg"
               />
-              <circle
-                cx={x}
-                cy={y}
-                r={isCoarse ? 22 : 10}
-                fill="transparent"
-                onPointerDown={onPointerDown(index)}
-                className={disabled ? 'cursor-not-allowed' : 'cursor-grab'}
-              />
+              {onDrag && (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={isCoarse ? 22 : 10}
+                  fill="transparent"
+                  onPointerDown={onPointerDown(index)}
+                  className={disabled ? 'cursor-not-allowed' : 'cursor-grab'}
+                />
+              )}
             </g>
           )
         })}

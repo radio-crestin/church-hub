@@ -2,6 +2,7 @@ import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DragReadout } from './DragReadout'
+import { KnobFace } from './KnobFace'
 import { TypeInField } from './TypeInField'
 import { useValueGesture } from './useValueGesture'
 import { useInfo } from '../../hooks/useInfoLine'
@@ -29,19 +30,6 @@ export interface ValueControlProps {
 
 /** Drag up a knob's full turn in this many pixels. */
 const KNOB_TRAVEL_PX = 160
-/** The knob's arc: from 7 to 5 o'clock. */
-const SWEEP = 270
-
-function arcPath(position: number): string {
-  const r = 15
-  const start = ((90 + (360 - SWEEP) / 2) * Math.PI) / 180
-  const end = start + (position * SWEEP * Math.PI) / 180
-  const point = (angle: number) =>
-    `${20 + r * Math.cos(angle)} ${20 + r * Math.sin(angle)}`
-  const large = position * SWEEP > 180 ? 1 : 0
-  return `M ${point(start)} A ${r} ${r} 0 ${large} 1 ${point(end)}`
-}
-
 /**
  * A rotary control: drag up or down, Shift for fine, double-click to reset,
  * arrows, the wheel while focused; click its value (or press Enter) to type one.
@@ -96,43 +84,10 @@ export const Knob = memo(function Knob(props: ValueControlProps) {
           disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
         }`}
       >
-        <svg
-          viewBox="0 0 40 40"
+        <KnobFace
+          position={position}
           className={compact ? 'h-9 w-9' : 'h-10 w-10'}
-          aria-hidden="true"
-        >
-          <path
-            d={arcPath(1)}
-            fill="none"
-            strokeWidth="3"
-            strokeLinecap="round"
-            className="stroke-line"
-          />
-          <path
-            d={arcPath(Math.max(position, 0.001))}
-            fill="none"
-            strokeWidth="3"
-            strokeLinecap="round"
-            className="stroke-fg-label"
-          />
-          <circle
-            cx="20"
-            cy="20"
-            r="9"
-            className="fill-raised stroke-line-strong"
-            strokeWidth="1"
-          />
-          <line
-            x1="20"
-            y1="20"
-            x2="20"
-            y2="13"
-            strokeWidth="2"
-            strokeLinecap="round"
-            className="stroke-fg"
-            transform={`rotate(${-SWEEP / 2 + position * SWEEP} 20 20)`}
-          />
-        </svg>
+        />
       </div>
       <p
         className={
