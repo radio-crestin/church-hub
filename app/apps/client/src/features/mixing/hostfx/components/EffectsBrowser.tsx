@@ -6,6 +6,8 @@ import { ClearSearchButton } from '~/ui/search'
 import { EffectBrowserItem } from './EffectBrowserItem'
 import { PluginsSection } from './PluginsSection'
 import { VoiceIsolatorFiles } from './VoiceIsolatorFiles'
+import { useBroadcastAction } from '../../broadcast/hooks/useBroadcastAction'
+import { useBroadcastTarget } from '../../broadcast/hooks/useBroadcastTarget'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useChainActions } from '../hooks/useChainActions'
 import { useHostFxEffects } from '../hooks/useHostFxEffects'
@@ -39,7 +41,18 @@ export function EffectsBrowser() {
   const chain = useChainActions(target ?? '')
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const disabled = !canControl || !slot || chain.adding
+  // While the broadcast desk is open, a click adds to its selected strip instead (built-in effects only).
+  const broadcastAt = useBroadcastTarget()
+  const broadcastAdd = useBroadcastAction<{ at: string; effect: string }>(
+    'broadcast_insert_add',
+  )
+  const addEffect = (effect: string) =>
+    broadcastAt
+      ? broadcastAdd.run({ at: broadcastAt, effect })
+      : chain.addEffect(effect)
+  const disabled =
+    !canControl ||
+    (broadcastAt ? broadcastAdd.isPending : !slot || chain.adding)
 
   const effects = (catalog?.effects ?? []).filter((effect) =>
     matchesEffect(query, [
@@ -78,9 +91,11 @@ export function EffectsBrowser() {
       >
         {!canControl
           ? t('hostFx.browser.viewOnly')
-          : slot
-            ? t('hostFx.browser.addsTo', { name: slot.name })
-            : t('hostFx.browser.noSlot')}
+          : broadcastAt
+            ? t('hostFx.browser.addsToBroadcast', { name: broadcastAt })
+            : slot
+              ? t('hostFx.browser.addsTo', { name: slot.name })
+              : t('hostFx.browser.noSlot')}
       </p>
       <h3 className="px-2 text-[13px] font-medium text-fg">
         {t('hostFx.browser.builtIn')}
@@ -101,7 +116,7 @@ export function EffectsBrowser() {
                   name={effect.name}
                   info={`${effect.name}: ${effect.description}`}
                   disabled={disabled}
-                  onAdd={() => chain.addEffect(effect.id)}
+                  onAdd={() => addEffect(effect.id)}
                 />
               ))}
             </ul>
@@ -121,7 +136,7 @@ export function EffectsBrowser() {
           matchesEffect(query, [plugin.name, plugin.vendor, plugin.category]),
         )}
         note={catalog?.installed.note}
-        disabled={disabled}
+        disabled={disabled || broadcastAt !== null}
         onAdd={chain.addEffect}
       />
     </div>

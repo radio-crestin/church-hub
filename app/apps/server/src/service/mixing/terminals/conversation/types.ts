@@ -1,4 +1,5 @@
 import type { MixerKind } from '../../mixers/types'
+import type { ShownUi } from '../../question-ui/types'
 /** How a session is shown: a conversation (the agent run headless) or its own terminal. */
 export type SessionMode = 'conversation' | 'terminal'
 
@@ -13,6 +14,8 @@ export interface AgentQuestion {
   header: string
   options: { label: string; description: string }[]
   multiSelect: boolean
+  /** A component shown with it (ask_user's `ui`): a mic placement, a slider, the agent's own… */
+  ui?: ShownUi
 }
 
 /** What a question asked during a playbook is about: shown on its card. */
@@ -73,6 +76,14 @@ export type ConversationItem =
       status: 'pending' | 'answered' | 'cancelled'
       /** The playbook step it is about (asked with ask_user). */
       context?: QuestionContext
+    }
+  | {
+      id: string
+      kind: 'ui'
+      /** What the agent says with it ('' for none). */
+      text: string
+      /** A component shown as an explanation (show_ui). */
+      ui: ShownUi
     }
   | {
       id: string

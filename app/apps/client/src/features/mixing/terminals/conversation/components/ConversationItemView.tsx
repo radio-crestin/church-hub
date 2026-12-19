@@ -6,6 +6,7 @@ import { Markdown } from './Markdown'
 import { PlaybookStepLine } from './PlaybookStepLine'
 import { QuestionCard } from './QuestionCard'
 import { ToolRow } from './ToolRow'
+import { UiItem } from './UiItem'
 import type { ConversationItem, ConversationRequest } from '../types'
 
 interface ConversationItemViewProps {
@@ -76,6 +77,8 @@ export function ConversationItemView({
       return (
         <QuestionCard item={item} canInput={canInput} onAnswer={onAnswer} />
       )
+    case 'ui':
+      return <UiItem item={item} />
     case 'playbook':
       return <PlaybookStepLine item={item} />
     case 'end':

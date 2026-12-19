@@ -13,7 +13,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * The broadcast mix's desk in Mixing › Stream (CH-299), on the practice
  * mixer and the real audio process: opened from Settings › Livestream ›
  * Source, its strips and Master, a fader moved with the keyboard logged as
- * "Broadcast · Kick" in Changes, an effect added from its dialog, the on-air
+ * "Broadcast · Kick" in Changes, an effect added from its dialog and from the
+ * effects Browser beside the desk, the on-air
  * leg ringed in the projector's red in both themes, and 44px targets on a
  * phone.
  */
@@ -184,6 +185,34 @@ test.describe('Mixing: the broadcast mix desk', () => {
     )
   })
 
+  test('the effects Browser beside the desk adds to the selected strip', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing?view=stream&place=broadcast')
+    await page.getByTestId('broadcast-strip-0-select').click()
+    await expect(page.getByTestId('hostfx-browser-target')).toHaveText(
+      'Click to add to Kick in the broadcast mix.',
+    )
+    await page.getByTestId('hostfx-browser-plate').click()
+    await expect(
+      page.getByTestId('broadcast-chain').getByTestId('broadcast-insert-plate'),
+    ).toBeVisible()
+    await expect
+      .poll(async () =>
+        (await config(request)).channels[0]!.inserts.map((i) => i.effect),
+      )
+      .toEqual(['plate'])
+
+    // Back on Stream, the Browser adds to a Host FX slot again.
+    await page.getByTestId('broadcast-back').click()
+    await expect(page.getByTestId('hostfx-browser-target')).not.toContainText(
+      'broadcast mix',
+    )
+  })
+
   for (const theme of ['light', 'dark'] as const) {
     test(`the on-air leg is ringed in the projector's red, in ${theme}`, async ({
       page,
@@ -234,7 +263,9 @@ test.describe('Mixing: the broadcast mix desk on a phone', () => {
     await tool(request, 'broadcast_enable', { enabled: false })
   })
 
-  test('every control of the desk is 44px', async ({ page }) => {
+  test('every control of the desk is 44px, and the channels come first', async ({
+    page,
+  }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=stream&place=broadcast')
     await expect(page.getByTestId('broadcast-strip-0')).toBeVisible()
@@ -250,5 +281,10 @@ test.describe('Mixing: the broadcast mix desk on a phone', () => {
       const box = await page.getByTestId(id).boundingBox()
       expect(box?.height, id).toBeGreaterThanOrEqual(44)
     }
+
+    // The channels come first, on screen: the desk scrolls as one row, and a tap selects one.
+    await expect(page.getByTestId('broadcast-strip-0')).toBeInViewport()
+    await page.getByTestId('broadcast-strip-0-select').tap()
+    await expect(page.getByTestId('broadcast-chain')).toContainText('Kick')
   })
 })

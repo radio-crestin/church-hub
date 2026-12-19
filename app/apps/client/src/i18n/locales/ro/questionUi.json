@@ -1,0 +1,122 @@
+{
+  "mic": {
+    "topView": "Vedere de sus",
+    "sideView": "Vedere din lateral",
+    "topAria": "Vedere de sus, {{source}}: microfonul e la {{distance}}. {{angle}}. {{offset}}.",
+    "sideAria": "Vedere din lateral, {{source}}: microfonul e la {{height}} de podea, sursa la {{sourceHeight}}. {{tilt}}.",
+    "angle": {
+      "straight": "Îndreptat drept spre sursă",
+      "right": "Rotit cu {{angle}} spre dreapta",
+      "left": "Rotit cu {{angle}} spre stânga"
+    },
+    "offset": {
+      "center": "Pe centru",
+      "right": "Cu {{offset}} la dreapta centrului",
+      "left": "Cu {{offset}} la stânga centrului"
+    },
+    "tilt": {
+      "level": "Orizontal",
+      "up": "Înclinat cu {{angle}} în sus",
+      "down": "Înclinat cu {{angle}} în jos"
+    },
+    "facts": {
+      "mic": "Microfon",
+      "pattern": "Directivitate",
+      "distance": "Distanță",
+      "angle": "Unghi",
+      "offset": "Față de centru",
+      "height": "Înălțime",
+      "tilt": "Înclinare"
+    },
+    "aimAt": "Îndreaptă-l spre:",
+    "sources": {
+      "vocal": "Voce",
+      "speech": "Vorbitor",
+      "pulpit": "Amvon",
+      "choir": "Cor",
+      "acoustic-guitar": "Chitară acustică",
+      "guitar-cab": "Amplificator de chitară",
+      "bass-cab": "Amplificator de bas",
+      "kick": "Toba mare",
+      "snare": "Toba mică",
+      "tom": "Tom",
+      "hi-hat": "Hi-hat",
+      "overheads": "Set de tobe (overhead)",
+      "piano": "Pian",
+      "organ": "Orgă",
+      "keyboard-amp": "Amplificator de clape",
+      "strings": "Instrumente cu coarde",
+      "brass": "Alămuri",
+      "woodwind": "Suflători de lemn"
+    },
+    "types": {
+      "dynamic": "Dinamic",
+      "small-condenser": "Condensator cu diafragmă mică",
+      "large-condenser": "Condensator cu diafragmă mare",
+      "ribbon": "Cu bandă (ribbon)",
+      "lavalier": "Lavalieră",
+      "headset": "Headset",
+      "boundary": "De suprafață (boundary)",
+      "shotgun": "Shotgun"
+    },
+    "patterns": {
+      "cardioid": "Cardioid",
+      "supercardioid": "Supercardioid",
+      "hypercardioid": "Hipercardioid",
+      "omni": "Omnidirecțional",
+      "figure-8": "Bidirecțional (în 8)",
+      "shotgun": "Shotgun (foarte îngust)"
+    }
+  },
+  "stage": {
+    "size": "{{width}} lățime, {{depth}} adâncime, cum o vede publicul",
+    "audience": "Publicul",
+    "pickLabel": "Scena: atinge un loc sau mută-l cu săgețile",
+    "pickHint": "Atinge locul de pe scenă.",
+    "picked": "Ales: {{spot}}",
+    "spot": "{{x}} de la stânga, {{y}} de la marginea din față",
+    "item": "{{label}}: {{spot}}"
+  },
+  "eq": {
+    "aria": "Curba EQ: {{bands}}",
+    "before": "Înainte",
+    "after": "După",
+    "bands": {
+      "peq": "{{f}} {{g}} Q {{q}}",
+      "lowshelf": "Raft joase {{f}} {{g}}",
+      "highshelf": "Raft înalte {{f}} {{g}}",
+      "highpass": "Tăiere joase {{f}}",
+      "lowpass": "Tăiere înalte {{f}}"
+    }
+  },
+  "level": {
+    "range": "între {{min}} și {{max}}",
+    "targetOnly": "Ținta: {{range}}",
+    "now": "Acum {{value}} · ținta: {{range}}",
+    "over": "cu {{by}} peste țintă",
+    "under": "cu {{by}} sub țintă",
+    "onTarget": "E bine"
+  },
+  "beforeAfter": {
+    "setting": "Setare",
+    "before": "Înainte",
+    "after": "După"
+  },
+  "choice": {
+    "recommended": "Recomandat"
+  },
+  "checklist": {
+    "allDone": "Toate gata: {{done}}",
+    "noneDone": "Nimic gata încă: {{open}}",
+    "answer": "Gata: {{done}}; încă nu: {{open}}"
+  },
+  "custom": {
+    "timeout": "A durat prea mult să apară.",
+    "gone": "Nu mai e disponibil: roagă agentul să-l arate din nou.",
+    "error": "Nu s-a putut afișa.",
+    "details": "Detalii",
+    "navigated": "A încercat să deschidă o pagină web, așa că a fost închis.",
+    "held": "Data trecută a blocat aplicația. Încarcă-l doar dacă ai nevoie de el.",
+    "load": "Încarcă-l"
+  }
+}

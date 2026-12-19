@@ -230,7 +230,7 @@ test.describe('Mixing: AI agents over MCP', () => {
       expect(client.getServerVersion()?.name).toBe('church-hub-mixing')
       expect(client.getInstructions()).toContain('Church Hub')
       const prompts = (await client.listPrompts()).prompts.map((p) => p.name)
-      expect(prompts).toHaveLength(29)
+      expect(prompts).toHaveLength(30)
       expect(prompts).toContain('mixing-eq')
       const eq = await client.getPrompt({
         name: 'mixing-eq',

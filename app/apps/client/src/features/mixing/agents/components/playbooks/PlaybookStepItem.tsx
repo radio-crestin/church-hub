@@ -22,6 +22,8 @@ interface PlaybookStepItemProps {
   run?: PlaybookRun
   /** The agent pane's list: the title, and what you do only at the current step. */
   compact?: boolean
+  /** The run's question shows above the checklist, so the step doesn't send you to the chat. */
+  askedAbove?: boolean
   /** Marks it done or skipped, or clears its mark; absent for someone who may only watch. */
   onMark?: (state: 'done' | 'skipped' | 'clear') => void
 }
@@ -37,6 +39,7 @@ export function PlaybookStepItem({
   status,
   run,
   compact = false,
+  askedAbove = false,
   onMark,
 }: PlaybookStepItemProps) {
   const { t } = useTranslation('mixing')
@@ -81,7 +84,7 @@ export function PlaybookStepItem({
             <span className="min-w-0">{step.user}</span>
           </p>
         )}
-        {isWaiting && !step.user && (
+        {isWaiting && !step.user && !askedAbove && (
           <p data-testid="mixing-playbook-waiting" className="text-sm text-fg">
             {t('agents.playbooks.run.askInChat')}
           </p>

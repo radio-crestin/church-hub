@@ -66,7 +66,9 @@ export function FollowChip({
             : 'shadow-[inset_0_0_0_1.5px_var(--color-line-strong)]'
         }`}
       />
-      <span className="truncate">{label}</span>
+      <span className="truncate">
+        {t(`broadcast.strip.followShort.${follow}`)}
+      </span>
     </button>
   )
 }

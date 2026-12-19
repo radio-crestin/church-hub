@@ -1843,6 +1843,7 @@
     "browser": {
       "search": "Search effects",
       "addsTo": "Click to add to {{name}}, or drag onto a slot.",
+      "addsToBroadcast": "Click to add to {{name}} in the broadcast mix.",
       "noSlot": "Add a slot first: effects go into a slot.",
       "viewOnly": "You can look at the effects; changing them needs mixing control.",
       "builtIn": "Built-in",
@@ -2561,7 +2562,8 @@
       },
       "context": "{{playbook}} · step {{step}}: {{title}}",
       "ownAnswer": "Or write your answer…",
-      "ownAnswerLabel": "Your own answer"
+      "ownAnswerLabel": "Your own answer",
+      "answerFailed": "The answer didn’t reach the agent. Try again."
     },
     "waiting": {
       "question": "{{agent}} is asking you",
@@ -3885,6 +3887,11 @@
         "alwaysOn": "Always on",
         "alwaysOff": "Always off"
       },
+      "followShort": {
+        "console": "Console",
+        "alwaysOn": "On",
+        "alwaysOff": "Off"
+      },
       "followLabel": "{{name}} on air: {{follow}} ({{state}}). Change",
       "onAir": "On air",
       "offAir": "Off air",
@@ -3963,6 +3970,11 @@
         "speech": "Preacher",
         "team": "Worship team",
         "room": "Room"
+      },
+      "mode": {
+        "speech": "Speech",
+        "song": "Song",
+        "prayer": "Prayer"
       }
     },
     "solo": {
@@ -3995,7 +4007,7 @@
         "preset": "Preset",
         "inserts": "Effects",
         "config": "Setup",
-        "enabled": "Broadcast mix",
+        "enabled": "State",
         "onAir": "On air",
         "manualProfile": "Profile",
         "profiles": "Profiles",

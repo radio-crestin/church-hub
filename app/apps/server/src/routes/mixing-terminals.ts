@@ -13,6 +13,7 @@ import {
 import { mixingLogger } from '../service/mixing/logger'
 import {
   agentAvailability,
+  answerQuestion,
   canChangeTerminalSettings,
   canRunShell,
   issueTerminalTicket,
@@ -39,7 +40,7 @@ import {
 type HandleCors = (req: Request, res: Response) => Response
 
 const ID =
-  /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart|files|mode))?$/
+  /^\/api\/mixing\/terminals\/(t[a-z0-9]+)(?:\/(ticket|restart|files|mode|answer))?$/
 
 async function readBody(req: Request): Promise<Record<string, unknown>> {
   const body = await req.json().catch(() => null)
@@ -48,6 +49,12 @@ async function readBody(req: Request): Promise<Record<string, unknown>> {
   }
   return body as Record<string, unknown>
 }
+
+const isTextRecord = (value: unknown): value is Record<string, string> =>
+  Boolean(value) &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  Object.values(value as object).every((text) => typeof text === 'string')
 
 const size = (value: unknown, fallback: number) => {
   const number = Math.round(Number(value))
@@ -179,6 +186,16 @@ async function answer(
     return Response.json({
       data: await switchSessionMode(id, mode as SessionMode, caller),
     })
+  }
+  if (req.method === 'POST' && action === 'answer') {
+    const { requestId, answers } = await readBody(req)
+    if (typeof requestId !== 'string' || !isTextRecord(answers)) {
+      throw new TerminalError(
+        "requestId is the question's id and answers maps its text to the answer",
+      )
+    }
+    answerQuestion(id, { requestId, answers }, caller)
+    return Response.json({ data: { answered: true } })
   }
   if (req.method === 'DELETE' && !action) {
     killTerminal(id, caller)
