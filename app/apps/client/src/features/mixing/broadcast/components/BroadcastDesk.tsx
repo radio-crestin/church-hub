@@ -67,9 +67,10 @@ export function BroadcastDesk({
   return (
     <section
       aria-label={t('broadcast.desk')}
-      className="flex min-w-0 gap-2 rounded-xl border border-line bg-app p-2"
+      className="@container flex min-w-0 gap-2 overflow-x-auto rounded-xl border border-line bg-app p-2 scrollbar-thin"
     >
-      <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto scrollbar-thin">
+      {/* A wide desk scrolls its channels beside the groups and Master; a narrow one (a phone) scrolls as one row. */}
+      <div className="flex shrink-0 gap-1.5 scrollbar-thin @3xl:min-w-0 @3xl:flex-1 @3xl:shrink @3xl:overflow-x-auto">
         {config.channels.map((channel, index) => (
           <BroadcastStrip
             key={channel.name}

@@ -263,7 +263,9 @@ test.describe('Mixing: the broadcast mix desk on a phone', () => {
     await tool(request, 'broadcast_enable', { enabled: false })
   })
 
-  test('every control of the desk is 44px', async ({ page }) => {
+  test('every control of the desk is 44px, and the channels come first', async ({
+    page,
+  }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=stream&place=broadcast')
     await expect(page.getByTestId('broadcast-strip-0')).toBeVisible()
@@ -279,5 +281,10 @@ test.describe('Mixing: the broadcast mix desk on a phone', () => {
       const box = await page.getByTestId(id).boundingBox()
       expect(box?.height, id).toBeGreaterThanOrEqual(44)
     }
+
+    // The channels come first, on screen: the desk scrolls as one row, and a tap selects one.
+    await expect(page.getByTestId('broadcast-strip-0')).toBeInViewport()
+    await page.getByTestId('broadcast-strip-0-select').tap()
+    await expect(page.getByTestId('broadcast-chain')).toContainText('Kick')
   })
 })

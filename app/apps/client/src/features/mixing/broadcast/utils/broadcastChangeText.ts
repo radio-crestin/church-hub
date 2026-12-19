@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 
+import { broadcastParamName } from './broadcastParamName'
 import type { MixParamValue } from '../../types'
 import { formatDb } from '../../utils/formatDb'
 
@@ -53,13 +54,7 @@ export function broadcastChangeText(
   after: MixParamValue | null,
   t: TFunction,
 ): BroadcastChangeText {
-  const send = /^send\/(.+)$/.exec(param)
-  const effectParam = /^param\/(.+)$/.exec(param)
-  const name = send
-    ? t('mixing:broadcast.strip.sendTo', { name: send[1] })
-    : effectParam
-      ? effectParam[1]
-      : t(`mixing:broadcast.changes.param.${param}`, { defaultValue: param })
+  const name = broadcastParamName(param, t)
   if (WHOLE.has(param)) {
     return {
       param: name,
