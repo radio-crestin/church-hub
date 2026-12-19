@@ -77,6 +77,7 @@ import { Route as SettingsSongsGetSongsRouteImport } from './routes/settings/son
 import { Route as SettingsMixingPythonRouteImport } from './routes/settings/mixing/python'
 import { Route as SettingsMixingMemoryRouteImport } from './routes/settings/mixing/memory'
 import { Route as SettingsMixingLayoutRouteImport } from './routes/settings/mixing/layout'
+import { Route as SettingsMixingHearingRouteImport } from './routes/settings/mixing/hearing'
 import { Route as SettingsMixingAgentsRouteImport } from './routes/settings/mixing/agents'
 import { Route as SettingsLivestreamYoutubeRouteImport } from './routes/settings/livestream/youtube'
 import { Route as SettingsLivestreamSourceRouteImport } from './routes/settings/livestream/source'
@@ -434,6 +435,11 @@ const SettingsMixingLayoutRoute = SettingsMixingLayoutRouteImport.update({
   path: '/layout',
   getParentRoute: () => SettingsMixingRouteRoute,
 } as any)
+const SettingsMixingHearingRoute = SettingsMixingHearingRouteImport.update({
+  id: '/hearing',
+  path: '/hearing',
+  getParentRoute: () => SettingsMixingRouteRoute,
+} as any)
 const SettingsMixingAgentsRoute = SettingsMixingAgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
@@ -583,6 +589,7 @@ export interface FileRoutesByFullPath {
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
+  '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
   '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
   '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
   '/settings/mixing/python': typeof SettingsMixingPythonRoute
@@ -661,6 +668,7 @@ export interface FileRoutesByTo {
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
+  '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
   '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
   '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
   '/settings/mixing/python': typeof SettingsMixingPythonRoute
@@ -747,6 +755,7 @@ export interface FileRoutesById {
   '/settings/livestream/source': typeof SettingsLivestreamSourceRoute
   '/settings/livestream/youtube': typeof SettingsLivestreamYoutubeRoute
   '/settings/mixing/agents': typeof SettingsMixingAgentsRoute
+  '/settings/mixing/hearing': typeof SettingsMixingHearingRoute
   '/settings/mixing/layout': typeof SettingsMixingLayoutRoute
   '/settings/mixing/memory': typeof SettingsMixingMemoryRoute
   '/settings/mixing/python': typeof SettingsMixingPythonRoute
@@ -834,6 +843,7 @@ export interface FileRouteTypes {
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
     | '/settings/mixing/agents'
+    | '/settings/mixing/hearing'
     | '/settings/mixing/layout'
     | '/settings/mixing/memory'
     | '/settings/mixing/python'
@@ -912,6 +922,7 @@ export interface FileRouteTypes {
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
     | '/settings/mixing/agents'
+    | '/settings/mixing/hearing'
     | '/settings/mixing/layout'
     | '/settings/mixing/memory'
     | '/settings/mixing/python'
@@ -997,6 +1008,7 @@ export interface FileRouteTypes {
     | '/settings/livestream/source'
     | '/settings/livestream/youtube'
     | '/settings/mixing/agents'
+    | '/settings/mixing/hearing'
     | '/settings/mixing/layout'
     | '/settings/mixing/memory'
     | '/settings/mixing/python'
@@ -1530,6 +1542,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsMixingLayoutRouteImport
       parentRoute: typeof SettingsMixingRouteRoute
     }
+    '/settings/mixing/hearing': {
+      id: '/settings/mixing/hearing'
+      path: '/hearing'
+      fullPath: '/settings/mixing/hearing'
+      preLoaderRoute: typeof SettingsMixingHearingRouteImport
+      parentRoute: typeof SettingsMixingRouteRoute
+    }
     '/settings/mixing/agents': {
       id: '/settings/mixing/agents'
       path: '/agents'
@@ -1703,6 +1722,7 @@ const SettingsLivestreamRouteRouteWithChildren =
 
 interface SettingsMixingRouteRouteChildren {
   SettingsMixingAgentsRoute: typeof SettingsMixingAgentsRoute
+  SettingsMixingHearingRoute: typeof SettingsMixingHearingRoute
   SettingsMixingLayoutRoute: typeof SettingsMixingLayoutRoute
   SettingsMixingMemoryRoute: typeof SettingsMixingMemoryRoute
   SettingsMixingPythonRoute: typeof SettingsMixingPythonRoute
@@ -1711,6 +1731,7 @@ interface SettingsMixingRouteRouteChildren {
 
 const SettingsMixingRouteRouteChildren: SettingsMixingRouteRouteChildren = {
   SettingsMixingAgentsRoute: SettingsMixingAgentsRoute,
+  SettingsMixingHearingRoute: SettingsMixingHearingRoute,
   SettingsMixingLayoutRoute: SettingsMixingLayoutRoute,
   SettingsMixingMemoryRoute: SettingsMixingMemoryRoute,
   SettingsMixingPythonRoute: SettingsMixingPythonRoute,

@@ -11,6 +11,8 @@
 // - "review": as a Mix review would: reads which tools it has, pans channel
 //   5, or, where that is refused (the person approves each change), proposes
 //   it with proposal_save, saying in the evidence what Church Hub answered;
+// - "hear <captureId>": hears track 1 with audio_hear, then proposes a cut
+//   with what it heard as the evidence (or says it was refused);
 // - "playbook": starts power-up, reports its step 1 done, then asks the
 //   user about step 2 with ask_user, in its own Church Hub chat;
 // - anything else: echoes it back in Markdown.
@@ -123,6 +125,36 @@ const ask = (request) =>
 let interrupted = null
 
 async function answer(text, content) {
+  const hear = /\bhear (cap-[\w-]+)/.exec(text)
+  if (hear) {
+    const input = {
+      captureId: hear[1],
+      track: 1,
+      question: 'Is it muddy?',
+      seconds: 3,
+    }
+    toolUse('tool-6', 'mcp__church-hub__audio_hear', input)
+    const res = await callTool('audio_hear', input)
+    const body = await res.text()
+    toolResult('tool-6', body, !res.ok)
+    if (!res.ok) {
+      say(`audio_hear was refused (${res.status}).`)
+      done()
+      return
+    }
+    const { heard, answer: said } = JSON.parse(body).data
+    const proposal = {
+      reason: 'Cut the low mids on channel 1',
+      evidence: `${heard} heard: ${said}`,
+      changes: [{ target: 'channel:1', param: 'mix/pan', value: -10 }],
+    }
+    toolUse('tool-7', 'mcp__church-hub__proposal_save', proposal)
+    const proposed = await callTool('proposal_save', proposal)
+    toolResult('tool-7', await proposed.text(), !proposed.ok)
+    say(`I **heard** it through ${heard} and proposed a fix.`)
+    done()
+    return
+  }
   if (/\breview\b/.test(text)) {
     const listed = (await toolNames()).includes('mixing_channels')
     const pan = {

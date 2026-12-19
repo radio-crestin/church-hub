@@ -33,6 +33,8 @@ export interface LaunchContext {
   agentSessionId: string | null
   /** That session has something to resume, not only an id. */
   resumable: boolean
+  /** The model Codex runs on (GPT-6.3 Astra when it may hear clips); null: Codex's own default. */
+  codexModel: string | null
   /** Proposals-only: Claude Code and Codex get only the session's own MCP server, never one registered with the shared agent token. */
   review: boolean
 }
@@ -92,6 +94,7 @@ function codexConfig(ctx: LaunchContext): string[] {
     : codexServer(ctx).map((entry) => `mcp_servers.${MCP_SERVER_NAME}.${entry}`)
   return [
     ...servers,
+    ...(ctx.codexModel ? [`model=${toml(ctx.codexModel)}`] : []),
     ...(ctx.cwd === ctx.sessionDir
       ? [`projects={ ${toml(ctx.cwd)} = { trust_level = "trusted" } }`]
       : []),

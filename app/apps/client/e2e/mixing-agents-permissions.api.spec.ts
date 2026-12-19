@@ -1,12 +1,8 @@
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  type APIRequestContext,
-  expect,
-  request as playwrightRequest,
-  test,
-} from '@playwright/test'
+import { expect, request as playwrightRequest, test } from '@playwright/test'
 
+import { createUser, loginToken } from './helpers/mixing-user'
 import { rawRequest } from './helpers/raw-request'
 
 /**
@@ -18,37 +14,6 @@ import { rawRequest } from './helpers/raw-request'
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
-
-const PASSWORD = 'e2e-agents-123'
-
-async function createUser(
-  request: APIRequestContext,
-  permissions: string[],
-): Promise<number> {
-  const res = await request.post('/api/users', {
-    data: {
-      name: `E2E Agents ${Date.now()}-${Math.random()}`,
-      permissions,
-      password: PASSWORD,
-    },
-  })
-  expect([200, 201]).toContain(res.status())
-  return (await res.json()).data.user.id as number
-}
-
-/** Signs a user in and returns the raw `user_auth` token from the cookie. */
-async function loginToken(baseURL: string, userId: number): Promise<string> {
-  const res = await rawRequest(baseURL, '/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, password: PASSWORD }),
-  })
-  expect(res.status).toBe(200)
-  const cookie = [res.headers['set-cookie'] ?? []].flat().join('\n')
-  const token = cookie.match(/user_auth=([^;]+)/)?.[1]
-  expect(token, 'login sets a user_auth cookie').toBeTruthy()
-  return token as string
-}
 
 /** A request from this computer with no credentials at all: view rights only. */
 function anonymous() {

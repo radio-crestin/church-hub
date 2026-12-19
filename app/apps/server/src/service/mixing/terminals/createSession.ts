@@ -11,6 +11,7 @@ import { notifyTerminalsChanged } from './notifyTerminalsChanged'
 import { TerminalSession } from './stream/TerminalSession'
 import type { TerminalAgent } from './types'
 import { readAgentPermissionModes } from '../agents/permissions/readAgentPermissionModes'
+import { codexHearingModel } from '../hearing/codexHearingModel'
 
 /** A running session, whichever way it is shown. */
 export type RunningSession = TerminalSession | ConversationSession
@@ -52,9 +53,11 @@ export function createSession(spec: SessionSpec): RunningSession {
     spec.agentSessionId !== null &&
     (spec.agent !== 'claude-code' ||
       claudeSessionExists(spec.cwd, spec.agentSessionId))
+  const codexModel = codexHearingModel(spec.agent, spec.mode)
   const plan = planFor(
     {
       agent: spec.agent,
+      codexModel,
       terminalId: spec.id,
       label: spec.label,
       sessionDir: spec.sessionDir,
@@ -100,6 +103,7 @@ export function createSession(spec: SessionSpec): RunningSession {
       cwd: spec.cwd,
       mode: modes.codex,
       threadId: resumable ? spec.agentSessionId : null,
+      hearsAudio: codexModel !== null,
     }),
   })
 }

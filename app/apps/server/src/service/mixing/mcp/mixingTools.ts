@@ -7,6 +7,7 @@ import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
 import { consoleSetupTools } from '../tools/console-setup'
 import { equipmentTools } from '../tools/equipment'
+import { hearingTools } from '../tools/hearing'
 import { hostFxTools } from '../tools/hostFx'
 import { listenTools } from '../tools/listen'
 import { mapTools } from '../tools/map'
@@ -64,6 +65,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...recordingTimelineTools,
   ...recordingAnalysisTools,
   ...mixAnalysisTools,
+  ...hearingTools,
   ...signalTools,
   ...ringoutTools,
 ]

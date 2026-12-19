@@ -1054,6 +1054,37 @@
       "approveEach": "Approve each change",
       "agent": "Agent",
       "start": "Start with {{agent}}"
+    },
+    "hearing": {
+      "title": "Hearing",
+      "description": "Agents measure sound on this computer. To hear a clip the way a person would, they can send it to an audio model, and then the audio leaves this computer.",
+      "allow": "Let agents send clips to be heard",
+      "allowHint": "Up to 30 seconds at a time, of the channel they ask about. Agents can’t turn this on themselves.",
+      "adminOnly": "Only an administrator can turn this on. Agents can’t turn it on themselves.",
+      "sendsTo": "On: clips leave this computer for {{provider}} ({{model}}).",
+      "provider": "Who hears the clips",
+      "providers": {
+        "gemini": "Gemini",
+        "openrouter": "Gemini through OpenRouter",
+        "openai": "OpenAI"
+      },
+      "keyMissing": {
+        "gemini": "Add a Gemini key in Settings › Live translation first.",
+        "openai": "Add an OpenAI key in Settings › Live translation first.",
+        "openrouter": "Save an OpenRouter key below first."
+      },
+      "model": "Model",
+      "modelHint": "Leave it empty for the provider’s default. It must take audio in.",
+      "openrouterKey": "OpenRouter key",
+      "openrouterKeyHint": "Kept sealed on this computer and sent only to the address below.",
+      "keySaved": "A key is saved. Type a new one to replace it.",
+      "saveKey": "Save key",
+      "removeKey": "Remove",
+      "address": "Address",
+      "addressHint": "OpenRouter’s, or another OpenAI-compatible one. Changing it removes the saved key.",
+      "codex": "Codex hears clips itself",
+      "codexHint": "Codex chats run on GPT-6.3 Astra, which takes audio in, and hear each clip directly. New chats only.",
+      "off": "Off"
     }
   },
   "settings": {
@@ -1297,13 +1328,15 @@
       "layout": "Layout",
       "agents": "AI agents",
       "memory": "Agent memory",
-      "python": "Python"
+      "python": "Python",
+      "hearing": "Hearing"
     },
     "overview": {
       "layout": "Strips, the info line and the panes, on this device",
       "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
       "memory": "What agents remember about the console, the room and how you mix",
-      "python": "The Python and Rust agents analyse the sound with"
+      "python": "The Python and Rust agents analyse the sound with",
+      "hearing": "An audio model hears clips for the agents"
     },
     "status": {
       "active_one": "{{count}} working now",
@@ -2412,7 +2445,8 @@
         "terminalWork": "What was done in the terminal shows there.",
         "codexRefused": "Codex refused the message.",
         "codexNoThread": "Codex couldn't start. Is it signed in on this computer?",
-        "codexFailed": "Codex ran into an error."
+        "codexFailed": "Codex ran into an error.",
+        "audioSent": "{{seconds}} s of {{label}} went to {{to}} to be heard: this audio left the computer."
       },
       "emptyTitle": "Write to {{agent}}",
       "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",

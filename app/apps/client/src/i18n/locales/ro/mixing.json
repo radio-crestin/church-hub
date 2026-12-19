@@ -1071,6 +1071,37 @@
       "approveEach": "Aprob eu fiecare schimbare",
       "agent": "Agent",
       "start": "Pornește cu {{agent}}"
+    },
+    "hearing": {
+      "title": "Ascultare",
+      "description": "Agenții măsoară sunetul pe acest calculator. Ca să audă un fragment cum l-ar auzi un om, îl pot trimite unui model audio, iar atunci sunetul pleacă de pe calculator.",
+      "allow": "Lasă agenții să trimită fragmente spre ascultare",
+      "allowHint": "Cel mult 30 de secunde o dată, din canalul despre care întreabă. Agenții nu pot activa singuri această opțiune.",
+      "adminOnly": "Doar un administrator poate activa această opțiune. Agenții nu o pot activa singuri.",
+      "sendsTo": "Pornit: fragmentele pleacă de pe acest calculator la {{provider}} ({{model}}).",
+      "provider": "Cine ascultă fragmentele",
+      "providers": {
+        "gemini": "Gemini",
+        "openrouter": "Gemini prin OpenRouter",
+        "openai": "OpenAI"
+      },
+      "keyMissing": {
+        "gemini": "Adaugă întâi o cheie Gemini în Setări › Traducere live.",
+        "openai": "Adaugă întâi o cheie OpenAI în Setări › Traducere live.",
+        "openrouter": "Salvează întâi o cheie OpenRouter mai jos."
+      },
+      "model": "Model",
+      "modelHint": "Lasă gol pentru modelul implicit. Trebuie să accepte sunet.",
+      "openrouterKey": "Cheie OpenRouter",
+      "openrouterKeyHint": "Păstrată sigilată pe acest calculator și trimisă doar la adresa de mai jos.",
+      "keySaved": "E salvată o cheie. Scrie alta ca s-o înlocuiești.",
+      "saveKey": "Salvează cheia",
+      "removeKey": "Șterge",
+      "address": "Adresă",
+      "addressHint": "A OpenRouter sau alta compatibilă cu OpenAI. Dacă o schimbi, cheia salvată se șterge.",
+      "codex": "Codex ascultă singur fragmentele",
+      "codexHint": "Conversațiile Codex rulează pe GPT-6.3 Astra, care acceptă sunet, și aud direct fiecare fragment. Doar conversațiile noi.",
+      "off": "Oprit"
     }
   },
   "settings": {
@@ -1318,13 +1349,15 @@
       "layout": "Afișare",
       "agents": "Agenți AI",
       "memory": "Memoria agenților",
-      "python": "Python"
+      "python": "Python",
+      "hearing": "Ascultare"
     },
     "overview": {
       "layout": "Canalele, linia de ajutor și panourile, pe acest dispozitiv",
       "agents": "Conectează Claude Code, Codex sau Claude Desktop și alege ce au voie să facă",
       "memory": "Ce rețin agenții despre mixer, sală și felul în care mixezi",
-      "python": "Python și Rust, cu care agenții analizează sunetul"
+      "python": "Python și Rust, cu care agenții analizează sunetul",
+      "hearing": "Un model audio ascultă fragmente pentru agenți"
     },
     "status": {
       "active_one": "{{count}} lucrează acum",
@@ -2466,7 +2499,8 @@
         "terminalWork": "Ce s-a făcut în terminal se vede acolo.",
         "codexRefused": "Codex a refuzat mesajul.",
         "codexNoThread": "Codex nu a putut porni. Este conectat pe acest calculator?",
-        "codexFailed": "Codex a întâmpinat o eroare."
+        "codexFailed": "Codex a întâmpinat o eroare.",
+        "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator."
       },
       "emptyTitle": "Scrieți-i lui {{agent}}",
       "emptyHint": "Lucrează pe acest calculator, conectat la Mixaj. Trageți sau lipiți fișiere ca să i le dați.",
