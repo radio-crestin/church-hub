@@ -11,11 +11,14 @@ const SHEETS: Record<string, string> = {
   'tailwindcss/utilities.css': utilitiesCss,
 }
 
-let compiler: ReturnType<typeof compile> | null = null
-
-/** Tailwind compiled once with the token theme, on the first agent-made component. */
+/**
+ * A fresh Tailwind compiler with the token theme, for one component: a
+ * compiler's build() keeps every class it has seen, so a shared one would
+ * grow without end and hand each frame the CSS of every earlier one.
+ * About 5 ms once warm.
+ */
 export function tailwindCompiler(): ReturnType<typeof compile> {
-  compiler ??= compile(TAILWIND_ENTRY, {
+  return compile(TAILWIND_ENTRY, {
     base: '/',
     loadStylesheet: async (id) => {
       const content = SHEETS[id]
@@ -23,5 +26,4 @@ export function tailwindCompiler(): ReturnType<typeof compile> {
       return { path: id, base: '/', content }
     },
   })
-  return compiler
 }

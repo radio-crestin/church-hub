@@ -17,12 +17,12 @@ export const appUiHtmlTool = defineTool({
   permission: 'mixing.view',
   readOnly: true,
   run: ({ hash }) => {
-    const html = cachedUiFrame(hash)
-    if (html === undefined) {
+    const frame = cachedUiFrame(hash)
+    if (frame === undefined) {
       throw new MixingNotFoundError(
         'This component is no longer kept: ask the agent to show it again.',
       )
     }
-    return { html }
+    return { html: frame.html }
   },
 })
