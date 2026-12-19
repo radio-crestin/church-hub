@@ -12,7 +12,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * Meters and the analyser on the Mixing page (CH-271), against the practice
  * mixer: strips draw their level, a clip holds until clicked, the Detail pane
  * shows gain reduction, the analyser under the EQ and as its own panel, and
- * the console streams only while the page is visible, focused and open.
+ * the console streams only while the page is visible and open, even while
+ * another window has focus (as X AIR Edit's do).
  */
 
 const VOX = { kind: 'channel', number: 13 } as const
@@ -176,7 +177,7 @@ test.describe('Mixing meters', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('strips draw their level only while the page is visible, focused and open', async ({
+  test('strips draw their level while the page is visible and open, focused or not', async ({
     page,
     request,
   }) => {
@@ -199,7 +200,14 @@ test.describe('Mixing meters', () => {
     await setHidden(page, false)
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
-    // A full-scale peak, then the window loses focus: with nothing coming in,
+    // Another window takes focus (an operator in OBS): the meters keep moving.
+    await setFocused(page, false)
+    await page.waitForTimeout(1_500)
+    expect((await streaming(request)).levels).toBe(true)
+    await expect.poll(() => ink(page, 'mixing-meter-ch/13')).toBeGreaterThan(0)
+    await setFocused(page, true)
+
+    // A full-scale peak, then the page is hidden: with nothing coming in,
     // the bar and its peak tick fall all the way back (1.5 s hold, then 7.5 s).
     try {
       await write(request, 'preamp/trim', 18)
@@ -209,7 +217,7 @@ test.describe('Mixing meters', () => {
         'true',
         { timeout: 10_000 },
       )
-      await setFocused(page, false)
+      await setHidden(page, true)
     } finally {
       await write(request, 'preamp/trim', 0)
     }
@@ -217,8 +225,8 @@ test.describe('Mixing meters', () => {
     await expect
       .poll(() => ink(page, 'mixing-meter-ch/13'), { timeout: 15_000 })
       .toBe(0)
+    await setHidden(page, false)
     await page.getByTestId('mixing-clip-ch/13').click()
-    await setFocused(page, true)
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
     // A view with no meters stops them.

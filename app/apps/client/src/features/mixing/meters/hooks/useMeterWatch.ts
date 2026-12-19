@@ -2,15 +2,15 @@ import { useEffect } from 'react'
 
 import { useWebSocket } from '~/features/presentation/hooks'
 import { useDocumentVisible } from '~/hooks/useDocumentVisible'
-import { useWindowFocused } from '~/hooks/useWindowFocused'
 import { watchMeters } from '../service/meterWatch'
 import type { MeterSet } from '../types'
 
 /**
  * Watches a set of meters while this component is on screen (CH-259): the
- * page visible, its window focused and the component mounted. Hiding,
- * leaving the window or unmounting stops it; the console stops streaming
- * once nobody watches. `rtaSource` points the analyser at a strip.
+ * page visible and the component mounted. Like X AIR Edit, they keep moving
+ * while another window has focus (an operator in OBS still sees them); hiding
+ * the page or unmounting stops them, and the console stops streaming once
+ * nobody watches. `rtaSource` points the analyser at a strip.
  */
 export function useMeterWatch(
   sets: readonly MeterSet[],
@@ -19,8 +19,7 @@ export function useMeterWatch(
 ): void {
   const { status } = useWebSocket()
   const visible = useDocumentVisible()
-  const focused = useWindowFocused()
-  const active = enabled && visible && focused && status === 'connected'
+  const active = enabled && visible && status === 'connected'
   const setsKey = sets.join(',')
 
   useEffect(() => {
