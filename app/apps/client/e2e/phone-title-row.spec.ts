@@ -82,7 +82,8 @@ async function expectOneLine(page: Page, back: string, width: number) {
   for (const id of controls) {
     const box = await page.getByTestId(id).first().boundingBox()
     expect(box, id).not.toBeNull()
-    expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(40)
+    expect(box?.height ?? 0, id).toBeGreaterThanOrEqual(44)
+    expect(box?.width ?? 0, id).toBeGreaterThanOrEqual(44)
     expect((box?.x ?? 0) + (box?.width ?? 0), id).toBeLessThanOrEqual(width)
     expect(Math.abs((await middleOf(page, id)) - titleMiddle), id).toBeLessThan(
       12,

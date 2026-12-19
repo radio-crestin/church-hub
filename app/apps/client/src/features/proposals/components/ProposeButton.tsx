@@ -17,7 +17,7 @@ const BUTTON_CLASS = `inline-flex h-12 min-w-12 shrink-0 items-center justify-ce
 
 /**
  * "Propose" in a page's header, for who may propose but not present: their
- * main action, a big primary button (filling the actions row on a phone) for
+ * main action, a big primary button (a filled 44px square on a phone) for
  * the song, or the verse in focus. Disabled, with `hint`, while nothing is
  * picked; "Sending…" while a proposal goes; "Proposed" while the control
  * room hasn't answered this one yet, so it isn't sent twice. Who presents
