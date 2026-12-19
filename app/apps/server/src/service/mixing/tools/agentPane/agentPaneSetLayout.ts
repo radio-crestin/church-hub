@@ -34,7 +34,7 @@ export const agentPaneSetLayoutTool = defineTool({
       .boolean()
       .optional()
       .describe(
-        'Back to the default first (playbooks and proposals on top; changes and the collapsed pages below)',
+        'Back to the default first (proposals and playbooks on top; changes and the collapsed pages below)',
       ),
   }),
   permission: 'mixing.view',

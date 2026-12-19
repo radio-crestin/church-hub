@@ -10,7 +10,7 @@ import { setAppLanguage } from './helpers/app-language'
 
 /**
  * The agent pane, laid out for what matters now (CH-312): its sections (the
- * Sunday's playbooks, agents' proposals, what agents changed, the pages they made) fold shut,
+ * agents' proposals, the Sunday's playbooks, what agents changed, the pages they made) fold shut,
  * move up or down, to the bottom half or the top one, hide and come back,
  * by the user's hand or an agent's call (agent_pane_set_layout), which the
  * page on screen follows at once; the layout stays after a reload.
@@ -66,16 +66,17 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
       await toggle.click()
     }
 
-    // By default: the Sunday and the agents' proposals on top, the agents'
-    // changes below them in a half of their own, the pages collapsed under them.
+    // By default: the agents' proposals (what waits on the person) and the
+    // Sunday on top, the agents' changes below them in a half of their own,
+    // the pages collapsed under them.
     await expect(sectionsIn(page, 'top')).toHaveCount(2)
     await expect(sectionsIn(page, 'top').nth(0)).toHaveAttribute(
       'data-testid',
-      'mixing-agent-section-playbooks',
+      'mixing-agent-section-proposals',
     )
     await expect(sectionsIn(page, 'top').nth(1)).toHaveAttribute(
       'data-testid',
-      'mixing-agent-section-proposals',
+      'mixing-agent-section-playbooks',
     )
     await expect(sectionsIn(page, 'bottom')).toHaveCount(2)
     await expect(sectionsIn(page, 'bottom').nth(0)).toHaveAttribute(
@@ -95,7 +96,7 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
       /\d+ \/ \d+/,
     )
 
-    // The changes move up into the top half, then above the Sunday.
+    // The changes move up into the top half, then to its top.
     await arrange(page, 'changes', 'toTop')
     await expect(sectionsIn(page, 'top')).toHaveCount(3)
     await arrange(page, 'changes', 'moveUp')
@@ -152,8 +153,8 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
     try {
       const read = await tool(agent, 'agent_pane_layout', {})
       expect(read.sections.map((s: { id: string }) => s.id)).toEqual([
-        'playbooks',
         'proposals',
+        'playbooks',
         'changes',
         'pages',
       ])

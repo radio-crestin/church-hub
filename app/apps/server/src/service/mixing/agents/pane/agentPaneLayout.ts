@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
-/** The agent pane's sections: the Sunday's playbooks, agents' proposals, what agents changed, the pages they made. */
+/** The agent pane's sections: agents' proposals, the Sunday's playbooks, what agents changed, the pages they made. */
 export const AGENT_PANE_SECTIONS = [
-  'playbooks',
   'proposals',
+  'playbooks',
   'changes',
   'pages',
 ] as const
@@ -28,11 +28,11 @@ export interface AgentPaneLayout {
   sections: AgentPaneSection[]
 }
 
-/** The playbooks and agents' proposals on top, what agents changed below them in a half of its own, the pages collapsed under it. */
+/** Agents' proposals (what waits on the person) and the playbooks on top, what agents changed below them in a half of its own, the pages collapsed under it. */
 export const DEFAULT_AGENT_PANE_LAYOUT: AgentPaneLayout = {
   sections: [
-    { id: 'playbooks', place: 'top', open: true, shown: true },
     { id: 'proposals', place: 'top', open: true, shown: true },
+    { id: 'playbooks', place: 'top', open: true, shown: true },
     { id: 'changes', place: 'bottom', open: true, shown: true },
     { id: 'pages', place: 'bottom', open: false, shown: true },
   ],
