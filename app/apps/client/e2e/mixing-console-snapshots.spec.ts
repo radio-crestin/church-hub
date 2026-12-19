@@ -46,10 +46,26 @@ test('lists the console’s snapshots and loads one after asking', async ({
     page.getByTestId('mixing-console-snapshots-empty-toggle'),
   ).toContainText('63')
 
-  await row.getByTestId('mixing-console-snapshot-5-load').click()
+  // A load takes a moment (a backup, then the console's own recall): held
+  // here, so its button is seen saying so.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/mixing/console-snapshots/5/load', async (route) => {
+    await held
+    await route.continue()
+  })
+  const load = row.getByTestId('mixing-console-snapshot-5-load')
+  await load.click()
   const dialog = page.getByTestId('mixing-console-snapshot-load-dialog')
   await expect(dialog).toContainText('backup')
   await dialog.getByRole('button', { name: 'Load' }).click()
+  await expect(load).toHaveText('Loading…')
+  await expect(load).toBeDisabled()
+  release()
+  await expect(load).toHaveText('Load')
+  await expect(load).toBeEnabled()
   await expect(row).toHaveAttribute('data-last', 'true')
   await expect(page.getByTestId('mixing-console-snapshots-last')).toContainText(
     'Morning',

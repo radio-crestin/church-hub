@@ -3299,6 +3299,7 @@
       "emptySlot": "{{slot}} · empty",
       "nameLabel": "Name",
       "load": "Load",
+      "loading": "Loading…",
       "loadTitle": "Load “{{name}}”?",
       "loadMessage": "The console replaces the live mix with this snapshot. Church Hub keeps a backup of the mix now, and Undo puts it back.",
       "loaded_one": "Loaded “{{name}}”: {{count}} change.",

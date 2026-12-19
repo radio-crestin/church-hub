@@ -12,6 +12,8 @@ interface SnapshotSlotRowProps {
   /** The slot the console loaded last. */
   isLast: boolean
   canControl: boolean
+  /** A load runs: this slot's (`'this'`), another's (`'other'`), or none. */
+  loading: 'this' | 'other' | null
   onLoad: () => void
   onSave: () => void
   onRename: (name: string) => void
@@ -23,6 +25,7 @@ export function SnapshotSlotRow({
   slot,
   isLast,
   canControl,
+  loading,
   onLoad,
   onSave,
   onRename,
@@ -112,9 +115,12 @@ export function SnapshotSlotRow({
             size="sm"
             className="max-md:h-11"
             onClick={onLoad}
+            disabled={loading !== null}
             data-testid={`${testId}-load`}
           >
-            {t('routingFx.snapshots.load')}
+            {loading === 'this'
+              ? t('routingFx.snapshots.loading')
+              : t('routingFx.snapshots.load')}
           </Button>
           <ActionMenu
             items={items}

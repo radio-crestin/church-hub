@@ -102,6 +102,13 @@ function SnapshotSlots() {
                 slot={slot}
                 isLast={lastLoaded?.slot === slot.slot}
                 canControl={canControl}
+                loading={
+                  !actions.load.isPending
+                    ? null
+                    : actions.load.variables === slot.slot
+                      ? 'this'
+                      : 'other'
+                }
                 onLoad={() => setAsking({ kind: 'load', slot })}
                 onSave={() =>
                   setAsking({ kind: 'save', slot: slot.slot, fixed: true })

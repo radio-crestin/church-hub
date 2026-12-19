@@ -3363,6 +3363,7 @@
       "emptySlot": "{{slot}} · gol",
       "nameLabel": "Nume",
       "load": "Încarcă",
+      "loading": "Se încarcă…",
       "loadTitle": "Încarci „{{name}}”?",
       "loadMessage": "Consola înlocuiește mixajul de acum cu acest instantaneu. Church Hub păstrează o copie de siguranță a mixajului, iar Anulează îl aduce înapoi.",
       "loaded_one": "S-a încărcat „{{name}}”: o modificare.",
