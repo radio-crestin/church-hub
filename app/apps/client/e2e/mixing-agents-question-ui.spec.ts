@@ -212,13 +212,17 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
     )
 
     // Had it frozen the app (it never finished loading), it waits for a tap
-    // next time; once drawn, it is no longer held.
+    // next time, after a restart too (nothing of it cached); nothing of it
+    // runs before the tap, so no render deadline passes behind the card.
+    // Once drawn, it is no longer held.
     const hash = await custom.getAttribute('data-hash')
     await page.evaluate(
       (left) =>
         localStorage.setItem('church-hub-ui-loading', JSON.stringify([left])),
       hash,
     )
+    await page.reload()
+    await expect(conversation).toHaveAttribute('data-can-input', 'true')
     await write(page, 'customui')
     const again = conversation
       .getByTestId('mixing-conversation-question')
@@ -227,6 +231,7 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
       'Last time this froze the app.',
     )
     await expect(again.getByTestId('question-ui-custom-frame')).toHaveCount(0)
+    await page.waitForTimeout(3500)
     await again.getByTestId('question-ui-custom-load').click()
     await expect(again.getByTestId('question-ui-custom')).toHaveAttribute(
       'data-state',
