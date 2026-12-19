@@ -23,4 +23,7 @@ export const PREF_LABEL_KEYS: Record<string, string> = {
   '/-prefs/dcamute': 'dcaMute',
   '/-prefs/playnext': 'playNext',
   '/-prefs/rta/det': 'rtaDetector',
+  '/-prefs/rta/decay': 'rtaDecay',
+  '/-prefs/clockrate': 'sampleRate',
+  '/-prefs/usbifcmode': 'usbChannels',
 }

@@ -7,6 +7,7 @@ import { ActionMenu } from '~/ui/menu'
 import { DeviceActivator } from './DeviceActivator'
 import { ParamList } from './ParamList'
 import type { ParamWrite } from './paramWrite'
+import { useStripPresetItems } from '../../hooks/useStripPresetItems'
 import type { MixParamInfo } from '../../types'
 import type { Device } from '../../utils/deviceChain'
 
@@ -24,7 +25,8 @@ interface DevicePanelProps {
 
 /**
  * One device of the chain, like Ableton's: a title row with its on/off
- * switch, its name, "⋯" (every parameter) and a fold chevron; folded, only
+ * switch, its name, "⋯" (every parameter; a gate's or compressor's
+ * presets, the EQ's Reset) and a fold chevron; folded, only
  * the title row. Its body greys out while it is off.
  */
 export function DevicePanel({
@@ -42,6 +44,7 @@ export function DevicePanel({
     false,
   )
   const [showAll, setShowAll] = useState(false)
+  const presets = useStripPresetItems(device, disabled)
   const isOff = device.activator !== null && device.activator.value === false
   const testId = `mixing-device-${device.kind}`
 
@@ -84,6 +87,7 @@ export function DevicePanel({
                 onSelect: () => setShowAll(!showAll),
                 testId: `${testId}-show-all`,
               },
+              ...presets,
             ]}
           />
         )}

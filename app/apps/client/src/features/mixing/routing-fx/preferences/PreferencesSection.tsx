@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next'
 
+import { ConfirmModal } from '~/ui/modal'
 import { PrefsGroup } from './PrefsGroup'
 import { PREF_LABEL_KEYS } from './prefLabelKeys'
 import { ReadOnlyValue } from './ReadOnlyValue'
+import { useConfirmedWrite } from './useConfirmedWrite'
+import { ParamBits } from '../../components/detail/ParamBits'
 import { ParamControl } from '../../components/detail/ParamControl'
+import { ParamText } from '../../components/detail/ParamText'
 import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
-import type { MixParamInfo } from '../../types'
 import { soloSourceLabel } from '../../utils/soloSourceLabel'
 import { byAddress, useConsoleSection } from '../hooks/useConsoleSection'
 import { useConsoleSectionWrite } from '../hooks/useConsoleSectionWrite'
@@ -20,22 +23,40 @@ const SECTIONS = [
   '-prefs',
 ] as const
 
+/** /-prefs/midiconfig's bits, lowest first, as X AIR Edit's Audio/Midi page sends them. */
+const MIDI_BITS = [
+  'dinRx',
+  'dinTx',
+  'dinOsc',
+  'usbRx',
+  'usbTx',
+  'usbOsc',
+  'passThru',
+] as const
+
+/** The setting each confirmation is about, by address (under `routingFx.preferences.confirm`). */
+const CONFIRM_KEYS: Record<string, string> = {
+  '/-prefs/clockrate': 'clockrate',
+  '/-prefs/usbifcmode': 'usbifcmode',
+  '/-prefs/name': 'name',
+}
+
 /**
  * Preferences: how the console links channel pairs, solos to the phones,
  * mixes automatically (automix groups X and Y), behaves at power on and
- * mutes, and what its analyser measures. The sample rate and the USB
- * interface's channel count are shown, not changed: either change drops the
- * console's audio and Church Hub's USB recording and monitoring with it.
- * The network is shown too, never changed: a change would cut Church Hub
- * off from the console mid-change (X AIR Edit or the console's own setup
- * does it). The analyser's decay (`/-prefs/rta/decay`) waits on a read of a
- * real XR18 to know its type, so it isn't here yet.
+ * mutes, what its analyser measures, its MIDI ports, sample rate, USB
+ * channels and network name. The sample rate, the USB channel count and the
+ * name ask first: the first two drop the console's sound (and Church Hub's
+ * USB recording), the name renames its Wi-Fi network. Its LAN and Wi-Fi
+ * addresses stay shown only: a change would cut Church Hub off from the
+ * console mid-change (the console's own setup does it).
  */
 export function PreferencesSection() {
   const { t } = useTranslation('mixing')
   const { status, canSetup } = useMixingConsole()
   const prefs = useConsoleSection(SECTIONS)
   const onWrite = useConsoleSectionWrite(SECTIONS)
+  const confirmed = useConfirmedWrite(onWrite)
 
   if (status?.console?.kind !== 'xair') {
     return (
@@ -76,8 +97,29 @@ export function PreferencesSection() {
       )
     )
   }
-  const text = (info: MixParamInfo | undefined) =>
-    info?.value === null || info?.value === undefined ? '' : String(info.value)
+  const choice = (address: string, options: [string, string][]) => {
+    const info = byAddress(prefs.data, address)
+    const key = PREF_LABEL_KEYS[address]
+    return (
+      info && (
+        <div className="w-40 max-w-full">
+          <ConsoleChoice
+            info={info}
+            options={options.map(([value, label]) => ({ value, label }))}
+            label={t(`routingFx.preferences.${key}`)}
+            showLabel
+            help={t(`routingFx.preferences.${key}Help`)}
+            disabled={disabled}
+            onWrite={confirmed.ask}
+          />
+        </div>
+      )
+    )
+  }
+  const midi = byAddress(prefs.data, '/-prefs/midiconfig')
+  const name = byAddress(prefs.data, '/-prefs/name')
+  const confirmKey =
+    confirmed.pending && CONFIRM_KEYS[confirmed.pending.info.address]
   const soloSource = byAddress(prefs.data, '/config/solo/source')
   const soloSourceValues =
     soloSource?.type.kind === 'enum' ? soloSource.type.values : []
@@ -145,46 +187,69 @@ export function PreferencesSection() {
         {control('/-prefs/dcamute')}
         {control('/-prefs/playnext')}
         {control('/-prefs/rta/det')}
+        {control('/-prefs/rta/decay')}
       </PrefsGroup>
+      {midi && (
+        <PrefsGroup
+          title={t('routingFx.preferences.midi')}
+          description={t('routingFx.preferences.midiHelp')}
+          testId="mixing-preferences-midi"
+        >
+          <ParamBits
+            info={midi}
+            disabled={disabled}
+            onWrite={onWrite}
+            label={t('routingFx.preferences.midiPorts')}
+            bitLabel={(bit) =>
+              t(`routingFx.preferences.midiBit.${MIDI_BITS[bit]}`)
+            }
+          />
+        </PrefsGroup>
+      )}
       <PrefsGroup
         title={t('routingFx.preferences.audio')}
         description={t('routingFx.preferences.audioHelp')}
         testId="mixing-preferences-audio"
       >
-        <ReadOnlyValue
-          label={t('routingFx.preferences.sampleRate')}
-          value={text(byAddress(prefs.data, '/-prefs/clockrate')).replace(
-            /^(\d+)K(\d?)$/,
-            (_, khz: string, tenth: string) =>
-              `${khz}${tenth ? `.${tenth}` : ''} kHz`,
-          )}
-          testId="mixing-preferences-clockrate"
-        />
-        <ReadOnlyValue
-          label={t('routingFx.preferences.usbChannels')}
-          value={text(byAddress(prefs.data, '/-prefs/usbifcmode'))}
-          testId="mixing-preferences-usbifcmode"
-        />
+        {choice('/-prefs/clockrate', [
+          ['48K', '48 kHz'],
+          ['44K1', '44.1 kHz'],
+        ])}
+        {choice('/-prefs/usbifcmode', [
+          ['18x18', '18 × 18'],
+          ['2x2', '2 × 2'],
+        ])}
       </PrefsGroup>
       <PrefsGroup
         title={t('routingFx.preferences.network')}
         description={t('routingFx.preferences.networkHelp')}
         testId="mixing-preferences-network"
       >
-        <ReadOnlyValue
-          label={t('routingFx.preferences.mixerName')}
-          value={
-            text(byAddress(prefs.data, '/-prefs/name')) ||
-            (status.console.name ?? '')
-          }
-          testId="mixing-preferences-name"
-        />
+        {name && (
+          <div className="w-40 max-w-full">
+            <ParamText
+              info={name}
+              disabled={disabled}
+              onWrite={confirmed.ask}
+              label={t('routingFx.preferences.mixerName')}
+            />
+          </div>
+        )}
         <ReadOnlyValue
           label={t('routingFx.preferences.address')}
           value={status.console.host}
           testId="mixing-preferences-address"
         />
       </PrefsGroup>
+      <ConfirmModal
+        isOpen={!!confirmKey}
+        title={t(`routingFx.preferences.confirm.${confirmKey}Title`)}
+        message={t(`routingFx.preferences.confirm.${confirmKey}Message`)}
+        confirmLabel={t('routingFx.preferences.confirm.change')}
+        onConfirm={confirmed.confirm}
+        onCancel={confirmed.cancel}
+        testId="mixing-preferences-confirm"
+      />
     </div>
   )
 }

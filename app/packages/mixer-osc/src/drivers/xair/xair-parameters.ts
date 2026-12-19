@@ -5,7 +5,7 @@
 import type { ParameterMetadata } from '../../device/device-driver.js';
 import {
   COLOR_VALUES, GATE_MODE_VALUES, DYN_MODE_VALUES, DYN_DET_VALUES,
-  DYN_ENV_VALUES, DYN_RATIO_VALUES, EQ_TYPE_VALUES, MAIN_EQ_TYPE_VALUES,
+  DYN_ENV_VALUES, DYN_RATIO_VALUES, EQ_TYPE_VALUES,
   GATE_FILTER_TYPE_VALUES, FX_TYPE_VALUES, OFF_ON, pad2,
 } from '../x32/x32-constants.js';
 import {
@@ -242,7 +242,7 @@ export function buildXairParameters(): ParameterMetadata[] {
       ...buildConfigParams(prefix, label),
       ...buildDynParams(prefix, label),
       ...buildInsertParams(prefix, label),
-      ...buildEqParams(prefix, label, t.busEqBands, MAIN_EQ_TYPE_VALUES, true),
+      ...buildEqParams(prefix, label, t.busEqBands, EQ_TYPE_VALUES, true),
       pm(`${prefix}/mix/on`, `${label} mute (OFF = muted)`, onOff),
       pm(`${prefix}/mix/fader`, `${label} fader level`, { kind: 'level', minDb: -90, maxDb: 10 }, 'dB'),
       pm(`${prefix}/mix/lr`, `${label} LR assign (a subgroup)`, onOff),
@@ -259,7 +259,7 @@ export function buildXairParameters(): ParameterMetadata[] {
       ...buildConfigParams(prefix, label),
       ...buildDynParams(prefix, label, false),
       ...buildInsertParams(prefix, label, XAIR_LR_INSERT_SEL_VALUES),
-      ...buildEqParams(prefix, label, t.mainEqBands, MAIN_EQ_TYPE_VALUES, true),
+      ...buildEqParams(prefix, label, t.mainEqBands, EQ_TYPE_VALUES, true),
       pm(`${prefix}/mix/on`, `${label} mute (OFF = muted)`, onOff),
       pm(`${prefix}/mix/fader`, `${label} fader level`, { kind: 'level', minDb: -90, maxDb: 10 }, 'dB'),
       pm(`${prefix}/mix/pan`, `${label} balance`, { kind: 'linf', min: -100, max: 100, step: 2 }),

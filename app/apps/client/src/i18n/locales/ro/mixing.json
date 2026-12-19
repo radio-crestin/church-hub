@@ -764,6 +764,18 @@
       "fx": {
         "par": "Parametru de efect: rolul lui depinde de efect."
       }
+    },
+    "preset": {
+      "named": "Presetare {{name}}",
+      "kick": "Toba mare",
+      "snare": "Toba mică",
+      "acoustic": "Acustică",
+      "bass": "Bas",
+      "vocal": "Voce",
+      "gateHint": "Poarta de pornire din X AIR Edit; un Anulează îți aduce setările înapoi",
+      "dynHint": "Compresorul de pornire din X AIR Edit; un Anulează îți aduce setările înapoi",
+      "eqReset": "Resetează egalizatorul",
+      "eqResetHint": "Toate benzile plate, la frecvențele de pornire; un Anulează le aduce înapoi"
     }
   },
   "scenes": {
@@ -3834,20 +3846,44 @@
       "automixY": "Grupul Y",
       "automixYLock": "Grupul Y blocat",
       "console": "Consolă",
-      "consoleHelp": "Cum dă consola mute, cum pornește și ce măsoară analizorul ei.",
+      "consoleHelp": "Cum taie sunetul și cum pornește consola și cum măsoară analizorul.",
       "powerOnMute": "Pe mute la pornire",
       "hardMute": "Grupurile de mute opresc tot",
       "dcaMute": "DCA-ul dă mute canalelor lui",
       "playNext": "Redă fișierul următor",
       "rtaDetector": "Detectorul analizorului",
       "audio": "Sunet",
-      "audioHelp": "Doar afișate aici: dacă schimbi oricare, consola pierde sunetul, iar Church Hub pierde înregistrarea pe USB. Schimbă-le pe consolă când nu cântă nimic.",
+      "audioHelp": "Dacă schimbi oricare, consola pierde sunetul o clipă, iar Church Hub pierde și înregistrarea pe USB: schimbă-le când nu cântă nimic.",
       "sampleRate": "Frecvența de eșantionare",
       "usbChannels": "Canale USB",
       "network": "Rețea",
-      "networkHelp": "Doar afișată aici: o schimbare ar tăia legătura dintre Church Hub și consolă. Folosește X AIR Edit sau setările consolei.",
+      "networkHelp": "Numele mixerului este și numele rețelei lui Wi-Fi. Adresele sunt doar afișate: o schimbare ar tăia legătura dintre Church Hub și consolă (se face din setările consolei).",
       "mixerName": "Numele mixerului",
-      "address": "Adresa"
+      "address": "Adresa",
+      "rtaDecay": "Revenirea analizorului",
+      "midi": "MIDI",
+      "midiHelp": "Pe ce porturi MIDI ascultă și trimite consola: mufele DIN și portul USB.",
+      "midiPorts": "Porturi",
+      "midiBit": {
+        "dinRx": "Intrare DIN",
+        "dinTx": "Ieșire DIN",
+        "dinOsc": "OSC prin DIN",
+        "usbRx": "Intrare USB",
+        "usbTx": "Ieșire USB",
+        "usbOsc": "OSC prin USB",
+        "passThru": "Din USB în DIN"
+      },
+      "sampleRateHelp": "Frecvența de eșantionare a consolei; sunetul USB din Church Hub o urmează",
+      "usbChannelsHelp": "Câte canale duce interfața audio USB a consolei în fiecare sens",
+      "confirm": {
+        "change": "Schimbă",
+        "clockrateTitle": "Schimbi frecvența de eșantionare?",
+        "clockrateMessage": "Consola își repornește sunetul: se oprește o clipă, iar o înregistrare pe USB în curs se oprește.",
+        "usbifcmodeTitle": "Schimbi canalele USB?",
+        "usbifcmodeMessage": "Consola își repornește sunetul pe USB: înregistrarea și monitorizarea pe USB din Church Hub se opresc o clipă.",
+        "nameTitle": "Redenumești mixerul?",
+        "nameMessage": "Rețeaua lui Wi-Fi primește numele nou: telefoanele și tabletele conectate la cea veche trebuie să se conecteze din nou."
+      }
     }
   },
   "mixers": {

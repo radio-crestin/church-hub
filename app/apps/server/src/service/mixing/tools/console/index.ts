@@ -14,6 +14,7 @@ import { mixingGateTool } from './mixingGate'
 import { mixingInputTool } from './mixingInput'
 import { mixingMainTool } from './mixingMain'
 import { mixingSendsTool } from './mixingSends'
+import { mixingStripPresetTool } from './mixingStripPreset'
 import { oscConnectDeviceTool } from './oscConnectDevice'
 import { oscDisconnectDeviceTool } from './oscDisconnectDevice'
 import { oscGenerateSpectrogramTool } from './oscGenerateSpectrogram'
@@ -67,6 +68,7 @@ export const consoleTools = [
   mixingGateTool,
   mixingFxTool,
   mixingSendsTool,
+  mixingStripPresetTool,
   mixingBussesTool,
   mixingChannelsTool,
   mixingInputTool,

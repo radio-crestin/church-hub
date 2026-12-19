@@ -754,6 +754,18 @@
       "fx": {
         "par": "Effect parameter: its meaning depends on the effect."
       }
+    },
+    "preset": {
+      "named": "{{name}} preset",
+      "kick": "Kick",
+      "snare": "Snare",
+      "acoustic": "Acoustic",
+      "bass": "Bass",
+      "vocal": "Vocal",
+      "gateHint": "X AIR Edit's starting gate for it; one Undo puts yours back",
+      "dynHint": "X AIR Edit's starting compressor for it; one Undo puts yours back",
+      "eqReset": "Reset the EQ",
+      "eqResetHint": "Every band flat at its starting frequency; one Undo puts it back"
     }
   },
   "scenes": {
@@ -3758,20 +3770,44 @@
       "automixY": "Group Y",
       "automixYLock": "Group Y locked",
       "console": "Console",
-      "consoleHelp": "How the console mutes and starts, and what its analyser measures.",
+      "consoleHelp": "How the console mutes and starts, and how its analyser measures.",
       "powerOnMute": "Muted at power on",
       "hardMute": "Mute groups mute all",
       "dcaMute": "DCA mutes its channels",
       "playNext": "Play the next file",
       "rtaDetector": "Analyser detector",
       "audio": "Audio",
-      "audioHelp": "Shown, not changed here: changing either drops the console’s sound and Church Hub’s USB recording with it. Change them on the console when nothing is playing.",
+      "audioHelp": "Changing either drops the console’s sound for a moment, and Church Hub’s USB recording with it: change them when nothing is playing.",
       "sampleRate": "Sample rate",
       "usbChannels": "USB channels",
       "network": "Network",
-      "networkHelp": "Shown, not changed here: a change would cut Church Hub off from the console. Use X AIR Edit or the console’s own setup.",
+      "networkHelp": "The mixer’s name is its Wi-Fi network’s name. Its addresses are only shown: a change would cut Church Hub off from the console (the console’s own setup does it).",
       "mixerName": "Mixer name",
-      "address": "Address"
+      "address": "Address",
+      "rtaDecay": "Analyser decay",
+      "midi": "MIDI",
+      "midiHelp": "Which MIDI ports the console listens to and sends on: its DIN sockets and its USB port.",
+      "midiPorts": "Ports",
+      "midiBit": {
+        "dinRx": "DIN in",
+        "dinTx": "DIN out",
+        "dinOsc": "OSC over DIN",
+        "usbRx": "USB in",
+        "usbTx": "USB out",
+        "usbOsc": "OSC over USB",
+        "passThru": "USB to DIN"
+      },
+      "sampleRateHelp": "The console’s sample rate; Church Hub’s USB audio follows it",
+      "usbChannelsHelp": "How many channels the console’s USB audio interface carries each way",
+      "confirm": {
+        "change": "Change",
+        "clockrateTitle": "Change the sample rate?",
+        "clockrateMessage": "The console restarts its audio: the sound stops for a moment, and a USB recording in progress stops.",
+        "usbifcmodeTitle": "Change the USB channels?",
+        "usbifcmodeMessage": "The console restarts its USB audio: Church Hub’s USB recording and monitoring stop for a moment.",
+        "nameTitle": "Rename the mixer?",
+        "nameMessage": "Its Wi-Fi network takes the new name: phones and tablets on the old one have to join it again."
+      }
     }
   },
   "mixers": {
