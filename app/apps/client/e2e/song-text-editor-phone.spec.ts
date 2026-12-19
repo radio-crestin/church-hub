@@ -104,6 +104,26 @@ async function setKeyboard(page: Page, px: number) {
   }, px)
 }
 
+/**
+ * The picker sits in the middle of the space the screen has left: between
+ * the top and the keyboard (`covered` px of it), wholly inside it.
+ */
+async function expectCenteredAboveKeyboard(
+  page: Page,
+  picker: Locator,
+  covered: number,
+) {
+  const keyboardTop = page.viewportSize()!.height - covered
+  await expect(async () => {
+    const box = (await picker.boundingBox())!
+    const above = box.y
+    const below = keyboardTop - (box.y + box.height)
+    expect(above).toBeGreaterThanOrEqual(0)
+    expect(below).toBeGreaterThanOrEqual(0)
+    expect(Math.abs(above - below)).toBeLessThanOrEqual(4)
+  }).toPass()
+}
+
 const marked = (page: Page, mark: string) =>
   page.getByTestId('song-text-editor').locator(`[data-mark~="${mark}"]`)
 
@@ -197,14 +217,9 @@ for (const phone of PHONES) {
         const picker = page.getByRole('dialog', { name: 'Chord for “cântă”' })
         await expect(picker).toBeVisible()
         await expect(picker.getByTestId('slide-chord-filter')).toBeFocused()
-        // With the keyboard up, the list ends above it.
+        // With the keyboard up, it sits centered in the space above it.
         await setKeyboard(page, KEYBOARD_PX)
-        const keyboardTop = page.viewportSize()!.height - KEYBOARD_PX
-        await expect(async () => {
-          const box = (await picker.boundingBox())!
-          expect(box.y).toBeGreaterThanOrEqual(0)
-          expect(box.y + box.height).toBeLessThanOrEqual(keyboardTop)
-        }).toPass()
+        await expectCenteredAboveKeyboard(page, picker, KEYBOARD_PX)
         await page.keyboard.type('am')
         await expect(
           picker.getByTestId('slide-chord-option').first(),
@@ -397,6 +412,12 @@ test('slides are labelled by themselves, and a label can be chosen or typed inst
       'aria-pressed',
       'true',
     )
+    // Centered on the screen, or in the space above the keyboard when it is up.
+    await setKeyboard(page, 0)
+    await expectCenteredAboveKeyboard(page, picker, 0)
+    await setKeyboard(page, KEYBOARD_PX)
+    await expectCenteredAboveKeyboard(page, picker, KEYBOARD_PX)
+    await setKeyboard(page, 0)
     await picker.getByTestId('slide-label-option').getByText('Bridge').tap()
     await expect(picker).toHaveCount(0)
     await expect(labels).toHaveText(['V1', 'C1', 'Bridge', 'C1', 'V2'])

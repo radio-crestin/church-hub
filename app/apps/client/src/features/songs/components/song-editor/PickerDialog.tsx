@@ -13,9 +13,10 @@ interface PickerDialogProps {
  * The song editor's pickers (a word's chord, a slide's label) as a modal: a
  * title and Close on top, the choices under it. It opens as soon as it is
  * drawn, still in the tap that asked for it, so a field the picker focuses
- * brings a phone's keyboard up. On a phone it hangs from the top and ends
- * above the on-screen keyboard (followKeyboard); Escape, Close or a tap
- * outside it closes it.
+ * brings a phone's keyboard up. It sits centered in the space the screen has
+ * left: between the top and the on-screen keyboard while one is up
+ * (followKeyboard), else in the middle. Escape, Close or a tap outside it
+ * closes it.
  */
 export function PickerDialog({
   title,
@@ -37,7 +38,7 @@ export function PickerDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       data-testid={testId}
-      className="inset-x-0 top-0 mx-auto mt-[calc(var(--top-inset)+0.75rem)] max-h-[calc(100dvh-var(--keyboard-height,0px)-var(--top-inset)-1.5rem)] w-[calc(100%-1.5rem)] max-w-md flex-col overflow-hidden rounded-xl border border-line bg-panel p-0 text-fg shadow-popover backdrop:bg-black/50 open:flex sm:mt-[12vh]"
+      className="inset-x-0 top-[calc(var(--top-inset)+0.75rem)] bottom-[calc(var(--keyboard-height,0px)+0.75rem)] m-auto h-fit max-h-[calc(100dvh-var(--keyboard-height,0px)-var(--top-inset)-1.5rem)] w-[calc(100%-1.5rem)] max-w-md flex-col overflow-hidden rounded-xl border border-line bg-panel p-0 text-fg shadow-popover backdrop:bg-black/50 open:flex"
       // Escape asks to close; the editor closes it by taking it away.
       onCancel={(event) => {
         event.preventDefault()
