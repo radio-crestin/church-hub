@@ -36,9 +36,11 @@ export function sendSettings(
       continue
     }
     const odd = b.bus % 2 === 1 ? b.bus : b.bus - 1
-    const pairKept = plan.buses.some(
-      (x) => x.keepSends && (x.bus === odd || x.bus === odd + 1),
-    )
+    // A pair shared with a kept mix or the PA keeps its tap: the house mix is the PA's.
+    const pairKept =
+      plan.buses.some(
+        (x) => x.keepSends && (x.bus === odd || x.bus === odd + 1),
+      ) || (plan.houseBuses ?? []).some((x) => x === odd || x === odd + 1)
     if (tapped.has(odd) || pairKept) continue
     tapped.add(odd)
     const pairSend = `${ch}/mix/${sendIndex(plan.model, { bus: odd })}`
@@ -46,7 +48,9 @@ export function sendSettings(
     if (b.stereo) set(`${pairSend}/panFollow`, 'ON')
   }
   if (plan.model !== 'xair') return
-  for (const f of plan.fx.filter((x) => x.use === 'send')) {
+  for (const f of plan.fx.filter(
+    (x) => x.use === 'send' || x.use === 'spare',
+  )) {
     const send = `${ch}/mix/${sendIndex('xair', { fx: f.slot })}`
     sendLevel(
       'xair',

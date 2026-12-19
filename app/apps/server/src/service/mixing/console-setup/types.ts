@@ -2,15 +2,17 @@
 // performers, the console as it is now), what it proposes (the plan), and the
 // record kept of each proposal (Mixing › Settings › Console setup).
 // Ported from AI Mixing's console setup. Left out on purpose: the room's
-// speakers and geometry (Church Hub's rooms have none yet, so no house mixes on
-// buses, no fill matrices from speakers, no stage pans from positions),
-// preamp gains from recordings, capture setups and the solo loop. Host FX
-// slots and monitors on USB are planned around: what they hold is never
-// written, and their channels keep their inputs (held/).
+// room's geometry (no fill matrices from speakers, no stage pans from
+// positions), capture setups and the solo loop. The room's speakers say which
+// buses drive the PA (houseBuses); preamp gains come from a recording only as
+// suggestions (gainsFrom). Host FX slots and monitors on USB are planned
+// around: what they hold is never written, and their channels keep their
+// inputs (held/); the setup's own Host FX (hostFx) are added once it is applied.
 import type { DiffGroup } from '@church-hub/mixer-osc'
 
 import type { PerformerRole } from '../performers'
 import type { PlanText } from '../planText/planText'
+import type { RecordingGains } from '../recordings/analysis/recordingGains'
 
 export type { DiffGroup }
 
@@ -97,6 +99,10 @@ export interface PlanOptions {
   keepExisting?: boolean | KeepExisting
   /** An ambience / audience mic's sends to the monitor buses go off. */
   ambienceSends?: 'off'
+  /** The vocal plate, vocal delay and drum room run on the computer (Host FX), the console's plate kept as the fallback. */
+  hostFx?: boolean
+  /** With the PA on buses: the planned channels' pre-fader sends to those buses go post-fader (levels kept). */
+  houseTap?: 'POST'
 }
 
 // ---------- the console as it is now ----------
@@ -191,6 +197,13 @@ export interface MixerNow {
   usbSends?: UsbSendNow[]
   /** Channels a Host FX slot or a monitor on USB holds: their inputs stay where they are. */
   held?: HeldChannel[]
+  /** This console's Host FX slots, and what feeds a send slot: the setup adds none in their place. */
+  hostSlots?: Array<{
+    slotId: string
+    name: string
+    bus?: number
+    fxSend?: number
+  }>
 }
 
 export interface PlanRequest {
@@ -198,6 +211,8 @@ export interface PlanRequest {
   inputs: ConsoleInput[]
   performers?: SetupPerformer[]
   options?: PlanOptions
+  /** Buses the room's main, centre, sub and fill speakers hang on (the PA): never a monitor or subgroup, their sends are the house mix. */
+  houseBuses?: number[]
   current?: MixerNow
 }
 
@@ -279,6 +294,8 @@ export interface ChannelPlan {
   carried?: Record<string, string | number>
   /** Sends turned off (ambienceSends). */
   sendsOff?: number[]
+  /** Sends to the PA buses switched to post-fader (houseTap), levels kept: X Air the send's tap, X32 its pair's type. */
+  postSends?: number[]
 }
 
 export type BusKind = 'monitor' | 'subgroup' | 'fx-send'
@@ -332,10 +349,15 @@ export interface FxPlan {
   slot: number
   type: string
   name: string
-  /** kept: the slot, its send and its return stay as they are. */
-  use: 'send' | 'insert' | 'kept'
+  /**
+   * kept: the slot, its send and its return stay as they are; spare: a Host
+   * FX effect plays its send instead (its return muted, its effect left as it is).
+   */
+  use: 'send' | 'insert' | 'kept' | 'spare'
   /** A kept slot the user set up. */
   userSet?: boolean
+  /** The console's plate kept for when the computer's plate stops: its return muted. */
+  fallback?: boolean
   /** The effect a send slot carries. */
   feeds?: FxUse
   /** The bus (X32) or FX send (X Air) that feeds a send effect. */
@@ -348,6 +370,38 @@ export interface FxPlan {
   insertedOn?: string[]
   why: string
 }
+
+/** Where a Host FX effect comes back: a channel (and the next), the X Air aux return, or an X Air FX return. */
+export type HostReturnTo = number | 'aux' | { kind: 'fxreturn'; number: number }
+
+/** A send effect on the computer (Host FX), fed by the bus or FX send its console slot had. */
+export interface HostFxSlotPlan {
+  slotId: string
+  name: string
+  feeds: FxUse
+  /** The console slot whose send it takes over. */
+  replaces: number
+  fedBy: string
+  /** The strips it comes back on ("ch/31", "rtn/aux", "rtn/1"). */
+  returns: string[]
+  /** host_fx_routing_apply's arguments. */
+  routing: {
+    kind: 'send'
+    name: string
+    bus?: number
+    fxSend?: number
+    returnTo: HostReturnTo
+    stereo: true
+  }
+  /** host_fx_add's arguments, then host_fx_set's (the delay's tempo). */
+  effect: { effect: string; preset: string; params?: Record<string, number> }
+  /** Set once applying the setup added it: undoing the setup removes it. */
+  added?: boolean
+  why: string
+}
+
+/** Preamp gains suggested from a recording (gainsFrom): told, never written. */
+export type SetupGains = RecordingGains | { recording: null; message: string }
 
 export interface MatrixPlan {
   matrix: number
@@ -399,6 +453,12 @@ export interface ConsolePlan {
   dcas: GroupPlan[]
   muteGroups: GroupPlan[]
   fx: FxPlan[]
+  /** Effects on the computer the setup adds when applied (absent on setups planned before Host FX). */
+  hostFx?: HostFxSlotPlan[]
+  /** The PA's buses (from the room's speakers). */
+  houseBuses?: number[]
+  /** Preamp gains suggested from a recording (gainsFrom): in the manual steps, never written. */
+  gains?: SetupGains
   outputs: OutputPlan
   /** Strips outside the inputs the setup leaves exactly as they are. */
   kept: string[]

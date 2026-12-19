@@ -2399,7 +2399,29 @@
       "heldChannel": "Ch {{channel}} ({{holder}})",
       "heldLeft_one": "O setare rămâne cum e: are nevoie de ea {{holder}}.",
       "heldLeft_few": "{{count}} setări rămân cum sunt: are nevoie de ele {{holder}}.",
-      "heldLeft_other": "{{count}} de setări rămân cum sunt: are nevoie de ele {{holder}}."
+      "heldLeft_other": "{{count}} de setări rămân cum sunt: are nevoie de ele {{holder}}.",
+      "hostFxChannels": "Can. {{first}}–{{second}}",
+      "hostFxOn": "{{name}}, cu returul pe {{back}}",
+      "hostFxAdds": "Pe calculator (Host FX): {{effects}}. Când aplici configurarea, se adaugă; când o anulezi, se scot. Calculatorul trebuie să rămână legat la USB-ul mixerului toată slujba.",
+      "hostFxNoReturn": "Nu e nicio pereche de canale libere pentru {{name}} de pe calculator: rămâne pe FX{{slot}} al mixerului.",
+      "hostFxNoReturnXair": "Nu e niciun retur FX, retur aux sau pereche de canale libere pentru {{name}} de pe calculator: rămâne pe FX{{slot}} al mixerului.",
+      "hostFxExists": "Calculatorul rulează deja {{slot}} acolo unde configurarea ar pune {{name}}: rămâne cum e.",
+      "hostFxBlock": "Canalele {{from}}–{{to}} vin înapoi de pe placă pentru efectele de pe calculator: {{channels}} trec prin calculator (cu câteva ms întârziere și fără sunet dacă se oprește).",
+      "hostFxFallback": "Dacă se oprește calculatorul în timpul slujbei, pornește returul FX{{slot}} („Bkp Plate”, placa mixerului): vocile își recapătă imediat reverbul.",
+      "hostFxFallbackOwnReturn": "Dacă se oprește calculatorul în timpul slujbei, oprește USB-ul pe returul FX {{n}}: redă din nou placa mixerului, cu același EQ și aceleași trimiteri.",
+      "houseOnFxBus": "Busul {{bus}} alimentează sonorizarea sălii și e și sursa implicită a FX{{slot}}: mută de mână acel efect pe alt bus.",
+      "housePreFader_one": "{{buses}} (sonorizarea sălii) primește semnal înainte de fader de la un canal: faderul lui nu schimbă ce aude sala, doar mixul principal.",
+      "housePreFader_few": "{{buses}} (sonorizarea sălii) primește semnal înainte de fader de la {{count}} canale: faderele lor nu schimbă ce aude sala, doar mixul principal.",
+      "housePreFader_other": "{{buses}} (sonorizarea sălii) primește semnal înainte de fader de la {{count}} de canale: faderele lor nu schimbă ce aude sala, doar mixul principal.",
+      "houseTapStep": "Ca faderele să schimbe ce aude sala, trece după fader trimiterile canalelor spre {{buses}} (nivelurile rămân), de mână sau planificând din nou cu trimiterile spre sală după fader.",
+      "houseTapPost_one": "{{buses}} (sonorizarea sălii): trimiterea de la un canal trece după fader, cu nivelul păstrat, deci faderul lui schimbă acum ce aude sala. Verifică balansul înainte de slujbă.",
+      "houseTapPost_few": "{{buses}} (sonorizarea sălii): trimiterile de la {{count}} canale trec după fader, cu nivelurile păstrate, deci faderele canalelor schimbă acum ce aude sala. Verifică balansul înainte de slujbă.",
+      "houseTapPost_other": "{{buses}} (sonorizarea sălii): trimiterile de la {{count}} de canale trec după fader, cu nivelurile păstrate, deci faderele canalelor schimbă acum ce aude sala. Verifică balansul înainte de slujbă.",
+      "noGainRecording": "Nu e nicio înregistrare încheiată a acestui mixer din care să se sugereze câștigul preamplificatoarelor: setează-l la proba de sunet.",
+      "gainsUnchanged": "Înregistrarea {{name}} din {{date}} nu sugerează nicio schimbare de câștig.",
+      "gainsFrom": "Câștigul preamplificatoarelor sugerat de înregistrarea {{name}} din {{date}}: {{gains}}. Configurarea nu setează niciodată câștigul: setează-l pe fiecare la proba de sunet, cu cel mult 6 dB o dată.",
+      "gainOn": "{{channel}} {{from}} → {{to}} dB",
+      "gainChange": "{{channel}} {{change}} dB"
     },
     "measure": {
       "probeNotHeard": "Baleiajul de probă de {{probe}} dBFS nu s-a auzit peste zgomotul sălii (vârf {{peak, number}} dBFS, zgomotul dinainte a ajuns la {{noise, number}} dBFS), așa că baleiajul a cântat la {{level, number}} dBFS. Dacă înregistrarea nu are baleiajul în ea, verifică rutarea, amplificatorul și boxa.",
@@ -3168,7 +3190,8 @@
     "processingShort": {
       "lowCut": "Filtru trece-sus {{hz}} Hz",
       "comp": "Compresor {{ratio}}:1"
-    }
+    },
+    "spare": "liber: calculatorul îi redă trimiterea"
   },
   "listen": {
     "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo.",

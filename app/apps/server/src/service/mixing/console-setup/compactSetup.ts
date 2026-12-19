@@ -16,6 +16,7 @@ export function compactSetup(setup: ConsoleSetup) {
     ...setupNotesInEnglish(setup),
     skipped: setup.skipped,
     plan: summarizePlan(setup.plan),
+    ...(setup.plan.gains && { gains: setup.plan.gains }),
     diff: summarizeDiff(setup.diff.groups, setup.plan),
     more: 'verbose: true returns the whole plan (every EQ band, gate, compressor, send and why) and the diff field by field; console_setup_get returns the saved setup.',
   }

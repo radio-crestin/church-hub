@@ -2,7 +2,7 @@ import { channelNow, type Draft } from './draft'
 import { DCA_LAYOUT, fxMembers, inGroup } from './groupLayouts'
 import { setupText } from './setupText'
 import { namedText } from '../../planText/namedText'
-import type { ChannelPlan, FxPlan, GroupPlan } from '../types'
+import type { ChannelPlan, FxPlan, GroupPlan, HostFxSlotPlan } from '../types'
 
 /**
  * DCAs in layout order. A DCA the user named keeps its name and colour (kept
@@ -13,8 +13,9 @@ export function planDcas(
   draft: Draft,
   channels: ChannelPlan[],
   fx: FxPlan[],
+  hostFx: HostFxSlotPlan[],
 ): GroupPlan[] {
-  const fxReturns = fxMembers(fx)
+  const fxReturns = fxMembers(fx, hostFx)
   const used = DCA_LAYOUT[draft.model].filter((spec) =>
     spec.fx ? fxReturns.length > 0 : channels.some((c) => inGroup(spec, c)),
   )
