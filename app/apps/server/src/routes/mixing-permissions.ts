@@ -175,6 +175,16 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   },
   {
     method: 'POST',
+    path: `${MX}/test/broadcast-write`,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'POST',
+    path: `${MX}/test/broadcast-feed-drop`,
+    permission: 'mixing.setup',
+  },
+  {
+    method: 'POST',
     path: `${MX}/test/measure-routing`,
     permission: 'mixing.control',
   },

@@ -19,6 +19,8 @@ import {
   undoChange,
   undoGroup,
 } from '../service/mixing'
+import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
+import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
 import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
 
 const MAX_PAGE = 200
@@ -169,6 +171,16 @@ export async function answerMixingChanges(
         Number.isInteger(failRestarts) ? Number(failRestarts) : 0,
       )
       return Response.json({ data: { exited: true } })
+    }
+    case 'POST /api/mixing/test/broadcast-write': {
+      if (!MIXING_TEST_HOOKS) return null
+      const result = await broadcastWriteForTest(await readBody(req), userId)
+      return Response.json({ data: result })
+    }
+    case 'POST /api/mixing/test/broadcast-feed-drop': {
+      if (!MIXING_TEST_HOOKS) return null
+      await dropFeedForTest((await readBody(req)).feed)
+      return Response.json({ data: { dropped: true } })
     }
     default:
       return null

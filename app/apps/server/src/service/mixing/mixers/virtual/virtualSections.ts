@@ -1,3 +1,4 @@
+import { broadcastSection } from '../../broadcast/virtualSection'
 import { saveChain } from '../../hostfx/chain/saveChain'
 import type { ChainLog } from '../../hostfx/changes/types'
 import { inSlotTurn } from '../../hostfx/locks/inSlotTurn'
@@ -8,7 +9,7 @@ import { activeMixer } from '../activeMixer'
 /** What a virtual mixer configuration holds, by section: each saves and puts back its own settings. */
 export type VirtualSettings = Record<string, unknown>
 
-interface VirtualSection {
+export interface VirtualSection {
   key: string
   /** The section's settings now. */
   capture(): unknown
@@ -52,8 +53,8 @@ const hostFx: VirtualSection = {
   },
 }
 
-/** The virtual mixer's sections; the broadcast mix (CH-299) adds its own here. */
-const SECTIONS: VirtualSection[] = [hostFx]
+/** The virtual mixer's sections: Host FX and the broadcast mix (CH-299). */
+const SECTIONS: VirtualSection[] = [hostFx, broadcastSection]
 
 /** The virtual mixer's settings now, by section. */
 export function captureVirtualSettings(): VirtualSettings {

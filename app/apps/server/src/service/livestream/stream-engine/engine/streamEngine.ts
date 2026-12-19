@@ -43,6 +43,8 @@ let lastError: string | null = null
 let onFrames: (() => void) | null = null
 let respawnTimer: ReturnType<typeof setTimeout> | null = null
 let stoppingNow: Promise<void> | null = null
+/** A restart asked for (its inputs changed), not a crash: it starts again at once and counts no failure. */
+let restartAsked = false
 const gaveUpListeners = new Set<(error: string) => void>()
 
 /** The relay or camera stream now, for the livestream page. */
@@ -137,6 +139,11 @@ function handleExit(ended: FfmpegProcess, code: number) {
   status.receiving = false
   status.fps = null
   if (!job || starting || stopping) return
+  if (restartAsked) {
+    restartAsked = false
+    respawn()
+    return
+  }
   if (job.source === 'obs-relay' && code === 0) {
     logger.info('OBS stopped sending: listening for it again')
     respawn()
@@ -208,6 +215,7 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
   starting = true
   stopping = false
   failures = 0
+  restartAsked = false
   status = {
     ...IDLE,
     running: true,
@@ -232,6 +240,17 @@ export async function startStreamEngine(next: EngineJob): Promise<void> {
   } finally {
     starting = false
   }
+}
+
+/**
+ * Starts the running stream's FFmpeg again at once, its arguments read anew (the broadcast mix came or went as
+ * its sound): the same HLS goes on, and no failure is counted. Nothing happens while it starts or stops.
+ */
+export function restartStreamEngine(why: string): void {
+  if (!job || !proc || starting || stopping) return
+  logger.info(`Restarting the stream's FFmpeg: ${why}`)
+  restartAsked = true
+  proc.kill()
 }
 
 /**

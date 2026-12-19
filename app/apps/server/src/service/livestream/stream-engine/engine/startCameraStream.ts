@@ -1,6 +1,7 @@
 import { FFMPEG_BASE_ARGS } from './ffmpegBaseArgs'
 import { startStreamEngine } from './streamEngine'
 import { createLogger } from '../../../../utils/logger'
+import { relayBroadcastArgs } from '../../../mixing/broadcast/output/relayBroadcastArgs'
 import { captureFilters, captureInputArgs } from '../devices/captureInputArgs'
 import { listCaptureDevices } from '../devices/listCaptureDevices'
 import { isTestCamera } from '../devices/testCamera'
@@ -52,6 +53,8 @@ function cameraArgs(
 ) {
   return (append: boolean) => {
     const input = captureInputArgs(camera, devices, deviceMode)
+    const inputs = input.args.filter((arg) => arg === '-i').length
+    const broadcast = relayBroadcastArgs(inputs)
     const video = videoEncoderArgs(encoder, {
       bitrateKbps: camera.videoBitrateKbps,
       fps: camera.fps,
@@ -61,10 +64,11 @@ function cameraArgs(
       ...FFMPEG_BASE_ARGS,
       ...video.global,
       ...input.args,
+      ...(broadcast?.input ?? []),
       '-map',
       input.video,
       '-map',
-      input.audio,
+      broadcast?.audioMap ?? input.audio,
       ...video.output,
       '-c:a',
       'aac',

@@ -1,5 +1,6 @@
 import { broadcastRun } from '../engine/broadcastRun'
 import { callBroadcast } from '../engine/callBroadcast'
+import { checkedSetup } from '../engine/checkedSetup'
 import { endBroadcastRecovery } from '../engine/recoverBroadcast'
 import { startBroadcast } from '../engine/startBroadcast'
 import { stopBroadcast } from '../engine/stopBroadcast'
@@ -7,6 +8,7 @@ import { syncBroadcast } from '../engine/syncBroadcast'
 import { isConsoleConnected } from '../follow/isConsoleConnected'
 import { syncObsFeeds } from '../output/obsFeedInputs'
 import { swapObsFeeds } from '../output/swapObsFeeds'
+import { syncRelayFeed } from '../output/syncRelayFeed'
 import { withFeedPorts } from '../output/withFeedPorts'
 import { readBroadcast } from '../store/readBroadcast'
 import { upsertBroadcast } from '../store/upsertBroadcast'
@@ -58,7 +60,9 @@ export async function commitBroadcast(
 ): Promise<void> {
   if (!same(before.config, after.config)) {
     const config = await withFeedPorts(after.config)
-    if (!broadcastRun().running) await callBroadcast('validate', { config })
+    if (!broadcastRun().running) {
+      await checkedSetup(() => callBroadcast('validate', { config }))
+    }
     await syncBroadcast(config)
   }
   const { live } = after
@@ -71,5 +75,6 @@ export async function commitBroadcast(
     !same(before.config.output, after.config.output)
   ) {
     await syncObsFeeds()
+    syncRelayFeed()
   }
 }
