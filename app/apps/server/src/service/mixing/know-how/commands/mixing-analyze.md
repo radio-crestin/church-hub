@@ -15,7 +15,7 @@ Diagnose like a systems engineer: evidence first, one cause at a time, the fix t
 
 - **Memory:** read `device_memory_get` (this console), `agent_memory_get` (how this church wants it mixed) and `room_memory_get` (the hall, its mics, who plays) before any change, and follow them; the person's edits win. Before you finish, one row per new finding: `device_memory_add_observation`, `agent_memory_add_observation` or `room_memory_add_observation`.
 - **Show, then apply:** `map_highlight` the controls and the values you propose, so the person sees them in the app; `map_status` says whether they applied or dismissed it (never apply what they dismissed); `map_clear` when done.
-- **Listen with the person:** Church Hub can't hear the room itself (no audio recording yet): the person's ears are your microphone. Ask what they hear, where in the hall, and when.
+- **Listen with the person:** the channels' audio tells you what each one carries (step 1), not how the hall sounds: the person's ears are your room microphone. Ask what they hear, where in the hall, and when.
 
 ## 1. Capture
 
@@ -23,9 +23,8 @@ Diagnose like a systems engineer: evidence first, one cause at a time, the fix t
 2. Quick look: `osc_get_meters` `all` three times a few seconds apart while the band plays; `osc_get_rta` for the analyser now.
 3. Recording: 30–120 s of representative material (the loudest song, plus a quiet passage if noise is the question): `osc_start_rta_recording` with `intervalMs` 100 (50 for drums and gates), `source` the strip to analyse (the main, or one channel), `maxDurationSeconds` to stop by itself. Then `osc_stop_rta_recording`, `osc_generate_spectrogram_png` (the picture) and `osc_generate_spectrogram` (each strip's average, peak, lowest and clipped moments, a text heat map, the analyser per octave).
 4. What changed meanwhile: `osc_list_changes` (a level jump may be a fader someone moved, not the band).
-5. Deeper numbers (loudness, comparing takes, trends in the change log): Python, `analyze-python`.
-
-Not in Church Hub yet: audio recordings and their analysis (clipping regions, feedback Q, noise floor, phase correlation, crest factor), multitrack recordings, a solo listening loop. Where the table below needs them, use the person's ears and the meters.
+5. The channels' audio: `audio_capture` (a few seconds of the USB sends, or a window of the running recording, never a second recording), then `audio_analyze` (levels, LUFS, clipping, noise floor, ringing peaks with their Q, build-ups, masking, delay between two mics, pre against post) and `mix_check` (what each channel needs: role, empty mics, mud and harshness, gate, compressor and high-pass suggestions, the instrument masking each voice). A finished service: the same on its multitrack recording (`recording_list`, `recording_analyze`). One strip by ear: `listen` (ask first during a service).
+6. Deeper numbers (loudness, comparing takes, trends in the change log): Python, `analyze-python`.
 
 ## 2. Read the evidence
 

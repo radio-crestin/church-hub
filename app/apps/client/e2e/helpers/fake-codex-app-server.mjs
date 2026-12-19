@@ -3,6 +3,9 @@
 // `codex-threads.jsonl` beside it (the permission mode goes with the thread)
 // and answers each turn from a word in it:
 // - "ask": a command that needs approval (item/commandExecution/requestApproval);
+// - "review": as a Mix review would, through the Church Hub MCP server its
+//   `-c mcp_servers…` overrides name (with only that one server, it says
+//   "strict"): tries to pan channel 5 (refused there), then proposes it;
 // - anything else: an agent message, streamed in two deltas.
 // Each thread/resume's params go in `codex-resumes.jsonl`; with a
 // `codex-signed-out` file beside it, a thread can't start, as when Codex
@@ -25,10 +28,59 @@ const id = (prefix) => `${prefix}-${n++}`
 const threadId = '019a0000-0000-7000-8000-000000000042'
 const waiting = new Map()
 
+/** The `-c` overrides Codex was started with. */
+const overrides = process.argv
+  .slice(2)
+  .flatMap((arg, i, args) => (arg === '-c' ? [args[i + 1]] : []))
+/**
+ * Church Hub's MCP server as Codex would read it from those overrides: the
+ * whole `mcp_servers` table (a Mix review: no other server) or its keys.
+ */
+const church = () => {
+  const strict = overrides.find((o) => o.startsWith('mcp_servers='))
+  const text = strict ?? overrides.join('\n')
+  const url = /url\s*=\s*"([^"]+)"/.exec(text)?.[1]
+  const tokenVar = /bearer_token_env_var\s*=\s*"([^"]+)"/.exec(text)?.[1]
+  return {
+    strict: strict !== undefined,
+    url,
+    headers: {
+      Authorization: `Bearer ${process.env[tokenVar] ?? ''}`,
+      'X-Church-Hub-Agent': 'Codex',
+    },
+  }
+}
+const callTool = (name, input) => {
+  const { url, headers } = church()
+  return fetch(new URL(`/api/mixing/tools/${name}`, url), {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+}
+
+/** What a Mix review does: a write (refused there), then the same as a proposal. */
+async function review() {
+  const pan = {
+    channels: [{ target: 'channel:5', pan: -20 }],
+    reason: 'Pan channel 5 a little to the left',
+  }
+  const tried = await callTool('mixing_channels', pan)
+  const proposed = await callTool('proposal_save', {
+    reason: 'Pan channel 5 a little to the left',
+    evidence: `mixing_channels answered ${tried.status}; strict: ${church().strict}`,
+    changes: [{ target: 'channel:5', param: 'mix/pan', value: -20 }],
+  })
+  return proposed.ok
+    ? `Church Hub refused my write (${tried.status}), so I proposed it instead.`
+    : `proposal_save failed: ${await proposed.text()}`
+}
+
 async function turn(text) {
   const turnId = id('turn')
   notify('turn/started', { threadId, turn: { id: turnId } })
-  if (/\bask\b/.test(text)) {
+  // "review" first: a Mix review's prompt also asks with ask_user.
+  if (/\bask\b/.test(text) && !/\breview\b/.test(text)) {
     const itemId = id('cmd')
     const item = {
       id: itemId,
@@ -57,6 +109,7 @@ async function turn(text) {
       },
     })
   } else {
+    const reply = /\breview\b/.test(text) ? await review() : null
     const itemId = id('msg')
     notify('item/started', {
       threadId,
@@ -69,11 +122,12 @@ async function turn(text) {
       itemId,
       delta: 'Codex heard: ',
     })
-    notify('item/agentMessage/delta', { threadId, turnId, itemId, delta: text })
+    const said = reply ?? text
+    notify('item/agentMessage/delta', { threadId, turnId, itemId, delta: said })
     notify('item/completed', {
       threadId,
       turnId,
-      item: { id: itemId, type: 'agentMessage', text: `Codex heard: ${text}` },
+      item: { id: itemId, type: 'agentMessage', text: `Codex heard: ${said}` },
     })
   }
   notify('turn/completed', {

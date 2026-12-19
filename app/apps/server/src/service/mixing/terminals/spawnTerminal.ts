@@ -18,6 +18,7 @@ import { terminalLabel } from './terminalLabel'
 import { terminalRegistry } from './terminalRegistry'
 import type { TerminalInfo, TerminalRequest } from './types'
 import { agentConnection } from '../agents/agentConnection'
+import { mixReviewPrompt } from '../playbooks/mixReviewPrompt'
 
 /** `t` and base-36 letters and digits, as the routes match it. */
 const newTerminalId = () =>
@@ -75,8 +76,11 @@ export function spawnTerminal(
   }
   terminalRegistry.set(id, session)
   session.start()
-  if (request.prompt && session instanceof ConversationSession) {
-    session.begin(request.prompt)
+  const prompt = request.review
+    ? mixReviewPrompt(request.prompt)
+    : request.prompt
+  if (prompt && session instanceof ConversationSession) {
+    session.begin(prompt)
   }
   notifyTerminalsChanged()
   return session.info()

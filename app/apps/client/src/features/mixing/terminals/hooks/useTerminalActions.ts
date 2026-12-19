@@ -11,8 +11,10 @@ export interface StartTerminal {
   mode: SessionMode
   cols: number
   rows: number
-  /** A conversation's first message (Start on a playbook). */
+  /** A conversation's first message (Start on a playbook; a Mix review's request). */
   prompt?: string
+  /** A Mix review: the agent proposes and can't write to any mixer. */
+  review?: boolean
 }
 
 /** Start, restart and close terminals, switch an agent's view, and allow other devices; the list is read again after each. */
