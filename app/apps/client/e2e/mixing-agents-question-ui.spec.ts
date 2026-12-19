@@ -99,12 +99,27 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
     page,
   }) => {
     const conversation = await startClaude(page)
+    // The page stays on screen while the first question's texts load: it
+    // never blinks out, taking the operator's focus (a fader's keys) with it.
+    await page.evaluate(() => {
+      const shown = document.querySelector<HTMLElement>(
+        '[data-testid="mixing-page"]',
+      )
+      if (!shown) throw new Error('no Mixing page')
+      new MutationObserver(() => {
+        if (shown.style.display === 'none') shown.dataset.blinked = 'true'
+      }).observe(shown, { attributes: true, attributeFilter: ['style'] })
+    })
 
     await write(page, 'micui')
     const card = conversation.getByTestId('mixing-conversation-question')
     await expect(card).toHaveAttribute('data-status', 'pending')
     const ui = card.getByTestId('question-ui')
     await expect(ui).toHaveAttribute('data-ui-type', 'mic-placement')
+    await expect(page.getByTestId('mixing-page')).not.toHaveAttribute(
+      'data-blinked',
+      'true',
+    )
     // Drawn from the top and the side, with what to do in words.
     await expect(ui.getByRole('img')).toHaveCount(2)
     await expect(ui).toContainText('Beta 52A')

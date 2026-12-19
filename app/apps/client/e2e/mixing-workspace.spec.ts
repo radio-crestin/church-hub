@@ -478,6 +478,46 @@ test.describe('Mixing workspace', () => {
     }
   })
 
+  test('the page never blinks out when the first change of the session arrives', async ({
+    page,
+    request,
+  }) => {
+    // A row asking for texts the page didn't load (the effects' catalog, for
+    // their values) suspends the whole page: it hides, and a held fader loses its keys.
+    await page.addInitScript(() => {
+      new MutationObserver((changes) => {
+        for (const { target } of changes) {
+          const el = target as HTMLElement
+          if (
+            el.dataset.testid === 'mixing-page' &&
+            el.style.display === 'none'
+          )
+            document.documentElement.dataset.mixingBlinked = 'true'
+        }
+      }).observe(document, {
+        attributes: true,
+        attributeFilter: ['style'],
+        subtree: true,
+      })
+    })
+    await page.goto('/mixing')
+    const changes = page.getByTestId('mixing-pane-changes')
+    await expect(changes).toBeVisible()
+    try {
+      await setLevel(request, -12)
+      await expect(
+        changes.locator('[data-testid^="mixing-change-"]').first(),
+      ).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      await expect(page.locator('html')).not.toHaveAttribute(
+        'data-mixing-blinked',
+        'true',
+      )
+    } finally {
+      await setLevel(request, -10)
+    }
+  })
+
   test('a held arrow key keeps climbing while the strips read back an older level', async ({
     page,
     request,
