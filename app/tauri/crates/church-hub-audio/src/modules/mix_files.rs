@@ -10,7 +10,7 @@ use std::path::Path;
 /// Frames read at a time.
 const CHUNK: usize = 1 << 15;
 
-fn load(path: &str, start_s: f64, duration_s: f64) -> Result<Loaded> {
+pub(super) fn load(path: &str, start_s: f64, duration_s: f64) -> Result<Loaded> {
     let mut reader = WavReader::open(Path::new(path))
         .map_err(|error| UserError(format!("Can't read {path}: {error}")))?;
     let rate = reader.sample_rate();

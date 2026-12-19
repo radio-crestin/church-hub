@@ -32,12 +32,24 @@ export interface CaptureTrack extends UsbSend {
   path: string
 }
 
-/** Audio taken for the mix analysis: its own short recording of the USB sends, or a window of a running recording. */
+/**
+ * Audio taken for the mix analysis: its own short recording of the USB sends, a window of a running recording, or
+ * a channel's track as a change would make it (audio_simulate).
+ */
 export interface Capture {
   id: string
-  /** `recording`: the running recording's own files (nothing more is captured); `usb`: the sends as routed now. */
-  source: 'recording' | 'usb'
+  /**
+   * `recording`: the running recording's own files (nothing more is captured); `usb`: the sends as routed now;
+   * `simulated`: one track rendered from another capture's or a recording's (`simulatedFrom`).
+   */
+  source: 'recording' | 'usb' | 'simulated'
   recordingId?: string
+  simulatedFrom?: {
+    captureId?: string
+    recordingId?: string
+    track: number
+    proposalId?: string
+  }
   consoleKey: string
   sampleRate: number
   /** Where the window starts in the files (s) and how long it is. */
