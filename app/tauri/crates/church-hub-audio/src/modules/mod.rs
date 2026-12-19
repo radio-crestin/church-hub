@@ -4,6 +4,7 @@ mod acoustics;
 mod devices;
 mod listen;
 mod measure;
+mod mix_files;
 mod monitor;
 mod play;
 mod record;
