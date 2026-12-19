@@ -43,6 +43,7 @@ interface Change {
   agent: string | null
   sessionId: string | null
   change: { target: { kind: string; number?: number } }
+  mixer: { kind: string; id: string } | null
   at: number
 }
 
@@ -137,7 +138,7 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
     for (const channel of [7, 8, 9]) await channelOn(request, channel, true)
   })
 
-  test('osc_list_changes filters by agent, session, source, strip and time', async ({
+  test('osc_list_changes filters by agent, session, source, strip, mixer and time', async ({
     request,
     baseURL,
   }) => {
@@ -223,6 +224,18 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
       )
       expect(
         (await call(request, 'osc_list_changes', { strip: 'nowhere/1' }))
+          .status,
+      ).toBe(400)
+
+      // By mixer: the practice console they went to, not the broadcast mix.
+      const consoleId = bySession[0]?.mixer?.id as string
+      expect(consoleId).toBeTruthy()
+      expect((await list({ deviceId: consoleId })).map((c) => c.id)).toEqual(
+        (await list({})).map((c) => c.id),
+      )
+      expect(await list({ deviceId: 'virtual' })).toEqual([])
+      expect(
+        (await call(request, 'osc_list_changes', { deviceId: 'no-such-mixer' }))
           .status,
       ).toBe(400)
 

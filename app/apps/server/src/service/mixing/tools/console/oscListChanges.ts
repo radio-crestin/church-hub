@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { listChanges } from '../../changes/log/listChanges'
+import { requireMixerId } from '../../changes/log/requireMixerId'
 import { stripFilterKey } from '../../changes/log/stripFilterKey'
 import type { ChangeSource } from '../../changes/types'
 import { MixingInputError } from '../../console/mixingErrors'
@@ -31,8 +32,15 @@ function sinceMs(since: string): number {
 export const oscListChangesTool = defineTool({
   name: 'osc_list_changes',
   description:
-    'Every change to the console, newest first, whoever made it: an agent (source "ai", with its name in `agent` and its Church Hub session in `sessionId`), a person in Church Hub ("operator"), the default mix and its scene or song overrides ("automation"), an undo ("undo"), and anyone on the desk itself or in another app such as X32-Edit ("console"). Each has its time, the parameter, before → after, the reason, and whether it was applied or skipped (and why: locked, protected, step_too_large, rate_limited); `groupId` ties a change set together, `undoneBy` says it was undone. Filter by agent, session, source, strip and time: to see what the engineer changed since you last looked, source ["console", "operator"] and since. Page back with `before` (the `nextBefore` of the last page).',
+    'Every change to the console, newest first, whoever made it: an agent (source "ai", with its name in `agent` and its Church Hub session in `sessionId`), a person in Church Hub ("operator"), the default mix and its scene or song overrides ("automation"), an undo ("undo"), and anyone on the desk itself or in another app such as X32-Edit ("console"). Each has its time, the parameter, before → after, the reason, and whether it was applied or skipped (and why: locked, protected, step_too_large, rate_limited); `groupId` ties a change set together, `undoneBy` says it was undone. Filter by agent, session, source, strip, time and mixer: to see what the engineer changed since you last looked, source ["console", "operator"] and since. Page back with `before` (the `nextBefore` of the last page).',
   input: z.object({
+    deviceId: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        'Only changes sent to this mixer: a saved console\'s id (device_list) or "virtual" (the broadcast mix). Omit it: every mixer\'s',
+      ),
     agent: z
       .string()
       .min(1)
@@ -89,6 +97,7 @@ export const oscListChangesTool = defineTool({
   permission: 'mixing.view',
   readOnly: true,
   run: ({
+    deviceId,
     agent,
     sessionId,
     terminalId,
@@ -107,6 +116,7 @@ export const oscListChangesTool = defineTool({
     return listChanges({
       limit,
       before,
+      mixers: deviceId ? [requireMixerId(deviceId)] : undefined,
       agents: agent ? [agent] : undefined,
       sessions: sessions.length > 0 ? [sessions[0] as string] : undefined,
       sources: source ? [...new Set(source.map((s) => SOURCES[s]))] : undefined,
