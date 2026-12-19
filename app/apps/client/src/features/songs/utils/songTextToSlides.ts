@@ -1,10 +1,13 @@
 import { normalizeText } from '~/features/presentation/components/rendering/utils/normalizeText'
+import { chordsForSlide } from './chordsForSlide'
 import { matchEditedBlocks } from './matchEditedBlocks'
+import { remapChords } from './remapChords'
 import { remapStyleRanges } from './remapStyleRanges'
+import { setSlideChords } from './setSlideChords'
 import { slideToTextBlock } from './slideToTextBlock'
 import { splitSongText } from './splitSongText'
 import { textBlockToSlide } from './textBlockToSlide'
-import type { LocalSlide } from '../types'
+import type { ChordMapping, LocalSlide } from '../types'
 
 let nextTempId = 0
 
@@ -15,7 +18,8 @@ let nextTempId = 0
  * untouched: its id, notes and styling stay, so a save rewrites nothing that
  * was not edited. Between two such unchanged slides, an edited block takes over
  * the previous slide it reads most like (see `matchEditedBlocks`), with its id,
- * notes and styling moved onto the new words. Anything else is a new slide.
+ * notes, styling and chords moved onto the new words. Anything else is a new
+ * slide. A chord typed in brackets (`[G]word`) still lands on its word.
  */
 export function songTextToSlides(
   text: string,
@@ -63,12 +67,17 @@ export function songTextToSlides(
     }
     const parsed = textBlockToSlide(block)
     if (original) {
-      return {
-        ...original,
-        ...parsed,
-        sortOrder: index,
-        styleOverrides: remapStyles(original, parsed.content),
-      }
+      return setSlideChords(
+        {
+          ...original,
+          ...parsed,
+          // Labels are not in the text; one typed as `#C1` replaces it.
+          label: parsed.label ?? original.label ?? null,
+          sortOrder: index,
+          styleOverrides: remapStyles(original, parsed.content),
+        },
+        keptChords(original, parsed),
+      )
     }
     nextTempId += 1
     return { id: `temp-text-${nextTempId}`, ...parsed, sortOrder: index }
@@ -77,6 +86,21 @@ export function songTextToSlides(
 
 function range(start: number, end: number): number[] {
   return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i)
+}
+
+/** The slide's chords on its edited words, with any typed in brackets. */
+function keptChords(
+  original: LocalSlide,
+  parsed: ReturnType<typeof textBlockToSlide>,
+): ChordMapping[] {
+  const typed = parsed.chords ?? []
+  const typedAt = new Set(typed.map((c) => c.wordIndex))
+  const kept = remapChords(
+    chordsForSlide(original),
+    original.content,
+    parsed.content,
+  ).filter((c) => !typedAt.has(c.wordIndex))
+  return [...kept, ...typed].sort((a, b) => a.wordIndex - b.wordIndex)
 }
 
 function remapStyles(

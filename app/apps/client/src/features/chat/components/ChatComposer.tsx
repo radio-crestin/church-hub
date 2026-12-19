@@ -28,6 +28,9 @@ export function ChatComposer({ onSend, isSending }: ChatComposerProps) {
     <form
       onSubmit={submit}
       data-testid="chat-composer"
+      // While it is typed in, a phone's slide controls and live strip step
+      // aside (app-layout), leaving the room to the message.
+      data-message-input=""
       className="flex items-center gap-2"
     >
       <Input

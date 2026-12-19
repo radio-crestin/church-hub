@@ -72,11 +72,13 @@ export class SyncService {
       SYNC_RATE_LIMIT_PER_MINUTE: '1000',
       ...env,
     }
-    this.process = await startBackendProcess('src/node/server.ts', this.env, {
+    // Held before it is ready: dispose() stops it even mid-boot.
+    this.process = startBackendProcess('src/node/server.ts', this.env, {
       ready: [READY_LINE, SYNC_READY_LINE],
       failed: SYNC_DISABLED_LINE,
       preload: FETCH_SHIM,
     })
+    await this.process.ready
   }
 
   /**

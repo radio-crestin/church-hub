@@ -13,6 +13,7 @@ import { pushChanges } from './pushChanges'
 import { refreshReadUrl } from './refreshReadUrl'
 import { rollBackRejected } from './rollBackRejected'
 import { getServerConflict } from './serverConflict'
+import { typesHeldBack } from './serviceEntityTypes'
 import { getSyncVersions, setSyncVersions } from './syncVersionsStore'
 import { getRawDatabase } from '../../../db'
 import { createLogger } from '../../../utils/logger'
@@ -172,8 +173,10 @@ async function syncRound(
   }
 
   // Only edits and deletions made here go up: none (a device that only
-  // reads, a first read), nothing to build, and no versions to read.
-  const changes =
+  // reads, a first read), nothing to build, and no versions to read. Types
+  // the service doesn't take yet stay queued for one that does.
+  const heldBack = typesHeldBack(identity.serviceUrl)
+  const changes = (
     dirtyKeys.size > 0 || local.tombstones.length > 0
       ? buildPushChanges(
           merged,
@@ -184,6 +187,7 @@ async function syncRound(
           getChangeAuthors(),
         )
       : []
+  ).filter((change) => !heldBack.includes(change.type))
   if (changes.length > 0) {
     const pushed = await pushChanges(identity, changes, signal)
     if (pushed.outcome !== 'pushed') {
@@ -208,7 +212,10 @@ async function syncRound(
   // change left queued once sent goes out again, and would undo a newer
   // one made elsewhere in the same second (a phone revoking a permission).
   const db = getRawDatabase()
-  db.query('DELETE FROM sync_pending WHERE seq <= ?').run(sentUpTo)
+  db.query(
+    `DELETE FROM sync_pending WHERE seq <= ?
+       AND entity_type NOT IN (SELECT value FROM json_each(?))`,
+  ).run(sentUpTo, JSON.stringify(heldBack))
   db.query('DELETE FROM sync_tombstones WHERE deleted_at < ?').run(
     cycleStartSeconds - TOMBSTONE_RETENTION_DAYS * 24 * 3600,
   )

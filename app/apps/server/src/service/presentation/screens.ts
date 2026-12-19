@@ -77,6 +77,7 @@ function toScreenWithConfigs(
     closeOnEscape: record.closeOnEscape,
     isPreviewScreen: record.isPreviewScreen,
     openOnStartup: record.openOnStartup,
+    showChords: record.showChords,
     monitorName: record.monitorName,
     templateId: template.id,
     followsPresentation: record.followsPresentation,
@@ -218,6 +219,7 @@ export function upsertScreen(input: UpsertScreenInput): Screen | null {
         'alwaysOnTop',
         'closeOnEscape',
         'openOnStartup',
+        'showChords',
         'monitorName',
         'isPreviewScreen',
         'templateId',
@@ -257,6 +259,7 @@ export function upsertScreen(input: UpsertScreenInput): Screen | null {
         closeOnEscape: input.closeOnEscape === true,
         isPreviewScreen: input.isPreviewScreen === true,
         openOnStartup: input.openOnStartup !== false,
+        showChords: input.showChords === true,
         templateId: input.templateId ?? template.id,
         followsPresentation:
           input.followsPresentation ??
@@ -311,6 +314,7 @@ export function duplicateScreen(id: number, name?: string): Screen | null {
         closeOnEscape: source.closeOnEscape,
         isPreviewScreen: false,
         openOnStartup: source.openOnStartup,
+        showChords: source.showChords,
         monitorName: source.monitorName,
         templateId: template.id,
         followsPresentation: source.followsPresentation,

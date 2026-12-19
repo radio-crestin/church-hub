@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type {
   ContentType,
@@ -87,6 +87,8 @@ export function useEditorState(): [EditorState, EditorActions] {
   const [selectedElement, setSelectedElement] = useState<SelectedElement>(null)
   const [zoom, setZoom] = useState(1)
   const [isDirty, setIsDirty] = useState(false)
+  const isDirtyRef = useRef(isDirty)
+  isDirtyRef.current = isDirty
   const [previewTexts, setPreviewTexts] = useState<PreviewTextsMap>(
     createEmptyPreviewTexts,
   )
@@ -96,9 +98,22 @@ export function useEditorState(): [EditorState, EditorActions] {
     setIsDirty(false)
   }, [])
 
-  // Updates screen without resetting isDirty - for external updates while editing
+  // A change made outside the editor (a save elsewhere, a screen switch such
+  // as Show chords), keeping isDirty: taken whole while nothing is unsaved;
+  // over unsaved changes only the screen's own settings come in.
   const setScreenExternal = useCallback((newScreen: ScreenWithConfigs) => {
-    setScreenState(newScreen)
+    setScreenState((prev) =>
+      prev && isDirtyRef.current
+        ? {
+            ...newScreen,
+            width: prev.width,
+            height: prev.height,
+            globalSettings: prev.globalSettings,
+            contentConfigs: prev.contentConfigs,
+            nextSlideConfig: prev.nextSlideConfig,
+          }
+        : newScreen,
+    )
   }, [])
 
   const updateContentConfig = useCallback(

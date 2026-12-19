@@ -15,5 +15,7 @@ export interface ScreenFixture {
   alwaysOnTop?: boolean
   isPreviewScreen?: boolean
   openOnStartup?: boolean
+  /** Chords above the lyrics; such a screen starts from the bundled Chords design. */
+  showChords?: boolean
   sortOrder: number
 }

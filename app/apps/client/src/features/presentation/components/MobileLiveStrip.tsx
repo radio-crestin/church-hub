@@ -16,10 +16,11 @@ interface MobileLiveStripProps {
 }
 
 /**
- * What is on the screens, above the phone's tab bar on every page without a
- * bar of its own: the shared live row, with its small picture and kind, and
- * hide, previous and next, so the operator never has to leave the page they
- * are on. Who may not present sees the picture and the icon only.
+ * What the screens show, above the phone's tab bar on every page without a
+ * bar of its own, live or not: the shared live row, with the screen and what
+ * is live, and hide, previous and next, so the operator never has to leave
+ * the page they are on. Who may not present sees the screen and the icon
+ * only.
  */
 export function MobileLiveStrip({ liveProgram }: MobileLiveStripProps) {
   const { data: state } = usePresentationState()
@@ -27,22 +28,21 @@ export function MobileLiveStrip({ liveProgram }: MobileLiveStripProps) {
   const clearSlide = useClearSlide()
   const canPresent = useCanPresent()
 
-  if (!state?.temporaryContent || state.isHidden) return null
+  const isLive = !!state?.temporaryContent && !state.isHidden
 
   return (
     <PhoneLiveBar
       containerTestId="mobile-live-strip"
       testId="mobile-live-strip"
-      showsThumbnail
       controls={
         canPresent
           ? {
-              prev: { go: goPrev, can: true, busy: isMoving },
-              next: { go: goNext, can: true, busy: isMoving },
+              prev: { go: goPrev, can: isLive, busy: isMoving },
+              next: { go: goNext, can: isLive, busy: isMoving },
               visibility: {
                 hide: {
                   onClick: () => clearSlide.mutate(),
-                  can: true,
+                  can: isLive,
                   busy: clearSlide.isPending,
                 },
               },

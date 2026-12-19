@@ -1,10 +1,10 @@
-import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, type TestInfo, test } from '@playwright/test'
 
 import { freePort } from './helpers/free-port'
+import { spawnTracked } from './helpers/spawn-tracked'
 
 /**
  * T-149: after a SIGTERM to the desktop shell, the sidecar lived on
@@ -78,7 +78,7 @@ async function killShellWhen(
   const dataDir = testInfo.outputPath('sidecar-data')
   mkdirSync(dataDir, { recursive: true })
   const port = await freePort()
-  const shell = spawn('bun', ['-e', STAND_IN_SHELL], {
+  const shell = spawnTracked('bun', ['-e', STAND_IN_SHELL], {
     cwd: APP_ROOT,
     env: {
       ...process.env,
@@ -90,7 +90,7 @@ async function killShellWhen(
   // Read until the pid line: the first chunk may hold other output.
   const serverPid = await new Promise<number>((resolve, reject) => {
     let out = ''
-    shell.stdout.on('data', (chunk) => {
+    shell.stdout?.on('data', (chunk) => {
       out += String(chunk)
       const match = out.match(/SERVER_PID=(\d+)/)
       if (match) resolve(Number(match[1]))

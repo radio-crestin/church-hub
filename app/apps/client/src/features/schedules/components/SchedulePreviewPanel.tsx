@@ -120,11 +120,7 @@ export function SchedulePreviewPanel({
               <span className="hidden sm:inline">
                 {t('bible:controls.hide')}
               </span>
-              <KeyboardShortcutBadge
-                shortcut="Escape"
-                variant="muted"
-                className="hidden sm:inline-block"
-              />
+              <KeyboardShortcutBadge shortcut="Escape" variant="muted" />
             </button>
           ) : (
             <button

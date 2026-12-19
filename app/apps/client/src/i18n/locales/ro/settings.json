@@ -1461,7 +1461,13 @@
           "role_other": "{{count, number}} de roluri",
           "user_one": "{{count, number}} utilizator",
           "user_few": "{{count, number}} utilizatori",
-          "user_other": "{{count, number}} de utilizatori"
+          "user_other": "{{count, number}} de utilizatori",
+          "chord_version_one": "{{count, number}} variantă de acorduri",
+          "chord_version_few": "{{count, number}} variante de acorduri",
+          "chord_version_other": "{{count, number}} de variante de acorduri",
+          "user_chord_choice_one": "{{count, number}} alegere de acorduri",
+          "user_chord_choice_few": "{{count, number}} alegeri de acorduri",
+          "user_chord_choice_other": "{{count, number}} de alegeri de acorduri"
         },
         "pendingListed": "Ultimele {{listed, number}} din {{total, number}}",
         "showMore": "Arată mai multe",
@@ -1488,7 +1494,9 @@
           "music_playlist": "Playlist",
           "setting": "Setare",
           "role": "Rol",
-          "user": "Utilizator"
+          "user": "Utilizator",
+          "chord_version": "Variantă de acorduri",
+          "user_chord_choice": "Alegere de acorduri"
         },
         "settingName": {
           "search_synonyms": "Sinonime pentru căutare",
@@ -1545,6 +1553,13 @@
         "enabled": "Fereastra se închide când nu se afișează nimic",
         "disabled": "Fereastra rămâne deschisă",
         "error": "Nu s-a putut salva setarea de închidere. Încearcă din nou."
+      },
+      "showChords": {
+        "label": "Afișează acordurile",
+        "description": "Acordurile deasupra versurilor cântărilor",
+        "enabled": "Acordurile apar acum pe acest ecran",
+        "disabled": "Acordurile nu mai apar pe acest ecran",
+        "error": "Nu s-a putut salva setarea acordurilor. Încearcă din nou."
       },
       "previewScreen": {
         "label": "Folosește în previzualizări",
@@ -1923,6 +1938,11 @@
       "bibleTopics": {
         "title": "Versete biblice pe teme",
         "attribution": "Temele și versetele provin din <source>Biblia pe teme de la OpenBible.info</source>, sub licența <licence>CC BY 4.0</licence>. Noi am tradus titlurile temelor în română. Textul versetelor vine din traducerile Bibliei pe care le-ai instalat."
+      },
+      "sampleHymns": {
+        "title": "Imnuri de probă",
+        "attribution": "Înregistrările din folderul Sample Hymns al bibliotecii de muzică, cu care începe orice bibliotecă nouă:",
+        "source": "Sursa"
       },
       "ffmpeg": {
         "title": "FFmpeg",

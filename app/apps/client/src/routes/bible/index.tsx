@@ -95,6 +95,7 @@ import {
 } from '~/features/workspace'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import { usePhoneBack } from '~/hooks/usePhoneBack'
 import { BackButton, HeaderBookmarkButton } from '~/ui/button'
 import type { ActionMenuItem } from '~/ui/menu'
 import { ActionMenu } from '~/ui/menu'
@@ -1511,12 +1512,7 @@ function BiblePage() {
   )
 
   // Handle go back - use browser history when navigated internally, hierarchical when external
-  const handleGoBack = useCallback(() => {
-    // If there's a verse being presented, enable browse mode to prevent sync from snapping back
-    if (tempContentType === 'bible') {
-      isBrowsingRef.current = true
-    }
-
+  const backInBible = useCallback(() => {
     // Check if user navigated internally (from within Bible - e.g., search results, chapter selection)
     // or externally (direct URL, sidebar click from another page)
     if (navigatedInternallyRef.current) {
@@ -1553,7 +1549,17 @@ function BiblePage() {
         window.history.back()
       }
     }
-  }, [tempContentType, navigation.state, navigation.clearSearch, navigate])
+  }, [navigation.state, navigation.clearSearch, navigate])
+  // A phone goes back where the user came from (a program, a song, a
+  // search), the Bible's own way back only when nothing came before.
+  const phoneBack = usePhoneBack(backInBible)
+  const handleGoBack = useCallback(() => {
+    // If there's a verse being presented, enable browse mode to prevent sync from snapping back
+    if (tempContentType === 'bible') {
+      isBrowsingRef.current = true
+    }
+    phoneBack()
+  }, [tempContentType, phoneBack])
 
   // Enable keyboard shortcuts (for chapters and verses levels, or books level with search)
   const isVersesLevel = navigation.state.level === 'verses'
@@ -1875,12 +1881,13 @@ function BiblePage() {
                 destination={bibleLocationName(backTarget, locationNames)}
                 onClick={handleGoBack}
                 escapeGoesBack={keyboardShortcutsEnabled && !isPresentingBible}
+                compactOnPhone
                 testId="bible-back"
               />
             )
           }
           title={bibleLocationName(currentLocation, locationNames)}
-          actionsBelowOnPhone
+          oneLineOnPhone
           // In the song page's order: what is on screen, the
           // bookmark, the ⋯ menu, then proposing a change.
           actions={
@@ -1951,13 +1958,11 @@ function BiblePage() {
               onActiveTabChange={setPhoneTab}
               className="lg:flex-1 lg:min-h-0"
             />
-            {/* A phone's bar is there while something is live (with a small
-                picture of it) or a searched verse waits to be shown. */}
-            {!isLargeScreen && (!isPhone || isLive || showSearchedVerse) && (
+            {/* The bar, with the screen, is always there on a phone. */}
+            {!isLargeScreen && (
               <PhoneSlideControls
                 testId="bible-phone"
                 keepsTabBar
-                showsLive={isPhone && isLive}
                 // A song (or anything but the Bible) on the screens: previous
                 // and next move it, as in the control room.
                 movesLive={isLive && tempContentType !== 'bible'}
