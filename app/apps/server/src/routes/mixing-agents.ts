@@ -10,8 +10,10 @@ import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { MixingInputError } from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
-import { findMixingTool, MIXING_TOOLS } from '../service/mixing/mcp/mixingTools'
+import { findMixingTool } from '../service/mixing/mcp/mixingTools'
+import { requireAllowedInSession } from '../service/mixing/mcp/requireAllowedInSession'
 import { serveMixingMcp } from '../service/mixing/mcp/serveMixingMcp'
+import { toolsFor } from '../service/mixing/mcp/toolsFor'
 import { ToolImage } from '../service/mixing/mcp/types'
 
 type HandleCors = (req: Request, res: Response) => Response
@@ -39,14 +41,13 @@ async function callToolOverRest(
   if (!tool) return Response.json({ error: 'No such tool' }, { status: 404 })
   const refused = checkPermission(tool.permission)
   if (refused) return refused
+  const caller = callerOf(req, context, false)
+  requireAllowedInSession(tool, caller)
   const parsed = tool.input.safeParse(await readInput(req))
   if (!parsed.success) {
     throw new MixingInputError(z.prettifyError(parsed.error))
   }
-  const output = await tool.run(parsed.data, {
-    ...callerOf(req, context, false),
-    signal: req.signal,
-  })
+  const output = await tool.run(parsed.data, { ...caller, signal: req.signal })
   if (output instanceof ToolImage) {
     return new Response(new Uint8Array(output.bytes), {
       headers: { 'Content-Type': output.mimeType },
@@ -78,17 +79,15 @@ async function answer(
     case 'GET /api/mixing/tools': {
       const refused = checkPermission('mixing.view')
       if (refused) return refused
-      const held = permissionsOf(context)
+      const caller = callerOf(req, context, false)
       return Response.json({
-        data: MIXING_TOOLS.filter((tool) => held.includes(tool.permission)).map(
-          (tool) => ({
-            name: tool.name,
-            description: tool.description,
-            permission: tool.permission,
-            readOnly: tool.readOnly ?? false,
-            inputSchema: z.toJSONSchema(tool.input, { io: 'input' }),
-          }),
-        ),
+        data: toolsFor(caller, permissionsOf(context)).map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          permission: tool.permission,
+          readOnly: tool.readOnly ?? false,
+          inputSchema: z.toJSONSchema(tool.input, { io: 'input' }),
+        })),
       })
     }
     case 'GET /api/mixing/agents/connection':

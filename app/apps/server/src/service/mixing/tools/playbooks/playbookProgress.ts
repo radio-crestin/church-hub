@@ -34,5 +34,6 @@ export const playbookProgressTool = defineTool({
       .describe('One line on what is happening or what the step found'),
   }),
   permission: 'mixing.control',
+  review: true,
   run: (input, caller) => reportProgress(input, caller),
 })

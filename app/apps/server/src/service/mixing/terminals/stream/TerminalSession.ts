@@ -7,6 +7,7 @@ import {
   SCROLLBACK_BYTES,
   VIEWER_MAX_PENDING,
 } from '../constants'
+import { isReviewSession } from '../identity/isReviewSession'
 import type {
   LaunchPlan,
   TerminalAgent,
@@ -125,6 +126,7 @@ export class TerminalSession {
       mode: this.mode,
       busy: false,
       waiting: null,
+      review: isReviewSession(this.id),
     }
   }
 

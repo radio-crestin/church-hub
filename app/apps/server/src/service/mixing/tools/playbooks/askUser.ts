@@ -43,5 +43,6 @@ export const askUserTool = defineTool({
       ),
   }),
   permission: 'mixing.view',
+  review: true,
   run: (input, caller) => askInChat(input, caller),
 })

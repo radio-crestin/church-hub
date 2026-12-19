@@ -50,6 +50,8 @@ export interface MapHighlight {
   target: import('../types').MixerTag | null
   controls: MappedControl[]
   changes: import('../types').MixValue[]
+  /** The saved proposal its values are (decided like any other); null when it only shows controls. */
+  proposalId: string | null
   playbookId: string | null
   step: number | null
   status: 'showing' | 'pending' | 'applied' | 'dismissed'

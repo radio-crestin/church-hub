@@ -728,76 +728,84 @@ test.describe('Mixing workspace', () => {
     }
   })
 
-  test('on a phone the views are one tap away, strips are compact and the panes are tabs', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/mixing')
-    // No pane opens by itself on a phone.
-    await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
-    const mixer = page.getByTestId('mixing-view-mixer')
-    expect((await mixer.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-    await mixer.click()
-    await expect(page).toHaveURL(/view=mixer/)
-    await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
-    // Whatever size was chosen on a computer, a phone shows compact strips.
-    await expect(page.getByTestId('mixing-desk')).toHaveAttribute(
-      'data-strip-size',
-      'compact',
-    )
+  test.describe('on a phone', () => {
+    // A phone has a touch screen: the 44px rows are for touch (`touch:h-11`), not for a narrow window.
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-    // The views get a row of their own under the bar's buttons, and scroll sideways to Settings.
-    const badge = await page.getByTestId('mixing-console-badge').boundingBox()
-    const undoBox = await page.getByTestId('mixing-undo').boundingBox()
-    const tabs = await page
-      .getByRole('tablist', { name: 'Mixing views' })
-      .boundingBox()
-    if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
-    expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
-    expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
-    await page.getByTestId('mixing-view-settings').click()
-    await expect(page).toHaveURL(/view=settings/)
-    await expect(page.getByTestId('mixing-view-settings')).toBeInViewport()
-    // Settings is master-detail on a phone: the rail first, a section with a way back.
-    const devicesRow = page.getByTestId('mixing-setup-section-devices')
-    expect((await devicesRow.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-    await devicesRow.click()
-    await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
-    await page.getByTestId('mixing-setup-back').click()
-    await expect(page.getByTestId('mixing-setup-section-safety')).toBeVisible()
+    test('on a phone the views are one tap away, strips are compact and the panes are tabs', async ({
+      page,
+    }) => {
+      await page.goto('/mixing')
+      // No pane opens by itself on a phone.
+      await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
+      const mixer = page.getByTestId('mixing-view-mixer')
+      expect((await mixer.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      await mixer.click()
+      await expect(page).toHaveURL(/view=mixer/)
+      await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
+      // Whatever size was chosen on a computer, a phone shows compact strips.
+      await expect(page.getByTestId('mixing-desk')).toHaveAttribute(
+        'data-strip-size',
+        'compact',
+      )
 
-    // Mixing settings are as easy to tap: the strip sizes and each pane's switch.
-    await page.goto('/settings/mixing/layout')
-    const compact = page
-      .getByTestId('mixing-strip-size')
-      .getByRole('button', { name: 'Compact' })
-    expect((await compact.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-    const paneSwitch = page.getByTestId('mixing-setting-pane-mixer-agent')
-    const was = await paneSwitch.getAttribute('aria-checked')
-    // Away from the app's tab bar at the bottom of the screen.
-    await paneSwitch.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-    const knob = await paneSwitch.boundingBox()
-    if (!knob) throw new Error('the pane switch has no size')
-    expect(knob.height).toBeLessThan(44)
-    // A tap just above the small switch, inside its 44px hit area, still flips it.
-    const center = knob.x + knob.width / 2
-    await page.mouse.click(center, knob.y - (44 - knob.height) / 2 + 3)
-    await expect(paneSwitch).not.toHaveAttribute('aria-checked', was ?? '')
-    await page.mouse.click(
-      center,
-      knob.y + knob.height + (44 - knob.height) / 2 - 3,
-    )
-    await expect(paneSwitch).toHaveAttribute('aria-checked', was ?? '')
-    await page.goto('/mixing?view=mixer')
+      // The views get a row of their own under the bar's buttons, and scroll sideways to Settings.
+      const badge = await page.getByTestId('mixing-console-badge').boundingBox()
+      const undoBox = await page.getByTestId('mixing-undo').boundingBox()
+      const tabs = await page
+        .getByRole('tablist', { name: 'Mixing views' })
+        .boundingBox()
+      if (!badge || !undoBox || !tabs) throw new Error('the bar has no size')
+      expect(tabs.y).toBeGreaterThanOrEqual(undoBox.y + undoBox.height)
+      expect(tabs.y).toBeGreaterThanOrEqual(badge.y + badge.height)
+      await page.getByTestId('mixing-view-settings').click()
+      await expect(page).toHaveURL(/view=settings/)
+      await expect(page.getByTestId('mixing-view-settings')).toBeInViewport()
+      // Settings is master-detail on a phone: the rail first, a section with a way back.
+      const devicesRow = page.getByTestId('mixing-setup-section-devices')
+      expect((await devicesRow.boundingBox())?.height).toBeGreaterThanOrEqual(
+        44,
+      )
+      await devicesRow.click()
+      await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
+      await page.getByTestId('mixing-setup-back').click()
+      await expect(
+        page.getByTestId('mixing-setup-section-safety'),
+      ).toBeVisible()
 
-    // A pane is a tab under the bar; picking a view shows the view again.
-    const tab = page.getByTestId('workspace-tab-browser')
-    expect((await tab.boundingBox())?.height).toBeGreaterThanOrEqual(44)
-    await tab.click()
-    await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
-    await expect(page.getByTestId('mixing-desk')).toHaveCount(0)
-    await page.getByTestId('mixing-view-mixer').click()
-    await expect(page.getByTestId('mixing-desk')).toBeVisible()
-    await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
+      // Mixing settings are as easy to tap: the strip sizes and each pane's switch.
+      await page.goto('/settings/mixing/layout')
+      const compact = page
+        .getByTestId('mixing-strip-size')
+        .getByRole('button', { name: 'Compact' })
+      expect((await compact.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      const paneSwitch = page.getByTestId('mixing-setting-pane-mixer-agent')
+      const was = await paneSwitch.getAttribute('aria-checked')
+      // Away from the app's tab bar at the bottom of the screen.
+      await paneSwitch.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      const knob = await paneSwitch.boundingBox()
+      if (!knob) throw new Error('the pane switch has no size')
+      expect(knob.height).toBeLessThan(44)
+      // A tap just above the small switch, inside its 44px hit area, still flips it.
+      const center = knob.x + knob.width / 2
+      await page.mouse.click(center, knob.y - (44 - knob.height) / 2 + 3)
+      await expect(paneSwitch).not.toHaveAttribute('aria-checked', was ?? '')
+      await page.mouse.click(
+        center,
+        knob.y + knob.height + (44 - knob.height) / 2 - 3,
+      )
+      await expect(paneSwitch).toHaveAttribute('aria-checked', was ?? '')
+      await page.goto('/mixing?view=mixer')
+
+      // A pane is a tab under the bar; picking a view shows the view again.
+      const tab = page.getByTestId('workspace-tab-browser')
+      expect((await tab.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+      await tab.click()
+      await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
+      await expect(page.getByTestId('mixing-desk')).toHaveCount(0)
+      await page.getByTestId('mixing-view-mixer').click()
+      await expect(page.getByTestId('mixing-desk')).toBeVisible()
+      await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
+    })
   })
 })

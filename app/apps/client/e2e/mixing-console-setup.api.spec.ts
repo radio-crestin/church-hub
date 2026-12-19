@@ -5,6 +5,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -94,49 +95,38 @@ async function planSetup(request: APIRequestContext): Promise<string> {
 }
 
 test.describe('Mixing: the console setup', () => {
-  const stage: { micIds: string[]; sourceIds: string[] } = {
-    micIds: [],
-    sourceIds: [],
-  }
   let namesBefore: string[] = []
 
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    // Ana is created by the apply below: one left by an earlier run would be linked instead.
+    await clearStage(request, ['Ana'])
     namesBefore = (await channels(request)).map((c) => c.name)
 
     const singer = await tool<{ id: string }>(request, 'room_set_source', {
       name: 'Ana',
       kind: 'vocalist',
     })
-    const piano = await tool<{ id: string }>(request, 'room_set_source', {
+    await tool(request, 'room_set_source', {
       name: 'Piano',
       kind: 'piano',
       inputs: [{ channel: 19 }],
     })
-    stage.sourceIds.push(singer.id, piano.id)
-    const anaMic = await tool<{ id: string }>(request, 'room_set_mic', {
+    await tool(request, 'room_set_mic', {
       name: 'Ana SM58',
       sourceId: singer.id,
       input: { channel: 17 },
     })
-    const pulpit = await tool<{ id: string }>(request, 'room_set_mic', {
+    await tool(request, 'room_set_mic', {
       name: 'Amvon',
       input: { channel: 18 },
     })
-    stage.micIds.push(anaMic.id, pulpit.id)
   })
 
   test.afterAll(async ({ request }) => {
-    for (const micId of stage.micIds)
-      await request.post('/api/mixing/tools/room_remove_mic', {
-        data: { micId },
-      })
-    for (const sourceId of stage.sourceIds)
-      await request.post('/api/mixing/tools/room_remove_source', {
-        data: { sourceId },
-      })
+    await clearStage(request, ['Ana'])
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })

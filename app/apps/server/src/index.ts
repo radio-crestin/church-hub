@@ -72,8 +72,6 @@ import {
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
 import { startMixing } from './service/mixing'
 import { startAnalysis } from './service/mixing/analysis'
-import { onHostFxMeterFrame } from './service/mixing/hostfx/meters/hostFxMeterFrames'
-import { onMeterFrame } from './service/mixing/meters/consoleMeters'
 import { onRecordingLive } from './service/mixing/recordings/live/recordingLive'
 import { killAllTerminals, startTerminals } from './service/mixing/terminals'
 import {
@@ -131,7 +129,6 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
-  broadcastMixingMeters,
   broadcastRecordingLive,
   handleWebSocketClose,
   handleWebSocketMessage,
@@ -571,11 +568,8 @@ async function startRealServer(): Promise<void> {
   void initializeMIDI()
   logTiming('init_midi', t)
 
-  // Mixing: the meters and a recording's levels reach the pages watching
-  // them; this computer's console connects again (not awaited: it may not
-  // answer yet).
-  onMeterFrame(broadcastMixingMeters)
-  onHostFxMeterFrame((frame) => broadcastMixingMeters({ set: 'hostfx', frame }))
+  // Mixing: a recording's levels reach the pages watching them; this
+  // computer's console connects again (not awaited: it may not answer yet).
   onRecordingLive(broadcastRecordingLive)
   void startMixing()
   startAnalysis()

@@ -1019,7 +1019,8 @@
       "sections": {
         "playbooks": "Sunday",
         "changes": "Agent changes",
-        "pages": "Pages"
+        "pages": "Pages",
+        "proposals": "Proposals"
       },
       "menu": "Arrange {{section}}",
       "moveUp": "Move up",
@@ -1030,6 +1031,20 @@
       "reset": "Default layout",
       "hidden": "Hidden:",
       "show": "Show {{section}}"
+    },
+    "proposals": {
+      "hint": "Nothing changes until you apply. A backup is taken first, and you can undo each one in Changes.",
+      "empty": "No proposals yet. In a Mix review, agents propose changes here instead of making them.",
+      "from": "From {{agent}}",
+      "applyAll": "Apply all ({{count}})",
+      "applied": "Applied. You can undo it in Changes.",
+      "dismissed": "Dismissed",
+      "earlier": "Earlier",
+      "virtualNotYet": "The virtual mixer can’t apply proposals yet. Make the change by hand, or dismiss it.",
+      "otherConsole": "For {{name}}. Connect it to apply.",
+      "left_one": "{{count}} wasn’t applied: it’s for another mixer.",
+      "left_other": "{{count}} weren’t applied: they’re for another mixer.",
+      "decided": "This proposal was already decided."
     }
   },
   "settings": {
