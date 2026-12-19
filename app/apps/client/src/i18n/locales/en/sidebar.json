@@ -147,9 +147,5 @@
     "rooms": "Rooms",
     "settings": "Settings",
     "agents": "Agents"
-  },
-  "mixers": {
-    "console": "Console",
-    "virtual": "Virtual mixer"
   }
 }

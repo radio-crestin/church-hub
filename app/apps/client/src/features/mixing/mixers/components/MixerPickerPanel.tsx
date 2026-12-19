@@ -69,9 +69,7 @@ export function MixerPickerPanel({
               strokeWidth={1.5}
               className="h-4 w-4 text-fg-hint"
             />
-            <p className="text-sm font-medium text-fg">
-              {t('sidebar:mixers.virtual')}
-            </p>
+            <p className="text-sm font-medium text-fg">{t('mixers.virtual')}</p>
           </div>
           <p className="px-2 pb-1 pl-8 text-xs text-fg-hint">
             {feeding

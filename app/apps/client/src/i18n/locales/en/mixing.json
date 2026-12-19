@@ -3763,6 +3763,8 @@
     }
   },
   "mixers": {
+    "console": "Console",
+    "virtual": "Virtual mixer",
     "onConsole": "On the console",
     "onConsoleNamed": "On the console {{name}}",
     "inVirtual": "In Church Hub's virtual mixer",

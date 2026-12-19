@@ -5,8 +5,8 @@ import { contrastRatio } from './helpers/contrast'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
- * Mixing's views in the sidebar: a submenu under Mixing, grouped by the mixer
- * each view works on, the current view selected, open or closed remembered,
+ * Mixing's views in the sidebar: a submenu under Mixing, in the views' order,
+ * the current view selected, open or closed remembered,
  * the arrow keys, a flyout when the sidebar is collapsed, the same tree in
  * the phone's menu, and a calm expand that reduced motion turns off.
  */
@@ -59,20 +59,22 @@ test.describe('Sidebar: Mixing views', () => {
     // One way to switch on a wide window: the control bar has no views of its own.
     await expect(page.getByTestId('mixing-view-service')).toHaveCount(0)
 
-    // Grouped by the mixer each view works on.
-    const consoleViews = page.getByRole('group', { name: 'Console' })
-    await expect(consoleViews.locator('[data-submenu-row]')).toHaveText([
+    // Its views in their order, with no mixer headings among them.
+    await expect(
+      page.getByTestId('main-sidebar').locator('[data-submenu-row]'),
+    ).toHaveText([
       'Service',
       'Mixer',
       'Routing & FX',
       'Recordings',
       'Rooms',
+      'Stream',
+      'Settings',
+      'Agents',
     ])
     await expect(
-      page
-        .getByRole('group', { name: 'Virtual mixer' })
-        .locator('[data-submenu-row]'),
-    ).toHaveText(['Stream'])
+      page.getByTestId('main-sidebar').getByText('Virtual mixer'),
+    ).toHaveCount(0)
 
     for (const view of VIEWS) {
       await rowOf(page, view).click()
@@ -131,20 +133,11 @@ test.describe('Sidebar: Mixing views', () => {
           document.querySelector(`[data-testid="sidebar-mixing-view-${view}"]`)
         return {
           panel: fillBehind(sidebar),
-          mixerName: css(
-            sidebar?.querySelector(
-              '[role="group"][aria-label="Console"] > p',
-            ) ?? null,
-            'color',
-          ),
           view: css(row('service'), 'color'),
           current: css(row('mixer'), 'color'),
           currentFill: css(row('mixer'), 'backgroundColor'),
         }
       })
-      expect(
-        contrastRatio(colours.mixerName, colours.panel),
-      ).toBeGreaterThanOrEqual(4.5)
       expect(contrastRatio(colours.view, colours.panel)).toBeGreaterThanOrEqual(
         4.5,
       )

@@ -3839,6 +3839,8 @@
     }
   },
   "mixers": {
+    "console": "Consolă",
+    "virtual": "Mixer virtual",
     "onConsole": "Pe consolă",
     "onConsoleNamed": "Pe consola {{name}}",
     "inVirtual": "În mixerul virtual Church Hub",
