@@ -56,27 +56,8 @@ export function ImportBibleBookmarksModal({
   }, [text, translationId, importMutation, handleClose])
 
   /** Reads a .md or .txt file into the textarea, in the browser and in Tauri alike. */
-  const handlePickFile = useCallback(async () => {
-    const isTauri =
-      typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-
-    if (!isTauri) {
-      fileInputRef.current?.click()
-      return
-    }
-
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const { readTextFile } = await import('@tauri-apps/plugin-fs')
-
-    const selected = await open({
-      multiple: false,
-      filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }],
-    })
-
-    if (typeof selected === 'string') {
-      setText(await readTextFile(selected))
-      setResult(null)
-    }
+  const handlePickFile = useCallback(() => {
+    fileInputRef.current?.click()
   }, [])
 
   const handleFileInputChange = useCallback(
@@ -171,9 +152,9 @@ export function ImportBibleBookmarksModal({
           {result && result.errors.length > 0 && (
             <div
               data-testid="bible-bookmarks-import-errors"
-              className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-900/20"
+              className="rounded-lg border border-warning/40 bg-warning-tint p-3"
             >
-              <div className="flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300">
+              <div className="flex items-center gap-1.5 text-sm font-medium text-warning">
                 <AlertTriangle className="w-4 h-4" strokeWidth={1.5} />
                 {t('bookmarks.import.partial', {
                   imported: result.imported,
@@ -187,7 +168,7 @@ export function ImportBibleBookmarksModal({
                 {result.errors.map((error) => (
                   <li
                     key={`${error.line}-${error.content}`}
-                    className="text-xs text-amber-700 dark:text-amber-400"
+                    className="text-xs text-fg-body"
                   >
                     <span className="font-mono">
                       {t('bookmarks.import.line', { line: error.line })}

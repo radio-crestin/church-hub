@@ -1,18 +1,15 @@
 import i18n from 'i18next'
 import { useCallback, useState } from 'react'
 
+import { pickFile } from '~/utils/pickFile'
 import type { ChurchProgramData } from '../types'
 import { parseChurchProgram } from '../utils/parseChurchProgram'
 import { parseMarkdownProgram } from '../utils/parseMarkdownProgram'
-
-// Check if we're running in Tauri mode
-const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 export interface LoadScheduleResult {
   success: boolean
   cancelled?: boolean
   data?: ChurchProgramData
-  filePath?: string
   error?: string
 }
 
@@ -22,60 +19,6 @@ const EXTENSIONS = ['churchprogram', 'json', 'md', 'markdown']
 interface OpenedFile {
   content: string
   name: string
-}
-
-/**
- * Opens a file dialog in browser and returns the file
- */
-function openBrowserFileDialog(): Promise<OpenedFile | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = EXTENSIONS.map((extension) => `.${extension}`).join(',')
-
-    input.onchange = async () => {
-      const file = input.files?.[0]
-      if (!file) {
-        resolve(null)
-        return
-      }
-
-      try {
-        resolve({ content: await file.text(), name: file.name })
-      } catch {
-        resolve(null)
-      }
-    }
-
-    input.oncancel = () => resolve(null)
-    input.click()
-  })
-}
-
-/**
- * Opens a file dialog in Tauri and returns the file and its path
- */
-async function openTauriFileDialog(): Promise<
-  (OpenedFile & { path: string }) | null
-> {
-  const { open } = await import('@tauri-apps/plugin-dialog')
-  const { readTextFile } = await import('@tauri-apps/plugin-fs')
-
-  const filePath = await open({
-    filters: [
-      {
-        name: i18n.t('schedules:files.presentationOrMarkdown'),
-        extensions: EXTENSIONS,
-      },
-    ],
-    multiple: false,
-  })
-
-  if (!filePath || typeof filePath !== 'string') return null
-
-  const content = await readTextFile(filePath)
-  const name = filePath.split(/[\\/]/).pop() ?? filePath
-  return { content, name, path: filePath }
 }
 
 /** A Markdown file becomes a presentation of its songs, passages and notes. */
@@ -101,20 +44,11 @@ export function useLoadScheduleFromFile() {
     setIsPending(true)
 
     try {
-      let file: OpenedFile | null
-      let filePath: string | undefined
-
-      if (isTauri) {
-        const result = await openTauriFileDialog()
-        file = result
-        filePath = result?.path
-      } else {
-        file = await openBrowserFileDialog()
-      }
-
-      if (file === null) {
+      const picked = await pickFile(EXTENSIONS)
+      if (picked === null) {
         return { success: false, cancelled: true }
       }
+      const file = { content: await picked.text(), name: picked.name }
 
       const parseResult = parseFile(file)
 
@@ -125,11 +59,7 @@ export function useLoadScheduleFromFile() {
         }
       }
 
-      return {
-        success: true,
-        data: parseResult.data,
-        filePath,
-      }
+      return { success: true, data: parseResult.data }
     } catch (error) {
       return {
         success: false,

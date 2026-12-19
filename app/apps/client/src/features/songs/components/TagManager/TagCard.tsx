@@ -35,7 +35,7 @@ export function TagCard({ tag, onEdit, onDelete }: TagCardProps) {
         <button
           type="button"
           onClick={onDelete}
-          className="p-2 text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-colors"
+          className="p-2 text-fg-hint hover:text-danger transition-colors"
           title={t('sections.tags.actions.delete')}
         >
           <Trash2 size={16} />

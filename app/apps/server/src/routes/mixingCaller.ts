@@ -2,8 +2,7 @@ import { holdsPermission } from '../middleware/permissions'
 import type { RequestContext } from '../middleware/types'
 import { agentName } from '../service/mixing/agents/agentName'
 import type { ToolCaller } from '../service/mixing/mcp/types'
-import { SESSION_HEADER } from '../service/mixing/terminals/constants'
-import { terminalRegistry } from '../service/mixing/terminals/terminalRegistry'
+import { isReviewSession } from '../service/mixing/terminals/identity/isReviewSession'
 import { ALL_PERMISSIONS } from '../service/users'
 
 /** The permissions a request holds, for choosing the tools it may see. */
@@ -24,12 +23,9 @@ export function callerOf(
     permissions: permissionsOf(context),
     admin: context?.authType === 'app',
     localAgent: context?.agent === true,
-    ...(agent && { sessionId: sessionOf(req) }),
+    ...(context?.agentSession && {
+      sessionId: context.agentSession,
+      review: isReviewSession(context.agentSession),
+    }),
   }
-}
-
-/** The running Church Hub session an agent says it runs in; undefined for any other. */
-function sessionOf(req: Request): string | undefined {
-  const id = req.headers.get(SESSION_HEADER)?.trim()
-  return id && terminalRegistry.has(id) ? id : undefined
 }

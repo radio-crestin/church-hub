@@ -1,6 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { smoothScrollToIndex } from '~/ui/scroll/smoothScrollToIndex'
 import { AlphabetIndex } from './AlphabetIndex'
 import { SongSectionHeader } from './SongSectionHeader'
 import { ALPHABET_INDEX_LETTERS } from '../constants/alphabet'
@@ -81,9 +82,7 @@ export function AlphabetSongScroller<T extends { id: number; title: string }>({
   useEffect(() => {
     if (selectedIndex < 0) return
     const rowIndex = songRowIndexByFlatIndex.get(selectedIndex)
-    if (rowIndex != null) {
-      virtualizer.scrollToIndex(rowIndex, { align: 'auto' })
-    }
+    if (rowIndex != null) smoothScrollToIndex(virtualizer, rowIndex)
   }, [selectedIndex, songRowIndexByFlatIndex, virtualizer])
 
   const virtualItems = virtualizer.getVirtualItems()

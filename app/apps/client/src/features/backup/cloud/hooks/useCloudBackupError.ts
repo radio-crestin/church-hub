@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { formatFileSize } from '~/utils/formatFileSize'
+import { BACKUP_CHECK_FAILED } from '../../backupCheckFailed'
 import { CloudBackupRequestError } from '../service/cloudBackup'
 
 /** Codes with their own explanation; anything else gets the generic one. */
@@ -29,6 +30,9 @@ export function useCloudBackupError() {
       const code =
         error instanceof CloudBackupRequestError ? error.code : 'unknown'
       const quota = error instanceof CloudBackupRequestError ? error.quota : {}
+      if (code === BACKUP_CHECK_FAILED) {
+        return t('sections.backup.toast.checkFailed')
+      }
       if (code === 'quota_exceeded' && quota.quotaBytes !== undefined) {
         const size = (bytes: number) => formatFileSize(bytes, i18n.language)
         const free =

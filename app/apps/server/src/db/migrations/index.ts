@@ -4,8 +4,13 @@ import { addBackupConfig } from './add-backup-config'
 import { addBibleTopicTemplates } from './add-bible-topic-templates'
 import { addBibleTopics } from './add-bible-topics'
 import { addCategoryHiddenFlag } from './add-category-hidden-flag'
+import { addChatCloudLog } from './add-chat-cloud-log'
+import { addChatMessages } from './add-chat-messages'
+import { addChatProposalCards } from './add-chat-proposal-cards'
+import { addChatRooms } from './add-chat-rooms'
 import { addCloseOnEscape } from './add-close-on-escape'
 import { addCloudSync } from './add-cloud-sync'
+import { addGalleryMediaNames } from './add-gallery-media-names'
 import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
@@ -25,6 +30,7 @@ import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingProposals } from './add-mixing-proposals'
 import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRingouts } from './add-mixing-ringouts'
 import { addMixingRooms } from './add-mixing-rooms'
@@ -34,6 +40,8 @@ import { addMixingStage } from './add-mixing-stage'
 import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
+import { addProgramProposals } from './add-program-proposals'
+import { addProposals } from './add-proposals'
 import { addRecordingDroppedFrames } from './add-recording-dropped-frames'
 import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
@@ -66,6 +74,8 @@ import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
 import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
+import { grantChatToPresenters } from './grant-chat-to-presenters'
+import { grantDefaultAccountPermissions } from './grant-default-account-permissions'
 import { keyRoutingRestoresByOwner } from './key-routing-restores-by-owner'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
@@ -78,6 +88,7 @@ import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
 import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
+import { revokeDefaultAccountPermissions } from './revoke-default-account-permissions'
 import { runOnce } from './runOnce'
 import { seedSystemRoles } from './seed'
 import { seedBibleTopics } from './seed-bible-topics'
@@ -94,6 +105,7 @@ import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
+import { upgradeStoredPermissions } from './upgrade-permissions'
 import type { Database } from 'bun:sqlite'
 import { type BootStep, setBootStep } from '../../utils/bootState'
 import { reportError } from '../../utils/reportError'
@@ -591,6 +603,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add mixing virtual configs migration',
     () => addMixingVirtualConfigs(rawDb),
   )
+  // Agents' proposals, each for one mixer, applied or dismissed by a person (CH-325).
+  runStep(
+    'add_mixing_proposals',
+    'Running add mixing proposals migration',
+    () => addMixingProposals(rawDb),
+  )
   // Agents' pages: HTML views an agent made (CH-281).
   runStep('add_mixing_pages', 'Running add mixing pages migration', () =>
     addMixingPages(rawDb),
@@ -711,12 +729,42 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addCloudSync(rawDb),
   )
 
-  // The default accounts (Public, Worship Team), once each. After the sync
+  // The default accounts (Public, Worship team, Worship team lead), once each. After the sync
   // tables (one fixed uuid per account on every device of a church) and
   // the settings (named in the app's language).
   runStep('seed_default_accounts', 'Seeding the default accounts', () =>
     seedDefaultAccounts(rawDb),
   )
+
+  // What the default accounts gained since (#462), once, on installs that
+  // already have them; then the chat for whoever runs the projection.
+  runStep(
+    'grant_default_account_permissions',
+    'Granting the default accounts their new permissions',
+    () => grantDefaultAccountPermissions(rawDb),
+  )
+  // And what they lost: Worship team proposes changes to presentations
+  // instead of making them.
+  runStep(
+    'revoke_default_account_permissions',
+    'Taking back what the default accounts no longer have',
+    () => revokeDefaultAccountPermissions(rawDb),
+  )
+  runStep('grant_chat_to_presenters', 'Granting the chat to presenters', () =>
+    grantChatToPresenters(rawDb),
+  )
+
+  // Permissions as this version names them: Music, Livestream and Live
+  // translation out of settings.view (v1), and `mixing.use`, which v0.1.110
+  // to v0.1.113 merged Mixing's view and control into, split again (v2).
+  runStep('upgrade_permissions', 'Upgrading permission names', () => {
+    runOnce(rawDb, 'upgrade_permissions_v1', () =>
+      upgradeStoredPermissions(rawDb),
+    )
+    runOnce(rawDb, 'upgrade_permissions_v2', () =>
+      upgradeStoredPermissions(rawDb),
+    )
+  })
 
   // Strip <i>, <b> and similar formatting tags from every song. After
   // add_sync on purpose: the cleaned songs are queued for the library sync,
@@ -776,6 +824,38 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Webhooks: live events POSTed to the URLs the user sets up.
   runStep('add_webhooks', 'Running add webhooks migration', () =>
     addWebhooks(rawDb),
+  )
+
+  // The chat between the worship team and the control room, kept 30 days.
+  runStep('add_chat_messages', 'Running add chat messages migration', () =>
+    addChatMessages(rawDb),
+  )
+  // Its rooms (the messages so far go to "General") and their guest links.
+  runStep('add_chat_rooms', 'Running add chat rooms migration', () =>
+    addChatRooms(rawDb),
+  )
+
+  // What the worship team proposes to the control room, kept a service day.
+  runStep('add_proposals', 'Running add proposals migration', () =>
+    addProposals(rawDb),
+  )
+  // Each proposal is also a card in the first chat room.
+  runStep('add_chat_proposal_cards', 'Adding proposal cards to the chat', () =>
+    addChatProposalCards(rawDb),
+  )
+
+  // The chat's bridge to the church's encrypted cloud log (CH-246).
+  runStep('add_chat_cloud_log', 'Adding the chat cloud log bridge', () =>
+    addChatCloudLog(rawDb),
+  )
+  // What the worship team proposes to change in a program, kept 30 days.
+  runStep('add_program_proposals', 'Adding program proposals', () =>
+    addProgramProposals(rawDb),
+  )
+
+  // The names gallery files were uploaded with.
+  runStep('add_gallery_media_names', 'Adding gallery file names', () =>
+    addGalleryMediaNames(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

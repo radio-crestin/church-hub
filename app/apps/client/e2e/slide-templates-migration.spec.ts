@@ -142,183 +142,184 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-test('each screen keeps its layouts, now in a template of its own', async () => {
-  expect(server.log).toContain(`Screen ${mainId} (Main) → template`)
-  const main = (await (await api.get(`/api/screens/${mainId}`)).json()).data
-  expect(main.width).toBe(1600)
-  expect(main.height).toBe(900)
-  expect(main.followsPresentation).toBe(true)
-  expect(main.contentConfigs.song).toMatchObject(OLD_SONG)
-  expect(main.contentConfigs.bible.referenceText.style.color).toBe(
-    OLD_BIBLE_REFERENCE_COLOR,
-  )
-  expect(main.nextSlideConfig).toMatchObject(OLD_NEXT_SLIDE)
-  expect(main.globalSettings.defaultBackground).toEqual(OLD_BACKGROUND)
-  expect(main.globalSettings.clockConfig).toMatchObject(OLD_CLOCK)
-
-  const template = (
-    await (await api.get(`/api/slide-templates/${main.templateId}`)).json()
-  ).data
-  expect(template.name).toBe('Main')
-  expect(template.bundledKey).toBeNull()
-  expect(template.usage.screens).toEqual([{ id: mainId, name: 'Main' }])
-
-  // The other screens got theirs too.
-  const screens = (await (await api.get('/api/screens')).json()).data as {
-    templateId: number
-  }[]
-  expect(new Set(screens.map((s) => s.templateId)).size).toBe(screens.length)
-})
-
-test('every screen keeps the clock as the old version drew it', async () => {
-  const screens = (await (await api.get('/api/screens')).json()).data as {
-    id: number
-    type: string
-  }[]
-  const clocks: Record<string, Record<string, boolean>> = {}
-  for (const screen of screens) {
-    const { contentConfigs } = (
-      await (await api.get(`/api/screens/${screen.id}`)).json()
-    ).data as { contentConfigs: Record<string, { clockEnabled?: boolean }> }
-    clocks[screen.type] = Object.fromEntries(
-      ['song', 'announcement', 'versete_tineri', 'empty'].map((kind) => [
-        kind,
-        !!contentConfigs[kind].clockEnabled,
-      ]),
-    )
-  }
-  // Main: its saved switch, none over a never-switched or never-saved kind.
-  // The others saved nothing: the clock with content on the stage alone.
-  expect(clocks).toEqual({
-    primary: {
-      song: true,
-      announcement: false,
-      versete_tineri: false,
-      empty: true,
-    },
-    stage: {
-      song: true,
-      announcement: true,
-      versete_tineri: true,
-      empty: true,
-    },
-    livestream: {
-      song: false,
-      announcement: false,
-      versete_tineri: false,
-      empty: false,
-    },
-    kiosk: {
-      song: false,
-      announcement: false,
-      versete_tineri: false,
-      empty: true,
-    },
-  })
-})
-
-test('an OBS scene override becomes a template mapped to the scene', async () => {
-  const main = (await (await api.get(`/api/screens/${mainId}`)).json()).data
-  const sceneTemplateId = main.sceneTemplates[SCENE]
-  expect(sceneTemplateId).toBeTruthy()
-  const scene = (
-    await (await api.get(`/api/slide-templates/${sceneTemplateId}`)).json()
-  ).data
-  expect(scene.name).toBe(`Main · ${SCENE}`)
-  expect(scene.layouts.song.mainText.style.fontFamily).toBe(SCENE_FONT)
-  // The slide kinds the scene did not swap stay the screen's.
-  expect(scene.layouts.bible.referenceText.style.color).toBe(
-    OLD_BIBLE_REFERENCE_COLOR,
-  )
-  expect(scene.width).toBe(1600)
-})
-
-test('the old per-screen tables and columns are gone', async () => {
-  await server.stop()
-  const db = new DatabaseSync(server.databasePath)
-  try {
-    const tables = db
-      .prepare(
-        `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN
-          ('screen_content_configs', 'screen_next_slide_configs', 'screen_scene_overrides')`,
-      )
-      .all()
-    expect(tables).toEqual([])
-    const columns = db
-      .prepare('PRAGMA table_info(screens)')
-      .all()
-      .map((row) => (row as { name: string }).name)
-    expect(columns).not.toContain('width')
-    expect(columns).not.toContain('global_settings')
-  } finally {
-    db.close()
-  }
-  await server.start()
-  api = await server.adminRequest()
-})
-
-test('first and last song slides still follow the song layout', async () => {
-  const main = (await (await api.get(`/api/screens/${mainId}`)).json()).data
-  expect(main.contentConfigs.song_last_slide.mainText.style.fontFamily).toBe(
-    SONG_FONT,
-  )
-  const song = main.contentConfigs.song
-  const saved = await api.put(`/api/screens/${mainId}/config/song`, {
-    data: {
-      config: {
-        ...song,
-        mainText: {
-          ...song.mainText,
-          style: { ...song.mainText.style, fontFamily: 'Arial' },
-        },
-      },
-    },
-  })
-  expect(saved.ok()).toBe(true)
-  const after = (await (await api.get(`/api/screens/${mainId}`)).json()).data
-  expect(after.contentConfigs.song_last_slide.mainText.style.fontFamily).toBe(
-    'Arial',
-  )
-})
-
-test('the screen draws a song with its migrated design', async ({
+test('every screen keeps its layouts, clock and OBS scene designs, in templates of its own, and draws with them', async ({
   browser,
 }) => {
-  const song = await api.post('/api/songs', {
-    data: {
-      title: 'E2E Template Migration',
-      slides: [
-        { content: 'Prima strofă', sortOrder: 0 },
-        { content: 'Cântarea din mijloc', sortOrder: 1 },
-        { content: 'Ultima strofă', sortOrder: 2 },
-      ],
-    },
-  })
-  expect(song.ok()).toBe(true)
-  const songId = (await song.json()).data.id as number
-  await api.post('/api/presentation/temporary-song', {
-    data: { songId, slideIndex: 1 },
+  await test.step('each screen keeps its layouts, now in a template of its own', async () => {
+    expect(server.log).toContain(`Screen ${mainId} (Main) → template`)
+    const main = (await (await api.get(`/api/screens/${mainId}`)).json()).data
+    expect(main.width).toBe(1600)
+    expect(main.height).toBe(900)
+    expect(main.followsPresentation).toBe(true)
+    expect(main.contentConfigs.song).toMatchObject(OLD_SONG)
+    expect(main.contentConfigs.bible.referenceText.style.color).toBe(
+      OLD_BIBLE_REFERENCE_COLOR,
+    )
+    expect(main.nextSlideConfig).toMatchObject(OLD_NEXT_SLIDE)
+    expect(main.globalSettings.defaultBackground).toEqual(OLD_BACKGROUND)
+    expect(main.globalSettings.clockConfig).toMatchObject(OLD_CLOCK)
+
+    const template = (
+      await (await api.get(`/api/slide-templates/${main.templateId}`)).json()
+    ).data
+    expect(template.name).toBe('Main')
+    expect(template.bundledKey).toBeNull()
+    expect(template.usage.screens).toEqual([{ id: mainId, name: 'Main' }])
+
+    // The other screens got theirs too.
+    const screens = (await (await api.get('/api/screens')).json()).data as {
+      templateId: number
+    }[]
+    expect(new Set(screens.map((s) => s.templateId)).size).toBe(screens.length)
   })
 
-  const context = await browser.newContext({
-    baseURL: server.baseURL,
-    storageState: await api.storageState(),
-    viewport: { width: 1600, height: 900 },
-  })
-  try {
-    const page = await context.newPage()
-    await page.goto(`/screen/${mainId}`)
-    const lyrics = page
-      .locator('[data-style-anchor]', { hasText: 'Cântarea din mijloc' })
-      .first()
-    await expect(lyrics).toBeVisible({ timeout: 15_000 })
-    const style = await lyrics.evaluate((el) => {
-      const computed = getComputedStyle(el)
-      return { font: computed.fontFamily, color: computed.color }
+  await test.step('every screen keeps the clock as the old version drew it', async () => {
+    const screens = (await (await api.get('/api/screens')).json()).data as {
+      id: number
+      type: string
+    }[]
+    const clocks: Record<string, Record<string, boolean>> = {}
+    for (const screen of screens) {
+      const { contentConfigs } = (
+        await (await api.get(`/api/screens/${screen.id}`)).json()
+      ).data as { contentConfigs: Record<string, { clockEnabled?: boolean }> }
+      clocks[screen.type] = Object.fromEntries(
+        ['song', 'announcement', 'versete_tineri', 'empty'].map((kind) => [
+          kind,
+          !!contentConfigs[kind].clockEnabled,
+        ]),
+      )
+    }
+    // Main: its saved switch, none over a never-switched or never-saved kind.
+    // The others saved nothing: the clock with content on the stage alone.
+    expect(clocks).toEqual({
+      primary: {
+        song: true,
+        announcement: false,
+        versete_tineri: false,
+        empty: true,
+      },
+      stage: {
+        song: true,
+        announcement: true,
+        versete_tineri: true,
+        empty: true,
+      },
+      livestream: {
+        song: false,
+        announcement: false,
+        versete_tineri: false,
+        empty: false,
+      },
+      kiosk: {
+        song: false,
+        announcement: false,
+        versete_tineri: false,
+        empty: true,
+      },
     })
-    expect(style.font).toContain('Arial')
-    expect(style.color).toBe('rgb(255, 238, 170)')
-  } finally {
-    await context.close()
-  }
+  })
+
+  await test.step('an OBS scene override becomes a template mapped to the scene', async () => {
+    const main = (await (await api.get(`/api/screens/${mainId}`)).json()).data
+    const sceneTemplateId = main.sceneTemplates[SCENE]
+    expect(sceneTemplateId).toBeTruthy()
+    const scene = (
+      await (await api.get(`/api/slide-templates/${sceneTemplateId}`)).json()
+    ).data
+    expect(scene.name).toBe(`Main · ${SCENE}`)
+    expect(scene.layouts.song.mainText.style.fontFamily).toBe(SCENE_FONT)
+    // The slide kinds the scene did not swap stay the screen's.
+    expect(scene.layouts.bible.referenceText.style.color).toBe(
+      OLD_BIBLE_REFERENCE_COLOR,
+    )
+    expect(scene.width).toBe(1600)
+  })
+
+  await test.step('the old per-screen tables and columns are gone', async () => {
+    // Read beside the running server: no restart needed.
+    const db = new DatabaseSync(server.databasePath, { readOnly: true })
+    try {
+      const tables = db
+        .prepare(
+          `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN
+          ('screen_content_configs', 'screen_next_slide_configs', 'screen_scene_overrides')`,
+        )
+        .all()
+      expect(tables).toEqual([])
+      const columns = db
+        .prepare('PRAGMA table_info(screens)')
+        .all()
+        .map((row) => (row as { name: string }).name)
+      expect(columns).not.toContain('width')
+      expect(columns).not.toContain('global_settings')
+    } finally {
+      db.close()
+    }
+  })
+
+  await test.step('the screen draws a song with its migrated design, the last slide following the song', async () => {
+    await test.step('first and last song slides still follow the song layout', async () => {
+      const main = (await (await api.get(`/api/screens/${mainId}`)).json()).data
+      expect(
+        main.contentConfigs.song_last_slide.mainText.style.fontFamily,
+      ).toBe(SONG_FONT)
+      const song = main.contentConfigs.song
+      const saved = await api.put(`/api/screens/${mainId}/config/song`, {
+        data: {
+          config: {
+            ...song,
+            mainText: {
+              ...song.mainText,
+              style: { ...song.mainText.style, fontFamily: 'Arial' },
+            },
+          },
+        },
+      })
+      expect(saved.ok()).toBe(true)
+      const after = (await (await api.get(`/api/screens/${mainId}`)).json())
+        .data
+      expect(
+        after.contentConfigs.song_last_slide.mainText.style.fontFamily,
+      ).toBe('Arial')
+    })
+
+    const song = await api.post('/api/songs', {
+      data: {
+        title: 'E2E Template Migration',
+        slides: [
+          { content: 'Prima strofă', sortOrder: 0 },
+          { content: 'Cântarea din mijloc', sortOrder: 1 },
+          { content: 'Ultima strofă', sortOrder: 2 },
+        ],
+      },
+    })
+    expect(song.ok()).toBe(true)
+    const songId = (await song.json()).data.id as number
+    await api.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 1 },
+    })
+
+    const context = await browser.newContext({
+      baseURL: server.baseURL,
+      storageState: await api.storageState(),
+      viewport: { width: 1600, height: 900 },
+    })
+    try {
+      const page = await context.newPage()
+      await page.goto(`/screen/${mainId}`)
+      const lyrics = page
+        .locator('[data-style-anchor]', { hasText: 'Cântarea din mijloc' })
+        .first()
+      await expect(lyrics).toBeVisible({ timeout: 15_000 })
+      const style = await lyrics.evaluate((el) => {
+        const computed = getComputedStyle(el)
+        return { font: computed.fontFamily, color: computed.color }
+      })
+      expect(style.font).toContain('Arial')
+      expect(style.color).toBe('rgb(255, 238, 170)')
+    } finally {
+      await context.close()
+    }
+  })
 })

@@ -18,40 +18,35 @@ test.describe('Song source links stay off private networks', () => {
     await s3.stop()
   })
 
-  const refused = [
-    'https://169.254.169.254/latest/meta-data/',
-    'https://10.0.0.1/manifest.json',
-    'https://172.16.5.4/manifest.json',
-    'https://192.168.1.1/manifest.json',
-    'https://0.0.0.0/manifest.json',
-    'https://[fd00::1]/manifest.json',
-    'https://[fe80::1]/manifest.json',
-    'https://[::ffff:10.0.0.1]/manifest.json',
-  ]
-  for (const url of refused) {
-    test(`refuses ${url}`, async ({ request }) => {
-      const res = await request.post('/api/song-sources', { data: { url } })
-      expect(res.status()).toBe(400)
-      expect((await res.json()).error).toContain('private network')
-    })
-  }
-
-  test('refuses a plain-http link to a public host', async ({ request }) => {
-    const res = await request.post('/api/song-sources', {
-      data: { url: 'http://example.com/manifest.json' },
-    })
-    expect(res.status()).toBe(400)
-    expect((await res.json()).error).toContain('https')
-  })
-
-  test('refuses a link that redirects into a private network', async ({
+  test('a link to a private network, by address or redirect, or over plain http, is refused', async ({
     request,
   }) => {
+    const add = async (url: string) => {
+      const res = await request.post('/api/song-sources', { data: { url } })
+      return { status: res.status(), error: (await res.json()).error as string }
+    }
+    for (const url of [
+      'https://169.254.169.254/latest/meta-data/',
+      'https://10.0.0.1/manifest.json',
+      'https://172.16.5.4/manifest.json',
+      'https://192.168.1.1/manifest.json',
+      'https://0.0.0.0/manifest.json',
+      'https://[fd00::1]/manifest.json',
+      'https://[fe80::1]/manifest.json',
+      'https://[::ffff:10.0.0.1]/manifest.json',
+    ]) {
+      const refused = await add(url)
+      expect(refused.status, url).toBe(400)
+      expect(refused.error, url).toContain('private network')
+    }
+
+    const plainHttp = await add('http://example.com/manifest.json')
+    expect(plainHttp.status).toBe(400)
+    expect(plainHttp.error).toContain('https')
+
     s3.redirects.set('/church/moved.json', 'https://10.1.2.3/manifest.json')
-    const res = await request.post('/api/song-sources', {
-      data: { url: `${s3.endpoint}/church/moved.json` },
-    })
-    expect(res.status()).toBe(400)
-    expect((await res.json()).error).toContain('private network')
+    const redirected = await add(`${s3.endpoint}/church/moved.json`)
+    expect(redirected.status).toBe(400)
+    expect(redirected.error).toContain('private network')
   })
 })

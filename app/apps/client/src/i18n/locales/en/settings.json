@@ -359,7 +359,8 @@
         "queue_manager": "Queue manager",
         "song_key_only": "Song keys only",
         "public": "Public",
-        "worship_team": "Worship team"
+        "worship_team": "Worship team",
+        "worship_team_lead": "Worship team lead"
       },
       "groups": {
         "songs": "Songs",
@@ -373,7 +374,11 @@
         "users": "User management",
         "song_key": "Song keys",
         "logs": "Logs",
-        "mixing": "Mixing"
+        "chat": "Messages",
+        "mixing": "Mixing",
+        "music": "Music",
+        "livestream": "Livestream",
+        "live_translation": "Live translation"
       },
       "permissionLabels": {
         "songs.view": "View songs",
@@ -393,11 +398,14 @@
         "bible.present_now": "Show Bible verses now",
         "control_room.view": "Access the control room",
         "control_room.control": "Control what’s on screen",
+        "control_room.propose": "Propose songs and verses to the control room",
         "programs.view": "View presentations",
         "programs.create": "Create presentations",
         "programs.edit": "Edit presentations",
         "programs.delete": "Delete presentations",
         "programs.import_to_queue": "Add presentations to the queue",
+        "programs.propose": "Propose changes to presentations",
+        "programs.approve": "Approve proposed changes",
         "queue.view": "View the queue",
         "queue.add": "Add items to the queue",
         "queue.remove": "Remove items from the queue",
@@ -418,11 +426,16 @@
         "song_key.edit": "Edit song keys",
         "logs.view": "View app logs",
         "logs.clear": "Clear app logs",
+        "chat.use": "Read and send messages",
+        "chat.manage": "Manage messages",
         "mixing.view": "View the mixer",
         "mixing.control": "Change the sound on the mixer",
         "mixing.setup": "Choose and connect the mixer",
         "mixing.terminals_watch": "Watch agent terminals",
-        "mixing.terminals_run": "Start agent terminals and type in them (administrators only)"
+        "mixing.terminals_run": "Start agent terminals and type in them (administrators only)",
+        "music.use": "Play the church computer’s music: play, pause, volume, playlists",
+        "livestream.use": "Run the livestream: start, stop, scenes",
+        "live_translation.use": "Start and stop the live translation"
       },
       "actions": {
         "edit": "Edit",
@@ -453,7 +466,7 @@
           "userName": "User",
           "description": "Scan this QR code with the device you want to give access to.",
           "networkInterface": "Network connection",
-          "warning": "This access code appears only once. Save it if you need it.",
+          "private": "Anyone with this link signs in as this user. If it reaches the wrong person, choose “Reset access code” in the user’s menu.",
           "manualUrl": "Or open this link",
           "done": "Done"
         },
@@ -466,6 +479,16 @@
           "title": "Deactivate user",
           "message": "“{{name}}” will no longer be able to sign in.",
           "confirm": "Deactivate"
+        },
+        "administrator": {
+          "title": "Give “{{name}}” administrator access?",
+          "message": "“{{name}}” will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Give it only to someone you fully trust.",
+          "confirm": "Give administrator access"
+        },
+        "administratorInvite": {
+          "title": "Invite with administrator access?",
+          "message": "“{{name}}” is an administrator. Whoever signs in with this link or QR code will control everything in Church Hub: users and their permissions, settings, songs, programs and what goes on screen. Send it only to someone you fully trust.",
+          "confirm": "Show the link"
         },
         "devicesSignedOut_one": "This device will be signed out. Add it again to reconnect.",
         "devicesSignedOut_other": "All {{count}} devices will be signed out. Add them again to reconnect."
@@ -774,7 +797,8 @@
       },
       "remote": {
         "label": "Access from anywhere",
-        "description": "Phones that scan the code can connect over the internet, away from the church Wi-Fi. On phones you’ve already connected, scan the code again."
+        "description": "Phones that scan the code can connect over the internet, away from the church Wi-Fi. On phones you’ve already connected, scan the code again.",
+        "turnsOnWithLink": "“Access from anywhere” is off. Creating the link turns it on, so the device can connect to this computer from anywhere."
       },
       "account": "Account",
       "noAccounts": "There’s no account to use on this phone yet.",
@@ -809,6 +833,7 @@
         "emptyUrl": "Enter a server address.",
         "invalidUrl": "Check the address or paste the full sign-in link from Church Hub.",
         "connectionFailed": "Couldn’t connect to the server. Check the address and try again.",
+        "notChurchHub": "That address isn’t a Church Hub computer. Check it, or scan the code on the church computer.",
         "testFirst": "Test the connection before saving.",
         "cameraDenied": "Church Hub needs the camera to scan the code. Allow it in the phone settings.",
         "scanFailed": "The code could not be read. Try again, or type the link below."
@@ -837,6 +862,10 @@
           "notice": "Demo church. Changes won’t be saved.",
           "description": "You’re in the demo church. Changes won’t be saved."
         }
+      },
+      "camera": {
+        "hint": "Point the camera at the QR code in Church Hub on the church computer, under Settings › Phones.",
+        "typeAddress": "Type the address"
       }
     },
     "kiosk": {
@@ -994,7 +1023,8 @@
         "linkShown": "Copy the sign-in link and open it in a private window.",
         "deleteSuccess": "Backup deleted",
         "deleteFailed": "Couldn’t delete the backup ({{error}}).",
-        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again."
+        "insufficientSpace": "Couldn’t back up the data. Free up space in Google Drive and try again.",
+        "checkFailed": "The backup failed its check, so it wasn’t kept. Try again. If it fails again, the database on this computer may be damaged."
       },
       "copyLink": "Copy link",
       "copyLinkHint": "Copy the sign-in link to open it in a private window, for example to use another Google account.",
@@ -1444,6 +1474,12 @@
           "role": "Role",
           "user": "User"
         },
+        "settingName": {
+          "search_synonyms": "Search synonyms",
+          "sidebar_configuration": "Sidebar pages",
+          "bible_reading_speed": "Reading speed",
+          "screen_links": "Live screen links"
+        },
         "needs": "Requires {{permission}}",
         "needsSpecial": {
           "super_admin": "a super administrator",
@@ -1457,7 +1493,6 @@
     },
     "screens": {
       "title": "Screens",
-      "description": "Each screen is a window you can show on the projector, a stage screen, or the livestream. Choose a screen to set how it looks and where it appears.",
       "addScreen": "Add screen",
       "noScreens": "Add a screen to show slides here.",
       "status": {
@@ -1897,7 +1932,6 @@
       "account": "Account",
       "name": "Device name",
       "namePlaceholder": "e.g., Andrei’s phone",
-      "remoteOff": "“Access from anywhere” is off, so this device will only get songs from the cloud. Turn it on before creating the link to let the device connect live when this computer is on.",
       "create": "Create link",
       "creating": "Creating…",
       "createFailed": "Couldn’t create the link ({{error}}).",
@@ -1908,7 +1942,7 @@
       "addedOn": "added {{date}}",
       "revoke": "Remove access",
       "revoked": "Access removed",
-      "revokeFailed": "Couldn’t remove the device’s access ({{error}}).",
+      "revokeFailed": "Couldn’t remove the device’s access. Try again.",
       "revokeConfirm": {
         "title": "Remove this device’s access?",
         "message": "{{name}} will lose access to read or change church data. Other devices will keep working."
@@ -1974,22 +2008,18 @@
   },
   "developerPages": {
     "overview": {
-      "description": "Find the cause of app problems and connect other apps.",
       "debugging": "Debug mode and the logs folder",
       "api": "API docs and the system token",
       "database": "Search index, import, export, and reset settings"
     },
     "debugging": {
-      "title": "Debugging",
-      "description": "See what the app is doing to find the cause of a problem."
+      "title": "Debugging"
     },
     "api": {
-      "title": "API",
-      "description": "Connect other apps to Church Hub."
+      "title": "API"
     },
     "database": {
-      "title": "Database",
-      "description": "Manage the search index, import or export the database on this computer, and reset app settings."
+      "title": "Database"
     }
   },
   "aiProvider": {
@@ -2003,5 +2033,15 @@
     "connection": "Check the connection to the church computer and try again.",
     "unsupported": "This browser doesn’t support MIDI. Try the desktop app.",
     "access": "Allow MIDI access in your browser and try again."
+  },
+  "lanAccess": {
+    "why": "So phones and screens on the church Wi-Fi can open this link, your computer will ask to let Church Hub find devices on your local network.",
+    "allow": "Allow on the church network",
+    "blocked": {
+      "title": "Phones on the Wi-Fi can't reach this computer",
+      "macos": "Church Hub isn't allowed on the local network. Turn it on in System Settings › Privacy & Security › Local Network, then come back here.",
+      "windows": "Windows Firewall blocks Church Hub. Allow it in Windows Security › Firewall & network protection › Allow an app through firewall, for Private networks, then come back here.",
+      "anywhere": "Until then, use the link that works from anywhere."
+    }
   }
 }

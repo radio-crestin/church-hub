@@ -5,10 +5,13 @@
  * - `browser`: the church's server in this browser, the web app with the
  *   church computer off (features/browser-server)
  * - `guest`: a server in this browser for a guest, with no church
+ * - `demo`: the demo's server in this browser, a guest that stands in for
+ *   the church computer's music player and live stream (simulated: no
+ *   sound, no OBS), so a visitor can try those pages
  *
  * Fixed for the page's life: a change of server reloads the page.
  */
-export type AppRuntime = 'churchPc' | 'browser' | 'guest'
+export type AppRuntime = 'churchPc' | 'browser' | 'guest' | 'demo'
 
 let runtime: AppRuntime = 'churchPc'
 
@@ -26,4 +29,17 @@ export function getAppRuntime(): AppRuntime {
 /** Whether the church computer serves this app: its OBS, music, audio. */
 export function hasChurchPc(): boolean {
   return runtime === 'churchPc'
+}
+
+/** Whether this app has no church at all: a guest, or the demo. */
+export function isGuestRuntime(): boolean {
+  return runtime === 'guest' || runtime === 'demo'
+}
+
+/**
+ * Whether the church computer's music player and live stream answer: the
+ * computer's own, or the demo's stand-ins for them.
+ */
+export function hasPcMedia(): boolean {
+  return runtime === 'churchPc' || runtime === 'demo'
 }

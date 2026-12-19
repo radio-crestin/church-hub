@@ -6,7 +6,7 @@ import { SetupActionsSlot } from './setupActionsSlot'
 interface SetupToolbarProps {
   /** What it filters or switches, on the left (tabs, a filter). */
   children?: ReactNode
-  /** Its add buttons: on the description's line when the section has one (SetupActionsSlot), else on the right here. */
+  /** Its add buttons: in the page header when the section has one (SetupActionsSlot), else on the right here. */
   actions: ReactNode
 }
 

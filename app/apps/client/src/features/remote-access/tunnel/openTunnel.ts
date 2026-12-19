@@ -1,10 +1,12 @@
+import { timeJoinStep } from '~/utils/timeJoinStep'
 import { createTunnel, type Tunnel } from './createTunnel'
 import { fetchIceServers } from './fetchIceServers'
 import { iceGathered } from './iceGathered'
+import { logIcePath } from './logIcePath'
 import { relayFetch } from './relayFetch'
 import type { RemotePairing } from '../service/remotePairing'
 
-/** The computer polls the relay every 2 s; this covers a slow answer. */
+/** The computer answers at once (every 2 s on the legacy relay); this covers a slow one. */
 const ANSWER_MS = 20_000
 const ANSWER_POLL_MS = 300
 const OPEN_MS = 15_000
@@ -35,31 +37,46 @@ async function waitForAnswer(
   throw new Error('The computer did not answer')
 }
 
+/** Leaves the offer in the computer's room; the session id its answer comes by. */
+async function sendOffer(
+  { relay, room }: RemotePairing,
+  offer: string | undefined,
+): Promise<string> {
+  const res = await relayFetch(`${relay}/signal/${room}/offer`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ offer }),
+  })
+  if (!res.ok) throw new Error(`The relay refused the offer (${res.status})`)
+  return ((await res.json()) as { sessionId: string }).sessionId
+}
+
 /**
  * Connects to the computer over WebRTC through the signaling relay; throws
  * when the computer isn't there (remote access off, or the computer off).
  */
 export async function openTunnel(pairing: RemotePairing): Promise<Tunnel> {
-  const pc = new RTCPeerConnection({
-    iceServers: await fetchIceServers(pairing.relay, pairing.room),
-  })
+  const iceServers = await timeJoinStep('ICE servers', () =>
+    fetchIceServers(pairing.relay, pairing.room),
+  )
+  const pc = new RTCPeerConnection({ iceServers })
   const channel = pc.createDataChannel('church-hub')
   try {
-    await pc.setLocalDescription(await pc.createOffer())
-    await iceGathered(pc)
-    const res = await relayFetch(
-      `${pairing.relay}/signal/${pairing.room}/offer`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ offer: pc.localDescription?.sdp }),
-      },
+    await timeJoinStep('offer and ICE gathering', async () => {
+      await pc.setLocalDescription(await pc.createOffer())
+      await iceGathered(pc)
+    })
+    const sessionId = await timeJoinStep('offer sent to the relay', () =>
+      sendOffer(pairing, pc.localDescription?.sdp),
     )
-    if (!res.ok) throw new Error(`The relay refused the offer (${res.status})`)
-    const { sessionId } = (await res.json()) as { sessionId: string }
-    const answer = await waitForAnswer(pairing, sessionId)
-    await pc.setRemoteDescription({ type: 'answer', sdp: answer })
-    await channelOpen(channel)
+    const answer = await timeJoinStep('answer from the computer', () =>
+      waitForAnswer(pairing, sessionId),
+    )
+    await timeJoinStep('connection (ICE, DTLS, channel)', async () => {
+      await pc.setRemoteDescription({ type: 'answer', sdp: answer })
+      await channelOpen(channel)
+    })
+    void logIcePath(pc)
   } catch (error) {
     pc.close()
     throw error

@@ -6,12 +6,12 @@ import { ContentTypeButton } from './ContentTypeButton'
 import { LiveBadge } from './LiveBadge'
 import { LivePreview } from './LivePreview'
 import { PreviewScreenPicker } from './PreviewScreenPicker'
+import { useCanPresent } from '../hooks/useCanPresent'
 import { usePresentationState } from '../hooks/usePresentationState'
 import {
   useClearSlideHighlights,
   useSlideHighlights,
 } from '../hooks/useSlideHighlights'
-import { useWebSocket } from '../hooks/useWebSocket'
 import type { TemporaryContent } from '../types'
 
 interface PhoneStageProps {
@@ -39,10 +39,10 @@ export function PhoneStage({
   hideBackground,
 }: PhoneStageProps) {
   const { t } = useTranslation('bible')
-  useWebSocket()
   const { data: state } = usePresentationState()
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
+  const canPresent = useCanPresent()
 
   const content = state?.temporaryContent
 
@@ -54,7 +54,7 @@ export function PhoneStage({
       <div className="flex items-center gap-2 p-2 border-b border-line group-data-[stuck=true]/pinned:hidden">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {content && <ContentTypeButton temporaryContent={content} />}
-          {highlights && highlights.length > 0 && (
+          {canPresent && highlights && highlights.length > 0 && (
             <button
               type="button"
               onClick={() => clearHighlights.mutate()}
@@ -79,6 +79,7 @@ export function PhoneStage({
           <LivePreview
             previewContent={previewContent}
             hideBackground={hideBackground}
+            playVideo={false}
           />
         </div>
         <div className="hidden min-w-0 flex-1 flex-col items-start gap-2 group-data-[stuck=true]/pinned:flex [&>*]:max-w-full">

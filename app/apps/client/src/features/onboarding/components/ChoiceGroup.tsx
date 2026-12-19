@@ -22,7 +22,7 @@ export function ChoiceGroup<T extends string>({
             type="button"
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
-            className="rounded-lg bg-field px-3 py-2.5 text-sm font-medium text-fg-body transition-colors hover:bg-hover aria-pressed:bg-selected aria-pressed:text-fg"
+            className="rounded-lg bg-field px-3 py-2.5 text-sm font-medium text-fg-label transition-colors hover:bg-hover hover:text-fg aria-pressed:bg-selected aria-pressed:text-fg"
           >
             {option.label}
           </button>

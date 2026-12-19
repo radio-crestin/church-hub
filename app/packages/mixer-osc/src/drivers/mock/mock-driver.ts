@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Iosif Nicolae. See LICENSE-MIT.
-import fs from 'node:fs';
-import path from 'node:path';
 import type { ConnectionConfig, ParameterValue, SetOptions } from '../../device/device-driver.js';
 import { assertWritable } from '../../device/write-guard.js';
 import { X32Driver } from '../x32/x32-driver.js';
@@ -9,12 +7,11 @@ import { getX32MeterBanks } from '../x32/x32-meters.js';
 import { MockFeedbackLoop, PRACTICE_MIC, powerSumDb } from './mock-feedback.js';
 import { simulateBanks } from './mock-meters.js';
 import { simulateRta } from './mock-rta.js';
-import { getWorkdir } from '../../device/workdir.js';
 import { getSceneSchema } from '../../scene/scene-schema.js';
 import { humanToScnToken, parseScene, sceneToLines, scnTokenToHuman } from '../../scene/scn-format.js';
 import { humanToWireValue, wireToHumanValue, formatDisplayValue } from '../shared/conversions.js';
 import { SOLO_SWITCH_NODE, buildDemoScene } from './mock-scene.js';
-import { writeAtomic } from '../../playbooks/files.js';
+import type { SceneStore, SceneStores } from './scene-store.js';
 
 /** How often the shared scene is read for changes. */
 const SCENE_INTERVAL_MS = 100;
@@ -24,13 +21,13 @@ const RTA_POINT_MS = 120;
 const METER_INTERVAL_MS = 50;
 
 /**
- * An offline X32 for development and demos. Its scene lives in `<workdir>/mock/<name>.scn`,
- * so every MCP server process (one per coding agent, plus the desktop app) sees the same mixer.
- * Connect with deviceType "mock" and any name as the IP, e.g. "demo".
+ * An offline X32 for development and demos, never on the network. Its scene is kept by `stores` under the name
+ * given as the IP (e.g. "demo"): in a file, every process opening it (one MCP server per coding agent, plus the
+ * desktop app) sees the same mixer; in memory, in a browser.
  */
 export class MockDriver extends X32Driver {
   override readonly deviceType: string = 'mock';
-  private stateFile = '';
+  private store: SceneStore | null = null;
   private sceneTimer: ReturnType<typeof setInterval> | null = null;
   private meterTimer: ReturnType<typeof setInterval> | null = null;
   private rtaTimer: ReturnType<typeof setInterval> | null = null;
@@ -38,7 +35,7 @@ export class MockDriver extends X32Driver {
   /** The practice room: the open mic rings when its wedge or the mains are pushed too far. */
   private readonly room = new MockFeedbackLoop();
   private lastScene: Map<string, string[]> | null = null;
-  /** The scene as this driver last read or wrote it, and its file's stamp then: read again only once the file changes. */
+  /** The scene as this driver last read or wrote it, and its store's stamp then: read again only once it changes. */
   private scene: Map<string, string[]> | null = null;
   private sceneStamp = '';
   /**
@@ -50,12 +47,16 @@ export class MockDriver extends X32Driver {
   /** `scene` holds a batch's writes the file doesn't have yet. */
   private unsaved = false;
 
+  constructor(private readonly stores: SceneStores) {
+    super();
+  }
+
   override async connect(config: ConnectionConfig): Promise<void> {
     const name = config.ip.replace(/[^a-zA-Z0-9_-]/g, '_') || 'demo';
-    this.stateFile = path.join(getWorkdir(), 'mock', `${name}.scn`);
+    this.store = this.stores(name);
     this.scene = null;
     this.unsaved = false;
-    if (!fs.existsSync(this.stateFile)) this.writeScene(buildDemoScene());
+    if (!this.store.read()) this.writeScene(buildDemoScene());
     else this.addMissingNodes();
     this.connected = true;
   }
@@ -139,7 +140,7 @@ export class MockDriver extends X32Driver {
     // Like a mixer, it reports every change from the moment it is subscribed to, not from its first tick.
     try { this.lastScene = this.readScene(); } catch { /* the first tick reads it */ }
     this.sceneTimer = setInterval(() => this.tick(), SCENE_INTERVAL_MS);
-    this.sceneTimer.unref();
+    this.sceneTimer.unref?.(); // a browser's timers have none
     return () => this.stopMonitoring();
   }
 
@@ -163,7 +164,7 @@ export class MockDriver extends X32Driver {
         this.meterState.update(address, bank);
       }
     }), METER_INTERVAL_MS);
-    this.meterTimer.unref();
+    this.meterTimer.unref?.(); // a browser's timers have none
   }
 
   override stopMeters(): void {
@@ -184,7 +185,7 @@ export class MockDriver extends X32Driver {
       const rings = this.room.rings(scene, Date.now());
       this.rtaState.update(simulateRta(scene, this.rtaSource, Date.now() / 1000, this.rtaSource === PRACTICE_MIC ? rings : []));
     }), METER_INTERVAL_MS);
-    this.rtaTimer.unref();
+    this.rtaTimer.unref?.(); // a browser's timers have none
   }
 
   override stopRta(): void {
@@ -284,9 +285,12 @@ export class MockDriver extends X32Driver {
    */
   private readScene(): Map<string, string[]> {
     if (this.unsaved && this.scene) return this.scene;
-    const stamp = fileStamp(this.stateFile);
+    const store = this.connectedStore();
+    const stamp = store.stamp();
     if (this.scene && stamp === this.sceneStamp) return this.scene;
-    this.scene = parseScene(fs.readFileSync(this.stateFile, 'utf-8').split('\n'));
+    const lines = store.read();
+    if (!lines) throw new Error('The practice mixer has no scene yet');
+    this.scene = parseScene(lines);
     this.sceneStamp = stamp;
     return this.scene;
   }
@@ -305,7 +309,7 @@ export class MockDriver extends X32Driver {
   private saveScene(scene: Map<string, string[]>): void {
     this.writeScene(sceneToLines(scene));
     this.scene = scene;
-    this.sceneStamp = fileStamp(this.stateFile);
+    this.sceneStamp = this.connectedStore().stamp();
     this.unsaved = false;
   }
 
@@ -321,15 +325,12 @@ export class MockDriver extends X32Driver {
     }
   }
 
-  /** Atomic write, so other processes never read a half-written scene. */
   private writeScene(lines: string[]): void {
-    fs.mkdirSync(path.dirname(this.stateFile), { recursive: true });
-    writeAtomic(this.stateFile, lines.join('\n') + '\n');
+    this.connectedStore().write(lines);
   }
-}
 
-/** Changes whenever the file is written: an atomic write is a new file (inode), an edit in place moves its size or time. */
-function fileStamp(file: string): string {
-  const stat = fs.statSync(file);
-  return `${stat.ino}:${stat.size}:${stat.mtimeMs}`;
+  private connectedStore(): SceneStore {
+    if (!this.store) throw new Error('The practice mixer is not connected');
+    return this.store;
+  }
 }

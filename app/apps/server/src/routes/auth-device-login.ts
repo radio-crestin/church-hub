@@ -5,7 +5,11 @@ import {
 } from '../service/sync/cloud/deviceLoginLimiter'
 import { openDeviceSession } from '../service/sync/cloud/deviceSessions'
 import { identifyCloudDevice } from '../service/sync/cloud/identifyCloudDevice'
-import { recallVerifiedDevice } from '../service/sync/cloud/verifiedDevices'
+import { OFFLINE_GRACE_MS } from '../service/sync/cloud/offlineGrace'
+import {
+  type VerifiedDevice,
+  verifiedDeviceWithin,
+} from '../service/sync/cloud/verifiedDevices'
 import { getUserById } from '../service/users'
 import { ALL_PERMISSIONS } from '../service/users/types'
 import { authLogger } from '../utils/fileLogger'
@@ -20,7 +24,8 @@ import { toErrorMessage } from '../utils/toErrorMessage'
  * sent back as `X-User-Auth` (a tunnel carries no cookies). The session
  * ends when the device is revoked (deviceSessions). While the service
  * doesn't answer, a token it confirmed lately still signs in
- * (verifiedDevices); any other answers 503 service_unreachable. A revoked token, an
+ * (verifiedDevices), its session counting from that confirmation; any
+ * other answers 503 service_unreachable. A revoked token, an
  * unknown user or an inactive one is refused; five refusals a minute from
  * one address answer 429.
  */
@@ -40,31 +45,32 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
   if (typeof body?.token !== 'string' || !body.token) {
     return Response.json({ error: 'Missing token' }, { status: 400 })
   }
-  let owner: Awaited<ReturnType<typeof identifyCloudDevice>>
+  let device: VerifiedDevice | null
   try {
-    owner = await identifyCloudDevice(body.token)
+    const owner = await identifyCloudDevice(body.token)
+    device = owner && { ...owner, verifiedAt: Date.now() }
   } catch (error) {
     // Through an outage, a device the service confirmed lately still signs in.
-    owner = isServiceUnreachable(error)
-      ? recallVerifiedDevice(body.token)
+    device = isServiceUnreachable(error)
+      ? verifiedDeviceWithin(body.token, OFFLINE_GRACE_MS)
       : null
-    if (!owner) {
+    if (!device) {
       authLogger.warn('Device login: sync service unreachable', {
         error: toErrorMessage(error),
       })
       return Response.json({ error: 'service_unreachable' }, { status: 503 })
     }
   }
-  const user = owner ? getUserById(owner.userId) : null
-  if (!owner || !user?.isActive) {
+  const user = device ? getUserById(device.userId) : null
+  if (!device || !user?.isActive) {
     recordDeviceLoginFailure(peer)
-    authLogger.warn('Device login refused', { peer, userId: owner?.userId })
+    authLogger.warn('Device login refused', { peer, userId: device?.userId })
     return Response.json({ error: 'Invalid device token' }, { status: 401 })
   }
   authLogger.info('Device login', {
     userId: user.id,
     userName: user.name,
-    deviceId: owner.deviceId,
+    deviceId: device.deviceId,
   })
   return Response.json({
     data: {
@@ -73,6 +79,6 @@ export async function handleDeviceLogin(req: Request): Promise<Response> {
       isApp: user.isSuperAdmin,
       permissions: user.isSuperAdmin ? ALL_PERMISSIONS : user.permissions,
     },
-    token: openDeviceSession(owner, body.token),
+    token: openDeviceSession(device, body.token),
   })
 }

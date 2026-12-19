@@ -15,7 +15,8 @@
 # Fails on any gitleaks finding and on any error- or warning-level CodeQL
 # alert (or one rated high/critical security severity). Works on macOS, Linux
 # and Windows (Git Bash). Needs gitleaks, bun and the CodeQL bundle (the CLI
-# with its query packs, offline) on PATH, or CODEQL=<path to its codeql>.
+# with its query packs, offline) on PATH, or CODEQL=<path to its codeql>, or
+# in ~/.local/share/codeql-bundle/codeql, where Linux's machine setup puts it.
 #
 # Usage: ./scripts/security-check.sh [gitleaks|codeql]   (default: both on Linux, gitleaks elsewhere)
 
@@ -54,6 +55,7 @@ install_hint() {
         echo "  curl -fsSLO https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-$bundle.tar.gz"
         echo "  tar -xzf codeql-bundle-$bundle.tar.gz   # makes ./codeql/codeql"
         echo "(or set CODEQL=/path/to/codeql/codeql)"
+        [[ "$(os_name)" != linux ]] || echo "On Linux, scripts/setup/linux.sh installs it into ~/.local/share/codeql-bundle and ~/.local/bin."
       } >&2
       ;;
     *) echo "Install it and put it on PATH." >&2 ;;
@@ -74,8 +76,21 @@ run_gitleaks() {
   fi
 }
 
+# CODEQL, else codeql on PATH, else the bundle Linux's machine setup (scripts/setup/linux.sh) installs,
+# else one installed by hand into the per-user cache.
+find_codeql() {
+  local dir
+  [[ -z "${CODEQL:-}" ]] || { echo "$CODEQL"; return; }
+  command -v codeql >/dev/null 2>&1 && { echo codeql; return; }
+  for dir in "${XDG_DATA_HOME:-$HOME/.local/share}" "${XDG_CACHE_HOME:-$HOME/.cache}"; do
+    [[ -x "$dir/codeql-bundle/codeql/codeql" ]] && { echo "$dir/codeql-bundle/codeql/codeql"; return; }
+  done
+  echo codeql
+}
+
 run_codeql() {
-  local codeql="${CODEQL:-codeql}"
+  local codeql
+  codeql=$(find_codeql)
   command -v "$codeql" >/dev/null 2>&1 || install_hint codeql
   command -v bun >/dev/null 2>&1 || install_hint bun
 

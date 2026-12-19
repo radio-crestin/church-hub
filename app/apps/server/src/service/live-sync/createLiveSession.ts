@@ -1,6 +1,10 @@
 import { applyLiveState } from './applyLiveState'
 import { createLivePublisher, type PublishOutcome } from './createLivePublisher'
-import { catchUp, followChangeNotices } from './followChangeNotices'
+import {
+  catchUp,
+  catchUpMissed,
+  followChangeNotices,
+} from './followChangeNotices'
 import { followLiveStream } from './followLiveStream'
 import { holdLiveLease } from './holdLiveLease'
 import { isLiveState } from './isLiveState'
@@ -83,7 +87,14 @@ export function createLiveSession(
     fromMesh = null
   }
 
+  /**
+   * What the screens here show, as last published or shown from another
+   * device (JSON): a broadcast of the same is not sent again.
+   */
+  let shownState: string | null = null
+
   function show(known: Pick<KnownState, 'id' | 'state'>) {
+    shownState = JSON.stringify(known.state)
     // Shown first: what hears the broadcast sees it follows another device.
     setShownLive({ id: known.id })
     applyLiveState(known.state)
@@ -153,9 +164,11 @@ export function createLiveSession(
    * restarted and lost its newest states: its own is the church's again.
    * Else a browser catches up on the newest, unless stale. A lease the PC
    * already held is no reason to move: this browser runs its own server
-   * because it just couldn't reach the PC.
+   * because it just couldn't reach the PC. Whatever stream it starts, the
+   * church's writes told before it listened are read now.
    */
   function onHello(snapshot: LiveSnapshot) {
+    catchUpMissed()
     lease = snapshot.lease
     if (snapshot.seq < shownLive().seq) return followRestartedBackend(snapshot)
     if (options.isPc) return
@@ -220,7 +233,17 @@ export function createLiveSession(
     publishLocal(toLiveState(getPresentationState()))
   }
 
+  /**
+   * This device's screens changed: published unless they show what they
+   * already did (a broadcast that changed nothing the others draw).
+   */
+  function publishChange(state: LiveState) {
+    if (JSON.stringify(state) === shownState) return
+    publishLocal(state)
+  }
+
   function publishLocal(state: LiveState) {
+    shownState = JSON.stringify(state)
     const id = crypto.randomUUID().replaceAll('-', '')
     const prevSeq = shownLive().seq
     forgetMeshState()
@@ -241,17 +264,23 @@ export function createLiveSession(
     awaitEcho(message)
   }
 
+  // A mesh sharing the stream: opened as a mesh peer, the mesh hears it too.
+  const meshStream = options.mesh?.stream
   const stream = followLiveStream(
     target,
-    { headers: liveHeaders(target) },
+    { headers: liveHeaders(target), ...(meshStream && { query: '?mesh=1' }) },
     {
-      onHello,
+      onHello: (snapshot) => {
+        meshStream?.onHello(snapshot)
+        onHello(snapshot)
+      },
       onChange,
       onLease: (next) => {
         lease = next
         if (!options.isPc && next) options.onPcLive(next)
       },
       onOther: (event) => {
+        meshStream?.onOther(event)
         if (event.event === 'changes')
           catchUp(event.data as ChangeNotice, 'backend')
       },
@@ -267,7 +296,7 @@ export function createLiveSession(
   ]
 
   return {
-    publishLocal,
+    publishChange,
     async stop(): Promise<void> {
       forgetMeshState()
       abort.abort()

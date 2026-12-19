@@ -114,7 +114,7 @@ export const mixingFollowPaths = {
     put: {
       tags: ['Mixing'],
       summary: 'Save the default mix or an override',
-      description: `Saves exactly these values (one per parameter: a later one replaces an earlier). ${following} Needs \`mixing.control\`.`,
+      description: `Saves exactly these values (one per parameter: a later one replaces an earlier). ${following} Needs \`mixing.control\`, and \`mixing.setup\` too for the console's setup (routing, +48V, its own settings).`,
       security,
       parameters: [layerPath],
       requestBody: {
@@ -151,7 +151,7 @@ export const mixingFollowPaths = {
     patch: {
       tags: ['Mixing'],
       summary: 'Change some values of the default mix or an override',
-      description: `Adds or replaces the values in \`set\` and drops the parameters in \`remove\` (\`{ target, param }\`), keeping the rest: one setting at a time, without sending the whole layer. Creates the layer when there is none; a layer left with no values is removed (\`data: null\`). ${following} Needs \`mixing.control\`.`,
+      description: `Adds or replaces the values in \`set\` and drops the parameters in \`remove\` (\`{ target, param }\`), keeping the rest: one setting at a time, without sending the whole layer. Creates the layer when there is none; a layer left with no values is removed (\`data: null\`). ${following} Needs \`mixing.control\`, and \`mixing.setup\` too for the console's setup (routing, +48V, its own settings).`,
       security,
       parameters: [layerPath],
       requestBody: {
@@ -216,7 +216,7 @@ export const mixingFollowPaths = {
       tags: ['Mixing'],
       summary: 'Save the console as the default mix',
       description:
-        "Saves what the console has now as the default mix: the parameters in `params` (their values are ignored), else the default's own, else every channel's and bus's mute and fader. Needs `mixing.control`.",
+        "Saves what the console has now as the default mix: the parameters in `params` (their values are ignored), else the default's own, else every channel's and bus's mute and fader. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
       security,
       requestBody: {
         required: false,

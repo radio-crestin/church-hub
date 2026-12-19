@@ -8,7 +8,8 @@ import { BUCKET, HlsRig, PREFIX } from './helpers/hls-stream'
  * the bucket while it runs: the video (here from a fake producer standing in
  * for the stream engine's ffmpeg), the master playlist with a subtitles
  * rendition of the text on screen, and metadata/events.jsonl. The Live
- * Stream page shows the stream's HLS URL meanwhile.
+ * Stream page shows the stream's HLS URL meanwhile. The bucket's secret key
+ * stays on the server.
  */
 
 const VERSE = 'Fiindcă atât de mult a iubit Dumnezeu lumea'
@@ -220,4 +221,52 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
     (occurred('song.shown') - occurred('stream.started')) / 1000,
     2,
   )
+
+  await test.step('the secret key never comes back, and goes to no new endpoint', async () => {
+    const saved = await rig.api.put('/api/livestream/hls/config', {
+      data: rig.hlsConfig(false),
+    })
+    expect(saved.ok(), await saved.text()).toBe(true)
+    const config = (
+      await (await rig.api.get('/api/livestream/hls/config')).json()
+    ).data
+    expect(config).toMatchObject({ hasSecret: true, isEnabled: false })
+    expect(JSON.stringify(config)).not.toContain('e2e-hls-secret')
+
+    // Kept when left empty, for the same endpoint.
+    const kept = await rig.api.put('/api/livestream/hls/config', {
+      data: { ...rig.hlsConfig(false), secretAccessKey: '' },
+    })
+    expect(kept.ok()).toBe(true)
+
+    // A new endpoint without the secret again is refused, and so is its test.
+    const elsewhere = {
+      ...rig.hlsConfig(false),
+      endpoint: 'http://127.0.0.1:9',
+      secretAccessKey: '',
+    }
+    const moved = await rig.api.put('/api/livestream/hls/config', {
+      data: elsewhere,
+    })
+    expect(moved.status()).toBe(400)
+    expect((await moved.json()).error).toMatch(/endpoint/)
+    const tried = await rig.api.post('/api/livestream/hls/test', {
+      data: elsewhere,
+    })
+    expect(tried.status()).toBe(400)
+
+    // The public URL goes into every event and playlist: no credentials in it.
+    const withCredentials = await rig.api.put('/api/livestream/hls/config', {
+      data: {
+        ...rig.hlsConfig(false),
+        publicBaseUrl: `http://user:e2e-hls-secret@127.0.0.1:9/${BUCKET}`,
+      },
+    })
+    expect(withCredentials.status()).toBe(400)
+
+    const keptTest = await rig.api.post('/api/livestream/hls/test', {
+      data: { ...rig.hlsConfig(false), secretAccessKey: '' },
+    })
+    expect((await keptTest.json()).data).toEqual({ success: true })
+  })
 })

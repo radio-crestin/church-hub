@@ -1,5 +1,5 @@
 /** The agent pane's sections (agent_pane_layout). */
-export type AgentPaneSectionId = 'playbooks' | 'changes' | 'pages'
+export type AgentPaneSectionId = 'playbooks' | 'proposals' | 'changes' | 'pages'
 
 export interface AgentPaneSection {
   id: AgentPaneSectionId

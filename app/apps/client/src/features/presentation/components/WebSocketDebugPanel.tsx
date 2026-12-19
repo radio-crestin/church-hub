@@ -3,13 +3,11 @@ import { useTranslation } from 'react-i18next'
 
 import { getLastAppliedUpdatedAt } from '../hooks/usePresentationControls'
 import { usePresentationState } from '../hooks/usePresentationState'
-import type { WebSocketDebugInfo } from '../hooks/useWebSocket'
+import { useSocketDebugInfo } from '../socket/socketStore'
 
-interface WebSocketDebugPanelProps {
-  debugInfo: WebSocketDebugInfo
-}
-
-export function WebSocketDebugPanel({ debugInfo }: WebSocketDebugPanelProps) {
+/** The socket's state, for debug mode: it re-renders on every message. */
+export function WebSocketDebugPanel() {
+  const debugInfo = useSocketDebugInfo()
   const { t } = useTranslation('presentation')
   const { data: presentationState } = usePresentationState()
   const [lastAppliedAt, setLastAppliedAt] = useState(0)
@@ -24,9 +22,9 @@ export function WebSocketDebugPanel({ debugInfo }: WebSocketDebugPanelProps) {
 
   const statusColor = {
     connected: 'bg-ok',
-    connecting: 'bg-amber-500',
-    disconnected: 'bg-red-500',
-    error: 'bg-red-700',
+    connecting: 'bg-warning',
+    disconnected: 'bg-danger',
+    error: 'bg-danger-fill',
   }[debugInfo.status]
 
   const formatTime = (timestamp: number | null) => {
@@ -53,7 +51,7 @@ export function WebSocketDebugPanel({ debugInfo }: WebSocketDebugPanelProps) {
       : null
 
   return (
-    <div className="fixed bottom-2 right-2 z-50 bg-black/90 text-white text-xs font-mono p-3 rounded-lg shadow-lg max-w-sm">
+    <div className="dark fixed bottom-2 right-2 z-50 bg-black/90 text-white text-xs font-mono p-3 rounded-lg shadow-lg max-w-sm">
       <div className="flex items-center gap-2 mb-2 border-b border-white/15 pb-2">
         <div className={`w-2 h-2 rounded-full ${statusColor}`} />
         <span className="font-bold">{t('diagnostics.title')}</span>
@@ -87,7 +85,7 @@ export function WebSocketDebugPanel({ debugInfo }: WebSocketDebugPanelProps) {
         <div className="flex justify-between gap-4">
           <span className="text-fg-hint">{t('diagnostics.blocked')}</span>
           <span
-            className={`text-right ${debugInfo.staleMessagesBlocked > 0 ? 'text-amber-400' : ''}`}
+            className={`text-right ${debugInfo.staleMessagesBlocked > 0 ? 'text-warning' : ''}`}
           >
             {debugInfo.staleMessagesBlocked}
           </span>

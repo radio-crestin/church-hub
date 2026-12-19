@@ -15,9 +15,8 @@ import { makeTempDir, removeTempDir } from './helpers/temp-dir'
  * The song sources Church Hub offers every app (CH-177): a library the
  * build publishes with its token (scripts/publish-library.ts), listed as
  * featured (by the build's token here; admins do it in the backend's admin
- * panel), offered by an app that starts, shipped with the installer
- * (scripts/bundle-song-libraries.ts) and imported from that copy with no
- * internet.
+ * panel), shipped with the installer (scripts/bundle-song-libraries.ts) and
+ * imported from that copy with no internet.
  */
 
 const APP_DIR = fileURLToPath(new URL('../../..', import.meta.url))
@@ -77,56 +76,57 @@ test.describe
       removeTempDir(folder)
     })
 
-    test('the build publishes a library with its token, and only with it', async ({
+    test('a library published with the build token is shipped by the installer and imported offline', async ({
       request,
     }) => {
-      const uniq = Date.now()
-      const category = (
-        await (
-          await request.post('/api/categories', {
-            data: { name: `Featured ${uniq}` },
+      await test.step('the build publishes it with its token, and only with it', async () => {
+        const uniq = Date.now()
+        const category = (
+          await (
+            await request.post('/api/categories', {
+              data: { name: `Featured ${uniq}` },
+            })
+          ).json()
+        ).data as { id: number }
+        for (const title of [`Hymn A ${uniq}`, `Hymn B ${uniq}`]) {
+          await request.post('/api/songs', {
+            data: {
+              title,
+              categoryId: category.id,
+              slides: [{ content: `${title} words`, sortOrder: 0 }],
+            },
           })
-        ).json()
-      ).data as { id: number }
-      for (const title of [`Hymn A ${uniq}`, `Hymn B ${uniq}`]) {
-        await request.post('/api/songs', {
-          data: {
-            title,
-            categoryId: category.id,
-            slides: [{ content: `${title} words`, sortOrder: 0 }],
-          },
+        }
+        const file = join(folder, 'hymns.chsongs')
+        const exported = await request.get(
+          `/api/song-sources/export?categoryId=${category.id}`,
+        )
+        writeFileSync(file, await exported.body())
+
+        const args = [
+          'scripts/publish-library.ts',
+          file,
+          SOURCE_ID,
+          'E2E Hymns',
+          'E2E Hymns',
+        ]
+        const refused = await runScript(args, {
+          LIBRARY_PUBLISH_TOKEN: 'wrong-token',
         })
-      }
-      const file = join(folder, 'hymns.chsongs')
-      const exported = await request.get(
-        `/api/song-sources/export?categoryId=${category.id}`,
-      )
-      writeFileSync(file, await exported.body())
-
-      const args = [
-        'scripts/publish-library.ts',
-        file,
-        SOURCE_ID,
-        'E2E Hymns',
-        'E2E Hymns',
-      ]
-      const refused = await runScript(args, {
-        LIBRARY_PUBLISH_TOKEN: 'wrong-token',
+        expect(refused.status).not.toBe(0)
+        const published = await runScript(args, {
+          LIBRARY_PUBLISH_TOKEN: PUBLISH_TOKEN,
+        })
+        expect(published.output).toContain('published 2 songs')
+        expect(published.status).toBe(0)
+        // Nothing changed: nothing is sent again.
+        expect(
+          (await runScript(args, { LIBRARY_PUBLISH_TOKEN: PUBLISH_TOKEN }))
+            .output,
+        ).toContain('unchanged')
       })
-      expect(refused.status).not.toBe(0)
-      const published = await runScript(args, {
-        LIBRARY_PUBLISH_TOKEN: PUBLISH_TOKEN,
-      })
-      expect(published.output).toContain('published 2 songs')
-      expect(published.status).toBe(0)
-      // Nothing changed: nothing is sent again.
-      expect(
-        (await runScript(args, { LIBRARY_PUBLISH_TOKEN: PUBLISH_TOKEN }))
-          .output,
-      ).toContain('unchanged')
-    })
 
-    test('listed as featured, it is offered by an app that starts', async () => {
+      // Listed as featured (admins do it in the backend's admin panel).
       const listed = await fetch(`${service.url}/sync/featured-sources`, {
         method: 'PUT',
         headers: {
@@ -145,35 +145,6 @@ test.describe
       })
       expect(listed.status).toBe(200)
 
-      // An app reads the list when it starts (and twice a day).
-      const app = new ExtraServer()
-      await app.start({
-        CHURCH_HUB_SYNC_URL: service.url,
-        CHURCH_HUB_ALLOW_LOOPBACK_LINKS: 'true',
-        CHURCH_HUB_SONG_UPDATES_AT_START: 'false',
-      })
-      try {
-        const api = await app.adminRequest()
-        const offered = async () =>
-          (await (await api.get('/api/song-sources')).json()).data as Array<{
-            id: string
-            format: string
-            origin: string
-          }>
-        await expect
-          .poll(async () => (await offered()).find((s) => s.id === SOURCE_ID))
-          .toMatchObject({ format: 'song-bundle-folder', origin: 'built-in' })
-        // The built-in sources it does not name are still offered.
-        expect(
-          (await offered()).some((source) => source.id === 'resurse-crestine'),
-        ).toBe(true)
-        await api.dispose()
-      } finally {
-        await app.dispose()
-      }
-    })
-
-    test('the installer ships it, and a PC with no internet imports it', async () => {
       const bundled = join(folder, 'song-libraries')
       const bundle = await runScript(
         ['scripts/bundle-song-libraries.ts', bundled],

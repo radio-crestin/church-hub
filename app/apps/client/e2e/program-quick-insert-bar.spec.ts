@@ -87,10 +87,7 @@ test('the bar between entries inserts a song and verses right there', async ({
     const verses = page.getByTestId('insert-slide-modal')
     await expect(verses).toBeVisible()
     await verses
-      .getByRole('button', { name: /Adaugă o lectură|Add reading/ })
-      .click()
-    await verses
-      .getByPlaceholder(/^(Nume|Name)$/)
+      .getByPlaceholder(/^(Nume|Name)/)
       .first()
       .fill('Timeea')
     await verses

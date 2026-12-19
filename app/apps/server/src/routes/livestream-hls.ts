@@ -1,3 +1,4 @@
+import { READ_LIVESTREAM } from './livestream-permissions'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -18,19 +19,19 @@ type HandleCors = (req: Request, res: Response) => Response
 const HLS = '/api/livestream/hls'
 
 const HLS_PERMISSIONS: RoutePermission[] = [
-  { method: 'GET', path: `${HLS}/config`, permission: 'settings.view' },
+  { method: 'GET', path: `${HLS}/config`, permission: READ_LIVESTREAM },
   { method: 'PUT', path: `${HLS}/config`, permission: 'settings.edit' },
   { method: 'POST', path: `${HLS}/test`, permission: 'settings.edit' },
-  { method: 'GET', path: `${HLS}/status`, permission: 'settings.view' },
+  { method: 'GET', path: `${HLS}/status`, permission: READ_LIVESTREAM },
 ]
 
 /**
  * HLS & S3: the bucket each livestream uploads to, and the running upload.
  *
- * - GET  /api/livestream/hls/config   the bucket and whether it is on, without its secret (settings.view)
+ * - GET  /api/livestream/hls/config   the bucket and whether it is on, without its secret (livestream.use or settings.view)
  * - PUT  /api/livestream/hls/config   save them; an empty secret keeps the saved one, for the same endpoint (settings.edit)
  * - POST /api/livestream/hls/test     write and delete a tiny object with the form's bucket (settings.edit)
- * - GET  /api/livestream/hls/status   the latest stream's upload: folder, HLS URL, segments up and waiting, last error (settings.view)
+ * - GET  /api/livestream/hls/status   the latest stream's upload: folder, HLS URL, segments up and waiting, last error (livestream.use or settings.view)
  */
 export async function handleLivestreamHlsRoutes(
   req: Request,

@@ -1,5 +1,9 @@
 import type { ServerWebSocket } from 'bun'
 
+import { guardCommand } from './guardCommand'
+import { sendToClient } from './sendToClient'
+import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
+import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
 import {
@@ -52,11 +56,9 @@ import {
 } from '../service/sync/libraryLoading'
 import { wsLogger } from '../utils/fileLogger'
 
-export interface WebSocketData {
+export interface WebSocketData extends SocketCredentials {
   clientId: string
   displayId?: number
-  /** Opened from this machine (loopback peer): the desktop app's own windows. */
-  local?: boolean
   /** A screen-share stream socket (routes/screen-share.ts), not a client. */
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
@@ -172,7 +174,7 @@ export function sendToLocalClients(message: string) {
   for (const [clientId, conn] of clients) {
     if (!conn.ws.data.local) continue
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -310,24 +312,21 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
   // A screen loads the state over HTTP before its socket opens: a change made
   // in between was broadcast before it listened, so hand it the current state.
-  try {
-    ws.send(
-      JSON.stringify({
-        type: 'presentation_state',
-        payload: getPresentationState(),
-      } satisfies PresentationMessage),
-    )
-  } catch (error) {
-    wsLogger.error(
-      `Failed to send initial presentation state to ${clientId}: ${error}`,
-    )
-  }
+  sendWhereHeld(
+    ws,
+    JSON.stringify({
+      type: 'presentation_state',
+      payload: getPresentationState(),
+    } satisfies PresentationMessage),
+    SCREEN_VIEWERS,
+  )
 
   // A database still filling in: the page shows so from its first render.
   const loading = getLibraryLoading()
   if (loading.church || loading.bible) {
     try {
-      ws.send(
+      sendToClient(
+        ws,
         JSON.stringify({
           type: 'library_loading',
           payload: loading,
@@ -344,7 +343,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
       const status = getOBSStatusCallback()
 
       // Send connection status
-      ws.send(
+      sendToClient(
+        ws,
         JSON.stringify({
           type: 'obs_connection_status',
           payload: status.connection,
@@ -352,7 +352,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
       )
 
       // Send streaming status
-      ws.send(
+      sendToClient(
+        ws,
         JSON.stringify({
           type: 'obs_streaming_status',
           payload: status.streaming,
@@ -361,7 +362,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
       // Send current scene if connected
       if (status.currentScene) {
-        ws.send(
+        sendToClient(
+          ws,
           JSON.stringify({
             type: 'obs_current_scene',
             payload: {
@@ -382,7 +384,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
 
   const livestreamStatus = getLivestreamStatusCallback?.()
   if (livestreamStatus) {
-    ws.send(
+    sendToClient(
+      ws,
       JSON.stringify({
         type: 'livestream_status',
         payload: livestreamStatus,
@@ -396,7 +399,8 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
       const musicState = getMusicStateCallback()
 
       if (musicState) {
-        ws.send(
+        sendToClient(
+          ws,
           JSON.stringify({
             type: 'music_state',
             payload: musicState,
@@ -433,15 +437,14 @@ export function handleWebSocketMessage(
       client.lastActivity = Date.now()
     }
 
-    wsLogger.debug(`Message from ${clientId}: ${JSON.stringify(data)}`)
-
     // Handle ping/pong for keepalive
     if (data.type === 'ping') {
-      ws.send(JSON.stringify({ type: 'pong' }))
+      sendToClient(ws, JSON.stringify({ type: 'pong' }))
       return
     }
 
-    // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
+    // Mixing's own commands, gated by the socket's mixing.view (or this
+    // machine's windows) as its upgrade found it.
     // A Mixing page came on screen (or left it): only it gets every console move.
     if (data.type === 'mixing_subscribe') {
       if (client)
@@ -466,68 +469,79 @@ export function handleWebSocketMessage(
       return
     }
 
-    if (data.type === 'shortcut_recording_start') {
-      shortcutRecordingInProgress = true
-      wsLogger.debug(`Shortcut recording started by ${clientId}`)
-      return
-    }
+    wsLogger.debug(`Message from ${clientId}: ${JSON.stringify(data)}`)
 
-    if (data.type === 'shortcut_recording_stop') {
-      shortcutRecordingInProgress = false
-      wsLogger.debug(`Shortcut recording stopped by ${clientId}`)
-      return
-    }
+    if (typeof data.type !== 'string') return
+    guardCommand(ws, data.type, () => runCommand(ws, data))
+  } catch (error) {
+    wsLogger.error(`Failed to parse message: ${error}`)
+  }
+}
 
-    // A template being edited: its screens elsewhere draw the unsaved design
-    // (null: back to the saved one)
-    if (data.type === 'slide_template_preview') {
-      const previewMessage = JSON.stringify({
-        type: 'slide_template_preview',
-        payload: {
-          templateId: data.payload.templateId,
-          design: data.payload.design,
-          updatedAt: Date.now(),
-        },
-      } satisfies SlideTemplatePreviewMessage)
+/** A command its socket's account may send (guardCommand checked it). */
+function runCommand(
+  ws: ServerWebSocket<WebSocketData>,
+  data: { type: string; payload?: Record<string, unknown> },
+) {
+  const clientId = ws.data.clientId
+  // Handle shortcut recording state changes (disables MIDI shortcuts during recording)
+  if (data.type === 'shortcut_recording_start') {
+    shortcutRecordingInProgress = true
+    wsLogger.debug(`Shortcut recording started by ${clientId}`)
+    return
+  }
 
-      wsLogger.debug(
-        `Broadcasting slide template preview for template ${data.payload.templateId}`,
-      )
+  if (data.type === 'shortcut_recording_stop') {
+    shortcutRecordingInProgress = false
+    wsLogger.debug(`Shortcut recording stopped by ${clientId}`)
+    return
+  }
 
-      // Broadcast to all clients except the sender
-      for (const [id, conn] of clients) {
-        if (id !== ws.data.clientId) {
-          try {
-            conn.ws.send(previewMessage)
-          } catch (error) {
-            wsLogger.error(`Failed to send preview to ${id}: ${error}`)
-            clients.delete(id)
-          }
+  // A template being edited: its screens elsewhere draw the unsaved design
+  // (null: back to the saved one)
+  if (data.type === 'slide_template_preview') {
+    const { templateId, design } =
+      data.payload as SlideTemplatePreviewMessage['payload']
+    const previewMessage = JSON.stringify({
+      type: 'slide_template_preview',
+      payload: { templateId, design, updatedAt: Date.now() },
+    } satisfies SlideTemplatePreviewMessage)
+
+    wsLogger.debug(
+      `Broadcasting slide template preview for template ${templateId}`,
+    )
+
+    // Broadcast to all clients except the sender
+    for (const [id, conn] of clients) {
+      if (id !== ws.data.clientId) {
+        try {
+          sendToClient(conn.ws, previewMessage)
+        } catch (error) {
+          wsLogger.error(`Failed to send preview to ${id}: ${error}`)
+          clients.delete(id)
         }
       }
     }
+  }
 
-    // Handle MIDI-related messages from clients
-    if (data.type?.startsWith('midi_') && midiMessageHandler) {
-      midiMessageHandler(data.type, data.payload || {})
-    }
+  // Handle MIDI-related messages from clients
+  if (data.type?.startsWith('midi_') && midiMessageHandler) {
+    midiMessageHandler(data.type, data.payload || {})
+  }
 
-    // Handle Music Player messages from clients
-    if (data.type?.startsWith('music_')) {
-      if (musicCommandHandler) {
-        Promise.resolve(
-          musicCommandHandler(data.type, data.payload || {}),
-        ).catch((err) => {
+  // Handle Music Player messages from clients
+  if (data.type?.startsWith('music_')) {
+    if (musicCommandHandler) {
+      Promise.resolve(musicCommandHandler(data.type, data.payload || {})).catch(
+        (err) => {
           wsLogger.error(`Music command '${data.type}' failed: ${err}`)
-        })
-      } else {
-        wsLogger.warn(
-          `Music command '${data.type}' received but handler not yet registered (server still initializing)`,
-        )
-      }
+        },
+      )
+    } else {
+      wsLogger.warn(
+        `Music command '${data.type}' received but handler not yet registered (server still initializing)`,
+      )
     }
-  } catch (error) {
-    wsLogger.error(`Failed to parse message: ${error}`)
   }
 }
 
@@ -608,13 +622,8 @@ export function broadcastPresentationState(
 
   wsLogger.debug(`Broadcasting presentation_state to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      conn.ws.send(message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 
@@ -637,7 +646,7 @@ export function broadcastScreenConfigUpdated(screenId: number) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -657,7 +666,7 @@ export function broadcastBibleTopicsUpdated(topicId: number) {
   } satisfies BibleTopicsUpdatedMessage)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -674,7 +683,7 @@ export function broadcastSlideTemplateUpdated(templateId: number) {
   } satisfies SlideTemplateUpdatedMessage)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -695,7 +704,33 @@ export function broadcastSyncApplied(appliedCount: number) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * The proposals to the control room changed (one sent, answered or taken
+ * back). Nothing else: a page that may see them reads them again from
+ * GET /api/proposals, which checks who asks.
+ */
+export type ProposalsChangedMessage = {
+  type: 'proposals_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the proposals changed; see ProposalsChangedMessage. */
+export function broadcastProposalsChanged() {
+  const message = JSON.stringify({
+    type: 'proposals_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ProposalsChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -714,7 +749,7 @@ export function broadcastLibraryProgress() {
   wsLogger.debug(`Broadcasting library_progress to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -731,7 +766,7 @@ export function broadcastLibraryLoading(loading: LibraryLoading) {
   wsLogger.debug(`Broadcasting library_loading to ${clients.size} clients`)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -747,7 +782,54 @@ export function broadcastBackendStatus(status: BackendStatus) {
   } satisfies BackendStatusMessage)
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * The changes proposed to programs changed (proposed, approved, rejected,
+ * withdrawn): pages read them again (GET /api/program-proposals). No data:
+ * each page reads only what it may see.
+ */
+export type ProgramProposalsChangedMessage = {
+  type: 'program_proposals_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the program proposals changed. */
+export function broadcastProgramProposalsChanged() {
+  sendToAll(
+    JSON.stringify({
+      type: 'program_proposals_changed',
+      payload: { updatedAt: Date.now() },
+    } satisfies ProgramProposalsChangedMessage),
+  )
+}
+
+/** A program's items changed (an approved proposal): pages showing it read it again. */
+export type ScheduleChangedMessage = {
+  type: 'schedule_changed'
+  payload: { scheduleId: number }
+}
+
+/** Tells every page a program changed; see ScheduleChangedMessage. */
+export function broadcastScheduleChanged(scheduleId: number) {
+  sendToAll(
+    JSON.stringify({
+      type: 'schedule_changed',
+      payload: { scheduleId },
+    } satisfies ScheduleChangedMessage),
+  )
+}
+
+function sendToAll(message: string) {
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -766,7 +848,7 @@ export function broadcastSchedulePicks(scheduleId: number) {
   })
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -788,7 +870,7 @@ export function broadcastScheduleAutomation(state: ScheduleAutomationState) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -805,13 +887,8 @@ export function broadcastVerseLoopTimer(timer: VerseLoopTimer | null) {
 
   wsLogger.debug(`Broadcasting verse_loop_timer to ${clients.size} clients`)
 
-  for (const [clientId, conn] of clients) {
-    try {
-      conn.ws.send(message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 
@@ -839,13 +916,8 @@ export function broadcastSlideHighlights(highlights: TextStyleRange[]) {
     `Broadcasting slide highlights (${highlights.length}) to ${clients.size} clients`,
   )
 
-  for (const [clientId, conn] of clients) {
-    try {
-      conn.ws.send(message)
-    } catch (error) {
-      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
-      clients.delete(clientId)
-    }
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }
 }
 
@@ -945,7 +1017,7 @@ export function broadcastOBSConnectionStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -968,7 +1040,7 @@ export function broadcastOBSStreamingStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1013,7 +1085,7 @@ export function broadcastOBSCurrentScene(sceneName: string) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1021,6 +1093,56 @@ export function broadcastOBSCurrentScene(sceneName: string) {
   }
 }
 
+/**
+ * The OBS scenes changed: one was added, edited, removed or reordered here,
+ * or OBS's own scene list changed. Pages read them again instead of polling.
+ */
+export type OBSScenesChangedMessage = {
+  type: 'obs_scenes_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the OBS scenes changed; see OBSScenesChangedMessage. */
+export function broadcastOBSScenesChanged() {
+  const message = JSON.stringify({
+    type: 'obs_scenes_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies OBSScenesChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/** The notifications history changed: pages read it again, never poll it. */
+export type NotificationsChangedMessage = {
+  type: 'notifications_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the notifications changed; see NotificationsChangedMessage. */
+export function broadcastNotificationsChanged() {
+  const message = JSON.stringify({
+    type: 'notifications_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies NotificationsChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * Broadcasts livestream status to all connected clients
+ */
 /**
  * Broadcasts livestream status to all connected clients
  */
@@ -1036,7 +1158,7 @@ export function broadcastLivestreamStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1061,7 +1183,7 @@ export function broadcastYouTubeAuthStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1086,7 +1208,7 @@ export function broadcastStreamStartProgress(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1111,7 +1233,7 @@ export function broadcastHlsStatus(status: HlsUploadStatus) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1148,7 +1270,7 @@ export function broadcastSettingsUpdated(table: string, key: string) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1175,7 +1297,7 @@ export function broadcastSongUpdated(songId: number) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1214,7 +1336,7 @@ export function broadcastSidebarNavigation(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1272,7 +1394,7 @@ export function broadcastMIDIMessage(message: MIDIMessageEvent['payload']) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(wsMessage)
+      sendToClient(conn.ws, wsMessage)
       wsLogger.debug(`Sent MIDI message to client ${clientId}`)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
@@ -1294,7 +1416,7 @@ export function broadcastMIDIDevices(devices: MIDIDevicesEvent['payload']) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1319,7 +1441,7 @@ export function broadcastMIDIConnectionStatus(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1402,7 +1524,7 @@ export function broadcastMusicState(state: MusicPlayerStateMessage['payload']) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1460,7 +1582,7 @@ export function broadcastTranslationState(state: LiveTranslationState) {
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1483,7 +1605,7 @@ export function broadcastTranslationAudioLevel(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1506,7 +1628,7 @@ export function broadcastTranslationTranscription(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1532,7 +1654,7 @@ export function broadcastTranslationAudioOutput(
 
   for (const [clientId, conn] of clients) {
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1545,10 +1667,62 @@ export function broadcastTranslationAudioOutput(
 setOnSongPresentedCallback(broadcastSongUpdated)
 
 /**
+ * The chat changed (service/chat): a message, a room made, renamed, cleared
+ * or deleted. The rooms and messages stay behind /api/chat (chat.use): a
+ * page that may read them asks there again. Guests ask on their own.
+ */
+export type ChatChangedMessage = {
+  type: 'chat_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the chat changed; see ChatChangedMessage. */
+export function broadcastChatChanged() {
+  const message = JSON.stringify({
+    type: 'chat_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ChatChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
+ * The church's chat key has a new generation (service/chat-keys): a device or
+ * a user was removed. No key is in it: a paired page asks /api/chat/keys
+ * (chat.use) again, and a removed device is refused there.
+ */
+export type ChatKeysChangedMessage = {
+  type: 'chat_keys_changed'
+  payload: { updatedAt: number }
+}
+
+/** Tells every page the chat key changed; see ChatKeysChangedMessage. */
+export function broadcastChatKeysChanged() {
+  const message = JSON.stringify({
+    type: 'chat_keys_changed',
+    payload: { updatedAt: Date.now() },
+  } satisfies ChatKeysChangedMessage)
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * The mixer changed: its connection (`status`), a strip (`strips`), other
  * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
  * the saved consoles (`consoles`), agents' data (`playbooks`, `memory`,
- * `notes`, `analysis`, `map`, `obs_sync`, `agent_pane`, and `pages` with the pages' ids),
+ * `notes`, `analysis`, `map`, `proposals`, `obs_sync`, `agent_pane`, and `pages` with the pages' ids),
  * the rooms (`rooms`), or the default mix, an override, the following switch
  * or the active layers (`mixes`). The console's data stays
  * behind /api/mixing (mixing.view): a page that may see mixing reads it again
@@ -1572,6 +1746,7 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'ringout',
   'mixers',
   'agent_pane',
+  'proposals',
 ])
 
 /**
@@ -1596,7 +1771,7 @@ export function broadcastMixingChanged(event: MixingEvent) {
   for (const [clientId, conn] of clients) {
     if (onlyMixing && !conn.mixing) continue
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1621,7 +1796,7 @@ export function broadcastRecordingLive(frame: RecordingLiveFrame) {
   for (const [clientId, conn] of clients) {
     if (!conn.mixing) continue
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)
@@ -1680,7 +1855,7 @@ export function broadcastMixingMeters(
   for (const [clientId, conn] of clients) {
     if (!conn.meters || !isWatchingMeters(clientId, event.set)) continue
     try {
-      conn.ws.send(message)
+      sendToClient(conn.ws, message)
     } catch (error) {
       wsLogger.error(`Failed to send to ${clientId}: ${error}`)
       clients.delete(clientId)

@@ -31,18 +31,9 @@ test.describe
       await publicApp.stop()
     })
 
-    test('it precaches the app’s shell only', async ({ request }) => {
-      const sw = await (await request.get(`${publicApp.url}/sw.js`)).text()
-      const precached = [...sw.matchAll(/\{url:"([^"]+)",revision:/g)].map(
-        (match) => `/${match[1]}`,
-      )
-      expect(precached).toContain('/index.html')
-      expect(precached.filter((url) => !SHELL.test(url))).toEqual([])
-      expect(precached.filter((url) => url.endsWith('.js'))).toHaveLength(1)
-    })
-
-    test('a guest’s first visit: installed after the app shows, nothing downloaded ahead, and it opens offline', async ({
+    test('a guest’s first visit: the shell alone precached, installed after the app shows, and it opens offline', async ({
       browser,
+      request,
     }) => {
       test.setTimeout(240_000)
       const guest = await browser.newContext()
@@ -61,5 +52,14 @@ test.describe
       const me = await pageApi(page, 'GET', '/api/auth/me')
       expect(me.json?.data).toMatchObject({ name: 'Super Admin' })
       await guest.close()
+      await test.step('it precaches the app’s shell only', async () => {
+        const sw = await (await request.get(`${publicApp.url}/sw.js`)).text()
+        const precached = [...sw.matchAll(/\{url:"([^"]+)",revision:/g)].map(
+          (match) => `/${match[1]}`,
+        )
+        expect(precached).toContain('/index.html')
+        expect(precached.filter((url) => !SHELL.test(url))).toEqual([])
+        expect(precached.filter((url) => url.endsWith('.js'))).toHaveLength(1)
+      })
     })
   })

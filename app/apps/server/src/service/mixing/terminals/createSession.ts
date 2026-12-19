@@ -43,7 +43,7 @@ const terminalNotice = (): ConversationItem => ({
 /**
  * A session, not started yet: the agent in its terminal (a PTY), or run
  * headless and shown as a conversation, with its launch plan as things are
- * now (the agent token, the permission modes). Claude Code's conversation
+ * now (the session's own token, the permission modes). Claude Code's conversation
  * comes from its transcript, so turns taken in its terminal show too.
  */
 export function createSession(spec: SessionSpec): RunningSession {

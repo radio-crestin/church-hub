@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Loader2, Search, Sparkles } from 'lucide-react'
+import { BookOpen, Loader2, Search, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,6 +7,7 @@ import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
 import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { ClearSearchButton, HighlightedText } from '~/ui/search'
 import { isTouchScreen } from '~/utils/isTouchScreen'
 import { BooksList } from './BooksList'
@@ -35,12 +36,12 @@ const SEARCH_DEBOUNCE_MS = 500
 
 interface BibleNavigationPanelProps {
   navigation: UseBibleNavigationReturn
-  onSelectVerse: (verse: BibleVerse, index: number) => void
+  /** Picks a verse in the reader; without it the verses are only read. */
+  onSelectVerse?: (verse: BibleVerse, index: number) => void
   onSelectSearchResult: (result: BibleSearchResult) => void
   onPresentSearched?: () => void
   onNextVerse?: () => void
   onPreviousVerse?: () => void
-  onGoBack?: () => void
   focusTrigger?: number
   // URL navigation callbacks
   onNavigateToBook?: (bookId: number, bookName: string) => void
@@ -62,7 +63,6 @@ export function BibleNavigationPanel({
   onPresentSearched,
   onNextVerse,
   onPreviousVerse,
-  onGoBack,
   focusTrigger,
   onNavigateToBook,
   onNavigateToChapter,
@@ -72,14 +72,8 @@ export function BibleNavigationPanel({
   const { t } = useTranslation('bible')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const { getBookName } = useLocalizedBookNames()
-  const {
-    state,
-    selectBook,
-    selectChapter,
-    goBack,
-    setSearchQuery,
-    clearSearch,
-  } = navigation
+  const { state, selectBook, selectChapter, setSearchQuery, clearSearch } =
+    navigation
 
   // Local state for immediate input feedback (decoupled from URL state)
   // Always default to empty string to prevent controlled/uncontrolled input warnings
@@ -222,9 +216,6 @@ export function BibleNavigationPanel({
     onSearchQueryChange,
     isReferenceSearch,
   ])
-
-  // Use provided onGoBack or fallback to navigation's goBack
-  const handleGoBack = onGoBack ?? goBack
 
   // Opening the page focuses the search, where there's a keyboard to type
   // with: on a touch screen it would pop the on-screen keyboard up.
@@ -375,13 +366,13 @@ export function BibleNavigationPanel({
       }
       // Present the verse after navigation
       setTimeout(() => {
-        onSelectVerse(verse, index)
+        onSelectVerse?.(verse, index)
       }, 50)
       return
     }
 
     // Same chapter - use normal logic
-    onSelectVerse(verse, index)
+    onSelectVerse?.(verse, index)
   }
 
   // Show text search results only when user manually triggered full text search
@@ -573,7 +564,7 @@ export function BibleNavigationPanel({
               }}
               placeholder={t('search.placeholder')}
               className={`w-full h-9 pl-9 text-sm bg-field rounded-[10px] text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus ${
-                searchBibleShortcut && !localQuery ? 'pr-20' : 'pr-9'
+                searchBibleShortcut && !localQuery ? 'pr-20 touch:pr-9' : 'pr-9'
               }`}
             />
             {(showPendingIndicator || aiSearchMutation.isPending) && (
@@ -645,7 +636,6 @@ export function BibleNavigationPanel({
             type="ai"
             isLoading={false}
             onSelectResult={handleSelectSearchResult}
-            onClearSearch={clearSearch}
             getBookName={getBookName}
             focusedIndex={focusedResultIndex}
             verseMenuItems={verseMenuItems}
@@ -656,7 +646,6 @@ export function BibleNavigationPanel({
             type={searchResults?.type || 'text'}
             isLoading={isSearching}
             onSelectResult={handleSelectSearchResult}
-            onClearSearch={clearSearch}
             getBookName={getBookName}
             focusedIndex={focusedResultIndex}
             verseMenuItems={verseMenuItems}
@@ -675,7 +664,6 @@ export function BibleNavigationPanel({
           />
         ) : state.level === 'chapters' ? (
           <ChaptersGrid
-            bookName={state.bookName || ''}
             chapters={chapters}
             isLoading={isLoadingChapters}
             onSelectChapter={(chapter) => {
@@ -685,7 +673,6 @@ export function BibleNavigationPanel({
                 selectChapter(chapter)
               }
             }}
-            onGoBack={handleGoBack}
           />
         ) : (
           <VersesList
@@ -697,8 +684,7 @@ export function BibleNavigationPanel({
             searchedIndex={state.searchedIndex}
             isLoading={isLoadingVerses}
             selectedTranslations={selectedTranslations}
-            onSelectVerse={handleSelectVerse}
-            onGoBack={handleGoBack}
+            onSelectVerse={onSelectVerse ? handleSelectVerse : undefined}
             onLoadPrevious={loadPrevious}
             onLoadNext={loadNext}
             canLoadPrevious={canLoadPrevious}
@@ -718,7 +704,6 @@ interface SearchResultsProps {
   type: 'reference' | 'text' | 'ai'
   isLoading: boolean
   onSelectResult: (result: BibleSearchResult) => void
-  onClearSearch: () => void
   getBookName: (bookCode: string) => string | undefined
   focusedIndex?: number
   verseMenuItems?: (verse: VerseMenuTarget) => ContextMenuItem[]
@@ -729,7 +714,6 @@ function SearchResults({
   type,
   isLoading,
   onSelectResult,
-  onClearSearch,
   getBookName,
   focusedIndex = -1,
   verseMenuItems,
@@ -741,10 +725,7 @@ function SearchResults({
   // Scroll focused result into view
   useEffect(() => {
     if (focusedIndex >= 0 && focusedRef.current) {
-      focusedRef.current.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      })
+      smoothScrollIntoView(focusedRef.current, 'nearest')
     }
   }, [focusedIndex])
 
@@ -766,15 +747,8 @@ function SearchResults({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between mb-3">
-        <button
-          type="button"
-          onClick={onClearSearch}
-          className="flex items-center gap-1.5 text-sm text-fg-label hover:text-fg transition-colors"
-        >
-          <ArrowLeft size={16} strokeWidth={1.5} />
-          {t('navigation.back')}
-        </button>
+      {/* Back, in the page's bar, clears the search, as its × does. */}
+      <div className="flex items-center justify-end mb-3">
         <span className="text-sm text-fg-hint">
           {t('search.resultsCount', { count: results.length })}
         </span>

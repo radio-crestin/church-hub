@@ -93,6 +93,13 @@ export function setMeterSocket(next: Send | null): void {
   schedule()
 }
 
+/**
+ * A meter leaving is told to the server this much later: a panel that
+ * remounts (the EQ of another strip) watches again before it, so the console
+ * keeps streaming and its analyser just moves, with no gap (T-298).
+ */
+const LEAVE_MS = 300
+
 /** A set of meters on screen now; returns what stops watching it. */
 export function watchMeters(
   sets: MeterSet[],
@@ -103,6 +110,6 @@ export function watchMeters(
   schedule()
   return () => {
     demands.delete(key)
-    schedule()
+    setTimeout(schedule, LEAVE_MS)
   }
 }

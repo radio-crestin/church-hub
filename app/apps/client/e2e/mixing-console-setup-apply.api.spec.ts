@@ -1,7 +1,8 @@
 import { dirname, join } from 'node:path'
-import { MockDriver, setWorkdir } from '@church-hub/mixer-osc'
+import { fileSceneStores, MockDriver } from '@church-hub/mixer-osc'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
 
@@ -42,8 +43,9 @@ async function channelNames(request: APIRequestContext): Promise<string[]> {
 
 /** Someone renaming a channel on the console: another app writing the practice mixer. */
 async function renameOnConsole(channel: number, name: string): Promise<void> {
-  setWorkdir(join(dirname(TEST_DB_PATH), 'mixing'))
-  const desk = new MockDriver()
+  const desk = new MockDriver(
+    fileSceneStores(join(dirname(TEST_DB_PATH), 'mixing', 'mock')),
+  )
   await desk.connect({ ip: 'practice', port: 0 })
   try {
     await desk.setParameter(
@@ -60,6 +62,7 @@ test.describe('Mixing: applying and undoing a console setup', () => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await clearStage(request)
   })
 
   test.afterAll(async ({ request }) => {

@@ -3,6 +3,7 @@ import { getSignalingRelayUrls } from './getSignalingRelayUrls'
 import { ICE_SERVERS, type IceServer } from './iceServers'
 import { getSignalingBaseUrl } from './signalingBaseUrl'
 import { log } from '../../utils/fileLogger'
+import { createLogger } from '../../utils/logger'
 import {
   type BackendService,
   isServiceUnreachable,
@@ -16,6 +17,9 @@ const logger = {
   error: (msg: string, data?: unknown) => log('signaling', 'error', msg, data),
 }
 
+/** DEBUG=true: how long a phone's offer waited, and its answer took. */
+const timing = createLogger('timing:tunnel')
+
 /** The relay forgets a room after an hour (ROOM_TTL): register again before. */
 const REGISTER_EVERY_MS = 30 * 60 * 1000
 /** A relay that restarted forgot the room: checked this often, and reopened. */
@@ -26,13 +30,20 @@ const REQUEST_TIMEOUT_MS = 10_000
 const CLOSE_TIMEOUT_MS = 3000
 /** While the relay is down it is asked less and less often, down to this. */
 const MAX_RETRY_MS = 30_000
+/**
+ * A relay that can hold the request for offers answers when a phone leaves
+ * one, or after this; the room then asks again at once (relay's holdMs.ts).
+ */
+const HOLD_SECONDS = 25
+/** A held answer sooner than this with no offer is taken as not held. */
+const SHORTEST_HOLD_MS = 1000
 
 interface SignalingRelayOptions {
   /** The room's id, shared with the devices that may connect. */
   secret: string
   /** The host key the room id comes from (hostedRoom.ts). */
   hostKey: string
-  /** How often to look for new offers. */
+  /** How often to look for new offers on a relay that can't hold the request. */
   pollMs: number
   /**
    * Answers a device's SDP offer with this computer's SDP answer, its peer
@@ -48,7 +59,10 @@ interface SignalingRelayOptions {
  * (getSignalingRelayUrls) and answers each device's WebRTC offer; returns the
  * function that closes the room everywhere. A relay that is down never holds
  * anything up: every call has a deadline, it is retried with backoff, and the
- * room is opened again as soon as the relay answers.
+ * room is opened again as soon as the relay answers. A relay that can hold
+ * the request for offers answers as soon as a phone leaves one, so an idle
+ * room asks it a few times a minute; one that can't (the legacy Worker) is
+ * polled every `pollMs`.
  */
 export function startSignalingRelay(
   options: SignalingRelayOptions,
@@ -74,17 +88,33 @@ function openRoomOn(
 ): () => Promise<void> {
   const relay = new URL(base).host
   const service = serviceOf(base)
+  // Closing the room ends a held request at once.
+  const closing = new AbortController()
   // Host calls carry the host key; listeners only ever hold the room id.
   const authorization = { authorization: `Bearer ${hostKey}` }
-  const call = (path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS) =>
-    fetch(`${base}${path}`, {
+  const call = (
+    path: string,
+    body?: unknown,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+    endsOnClose = false,
+  ) => {
+    const deadline = AbortSignal.timeout(timeoutMs)
+    return fetch(`${base}${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { 'Content-Type': 'application/json', ...authorization },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: endsOnClose
+        ? AbortSignal.any([deadline, closing.signal])
+        : deadline,
     })
-  const answered = async (path: string, body?: unknown) => {
-    const res = await call(path, body)
+  }
+  const answered = async (
+    path: string,
+    body?: unknown,
+    timeoutMs = REQUEST_TIMEOUT_MS,
+    endsOnClose = false,
+  ) => {
+    const res = await call(path, body, timeoutMs, endsOnClose)
     if (!res.ok) throw new Error(`${path} refused: HTTP ${res.status}`)
     return res
   }
@@ -101,9 +131,8 @@ function openRoomOn(
   let registeredAt = 0
   let checkedAt = 0
   let failures = 0
-  let retryAt = 0
-  let busy = false
   let closed = false
+  let timer: ReturnType<typeof setTimeout> | undefined
 
   const register = async () => {
     await answered('/signal/register', { secret })
@@ -118,17 +147,37 @@ function openRoomOn(
     return ((await res.json()) as { active?: boolean }).active === true
   }
 
+  /**
+   * Takes the pending offers, held by the relay until one comes when it can,
+   * and answers each; returns whether to ask again at once (the relay held
+   * the request) rather than after `pollMs`.
+   */
   const answerOffers = async () => {
-    const res = await answered(`/signal/${secret}/offers`)
-    const { offers } = (await res.json()) as {
-      offers: Array<{ sessionId: string; offer: string }>
+    const asked = Date.now()
+    const res = await answered(
+      `/signal/${secret}/offers?wait=${HOLD_SECONDS}`,
+      undefined,
+      HOLD_SECONDS * 1000 + REQUEST_TIMEOUT_MS,
+      true,
+    )
+    const { offers, held, registered } = (await res.json()) as {
+      offers?: Array<{ sessionId: string; offer: string }>
+      held?: boolean
+      registered?: boolean
     }
+    // The relay says whether it still has the room: no check needed.
+    if (registered === false) registeredAt = 0
+    else if (registered) checkedAt = Date.now()
     for (const { sessionId, offer } of offers ?? []) {
+      const start = performance.now()
       try {
         await answered(`/signal/${secret}/answer`, {
           sessionId,
           answer: await answer(offer, await iceServers()),
         })
+        timing.debug(
+          `offer answered on ${relay} in ${Math.round(performance.now() - start)} ms`,
+        )
       } catch (error) {
         logger.error('Offer not answered', {
           sessionId,
@@ -136,6 +185,10 @@ function openRoomOn(
         })
       }
     }
+    return (
+      held === true &&
+      (!!offers?.length || Date.now() - asked >= SHORTEST_HOLD_MS)
+    )
   }
 
   /**
@@ -148,34 +201,36 @@ function openRoomOn(
     return now - checkedAt > CHECK_ROOM_EVERY_MS && !(await roomIsOpen())
   }
 
-  const tick = async () => {
-    if (busy || closed || Date.now() < retryAt) return
-    busy = true
+  const askAfter = (ms: number) => {
+    if (!closed) timer = setTimeout(ask, ms)
+  }
+
+  const ask = async () => {
+    let again: boolean
     try {
       if (await needsRegister()) await register()
-      await answerOffers()
+      again = await answerOffers()
       failures = 0
       markReachable(service)
     } catch (error) {
+      if (closed) return
       failures++
-      retryAt =
-        Date.now() +
-        retryDelay(failures, { firstMs: pollMs, maxMs: MAX_RETRY_MS })
       if (isServiceUnreachable(error)) markUnreachable(service, error)
       else if (failures === 1)
         logger.error('Relay refused the room', { relay, error: String(error) })
-    } finally {
-      busy = false
+      askAfter(retryDelay(failures, { firstMs: pollMs, maxMs: MAX_RETRY_MS }))
+      return
     }
+    askAfter(again ? 0 : pollMs)
   }
 
-  void tick()
-  const timer = setInterval(tick, pollMs)
+  void ask()
   logger.info('Signaling room open', { relay })
 
   return async () => {
     closed = true
-    clearInterval(timer)
+    clearTimeout(timer)
+    closing.abort()
     try {
       await call('/signal/unregister', { secret }, CLOSE_TIMEOUT_MS)
     } catch {

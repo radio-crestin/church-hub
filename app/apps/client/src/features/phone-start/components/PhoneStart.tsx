@@ -14,7 +14,8 @@ interface PhoneStartProps {
 
 /**
  * What the phone app opens on with no church computer set: connect to it
- * (its QR code), after which the phone is the usual app; or, without one,
+ * (the camera opens on its QR code at once, the address typed instead on
+ * request), after which the phone is the usual app; or, without one,
  * try the demo church. Each view is a step in the page's history, so the
  * phone's Back works.
  */
@@ -23,7 +24,7 @@ export function PhoneStart({ onComplete }: PhoneStartProps) {
   const [view, open, back] = useHistoryState<View>('phoneStart', 'start')
 
   if (view === 'connect') {
-    return <ApiUrlSetup onComplete={onComplete} onBack={back} />
+    return <ApiUrlSetup onComplete={onComplete} onBack={back} scanAtStart />
   }
   return (
     <PhoneStartChoices

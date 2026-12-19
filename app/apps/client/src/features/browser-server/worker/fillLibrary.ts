@@ -9,7 +9,7 @@ import {
   unfinishedBibleIds,
 } from '../../../../../server/src/db/migrations/seed-bibles'
 import { retryDelay } from '../../../../../server/src/service/backend'
-import { deleteTranslation } from '../../../../../server/src/service/bible'
+import { deleteTranslationInSlices } from '../../../../../server/src/service/bible/deleteTranslationInSlices'
 import { resetVerseSearchState } from '../../../../../server/src/service/bible/text-search/verseSearchState'
 import { getCloudIdentity } from '../../../../../server/src/service/sync/cloud/cloudIdentityStore'
 import { runCloudSyncCycle } from '../../../../../server/src/service/sync/cloud/runCloudSyncCycle'
@@ -81,10 +81,10 @@ const BIBLE_SEEDED_KEY = 'browser_bible_seeded_v1'
  * or a seed cut short (its unfinished translations dropped first, the
  * finished ones kept). Bibles the user deleted after the seed stay deleted.
  */
-function needsBible(): boolean {
+async function needsBible(): Promise<boolean> {
   const db = getRawDatabase()
   const unfinished = unfinishedBibleIds(db)
-  for (const id of unfinished) deleteTranslation(id)
+  for (const id of unfinished) await deleteTranslationInSlices(id)
   if (unfinished.length > 0) return true
   const seeded = db
     .query<{ n: number }, [string]>(
@@ -143,5 +143,5 @@ export async function fillLibrary(
   if (start.mode !== 'church') await fillSongLibrary(() => stopped, pageShown)
   else if (!(await hasReadChurch())) await readChurchLibrary()
   await pageShown
-  if (!stopped && needsBible()) await seedBible()
+  if (!stopped && (await needsBible())) await seedBible()
 }

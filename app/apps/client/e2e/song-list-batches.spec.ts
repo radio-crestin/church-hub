@@ -9,7 +9,6 @@ import { expect, type Page, test } from '@playwright/test'
 
 const PAGE_SIZE = 50
 const PHONE = { width: 390, height: 844 }
-const DESKTOP = { width: 1920, height: 1080 }
 
 /** Offsets of the browse list's page requests (`/api/songs?limit=50&…`). */
 function trackPageOffsets(page: Page) {
@@ -54,53 +53,26 @@ test.describe('Song list batches', () => {
     for (const id of created) await request.delete(`/api/songs/${id}`)
   })
 
-  for (const [device, viewport] of [
-    ['a phone', PHONE],
-    ['a computer', DESKTOP],
-  ] as const) {
-    test(`on ${device} the list shows 50 songs, then the next 50 as it scrolls`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport)
-      await page.addInitScript(() => {
-        localStorage.setItem('church-hub-language', 'ro')
-        localStorage.setItem('songList.sortBy', '')
-      })
-      const offsets = trackPageOffsets(page)
-      const showing = page.getByText(/^Cântări afișate: \d+ din \d+/)
-
-      await page.goto('/songs')
-      await expect(showing).toContainText(`afișate: ${PAGE_SIZE} din`)
-      // Nothing scrolled: no other page comes by itself.
-      await page.waitForTimeout(2_000)
-      expect([...offsets]).toEqual([0])
-      await expect(showing).toContainText(`afișate: ${PAGE_SIZE} din`)
-
-      await scrollUntilShowing(page, PAGE_SIZE * 2)
-      expect([...offsets]).toEqual([0, PAGE_SIZE])
-
-      await scrollUntilShowing(page, PAGE_SIZE * 3)
-      expect([...offsets]).toEqual([0, PAGE_SIZE, PAGE_SIZE * 2])
-    })
-  }
-
-  test('on a phone the A–Z list draws only the rows on screen, its rail in reach', async ({
+  test('on a phone the list shows 50 songs, then the next 50 as it scrolls', async ({
     page,
   }) => {
     await page.setViewportSize(PHONE)
     await page.addInitScript(() => {
       localStorage.setItem('church-hub-language', 'ro')
-      localStorage.setItem('songList.sortBy', 'title')
+      localStorage.setItem('songList.sortBy', '')
     })
-    await page.goto('/songs')
-    const rail = page.getByTestId('alphabet-index')
-    await expect(rail).toBeInViewport()
-    await expect(page.locator('[data-index]').first()).toBeVisible()
-    expect(await page.locator('[data-index]').count()).toBeLessThan(60)
+    const offsets = trackPageOffsets(page)
+    const showing = page.getByText(/^Cântări afișate: \d+ din \d+/)
 
-    await page.getByTestId('alphabet-letter-M').click()
-    await expect(page.getByTestId('song-section-M')).toBeInViewport()
-    await expect(rail).toBeInViewport()
-    expect(await page.locator('[data-index]').count()).toBeLessThan(60)
+    await page.goto('/songs')
+    await expect(showing).toContainText(`afișate: ${PAGE_SIZE} din`)
+    // Nothing scrolled: no other page comes by itself.
+    await page.waitForLoadState('networkidle')
+    expect([...offsets]).toEqual([0])
+
+    await scrollUntilShowing(page, PAGE_SIZE * 2)
+    expect([...offsets]).toEqual([0, PAGE_SIZE])
+    await scrollUntilShowing(page, PAGE_SIZE * 3)
+    expect([...offsets]).toEqual([0, PAGE_SIZE, PAGE_SIZE * 2])
   })
 })

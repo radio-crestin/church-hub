@@ -1,49 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { createRedisHub, type RedisHubClient } from '../src/node/createRedisHub'
+import { createRedisHub } from '../src/node/createRedisHub'
+import { createFakeRedis } from './support/fakeRedis'
 
 /**
  * The shared screens' hub across replicas (T-3028), on a stand-in for Redis
  * Pub/Sub and hashes: a snapshot published on one replica reaches the
  * viewers of another, and the PC sees every replica's viewers summed.
  */
-function createFakeRedis() {
-  const channels = new Map<string, Set<(message: string) => void>>()
-  const hashes = new Map<string, Map<string, string>>()
-  const client: RedisHubClient = {
-    async publish(channel, message) {
-      for (const listener of channels.get(channel) ?? []) listener(message)
-    },
-    async hSet(key, field, value) {
-      const hash = hashes.get(key) ?? new Map()
-      hash.set(field, value)
-      hashes.set(key, hash)
-    },
-    async hGetAll(key) {
-      return Object.fromEntries(hashes.get(key) ?? [])
-    },
-    async expire() {},
-    duplicate() {
-      const mine = new Map<string, (message: string) => void>()
-      return {
-        async connect() {},
-        on() {},
-        async subscribe(channel, listener) {
-          const set = channels.get(channel) ?? new Set()
-          set.add(listener)
-          channels.set(channel, set)
-          mine.set(channel, listener)
-        },
-        async unsubscribe(channel) {
-          const listener = mine.get(channel)
-          if (listener) channels.get(channel)?.delete(listener)
-          mine.delete(channel)
-        },
-      }
-    },
-  }
-  return { client, channels }
-}
-
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 
 describe('redis hub', () => {

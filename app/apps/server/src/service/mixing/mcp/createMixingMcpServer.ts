@@ -2,14 +2,14 @@ import { McpServer } from '@modelcontextprotocol/server'
 
 import { callTool } from './callTool'
 import { KNOW_HOW_INSTRUCTIONS, KNOW_HOW_PROMPTS } from './knowHow'
-import { MIXING_TOOLS } from './mixingTools'
 import { registerKnowHowPrompt } from './registerKnowHowPrompt'
+import { toolsFor } from './toolsFor'
 import type { ToolCaller } from './types'
 import type { Permission } from '../../users'
 
 /**
  * Church Hub's mixing MCP server for one caller: the tools it may use (by
- * permission), the 29 commands of mixing know-how as prompts, and the
+ * permission; a Mix review session's never write to a mixer), the 29 commands of mixing know-how as prompts, and the
  * know-how's instructions. Every tool is the same function the app's REST
  * twin calls, so there is one set of safety rules and one change log.
  */
@@ -21,8 +21,7 @@ export function createMixingMcpServer(
     { name: 'church-hub-mixing', version: process.env.APP_VERSION ?? 'dev' },
     { instructions: KNOW_HOW_INSTRUCTIONS },
   )
-  for (const tool of MIXING_TOOLS) {
-    if (!permissions.includes(tool.permission)) continue
+  for (const tool of toolsFor(caller, permissions)) {
     server.registerTool(
       tool.name,
       {

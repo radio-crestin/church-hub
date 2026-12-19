@@ -18,7 +18,7 @@ const accessLink = {
     url: {
       type: 'string',
       description:
-        'The link itself, built afresh (it follows the church read path and this PC address); it carries the token',
+        'The link itself, built afresh (it follows the church read path and this PC address); it carries the token, and the church’s chat keys in its fragment (`#…ck=`)',
     },
     lastSeenAt: {
       type: 'integer',

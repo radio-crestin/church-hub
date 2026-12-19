@@ -6,7 +6,10 @@
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
-// - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
+// - "mix" (without "review"): pans channel 5 through Church Hub's mixing tool, as itself;
+// - "review": as a Mix review would: reads which tools it has, tries to pan
+//   channel 5 (refused there), then proposes it with proposal_save, saying
+//   in the evidence what Church Hub answered;
 // - "playbook": starts power-up, reports its step 1 done, then asks the
 //   user about step 2 with ask_user, in its own Church Hub chat;
 // - anything else: echoes it back in Markdown.
@@ -34,7 +37,7 @@ const transcript = join(dir, `${sessionId}.jsonl`)
  * and with the token the session's MCP config names, so the change is the
  * agent's own, as a real Claude Code's would be.
  */
-const callTool = (name, input) => {
+const church = () => {
   const config = JSON.parse(readFileSync(flag('--mcp-config'), 'utf8'))
   const server = config.mcpServers['church-hub']
   // The config's headers, `${VAR}` read from the environment as Claude Code does.
@@ -44,11 +47,21 @@ const callTool = (name, input) => {
       value.replace(/\$\{(\w+)\}/g, (_, name) => process.env[name] ?? ''),
     ]),
   )
-  return fetch(new URL(`/api/mixing/tools/${name}`, server.url), {
+  return { url: server.url, headers }
+}
+const callTool = (name, input) => {
+  const { url, headers } = church()
+  return fetch(new URL(`/api/mixing/tools/${name}`, url), {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
+}
+/** The tools Church Hub lists for this session, by name. */
+const toolNames = async () => {
+  const { url, headers } = church()
+  const res = await fetch(new URL('/api/mixing/tools', url), { headers })
+  return (await res.json()).data.map((tool) => tool.name)
 }
 
 let n = 0
@@ -189,7 +202,7 @@ async function answer(text, content) {
     done()
     return
   }
-  if (/\bmix\b/.test(text)) {
+  if (/\bmix\b/.test(text) && !/\breview\b/.test(text)) {
     const input = {
       channels: [{ target: 'channel:5', pan: -20 }],
       reason: 'Pan channel 5 a little to the left',
@@ -201,6 +214,32 @@ async function answer(text, content) {
       res.ok
         ? 'I panned channel 5 a little to the **left**.'
         : 'The mixer refused it.',
+    )
+    done()
+    return
+  }
+  if (/\breview\b/.test(text)) {
+    const listed = (await toolNames()).includes('mixing_channels')
+    const pan = {
+      channels: [{ target: 'channel:5', pan: -20 }],
+      reason: 'Pan channel 5 a little to the left',
+    }
+    toolUse('tool-4', 'mcp__church-hub__mixing_channels', pan)
+    const tried = await callTool('mixing_channels', pan)
+    toolResult('tool-4', await tried.text(), !tried.ok)
+    const proposal = {
+      reason: 'Pan channel 5 a little to the left',
+      evidence: `mixing_channels answered ${tried.status}; listed: ${listed}`,
+      changes: [{ target: 'channel:5', param: 'mix/pan', value: -20 }],
+    }
+    toolUse('tool-5', 'mcp__church-hub__proposal_save', proposal)
+    const proposed = await callTool('proposal_save', proposal)
+    const answer = await proposed.text()
+    toolResult('tool-5', answer, !proposed.ok)
+    say(
+      proposed.ok
+        ? `Church Hub refused my write (${tried.status}), so I **proposed** it instead.`
+        : `proposal_save failed: ${answer}`,
     )
     done()
     return

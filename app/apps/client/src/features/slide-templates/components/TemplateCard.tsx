@@ -92,7 +92,7 @@ export function TemplateCard({
               onClick={onDelete}
               title={t('templates.actions.delete')}
               aria-label={t('templates.actions.delete')}
-              className="hover:text-red-600! dark:hover:text-red-400!"
+              className="hover:text-danger!"
             >
               <Trash2 size={14} strokeWidth={1.75} />
             </Button>

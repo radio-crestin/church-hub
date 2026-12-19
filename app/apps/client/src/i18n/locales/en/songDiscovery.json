@@ -146,8 +146,7 @@
     }
   },
   "page": {
-    "title": "Download songs",
-    "description": "New songs from your song sources that aren't in your library yet."
+    "title": "Download songs"
   },
   "search": {
     "placeholder": "Search songs…"

@@ -1,9 +1,9 @@
-import { Loader2, Mail } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { AppleMark } from './AppleMark'
-import { GoogleMark } from './GoogleMark'
+import { ProviderMark } from './ProviderMark'
+import { providerTestId } from './providerTestId'
 import type { SignInProvider } from './SignInProvider'
 
 interface ProviderButtonsProps {
@@ -27,17 +27,7 @@ const LOOK: Record<SignInProvider, string> = {
   google: OUTLINED,
   email: OUTLINED,
 }
-const TEST_ID_SUFFIX: Record<SignInProvider, string> = {
-  google: '',
-  apple: '-apple',
-  email: '-email',
-}
 
-function ProviderMark({ provider }: { provider: SignInProvider }) {
-  if (provider === 'apple') return <AppleMark className="h-4 w-4" />
-  if (provider === 'google') return <GoogleMark className="h-4 w-4" />
-  return <Mail className="h-4 w-4" aria-hidden="true" />
-}
 /** In a row each takes an equal share, side by side while both fit, else one under the other. */
 const SIZE = {
   stack: 'h-11 w-full md:h-9',
@@ -82,12 +72,12 @@ export function ProviderButtons({
             onChoose(provider)
           }}
           className={`inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${SIZE[layout]} ${LOOK[provider]}`}
-          data-testid={`${testId}${TEST_ID_SUFFIX[provider]}`}
+          data-testid={providerTestId(testId, provider)}
         >
           {busy && chosen === provider ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <ProviderMark provider={provider} />
+            <ProviderMark provider={provider} className="h-4 w-4" />
           )}
           {t(`signInWith.${provider}`)}
         </button>

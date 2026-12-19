@@ -13,6 +13,8 @@ export interface MockObs {
   close: () => Promise<void>
   /** The operator picks a scene in OBS. */
   selectScene: (sceneName: string) => void
+  /** The scene OBS shows now (SetCurrentProgramScene, or the operator's pick). */
+  currentScene: () => string
   /** The stream goes live or ends, through OBS's in-between state. */
   setStreaming: (active: boolean) => void
   setRecording: (active: boolean) => void
@@ -155,6 +157,7 @@ export async function startMockObs({
   const { port } = server.address() as AddressInfo
   return {
     port,
+    currentScene: () => scene,
     selectScene: (sceneName) => {
       scene = sceneName
       emit('CurrentProgramSceneChanged', { sceneName })

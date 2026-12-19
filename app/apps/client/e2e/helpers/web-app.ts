@@ -75,15 +75,6 @@ export async function findSchedule(
   )?.id
 }
 
-/** Queues searches on the page's server without waiting for them. */
-export async function keepServerBusy(page: Page) {
-  await page.evaluate((api) => {
-    for (let i = 0; i < 40; i++) {
-      fetch(`${api}/api/songs/search?q=isus+${i}`).catch(() => {})
-    }
-  }, WEB_APP_API)
-}
-
 /** Nothing more of the library arrived for this long: its filling in is stuck. */
 const LIBRARY_STALLED_MS = 180_000
 const LIBRARY_POLL_MS = 2000
@@ -98,6 +89,7 @@ async function libraryProgress(page: AppPage) {
     ?.data as { verseCount: number }[] | null
   return {
     done: !!loading && !loading.church && !loading.songs && !loading.bible,
+    churchRead: !!loading && !loading.church,
     seen: JSON.stringify([
       loading,
       songs?.total,
@@ -121,6 +113,44 @@ export const LIBRARY_TEST_TIMEOUT_MS = 900_000
  * arriving, and fails once nothing did for LIBRARY_STALLED_MS.
  */
 export async function waitForLibrary(page: AppPage) {
+  await whileLibraryFills(page, async (progress) => progress.done)
+}
+
+/**
+ * Waits until the page's own server has read the church's library (its
+ * first sync), at the machine's pace; the Bible may still be filling in.
+ * Fails once nothing more arrived for LIBRARY_STALLED_MS.
+ */
+export async function waitForChurchRead(page: AppPage) {
+  await whileLibraryFills(page, async (progress) => progress.churchRead)
+}
+
+/**
+ * Waits until the page's own server finds the church's song `title` and
+ * returns its id: it arrives with the church's first sync, at the
+ * machine's pace (waitForLibrary). Fails once that sync ended without it,
+ * or nothing more arrived for LIBRARY_STALLED_MS.
+ */
+export async function waitForSong(page: Page, title: string) {
+  let id: number | undefined
+  await whileLibraryFills(page, async (progress) => {
+    id = await findSong(page, title)
+    // The sync had ended before this search: the song never came.
+    if (progress.churchRead) {
+      expect(id, `${title} is not in the church's library`).toBeDefined()
+    }
+    return id !== undefined
+  })
+  return id as number
+}
+
+/** Polls `ready` while the page's library fills in; fails once it stalls. */
+async function whileLibraryFills(
+  page: AppPage,
+  ready: (
+    progress: Awaited<ReturnType<typeof libraryProgress>>,
+  ) => Promise<boolean>,
+) {
   await expect(page.locator('#loading-screen')).toBeHidden({
     timeout: LIBRARY_STALLED_MS,
   })
@@ -128,7 +158,7 @@ export async function waitForLibrary(page: AppPage) {
   let movedAt = Date.now()
   for (;;) {
     const progress = await libraryProgress(page)
-    if (progress.done) return
+    if (await ready(progress)) return
     if (progress.seen !== seen) {
       seen = progress.seen
       movedAt = Date.now()

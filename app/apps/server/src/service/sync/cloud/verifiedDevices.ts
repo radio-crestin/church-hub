@@ -1,9 +1,7 @@
 import { createHash } from 'node:crypto'
 
-import { OFFLINE_GRACE_MS } from './offlineGrace'
-
 /** A joined phone's device and its user here, as the service last said. */
-interface VerifiedDevice {
+export interface VerifiedDevice {
   deviceId: string
   userId: number
   verifiedAt: number
@@ -37,13 +35,15 @@ export function forgetVerifiedDevice(
 }
 
 /**
- * The device behind a token the service confirmed within the offline grace,
- * for signing a phone in while the service doesn't answer; null otherwise.
+ * The device behind a token the service confirmed within the last `ms`,
+ * for a phone signing in while the service doesn't answer (the offline
+ * grace); null otherwise.
  */
-export function recallVerifiedDevice(
+export function verifiedDeviceWithin(
   deviceToken: string,
-): { deviceId: string; userId: number } | null {
+  ms: number,
+): VerifiedDevice | null {
   const device = verified.get(keyOf(deviceToken))
-  if (!device || Date.now() - device.verifiedAt > OFFLINE_GRACE_MS) return null
-  return { deviceId: device.deviceId, userId: device.userId }
+  if (!device || Date.now() - device.verifiedAt > ms) return null
+  return { ...device }
 }

@@ -123,11 +123,7 @@ export const CategoryEditDialog = forwardRef<CategoryEditDialogHandle>(
               <label className="block text-sm font-medium text-fg-body mb-1">
                 {t('categoryDialog.category')}
               </label>
-              <CategoryPicker
-                value={categoryId}
-                onChange={setCategoryId}
-                portalContainer={dialogRef.current}
-              />
+              <CategoryPicker value={categoryId} onChange={setCategoryId} />
             </div>
           </div>
 

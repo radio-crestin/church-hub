@@ -1,9 +1,10 @@
 import { isAppWebviewOrigin, isLoopbackHostname } from './origins'
-import type { AuthResult } from './types'
+import type { AuthResult, RequestContext } from './types'
 import { accessLinkUserId } from '../service/access-links'
 import { validateSystemToken } from '../service/app-sessions'
 import { AGENT_PERMISSIONS } from '../service/mixing/agents/agentPermissions'
 import { isAgentToken } from '../service/mixing/agents/isAgentToken'
+import { sessionOfToken } from '../service/mixing/terminals/identity/sessionOfToken'
 import {
   findScreenLink,
   SCREEN_LINK_PERMISSIONS,
@@ -176,6 +177,53 @@ function extractBearerToken(req: Request): string | null {
   return match?.[1] ?? null
 }
 
+/** What this machine's windows without a session may do: read, never change. */
+export const LOCAL_DISPLAY_CONTEXT: RequestContext = {
+  authType: 'user',
+  permissions: READ_ONLY_LOCALHOST_PERMISSIONS,
+}
+
+/** The `user_auth` token of a request: its cookie, else its header. */
+export function requestUserToken(req: Request): string | undefined {
+  const cookies = parseCookies(req.headers.get('Cookie') || '')
+  return cookies['user_auth'] || req.headers.get('X-User-Auth') || undefined
+}
+
+/**
+ * Who a `user_auth` token signs in, or null: a screen link another device
+ * opened (T-214), a joined phone's device session (T-174), an access link
+ * opened on the church network, else the user's own token. A super admin
+ * holds every permission, as app-level access.
+ */
+export async function contextForUserToken(
+  userToken: string,
+): Promise<RequestContext | null> {
+  const screenLink = await findScreenLink(userToken)
+  if (screenLink) {
+    return {
+      authType: 'user',
+      permissions: SCREEN_LINK_PERMISSIONS,
+      screenLink,
+    }
+  }
+  const linkedUserId =
+    (await deviceSessionUserId(userToken)) ?? accessLinkUserId(userToken)
+  const user =
+    linkedUserId === null
+      ? await getUserByToken(userToken)
+      : getUserById(linkedUserId)
+  if (!user?.isActive) {
+    logger.info(
+      `Invalid or inactive user token: ${userToken.substring(0, 10)}...`,
+    )
+    return null
+  }
+  logger.debug(`Authenticated user: ${user.name} (id: ${user.id})`)
+  updateUserLastUsed(user.id)
+  if (user.isSuperAdmin) return { authType: 'app', userId: user.id }
+  return { authType: 'user', userId: user.id, permissions: user.permissions }
+}
+
 /**
  * Authentication middleware — identity always comes from credentials, never
  * from the network location:
@@ -208,6 +256,19 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
         },
       }
     }
+    // A Church Hub session's own token: the same rights, and which session calls.
+    const agentSession = sessionOfToken(bearerToken)
+    if (agentSession && isLocalhost(req)) {
+      return {
+        response: null,
+        context: {
+          authType: 'user',
+          permissions: AGENT_PERMISSIONS,
+          agent: true,
+          agentSession,
+        },
+      }
+    }
     logger.info('Invalid system token provided')
   }
 
@@ -216,58 +277,9 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
   //    can't store the cross-site `Secure` cookie over http://localhost, so the
   //    client sends the same token in an `X-User-Auth` header instead. Accept
   //    either.
-  const cookieHeader = req.headers.get('Cookie') || ''
-  const cookies = parseCookies(cookieHeader)
-  const userToken =
-    cookies['user_auth'] || req.headers.get('X-User-Auth') || undefined
-
-  if (userToken) {
-    // A screen link another device opened (T-214): what a screen reads.
-    const screenLink = await findScreenLink(userToken)
-    if (screenLink) {
-      return {
-        response: null,
-        context: {
-          authType: 'user',
-          permissions: SCREEN_LINK_PERMISSIONS,
-          screenLink,
-        },
-      }
-    }
-    // A joined phone's device session (T-174), an access link opened on the
-    // church network, else the user's own token.
-    const linkedUserId =
-      (await deviceSessionUserId(userToken)) ?? accessLinkUserId(userToken)
-    const user =
-      linkedUserId === null
-        ? await getUserByToken(userToken)
-        : getUserById(linkedUserId)
-    if (user && user.isActive) {
-      logger.debug(`Authenticated user: ${user.name} (id: ${user.id})`)
-      updateUserLastUsed(user.id)
-
-      // Super admin holds every permission — treat as app-level access so
-      // existing `authType:'app'` bypasses and admin-only routes keep working.
-      if (user.isSuperAdmin) {
-        return {
-          response: null,
-          context: { authType: 'app', userId: user.id },
-        }
-      }
-
-      return {
-        response: null,
-        context: {
-          authType: 'user',
-          userId: user.id,
-          permissions: user.permissions,
-        },
-      }
-    }
-    logger.info(
-      `Invalid or inactive user token: ${userToken.substring(0, 10)}...`,
-    )
-  }
+  const userToken = requestUserToken(req)
+  const userContext = userToken ? await contextForUserToken(userToken) : null
+  if (userContext) return { response: null, context: userContext }
 
   // 3. Local display surfaces (projector/screen webviews) have no session
   //    cookie but must be able to READ presentation state to render. Grant a
@@ -275,13 +287,7 @@ export async function authMiddleware(req: Request): Promise<AuthResult> {
   //    admin still require the relevant permissions, which this never grants.
   if (isLocalhost(req)) {
     logger.debug('Cookie-less localhost - granting read-only display access')
-    return {
-      response: null,
-      context: {
-        authType: 'user',
-        permissions: READ_ONLY_LOCALHOST_PERMISSIONS,
-      },
-    }
+    return { response: null, context: LOCAL_DISPLAY_CONTEXT }
   }
 
   // 4. No valid auth

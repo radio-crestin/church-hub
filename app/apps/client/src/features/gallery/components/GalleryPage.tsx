@@ -87,9 +87,7 @@ export function GalleryPage() {
     if (isError) {
       return (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <p className="text-sm text-red-600 dark:text-red-400">
-            {t('errors.loadFailed')}
-          </p>
+          <p className="text-sm text-danger">{t('errors.loadFailed')}</p>
           <Button type="button" onClick={() => refetch()}>
             {t('common:buttons.retry')}
           </Button>
@@ -129,7 +127,6 @@ export function GalleryPage() {
     <Page testId="gallery-page">
       <PageHeader
         title={t('title')}
-        description={t('description')}
         actions={
           canEdit && (
             <GalleryUploadButton
@@ -149,7 +146,8 @@ export function GalleryPage() {
           />
           <p className="flex items-start gap-1.5 text-xs text-fg-hint">
             <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {t('usageNote')}
+            <span className="touch:hidden">{t('usageNote')}</span>
+            <span className="hidden touch:inline">{t('usageNoteTouch')}</span>
           </p>
         </div>
 

@@ -8,6 +8,8 @@ import { checkWorkingFolder } from './checkWorkingFolder'
 import { MAX_TERMINALS } from './constants'
 import { ConversationSession } from './conversation/ConversationSession'
 import { createSession, type RunningSession } from './createSession'
+import { openSessionIdentity } from './identity/openSessionIdentity'
+import { sessionIdentities } from './identity/sessionIdentities'
 import { defaultShell } from './launch/defaultShell'
 import { sessionFiles } from './launch/sessionFiles'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
@@ -27,7 +29,9 @@ const newTerminalId = () =>
  * skills, then the agent,
  * headless as a conversation or in a PTY, or the shell, working in that
  * folder or the one the person chose. Claude Code gets its session id now,
- * so its terminal and its conversation are one session.
+ * so its terminal and its conversation are one session. Each session gets
+ * its own token (its MCP identity); a Mix review's is refused every write
+ * to a mixer.
  */
 export function spawnTerminal(
   request: TerminalRequest,
@@ -42,7 +46,11 @@ export function spawnTerminal(
   }
   const folder =
     request.folder === null ? null : checkWorkingFolder(request.folder)
+  if (request.review && request.agent === 'shell') {
+    throw new TerminalError('A Mix review runs an agent, not a shell')
+  }
   const id = newTerminalId()
+  openSessionIdentity(id, request.review === true)
   const sessionDir = createAgentSession(sessionFiles(agentConnection().url))
   let session: RunningSession
   try {
@@ -62,6 +70,7 @@ export function spawnTerminal(
   } catch (error) {
     // Nothing will run there: the folder goes now, not in a week.
     rmSync(sessionDir, { recursive: true, force: true })
+    sessionIdentities.delete(id)
     throw error
   }
   terminalRegistry.set(id, session)

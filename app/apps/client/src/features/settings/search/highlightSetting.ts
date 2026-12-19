@@ -1,3 +1,5 @@
+import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
+
 const PANEL_SELECTOR = '[data-testid="settings-panel"]'
 const WAIT_MS = 3000
 const HIGHLIGHT_MS = 2500
@@ -32,7 +34,7 @@ export function highlightSetting(label: string) {
     }
     const details = element.closest('details')
     if (details && !details.open) details.open = true
-    element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    smoothScrollIntoView(element, 'center')
     element.classList.add(...HIGHLIGHT_CLASSES)
     element.setAttribute('data-search-highlight', '')
     setTimeout(() => {

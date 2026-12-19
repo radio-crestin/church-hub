@@ -28,3 +28,7 @@ export function joinedDevice(apiUrl: string | null): JoinedDevice | null {
 export function keepJoinedDevice(device: JoinedDevice): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(device))
 }
+
+export function forgetJoinedDevice(): void {
+  localStorage.removeItem(STORAGE_KEY)
+}

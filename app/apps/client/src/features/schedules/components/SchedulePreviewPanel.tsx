@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 import {
   ContentTypeButton,
   LivePreview,
+  useCanPresent,
   useClearTemporaryContent,
   usePresentationState,
-  useWebSocket,
 } from '~/features/presentation'
 import { PreviewNavControls } from '~/features/presentation/components/PreviewNavControls'
 import { PreviewStage } from '~/features/presentation/components/PreviewStage'
@@ -31,15 +31,14 @@ export function SchedulePreviewPanel({
 }: SchedulePreviewPanelProps) {
   const { t } = useTranslation(['schedules', 'bible'])
 
-  // Connect to WebSocket for real-time updates
-  useWebSocket()
-
   const { data: state } = usePresentationState()
   const clearTemporary = useClearTemporaryContent()
 
   // Highlight management
   const { data: highlights } = useSlideHighlights()
   const clearHighlights = useClearSlideHighlights()
+  // Who only follows the screens (Worship team) sees them without controls.
+  const canPresent = useCanPresent()
   const hasHighlights = highlights && highlights.length > 0
 
   // Check if we have active temporary content
@@ -70,7 +69,7 @@ export function SchedulePreviewPanel({
           {state?.temporaryContent && (
             <ContentTypeButton temporaryContent={state.temporaryContent} />
           )}
-          {hasHighlights && (
+          {hasHighlights && canPresent && (
             <button
               type="button"
               onClick={() => clearHighlights.mutate()}
@@ -105,7 +104,7 @@ export function SchedulePreviewPanel({
           </div>
 
           {/* Hide/Show Button */}
-          {isLive ? (
+          {!canPresent ? null : isLive ? (
             <button
               type="button"
               onClick={handleHide}

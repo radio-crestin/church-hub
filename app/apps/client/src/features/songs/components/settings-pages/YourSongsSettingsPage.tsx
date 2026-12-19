@@ -13,7 +13,6 @@ export function YourSongsSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsGroups.yours.title')}
-      description={t('settingsGroups.yours.description')}
       testId="songs-settings-your-songs"
     >
       <SettingsSection>

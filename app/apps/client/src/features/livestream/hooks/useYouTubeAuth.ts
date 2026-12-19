@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,6 +17,13 @@ import {
 } from '../service'
 import { isTauri, openAuthUrl } from '../utils'
 
+export const youTubeAuthQuery = () =>
+  queryOptions({
+    queryKey: ['livestream', 'youtube', 'auth'],
+    queryFn: getYouTubeAuthStatus,
+    staleTime: 5 * 60 * 1000,
+  })
+
 export function useYouTubeAuth() {
   const queryClient = useQueryClient()
   const { t } = useTranslation('livestream')
@@ -20,11 +32,7 @@ export function useYouTubeAuth() {
   const [authError, setAuthError] = useState<string | null>(null)
   const previousRequiresReauth = useRef<boolean | undefined>(undefined)
 
-  const query = useQuery({
-    queryKey: ['livestream', 'youtube', 'auth'],
-    queryFn: getYouTubeAuthStatus,
-    staleTime: 5 * 60 * 1000,
-  })
+  const query = useQuery(youTubeAuthQuery())
 
   // Show toast when requiresReauth becomes true
   useEffect(() => {

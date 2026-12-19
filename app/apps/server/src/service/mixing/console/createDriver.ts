@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path'
 import {
+  fileSceneStores,
   MockDriver,
-  setWorkdir,
   X32Driver,
   XairDriver,
 } from '@church-hub/mixer-osc'
@@ -13,6 +13,7 @@ import type { ConsoleKind } from '../types'
 export function createDriver(kind: ConsoleKind): X32Driver {
   if (kind === 'xair') return new XairDriver()
   if (kind === 'x32') return new X32Driver()
-  setWorkdir(join(dirname(getDatabasePath()), 'mixing'))
-  return new MockDriver()
+  return new MockDriver(
+    fileSceneStores(join(dirname(getDatabasePath()), 'mixing', 'mock')),
+  )
 }

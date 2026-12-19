@@ -174,7 +174,7 @@ export const mixingChangesPaths = {
       tags: ['Mixing'],
       summary: 'Undo a change',
       description:
-        'Writes back what the console had before the change (logged as source `undo`). Refused when the parameter moved since, unless `force`. Needs `mixing.control`.',
+        "Writes back what the console had before the change (logged as source `undo`). Refused when the parameter moved since, unless `force`. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
       security,
       parameters: [
         { name: 'id', in: 'path', required: true, schema: { type: 'integer' } },
@@ -188,7 +188,7 @@ export const mixingChangesPaths = {
       tags: ['Mixing'],
       summary: 'Undo a group of changes',
       description:
-        'Undoes every change of a group (one override switch, one AI proposal) not undone yet, in one undo group. A parameter that moved since is left as it is and listed in `refused`, unless `force`. Needs `mixing.control`.',
+        "Undoes every change of a group (one override switch, one AI proposal) not undone yet, in one undo group. A parameter that moved since is left as it is and listed in `refused`, unless `force`. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
       security,
       parameters: [
         {

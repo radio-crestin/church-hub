@@ -126,14 +126,10 @@ async function killShellWhen(
   }
 }
 
-test.describe('The sidecar ends with the desktop shell (T-149)', () => {
-  test.setTimeout(150_000)
-
-  test('killing the shell stops the sidecar and frees its port', async ({}, testInfo) => {
-    await killShellWhen('ready', testInfo)
-  })
-
-  test('killing the shell while the sidecar boots stops it too', async ({}, testInfo) => {
-    await killShellWhen('booting', testInfo)
-  })
+test('killing the desktop shell stops the sidecar and frees its port, booting or ready (T-149)', async ({}, testInfo) => {
+  test.setTimeout(300_000)
+  await test.step('while the sidecar boots', () =>
+    killShellWhen('booting', testInfo))
+  await test.step('once the sidecar is ready', () =>
+    killShellWhen('ready', testInfo))
 })

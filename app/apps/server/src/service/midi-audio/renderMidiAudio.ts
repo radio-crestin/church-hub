@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { midiAudioPath, midiFilePath } from './midiStore'
 import { SOUND_FONT_PATH } from './soundFontPath'
 import type { RenderMidiJob } from './types'
+import { isCompiledSidecar } from '../../utils/isCompiledSidecar'
 import { createLogger } from '../../utils/logger'
 
 const logger = createLogger('midi-audio')
@@ -15,8 +16,7 @@ const rendering = new Map<string, Promise<string>>()
  * from source, it is the file next to this one.
  */
 function workerSpecifier(): string | URL {
-  const compiled = Bun.main.includes('$bunfs') || Bun.main.includes('~BUN')
-  return compiled
+  return isCompiledSidecar()
     ? './service/midi-audio/renderMidiWorker.ts'
     : new URL('./renderMidiWorker.ts', import.meta.url)
 }

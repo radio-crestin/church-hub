@@ -3,13 +3,16 @@ import { useTranslation } from 'react-i18next'
 
 import { useUsers } from '~/features/users'
 import { ConfirmModal } from '~/ui/modal'
-import { useToast } from '~/ui/toast'
+import { createLogger } from '~/utils/logger'
 import { CloudDeviceMeta } from './CloudDeviceMeta'
+import { CloudDeviceRevokeFailure } from './CloudDeviceRevokeFailure'
 import { CloudDeviceState } from './CloudDeviceState'
 import type { useCloudDevices } from '../hooks/useCloudDevices'
 import type { CloudDevice } from '../service/cloudDevicesApi'
 
 type CloudDevicesState = ReturnType<typeof useCloudDevices>
+
+const logger = createLogger('app:cloud-devices')
 
 interface CloudDeviceListProps {
   devices: CloudDevicesState['devices']
@@ -34,7 +37,6 @@ export function CloudDeviceList({
   showHeading = true,
 }: CloudDeviceListProps) {
   const { t } = useTranslation('settings')
-  const { showToast } = useToast()
   const { data: users = [] } = useUsers()
   const [toRevoke, setToRevoke] = useState<CloudDevice | null>(null)
   // A Church Hub admin's device past its expiry no longer opens anything.
@@ -47,15 +49,17 @@ export function CloudDeviceList({
         .sort((a, b) => Number(b.isServer) - Number(a.isServer))
     : live.filter((device) => !device.isServer)
 
+  const closeRevoke = () => {
+    setToRevoke(null)
+    revoke.reset()
+  }
+
   const confirmRevoke = () => {
     if (!toRevoke) return
     revoke.mutate(toRevoke.id, {
-      onSuccess: () => setToRevoke(null),
+      onSuccess: closeRevoke,
       onError: (error) =>
-        showToast(
-          t('sections.cloudDevices.revokeFailed', { error: error.message }),
-          'error',
-        ),
+        logger.error(`Could not revoke ${toRevoke.name}: ${error.message}`),
     })
   }
 
@@ -109,9 +113,11 @@ export function CloudDeviceList({
         variant="danger"
         isLoading={revoke.isPending}
         onConfirm={confirmRevoke}
-        onCancel={() => setToRevoke(null)}
+        onCancel={closeRevoke}
         testId="cloud-device-revoke-confirm"
-      />
+      >
+        {revoke.error && <CloudDeviceRevokeFailure error={revoke.error} />}
+      </ConfirmModal>
     </div>
   )
 }

@@ -34,6 +34,7 @@ export const audioCaptureTool = defineTool({
       ),
   }),
   permission: 'mixing.control',
+  review: true,
   run: async ({ deviceId, ...input }, caller) => {
     checkDeviceId(deviceId)
     const {

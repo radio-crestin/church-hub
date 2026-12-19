@@ -12,6 +12,7 @@ import app from '../src/index'
 import { hostedRoomId } from '../src/signal/hostedRoomId'
 import * as timing from '../src/utils/constantTimeEqual'
 import { createMemoryKv } from '../src/node/createMemoryKv'
+import { createMemoryOfferBell } from '../src/signal/offerBell'
 import { MAX_MARKS, markedWithin, rememberMark } from '../src/signal/seenMarks'
 
 /**
@@ -129,6 +130,59 @@ describe('a hosted room', () => {
     expect(statuses).toEqual([401, 200, 401, 401, 200])
     expect((await host(ROOM).offers(OTHER_KEY)).status).toBe(401)
     expect((await host(ROOM).offers(HOST_KEY)).status).toBe(200)
+  })
+
+  describe("a host's held poll (?wait=), where an offer bell can wake it", () => {
+    const held = (wait: string) =>
+      call(`/signal/${ROOM}/offers?wait=${wait}`, undefined, HOST_KEY)
+
+    beforeEach(async () => {
+      env.SIGNAL_OFFER_BELL = createMemoryOfferBell()
+      await host(ROOM).register(HOST_KEY)
+    })
+
+    test('gives an offer that comes while it is held, at once', async () => {
+      const start = performance.now()
+      const res = held('5')
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const sessionId = await listener(ROOM).offer()
+      expect(await (await res).json()).toEqual({
+        offers: [{ sessionId, offer: SDP }],
+        held: true,
+        registered: true,
+      })
+      expect(performance.now() - start).toBeLessThan(1000)
+    })
+
+    test('gives a pending offer without holding', async () => {
+      const sessionId = await listener(ROOM).offer()
+      const start = performance.now()
+      const { offers } = await (await held('5')).json()
+      expect(offers.map((o: { sessionId: string }) => o.sessionId)).toEqual([sessionId])
+      expect(performance.now() - start).toBeLessThan(200)
+    })
+
+    test('ends empty when the wait is over, saying it held', async () => {
+      const start = performance.now()
+      expect(await (await held('0.5')).json()).toEqual({
+        offers: [],
+        held: true,
+        registered: true,
+      })
+      expect(performance.now() - start).toBeGreaterThanOrEqual(450)
+    })
+
+    test('without ?wait, or a wait that is no number, answers at once as before', async () => {
+      expect(await (await host(ROOM).offers(HOST_KEY)).json()).toEqual({ offers: [] })
+      expect(await (await held('soon')).json()).toEqual({ offers: [] })
+    })
+
+    test('with no bell (the Worker), answers at once as before', async () => {
+      delete env.SIGNAL_OFFER_BELL
+      const start = performance.now()
+      expect(await (await held('5')).json()).toEqual({ offers: [] })
+      expect(performance.now() - start).toBeLessThan(200)
+    })
   })
 
   describe('to a listener, holding only the room id,', () => {

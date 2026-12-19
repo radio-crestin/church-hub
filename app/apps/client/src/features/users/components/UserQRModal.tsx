@@ -8,6 +8,7 @@ interface UserQRModalProps {
   isOpen: boolean
   userName: string
   token: string
+  userId: number
   onClose: () => void
 }
 
@@ -15,6 +16,7 @@ export function UserQRModal({
   isOpen,
   userName,
   token,
+  userId,
   onClose,
 }: UserQRModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -58,7 +60,7 @@ export function UserQRModal({
           </h2>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+            className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >
             <X strokeWidth={1.5} size={16} />
           </button>
@@ -73,18 +75,16 @@ export function UserQRModal({
           {t('sections.users.modals.qrCode.description')}
         </p>
 
-        {isOpen && <PairingQRCode token={token} />}
+        {isOpen && <PairingQRCode token={token} userId={userId} />}
 
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
-          <p className="text-sm text-amber-800 dark:text-amber-200">
-            {t('sections.users.modals.qrCode.warning')}
-          </p>
-        </div>
+        <p className="mt-4 text-sm text-fg-hint" data-testid="user-qr-private">
+          {t('sections.users.modals.qrCode.private')}
+        </p>
 
         <div className="flex justify-end mt-6">
           <button
             onClick={onClose}
-            className="h-9 px-3.5 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg
+            className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-primary hover:bg-primary/90 text-white rounded-lg
               transition-colors"
           >
             {t('sections.users.modals.qrCode.done')}

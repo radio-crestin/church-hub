@@ -4,6 +4,7 @@ import {
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import {
+  checkDevicesNow,
   connectInput,
   connectOutput,
   disconnectInput,
@@ -45,6 +46,7 @@ export async function handleMIDIRoutes(
   // GET /api/midi/devices - List available MIDI devices
   if (req.method === 'GET' && url.pathname === '/api/midi/devices') {
     try {
+      checkDevicesNow()
       const devices = getAllDevices()
       midiLogger.debug(
         `Found ${devices.inputs.length} inputs, ${devices.outputs.length} outputs`,

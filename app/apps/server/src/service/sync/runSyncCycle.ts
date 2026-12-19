@@ -1,3 +1,5 @@
+import type { drive_v3 } from 'googleapis'
+
 import { adoptRemoteIdentities } from './adoptRemoteIdentities'
 import { applyRemoteChanges } from './applyRemoteChanges'
 import { runCloudSyncCycle } from './cloud/runCloudSyncCycle'
@@ -24,32 +26,43 @@ import { getDriveService } from '../backup/getDriveService'
 
 const logger = createLogger('sync')
 
-let isRunning = false
+let running: Promise<SyncCycleResult> | null = null
 
 /**
  * Runs one sync cycle on the configured transport: the cloud sync service
  * (runCloudSyncCycle) or, as the backup option, the shared Drive library file:
  * download → adopt identities → merge (last-writer-wins) → apply remote
- * changes locally → upload the merged file. Concurrent calls coalesce into a
- * no-op (on the cloud, one that `waitsItsTurn` runs after the current one);
- * failures are recorded on sync_config.lastError for the UI.
+ * changes locally → upload the merged file. A call while a cycle runs waits
+ * for it and returns its result; one that `waitsItsTurn` (a sync asked for
+ * now) runs its own after it, so what was queued before the call is sent and
+ * what the church had is applied when it returns. Failures are recorded on
+ * sync_config.lastError for the UI.
  */
 export async function runSyncCycle(
   options: { waitsItsTurn?: boolean } = {},
 ): Promise<SyncCycleResult> {
-  if (isRunning) return { success: true, skipped: 'no_changes' }
+  if (running && !options.waitsItsTurn) return running
+  while (running) await running
 
   const config = await getSyncConfig()
   if (!config.syncEnabled) return { success: false, skipped: 'disabled' }
   if (config.transport === 'cloud') return runCloudSyncCycle(options)
 
   const drive = await getDriveService()
+  // Another call may have started a cycle while this one read the config.
+  if (running) return runSyncCycle(options)
   if (!drive) {
     await upsertSyncConfig({ lastError: 'not_connected' })
     return { success: false, skipped: 'not_connected', error: 'not_connected' }
   }
 
-  isRunning = true
+  running = driveSyncCycle(drive).finally(() => {
+    running = null
+  })
+  return running
+}
+
+async function driveSyncCycle(drive: drive_v3.Drive): Promise<SyncCycleResult> {
   const db = getRawDatabase()
   const cycleStartSeconds = Math.floor(Date.now() / 1000)
 
@@ -79,7 +92,11 @@ export async function runSyncCycle(
     // Re-read after adoption: dirty keys may have been remapped to new uuids.
     const sentUpTo = getLatestPendingSeq()
     const dirtyKeys = getPendingKeys()
-    const local = serializeLibrary(state.deviceId, state.deviceName, dirtyKeys)
+    const local = await serializeLibrary(
+      state.deviceId,
+      state.deviceName,
+      dirtyKeys,
+    )
 
     const { merged, applyOps } = mergeLibraries(
       local,
@@ -114,7 +131,5 @@ export async function runSyncCycle(
     return { success: true, applied: appliedCount, pushed: uploadNeeded }
   } catch (error) {
     return { success: false, error: await recordSyncFailure(error) }
-  } finally {
-    isRunning = false
   }
 }

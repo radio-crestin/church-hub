@@ -794,9 +794,24 @@
       "skipped_one": "{{count}} value was held back by the safety rules. See Changes.",
       "skipped_other": "{{count}} values were held back by the safety rules. See Changes."
     },
+    "proposals": {
+      "hint": "Nothing changes until you apply. A backup is taken first, and you can undo each one in Changes.",
+      "empty": "No proposals yet. In a Mix review, agents propose changes here instead of making them.",
+      "from": "From {{agent}}",
+      "applyAll": "Apply all ({{count}})",
+      "applied": "Applied. You can undo it in Changes.",
+      "dismissed": "Dismissed",
+      "earlier": "Earlier",
+      "virtualNotYet": "The virtual mixer can’t apply proposals yet. Make the change by hand, or dismiss it.",
+      "otherConsole": "For {{name}}. Connect it to apply.",
+      "left_one": "{{count}} wasn’t applied: it’s for another mixer.",
+      "left_other": "{{count}} weren’t applied: they’re for another mixer.",
+      "decided": "This proposal was already decided."
+    },
     "pane": {
       "sections": {
         "playbooks": "Sunday",
+        "proposals": "Proposals",
         "changes": "Agent changes",
         "pages": "Pages"
       },
@@ -1957,23 +1972,10 @@
       "python": "Python"
     },
     "overview": {
-      "description": "How Mixing looks on this device, and the AI agents that mix with you.",
       "layout": "Strips, the info line and the panes, on this device",
       "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
       "memory": "What agents remember about the console, the room and how you mix",
       "python": "The Python and Rust agents analyse the sound with"
-    },
-    "layout": {
-      "description": "Each computer, phone and tablet keeps its own."
-    },
-    "agents": {
-      "description": "Agents mix with you through Church Hub. Everything they change shows in Changes and can be undone."
-    },
-    "memory": {
-      "description": "Agents read it at the start of every session and add to it as they learn."
-    },
-    "python": {
-      "description": "Kept in Church Hub’s data folder, and installed only once an administrator allows it."
     },
     "status": {
       "active_one": "{{count}} working now",

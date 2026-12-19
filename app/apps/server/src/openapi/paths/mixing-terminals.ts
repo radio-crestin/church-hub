@@ -40,6 +40,11 @@ const terminal = {
       type: 'boolean',
       description: "A conversation's agent is working on a turn.",
     },
+    review: {
+      type: 'boolean',
+      description:
+        'A Mix review: its agent proposes (proposal_save) and is refused every tool that could write to a mixer.',
+    },
     waiting: {
       type: ['object', 'null'],
       description:
@@ -132,6 +137,12 @@ export const mixingTerminalsPaths = {
                   maxLength: 2000,
                   description:
                     'The conversation\'s first message, said as the agent starts (Mixing\'s Start on a playbook: "Run the Church Hub playbook …"). Only for an agent shown as a conversation.',
+                },
+                review: {
+                  type: 'boolean',
+                  default: false,
+                  description:
+                    "A Mix review: the agent listens and proposes, and can't write to any mixer. The session connects with its own token, so Church Hub knows which session calls; every tool that could change a mixer is refused (403) and left out of its tool list. Not for a shell.",
                 },
               },
             },

@@ -165,12 +165,12 @@
   "verseteTineri": {
     "title": "Bible verses",
     "addEntry": "Add reading",
-    "noEntries": "Add a name and a Bible reference for each reading.",
+    "noEntries": "Add a Bible reference for each reading, and who reads it if you like.",
     "entriesCount_one": "{{count}} reading",
     "entriesCount_other": "{{count}} readings",
-    "personNamePlaceholder": "Name",
+    "personNamePlaceholder": "Name (optional)",
     "removeEntry": "Remove reading",
-    "errorNoValidEntries": "Add at least one reading with a name and a valid Bible reference.",
+    "errorNoValidEntries": "Add at least one reading with a valid Bible reference.",
     "errorNoTranslation": "Choose a Bible translation first."
   },
   "modal": {
@@ -231,7 +231,7 @@
     "missingContent": "Missing content",
     "noSlides": "This song has no slides. Edit the song to add slides.",
     "noVerses": "No verses found for this passage. Check the reference.",
-    "noEntries": "Edit this item to add Bible readings and readers’ names.",
+    "noEntries": "Edit this item to add Bible readings.",
     "invalidReference": "No verses found. Check the reference."
   },
   "contextMenu": {
@@ -241,12 +241,17 @@
     "editKeyLine": "Edit song key",
     "missingContent": "Content not found",
     "addToProgram": "Add to presentation",
-    "choosePrograms": "Choose presentations…"
+    "choosePrograms": "Choose presentations…",
+    "propose": {
+      "changeSong": "Propose another song",
+      "editKeyLine": "Propose a key",
+      "delete": "Propose removing"
+    }
   },
   "editAsText": {
     "title": "Edit presentation as text",
     "description": "Add a code like [TYPE] at the end of each item. Lines starting with # are comments.",
-    "formatHelp": "# Format examples:\n# Song title [S]\n# Announcement text [A]\n# John 3:16 [V] (Bible passage)\n# Name - John 3:16 [VT] (Bible reading)",
+    "formatHelp": "# Format examples:\n# Song title [S]\n# Announcement text [A]\n# John 3:16 [V] (Bible passage)\n# Name - John 3:16 [VT] (Bible reading; the name is optional)",
     "formatHelpLines": {
       "title": "Format examples:",
       "songSuffix": "S",
@@ -254,8 +259,8 @@
       "announcement": "Announcement text [A]",
       "bibleComment": "Bible passage:",
       "bible": "John 3:16 [V]",
-      "youthVersesComment": "Bible readings:",
-      "youthVerses": "Name - John 3:16, Second name - John 3:17 [VT]",
+      "youthVersesComment": "Bible readings (the reader’s name is optional):",
+      "youthVerses": "John 3:16, Name - John 3:17 [VT]",
       "sceneComment": "OBS scene switch:",
       "scene": "Scene name [SC]"
     },
@@ -265,7 +270,7 @@
     "errors": {
       "noBibleTranslation": "No Bible translation is set. Choose one in the Bible settings.",
       "invalidBibleReference": "Invalid Bible reference. Check the book, chapter, and verse.",
-      "invalidVtFormat": "Check the Bible reference and use the format “Name - Reference”.",
+      "invalidVtFormat": "Check the Bible reference, like “John 3:16” or “Ana - John 3:16”.",
       "versesNotFound": "Couldn’t find the verses. Check the reference."
     },
     "errors_one": "{{count}} error",
@@ -294,6 +299,7 @@
       "partialSuccess_other": "{{count}} items skipped due to missing verses"
     },
     "lineError": "Line {{line}}: {{message}}",
+    "quotedLine": "“{{text}}”",
     "validationErrors": "Fix the lines below."
   },
   "today": {
@@ -321,6 +327,7 @@
     "stop": "Stop",
     "stopDescription": "Stop the presentation and clear the screens.",
     "runError": "Couldn’t start the presentation. Try again.",
+    "runEmpty": "Add a song or Bible verses first, then start the presentation.",
     "menuDescription": "Set slide timing, repeat playback, and music volume. You can also start the presentation with Church Hub or use OBS to start and stop it.",
     "runningStep": "Running · {{step}}/{{count}}",
     "hide": "Hide automation",
@@ -716,5 +723,65 @@
   },
   "fileTypes": {
     "text": "Presentation text file"
+  },
+  "proposals": {
+    "propose": {
+      "add": "Propose an addition",
+      "song": "Propose a song",
+      "passage": "Propose a Bible passage"
+    },
+    "dialog": {
+      "title": "Propose a change",
+      "send": "Send proposal",
+      "note": "Note (optional)",
+      "notePlaceholder": "Why, or when",
+      "next": "Next"
+    },
+    "change": {
+      "add": "Add “{{title}}” after “{{after}}”",
+      "addAtEnd": "Add “{{title}}” at the end",
+      "remove": "Remove “{{title}}”",
+      "move": "Move “{{title}}” after “{{after}}”",
+      "moveToStart": "Move “{{title}}” to the start",
+      "replace": "Replace “{{title}}” with “{{newTitle}}”",
+      "key": "Key of “{{title}}”: {{keyLine}}"
+    },
+    "state": {
+      "waiting": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "answer": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "cancel": "Cancel",
+      "reason": "Reason",
+      "reasonPlaceholder": "Reason (optional)",
+      "approveAll": "Approve all"
+    },
+    "panel": {
+      "waiting": "Proposed changes",
+      "mine": "Your proposals"
+    },
+    "withdraw": "Withdraw",
+    "waitingCount_one": "{{count}} proposed change waiting",
+    "waitingCount_other": "{{count}} proposed changes waiting",
+    "messages": {
+      "sent": "Proposal sent for approval",
+      "stale": "The presentation changed since this was proposed. Reject it instead.",
+      "approvedAll_one": "Change approved",
+      "approvedAll_other": "{{count}} changes approved",
+      "approvedSomeStale": "Approved: {{count}}. The rest no longer fit the presentation: answer them one by one."
+    },
+    "outcome": {
+      "approved": "Your change to “{{program}}” was approved",
+      "rejected": "Your change to “{{program}}” was rejected",
+      "rejected_reason": "Your change to “{{program}}” was rejected: {{reason}}"
+    },
+    "card": {
+      "label": "Proposed change · {{program}}",
+      "open": "Open"
+    }
   }
 }

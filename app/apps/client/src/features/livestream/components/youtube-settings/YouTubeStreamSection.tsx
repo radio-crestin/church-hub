@@ -2,8 +2,7 @@ import { Radio } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings/components/SettingsSection'
-import { Combobox } from '~/ui/combobox/Combobox'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import type { SetSetting, YouTubeSettingsDraft } from './useYouTubeSettingsForm'
 import { useStreamKeys } from '../../hooks'
@@ -36,7 +35,7 @@ export function YouTubeStreamSection({
           description={t('youtubeSettings.stream.streamKeyHint')}
         >
           {() => (
-            <Combobox
+            <Select
               testId="youtube-stream-key"
               options={streamKeys.map((key) => ({
                 value: key.id,
@@ -47,7 +46,6 @@ export function YouTubeStreamSection({
                 set('streamKeyId', value ? String(value) : undefined)
               }
               placeholder={t('youtube.selectStreamKey')}
-              allowClear={false}
             />
           )}
         </SettingField>
@@ -58,7 +56,7 @@ export function YouTubeStreamSection({
           )}
         >
           {(id) => (
-            <NativeSelect
+            <Select
               id={id}
               testId="youtube-latency"
               value={draft.latencyPreference}
