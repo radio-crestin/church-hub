@@ -104,7 +104,7 @@ export async function applyTracked(
   // commit each blocked the server for seconds on a busy disk.
   getDatabase().transaction(
     () => {
-      applied.forEach(({ change, before, after }, i) => {
+      for (const { change, asked, before, after } of applied) {
         const key = mixValueKey(change.target, change.param)
         const row = gesture ? gestureRow(gesture.id, key) : undefined
         if (row) gestureMoved = true
@@ -117,7 +117,7 @@ export async function applyTracked(
           }
         } else {
           const logged = upsertChange({
-            ...entry(change, allowed[i]?.change),
+            ...entry(change, asked === null ? change : allowed[asked]?.change),
             id: row?.id ?? undefined,
             groupId: row?.groupId ?? groupId,
             before: from,
@@ -132,7 +132,7 @@ export async function applyTracked(
           const kept = { id, groupId: row?.groupId ?? groupId, before: from }
           keepGestureRow(gesture.id, key, kept, gesture.end)
         }
-      })
+      }
       loggedSkipped = checked
         .filter((c) => c.skip !== null && !unchanged(c.current, c.change.value))
         .map(({ change, current, skip }) =>
@@ -154,12 +154,14 @@ export async function applyTracked(
     })
   }
 
-  const keys = applied.map(({ change }) =>
+  // What the console reset as it took a value (a new effect's defaults) was nobody's move: never locked or counted.
+  const written = applied.filter(({ asked }) => asked !== null)
+  const keys = written.map(({ change }) =>
     mixValueKey(change.target, change.param),
   )
   for (const key of keys) endOperatorMove(key)
   if (input.source === 'operator' && input.lock !== false) {
-    for (const { change } of applied) lockParameter(change.target, change.param)
+    for (const { change } of written) lockParameter(change.target, change.param)
   }
   if (guarded) countAutomationWrites(keys, input.source === 'ai')
   // A drag's moves rewrite its one change: the log pings when it begins and ends.

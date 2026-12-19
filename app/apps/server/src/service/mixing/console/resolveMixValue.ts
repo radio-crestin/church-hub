@@ -5,6 +5,7 @@ import { MixingInputError } from './mixingErrors'
 import { mixParamOfAddress } from './mixParamOfAddress'
 import { mixParamAddress } from './mixValueAddress'
 import { isSwitch, toConsoleValue } from './paramValue'
+import { isFxParAddress } from './xairFxParamDef'
 import type { ConsoleKind, MixValue } from '../types'
 
 export interface ResolvedMixValue {
@@ -13,6 +14,7 @@ export interface ResolvedMixValue {
   address: string
   meta: ParameterMetadata
   /** The value as the console takes it. */
+  /** The value as the console takes it; an X Air effect's choice by its word, written as its index (fxChoiceWire). */
   wire: string | number
 }
 
@@ -31,10 +33,13 @@ export function resolveMixValue(
     isSwitch(meta) && (value.value === 'ON' || value.value === 'OFF')
       ? value.value === 'ON'
       : value.value
+  // An X Air effect's choice by its word ("1/4", as the log keeps it): its index depends on the effect the slot holds when it is written.
+  const choice =
+    kind === 'xair' && isFxParAddress(address) && typeof given === 'string'
   return {
     change: { ...mixParamOfAddress(address), value: given },
     address,
     meta,
-    wire: toConsoleValue(meta, given),
+    wire: choice ? given : toConsoleValue(meta, given),
   }
 }

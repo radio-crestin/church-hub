@@ -12,7 +12,9 @@ import { clearStage } from './helpers/clear-stage'
  * parameters included (they are on the X Air's own scale, not the X32's),
  * and Undo puts the type back before the parameters, so the whole console
  * is as it was, every effect parameter of the old effect included. Undoing
- * a change group from Mixing › Changes does the same.
+ * a change group from Mixing › Changes does the same, also when the group
+ * only changed an effect's type: the settings the new effect reset (a tuned
+ * decay, a delay's factor, a choice) come back with the old effect.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
@@ -108,6 +110,40 @@ test.describe('Mixing: a console setup applied and undone on an X Air (XR18 emul
       { target: fx4, param: 'type', value: 'PLAT' },
       { target: fx4, param: 'par/02', value: 3 },
     ])
+    expect(emulator.mixer.scene.get('/fx/4')?.[0]).toBe('PLAT')
+
+    const undo = await request.post(
+      `/api/mixing/changes/groups/${group.groupId}/undo`,
+    )
+    expect(undo.status(), await undo.text()).toBe(200)
+    expect(sceneOf(emulator)).toEqual(before)
+  })
+
+  test("undoing an effect's type change alone puts the old effect back as it was set, its choices included", async ({
+    request,
+  }) => {
+    const fx3 = { kind: 'fx', number: 3 }
+    const fx4 = { kind: 'fx', number: 4 }
+    const apply = async (changes: object[]) => {
+      const res = await request.post('/api/mixing/apply', {
+        data: { changes },
+      })
+      expect(res.status(), await res.text()).toBe(200)
+      return (await res.json()).data as { groupId: string }
+    }
+    await apply([{ target: fx3, param: 'type', value: 'DLY' }])
+    // Tuned away from their defaults: a delay of 400 ms, its left factor 2/3 (a choice, by its index), a 0.3 s decay.
+    await apply([
+      { target: fx3, param: 'par/02', value: 400 },
+      { target: fx3, param: 'par/04', value: 3 },
+      { target: fx4, param: 'par/02', value: 0.3 },
+    ])
+    const before = sceneOf(emulator)
+    const group = await apply([
+      { target: fx3, param: 'type', value: 'HALL' },
+      { target: fx4, param: 'type', value: 'PLAT' },
+    ])
+    expect(emulator.mixer.scene.get('/fx/3')?.[0]).toBe('HALL')
     expect(emulator.mixer.scene.get('/fx/4')?.[0]).toBe('PLAT')
 
     const undo = await request.post(
