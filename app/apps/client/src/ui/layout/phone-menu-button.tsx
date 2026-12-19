@@ -18,14 +18,14 @@ export const PhoneMenuContext = createContext<PhoneMenu | null>(null)
 /**
  * The menu button at the left of a page's top bar, on a phone only: it opens
  * the menu drawer (every page without a tab, settings, the account), as a
- * swipe from the screen's left edge does. A 40px raised square like the
+ * swipe from the screen's left edge does. A 44px raised square like the
  * header's actions, so it reads as a button; a dot on it while messages wait
  * unread and Messages has no tab of its own.
  */
 export function PhoneMenuButton({
   standalone = false,
 }: {
-  /** The layout's own, for a page with no header: it isn't counted. */
+  /** The layout's own, above a page with no title row: it isn't counted. */
   standalone?: boolean
 }) {
   const { t } = useTranslation('sidebar')
@@ -44,7 +44,7 @@ export function PhoneMenuButton({
       aria-label={t(unread ? 'actions.openMenuUnread' : 'actions.openMenu')}
       aria-expanded={menu.isOpen}
       data-testid="phone-menu-button"
-      className="md:hidden relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="md:hidden relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors active:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <Menu size={20} strokeWidth={1.75} />
       {unread && (

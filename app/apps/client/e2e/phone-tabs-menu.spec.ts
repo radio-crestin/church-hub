@@ -61,13 +61,13 @@ test.describe('A phone’s tabs and menu button', () => {
         await expect(tabs.last()).toHaveText('Muzică')
         await expect(page.getByTestId('mobile-tab-more')).toHaveCount(0)
 
-        // The menu button: 40px, raised off the page, its icon 3:1 at least,
+        // The menu button: 44px, raised off the page, its icon 3:1 at least,
         // level with the title.
         const menu = page.getByTestId('phone-menu-button')
         await expect(menu).toHaveAccessibleName('Deschide meniul')
         const box = await menu.boundingBox()
-        expect(box?.width ?? 0).toBeGreaterThanOrEqual(40)
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(40)
+        expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
         expect(box?.x ?? 0).toBeGreaterThanOrEqual(0)
         expect(
           Math.abs(

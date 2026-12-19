@@ -139,8 +139,10 @@ export function AppLayout({ children }: AppLayoutProps) {
           >
             <PhoneMenuContext.Provider value={phoneMenu}>
               {isPhone && menuButtons === 0 && (
-                // Over the page's top-left corner, taking no room of its own.
-                <div className="sticky top-0 z-30 h-0">
+                // A row of its own above the page, so it never covers what
+                // the page draws there; a page with a title row of its own
+                // draws its PhoneMenuButton in it instead.
+                <div className="mb-2">
                   <PhoneMenuButton standalone />
                 </div>
               )}

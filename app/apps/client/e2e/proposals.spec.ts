@@ -291,14 +291,16 @@ test('a slide and a passage proposed from a phone are presented, dismissed, with
     })
 
     await test.step('Propose is the proposer’s big main action; the operator never sees it', async () => {
-      // On a phone it fills the header's actions row, 48 px tall.
+      // On a phone, a filled primary square on the title's line: its icon
+      // shown, its word spoken, a full 44 px touch target.
       await page.goto(`/songs/${songId}`)
       const propose = page.getByTestId('propose-button')
       await expect(propose).toBeVisible({ timeout: 15000 })
-      await expect(propose).toHaveText('Propose')
+      await expect(propose).toHaveAccessibleName('Propose')
+      await expect(propose).toHaveClass(/bg-primary/)
       const box = await propose.boundingBox()
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(48)
-      expect(box?.width ?? 0).toBeGreaterThanOrEqual(160)
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360)
       await propose.click()
       await expect(page.getByTestId('propose-dialog')).toContainText(songTitle)
