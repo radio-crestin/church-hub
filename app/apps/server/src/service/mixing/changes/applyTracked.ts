@@ -104,6 +104,8 @@ export async function applyTracked(
   // commit each blocked the server for seconds on a busy disk.
   getDatabase().transaction(
     () => {
+      // The change logged for the value last asked for: the effect type change whose new effect reset the settings after it.
+      let askedId: number | null = null
       for (const { change, asked, before, after } of applied) {
         const key = mixValueKey(change.target, change.param)
         const row = gesture ? gestureRow(gesture.id, key) : undefined
@@ -124,10 +126,12 @@ export async function applyTracked(
             after,
             status: 'applied',
             skipReason: null,
+            resetOf: asked === null ? askedId : null,
           })
           loggedApplied.push(logged)
           id = logged.id
         }
+        if (asked !== null) askedId = id
         if (gesture) {
           const kept = { id, groupId: row?.groupId ?? groupId, before: from }
           keepGestureRow(gesture.id, key, kept, gesture.end)

@@ -151,5 +151,24 @@ test.describe('Mixing: a console setup applied and undone on an X Air (XR18 emul
     )
     expect(undo.status(), await undo.text()).toBe(200)
     expect(sceneOf(emulator)).toEqual(before)
+
+    // The settings a new effect reset are logged with its type change
+    // (`resetOf`), and undoing that change alone puts them back too.
+    const again = await request.post('/api/mixing/apply', {
+      data: { changes: [{ target: fx3, param: 'type', value: 'HALL' }] },
+    })
+    expect(again.status(), await again.text()).toBe(200)
+    const [type, ...resets] = (await again.json()).data.applied as {
+      id: number
+      change: { param: string }
+      resetOf: number | null
+    }[]
+    expect(type?.change.param).toBe('type')
+    expect(type?.resetOf).toBeNull()
+    expect(resets.map((r) => r.change.param)).toContain('par/02')
+    expect(resets.every((r) => r.resetOf === type?.id)).toBe(true)
+    const undoType = await request.post(`/api/mixing/changes/${type?.id}/undo`)
+    expect(undoType.status(), await undoType.text()).toBe(200)
+    expect(sceneOf(emulator)).toEqual(before)
   })
 })

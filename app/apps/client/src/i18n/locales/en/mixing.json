@@ -208,6 +208,8 @@
     "undoLabel": "Undo the change to {{name}}",
     "undoAll": "Undo all {{count}}",
     "undoneTag": "Undone",
+    "settingsReset_one": "{{count}} setting reset",
+    "settingsReset_other": "{{count}} settings reset",
     "noGroups": "None",
     "undoAnyway": "Undo anyway",
     "changedSince": "Not undone: it was changed again since.",

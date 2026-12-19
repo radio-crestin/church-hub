@@ -197,6 +197,11 @@ export const mixChange = {
       type: ['integer', 'null'],
       description: 'The undo that undid this change since, if one did.',
     },
+    resetOf: {
+      type: ['integer', 'null'],
+      description:
+        "A setting the console reset as an effect slot took another effect (X Air): the type change that reset it, from the old effect's value to the new one's. Undoing that change writes it back too; the app counts it on that change instead of listing it.",
+    },
     user: {
       type: ['object', 'null'],
       description:

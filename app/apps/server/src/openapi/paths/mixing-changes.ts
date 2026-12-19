@@ -174,7 +174,7 @@ export const mixingChangesPaths = {
       tags: ['Mixing'],
       summary: 'Undo a change',
       description:
-        "Writes back what the console had before the change (logged as source `undo`). Refused when the parameter moved since, unless `force`. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
+        "Writes back what the console had before the change (logged as source `undo`); an effect type change's undo puts back the settings its new effect reset too (`resetOf`). Refused when the parameter moved since, unless `force`. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
       security,
       parameters: [
         { name: 'id', in: 'path', required: true, schema: { type: 'integer' } },

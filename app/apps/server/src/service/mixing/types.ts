@@ -156,7 +156,7 @@ export interface MixValue {
 /** A value written by applyMix, with what the console had before: what an undo writes back. */
 export interface AppliedMixValue {
   change: MixValue
-  /** Which of the values asked for this is; null for one the console reset as it took one (a new effect's defaults). */
+  /** Which of the values asked for this is; null for one the console reset as it took the one asked for before it (a new effect's defaults). */
   asked: number | null
   before: MixParamValue
   after: MixParamValue

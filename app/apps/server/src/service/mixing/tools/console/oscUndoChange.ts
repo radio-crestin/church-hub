@@ -11,7 +11,7 @@ import { defineTool } from '../../mcp/defineTool'
 export const oscUndoChangeTool = defineTool({
   name: 'osc_undo_change',
   description:
-    "Undo one logged change (changeId), or a whole change set (groupId), whoever made it, also one made on the desk: writes back what the console had before. The undo is logged too. A change is refused, with the reason, when the parameter moved since (`changed_since`, with what the console has now), it was undone already, or it can't be undone (skipped, or its value before isn't known); `force` undoes it anyway. A change the operator made is theirs: undo it, or force, only when they ask.",
+    "Undo one logged change (changeId), or a whole change set (groupId), whoever made it, also one made on the desk: writes back what the console had before (an effect's type change with the settings its new effect reset, `resetOf`). The undo is logged too. A change is refused, with the reason, when the parameter moved since (`changed_since`, with what the console has now), it was undone already, or it can't be undone (skipped, or its value before isn't known); `force` undoes it anyway. A change the operator made is theirs: undo it, or force, only when they ask.",
   input: z.object({
     changeId: z
       .union([z.number().int(), z.string().regex(/^\d+$/)])

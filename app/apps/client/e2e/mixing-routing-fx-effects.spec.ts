@@ -96,6 +96,8 @@ test.describe('Mixing: Routing & FX › Effects', () => {
     await expect(changes).toContainText('X → M')
     // An effect's type by its name, as its list says it, not the console's code.
     await expect(changes).toContainText('Hall Reverb → Plate Reverb')
+    // The settings the new effect reset are counted on its change, not listed.
+    await expect(changes).toContainText(/Hall Reverb → Plate Reverb · \d+ settings reset/)
 
     // Held by hand: what the operator changed, not the defaults each new
     // effect loaded with (the console resets them, as part of the write).

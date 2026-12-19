@@ -14,6 +14,8 @@ import { targetLabel } from '../../utils/targetLabel'
 
 interface ChangeRowProps {
   change: MixChange
+  /** How many settings its new effect reset (an effect type change): undone with it. */
+  resets?: number
   mix: MixState | undefined
   canUndo: boolean
   /** It sets the selected strip: shown with the selection's grey fill. */
@@ -26,6 +28,7 @@ interface ChangeRowProps {
 /** One change: what it set, before → after, and Undo, or why it wasn't made. */
 export function ChangeRow({
   change,
+  resets = 0,
   mix,
   canUndo,
   selected,
@@ -60,6 +63,12 @@ export function ChangeRow({
       <p className="text-xs tabular-nums text-fg-label">
         {hostFx?.before ?? valueText(change.before)} →{' '}
         {hostFx?.after ?? valueText(asked)}
+        {resets > 0 && (
+          <span className="text-fg-hint">
+            {' · '}
+            {t('changes.settingsReset', { count: resets })}
+          </span>
+        )}
         {change.skipReason && (
           <span className="text-fg-hint">
             {' · '}

@@ -11,8 +11,10 @@ import type { MixChange } from '../types'
 
 export type ChangeEntry = Omit<
   MixChange,
-  'id' | 'undoneBy' | 'at' | 'mixer'
+  'id' | 'undoneBy' | 'at' | 'mixer' | 'resetOf'
 > & {
+  /** The effect type change whose new effect reset this setting; none when omitted. */
+  resetOf?: number | null
   /** The mixer it went to; the chosen console when omitted. */
   mixer?: MixerRef | null
   /** Rewrites this entry (a console knob still moving); a new one when omitted. */
@@ -37,6 +39,7 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     status: entry.status,
     skipReason: entry.skipReason,
     undoOf: entry.undoOf,
+    resetOf: entry.resetOf ?? null,
     userId: entry.user?.id ?? null,
     userName: entry.user?.name ?? null,
     agentName: entry.agent,
