@@ -129,14 +129,17 @@ test.describe('Mixing: Routing & FX › Effects', () => {
         'select[data-testid="mixing-detail-fx:3-par-03"]',
       )
       await expect(mode).toHaveValue('M')
-      // A report within a second of Church Hub's own write of M is that
-      // write's echo (OwnWrites): X AIR Edit moves it later than that.
-      await page.waitForTimeout(1_100)
-      // X AIR Edit picks the delay's first mode, ST, by its index.
-      otherApp.send('/fx/3/par/03', 0)
-      await expect(mode).toHaveValue('ST')
       const changes = page.getByTestId('mixing-pane-changes')
-      await expect(changes).toContainText('M → ST')
+      // X AIR Edit picks the delay's first mode, ST, by its index (from M,
+      // index 2). A report within a second of Church Hub's own write of M
+      // is that write's echo (OwnWrites), so the move is made again until
+      // the log shows it.
+      await expect(async () => {
+        otherApp.send('/fx/3/par/03', 2)
+        otherApp.send('/fx/3/par/03', 0)
+        await expect(changes).toContainText('M → ST', { timeout: 1_000 })
+      }).toPass({ timeout: 10_000 })
+      await expect(mode).toHaveValue('ST')
     } finally {
       otherApp.close()
       await request.post('/api/mixing/watch', {

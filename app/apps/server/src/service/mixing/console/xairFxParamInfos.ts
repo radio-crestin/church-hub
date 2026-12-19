@@ -5,6 +5,7 @@ import {
 } from '@church-hub/mixer-osc'
 
 import type { ConsoleSession } from './consoleSession'
+import { readOwn } from './readOwn'
 import type { MixParamInfo } from './readTargetParams'
 import { mixingLogger } from '../logger'
 
@@ -36,16 +37,9 @@ async function readFxParams(
     if (!retyped && usable(session.values.get(address))) continue
     // Church Hub's own read: what it answers (a new effect's defaults) is
     // nobody's move of the parameter.
-    session.ownWrites.announce([address])
-    const answer = await session.driver
-      .getParameter(address)
-      .catch((error: unknown) => {
-        mixingLogger.debug('The console did not answer', { address, error })
-        return null
-      })
-    if (!answer) continue
-    session.ownWrites.confirm(address, answer.value)
-    session.values.set(address, answer.value)
+    await readOwn(session, address).catch((error: unknown) => {
+      mixingLogger.debug('The console did not answer', { address, error })
+    })
   }
 }
 
