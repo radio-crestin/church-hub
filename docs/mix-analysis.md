@@ -1,15 +1,16 @@
 # Mix analysis (CH-313)
 
 How the mixing agents (Claude Code, Codex) measure the console's channels. They capture the audio without changing
-anything on the console, then measure it per channel and between channels in Rust. This is the first part of Mix
-review: CH-325 adds proposals and gating, CH-326 the Mix review mode, and CH-327 native listening (the simulated
-after, hearing, and the X32's output taps).
+anything on the console (or, at a tap point on an X32, changing the routing for the capture's seconds only), then
+measure it per channel and between channels in Rust. This is the first part of Mix review: CH-325 adds proposals and
+gating, CH-326 the Mix review mode, and CH-327 native listening (the simulated after, hearing, and the X32's output
+taps).
 
 ## Tools
 
 | Tool | Permission | What it does |
 | --- | --- | --- |
-| `audio_capture {channels?, main?, seconds, audioDevice?}` | `mixing.control` | Takes the channels' audio and returns a `captureId`. The last 10 captures are kept. |
+| `audio_capture {channels?, main?, at?, seconds, audioDevice?}` | `mixing.control` | Takes the channels' audio and returns a `captureId`. The last 10 captures are kept. With `at` (X32), it takes the channels at that point of their processing. |
 | `audio_analyze {captureId \| recordingId, tracks?, startS?, durationS?, pairs?, masking?}` | `mixing.view` | Measures a capture or a recording (the audio process's `acoustics.analyzeMix`). |
 | `audio_spectrogram {captureId, track, fromS?, toS?}` | `mixing.view` | Draws one capture track as a spectrogram PNG (the recordings' spectrogram job). |
 | `audio_simulate {captureId \| recordingId, track, proposalId \| changes, point?, startS?, seconds?}` | `mixing.view` | Renders one channel's track as a change would make it, into a capture of its own (CH-327, below). |
@@ -20,7 +21,7 @@ All of them are MCP tools and also `POST /api/mixing/tools/{name}`, both in the 
 
 ## Where the audio comes from
 
-`mixAnalysis/captureAudio.ts` picks the source.
+`mixAnalysis/captureAudio.ts` picks the source. Without `at`, `captureAsRouted.ts`:
 
 - **While a recording runs on the console**, the capture is a window of the recording's own files: the last `seconds`,
   waiting for the rest if the recording is younger than that. Nothing else is captured. The recording's routing, USB
@@ -39,7 +40,32 @@ Each track says where on the channel its send takes the signal (`point`, `mixAna
 
 - **X Air:** `socket` (AIN), `input` (IN, before any processing), `pre-eq`, `post-eq`, `pre-fader` (PRE, after the
   channel's processing) or `post-fader`. Main L/R and the buses are `mix`.
-- **X32:** card outputs carry input blocks, so they are `socket`. Its output taps are a follow-up (CH-327).
+- **X32:** card outputs carry input blocks, so they are `socket`; an output set on the card (P16, aux, XLR) carrying
+  a channel's direct out is taken at its tap with `at`.
+
+## Listening at a tap point (X32, CH-327)
+
+`audio_capture {channels, at}` takes X32 channels 1-32 after their processing, several at once: `at` is `input` (the
+output tap IN/LC, after the low cut), `pre-eq` (<-EQ), `post-eq` (EQ->), `pre-fader` (PRE) or `post-fader` (POST).
+It is `mixAnalysis/taps/`:
+
+- **The plan** (`planX32Taps.ts`): each channel gets an output whose source is its direct out (26 + channel - 1) and
+  whose tap (`/outputs/{main,aux,p16}/NN/pos`) is `at`, on a card block carrying that output set
+  (`hostfx/plan/x32SourcesToCard.ts`, shared with Monitor and Host FX). An output already carrying the channel comes
+  first, then a free one; a stock X32 has every output patched, so failing that it borrows one (P16 16 down, then
+  aux, then XLR). Each borrowed output, and each output whose tap moves under someone listening, is a `warning`.
+  Host FX slots, monitors, the solo loop and other owners' pending restores are planned around; a clash refuses it.
+- **Apply** (`applyTaps.ts`): it holds the console's routing as the owner `listening` (`claimRouting`), so a
+  recording, the playback, a measurement or a ring-out refuses it and it them, then writes the plan as one
+  change-log group, saving what it overwrote first in its restore point (`mixing_routing_restores`).
+- **Capture, then put back** (`captureAtTaps.ts`): the USB sends are recorded for `seconds`, then the restore point is
+  written back as one change-log group (`Put back: Capture of ...`), whatever happened in between. Each track's
+  `point` is `at` and its `tap` the X32's token.
+- **After a crash** the restore point stays in the database: Mixing › Recordings offers to put it back, and
+  `usb_routing_restore` does. The next capture at a tap point takes it over and puts it back at its end.
+- **Refused** while a recording runs on the console (a capture without `at` reads its files instead), on an X Air
+  (each USB send has its own tap already), for the main mix, in a proposals-only session, and within the agent's 10 s
+  pace (setting the taps is one change set).
 
 A channel sent at two points is measured pre against post on its own (`prepostPairs.ts`). Each tool call is the whole
 lifecycle: no timer, poll or stream runs before or after it (CH-259).
