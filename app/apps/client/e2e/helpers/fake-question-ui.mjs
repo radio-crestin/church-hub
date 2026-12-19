@@ -62,6 +62,113 @@ const BROKEN = `export default function App() {
   throw new Error('the component broke on purpose')
 }`
 
+// The other predefined components, as the know-how shows them: the ones
+// that answer as ask_user's ui, the others explained with show_ui.
+const PREDEFINED = {
+  stageui: [
+    'ask_user',
+    {
+      question: 'Where does the choir stand?',
+      ui: {
+        type: 'stage-position',
+        widthM: 8,
+        depthM: 5,
+        pick: true,
+        items: [
+          { label: 'Pulpit', kind: 'pulpit', x: 4, y: 1 },
+          {
+            label: 'Main L',
+            kind: 'main-speaker',
+            x: 0.5,
+            y: 0,
+            highlight: true,
+          },
+        ],
+      },
+    },
+  ],
+  cardsui: [
+    'ask_user',
+    {
+      question: 'How do we stop the feedback?',
+      ui: {
+        type: 'choice-cards',
+        cards: [
+          {
+            label: 'Lower the wedge',
+            description: 'Quickest',
+            details: ['−3 dB on bus 1'],
+            recommended: true,
+          },
+          {
+            label: 'Notch 2.5 kHz',
+            description: 'Keeps the level',
+            details: ['−6 dB, Q 8 on bus 1'],
+          },
+        ],
+      },
+    },
+  ],
+  numberui: [
+    'ask_user',
+    {
+      question: 'How loud should the band be?',
+      ui: {
+        type: 'number',
+        label: 'Band level',
+        min: 80,
+        max: 100,
+        step: 1,
+        value: 92,
+        unit: 'dB SPL',
+      },
+    },
+  ],
+  equi: [
+    'show_ui',
+    {
+      text: 'This is the vocal EQ I set.',
+      ui: {
+        type: 'eq-curve',
+        label: 'Lead vocal',
+        before: [{ f: 300, g: 0, q: 1 }],
+        bands: [
+          { type: 'highpass', f: 100, q: 0.7 },
+          { f: 300, g: -3, q: 1.4 },
+          { type: 'highshelf', f: 8000, g: 2 },
+        ],
+      },
+    },
+  ],
+  levelui: [
+    'show_ui',
+    {
+      text: 'The main peaks are a bit hot.',
+      ui: {
+        type: 'level-target',
+        label: 'Main peaks',
+        unit: 'dBFS',
+        value: -3,
+        min: -12,
+        max: -6,
+      },
+    },
+  ],
+  beforeafterui: [
+    'show_ui',
+    {
+      text: 'What I changed on the lead vocal.',
+      ui: {
+        type: 'before-after',
+        rows: [
+          { name: 'HPF', before: 'Off', after: '100 Hz' },
+          { name: 'Gain', before: '+42 dB', after: '+36 dB' },
+        ],
+      },
+    },
+  ],
+}
+
 /** The tool and input for a word in the message, or null. `serverUrl`: Church Hub's own, read only for the escape probe. */
 export function questionUiCall(text, serverUrl) {
   if (/\bmicui\b/.test(text)) {
@@ -83,6 +190,9 @@ export function questionUiCall(text, serverUrl) {
   }
   if (/\bshowui\b/.test(text)) {
     return ['show_ui', { text: 'Place the kick mic like this.', ui: KICK }]
+  }
+  for (const [word, call] of Object.entries(PREDEFINED)) {
+    if (new RegExp(`\\b${word}\\b`).test(text)) return call
   }
   if (/\bcustomui\b/.test(text)) {
     return [

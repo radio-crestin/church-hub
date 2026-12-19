@@ -127,6 +127,62 @@ test.describe('Mixing › Agents: questions with their own UI', () => {
     await expect(conversation).toContainText('show_ui: {"data":{"shown":true}}')
   })
 
+  test('the stage pick, choice cards and number answer; the EQ curve, level and before/after explain', async ({
+    page,
+  }) => {
+    const conversation = await startClaude(page)
+    const lastCard = () =>
+      conversation.getByTestId('mixing-conversation-question').last()
+
+    // The stage: Enter picks its centre, the arrows move it.
+    await write(page, 'stageui')
+    await lastCard().getByTestId('question-ui-stage-area').focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ArrowRight')
+    await expect(
+      lastCard().getByTestId('question-ui-stage-pick'),
+    ).toBeAttached()
+    await lastCard().getByTestId('mixing-conversation-answer').click()
+    await expect(conversation).toContainText(
+      'Answer to "Where does the choir stand?": 4.3 m from the left, 2.5 m from the front edge',
+    )
+
+    await write(page, 'cardsui')
+    await expect(lastCard()).toContainText('Recommended')
+    await lastCard()
+      .getByRole('button', { name: /Notch 2.5 kHz/ })
+      .click()
+    await lastCard().getByTestId('mixing-conversation-answer').click()
+    await expect(conversation).toContainText(
+      'Answer to "How do we stop the feedback?": Notch 2.5 kHz',
+    )
+
+    await write(page, 'numberui')
+    await lastCard().getByTestId('question-ui-number-box').fill('95')
+    await lastCard().getByTestId('mixing-conversation-answer').click()
+    await expect(conversation).toContainText(
+      'Answer to "How loud should the band be?": 95 dB SPL',
+    )
+
+    // Explanations: each drawn in the chat, nothing to answer.
+    for (const [word, testId, text] of [
+      ['equi', 'question-ui-eq-curve', 'Lead vocal'],
+      ['levelui', 'question-ui-level-target', 'Main peaks'],
+      ['beforeafterui', 'question-ui-before-after', '+36 dB'],
+    ]) {
+      await write(page, word)
+      const shown = conversation
+        .getByTestId('mixing-conversation-ui')
+        .last()
+        .getByTestId(testId)
+      await expect(shown).toBeVisible()
+      await expect(shown).toContainText(text)
+    }
+    await expect(
+      conversation.getByTestId('mixing-conversation-question'),
+    ).toHaveCount(3)
+  })
+
   test("an agent-made component is drawn with the design's tokens and answers the question", async ({
     page,
   }) => {
