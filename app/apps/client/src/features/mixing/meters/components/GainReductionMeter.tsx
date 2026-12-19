@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 
 import { useMeterCanvas } from '../hooks/useMeterCanvas'
-import { levelsAge, readGainReduction } from '../service/meterStore'
+import { levelsAge, readGainReduction, STALE_MS } from '../service/meterStore'
 import { follow, restingBallistics } from '../utils/ballistics'
 import { meterColors } from '../utils/meterColors'
 
@@ -15,7 +15,6 @@ interface GainReductionMeterProps {
 
 /** The deepest reduction drawn: the bar is full at this many dB. */
 const RANGE_DB = 24
-const STALE_MS = 500
 
 /**
  * How far the gate or compressor turns a strip down now: a thin bar that

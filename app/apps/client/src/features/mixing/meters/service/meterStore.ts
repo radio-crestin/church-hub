@@ -52,6 +52,13 @@ export function receiveMeterFrame(
   wakeMeterLoop()
 }
 
+/**
+ * Frames older than this are silence: the console stopped sending them. A
+ * second rides over a busy network's or computer's hiccup (a console sends 20
+ * a second), so a bar never drops and jumps back mid-signal (T-298).
+ */
+export const STALE_MS = 1000
+
 /** How old the newest levels are, in ms; stale levels draw as silence. */
 export const levelsAge = (now: number) => now - levelsAt
 export const readLevel = (strip: string) => levels.get(strip)
