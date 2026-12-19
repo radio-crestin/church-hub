@@ -185,7 +185,11 @@ async function seedChat(browser: Browser, admin: APIRequestContext) {
 
 /** Drags the page's first column divider right, so its titles show whole. */
 async function widenFirstColumn(page: Page, by: number) {
-  const box = await page.getByRole('separator').first().boundingBox()
+  // The page's own divider, not the sidebar's resize handle.
+  const box = await page
+    .locator('[role="separator"]:not([data-testid="sidebar-resize-handle"])')
+    .first()
+    .boundingBox()
   if (!box) throw new Error('no column divider on the page')
   const y = box.y + box.height / 2
   await page.mouse.move(box.x + box.width / 2, y)
