@@ -6,7 +6,30 @@ export const json = (schema: object) => ({
 
 export const errorBody = json({
   type: 'object',
-  properties: { error: { type: 'string' } },
+  properties: {
+    error: { type: 'string' },
+    source: {
+      type: 'string',
+      enum: ['audio'],
+      description:
+        'Set when the audio process refused it; then `error` is worded for people.',
+    },
+    data: {
+      type: 'object',
+      properties: {
+        text: {
+          type: 'object',
+          description:
+            "What the app shows a person, in its language: a message key in the client's `mixing` namespace under `plan.` and its params (`{ key, params }`). Set on the refusals a person can meet in the app; `error` stays English, for agents.",
+          properties: {
+            key: { type: 'string' },
+            params: { type: 'object', additionalProperties: true },
+          },
+          required: ['key'],
+        },
+      },
+    },
+  },
 })
 
 const numbered = (kinds: string[], description: string) => ({
@@ -52,6 +75,26 @@ export const target = {
         'Any other parameter of the console, by its OSC address in `param` (links, mute groups, routing).',
       properties: { kind: { const: 'console' } },
       required: ['kind'],
+    },
+    {
+      type: 'object',
+      description:
+        "Host FX on the virtual mixer (logged changes only): a slot's chain, or one effect of it. Its params: `chain` (the chain as JSON), `bypass`, `param/<id>` (a built-in effect's), `plugin/<id>` (an installed plug-in's, in its units).",
+      properties: {
+        kind: { const: 'hostfx' },
+        console: {
+          type: 'string',
+          description: 'The saved console the slot is routed on',
+        },
+        slot: { type: 'string' },
+        effect: { type: 'string', description: 'Its id in the chain' },
+        type: {
+          type: 'string',
+          description: 'The built-in effect or plug-in it is',
+        },
+        label: { type: 'string', example: 'Vox Chain · Vocal Plate' },
+      },
+      required: ['kind', 'console', 'slot', 'label'],
     },
   ],
 }

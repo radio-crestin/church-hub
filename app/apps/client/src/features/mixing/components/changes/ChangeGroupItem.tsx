@@ -68,7 +68,9 @@ export function ChangeGroupItem({
           <MixerTag
             kind={first.mixer.kind}
             name={first.mixer.name}
-            showName={first.mixer.id !== mixerId}
+            showName={
+              first.mixer.kind === 'console' && first.mixer.id !== mixerId
+            }
           />
         )}
         <p className="min-w-0 flex-1 truncate text-xs text-fg-hint">

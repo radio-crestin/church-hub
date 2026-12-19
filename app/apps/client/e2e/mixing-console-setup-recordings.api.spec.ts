@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -39,6 +40,7 @@ test.describe('Mixing: a console setup waits for Recordings', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
+    await clearStage(request)
   })
 
   test.afterAll(async ({ request }) => {

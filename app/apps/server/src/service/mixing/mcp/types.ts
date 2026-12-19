@@ -19,11 +19,13 @@ export interface ToolCaller {
   /** An agent with this computer's agent token (taken only from this computer): it may read files on it. */
   localAgent: boolean
   /**
-   * The Church Hub session the agent runs in (its terminal id, from the
-   * `X-Church-Hub-Session` header its session files send), when it is one
-   * running now: its chat gets the playbook steps and the agent's questions.
+   * The Church Hub session the agent runs in (its terminal id, known by the
+   * session's own token), when it is one running now: its chat gets the
+   * playbook steps and the agent's questions.
    */
   sessionId?: string
+  /** That session is proposals-only (the person approves each change): it proposes, and every tool that could write to a mixer is refused. */
+  review?: boolean
   /** Aborts when the caller gives up: the REST request closes, or the agent cancels the MCP call. */
   signal?: AbortSignal
 }
@@ -40,6 +42,12 @@ export interface MixingTool<I extends z.ZodType = z.ZodType, O = unknown> {
   permission: Permission
   /** Reads only: MCP's readOnlyHint. */
   readOnly?: boolean
+  /**
+   * Not read-only, but it writes to no mixer (a proposal, a memory row, a
+   * question, a capture that leaves the routing alone): a proposals-only
+   * session may call it. Every other write is refused there.
+   */
+  review?: true
   run(input: z.infer<I>, caller: ToolCaller): O | Promise<O>
 }
 

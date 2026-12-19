@@ -6,7 +6,11 @@ import {
   isRoutingFxPart,
   type RoutingFxPart,
 } from '~/features/mixing/routing-fx/components/routingFxSections'
-import type { MixingView, SetupSection } from '~/features/mixing/types'
+import type {
+  MixingView,
+  SetupSection,
+  StreamPlace,
+} from '~/features/mixing/types'
 import { isMixingView } from '~/features/mixing/utils/isMixingView'
 import { isSetupSection } from '~/features/mixing/utils/isSetupSection'
 import {
@@ -22,6 +26,8 @@ interface MixingSearch {
   section?: SetupSection
   /** Routing & FX's open section. */
   part?: RoutingFxPart
+  /** Stream's place opened full width: the broadcast mix's desk. */
+  place?: StreamPlace
 }
 
 export const Route = createFileRoute('/mixing/')({
@@ -32,19 +38,24 @@ export const Route = createFileRoute('/mixing/')({
     layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
     section: isSetupSection(search.section) ? search.section : undefined,
     part: isRoutingFxPart(search.part) ? search.part : undefined,
+    place:
+      search.view === 'stream' && search.place === 'broadcast'
+        ? 'broadcast'
+        : undefined,
   }),
   component: MixingRoute,
   loader: () => warmMixingPage(),
 })
 
 function MixingRoute() {
-  const { view = 'service', layer, section } = Route.useSearch()
+  const { view = 'service', layer, section, place } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
       view={view}
       layer={layerFromParam(layer)}
       section={section}
+      place={place}
       onNavigate={(next, options = {}) =>
         navigate({
           search: {
@@ -52,6 +63,9 @@ function MixingRoute() {
             ...(options.layer ? { layer: layerToParam(options.layer) } : {}),
             ...(next === 'settings' && options.section
               ? { section: options.section }
+              : {}),
+            ...(next === 'stream' && options.place
+              ? { place: options.place }
               : {}),
           },
         })

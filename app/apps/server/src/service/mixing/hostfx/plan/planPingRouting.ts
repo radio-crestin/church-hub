@@ -45,6 +45,7 @@ export function planPingRouting(
     if (xairFxReturnOf(strip) !== undefined) {
       throw new MixingInputError(
         `The latency ping can't time a slot on ${label} yet: no USB send is known to hear an FX return after its USB switch. Time it on a channel return, or leave the latency unmeasured.`,
+        text('refused.pingFxReturn', { what }),
       )
     }
     const on = snapshot.values[xairAddress.returnSwitch(strip)] === 'ON'
@@ -54,6 +55,9 @@ export function planPingRouting(
         !on
           ? `${Label} doesn't play its USB return now: re-apply the slot (host_fx_routing_apply) before timing it.`
           : `${Label} plays USB ${plays.join('-')}, the slot writes USB ${back}: re-apply the slot (host_fx_routing_apply) before timing it.`,
+        text(on ? 'refused.pingPlaysOther' : 'refused.pingReturnOff', {
+          what,
+        }),
       )
     }
     plan.want(

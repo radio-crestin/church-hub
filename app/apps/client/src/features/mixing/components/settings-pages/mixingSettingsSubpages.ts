@@ -1,10 +1,11 @@
-import { Bot, Brain, FlaskConical, PanelsTopLeft } from 'lucide-react'
+import { Bot, Brain, Ear, FlaskConical, PanelsTopLeft } from 'lucide-react'
 
 import type {
   SettingsSubpageDef,
   SettingsVisibilityContext,
 } from '~/features/settings/registry'
 import { useAgentsSettingsStatus } from '../../agents/hooks/useAgentsSettingsStatus'
+import { useHearingSettingsStatus } from '../../agents/hooks/useHearingSettingsStatus'
 import { usePythonSettingsStatus } from '../../agents/hooks/usePythonSettingsStatus'
 
 const canSetup = (ctx: SettingsVisibilityContext) =>
@@ -64,6 +65,21 @@ export const MIXING_SETTINGS_SUBPAGES: SettingsSubpageDef[] = [
       'mixing:agents.analysis.allow',
       'mixing:agents.analysis.autoInstall',
       'mixing:agents.analysis.rust',
+    ],
+  },
+  {
+    id: 'hearing',
+    labelKey: 'mixing:settingsPages.rail.hearing',
+    descriptionKey: 'mixing:settingsPages.overview.hearing',
+    icon: Ear,
+    to: '/settings/mixing/hearing',
+    // It chooses where the church's audio may go: Mixing setup.
+    visible: canSetup,
+    useStatus: useHearingSettingsStatus,
+    settings: [
+      'mixing:agents.hearing.allow',
+      'mixing:agents.hearing.provider',
+      'mixing:agents.hearing.codex',
     ],
   },
 ]

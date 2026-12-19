@@ -26,6 +26,6 @@ export interface Mixer extends MixerTag {
 export interface ConfigurationSwitch extends RestoreResult {
   mixer: MixerTag
   configuration: { id: number; name: string }
-  /** The virtual mixer's sections that differ (`hostFx`). */
+  /** The virtual mixer's sections that differ (`hostFx`, `broadcast`). */
   sections: string[]
 }

@@ -21,7 +21,7 @@ from typing import Any
 
 from ._env import data_dir
 
-__all__ = ["Recording", "Track", "path", "recordings", "recording", "rooms", "room", "measurements", "devices",
+__all__ = ["Recording", "Track", "path", "recordings", "recording", "from_source_file", "rooms", "room", "measurements", "devices",
            "device", "changes", "backups", "pages", "memory", "workspace", "new_history", "history", "data_dir"]
 
 
@@ -127,7 +127,10 @@ class Recording:
 
     def mixer_start(self, mixing: Any = None) -> tuple[list[str], str] | None:
         """The console's scene when it started (its .scn lines) and its family ("x32" or "xair"), from the mixer
-        timeline (recording_mixer_state); None when there is none (an import, or the console couldn't be read)."""
+        timeline (recording_mixer_state); None when there is none (an import, a capture of the USB sends, or the
+        console couldn't be read)."""
+        if self.manifest.get("capture"):
+            return None
         if not _call("recording_mixer_timeline", "mixer timelines", mixing, recordingId=self.id, format="data").get("captured"):
             return None
         state = _call("recording_mixer_state", "mixer timelines", mixing, recordingId=self.id, at="start", scene=True)
@@ -159,6 +162,14 @@ def recording(recording_id: str = "latest", mixing: Any = None) -> Recording:
         recording_id = found[0]["id"]
     files = _call("recording_files", "multitrack recordings", mixing, recordingId=recording_id)
     return Recording(files["id"], files.get("name", files["id"]), Path(files["dir"]), files)
+
+
+def from_source_file(file: str | Path) -> Recording:
+    """A capture (audio_capture) as a recording, from the file the mix_check tool writes in its folder."""
+    import json
+
+    manifest = json.loads(Path(file).read_text())
+    return Recording(manifest["id"], manifest.get("name", manifest["id"]), Path(manifest["dir"]), manifest)
 
 
 # ---------- rooms and consoles ----------

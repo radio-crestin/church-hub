@@ -52,6 +52,8 @@ export interface Recording {
   pausedAt: string | null
   createdAt: string
   notes: RecordingNote[]
+  /** Audio frames lost because the computer fell behind: 0 when every frame was written. */
+  droppedFrames: number
 }
 
 export interface LoopRegion {
@@ -86,11 +88,14 @@ export interface RoutingRestore {
   label: string
   /** Who changed it, said in the person's language. */
   holder: PlanText
-  owner: 'playback' | 'recording'
+  /** `listening`: a capture for the mix analysis that sets the routing for its seconds. */
+  owner: 'playback' | 'recording' | 'listening'
   recordingId: string | null
   createdAt: string
   /** Left by an earlier run of Church Hub that stopped before putting it back. */
   fromEarlierRun: boolean
+  /** Its owner runs now and puts it back itself when it ends. */
+  running: boolean
 }
 
 export interface DiskSpace {
@@ -204,6 +209,7 @@ export type RecordingLiveFrame =
       levels: number[]
       positionMs: number
       paused: boolean
+      droppedFrames: number
     }
   | {
       kind: 'playback'

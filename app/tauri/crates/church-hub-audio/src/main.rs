@@ -15,6 +15,11 @@ mod registry;
 mod respond;
 mod serve;
 
+// The broadcast mix's tests check that a block never allocates.
+#[cfg(test)]
+#[global_allocator]
+static ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisabler;
+
 fn main() {
     log::install();
     let args: Vec<String> = std::env::args().skip(1).collect();

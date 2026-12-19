@@ -42,7 +42,8 @@
     "externalBin": [
       "bin/church-hub-sidecar",
       "bin/church-hub-ffmpeg",
-      "bin/church-hub-audio"
+      "bin/church-hub-audio",
+      "bin/church-hub-plugin-host"
     ],
     "macOS": {
       "minimumSystemVersion": "13.0"

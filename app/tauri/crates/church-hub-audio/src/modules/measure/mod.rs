@@ -71,7 +71,7 @@ impl Module for Measure {
         }
     }
 
-    fn stream_lost(&mut self, device: &str, _ctx: &mut Ctx) {
+    fn stream_lost(&mut self, device: &str, _reason: &str, _ctx: &mut Ctx) {
         // The node went with the stream: only the worker is left to stop.
         if let Some(running) = self.running.take_if(|r| r.device == device) {
             let _ = running

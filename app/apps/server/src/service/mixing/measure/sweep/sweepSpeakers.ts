@@ -125,7 +125,7 @@ export async function sweepSpeakers(
         speakerId: speaker.id,
         ok: false,
         error: error instanceof Error ? error.message : String(error),
-        ...(error instanceof SaidInputError && { errorText: error.said.said }),
+        ...(error instanceof SaidInputError && { errorText: error.said }),
       })
     }
   }

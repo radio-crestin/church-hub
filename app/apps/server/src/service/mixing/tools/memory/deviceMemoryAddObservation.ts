@@ -17,6 +17,7 @@ export const deviceMemoryAddObservationTool = defineTool({
     ...observationFields(DEVICE_TOPICS),
   }),
   permission: 'mixing.control',
+  review: true,
   run: ({ deviceId, ...observation }, caller) => {
     const source = deviceMemorySource(deviceId)
     return {

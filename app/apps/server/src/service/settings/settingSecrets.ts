@@ -12,6 +12,7 @@ export const SETTING_SECRETS: Record<string, SecretFlags> = {
   },
   songs_ai_search_config: { apiKey: 'apiKeySet' },
   bible_ai_search_config: { apiKey: 'apiKeySet' },
+  mixing_hearing: { openrouterApiKey: 'openrouterKeySet' },
 }
 
 /** The setting as a reader without `settings.edit` may see it. */

@@ -7,6 +7,8 @@ import {
   broadcastOBSStreamingStatus,
   setOBSStatusProvider,
 } from '../../../websocket'
+import { followBroadcastScene } from '../../mixing/broadcast/follow/sceneFollow'
+import { syncObsFeeds } from '../../mixing/broadcast/output/obsFeedInputs'
 import { followObsScene } from '../../mixing/follow'
 import { mixingLogger } from '../../mixing/logger'
 import { emitMixingEvent } from '../../mixing/mixingEvents'
@@ -77,6 +79,9 @@ export function initializeOBSCallbacks() {
     emitMixingEvent({ type: 'obs_sync' })
     // A test can't go on without OBS; when OBS is back, it goes back as the
     // test found it (also after a restart).
+    // The broadcast mix's feeds go back into OBS; without OBS, no scene picks its profile.
+    void syncObsFeeds()
+    if (!status.connected) followBroadcastScene(null)
     if (!status.connected) abandonSyncTest('OBS disconnected during the test.')
     if (status.connected) {
       void recoverSyncTest(obsRequester()).catch((error: unknown) =>
@@ -88,7 +93,11 @@ export function initializeOBSCallbacks() {
   })
 
   // A scene added, renamed or removed in OBS itself
-  obsConnection.setScenesListCallback(broadcastOBSScenesChanged)
+  obsConnection.setScenesListCallback(() => {
+    broadcastOBSScenesChanged()
+    // A new scene gets the broadcast mix's feeds too.
+    void syncObsFeeds()
+  })
 
   obsConnection.setStreamingStatusCallback((status) => {
     broadcastOBSStreamingStatus({

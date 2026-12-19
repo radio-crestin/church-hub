@@ -9,6 +9,8 @@ export type RecordingLiveFrame =
       levels: number[]
       positionMs: number
       paused: boolean
+      /** Frames lost so far (the computer fell behind): the page warns once it is above 0. */
+      droppedFrames: number
     }
   | {
       kind: 'playback'

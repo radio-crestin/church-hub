@@ -44,6 +44,12 @@ export interface TrackedApply {
    */
   userRule?: boolean
   /**
+   * A person applied the agent's proposal: their decision, so the agent's
+   * pace (the rate limit) doesn't hold it back. Locks, protected strips and
+   * the step limit still apply.
+   */
+  approved?: boolean
+  /**
    * One drag of a control (a fader, a knob): each of its writes rewrites the
    * same logged change, so the drag is one change and one undo. `end` when it
    * was released; one left idle 1.5 s ends by itself.

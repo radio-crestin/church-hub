@@ -6,6 +6,9 @@
 //! - `acoustics.analyzeMix {tracks: [{path, name?}], startS?, durationS?, pairs?, masking?}`: room-acoustics' mix
 //!   analysis (per channel and between channels, `room_acoustics::mix`) on WAV files read here (`mix_files`), a
 //!   recording still being written included.
+//! - `acoustics.render {path, startS, durationS, out, format: pcm16|float32, ops}` → `{out, frames, sampleRate}`: a
+//!   window of a WAV as one channel through gain, filter, EQ, compressor and gate ops, written as a mono WAV
+//!   (`mix_render`): the simulated after of a mix change, or with no ops a clip.
 //! - `timeoutMs` (default 120000) among the args bounds the wait, queued time included; after it the work stops
 //!   (a queued job never starts, a running one stops at its next check) and is not answered.
 //!
@@ -24,8 +27,9 @@ use std::time::Duration;
 pub struct Acoustics;
 
 const DEFAULT_TIMEOUT_MS: u64 = 120_000;
-/// The action whose files are read here, not by room-acoustics.
+/// The actions whose files are read here, not by room-acoustics.
 const ANALYZE_MIX: &str = "analyzeMix";
+const RENDER: &str = "render";
 /// Acoustics jobs running at once.
 const WORKERS: usize = 2;
 
@@ -41,7 +45,7 @@ impl Module for Acoustics {
     }
 
     fn handle(&mut self, action: &str, mut args: Value, ctx: &mut Ctx) -> Result<Value, Failure> {
-        if !room_acoustics::ACTIONS.contains(&action) && action != ANALYZE_MIX {
+        if !room_acoustics::ACTIONS.contains(&action) && action != ANALYZE_MIX && action != RENDER {
             return Err(Failure::unknown_action(&format!("acoustics.{action}")));
         }
         let timeout = args
@@ -106,6 +110,8 @@ fn work(taken: &Mutex<Receiver<Job>>) {
         let cancel = responder.cancel_flag();
         let outcome = if action == ANALYZE_MIX {
             room_acoustics::util::with_cancel(cancel, || super::mix_files::analyze(&args))
+        } else if action == RENDER {
+            room_acoustics::util::with_cancel(cancel, || super::mix_render::render(&args))
         } else {
             room_acoustics::handle_cancellable(&action, &args, cancel)
         }

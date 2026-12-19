@@ -5,7 +5,12 @@ import { MixingInputError } from '../../console/mixingErrors'
 /** How long the client waits past the audio process's own limit, so its `timeout` answer arrives first. */
 const CLIENT_MARGIN_MS = 5_000
 
-export type AcousticsAction = 'predict' | 'roomView' | 'analyze' | 'analyzeMix'
+export type AcousticsAction =
+  | 'predict'
+  | 'roomView'
+  | 'analyze'
+  | 'analyzeMix'
+  | 'render'
 
 /**
  * Asks the audio process's room-acoustics maths for `action`

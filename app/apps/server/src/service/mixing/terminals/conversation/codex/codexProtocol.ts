@@ -29,6 +29,8 @@ export interface CodexProtocolOptions {
   mode: CodexMode
   /** The thread to continue; null starts one. */
   threadId: string | null
+  /** It runs on an audio model and may hear clips (Settings › Mixing › Hearing): audio_hear puts them in its turn. */
+  hearsAudio: boolean
 }
 
 /**
@@ -302,6 +304,25 @@ export function codexProtocol(options: CodexProtocolOptions) {
         // Still waiting for its thread: nothing ran yet, so it ends here.
         queued.splice(0)
         endTurn(String(Date.now()), false, null, 'stopped')
+      },
+      hear: (path, text) => {
+        if (!options.hearsAudio || !threadId || !turnId) return false
+        // Into the turn running now (the audio_hear call's): the model hears it right after the tool's result.
+        request(
+          'turn/steer',
+          {
+            threadId,
+            expectedTurnId: turnId,
+            input: [
+              { type: 'text', text },
+              { type: 'localAudio', path },
+            ],
+          },
+          (line) => {
+            if (line.error) notice(line.error.message, 'codexFailed')
+          },
+        )
+        return true
       },
       ended: cancelAll,
     }

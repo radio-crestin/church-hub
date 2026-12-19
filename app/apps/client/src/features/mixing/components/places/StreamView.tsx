@@ -1,16 +1,29 @@
-import { AudioWaveform, Radio } from 'lucide-react'
-
-import { Place } from './Place'
 import { PlacesColumn } from './PlacesColumn'
+import { BroadcastPlace } from '../../broadcast/components/BroadcastPlace'
+import { BroadcastView } from '../../broadcast/components/BroadcastView'
+import { HostFxPlace } from '../../hostfx/components/HostFxPlace'
 import { CamerasPlace } from '../../obs/components/CamerasPlace'
+import type { StreamPlace } from '../../types'
 
-/** Stream: the cameras lined up with the sound, the broadcast's own mix, and the effects this computer adds to it (host FX). */
-export function StreamView() {
+interface StreamViewProps {
+  /** A place opened full width: the broadcast mix's desk. */
+  place: StreamPlace | undefined
+  /** Opens a place full width, or back to the column. */
+  onPlace: (place: StreamPlace | undefined) => void
+  /** Opens the effects browser beside the view (a sheet on a phone). */
+  onBrowse: () => void
+}
+
+/** Stream: the cameras lined up with the sound, the effects this computer adds to the broadcast (Host FX), and the broadcast's own mix. */
+export function StreamView({ place, onPlace, onBrowse }: StreamViewProps) {
+  if (place === 'broadcast') {
+    return <BroadcastView onBack={() => onPlace(undefined)} />
+  }
   return (
     <PlacesColumn testId="mixing-stream">
       <CamerasPlace />
-      <Place place="broadcast" icon={Radio} mixer="virtual" />
-      <Place place="hostFx" icon={AudioWaveform} mixer="virtual" />
+      <HostFxPlace onBrowse={onBrowse} />
+      <BroadcastPlace onOpen={() => onPlace('broadcast')} />
     </PlacesColumn>
   )
 }

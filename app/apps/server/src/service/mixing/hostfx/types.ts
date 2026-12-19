@@ -112,6 +112,19 @@ export interface PingPlan {
   notes: PlanText[]
 }
 
+/** One effect of a slot's chain, as stored and as the engine takes it. */
+export interface ChainEffect {
+  /** Unique in its chain ("plate", "plate-2", "valhallaroom"). */
+  id: string
+  /** A built-in effect's id (`plate`), or an installed plug-in's (`vst3:…`, `clap:…`). */
+  effect: string
+  bypass: boolean
+  /** A built-in effect's parameters, by id, in their units. */
+  params: Record<string, number>
+  /** An installed plug-in's own state (`{ data: base64 }`), kept as it changes; null until it reports one. */
+  state: unknown
+}
+
 /** A value to write back when the slot goes: what the console had before the slot changed it. */
 export interface RestoreValue {
   address: string
@@ -137,8 +150,8 @@ export interface HostFxSlot {
   groupId: string | null
   /** A latency ping's change-log group while its loop is on the console (a ping cut short leaves it). */
   pingGroupId: string | null
-  /** The effects, in order: filled by the engine's step (empty for now). */
-  chain: unknown[]
+  /** The effects, in signal order (at most 8): sent to the engine whenever it isn't empty. */
+  chain: ChainEffect[]
   createdAt: number
   updatedAt: number
 }
@@ -160,7 +173,7 @@ export interface SlotStatus {
   returnsOn: PlanText
   request: HostFxRequest
   engine: EngineMapping
-  chain: unknown[]
+  chain: ChainEffect[]
   /** The change-log group of the last apply. */
   groupId: string | null
   updatedAt: number

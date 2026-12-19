@@ -98,6 +98,7 @@ export function x32SourceToCard(
     check(
       usable(block),
       `USB ${usbSend} is in card block ${block}, which carries inputs back for a return or insert: pick a USB channel in another block.`,
+      text('refused.usbBlockBusy', { usb: usbSend, block }),
     )
     const index = usbSend - (blockChannels(block)[0] as number)
     const current = outputSetOf(block)
@@ -117,6 +118,7 @@ export function x32SourceToCard(
     check(
       pick !== undefined,
       `No output can reach USB ${usbSend}: other slots use them, or the console didn't say what they play. Pick another USB channel.`,
+      text('refused.usbUnreachable', { usb: usbSend }),
     )
     choice = { block, set: pick, index }
   } else {
@@ -178,6 +180,7 @@ export function x32SourceToCard(
       newBlock
         ? "No P16, aux or XLR output can carry the bus: other slots use them, or the console didn't say what they play (so they couldn't be put back)."
         : 'No card block is free to carry the bus: each carries inputs back for a return, an insert or a playback.',
+      text(newBlock ? 'refused.noOutputForBus' : 'refused.noCardBlock'),
     )
   }
 

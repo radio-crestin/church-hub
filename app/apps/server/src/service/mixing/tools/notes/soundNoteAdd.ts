@@ -42,5 +42,6 @@ export const soundNoteAddTool = defineTool({
     at: z.number().int().optional().describe('Or the moment as unix ms'),
   }),
   permission: 'mixing.control',
+  review: true,
   run: (input, caller) => addSoundNote(input, caller),
 })

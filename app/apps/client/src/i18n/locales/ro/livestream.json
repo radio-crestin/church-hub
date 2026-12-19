@@ -447,7 +447,12 @@
     },
     "cancel": "Anulează",
     "saveFailed": "Nu s-au putut salva setările ({{error}}). Încearcă din nou.",
-    "loadFailed": "Nu s-au putut încărca setările sursei ({{error}}). Redeschide pagina ca să încerci din nou."
+    "loadFailed": "Nu s-au putut încărca setările sursei ({{error}}). Redeschide pagina ca să încerci din nou.",
+    "broadcastMix": {
+      "title": "Mixajul transmisiunii",
+      "description": "Sunetul propriu al transmisiunii, mixat pe acest calculator separat de sală și trimis cu această sursă.",
+      "open": "Deschide mixajul transmisiunii"
+    }
   },
   "sourceStatus": {
     "waitingForObs": "Se așteaptă semnalul de la OBS",

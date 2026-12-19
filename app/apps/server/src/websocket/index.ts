@@ -6,10 +6,12 @@ import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
   countTimelinesWith,
   timelinesChanged,
 } from '../service/mixing/changes/watch/watchers'
+import { syncHostFxMeters } from '../service/mixing/hostfx/meters/syncHostFxMeters'
 import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
 import { isMeterStrip } from '../service/mixing/meters/meterStrip'
 import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
@@ -558,6 +560,7 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
     timelinesChanged()
     clearMeterWatch(clientId)
     void syncConsoleMeters()
+    void syncHostFxMeters()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
   }
 }
@@ -1722,9 +1725,9 @@ export function broadcastChatKeysChanged() {
  * The mixer changed: its connection (`status`), a strip (`strips`), other
  * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
  * the saved consoles (`consoles`), agents' data (`playbooks`, `memory`,
- * `notes`, `analysis`, `map`, `obs_sync`, `agent_pane`, and `pages` with the pages' ids),
- * the rooms (`rooms`), or the default mix, an override, the following switch
- * or the active layers (`mixes`). The console's data stays
+ * `notes`, `analysis`, `map`, `proposals`, `obs_sync`, `agent_pane`, and `pages` with the pages' ids),
+ * the Host FX slots (`hostfx`), the rooms (`rooms`), or the default mix, an
+ * override, the following switch or the active layers (`mixes`). The console's data stays
  * behind /api/mixing (mixing.view): a page that may see mixing reads it again
  * from there, only what it shows.
  */
@@ -1739,6 +1742,8 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'scenes',
   'locators',
   'pages',
+  'hostfx',
+  'broadcast',
   'signal',
   'recordings',
   'rooms',
@@ -1746,6 +1751,7 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'ringout',
   'mixers',
   'agent_pane',
+  'proposals',
 ])
 
 /**
@@ -1803,7 +1809,13 @@ export function broadcastRecordingLive(frame: RecordingLiveFrame) {
   }
 }
 
-const METER_SETS: MeterSet[] = ['levels', 'rta', 'console']
+const METER_SETS: MeterSet[] = [
+  'levels',
+  'rta',
+  'hostfx',
+  'broadcast',
+  'console',
+]
 
 /**
  * A page's meters on screen: `{ sets, rtaSource?, ticket? }`. The first
@@ -1831,16 +1843,18 @@ function watchMeters(
   const source = isMeterStrip(rtaSource) ? rtaSource : null
   setMeterWatch(clientId, wanted, source)
   void syncConsoleMeters()
+  void syncHostFxMeters()
+  void syncBroadcastMeters()
 }
 
 export type MixingMetersMessage =
   | { type: 'mixing_meters'; payload: LevelsFrame }
   | { type: 'mixing_rta'; payload: RtaFrame }
 
-/** A meter frame to the sockets watching that set, and no other (CH-259). */
+/** A meter frame to the sockets watching that set, and no other (CH-259); Host FX's are levels frames too. */
 export function broadcastMixingMeters(
   event:
-    | { set: 'levels' | 'console'; frame: LevelsFrame }
+    | { set: 'levels' | 'hostfx' | 'broadcast' | 'console'; frame: LevelsFrame }
     | { set: 'rta'; frame: RtaFrame },
 ) {
   // The console's other meters are a levels frame of their own labels: the page's meter store takes both.

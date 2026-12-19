@@ -52,7 +52,7 @@ Write a "changed" note per voice with what you set and why.
 **User:** Say whether the vocals sound like they are in one space, and how wet they should be.
 
 ### 7. Check: solo, in the band, the full mix
-**Agent:** Listen in that order for each voice and the blend, and ask the user how it sounds ("Ana in the full mix: right / too bright / too quiet / too wet"). Write each answer into the notes in their words (`sound_note_add` kind "heard" or "wanted", about the singer or the song), change what they ask for, note what you changed and why, and listen again. A virtual soundcheck from a multitrack recording needs Church Hub's recordings, which aren't there yet: work with the band live.
+**Agent:** Listen in that order for each voice and the blend, and ask the user how it sounds ("Ana in the full mix: right / too bright / too quiet / too wet"). Write each answer into the notes in their words (`sound_note_add` kind "heard" or "wanted", about the singer or the song), change what they ask for, note what you changed and why, and listen again. Between services, a virtual soundcheck plays a multitrack recording of the team back through their channels (`playback_start`, with the user's yes): the voices without the singers.
 **User:** Listen and say what to change, in your own words.
 
 ### 8. Save each song

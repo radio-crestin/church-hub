@@ -13,6 +13,7 @@ let recording: Live<'recording'> | null = null
 let playback: Live<'playback'> | null = null
 const clipped = new Set<number>()
 const clipListeners = new Set<() => void>()
+const dropListeners = new Set<() => void>()
 
 const notifyClips = () => {
   for (const listener of clipListeners) listener()
@@ -28,7 +29,11 @@ export function receiveRecordingLive(frame: RecordingLiveFrame): void {
     playback = { ...frame, at }
   } else {
     if (recording?.id !== frame.id) clipped.clear()
+    const dropped = recording?.id === frame.id ? recording.droppedFrames : 0
     recording = { ...frame, at }
+    if (frame.droppedFrames !== dropped) {
+      for (const listener of dropListeners) listener()
+    }
     let newClip = false
     frame.levels.forEach((level, i) => {
       if (level >= CLIP_DB && !clipped.has(i + 1)) {
@@ -43,6 +48,15 @@ export function receiveRecordingLive(frame: RecordingLiveFrame): void {
 
 export const readRecordingLive = () => recording
 export const readPlaybackLive = () => playback
+
+/** The frames a running recording lost so far (0 when it isn't the one live). */
+export const readDroppedFrames = (id: string) =>
+  recording?.id === id ? recording.droppedFrames : 0
+
+export function subscribeDroppedFrames(listener: () => void): () => void {
+  dropListeners.add(listener)
+  return () => dropListeners.delete(listener)
+}
 
 /** A track (1-based) reached full scale since its clip light was last cleared. */
 export const isTrackClipped = (track: number) => clipped.has(track)

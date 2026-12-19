@@ -45,6 +45,7 @@ export const pythonEnvTool = defineTool({
       .describe('Also measure what it takes on disk (a second or two)'),
   }),
   permission: 'mixing.view',
+  review: true,
   run: async ({ install, reinstall, size }, caller) => {
     if (install || reinstall) {
       requirePermission(caller, 'mixing.setup', 'Installing Python')

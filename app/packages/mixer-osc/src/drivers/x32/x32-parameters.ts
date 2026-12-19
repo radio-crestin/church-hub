@@ -6,7 +6,7 @@ import {
   DYN_ENV_VALUES, DYN_RATIO_VALUES, EQ_TYPE_VALUES, MAIN_EQ_TYPE_VALUES,
   SEND_TYPE_VALUES, BUS_SEND_TYPE_VALUES, INSERT_SEL_VALUES, GATE_FILTER_TYPE_VALUES,
   FX_TYPE_VALUES, FX_INSERT_TYPE_VALUES,
-  OFF_ON, PRE_POST, pad2, pad3, CARD_ROUTING_BLOCKS, CARD_ROUTING_SOURCES, INPUT_ROUTING_SOURCES, ROUTING_SWITCH_VALUES,
+  OFF_ON, PRE_POST, X32_OUTPUT_TAPS, pad2, pad3, CARD_ROUTING_BLOCKS, CARD_ROUTING_SOURCES, INPUT_ROUTING_SOURCES, ROUTING_SWITCH_VALUES,
 } from './x32-constants.js';
 import { SOLO_SWITCH_COUNT, soloSwitchDescription } from '../solo-switches.js';
 
@@ -483,22 +483,27 @@ export function buildX32Parameters(): ParameterMetadata[] {
     pm('/config/osc/dest', 'Oscillator destination', { kind: 'int', min: 0, max: 25 }),
   );
 
-  // --- Physical main outputs 1-16: polarity and alignment delay ---
-  for (let o = 1; o <= 16; o++) {
-    const prefix = `/outputs/main/${pad2(o)}`;
-    params.push(
-      pm(`${prefix}/invert`, `Output ${o} polarity invert`, { kind: 'enum', values: [...OFF_ON] }),
-      pm(`${prefix}/delay/on`, `Output ${o} delay on/off`, { kind: 'enum', values: [...OFF_ON] }),
-      pm(`${prefix}/delay/time`, `Output ${o} delay time`, { kind: 'linf', min: 0.3, max: 500, step: 0.1 }, 'ms'),
-    );
-  }
-
-  // --- Physical output sources: 0 OFF, 1-3 Main L/R/M-C, 4-19 Bus 1-16, 20-25 Matrix 1-6, 26+ direct outs/monitor ---
+  // --- Physical outputs, the node `src pos invert`: source 0 OFF, 1-3 Main L/R/M-C, 4-19 Bus 1-16, 20-25 Matrix 1-6,
+  // 26-57 Ch 1-32 direct outs, 58+ aux/FX/monitor; its tap (X32_OUTPUT_TAPS); polarity ---
   const outputPorts: Array<[string, string, number]> = [['main', 'Local XLR output', 16], ['aux', 'Aux output', 6], ['p16', 'P16 output', 16]];
   for (const [port, label, count] of outputPorts) {
     for (let o = 1; o <= count; o++) {
-      params.push(pm(`/outputs/${port}/${pad2(o)}/src`, `${label} ${o} source`, { kind: 'int', min: 0, max: 76 }));
+      const prefix = `/outputs/${port}/${pad2(o)}`;
+      params.push(
+        pm(`${prefix}/src`, `${label} ${o} source`, { kind: 'int', min: 0, max: 76 }),
+        pm(`${prefix}/pos`, `${label} ${o} tap point: IN/LC = a channel's input after its low cut, <-EQ before the EQ, EQ-> after it, PRE before the fader, POST after it; +M = silent while the channel is muted. A bus or main source is taken after its fader`, { kind: 'enum', values: [...X32_OUTPUT_TAPS] }),
+        pm(`${prefix}/invert`, `${label} ${o} polarity invert`, { kind: 'enum', values: [...OFF_ON] }),
+      );
     }
+  }
+
+  // --- Physical main outputs 1-16: alignment delay ---
+  for (let o = 1; o <= 16; o++) {
+    const prefix = `/outputs/main/${pad2(o)}/delay`;
+    params.push(
+      pm(`${prefix}/on`, `Output ${o} delay on/off`, { kind: 'enum', values: [...OFF_ON] }),
+      pm(`${prefix}/time`, `Output ${o} delay time`, { kind: 'linf', min: 0.3, max: 500, step: 0.1 }, 'ms'),
+    );
   }
 
   // --- Config: Card (X-USB) output routing, blocks of 8 ---

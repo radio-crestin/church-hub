@@ -1,0 +1,19 @@
+{
+  "darwin-arm64": {
+    "libonnxruntime.dylib": "21ff304871400e846a30c8a1165d15173add56598afb45f98227e2dfc716a497"
+  },
+  "linux-arm64": {
+    "libonnxruntime.so": "fd1db07c49cb1ad11370ef4393a405eef959fa9622fb5b2880f85d025757e719"
+  },
+  "linux-x64": {
+    "libonnxruntime.so": "4213d6d8c42ac4754865849cb139d31fc39127db6a326babf90bbc81a6eb52fc"
+  },
+  "win32-arm64": {
+    "DirectML.dll": "77b0db83ff903f2323f5caf538499d75af6038bbea23b7959f7d232d9a4ab9d4",
+    "onnxruntime.dll": "939fa0be435d253eadd9e394ee94ad6b6ac1878c83b64118bb4bda669eb0e28c"
+  },
+  "win32-x64": {
+    "DirectML.dll": "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1",
+    "onnxruntime.dll": "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40"
+  }
+}

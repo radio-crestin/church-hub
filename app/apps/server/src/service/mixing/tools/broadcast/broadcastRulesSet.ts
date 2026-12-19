@@ -1,0 +1,49 @@
+import { z } from 'zod'
+
+import { broadcastWriter } from './broadcastWriter'
+import { detectShape, rulesShape } from './schemas'
+import { writeResult } from './writeResult'
+import { applyBroadcastTracked } from '../../broadcast/changes/applyBroadcastTracked'
+import { broadcastTarget } from '../../broadcast/changes/broadcastTarget'
+import type { BroadcastValue } from '../../broadcast/changes/types'
+import { readBroadcast } from '../../broadcast/store/readBroadcast'
+import { defineTool } from '../../mcp/defineTool'
+
+export const broadcastRulesSetTool = defineTool({
+  name: 'broadcast_rules_set',
+  description:
+    'The rules that pick a broadcast mix profile: OBS scene → profile, and what it hears (speech, song, prayer) → ' +
+    "profile; and detection: on or off, which channels are the preacher's, the team's and the room's, and its " +
+    'thresholds. Given parts replace the saved ones; the rest stay.',
+  input: z.object({
+    scenes: rulesShape.shape.scenes.optional(),
+    modes: rulesShape.shape.modes.optional(),
+    detect: detectShape.partial().optional(),
+  }),
+  permission: 'mixing.control',
+  run: async ({ scenes, modes, detect }, caller) => {
+    const { config } = readBroadcast()
+    const target = broadcastTarget()
+    const changes: BroadcastValue[] = []
+    if (scenes || modes) {
+      const rules = {
+        scenes: scenes ?? config.rules.scenes,
+        modes: modes ?? config.rules.modes,
+      }
+      changes.push({ target, param: 'rules', value: JSON.stringify(rules) })
+    }
+    if (detect) {
+      changes.push({
+        target,
+        param: 'detect',
+        value: JSON.stringify({ ...config.detect, ...detect }),
+      })
+    }
+    const result = await applyBroadcastTracked({
+      ...broadcastWriter(caller, null),
+      changes,
+    })
+    const now = readBroadcast().config
+    return { ...writeResult(result), rules: now.rules, detect: now.detect }
+  },
+})
