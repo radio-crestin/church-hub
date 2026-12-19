@@ -5,11 +5,11 @@ import {
 } from '@church-hub/mixer-osc'
 
 import type { MixDiffEntry, SceneFamily } from './types'
-import { sceneReader } from '../console-setup/mixer/sceneReader'
 import { mixParamOfAddress } from '../console/mixParamOfAddress'
 import { mixScope } from '../console/mixScope'
 import { fromConsoleValue } from '../console/paramValue'
 import { isFxParAddress } from '../console/xairFxParamDef'
+import { sceneReader } from '../console-setup/mixer/sceneReader'
 
 /**
  * The parameters that differ between two scenes (`before` → `after`), by the

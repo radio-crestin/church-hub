@@ -387,7 +387,11 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     const put = await request.post('/api/mixing/apply', {
       data: {
         changes: [
-          { target: { kind: 'channel', number: 12 }, param: 'grp/dca', value: 4 },
+          {
+            target: { kind: 'channel', number: 12 },
+            param: 'grp/dca',
+            value: 4,
+          },
         ],
       },
     })
