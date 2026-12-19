@@ -65,10 +65,13 @@ export interface RoutingChange {
 /** What an X Air multitrack records: the channel strips (tap IN, the default) or the input sockets (tap AIN), when asked. */
 export type RecordSource = 'channels' | 'sockets'
 
-/** What changes a console's routing and puts it back: a recording, the playback; Rooms (CH-294) adds its own. */
-export type RestoreOwnerKind = 'recording' | 'playback'
+/**
+ * What changes a console's routing and puts it back: a recording, the playback, a capture listening at a tap point
+ * for the mix analysis (for its seconds); Rooms (CH-294) adds its own.
+ */
+export type RestoreOwnerKind = 'recording' | 'playback' | 'listening'
 
-/** Who a restore point belongs to: a recording by its id, the playback by '' (one at a time). */
+/** Who a restore point belongs to: a recording by its id, the playback and the listening capture by '' (one at a time). */
 export interface RestoreOwner {
   kind: RestoreOwnerKind
   id: string
@@ -86,7 +89,7 @@ export interface RoutingRestore {
   consoleId: string
   /** Why it was changed, in English for agents and the change log: `Recording "Sunday"`, "Channels 1-8 on USB". */
   label: string
-  /** Who changed it, said in the person's language: the recording "Sunday", or the playback. */
+  /** Who changed it, said in the person's language: the recording "Sunday", the playback, the capture. */
   holder: PlanText
   /** address → value before Church Hub changed it, in the order it was changed. */
   before: Record<string, string | number>
@@ -97,6 +100,8 @@ export interface RoutingRestore {
   createdAt: string
   /** Left by an earlier run of Church Hub that stopped before putting it back: the banner offers to restore it. */
   fromEarlierRun: boolean
+  /** Its owner runs now and puts it back itself when it ends. */
+  running: boolean
 }
 
 /** One routing write as the console took it: `verified` when it reads back the value written. */

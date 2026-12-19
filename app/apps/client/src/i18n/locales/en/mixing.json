@@ -1887,7 +1887,8 @@
       "theMonitor": "the monitor",
       "soloLoop": "the solo loop",
       "recordingHolder": "the recording \"{{name}}\"",
-      "playbackHolder": "the playback"
+      "playbackHolder": "the playback",
+      "listeningHolder": "the capture for the mix analysis"
     },
     "value": {
       "tap": {
@@ -1908,7 +1909,8 @@
     },
     "undo": {
       "removeSlot": "removing the slot",
-      "releaseMonitor": "releasing it"
+      "releaseMonitor": "releasing it",
+      "endCapture": "the end of the capture"
     },
     "purpose": {
       "outputCarries": "{{output}} carries {{what}} (to USB {{usb}})",
@@ -1934,7 +1936,8 @@
       "usbTaps": "USB {{usb}} taps {{tap}} ({{what}})",
       "usbTapsInput": "USB {{usb}} taps the channel's input (IN): {{what}}",
       "usbTapsSocket": "USB {{usb}} taps the input socket (AIN): {{what}}",
-      "cardCarriesInputs": "Card {{block}} carries {{from}} (inputs {{inputs}})"
+      "cardCarriesInputs": "Card {{block}} carries {{from}} (inputs {{inputs}})",
+      "outputTap": "{{output}} takes {{what}} at {{tap}}"
     },
     "note": {
       "cardBlockMovedUnknown": "Card {{block}} carried an unknown source; the whole block now carries {{outputs}}, so USB {{block}} no longer records it.",
@@ -1982,7 +1985,8 @@
       "blockOnCard": "Channels {{block}} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries {{original}}.",
       "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take.",
       "monitorRecorded": "{{usb}} is recorded by {{holder}}: its track records the monitor until you release it.",
-      "monitorPendingRestore": "{{holder}} still has routing to put back that this monitor uses: when it goes back, the monitor leaves USB, so send it to USB again then."
+      "monitorPendingRestore": "{{holder}} still has routing to put back that this monitor uses: when it goes back, the monitor leaves USB, so send it to USB again then.",
+      "outputTapMoved": "{{output}} fed {{what}} at {{before}}; for the capture it takes it at {{tap}}, so whoever listens to it hears that ({{undoBy}} puts it back)."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
@@ -2082,7 +2086,9 @@
       "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixing › Recordings first.",
       "recordingHolds": "Not now: {{holder}} uses {{list}}. Host FX leaves them as they are until it ends.",
       "pluginPlaying": "{{name}} plays in a Host FX chain now: take it out of the chain first.",
-      "measurement": "A measurement is running in {{room}}. Wait for it to finish first."
+      "measurement": "A measurement is running in {{room}}. Wait for it to finish first.",
+      "listening": "A capture for the mix analysis is changing the routing for a few seconds. Try again when it ends.",
+      "recordingTaps": "\"{{name}}\" is recording: a capture at a tap point would change what it records. Capture the channels as they are routed now, or after the recording."
     },
     "recordingError": {
       "deviceLost": "The sound card went away.",

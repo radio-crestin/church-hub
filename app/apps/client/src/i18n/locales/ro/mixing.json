@@ -1927,7 +1927,8 @@
       "theMonitor": "monitorul",
       "soloLoop": "bucla de solo",
       "recordingHolder": "înregistrarea „{{name}}”",
-      "playbackHolder": "redarea"
+      "playbackHolder": "redarea",
+      "listeningHolder": "captura pentru analiza mixului"
     },
     "value": {
       "tap": {
@@ -1948,7 +1949,8 @@
     },
     "undo": {
       "removeSlot": "ștergerea slotului",
-      "releaseMonitor": "eliberarea lui"
+      "releaseMonitor": "eliberarea lui",
+      "endCapture": "sfârșitul capturii"
     },
     "purpose": {
       "outputCarries": "{{output}} duce {{what}} (spre USB {{usb}})",
@@ -1974,7 +1976,8 @@
       "usbTaps": "USB {{usb}} preia din punctul {{tap}} ({{what}})",
       "usbTapsInput": "USB {{usb}} preia intrarea canalului (IN): {{what}}",
       "usbTapsSocket": "USB {{usb}} preia mufa de intrare (AIN): {{what}}",
-      "cardCarriesInputs": "Placa {{block}} duce {{from}} (intrările {{inputs}})"
+      "cardCarriesInputs": "Placa {{block}} duce {{from}} (intrările {{inputs}})",
+      "outputTap": "{{output}} preia {{what}} din punctul {{tap}}"
     },
     "note": {
       "cardBlockMovedUnknown": "Placa {{block}} ducea o sursă necunoscută; acum tot blocul duce {{outputs}}, deci USB {{block}} nu o mai înregistrează.",
@@ -2024,7 +2027,8 @@
       "blockOnCard": "Canalele {{block}} redau deja placa USB (o redare sau un DAW?): slotul le lasă pe ea, iar placa duce {{original}}.",
       "noFreeMonitorSend": "Nu e liberă nicio trimitere USB pentru monitor: fiecare duce un canal cu nume sau legat, un mix sau sunetul altcuiva. Alege pe care o poate lua.",
       "monitorRecorded": "{{usb}} e înregistrat de {{holder}}: pista lui înregistrează monitorul până îl eliberezi.",
-      "monitorPendingRestore": "{{holder}} are încă rutare de pus înapoi pe care o folosește acest monitor: când se pune înapoi, monitorul iese de pe USB, așa că trimite-l atunci din nou pe USB."
+      "monitorPendingRestore": "{{holder}} are încă rutare de pus înapoi pe care o folosește acest monitor: când se pune înapoi, monitorul iese de pe USB, așa că trimite-l atunci din nou pe USB.",
+      "outputTapMoved": "{{output}} ducea {{what}} din punctul {{before}}; pentru captură îl preia din {{tap}}, așa că cine o ascultă aude asta ({{undoBy}} o pune înapoi)."
     },
     "conflict": {
       "needsOther": "{{address}}: {{holder}} are nevoie de {{theirs}}, acesta de {{value}}.",
@@ -2129,7 +2133,9 @@
       "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă.",
       "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Host FX le lasă cum sunt până se termină.",
       "pluginPlaying": "{{name}} rulează acum într-un lanț Host FX: scoate-l întâi din lanț.",
-      "measurement": "Rulează o măsurătoare în {{room}}. Așteaptă întâi să se termine."
+      "measurement": "Rulează o măsurătoare în {{room}}. Așteaptă întâi să se termine.",
+      "listening": "O captură pentru analiza mixului schimbă rutarea câteva secunde. Încearcă din nou după ce se termină.",
+      "recordingTaps": "„{{name}}” se înregistrează: o captură dintr-un punct al canalului ar schimba ce se înregistrează. Capturează canalele așa cum sunt rutate acum sau după înregistrare."
     },
     "recordingError": {
       "deviceLost": "Placa de sunet s-a deconectat.",
