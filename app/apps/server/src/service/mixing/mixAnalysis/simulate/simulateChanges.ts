@@ -65,11 +65,8 @@ export function simulateChanges(input: SimulationInput): Simulation {
       )
     } else if (!CHANNEL_CHAIN.some((stage) => stage.owns(path))) {
       notSimulated.push(`${change.description}: ${unmodelledReason(path)}.`)
-    } else if (input.current.get(change.address) === change.value) {
-      notSimulated.push(
-        `${change.description}: already ${String(change.value)} on the console, no change.`,
-      )
-    } else {
+      // A value the console already has changes nothing: nothing to render, nothing left out.
+    } else if (input.current.get(change.address) !== change.value) {
       after.set(change.address, change.value)
       changed.add(path)
     }

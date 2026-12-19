@@ -57,13 +57,14 @@ export function OpenRouterFields({
             onChange={(event) => setKey(event.target.value)}
             placeholder={keySet ? '••••••••' : 'sk-or-…'}
             disabled={disabled}
-            className="max-md:h-11"
+            className="min-w-0 max-md:h-11"
             data-testid="mixing-hearing-openrouter-key"
           />
           <Button
             type="submit"
             variant="secondary"
             disabled={disabled || key.trim() === ''}
+            className="shrink-0 whitespace-nowrap max-md:h-11"
             data-testid="mixing-hearing-openrouter-key-save"
           >
             {t('agents.hearing.saveKey')}
@@ -73,6 +74,7 @@ export function OpenRouterFields({
               type="button"
               variant="ghost"
               disabled={disabled}
+              className="shrink-0 whitespace-nowrap max-md:h-11"
               onClick={() => onChange({ openrouterApiKey: '' })}
             >
               {t('agents.hearing.removeKey')}
