@@ -24,6 +24,8 @@ export function LevelStep({ setup, canControl }: LevelStepProps) {
     setup?.route === 'usb-interface' || Boolean(setup?.mixer?.configuredAt)
   const last = check.data ?? setup?.lastLevelCheck
   const error = check.error ?? configure.error
+  // An interface's gain is turned by hand: say how far, as the console's gets a button.
+  const turn = check.data?.gainChangeDb
 
   return (
     <StepCard
@@ -42,6 +44,16 @@ export function LevelStep({ setup, canControl }: LevelStepProps) {
           </span>
           {' · '}
           {t('rooms.measure.level.peak', { db: last.peakDbfs.toFixed(1) })}
+        </p>
+      )}
+      {turn !== undefined && turn !== 0 && (
+        <p className="text-sm text-fg" data-testid="room-level-turn">
+          {t(
+            turn > 0
+              ? 'rooms.measure.level.turnUp'
+              : 'rooms.measure.level.turnDown',
+            { db: Math.abs(turn) },
+          )}
         </p>
       )}
       {error && (

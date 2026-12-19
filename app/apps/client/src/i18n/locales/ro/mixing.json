@@ -945,7 +945,7 @@
       "delete": "Șterge pagina",
       "loading": "Pagină",
       "gone": "Pagina a fost ștearsă.",
-      "localStopped": "Programul care afișa această pagină s-a oprit."
+      "localStopped": "Programul care afișa această pagină s-a oprit. Cere-i agentului să-l pornească din nou."
     },
     "analysis": {
       "title": "Analiză",
@@ -3191,7 +3191,7 @@
       "lowCut": "Filtru trece-sus {{hz}} Hz",
       "comp": "Compresor {{ratio}}:1"
     },
-    "spare": "liber: calculatorul îi redă trimiterea"
+    "spare": "liber: calculatorul îi preia trimiterea"
   },
   "listen": {
     "refused": "Nu s-a pus pe solo: căștile s-ar întoarce în bucla de solo.",
@@ -3486,7 +3486,8 @@
         "notConfigured": "Intrarea {{input}} nu e încă pregătită pentru microfon.",
         "configure": "Pregătește intrarea {{input}}",
         "restore": "Pune intrarea înapoi",
-        "phantomWarning": "Asta pornește phantom pe intrarea {{input}}: verifică să nu mai fie altceva conectat la ea."
+        "phantomWarning": "Asta pornește phantom pe intrarea {{input}}: verifică să nu mai fie altceva conectat la ea.",
+        "interfaceSummary": "{{mic}} pe intrarea {{input}} a interfeței audio ({{device}}), cu câștigul reglat de mână pe interfață."
       },
       "level": {
         "title": "Verificarea nivelului",
@@ -3495,7 +3496,9 @@
         "listen": "Ascultă {{n}} secunde",
         "listening": "Ascultă…",
         "peak": "vârf {{db}} dBFS",
-        "setGain": "Pune câștigul la {{db}} dB"
+        "setGain": "Pune câștigul la {{db}} dB",
+        "turnUp": "Mărește câștigul de pe interfața audio cu aproximativ {{db}} dB.",
+        "turnDown": "Redu câștigul de pe interfața audio cu aproximativ {{db}} dB."
       },
       "speakers": {
         "title": "Boxe",

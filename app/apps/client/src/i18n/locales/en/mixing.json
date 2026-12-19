@@ -931,7 +931,7 @@
       "delete": "Delete this page",
       "loading": "Page",
       "gone": "This page was deleted.",
-      "localStopped": "The program that served this page has stopped."
+      "localStopped": "The program that served this page has stopped. Ask the agent to start it again."
     },
     "analysis": {
       "title": "Analysis",
@@ -3127,7 +3127,7 @@
       "lowCut": "Low cut {{hz}} Hz",
       "comp": "Compressor {{ratio}}:1"
     },
-    "spare": "spare: the computer plays its send"
+    "spare": "spare: the computer takes over its send"
   },
   "listen": {
     "refused": "Not soloed: it would feed the phones back into the solo loop.",
@@ -3417,7 +3417,8 @@
         "notConfigured": "Input {{input}} isn't set up for the mic yet.",
         "configure": "Set up input {{input}}",
         "restore": "Put the input back",
-        "phantomWarning": "This turns on phantom power on input {{input}}: check that nothing else is plugged into it."
+        "phantomWarning": "This turns on phantom power on input {{input}}: check that nothing else is plugged into it.",
+        "interfaceSummary": "{{mic}} on input {{input}} of the audio interface ({{device}}), its gain set by hand on the interface."
       },
       "level": {
         "title": "Level check",
@@ -3426,7 +3427,9 @@
         "listen": "Listen for {{n}} seconds",
         "listening": "Listening…",
         "peak": "peak {{db}} dBFS",
-        "setGain": "Set the gain to {{db}} dB"
+        "setGain": "Set the gain to {{db}} dB",
+        "turnUp": "Turn the gain up about {{db}} dB on the interface.",
+        "turnDown": "Turn the gain down about {{db}} dB on the interface."
       },
       "speakers": {
         "title": "Speakers",
