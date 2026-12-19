@@ -53,7 +53,10 @@ export function applySetup(
   userId: number | null,
   sceneName?: string,
 ): Promise<AppliedSetup> {
+  const __q = performance.now()
   return inConsoleTurn(async () => {
+    const __t = performance.now()
+    console.log(`[T331] apply:queued ${(__t - __q).toFixed(0)}ms`)
     const setup = requireOpenSetup(setupId)
     const session = setupSession(setup)
     const kind = session.address.kind
@@ -68,6 +71,7 @@ export function applySetup(
       kind: 'backup',
       name: 'Before console setup',
     })
+    console.log(`[T331] apply:afterBackupScene ${(performance.now() - __t).toFixed(0)}ms`)
     const result = await applyTracked({
       changes: toConsoleChanges(changes),
       source: 'operator',
@@ -78,6 +82,7 @@ export function applySetup(
     // All of them: writes that left a value as it was aren't logged, and a
     // failed write's tail is checked (it reads back unchanged) and harmless to restore.
     const written = changes
+    console.log(`[T331] apply:afterApplyTracked ${(performance.now() - __t).toFixed(0)}ms`)
     const after = await readSetupBackup(session, written)
     const unverified = changedSettings(after, written, kind).map(
       (s) => s.address,
@@ -92,6 +97,7 @@ export function applySetup(
       complete && sceneName?.trim()
         ? await takeScene({ kind: 'snapshot', name: sceneName })
         : undefined
+    console.log(`[T331] apply:beforeUpsert ${(performance.now() - __t).toFixed(0)}ms`)
     upsertConsoleSetup({
       ...setup,
       status: 'applied',

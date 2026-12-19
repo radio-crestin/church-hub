@@ -50,7 +50,10 @@ export function undoSetup(
   setupId: string,
   by: SetupUndoer,
 ): Promise<UndoneSetup> {
+  const __q = performance.now()
   return inConsoleTurn(async () => {
+    const __t = performance.now()
+    console.log(`[T331] undo:queued ${(__t - __q).toFixed(0)}ms`)
     const setup = requireConsoleSetup(setupId)
     const { written, beforeLines, changeGroupId } = setup
     if (
@@ -72,19 +75,23 @@ export function undoSetup(
       kind: 'backup',
       name: 'Before undoing console setup',
     })
+    console.log(`[T331] undo:afterBackupScene ${(performance.now() - __t).toFixed(0)}ms`)
     const current = await readSetupBackup(session, written)
     // An X Air effect it loaded is put back from the backup with all its
     // parameters: its change group has only those the setup wrote.
+    console.log(`[T331] undo:afterRead ${(performance.now() - __t).toFixed(0)}ms`)
     const groupUndoes =
       changedSettings(current, written, kind).length === 0 &&
       retypedFxSlots(written, kind).length === 0
     const grouped = groupUndoes
       ? await undoGroupNow(changeGroupId, { force: false, ...by })
       : null
+    console.log(`[T331] undo:afterGroup ${(performance.now() - __t).toFixed(0)}ms`)
     const restored =
       grouped && grouped.refused.length === 0 && grouped.failed === null
         ? null
         : await restoreSetupBackup(beforeLines, written, current, kind, by)
+    console.log(`[T331] undo:afterRestore ${(performance.now() - __t).toFixed(0)}ms`)
     const failed = restored ? restored.failed : (grouped?.failed ?? null)
     if (failed)
       throw new MixingConflictError(
@@ -94,6 +101,7 @@ export function undoSetup(
     const performers = setup.performersBefore
       ? undoSetupPerformers(setup.roomId, setup.performersBefore)
       : []
+    console.log(`[T331] undo:beforeUpsert ${(performance.now() - __t).toFixed(0)}ms`)
     upsertConsoleSetup({ ...setup, status: 'undone', undoneAt: Date.now() })
     return {
       setupId,
