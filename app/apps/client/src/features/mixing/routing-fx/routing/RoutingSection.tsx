@@ -36,7 +36,7 @@ function outsOf(model: string | undefined) {
  */
 export function RoutingSection() {
   const { t } = useTranslation('mixing')
-  const { status, mix, canControl } = useMixingConsole()
+  const { status, mix, canSetup } = useMixingConsole()
   const routing = useConsoleSection(SECTIONS)
   const onWrite = useConsoleSectionWrite(SECTIONS)
   const users = useRoutingUsers()
@@ -66,7 +66,7 @@ export function RoutingSection() {
       main={main}
       usedBy={usedByLines(users.data, base, t)}
       mix={mix}
-      disabled={!canControl || routing.isLoading}
+      disabled={!canSetup || routing.isLoading}
       onWrite={onWrite}
     />
   )

@@ -33,7 +33,7 @@ const SECTIONS = [
  */
 export function PreferencesSection() {
   const { t } = useTranslation('mixing')
-  const { status, canControl } = useMixingConsole()
+  const { status, canSetup } = useMixingConsole()
   const prefs = useConsoleSection(SECTIONS)
   const onWrite = useConsoleSectionWrite(SECTIONS)
 
@@ -61,7 +61,7 @@ export function PreferencesSection() {
       </p>
     )
   }
-  const disabled = !canControl
+  const disabled = !canSetup
   const control = (address: string) => {
     const info = byAddress(prefs.data, address)
     return (

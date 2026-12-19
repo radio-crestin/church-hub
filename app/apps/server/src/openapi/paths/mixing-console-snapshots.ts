@@ -74,7 +74,7 @@ export const mixingConsoleSnapshotsPaths = {
       tags: ['Mixing'],
       summary: 'Load a console snapshot',
       description:
-        'Keeps a backup of the live mix (Scenes › Backups), has the console load the slot, and logs what it changed as one change group of the person who asked (reason `console-snapshot:<slot>:<name>`): undoing the group puts the mix back. Needs `mixing.control`.',
+        'Keeps a backup of the live mix (Scenes › Backups), has the console load the slot, and logs what it changed as one change group of the person who asked (reason `console-snapshot:<slot>:<name>`): undoing the group puts the mix back. Needs `mixing.setup`: a snapshot holds the console’s routing and settings too.',
       security,
       parameters: [slotParameter],
       responses: {

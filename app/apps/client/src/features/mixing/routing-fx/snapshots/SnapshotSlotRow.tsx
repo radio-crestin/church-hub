@@ -12,6 +12,8 @@ interface SnapshotSlotRowProps {
   /** The slot the console loaded last. */
   isLast: boolean
   canControl: boolean
+  /** Loading rewrites the console's routing and settings too: `mixing.setup`. */
+  canLoad: boolean
   /** A load runs: this slot's (`'this'`), another's (`'other'`), or none. */
   loading: 'this' | 'other' | null
   onLoad: () => void
@@ -25,6 +27,7 @@ export function SnapshotSlotRow({
   slot,
   isLast,
   canControl,
+  canLoad,
   loading,
   onLoad,
   onSave,
@@ -108,27 +111,27 @@ export function SnapshotSlotRow({
           className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-field px-2 text-sm text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus max-md:h-11 max-md:text-base"
         />
       )}
+      {canLoad && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="max-md:h-11"
+          onClick={onLoad}
+          disabled={loading !== null}
+          data-testid={`${testId}-load`}
+        >
+          {loading === 'this'
+            ? t('routingFx.snapshots.loading')
+            : t('routingFx.snapshots.load')}
+        </Button>
+      )}
       {canControl && (
-        <>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="max-md:h-11"
-            onClick={onLoad}
-            disabled={loading !== null}
-            data-testid={`${testId}-load`}
-          >
-            {loading === 'this'
-              ? t('routingFx.snapshots.loading')
-              : t('routingFx.snapshots.load')}
-          </Button>
-          <ActionMenu
-            items={items}
-            label={t('routingFx.snapshots.more', { name: slot.name })}
-            size="compact"
-            testId={`${testId}-menu`}
-          />
-        </>
+        <ActionMenu
+          items={items}
+          label={t('routingFx.snapshots.more', { name: slot.name })}
+          size="compact"
+          testId={`${testId}-menu`}
+        />
       )}
     </li>
   )

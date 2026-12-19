@@ -34,12 +34,18 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: /^\/api\/mixing\/consoles\/[\w-]+\/connect$/,
     permission: 'mixing.setup',
   },
-  // The console's own snapshot slots: listing reads, the rest change the console (CH-323).
+  // The console's own snapshot slots: listing reads; saving, renaming and deleting a slot keep the mix as it is, loading
+  // one rewrites the console's routing and settings too, so it is setup (CH-323).
   { method: 'GET', path: `${MX}/console-snapshots`, permission: 'mixing.view' },
   {
     method: 'POST',
-    path: /^\/api\/mixing\/console-snapshots\/\d+\/(load|save|rename)$/,
+    path: /^\/api\/mixing\/console-snapshots\/\d+\/(save|rename)$/,
     permission: 'mixing.control',
+  },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/console-snapshots\/\d+\/load$/,
+    permission: 'mixing.setup',
   },
   {
     method: 'DELETE',

@@ -37,7 +37,7 @@ export function SnapshotsSection() {
 
 function SnapshotSlots() {
   const { t } = useTranslation('mixing')
-  const { canControl } = useMixingConsole()
+  const { canControl, canSetup } = useMixingConsole()
   const snapshots = useConsoleSnapshots()
   const actions = useConsoleSnapshotActions()
   const [asking, setAsking] = useState<Asking>(null)
@@ -102,6 +102,7 @@ function SnapshotSlots() {
                 slot={slot}
                 isLast={lastLoaded?.slot === slot.slot}
                 canControl={canControl}
+                canLoad={canSetup}
                 loading={
                   !actions.load.isPending
                     ? null
