@@ -18,6 +18,7 @@ import { ConsoleGate } from '../ConsoleGate'
 import type { StripSize } from '../strip/ChannelStrip'
 import { StripDesk } from '../strip/StripDesk'
 import { StripGroup } from '../strip/StripGroup'
+import { ControlBarPortal } from '../workspace/ControlBarPortal'
 
 interface MixerViewProps {
   onOpenSetup: () => void
@@ -95,17 +96,16 @@ function MixerDesk({
       data-strip-size={size}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+      {/* In the control bar, so the strips keep the height a row of them took. */}
+      <ControlBarPortal>
         <MuteGroupButtons mix={mix} disabled={frozen} onWrite={write} />
-        <div className="flex items-center gap-3">
-          <DcaSpillButtons
-            dcas={mix.dcas}
-            spilled={spilled}
-            onSpill={setSpilled}
-          />
-          <ClearSoloButton disabled={frozen} />
-        </div>
-      </div>
+        <DcaSpillButtons
+          dcas={mix.dcas}
+          spilled={spilled}
+          onSpill={setSpilled}
+        />
+        <ClearSoloButton disabled={frozen} />
+      </ControlBarPortal>
       {dca && (
         <DcaEditPanel
           key={dca.id}

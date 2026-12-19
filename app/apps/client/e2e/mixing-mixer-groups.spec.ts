@@ -54,9 +54,13 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
     const group = page.getByTestId('mixing-mute-group-1')
     await expect(group).toHaveAttribute('aria-pressed', 'false')
     await expect(page.getByTestId('mixing-mute-group-4')).toBeVisible()
-    await expect(page.getByTestId('mixing-mute-groups-members')).toHaveText(
-      '1: Kick, Lead Vox',
-    )
+    // In the control bar, so the strips keep that row's height; each group
+    // names its strips on hover and to a screen reader.
+    await expect(
+      page.getByTestId('mixing-control-bar').getByTestId('mixing-mute-groups'),
+    ).toBeVisible()
+    await expect(group).toHaveAccessibleDescription('1: Kick, Lead Vox')
+    await expect(group).toHaveAttribute('title', '1: Kick, Lead Vox')
 
     await group.click()
     await expect(group).toHaveAttribute('aria-pressed', 'true')

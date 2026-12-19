@@ -22,12 +22,12 @@ export function DcaSpillButtons({
       role="group"
       aria-label={t('mixer.spill.label')}
       data-testid="mixing-dca-spill"
-      className="flex items-center gap-x-3"
+      className="flex items-center gap-x-2"
     >
-      <span className="text-xs font-medium text-fg-label">
+      <span className="text-xs font-medium whitespace-nowrap text-fg-label">
         {t('mixer.spill.label')}
       </span>
-      <div className="flex gap-1">
+      <div className="flex gap-0.5">
         {dcas.map((dca) => {
           const on = spilled === dca.number
           const name = dca.name || t('strip.dca', { number: dca.number })
@@ -40,7 +40,7 @@ export function DcaSpillButtons({
               title={t('mixer.spill.button', { name })}
               onClick={() => onSpill(on ? null : dca.number)}
               data-testid={`mixing-dca-spill-${dca.number}`}
-              className={`h-8 min-w-8 rounded-md px-2 text-sm font-medium tabular-nums transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
+              className={`h-8 min-w-7 rounded-md px-1.5 text-sm font-medium tabular-nums transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${
                 on
                   ? 'bg-fg text-app'
                   : 'bg-field text-fg-label hover:bg-hover hover:text-fg'

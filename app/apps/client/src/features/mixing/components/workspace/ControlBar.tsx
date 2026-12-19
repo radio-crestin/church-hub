@@ -25,9 +25,11 @@ interface ControlBarProps {
   isWide: boolean
   /** The views, where no sidebar lists them (a phone, a page's own window). */
   showViews: boolean
+  /** Where the view shown puts its own tools (ControlBarPortal). */
+  toolsRef: (slot: HTMLElement | null) => void
 }
 
-/** The top row, always in view: the mixer picker, the views (where the sidebar doesn't list them), safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
+/** The top row, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tools, safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
 export function ControlBar({
   view,
   onView,
@@ -37,6 +39,7 @@ export function ControlBar({
   history,
   isWide,
   showViews,
+  toolsRef,
 }: ControlBarProps) {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
@@ -47,7 +50,16 @@ export function ControlBar({
     >
       <MixerPicker onOpenSetup={() => onOpenSetup('devices')} />
       {showViews && <ViewSwitcher value={view} onChange={onView} />}
-      <div className="flex grow items-center justify-end gap-1">
+      <div className="flex grow flex-wrap items-center justify-end gap-1">
+        <div
+          ref={toolsRef}
+          data-testid="mixing-control-bar-tools"
+          className="peer flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden"
+        />
+        <span
+          aria-hidden="true"
+          className="mx-1 h-5 w-px bg-line peer-empty:hidden max-md:hidden"
+        />
         <AgentActivity onOpen={() => onTogglePane('agent', true)} />
         <SafetyBadge onOpenSetup={() => onOpenSetup('safety')} />
         <BarIconButton

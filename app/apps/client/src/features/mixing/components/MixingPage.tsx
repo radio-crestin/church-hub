@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -20,6 +20,7 @@ import { StreamView } from './places/StreamView'
 import { ServiceView } from './service/ServiceView'
 import { SetupView } from './setup/SetupView'
 import { ControlBar } from './workspace/ControlBar'
+import { ControlBarSlotContext } from './workspace/controlBarSlotContext'
 import { InfoLine } from './workspace/InfoLine'
 import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
 import { WorkspacePane } from './workspace/WorkspacePane'
@@ -151,6 +152,8 @@ function MixingWorkspace({
   } = useMixingPanes()
   const [infoLine] = usePersistedStore(infoLineSetting)
   const history = useUndoRedo(true)
+  // The control bar's place for the view's own tools (ControlBarPortal)
+  const [barTools, setBarTools] = useState<HTMLElement | null>(null)
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
@@ -276,42 +279,45 @@ function MixingWorkspace({
     pane('agent', t('panes.agent'), <AgentPane />),
   ]
   return (
-    <Page testId="mixing-page">
-      <h1 className="sr-only">{t('title')}</h1>
-      <ControlBar
-        view={view}
-        onView={onView}
-        layout={layout}
-        onTogglePane={toggle}
-        onOpenSetup={openSetup}
-        history={history}
-        isWide={isWide}
-        showViews={showViews}
-      />
-      <MapBar isConnected={isConnected} canControl={canControl} />
-      {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
-      <div
-        className={`flex min-h-0 flex-1 flex-col ${
-          layout.detail
-            ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
-            : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
-        }`}
-      >
-        <Workspace
-          id="mixing"
-          panels={panels}
-          defaultLayout={MIXING_LAYOUT}
-          defaultColumnSizes={columnSizes}
-          stacked={!isWide}
-          stackedAsTabs
-          activeTab={tab}
-          onActiveTabChange={(id) => setTab(id as PaneTab)}
-          onHiddenPanelsChange={onHiddenPanelsChange}
-          controlRef={workspaceRef}
-          className="min-h-0 flex-1"
+    <ControlBarSlotContext.Provider value={barTools}>
+      <Page testId="mixing-page">
+        <h1 className="sr-only">{t('title')}</h1>
+        <ControlBar
+          view={view}
+          onView={onView}
+          layout={layout}
+          onTogglePane={toggle}
+          onOpenSetup={openSetup}
+          history={history}
+          isWide={isWide}
+          showViews={showViews}
+          toolsRef={setBarTools}
         />
-      </div>
-      {infoLine && <InfoLine />}
-    </Page>
+        <MapBar isConnected={isConnected} canControl={canControl} />
+        {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
+        <div
+          className={`flex min-h-0 flex-1 flex-col ${
+            layout.detail
+              ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
+              : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
+          }`}
+        >
+          <Workspace
+            id="mixing"
+            panels={panels}
+            defaultLayout={MIXING_LAYOUT}
+            defaultColumnSizes={columnSizes}
+            stacked={!isWide}
+            stackedAsTabs
+            activeTab={tab}
+            onActiveTabChange={(id) => setTab(id as PaneTab)}
+            onHiddenPanelsChange={onHiddenPanelsChange}
+            controlRef={workspaceRef}
+            className="min-h-0 flex-1"
+          />
+        </div>
+        {infoLine && <InfoLine />}
+      </Page>
+    </ControlBarSlotContext.Provider>
   )
 }

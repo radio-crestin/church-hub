@@ -15,8 +15,8 @@ const GROUP = /^\/config\/mute\/(\d+)$/
 
 /**
  * The console's mute groups (X Air 4, X32 6) as buttons, pressed while a
- * group mutes its strips, and a quiet line naming the strips each group
- * holds (each strip's `grp/mute`).
+ * group mutes its strips; each names the strips it holds (each strip's
+ * `grp/mute`) on hover and to a screen reader.
  */
 export function MuteGroupButtons({
   mix,
@@ -31,45 +31,34 @@ export function MuteGroupButtons({
   })
   if (groups.length === 0) return null
   const members = groupMembers(mix, (strip) => strip.muteGroups)
-  const named = groups.flatMap(({ number }) => {
-    const strips = members.get(number) ?? []
-    return strips.length > 0
-      ? [
-          t('mixer.muteGroups.members', {
-            number,
-            names: strips.map((s) => s.name || s.id).join(', '),
-          }),
-        ]
-      : []
-  })
 
   return (
     <div
       role="group"
       aria-label={t('mixer.muteGroups.label')}
       data-testid="mixing-mute-groups"
-      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
+      className="flex items-center gap-x-2"
     >
-      <span className="text-xs font-medium text-fg-label">
+      <span className="text-xs font-medium whitespace-nowrap text-fg-label">
         {t('mixer.muteGroups.label')}
       </span>
-      <div className="flex gap-1">
+      <div className="flex gap-0.5">
         {groups.map(({ info, number }) => {
           const muting = info.value === true
           const names = (members.get(number) ?? [])
             .map((s) => s.name || s.id)
             .join(', ')
+          const holds = names
+            ? t('mixer.muteGroups.members', { number, names })
+            : t('mixer.muteGroups.none', { number })
           return (
             <button
               key={info.address}
               type="button"
               aria-pressed={muting}
               aria-label={t('mixer.muteGroups.button', { number })}
-              title={
-                names
-                  ? t('mixer.muteGroups.members', { number, names })
-                  : t('mixer.muteGroups.none', { number })
-              }
+              aria-description={holds}
+              title={holds}
               disabled={disabled || info.readonly}
               onClick={() =>
                 onWrite({
@@ -79,7 +68,7 @@ export function MuteGroupButtons({
                 })
               }
               data-testid={`mixing-mute-group-${number}`}
-              className={`h-8 min-w-8 rounded-md px-2 text-sm font-medium tabular-nums transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`h-8 min-w-7 rounded-md px-1.5 text-sm font-medium tabular-nums transition-colors pointer-coarse:h-11 pointer-coarse:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
                 muting
                   ? 'bg-fg text-app'
                   : 'bg-field text-fg-label enabled:hover:bg-hover enabled:hover:text-fg'
@@ -90,12 +79,6 @@ export function MuteGroupButtons({
           )
         })}
       </div>
-      <p
-        className="min-w-0 truncate text-xs text-fg-hint"
-        data-testid="mixing-mute-groups-members"
-      >
-        {named.length > 0 ? named.join(' · ') : t('mixer.muteGroups.empty')}
-      </p>
     </div>
   )
 }
