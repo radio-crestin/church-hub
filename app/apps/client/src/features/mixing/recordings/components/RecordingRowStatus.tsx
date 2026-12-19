@@ -1,9 +1,13 @@
 import { useTranslation } from 'react-i18next'
 
+import { DroppedAudioText } from './DroppedAudioText'
 import { planText } from '../../utils/planText'
 import type { Recording } from '../types'
 
-/** A row's status: recording, importing with its progress, interrupted with why; nothing when done. */
+/**
+ * A row's status: recording, importing with its progress, interrupted with
+ * why; the audio it lost, if any, after it; nothing for a clean take.
+ */
 export function RecordingRowStatus({ recording }: { recording: Recording }) {
   const { t } = useTranslation('mixing')
   if (recording.status === 'recording') {
@@ -34,16 +38,26 @@ export function RecordingRowStatus({ recording }: { recording: Recording }) {
       </span>
     )
   }
+  const dropped = (
+    <DroppedAudioText
+      droppedFrames={recording.droppedFrames}
+      sampleRate={recording.sampleRate}
+      variant="row"
+    />
+  )
   if (recording.status === 'interrupted') {
     return (
-      <span className="truncate text-xs text-fg-hint">
-        {recording.error
-          ? t('recordings.status.interruptedWhy', {
-              why: planText(recording.error, t),
-            })
-          : t('recordings.status.interrupted')}
-      </span>
+      <>
+        <span className="truncate text-xs text-fg-hint">
+          {recording.error
+            ? t('recordings.status.interruptedWhy', {
+                why: planText(recording.error, t),
+              })
+            : t('recordings.status.interrupted')}
+        </span>
+        {dropped}
+      </>
     )
   }
-  return null
+  return dropped
 }

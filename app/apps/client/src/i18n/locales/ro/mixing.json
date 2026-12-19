@@ -1379,14 +1379,17 @@
       "pause": "Pauză",
       "resume": "Continuă",
       "stop": "Oprește",
-      "stopHint": "Oprește înregistrarea; ce s-a înregistrat rămâne salvat"
+      "stopHint": "Oprește înregistrarea; ce s-a înregistrat rămâne salvat",
+      "dropped": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul. Înregistrarea continuă; închide alte programe ca să nu se mai piardă."
     },
     "status": {
       "recording": "Se înregistrează",
       "importing": "Se importă {{percent}}%",
       "importProgress": "Progresul importului",
       "interrupted": "Întreruptă",
-      "interruptedWhy": "Întreruptă. {{why}}"
+      "interruptedWhy": "Întreruptă. {{why}}",
+      "dropped": "{{lost}} pierdute",
+      "droppedHint": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul în timpul înregistrării"
     },
     "row": {
       "tracks_one": "{{count}} pistă",

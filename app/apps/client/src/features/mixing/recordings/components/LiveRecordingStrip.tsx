@@ -2,12 +2,14 @@ import { Pause, Play, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { DroppedAudioText } from './DroppedAudioText'
 import { InputMeter } from './InputMeter'
 import { LiveClock } from './LiveClock'
 import { MissingInputsText } from './MissingInputsText'
 import { NoteAddField } from './NoteAddField'
 import { ToolError } from './ToolError'
 import { useInfo } from '../../hooks/useInfoLine'
+import { useDroppedFrames } from '../hooks/useDroppedFrames'
 import { useRecordingAction } from '../hooks/useRecordingAction'
 import { readRecordingLive } from '../service/recordingLiveStore'
 import type { Recording } from '../types'
@@ -31,6 +33,7 @@ export function LiveRecordingStrip({
   const resume = useRecordingAction<object>('recording_resume')
   const stop = useRecordingAction<object>('recording_stop')
   const paused = recording.pausedAt !== null
+  const droppedFrames = useDroppedFrames(recording)
   const elapsed = (now: number) => {
     const live = readRecordingLive()
     if (live?.id !== recording.id) return recording.durationMs
@@ -100,6 +103,11 @@ export function LiveRecordingStrip({
         )}
       </div>
       {recording.missing && <MissingInputsText missing={recording.missing} />}
+      <DroppedAudioText
+        droppedFrames={droppedFrames}
+        sampleRate={recording.sampleRate}
+        variant="live"
+      />
       <div
         data-testid="mixing-recordings-meters"
         className="flex gap-0.5 overflow-x-auto pb-1 scrollbar-thin"

@@ -53,6 +53,7 @@ interface Recording {
   tracks: { index: number; channel: number; name: string; file: string }[]
   routing: { changed: { address: string }[] }
   notes: Note[]
+  droppedFrames: number
 }
 
 interface MixerChange {
@@ -259,6 +260,9 @@ test.describe('Mixing: recordings on the practice mixer', () => {
     const stopped = await tool<Recording>(request, 'recording_stop')
     expect(stopped.status).toBe('done')
     expect(stopped.durationMs).toBeGreaterThan(1000)
+    // Every frame of 32 inputs reached the disk, and the list says so too.
+    expect(stopped.droppedFrames).toBe(0)
+    expect((await recordingNamed(request, id))?.droppedFrames).toBe(0)
     expect(await pendingCount(request)).toBe(0)
 
     const files = await tool<{

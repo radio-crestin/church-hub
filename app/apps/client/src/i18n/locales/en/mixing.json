@@ -1354,14 +1354,17 @@
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",
-      "stopHint": "Stop the recording; what was recorded is kept"
+      "stopHint": "Stop the recording; what was recorded is kept",
+      "dropped": "{{lost}} of audio lost: the computer fell behind. The recording goes on; close other programs so no more is lost."
     },
     "status": {
       "recording": "Recording",
       "importing": "Importing {{percent}}%",
       "importProgress": "Import progress",
       "interrupted": "Interrupted",
-      "interruptedWhy": "Interrupted. {{why}}"
+      "interruptedWhy": "Interrupted. {{why}}",
+      "dropped": "{{lost}} lost",
+      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording"
     },
     "row": {
       "tracks_one": "{{count}} track",

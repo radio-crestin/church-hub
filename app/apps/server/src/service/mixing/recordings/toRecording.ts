@@ -35,6 +35,7 @@ export function toRecording(
     startedAt: iso(row.startedAt),
     pausedAt: iso(row.pausedAt),
     pausedMs: row.pausedMs,
+    droppedFrames: row.droppedFrames,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     notes,
