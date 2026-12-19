@@ -19,6 +19,16 @@ const lines = (suite: ListedSuite, titles: string[]): string[] => [
   ),
 ]
 
+/** The listing's own environment: one server, outside any running worker. */
+function listingEnv(): NodeJS.ProcessEnv {
+  const {
+    TEST_WORKER_INDEX: _worker,
+    TEST_PARALLEL_INDEX: _parallel,
+    ...env
+  } = process.env
+  return { ...env, CI: '1', SF_TEST_WORKERS: '1' }
+}
+
 /**
  * The @smoke tests (chromium), as `--test-list` lines: the set a change
  * nothing else covers runs. The login setup they depend on runs on its own,
@@ -42,7 +52,7 @@ export function smokeTestList(): string[] {
       maxBuffer: 256 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'inherit'],
       timeout: 180_000,
-      env: { ...process.env, CI: '1', SF_TEST_WORKERS: '1' },
+      env: listingEnv(),
     },
   )
   const { suites } = JSON.parse(json) as { suites: ListedSuite[] }

@@ -105,9 +105,14 @@ export function selectAffected(
       }
       if (rule.smoke) toSmoke()
     }
-    // A spec that reads the file by its path (a fixture, a script it runs).
+    // A spec that reads the file by its path (a fixture, a script it runs);
+    // a doc's path in a spec is only text.
     const tail = file.split('/').slice(-2).join('/')
-    if (tail.includes('/') && !/\.(ts|tsx)$/.test(file)) {
+    if (
+      tail.includes('/') &&
+      !/\.(ts|tsx)$/.test(file) &&
+      !NO_TESTS_NEEDED.test(file)
+    ) {
       claim(
         specFiles.filter((spec) => sources.get(spec)?.includes(tail)),
         `names ${tail}`,
