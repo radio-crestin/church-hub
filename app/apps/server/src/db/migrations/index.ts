@@ -42,6 +42,7 @@ import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addProgramProposals } from './add-program-proposals'
 import { addProposals } from './add-proposals'
+import { addRecordingDroppedFrames } from './add-recording-dropped-frames'
 import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
@@ -683,6 +684,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // A listen's take kept as a recording, with what it soloed and the loop it heard (CH-307).
   runStep('add_recording_listen', 'Adding the listen take to recordings', () =>
     addRecordingListen(rawDb),
+  )
+  // The frames a recording lost, shown as a warning on it (CH-332).
+  runStep(
+    'add_recording_dropped_frames',
+    'Adding the frames a recording dropped',
+    () => addRecordingDroppedFrames(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(

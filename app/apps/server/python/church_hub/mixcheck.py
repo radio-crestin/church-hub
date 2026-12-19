@@ -4,6 +4,7 @@ as numbers and suggestions an agent can act on.
     python -m church_hub.mixcheck                    # the latest recording, every track; prints a summary
     python -m church_hub.mixcheck <id> --json        # the whole result as JSON
     python -m church_hub.mixcheck latest --tracks Preacher Keys --start 600 --end 1800
+    python -m church_hub.mixcheck --source-file <capture>/mixcheck-source.json --json   # a capture (mix_check)
 
     from church_hub import mixcheck
     result = mixcheck.check("latest")              # dict; also saved as analysis-mixcheck.json in the recording
@@ -569,11 +570,13 @@ def _against_desk(r: dict, d: dict) -> list[str]:
 
 
 def check(recording: str = "latest", tracks: list[str] | None = None, seconds: float = 120, start_s: float = 0,
-          end_s: float | None = None, masking: bool = True, save: bool = True, progress: bool = False) -> dict:
-    """Runs mixcheck on a recording (see the module's help); saves analysis-mixcheck.json in it unless save=False."""
+          end_s: float | None = None, masking: bool = True, save: bool = True, progress: bool = False,
+          source_file: str | None = None) -> dict:
+    """Runs mixcheck on a recording (see the module's help); saves analysis-mixcheck.json in it unless save=False.
+    source_file: a capture instead (mix_check writes it), in recording_files' shape."""
     from . import data
 
-    rec = data.recording(recording)
+    rec = data.from_source_file(source_file) if source_file else data.recording(recording)
     chosen = [rec.track(t) for t in tracks] if tracks else rec.tracks
     results = []
     for t in chosen:
@@ -677,12 +680,14 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--seconds", type=float, default=120, help="seconds analysed per track, where it plays (default 120)")
     p.add_argument("--start", type=float, default=0, help="from this second of the recording")
     p.add_argument("--end", type=float, default=None, help="to this second")
+    p.add_argument("--source-file", help="a capture to check instead, as the mix_check tool writes it")
     p.add_argument("--no-masking", action="store_true")
     p.add_argument("--no-save", action="store_true")
     p.add_argument("--json", action="store_true", help="print the whole result as JSON")
     a = p.parse_args(argv)
     tracks = [int(t) if t.isdigit() else t for t in a.tracks] if a.tracks else None
-    result = check(a.recording, tracks, a.seconds, a.start, a.end, not a.no_masking, not a.no_save, progress=True)
+    result = check(a.recording, tracks, a.seconds, a.start, a.end, not a.no_masking, not a.no_save, progress=True,
+                   source_file=a.source_file)
     print(json.dumps(result, indent=2) if a.json else summary(result))
 
 

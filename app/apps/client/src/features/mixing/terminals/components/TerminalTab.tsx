@@ -60,6 +60,14 @@ export function TerminalTab({
         <span className={active ? 'font-medium text-fg' : 'text-fg-label'}>
           {terminal.label}
         </span>
+        {terminal.review && (
+          <span
+            className="rounded-[5px] border border-line px-1.5 text-fg-hint"
+            data-testid={`mixing-terminal-review-${terminal.id}`}
+          >
+            {t('terminals.review')}
+          </span>
+        )}
         <span className="sr-only">{status}</span>
         {!terminal.running && (
           <span aria-hidden className="text-fg-hint">

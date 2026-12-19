@@ -10,7 +10,7 @@ import { deviceIdArg } from '../console/schemas'
 export const recordingStopTool = defineTool({
   name: 'recording_stop',
   description:
-    'Stop a multitrack recording (the one running when recordingId is omitted): the files are closed and the USB routing it changed is put back.',
+    'Stop a multitrack recording (the one running when recordingId is omitted): the files are closed and the USB routing it changed is put back. Returns the recording; droppedFrames > 0 means audio was lost because the computer fell behind (0 when every frame was written).',
   input: z.object({
     recordingId: recordingIdArg.optional(),
     deviceId: deviceIdArg,

@@ -1,5 +1,6 @@
 import consoleSetup from './builtin/console-setup.md' with { type: 'text' }
 import lineCheck from './builtin/line-check.md' with { type: 'text' }
+import mixReview from './builtin/mix-review.md' with { type: 'text' }
 import phoneLineCheck from './builtin/phone-line-check.md' with { type: 'text' }
 import powerUp from './builtin/power-up.md' with { type: 'text' }
 import prepareSunday from './builtin/prepare-sunday.md' with { type: 'text' }
@@ -32,4 +33,5 @@ export const BUILTIN_PLAYBOOKS: ReadonlyMap<string, string> = new Map([
   ['room-measurement', roomMeasurement],
   ['stage-inputs', stageInputs],
   ['vocal-blend', vocalBlend],
+  ['mix-review', mixReview],
 ])

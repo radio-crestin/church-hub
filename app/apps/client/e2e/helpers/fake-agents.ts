@@ -67,7 +67,7 @@ function unixScript(program: Program, fails: boolean): string {
         ]
       : [
           'case "$*" in *" app-server")',
-          `  FAKE_AGENTS_BIN='${BIN}' exec '${process.execPath}' '${CODEX_APP_SERVER}' ;;`,
+          `  FAKE_AGENTS_BIN='${BIN}' exec '${process.execPath}' '${CODEX_APP_SERVER}' "$@" ;;`,
           'esac',
         ]),
     'if [ "$2" = "add" ]; then',
@@ -89,7 +89,7 @@ function windowsScript(program: Program, fails: boolean): string {
     `echo %*>> "${log}"`,
     program === 'claude'
       ? `echo %* | findstr /C:"--input-format stream-json" >nul && ("${process.execPath}" "${CLAUDE_STREAM}" %* & exit /b)`
-      : `echo %* | findstr /C:"app-server" >nul && (set "FAKE_AGENTS_BIN=${BIN}" & "${process.execPath}" "${CODEX_APP_SERVER}" & exit /b)`,
+      : `echo %* | findstr /C:"app-server" >nul && (set "FAKE_AGENTS_BIN=${BIN}" & "${process.execPath}" "${CODEX_APP_SERVER}" %* & exit /b)`,
     'if "%2"=="add" (',
     `  if not exist "%${dirVar}%" mkdir "%${dirVar}%"`,
     `  echo ${body}> "%${dirVar}%\\${file}"`,

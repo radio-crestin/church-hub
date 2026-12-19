@@ -76,6 +76,7 @@ export async function startLoopRecording(opts: {
     startedAt: null,
     pausedAt: null,
     pausedMs: 0,
+    droppedFrames: 0,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
     notes: [],
@@ -103,6 +104,7 @@ export async function startLoopRecording(opts: {
       levels: [],
       frames: 0,
       framesAt: startedAt,
+      droppedFrames: 0,
     })
     upsertRecording({
       ...recording,
@@ -121,10 +123,11 @@ export async function startLoopRecording(opts: {
     stop: async () => {
       // Someone stopped it already (recording_stop): it is kept as they left it.
       if (!activeRecordings.has(id)) return getRecording(id)
-      const { frames } = await audioRequest<{ frames: number }>('record.stop', {
-        id,
-      })
-      return finishRecording(id, { frames }, writer)
+      const { frames, droppedFrames } = await audioRequest<{
+        frames: number
+        droppedFrames: number
+      }>('record.stop', { id })
+      return finishRecording(id, { frames, droppedFrames }, writer)
     },
   }
 }

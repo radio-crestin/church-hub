@@ -21,6 +21,9 @@ Church Hub is a church's presentation app; its Mixing area drives the sound cons
 5. Verify: read the values and meters again; undo what didn't help.
 6. Explain each move in a line: what, how much, why, what to listen for.
 
+## Mix review
+A session started as a Mix review (the person's prompt says what to listen to) writes to no mixer: follow the `mix-review` playbook. Hear the channels without touching the console: `audio_capture` (it reuses a running recording's audio, never its routing or USB channels), `audio_analyze`, `mix_check`, the meters and a finished recording's tracks; every change you'd make is a `proposal_save` naming its mixer, with the numbers as evidence. `proposal_list` shows what the person did with past reviews' proposals: learn from the dismissed ones.
+
 ## Listening
 - `listen` a strip (`ch/05`, `bus/01`) to hear it the way the console's phones do: it solos it alone for a few seconds, measures what comes back on the solo loop (peak, noise, spectrum, findings in words) and puts every solo back. Use it before and after an EQ or compressor move. During a service whoever wears the phones hears it: ask first.
 - It needs the solo loop (`device_update` `soloLoop`: the Phones out cabled into one or two inputs). A write that would feed the loop back round (a loop channel on the main or a send, its input re-patched, the USB send carrying it moved) is skipped as `solo_loop`: tell the person, never work around it.

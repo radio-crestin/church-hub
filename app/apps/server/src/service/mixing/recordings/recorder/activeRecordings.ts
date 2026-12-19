@@ -10,6 +10,8 @@ export interface ActiveRecording {
   frames: number
   /** When `frames` was counted (epoch ms). */
   framesAt: number
+  /** Frames the audio process lost so far (it fell behind): the tracks skip there. */
+  droppedFrames: number
 }
 
 /** How far the clock runs on past the last count: a little over the 100 ms between the audio process's counts. */

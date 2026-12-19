@@ -808,6 +808,13 @@
       "left_other": "{{count}} weren’t applied: they’re for another mixer.",
       "decided": "This proposal was already decided."
     },
+    "review": {
+      "title": "Mix review",
+      "description": "An agent listens to the channels and proposes changes here. It can’t change any mixer.",
+      "placeholder": "Listen to the worship team and propose a better vocal blend",
+      "agent": "Agent",
+      "start": "Start with {{agent}}"
+    },
     "pane": {
       "sections": {
         "playbooks": "Sunday",
@@ -1385,7 +1392,8 @@
       "ask": "{{agent}} asks to use {{tool}}",
       "answer": "Answer",
       "later": "Later"
-    }
+    },
+    "review": "Review"
   },
   "stage": {
     "description": "What is plugged into each console input, who stands at it and what to watch out for. Nothing here changes the console.",
@@ -2037,14 +2045,17 @@
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",
-      "stopHint": "Stop the recording; what was recorded is kept"
+      "stopHint": "Stop the recording; what was recorded is kept",
+      "dropped": "{{lost}} of audio lost: the computer fell behind. The recording goes on; close other programs so no more is lost."
     },
     "status": {
       "recording": "Recording",
       "importing": "Importing {{percent}}%",
       "importProgress": "Import progress",
       "interrupted": "Interrupted",
-      "interruptedWhy": "Interrupted. {{why}}"
+      "interruptedWhy": "Interrupted. {{why}}",
+      "dropped": "{{lost}} lost",
+      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording"
     },
     "row": {
       "listen": "Listen",

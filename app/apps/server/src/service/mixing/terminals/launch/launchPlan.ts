@@ -33,7 +33,7 @@ export interface LaunchContext {
   agentSessionId: string | null
   /** That session has something to resume, not only an id. */
   resumable: boolean
-  /** A Mix review: Claude Code gets only the session's own MCP server, never one registered with the shared agent token. */
+  /** A Mix review: Claude Code and Codex get only the session's own MCP server, never one registered with the shared agent token. */
   review: boolean
 }
 
@@ -68,14 +68,30 @@ function codexArgs(ctx: LaunchContext, modeArgs: string[]): string[] {
 
 const toml = (text: string) => JSON.stringify(text)
 
-/** Codex's MCP config, as `-c` overrides: Church Hub over HTTP, the session's token from the environment. */
-function codexConfig(ctx: LaunchContext): string[] {
-  const server = `mcp_servers.${MCP_SERVER_NAME}`
+/** Church Hub over HTTP, the session's token from the environment: one MCP server's TOML keys. */
+function codexServer(ctx: LaunchContext): string[] {
   return [
-    `${server}.url=${toml(ctx.mcpUrl)}`,
-    `${server}.bearer_token_env_var=${toml(TOKEN_ENV)}`,
-    `${server}.http_headers={ "X-Church-Hub-Agent" = "Codex" }`,
-    `${server}.tool_timeout_sec=${TOOL_TIMEOUT_SEC}`,
+    `url=${toml(ctx.mcpUrl)}`,
+    `bearer_token_env_var=${toml(TOKEN_ENV)}`,
+    'http_headers={ "X-Church-Hub-Agent" = "Codex" }',
+    `tool_timeout_sec=${TOOL_TIMEOUT_SEC}`,
+  ]
+}
+
+/**
+ * Codex's MCP config, as `-c` overrides. A Mix review sets the whole
+ * `mcp_servers` table, which replaces the person's own (Codex's
+ * `--strict-mcp-config`): a Church Hub registered there with the shared
+ * agent token would let the review write to a mixer.
+ */
+function codexConfig(ctx: LaunchContext): string[] {
+  const servers = ctx.review
+    ? [
+        `mcp_servers={ ${toml(MCP_SERVER_NAME)} = { ${codexServer(ctx).join(', ')} } }`,
+      ]
+    : codexServer(ctx).map((entry) => `mcp_servers.${MCP_SERVER_NAME}.${entry}`)
+  return [
+    ...servers,
     ...(ctx.cwd === ctx.sessionDir
       ? [`projects={ ${toml(ctx.cwd)} = { trust_level = "trusted" } }`]
       : []),

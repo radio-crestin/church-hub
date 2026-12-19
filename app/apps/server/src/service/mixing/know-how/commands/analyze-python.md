@@ -37,7 +37,9 @@ changes = m.osc_list_changes()    # the change log: who changed what, when
 
 Where Church Hub keeps files (recordings of the analyser, pages, workspaces): `data_paths`. Audio files the person brings (a recording from a DAW or an X-Live card) can be read with `soundfile` / `librosa` from wherever they are.
 
-What works well today: sampling `osc_get_levels` / `osc_get_rta` over a song into a table; the analyser recordings (`osc_start_rta_recording` … `osc_stop_rta_recording`); the change log as a pandas DataFrame (who moves what, how often, which faders sit far from 0 dB). Audio and multitrack recordings in Church Hub come later.
+What works well today: sampling `osc_get_levels` / `osc_get_rta` over a song into a table; the analyser recordings (`osc_start_rta_recording` … `osc_stop_rta_recording`); the change log as a pandas DataFrame (who moves what, how often, which faders sit far from 0 dB); a multitrack recording's tracks (`church_hub.data.recording("latest")`, each track's WAV with its channel and tap).
+
+mixcheck, the checks a mixing engineer makes by ear as numbers: `python -m church_hub.mixcheck latest --json` (or `from church_hub import mixcheck; mixcheck.check("latest")`), per track its role, level, tone, gate, compressor, high-pass and the instrument masking each voice. The `mix_check` tool runs it for you on a recording or a capture.
 
 ## 3. Rust, when Python is too slow
 
