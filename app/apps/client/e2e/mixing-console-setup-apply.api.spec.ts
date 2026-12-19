@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path'
 import { MockDriver, setWorkdir } from '@church-hub/mixer-osc'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
 
@@ -60,6 +61,7 @@ test.describe('Mixing: applying and undoing a console setup', () => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await clearStage(request)
   })
 
   test.afterAll(async ({ request }) => {

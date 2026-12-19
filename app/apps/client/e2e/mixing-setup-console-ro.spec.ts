@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -26,6 +27,7 @@ test.describe('Mixing settings: the console setup review in Romanian', () => {
   test.beforeEach(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
+    await clearStage(request)
     micId = (
       await tool<{ id: string }>(request, 'room_set_mic', {
         name: `Voce ${Date.now()}`,
