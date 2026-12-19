@@ -67,7 +67,7 @@ export function SlideLabelPicker({
               onClick={() => onPick(label)}
               aria-pressed={!isAuto && label === current}
               data-testid="slide-label-option"
-              className={`truncate ${choice(!isAuto && label === current)}`}
+              className={`leading-tight break-words ${choice(!isAuto && label === current)}`}
             >
               {label}
             </button>
