@@ -1,0 +1,175 @@
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { TEST_AGENTS_DIR } from '../../playwright.config'
+
+/**
+ * Stand-ins for `claude` and `codex` on this worker's test server
+ * (playwright.config.ts looks for agents' programs only in TEST_AGENTS_DIR's
+ * `bin`). Each records its arguments in `<program>.log` and, for `mcp add`,
+ * writes the agent's config with Church Hub in it, as the real one does;
+ * `claude` run headless hands over to fake-claude-stream.mjs and
+ * `codex app-server` to fake-codex-app-server.mjs; a
+ * failing one says its arguments on stderr and exits 3. Never the real
+ * programs, never the developer's own configs.
+ */
+
+type Program = 'claude' | 'codex'
+
+const BIN = join(TEST_AGENTS_DIR, 'bin')
+/** Claude Code headless (stream-json), played by a Node script beside this one. */
+const HELPERS = dirname(fileURLToPath(import.meta.url))
+const CLAUDE_STREAM = join(HELPERS, 'fake-claude-stream.mjs')
+/** Codex's app server, played by another. */
+const CODEX_APP_SERVER = join(HELPERS, 'fake-codex-app-server.mjs')
+/** Each Codex thread/start's params, as the stand-in got them. */
+const CODEX_THREADS = join(BIN, 'codex-threads.jsonl')
+const CODEX_RESUMES = join(BIN, 'codex-resumes.jsonl')
+const CODEX_SIGNED_OUT = join(BIN, 'codex-signed-out')
+const isWindows = process.platform === 'win32'
+
+/** The config `mcp add` writes, relative to its folder variable. */
+const CONFIGS: Record<Program, { dirVar: string; file: string; body: string }> =
+  {
+    claude: {
+      dirVar: 'CLAUDE_CONFIG_DIR',
+      file: '.claude.json',
+      body: '{"mcpServers":{"church-hub":{"type":"http"}}}',
+    },
+    codex: {
+      dirVar: 'CODEX_HOME',
+      file: 'config.toml',
+      body: '[mcp_servers.church-hub]',
+    },
+  }
+
+function unixScript(program: Program, fails: boolean): string {
+  const { dirVar, file, body } = CONFIGS[program]
+  const log = join(BIN, `${program}.log`)
+  if (fails) {
+    return `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\necho "refused: $*" >&2\nexit 3\n`
+  }
+  return [
+    '#!/bin/sh',
+    `printf '%s\\n' "$*" >> '${log}'`,
+    ...(program === 'claude'
+      ? [
+          'case "$*" in *"--input-format stream-json"*)',
+          `  exec '${process.execPath}' '${CLAUDE_STREAM}' "$@" ;;`,
+          'esac',
+        ]
+      : [
+          'case "$*" in *" app-server")',
+          `  FAKE_AGENTS_BIN='${BIN}' exec '${process.execPath}' '${CODEX_APP_SERVER}' "$@" ;;`,
+          'esac',
+        ]),
+    'if [ "$2" = "add" ]; then',
+    `  mkdir -p "$${dirVar}"`,
+    `  printf '%s\\n' '${body}' > "$${dirVar}/${file}"`,
+    'fi',
+    '',
+  ].join('\n')
+}
+
+function windowsScript(program: Program, fails: boolean): string {
+  const { dirVar, file, body } = CONFIGS[program]
+  const log = join(BIN, `${program}.log`)
+  if (fails) {
+    return `@echo off\r\necho %*>> "${log}"\r\necho refused: %* 1>&2\r\nexit /b 3\r\n`
+  }
+  return [
+    '@echo off',
+    `echo %*>> "${log}"`,
+    program === 'claude'
+      ? `echo %* | findstr /C:"--input-format stream-json" >nul && ("${process.execPath}" "${CLAUDE_STREAM}" %* & exit /b)`
+      : `echo %* | findstr /C:"app-server" >nul && (set "FAKE_AGENTS_BIN=${BIN}" & "${process.execPath}" "${CODEX_APP_SERVER}" %* & exit /b)`,
+    'if "%2"=="add" (',
+    `  if not exist "%${dirVar}%" mkdir "%${dirVar}%"`,
+    `  echo ${body}> "%${dirVar}%\\${file}"`,
+    ')',
+    '',
+  ].join('\r\n')
+}
+
+/** Puts a stand-in for `program` where the test server looks for it. */
+export function installFakeAgent(program: Program, { fails = false } = {}) {
+  mkdirSync(BIN, { recursive: true })
+  const path = join(BIN, isWindows ? `${program}.cmd` : program)
+  const script = isWindows
+    ? windowsScript(program, fails)
+    : unixScript(program, fails)
+  writeFileSync(path, script, { mode: 0o755 })
+}
+
+/** What the stand-in for `program` was run with, one call per line. */
+export function fakeAgentCalls(program: Program): string[] {
+  const log = join(BIN, `${program}.log`)
+  if (!existsSync(log)) return []
+  return readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean)
+}
+
+/** The params of each thread the stand-in Codex app server was asked to start. */
+export function fakeCodexThreads(): Record<string, unknown>[] {
+  if (!existsSync(CODEX_THREADS)) return []
+  return readFileSync(CODEX_THREADS, 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+}
+
+/** The params of each thread the stand-in Codex app server was asked to resume. */
+export function fakeCodexResumes(): Record<string, unknown>[] {
+  if (!existsSync(CODEX_RESUMES)) return []
+  return readFileSync(CODEX_RESUMES, 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+}
+
+function jsonLines<T>(path: string): T[] {
+  if (!existsSync(path)) return []
+  return readFileSync(path, 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as T)
+}
+
+/** What Church Hub steered into the stand-in Codex's running turns (turn/steer's params). */
+export function fakeCodexSteers() {
+  return jsonLines<{
+    expectedTurnId: string
+    input: { type: string; text?: string; path?: string }[]
+  }>(join(BIN, 'codex-steers.jsonl'))
+}
+
+/** The `-c` overrides the stand-in Codex was started with, one list per start. */
+export function fakeCodexOverrides() {
+  return jsonLines<string[]>(join(BIN, 'codex-overrides.jsonl'))
+}
+
+/** The stand-in Codex can't start a thread (not signed in) while `out`. */
+export function signOutFakeCodex(out: boolean) {
+  if (out) writeFileSync(CODEX_SIGNED_OUT, '')
+  else rmSync(CODEX_SIGNED_OUT, { force: true })
+}
+
+/** Writes an agent's config as if Church Hub were registered in it by hand. */
+export function writeFakeAgentConfig(program: Program) {
+  const { file, body } = CONFIGS[program]
+  // The folders playwright.config.ts gives CLAUDE_CONFIG_DIR and CODEX_HOME.
+  const dir = join(TEST_AGENTS_DIR, program)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, file), `${body}\n`)
+}
+
+/** No agent installed or connected: the stand-ins, their logs and configs gone. */
+export function removeFakeAgents() {
+  rmSync(TEST_AGENTS_DIR, { recursive: true, force: true })
+}

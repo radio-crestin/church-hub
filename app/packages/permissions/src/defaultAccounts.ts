@@ -41,7 +41,8 @@ const WORSHIP_TEAM_BASE: readonly BuiltInPermission[] = [
   'music.use',
   'livestream.use',
   'live_translation.use',
-  'mixing.use',
+  'mixing.view',
+  'mixing.control',
 ]
 
 /**

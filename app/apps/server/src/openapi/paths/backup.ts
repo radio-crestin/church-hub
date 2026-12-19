@@ -355,6 +355,18 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
                           bibleTranslations: { type: 'integer' },
                           users: { type: 'integer' },
                           screens: { type: 'integer' },
+                          mixingSnapshots: {
+                            type: 'integer',
+                            description: "The sound console's snapshots",
+                          },
+                          mixingBackups: {
+                            type: 'integer',
+                            description: "The sound console's backups",
+                          },
+                          mixingChanges: {
+                            type: 'integer',
+                            description: 'Changes in the Mixing change log',
+                          },
                         },
                       },
                       songs: {
@@ -584,7 +596,7 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
       tags: ['Backup'],
       summary: 'Write a backup to the local folder',
       description:
-        'Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and copies it into the configured local folder, without the chat and the proposals, then prunes older local backups down to the retention setting. Fails with `backup_check_failed` when the copy fails its check (nothing is written). Works without a Google account. Only accessible from localhost.',
+        "Takes a consistent snapshot of the database (`VACUUM INTO`), checks it (`PRAGMA quick_check`) and copies it into the configured local folder, without the chat and the proposals, then prunes older local backups down to the retention setting; with audio in backups chosen (Mixing › Recordings), copies the recordings' audio after. Fails with `backup_check_failed` when the copy fails its check (nothing is written). Works without a Google account. Only accessible from localhost.",
       responses: {
         '200': {
           description: 'Local backup written',
@@ -599,6 +611,11 @@ export const backupPaths: Record<string, Record<string, unknown>> = {
                       success: { type: 'boolean' },
                       fileName: { type: 'string' },
                       path: { type: 'string' },
+                      audioError: {
+                        type: 'string',
+                        description:
+                          "The database was backed up, but copying the recordings' audio failed: why",
+                      },
                     },
                   },
                 },

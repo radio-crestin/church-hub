@@ -1,0 +1,63 @@
+import { useTranslation } from 'react-i18next'
+
+import { DroppedAudioText } from './DroppedAudioText'
+import { planText } from '../../utils/planText'
+import type { Recording } from '../types'
+
+/**
+ * A row's status: recording, importing with its progress, interrupted with
+ * why; the audio it lost, if any, after it; nothing for a clean take.
+ */
+export function RecordingRowStatus({ recording }: { recording: Recording }) {
+  const { t } = useTranslation('mixing')
+  if (recording.status === 'recording') {
+    return (
+      <span className="text-xs font-medium text-fg">
+        {t('recordings.status.recording')}
+      </span>
+    )
+  }
+  if (recording.status === 'importing') {
+    const percent = Math.round((recording.imported?.progress ?? 0) * 100)
+    return (
+      <span className="flex items-center gap-2 text-xs text-fg-label tabular-nums">
+        {t('recordings.status.importing', { percent })}
+        <span
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={t('recordings.status.importProgress')}
+          className="h-1 w-16 overflow-hidden rounded-full bg-field"
+        >
+          <span
+            className="block h-full bg-fg-label"
+            style={{ width: `${percent}%` }}
+          />
+        </span>
+      </span>
+    )
+  }
+  const dropped = (
+    <DroppedAudioText
+      droppedFrames={recording.droppedFrames}
+      sampleRate={recording.sampleRate}
+      variant="row"
+    />
+  )
+  if (recording.status === 'interrupted') {
+    return (
+      <>
+        <span className="truncate text-xs text-fg-hint">
+          {recording.error
+            ? t('recordings.status.interruptedWhy', {
+                why: planText(recording.error, t),
+              })
+            : t('recordings.status.interrupted')}
+        </span>
+        {dropped}
+      </>
+    )
+  }
+  return dropped
+}

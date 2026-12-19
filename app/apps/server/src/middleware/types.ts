@@ -15,6 +15,10 @@ export interface RequestContext {
   permissions?: Permission[]
   /** Signed in with a screen link (T-214): the link. */
   screenLink?: ScreenLink
+  /** An AI agent on this computer, with the Mixing agent token (CH-281) or a session's own. */
+  agent?: true
+  /** The Church Hub session whose own token the agent used (its terminal id). */
+  agentSession?: string
 }
 
 /**

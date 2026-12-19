@@ -39,17 +39,25 @@
     "active": true,
     "targets": ["app", "dmg", "nsis"],
     "createUpdaterArtifacts": true,
-    "externalBin": ["bin/church-hub-sidecar", "bin/church-hub-ffmpeg"],
+    "externalBin": [
+      "bin/church-hub-sidecar",
+      "bin/church-hub-ffmpeg",
+      "bin/church-hub-audio",
+      "bin/church-hub-plugin-host"
+    ],
     "macOS": {
       "minimumSystemVersion": "13.0"
     },
     "resources": {
       "../apps/client/dist": "client-dist",
+      "../apps/server/python": "python",
       "resources/midi-native": "midi-native",
       "resources/ffmpeg": "ffmpeg",
       "resources/default-backgrounds": "default-backgrounds",
       "resources/theme-backgrounds": "theme-backgrounds",
-      "resources/song-libraries": "song-libraries"
+      "resources/song-libraries": "song-libraries",
+      "crates/church-hub-audio/LICENSE": "licenses/church-hub-audio/LICENSE",
+      "crates/church-hub-audio/NOTICE.md": "licenses/church-hub-audio/NOTICE.md"
     },
     "icon": [
       "icons/32x32.png",

@@ -35,15 +35,23 @@ import { handleChordVersionRoutes } from '../routes/chord-versions'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
 import { handleLivestreamHlsRoutes } from '../routes/livestream-hls'
 import { handleMIDIRoutes } from '../routes/midi'
 import { handleMixingRoutes } from '../routes/mixing'
+import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
+import { handleMixingHostFxPluginRoutes } from '../routes/mixing-hostfx-plugins'
+import { handleMixingMonitorRoutes } from '../routes/mixing-monitor'
+import { handleLocalPageRoutes } from '../routes/mixing-page-local'
+import { handleSignalPageRoutes } from '../routes/mixing-signal'
+import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
 import { handleMusicRoutes } from '../routes/music'
 import { handleNotificationRoutes } from '../routes/notifications'
+import { handleObsSyncPageRoute } from '../routes/obs-sync-page'
 import { handlePresentationGalleryMediaRoutes } from '../routes/presentation-gallery-media'
 import { handleProgramProposalRoutes } from '../routes/program-proposals'
 import { handleProposalRoutes } from '../routes/proposals'
@@ -174,6 +182,11 @@ import {
 import { clearLogs, openLogsFolder, readRecentLogs } from '../service/logs'
 import { correctLyrics } from '../service/lyrics-correction'
 import { loadMIDIShortcuts } from '../service/midi/shortcuts'
+import {
+  readTerminalSettings,
+  redeemTerminalTicket,
+  socketSize,
+} from '../service/mixing/terminals'
 import { getExternalInterfaces } from '../service/network'
 import {
   addSlideHighlight,
@@ -375,7 +388,7 @@ import {
   broadcastSlideHighlights,
   broadcastSongUpdated,
 } from '../websocket'
-import { socketTokens } from '../websocket/socketAuth'
+import { socketHolds, socketTokens } from '../websocket/socketAuth'
 
 /**
  * Sent as `ticket` in a successful login answer: phone apps released before
@@ -480,6 +493,15 @@ export function createFetchHandler(): (
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
 
+    // A page a program on this computer serves (public: its link's secret
+    // is the key). Before the origin check: its own requests come from no
+    // origin, by design, and it drops every credential they carry.
+    const localPage = await handleLocalPageRoutes(req, new URL(req.url))
+    if (localPage) {
+      logResponse(req, localPage.status, requestStartTime)
+      return localPage
+    }
+
     // Before any route (the WebSocket and preflights too): a request
     // another site's page could have sent with the user's credentials.
     const untrusted = refuseUntrustedRequest(req)
@@ -497,12 +519,20 @@ export function createFetchHandler(): (
 
     // WebSocket upgrade for /ws endpoint
     if (url.pathname === '/ws') {
+      // Who opens it decides whether it may follow and watch the mixer: the
+      // app's own windows (which can't always send the sign-in cookie on a
+      // socket), else someone with mixing.view, by its cookie or `?token=`.
+      const local = isLocalhost(req)
+      const tokens = socketTokens(req, url)
+      const auth = local ? null : await combinedAuthMiddleware(req)
+      const mixingView =
+        local ||
+        (auth?.response === null &&
+          auth.context !== null &&
+          requirePermission('mixing.view')(auth.context) === null) ||
+        (await socketHolds({ tokens }, ['mixing.view']))
       const success = server.upgrade(req, {
-        data: {
-          clientId: '',
-          local: isLocalhost(req),
-          tokens: socketTokens(req, url),
-        },
+        data: { clientId: '', local, tokens, mixingView },
       })
 
       if (success) {
@@ -511,11 +541,47 @@ export function createFetchHandler(): (
 
       return new Response('WebSocket upgrade failed', { status: 400 })
     }
+
+    // A terminal's viewer socket: its one-time ticket, issued behind the
+    // terminal permissions (POST /api/mixing/terminals/{id}/ticket), is its
+    // only key; a client without one is refused.
+    if (url.pathname === '/ws/terminal') {
+      const ticket = redeemTerminalTicket(url.searchParams.get('ticket'))
+      const remote = !isLocalhost(req)
+      // Other devices turned off since the ticket was issued: refused too.
+      if (!ticket || (remote && !readTerminalSettings().otherDevices)) {
+        logResponse(req, 403, requestStartTime)
+        return handleCors(
+          req,
+          Response.json(
+            { error: 'Not allowed to watch this terminal' },
+            { status: 403 },
+          ),
+        )
+      }
+      const upgraded = server.upgrade(req, {
+        data: {
+          clientId: '',
+          terminal: {
+            terminalId: ticket.terminalId,
+            canInput: ticket.canInput,
+            remote,
+            ...socketSize(url),
+          },
+        },
+      })
+      if (upgraded) return undefined as unknown as Response
+      return new Response('WebSocket upgrade failed', { status: 400 })
+    }
     let _context: RequestContext | null = null
 
     // A user's sign-in link (public: it carries the user's token)
     const userLink = await handleUserLinkRoute(req, url, handleCors)
     if (userLink) return userLink
+
+    // The camera sync's flash page for phones (public: the test's token is its key)
+    const obsSyncPage = await handleObsSyncPageRoute(req, url, handleCors)
+    if (obsSyncPage) return obsSyncPage
 
     // OpenAPI documentation endpoints (public)
     if (url.pathname === '/api/docs') {
@@ -855,6 +921,10 @@ export function createFetchHandler(): (
         )
       }
     }
+
+    // The phone test-signal page (PUBLIC: its link's id is the key)
+    const signalPage = await handleSignalPageRoutes(req, url, handleCors)
+    if (signalPage) return signalPage
 
     // GET /api/analytics (PUBLIC): may usage data be sent, and the install id
     const analyticsConsent = handleAnalyticsConsentRead(req, url, handleCors)
@@ -1548,6 +1618,15 @@ export function createFetchHandler(): (
     ): Promise<Response | null> =>
       backupLocalhostGuard() ??
       (need === 'admin' ? await requireAppAuth() : checkPermission(need))
+
+    // What happened to this computer's data at startup: an administrator
+    // here reads and dismisses it (routes/data-notice.ts)
+    if (url.pathname === DATA_NOTICE_PATH) {
+      const guard = await localGuard('admin')
+      if (guard) return guard
+      const noticeResponse = handleDataNoticeRoutes(req)
+      if (noticeResponse) return handleCors(req, noticeResponse)
+    }
 
     // Church Hub Cloud backup (free, Google sign-in): this machine, and
     // each route's permission (routes/cloud-backup-permissions.ts)
@@ -7895,6 +7974,36 @@ export function createFetchHandler(): (
     )
     if (midiResponse) return midiResponse
 
+    // AI agents in Mixing: MCP, the tools' REST twins, connecting an agent
+    const mixingAgentResponse = await handleMixingAgentRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (mixingAgentResponse) return mixingAgentResponse
+
+    // Host FX: installing a plug-in from the app (its file as the body)
+    const pluginInstallResponse = await handleMixingHostFxPluginRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (pluginInstallResponse) return pluginInstallResponse
+
+    // Terminals in Mixing: agents and a shell in a PTY on this computer
+    const mixingTerminalResponse = await handleMixingTerminalRoutes(
+      req,
+      url,
+      handleCors,
+      checkPermission,
+      _context,
+    )
+    if (mixingTerminalResponse) return mixingTerminalResponse
+
     // Mixing's default mix, its overrides and following the service
     const mixingFollowResponse = await handleMixingFollowRoutes(
       req,
@@ -7913,6 +8022,19 @@ export function createFetchHandler(): (
       _context?.userId ?? null,
     )
     if (mixingResponse) return mixingResponse
+
+    // Monitor audio: the mixes it can stream, and a listener's socket
+    const monitorResponse = await handleMixingMonitorRoutes(
+      req,
+      url,
+      server,
+      handleCors,
+      checkPermission,
+    )
+    if (monitorResponse === SOCKET_UPGRADED) {
+      return undefined as unknown as Response
+    }
+    if (monitorResponse) return monitorResponse
 
     // Screen share routes (native capture frames, MJPEG stream)
     const screenShareResponse = await handleScreenShareRoutes(

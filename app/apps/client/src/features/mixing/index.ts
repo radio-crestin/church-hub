@@ -1,1 +1,7 @@
 export { MixingPage } from './components/MixingPage'
+export { AgentMemorySettingsPage } from './components/settings-pages/AgentMemorySettingsPage'
+export { AgentsSettingsPage } from './components/settings-pages/AgentsSettingsPage'
+export { HearingSettingsPage } from './components/settings-pages/HearingSettingsPage'
+export { LayoutSettingsPage } from './components/settings-pages/LayoutSettingsPage'
+export { MixingSettingsOverview } from './components/settings-pages/MixingSettingsOverview'
+export { PythonSettingsPage } from './components/settings-pages/PythonSettingsPage'

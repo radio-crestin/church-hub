@@ -27,7 +27,16 @@ export interface MixingStatus {
   error: 'no_answer' | 'connect_failed' | null
 }
 
-export type StripKind = 'channel' | 'bus' | 'main'
+/** A console's strips, the same on every console (server: service/mixing/types.ts). */
+export type StripKind =
+  | 'channel'
+  | 'auxin'
+  | 'fxreturn'
+  | 'bus'
+  | 'fxsend'
+  | 'matrix'
+  | 'dca'
+  | 'main'
 
 /** A strip as the console has it: `on` false is muted, `level` is the fader in dB (-90 is -∞). */
 export interface MixStrip {
@@ -38,38 +47,82 @@ export interface MixStrip {
   color: string
   on: boolean
   level: number
+  /** -100 (left) to 100 (right); null on a DCA. */
+  pan: number | null
+  /** The DCA groups it belongs to, 1-based. */
+  dcas: number[]
+  /** The mute groups it belongs to, 1-based; empty on a DCA. */
+  muteGroups: number[]
 }
 
 export interface MixState {
   channels: MixStrip[]
+  /** Aux ins and FX returns. */
+  returns: MixStrip[]
   buses: MixStrip[]
+  fxSends: MixStrip[]
+  matrices: MixStrip[]
+  dcas: MixStrip[]
   main: MixStrip
 }
 
-/** `send`: a channel's send into a bus (X Air 7-10: an effect). `console`: a setting of the whole console. */
-export type MixTarget =
-  | { kind: 'channel'; number: number }
-  | { kind: 'bus'; number: number }
+export type StripTarget =
+  | { kind: Exclude<StripKind, 'main'>; number: number }
   | { kind: 'main' }
+
+/**
+ * A Host FX slot's chain, or one effect of it (`effect` its id in the chain,
+ * `type` the built-in effect or plug-in), on the virtual mixer, on the saved
+ * console `console`; `label` names it ("Vox Chain · Vocal Plate"). Params:
+ * `chain`, `bypass`, `param/<id>`, `plugin/<id>`.
+ */
+export interface HostFxTarget {
+  kind: 'hostfx'
+  console: string
+  slot: string
+  effect?: string
+  type?: string
+  label: string
+}
+
+/**
+ * The broadcast mix on the virtual mixer (CH-299): the whole mix, a channel, group or effects bus by name, or the
+ * master; `insert` one effect of its chain. `label` names it ("Broadcast · Kick").
+ */
+export interface BroadcastTarget {
+  kind: 'broadcast'
+  node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
+  name?: string
+  insert?: string
+  label: string
+}
+
+/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), or Host FX or the broadcast mix on the virtual mixer. */
+export type MixTarget =
+  | StripTarget
   | { kind: 'send'; channel: number; bus: number }
+  | { kind: 'fx'; number: number }
+  | { kind: 'headamp'; number: number }
   | { kind: 'console' }
+  | HostFxTarget
+  | BroadcastTarget
 
-/** Any other setting: its path under the strip (`eq/1/g`), or from the root for the console (`dca/1/fader`). */
-export type MixSettingPath = `${string}/${string}`
+export type MixParamValue = boolean | number | string
 
-export type MixSettingValue = number | string
+/** One value: `on`, `level`, `name`, `color`, or a path as the console names it (`eq/2/g`, `gate/thr`). */
+export interface MixValue {
+  target: MixTarget
+  param: string
+  value: MixParamValue
+}
 
-export type MixParamValue = boolean | MixSettingValue
-
-export type MixValue =
+/** A mix layer's value: a strip's or a send's mute (`on`) or level in dB (`level`). */
+export type LayerValue =
   | { target: MixTarget; param: 'on'; value: boolean }
   | { target: MixTarget; param: 'level'; value: number }
-  | { target: MixTarget; param: MixSettingPath; value: MixSettingValue }
 
-export type MixParam = Pick<MixValue, 'target' | 'param'>
-
-/** How the console's parameter table describes a setting. */
-export type SettingType =
+/** A parameter's type and range, as the console has it (server: @church-hub/mixer-osc ParameterType). */
+export type ParameterType =
   | { kind: 'string' }
   | { kind: 'enum'; values: string[] }
   | { kind: 'int'; min: number; max: number }
@@ -78,20 +131,30 @@ export type SettingType =
   | { kind: 'level'; minDb: number; maxDb: number }
   | { kind: 'bitmap'; bits: number }
 
-/** A setting of the console as it has it now (GET /api/mixing/settings). */
-export interface ConsoleSetting {
+/** A parameter of a target with what the console has now (GET /api/mixing/params). */
+export interface MixParamInfo {
   target: MixTarget
-  param: MixValue['param']
+  param: string
   address: string
   description: string
-  type: SettingType
-  unit?: string
-  value: MixParamValue
-  /** Who may set it: `mix` (mixing.use), `setup` (mixing.setup), `confirm` (mixing.setup and a confirmation each time; never kept in a mix). */
-  access: SettingAccess
+  type: ParameterType
+  /** Empty when it has none (an effect's Size); null when the console doesn't say. */
+  unit: string | null
+  readonly: boolean
+  /** Its own starting value, where it has one per use (an effect's settings). */
+  defaultValue?: number
+  value: MixParamValue | null
 }
 
-export type SettingAccess = 'mix' | 'setup' | 'confirm'
+/** A console this computer knows (Settings › Consoles). */
+export interface SavedConsole extends ConsoleAddress {
+  id: string
+  name: string
+  /** Its Phones out cabled back into one or two inputs, for Listen. */
+  soloLoop?: SoloLoop
+  /** The one chosen now. */
+  active: boolean
+}
 
 /** A console that answered discovery. */
 export interface DiscoveredConsole {
@@ -103,7 +166,25 @@ export interface DiscoveredConsole {
   firmware?: string
 }
 
-export type MixingTab = 'service' | 'mixer' | 'setup'
+/** The workspace's views (docs/design/mixing.md). */
+export type MixingView =
+  | 'service'
+  | 'mixer'
+  | 'console'
+  | 'recordings'
+  | 'rooms'
+  | 'stream'
+  | 'settings'
+  | 'agents'
+
+/** A place of Stream opened full width (`/mixing?view=stream&place=broadcast`). */
+export type StreamPlace = 'broadcast'
+
+/** Setup's sections, one per entry of SETUP_SECTIONS. */
+export type { SetupSection } from './components/setup/setupSections'
+
+/** The panes around a view: shown and hidden per view; where each sits is the workspace's (Edit layout). */
+export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
 
 /** Who made a logged change: someone in Church Hub, the default mix and its overrides, an undo, the assistant, or the mixer itself. */
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
@@ -113,6 +194,18 @@ export type SkipReason =
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'
+  | 'solo_loop'
+
+/** The console in the room (over OSC), or Church Hub's virtual mixer (its processing for the broadcast). */
+export type MixerKind = 'console' | 'virtual'
+
+/** Which mixer (server: service/mixing/mixers/types.ts): a console by its saved id, or the virtual mixer (`virtual`). */
+export interface MixerTag {
+  kind: MixerKind
+  id: string
+  /** null for a console since forgotten. */
+  name: string | null
+}
 
 /** One logged change (server: service/mixing/changes/types.ts). */
 export interface MixChange {
@@ -130,7 +223,13 @@ export interface MixChange {
   undoOf: number | null
   /** The undo that undid this change, if one did. */
   undoneBy: number | null
+  /** The effect type change whose new effect reset this setting: shown and undone with it. */
+  resetOf: number | null
   user: { id: number; name: string | null } | null
+  /** The agent that made it over MCP ("Claude Code"); null otherwise. */
+  agent: string | null
+  /** The mixer it went to; null when no console was chosen. */
+  mixer: MixerTag | null
   at: number
 }
 
@@ -144,13 +243,13 @@ export interface ChangePage {
 export interface MixLock {
   key: string
   target: MixTarget
-  param: MixValue['param']
+  param: string
   since: number
 }
 
 export interface UndoRefusal {
   changeId: number
-  reason: 'changed_since' | 'already_undone' | 'not_undoable'
+  reason: 'changed_since' | 'already_undone' | 'not_undoable' | 'other_mixer'
   current?: MixParamValue
 }
 
@@ -167,7 +266,7 @@ export interface MixLayer {
   scope: MixLayerScope
   /** '' for the default; the OBS scene's name, or the song's id. */
   key: string
-  values: MixValue[]
+  values: LayerValue[]
   /** It changes what the room hears too: a channel's or the main mix's mute or fader. */
   affectsRoom: boolean
   /** Its scene or song was deleted: it applies to nothing until one comes back or it is removed. */
@@ -193,3 +292,130 @@ export interface MixingSafety {
   /** The preacher's channel number, or null when not chosen. */
   preacherChannel: number | null
 }
+
+/** The strip soloed alone on the phones now (server: service/mixing/listen/types.ts). */
+export interface ListenStatus {
+  /** As the console names it: "ch/05", "bus/1", "lr". */
+  strip: string
+  label: string
+  mode: 'pfl' | 'afl' | null
+  since: number
+  by: { userId: number | null; agent: string | null }
+  /** The person's own solos, cleared for the listen and put back after it. */
+  clearedSolos: string[]
+}
+
+/** A console's solo loop: its Phones out cabled back into one or two of its inputs. */
+export interface SoloLoop {
+  channels: number[]
+  offsetDb?: number
+  note?: string
+}
+
+export interface SoloLoopProblem {
+  channel: number
+  kind: 'unmuted' | 'main' | 'send' | 'usbReturn' | 'dca'
+  severity: 'danger' | 'warning'
+  send?: {
+    what: string
+    to: { kind: 'bus' | 'fxsend'; number: number }
+    db: number
+  }
+  dcas?: number[]
+  /** The write that puts it right. */
+  fix?: { address: string; value: string | number }
+}
+
+/** The chosen console's solo loop, whether it is safe, and where the computer hears it (GET /api/mixing/solo-loop). */
+export interface SoloLoopReport {
+  loop: SoloLoop | null
+  channels: number[]
+  problems: SoloLoopProblem[]
+  safe: boolean
+  usbSends: number[]
+}
+
+/** A snapshot (taken, captured, imported) or a console backup (on connect, on demand). */
+export type SceneKind = 'snapshot' | 'backup'
+
+/** A whole scene of the console, without its lines. */
+export interface MixScene {
+  id: number
+  kind: SceneKind
+  origin: 'manual' | 'capture' | 'connect' | 'import'
+  /** The saved console it was read from. */
+  consoleId: string | null
+  family: 'x32' | 'xair'
+  /** Empty: named by when and how it was made. */
+  name: string
+  nodeCount: number
+  /** Nodes the mixer never answered for when it was read (0: whole). */
+  missing: number
+  createdAt: number
+  updatedAt: number
+}
+
+/** One parameter that differs, from `before` to `after`; `count` changes took it there. */
+export interface MixDiffEntry extends Pick<MixValue, 'target' | 'param'> {
+  address?: string
+  before: MixParamValue | null
+  after: MixParamValue | null
+  count: number
+  /** Scene diffs: setup rather than sound, which a restore leaves unless asked. */
+  setup?: SceneSetup
+}
+
+/** Setup a restore leaves as it is unless asked: routing, +48V, the console's own settings. */
+export type SceneSetup = 'routing' | 'phantom' | 'console'
+
+export interface RestoreResult {
+  planned: MixDiffEntry[]
+  /** Undo it as one; null on a dry run or with nothing to write. */
+  groupId: string | null
+  applied: number
+  skipped: number
+  /** The write the mixer didn't take: what came before it is in `groupId`. */
+  failed: { address: string; error: string } | null
+  /** Only part of it was written (`failed`, or `unread` nodes). */
+  partial: boolean
+  /** Scene nodes the mixer didn't answer for: left as they are. */
+  unread: string[]
+  /** Setup that differs and was left as it is. */
+  held: { setup: SceneSetup; count: number }[]
+}
+
+/** What a write through the change log did. */
+export interface TrackedResult {
+  groupId: string
+  mixer: MixerTag | null
+  applied: MixChange[]
+  skipped: MixChange[]
+  /** The write the mixer didn't take: what came before it is in `groupId`. */
+  failed: { change: MixValue; error: string } | null
+}
+
+/** A moment in the service marked in the Changes view. */
+export interface MixLocator {
+  id: number
+  name: string
+  at: number
+}
+
+/** Which changes the Changes view shows: by who, which strip, since when. */
+export interface ChangeFilter {
+  sources?: ChangeSource[]
+  /** Strip keys: `channel:3`. */
+  targets?: string[]
+  since?: number
+  until?: number
+  /** The mixers they went to, by id (a saved console's, `virtual`). */
+  mixers?: string[]
+}
+
+/** A text in a plan: a message key under the `plan.` keys of the mixing namespace, and its params (said by utils/planText): a Host FX or monitor routing plan's purposes, notes and warnings. */
+export interface PlanText {
+  key: string
+  params?: Record<string, PlanParam>
+}
+
+export type PlanParam = string | number | PlanText | PlanText[]

@@ -1,0 +1,53 @@
+import { endMonitorStream } from './endMonitorStream'
+import { monitorStreams } from './monitorStreams'
+import { onAudioEvent } from '../../audio/audioSidecarClient'
+
+/** Queued past this, a listener skips packets until it catches up (its jitter buffer covers the gap). */
+const MAX_BUFFERED = 64 * 1024
+
+let watching = false
+
+/**
+ * Relays the audio process's monitor packets to each stream's listeners as
+ * binary messages, and ends the streams it stops (a lost device, the
+ * process gone). Subscribed once, on the first stream.
+ */
+export function watchMonitorEvents(): void {
+  if (watching) return
+  watching = true
+  onAudioEvent((event) => {
+    if (event.event === 'process.exited') {
+      for (const mixKey of [...monitorStreams.keys()]) {
+        endMonitorStream(
+          mixKey,
+          { code: 'audioProcess', message: 'The audio process stopped.' },
+          true,
+        )
+      }
+      return
+    }
+    if (event.event !== 'monitor.packet' && event.event !== 'monitor.ended')
+      return
+    const stream = [...monitorStreams.values()].find(
+      (s) => s.audioId === event.id,
+    )
+    if (!stream) return
+    if (event.event === 'monitor.ended') {
+      // streamLost: the device went, and its monitor with it. encoderFailed: the monitor's tap is still there to stop.
+      const lost = event.reason !== 'encoderFailed'
+      endMonitorStream(
+        stream.mixKey,
+        lost
+          ? { code: 'usbLost', message: "The console's USB audio was lost." }
+          : { code: 'audioProcess', message: "The monitor's encoder failed." },
+        lost,
+      )
+      return
+    }
+    const packet = Buffer.from(String(event.data), 'base64')
+    for (const sink of stream.listeners) {
+      if (sink.bufferedAmount() > MAX_BUFFERED) continue
+      sink.send(packet)
+    }
+  })
+}

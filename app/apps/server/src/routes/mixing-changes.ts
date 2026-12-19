@@ -1,4 +1,5 @@
-import { isConfirmed, refuseSettings } from './mixing-setting-access'
+import { parseChangeFilter } from './mixing-change-filter'
+import { refuseSetup } from './mixing-setting-access'
 import type { CheckPermission } from '../middleware/route-permissions'
 import {
   applyTracked,
@@ -18,6 +19,9 @@ import {
   undoChange,
   undoGroup,
 } from '../service/mixing'
+import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
+import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
+import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
 
 const MAX_PAGE = 200
 const DEFAULT_PAGE = 50
@@ -46,7 +50,11 @@ function pageOf(url: URL) {
   if (before !== null && !Number.isInteger(Number(before))) {
     throw new MixingInputError('`before` must be a change id')
   }
-  return listChanges(limit, before === null ? undefined : Number(before))
+  return listChanges({
+    ...parseChangeFilter(url),
+    limit,
+    before: before === null ? undefined : Number(before),
+  })
 }
 
 /** 404 when there was nothing to undo, 409 when nothing could be undone. */
@@ -106,27 +114,6 @@ async function applyAsTest(req: Request, userId: number | null) {
   return Response.json({ data: result }, { status: result.failed ? 502 : 200 })
 }
 
-/** An undo writes back what the changes replaced: it needs what writing them needs. */
-async function answerUndo(
-  req: Request,
-  changes: MixChange[],
-  undo: (options: {
-    force: boolean
-    userId: number | null
-  }) => Promise<UndoResult | null>,
-  checkPermission: CheckPermission,
-  userId: number | null,
-): Promise<Response> {
-  const body = await readBody(req)
-  const refused = refuseSettings(
-    changes.map((one) => one.change),
-    checkPermission,
-    isConfirmed(body),
-  )
-  if (refused) return refused
-  return undoAnswer(await undo({ force: body.force === true, userId }))
-}
-
 /** /api/mixing changes, undo, the operator's locks and the safety limits. */
 export async function answerMixingChanges(
   req: Request,
@@ -135,29 +122,31 @@ export async function answerMixingChanges(
   checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
+  const options = async () => ({
+    force: (await readBody(req)).force === true,
+    userId,
+  })
+  // An undo writes back what the changes replaced: it needs what writing them needs.
+  const refuseUndo = (changes: MixChange[]) =>
+    refuseSetup(
+      changes.map(({ change }) => change),
+      checkPermission,
+    )
   const undoOne = /^POST \/api\/mixing\/changes\/(\d+)\/undo$/.exec(route)
   if (undoOne) {
     const id = Number(undoOne[1])
     const change = getChange(id)
-    return answerUndo(
-      req,
-      change ? [change] : [],
-      (options) => undoChange(id, options),
-      checkPermission,
-      userId,
-    )
+    const refused = refuseUndo(change ? [change] : [])
+    if (refused) return refused
+    return undoAnswer(await undoChange(id, await options()))
   }
-  const groupId = /^POST \/api\/mixing\/changes\/groups\/([\w-]+)\/undo$/.exec(
+  const undoSet = /^POST \/api\/mixing\/changes\/groups\/([\w-]+)\/undo$/.exec(
     route,
-  )?.[1]
-  if (groupId) {
-    return answerUndo(
-      req,
-      getAppliedGroup(groupId),
-      (options) => undoGroup(groupId, options),
-      checkPermission,
-      userId,
-    )
+  )
+  if (undoSet?.[1]) {
+    const refused = refuseUndo(getAppliedGroup(undoSet[1]))
+    if (refused) return refused
+    return undoAnswer(await undoGroup(undoSet[1], await options()))
   }
   switch (route) {
     case 'GET /api/mixing/changes':
@@ -175,6 +164,24 @@ export async function answerMixingChanges(
       return Response.json({ data: safety() })
     case 'POST /api/mixing/test/apply-tracked':
       return MIXING_TEST_HOOKS ? applyAsTest(req, userId) : null
+    case 'POST /api/mixing/test/hostfx-engine-exit': {
+      if (!MIXING_TEST_HOOKS) return null
+      const { failRestarts } = await readBody(req)
+      killEngineForTest(
+        Number.isInteger(failRestarts) ? Number(failRestarts) : 0,
+      )
+      return Response.json({ data: { exited: true } })
+    }
+    case 'POST /api/mixing/test/broadcast-write': {
+      if (!MIXING_TEST_HOOKS) return null
+      const result = await broadcastWriteForTest(await readBody(req), userId)
+      return Response.json({ data: result })
+    }
+    case 'POST /api/mixing/test/broadcast-feed-drop': {
+      if (!MIXING_TEST_HOOKS) return null
+      await dropFeedForTest((await readBody(req)).feed)
+      return Response.json({ data: { dropped: true } })
+    }
     default:
       return null
   }

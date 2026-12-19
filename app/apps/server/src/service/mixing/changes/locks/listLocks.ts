@@ -2,7 +2,7 @@ import { asc } from 'drizzle-orm'
 
 import { getDatabase } from '../../../../db'
 import { mixingLocks } from '../../../../db/schema'
-import type { MixTarget, MixValue } from '../../types'
+import type { MixParam, MixTarget } from '../../types'
 import type { MixLock } from '../types'
 
 /** The parameters the operator holds, oldest first. */
@@ -15,7 +15,7 @@ export function listLocks(): MixLock[] {
     .map((row) => ({
       key: row.paramKey,
       target: JSON.parse(row.target) as MixTarget,
-      param: row.param as MixValue['param'],
+      param: row.param as MixParam,
       since: row.lockedAt.getTime(),
     }))
 }

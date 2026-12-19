@@ -24,8 +24,7 @@ function isProtected({ change, preacherChannel }: ChangeCheck): boolean {
 
 function mutesOrLowers({ change, current }: ChangeCheck): boolean {
   if (change.param === 'on') return change.value === false && current !== false
-  if (change.param === 'level') return change.value < Number(current)
-  return false
+  return change.param === 'level' && Number(change.value) < Number(current)
 }
 
 /** A send faded fully out or back in: how automation mutes a send on X Air, not a level step. */
@@ -40,7 +39,7 @@ function switchesSend({ change, current, source }: ChangeCheck): boolean {
 function stepTooLarge(check: ChangeCheck): boolean {
   const { change, current } = check
   if (change.param !== 'level' || switchesSend(check)) return false
-  return Math.abs(change.value - Number(current)) > MAX_LEVEL_STEP_DB
+  return Math.abs(Number(change.value) - Number(current)) > MAX_LEVEL_STEP_DB
 }
 
 /**

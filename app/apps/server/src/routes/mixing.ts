@@ -1,53 +1,61 @@
 import { answerMixingChanges } from './mixing-changes'
+import { answerMixingConsoleSnapshots } from './mixing-console-snapshots'
+import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
+import { answerMixingEquipment } from './mixing-equipment'
+import { answerMixingListen } from './mixing-listen'
+import { answerMixingLocators } from './mixing-locators'
+import { answerMixingMeasureTest } from './mixing-measure-test'
+import { answerMixingMeters } from './mixing-meters'
+import { answerMixingMixers } from './mixing-mixers'
+import { answerMixingMoments } from './mixing-moments'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
-import { isConfirmed, refuseSettings } from './mixing-setting-access'
+import { answerMixingRecordingTest } from './mixing-recording-test'
+import { answerMixingRouting } from './mixing-routing'
+import { answerMixingScenes } from './mixing-scenes'
+import { refuseSetup } from './mixing-setting-access'
+import { answerMixingWatch } from './mixing-watch'
+import { errorStatus } from './mixingErrorStatus'
 import {
   type CheckPermission,
   checkRoutePermission,
 } from '../middleware/route-permissions'
 import {
   applyTracked,
-  type ConsoleAddress,
-  type ConsoleKind,
-  connectConsole,
-  DEMO_CONSOLE,
-  disconnectConsole,
   discoverConsoles,
-  forgetConsole,
   getMixingStatus,
   MixingInputError,
-  MixingNotConnectedError,
   parseMixValues,
-  readConsoleSettings,
+  parseTargetKey,
   readMixState,
-  saveConsole,
+  readTargetParams,
+  type TrackedApply,
 } from '../service/mixing'
+import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
+import { readConsoleSection } from '../service/mixing/console/readConsoleSection'
 import { mixingLogger } from '../service/mixing/logger'
+import {
+  connectMixer,
+  disconnectMixer,
+  listParameters,
+} from '../service/mixing/tools'
 
 type HandleCors = (req: Request, res: Response) => Response
 
-const KINDS: ConsoleKind[] = ['x32', 'xair', 'practice']
-const DEFAULT_PORTS: Record<ConsoleKind, number> = {
-  x32: 10023,
-  xair: 10024,
-  practice: 0,
+/** A drag's gesture from an apply request: `{ id, end }`. */
+function parseGesture(body: unknown): TrackedApply['gesture'] {
+  const raw = (body as { gesture?: unknown } | null)?.gesture
+  if (raw === undefined) return undefined
+  const { id, end } = (raw ?? {}) as { id?: unknown; end?: unknown }
+  if (typeof id !== 'string' || id === '' || typeof end !== 'boolean') {
+    throw new MixingInputError('`gesture` is { id: text, end: true or false }')
+  }
+  return { id, end }
 }
 
-/** A connect request's console; throws MixingInputError on anything else. */
-function parseConsoleAddress(body: unknown): ConsoleAddress {
-  const raw = (body ?? {}) as Record<string, unknown>
-  const kind = raw.kind as ConsoleKind
-  if (!KINDS.includes(kind)) {
-    throw new MixingInputError('`kind` must be x32, xair or practice')
-  }
-  if (kind === 'practice') return DEMO_CONSOLE
-  const host = typeof raw.host === 'string' ? raw.host.trim() : ''
-  if (!host) throw new MixingInputError('`host` is the mixer’s IP address')
-  const port = raw.port === undefined ? DEFAULT_PORTS[kind] : Number(raw.port)
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new MixingInputError('`port` must be a UDP port (1-65535)')
-  }
-  return { kind, host, port }
+function targetOf(url: URL) {
+  const key = url.searchParams.get('target')
+  if (!key) throw new MixingInputError('`target` is a target key: channel:3')
+  return parseTargetKey(key)
 }
 
 async function readJson(req: Request): Promise<unknown> {
@@ -70,25 +78,30 @@ async function answer(
       return Response.json({ data: getMixingStatus() })
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
-    case 'GET /api/mixing/settings': {
-      const prefix = url.searchParams.get('prefix') ?? ''
-      return Response.json({ data: await readConsoleSettings(prefix) })
-    }
+    case 'GET /api/mixing/params':
+      // The console's own parameters are read by section (routing, -prefs).
+      return Response.json({
+        data:
+          url.searchParams.get('target') === 'console'
+            ? await readConsoleSection(url.searchParams.getAll('section'))
+            : await readTargetParams(targetOf(url)),
+      })
+    case 'GET /api/mixing/parameters':
+      return Response.json({
+        data: listParameters(url.searchParams.get('section') ?? undefined),
+      })
     case 'POST /api/mixing/apply': {
       // A person's change: logged, and locked from automation until resumed.
       const body = await readJson(req)
       const changes = parseMixValues(body)
-      const refused = refuseSettings(
-        changes,
-        checkPermission,
-        isConfirmed(body),
-      )
+      const refused = refuseSetup(changes, checkPermission)
       if (refused) return refused
       const result = await applyTracked({
         changes,
         source: 'operator',
         reason: null,
         userId,
+        gesture: parseGesture(body),
       })
       return Response.json(
         { data: result },
@@ -105,25 +118,50 @@ async function answer(
       return Response.json({ data: await discoverConsoles({ host, port }) })
     }
     case 'POST /api/mixing/connect': {
-      const address = parseConsoleAddress(await readJson(req))
-      saveConsole(address)
-      return Response.json({ data: await connectConsole(address) })
+      const body = await readJson(req)
+      const address = parseConsoleAddress(body)
+      const name = (body as { name?: unknown }).name
+      return Response.json({
+        data: await connectMixer({
+          ...address,
+          name: typeof name === 'string' ? name : undefined,
+        }),
+      })
     }
     case 'POST /api/mixing/disconnect':
-      forgetConsole()
-      return Response.json({ data: await disconnectConsole() })
+      return Response.json({ data: await disconnectMixer() })
     default:
-      return answerMixingChanges(req, url, userId, checkPermission)
+      return (
+        (await answerMixingConsoles(req, url, () => readJson(req))) ??
+        (await answerMixingConsoleSnapshots(
+          req,
+          url,
+          () => readJson(req),
+          userId,
+        )) ??
+        (await answerMixingScenes(req, url, userId, checkPermission)) ??
+        (await answerMixingMixers(req, url, userId)) ??
+        (await answerMixingLocators(req, url)) ??
+        (await answerMixingMoments(req, url, userId, checkPermission)) ??
+        (await answerMixingWatch(req, url)) ??
+        (await answerMixingRouting(req, url)) ??
+        (await answerMixingMeters(req, url, () => readJson(req))) ??
+        (await answerMixingEquipment(req, url)) ??
+        (await answerMixingListen(
+          req,
+          url,
+          () => readJson(req),
+          userId,
+          checkPermission,
+        )) ??
+        (await answerMixingChanges(req, url, userId, checkPermission)) ??
+        (await answerMixingRecordingTest(req, url)) ??
+        answerMixingMeasureTest(req, url, userId)
+      )
   }
 }
 
-function errorStatus(error: unknown): number {
-  if (error instanceof MixingInputError) return 400
-  if (error instanceof MixingNotConnectedError) return 409
-  return 500
-}
-
-/** /api/mixing: the console's connection, its strips, typed mix changes (no raw OSC from clients), the change log, undo and the operator's locks. */
+/** /api/mixing: the console's connection and saved consoles, its strips and parameters, typed mix changes (no raw OSC from clients), the change log, undo and the operator's locks. */
 export async function handleMixingRoutes(
   req: Request,
   url: URL,
@@ -150,7 +188,6 @@ export async function handleMixingRoutes(
         error: String(error),
       })
     }
-    const message = error instanceof Error ? error.message : String(error)
-    return handleCors(req, Response.json({ error: message }, { status }))
+    return handleCors(req, Response.json(mixingErrorBody(error), { status }))
   }
 }

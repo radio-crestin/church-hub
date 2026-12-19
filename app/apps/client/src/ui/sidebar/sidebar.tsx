@@ -21,6 +21,8 @@ import { InstallAppItem } from '../../features/app-install/components/InstallApp
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useChatUnreadBadge } from '../../features/chat'
 import { useKioskSettings } from '../../features/kiosk'
+import { MixingSidebarItem } from '../../features/mixing/components/nav/MixingSidebarItem'
+import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
 import { SidebarMusic } from '../../features/music'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
@@ -120,10 +122,14 @@ export function Sidebar({
   const getPageMenu = useSidebarPageMenu()
 
   // The notifications bell lives in the header, at the right of the name.
+  // With it, the notice of an agent waiting on the person, on any page.
   const bell = isScreenRoute ? null : (
-    <NotificationsBell
-      onClick={(e) => handleSidebarItemClick('/notifications', e)}
-    />
+    <>
+      <NotificationsBell
+        onClick={(e) => handleSidebarItemClick('/notifications', e)}
+      />
+      <AgentWaitingNotice />
+    </>
   )
 
   // Settings, a gear beside the bell.
@@ -246,10 +252,9 @@ export function Sidebar({
                   {t(`sidebar:groups.${group.id}`)}
                 </h2>
               )}
-              {group.items.map((item) => (
-                <SidebarItem
-                  key={item.id}
-                  menuTriggerProps={pageMenu.triggerProps(() =>
+              {group.items.map((item) => {
+                const itemProps = {
+                  menuTriggerProps: pageMenu.triggerProps(() =>
                     getPageMenu(
                       {
                         pageId: item.id,
@@ -265,25 +270,38 @@ export function Sidebar({
                       },
                       group.items,
                     ),
-                  )}
-                  pageId={item.id}
-                  icon={item.icon}
-                  label={item.label}
-                  to={item.to}
-                  isCollapsed={isCollapsed}
-                  isActive={
+                  ),
+                  pageId: item.id,
+                  icon: item.icon,
+                  label: item.label,
+                  to: item.to,
+                  isCollapsed,
+                  isActive:
                     location.pathname === item.to ||
-                    location.pathname.startsWith(`${item.to}/`)
-                  }
-                  className="md:flex"
-                  onClick={(e) => handleSidebarItemClick(item.to, e)}
-                  nativeWindowSettings={getItemNativeWindowSettings(item.id)}
-                  iconName={getItemIconName(item.id)}
-                  externalUrl={getItemExternalUrl(item.id)}
-                  customIconUrl={item.customIconUrl}
-                  unreadCount={unreadCounts[item.id]}
-                />
-              ))}
+                    location.pathname.startsWith(`${item.to}/`),
+                  className: 'md:flex',
+                  onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
+                    handleSidebarItemClick(item.to, e),
+                  nativeWindowSettings: getItemNativeWindowSettings(item.id),
+                  iconName: getItemIconName(item.id),
+                  externalUrl: getItemExternalUrl(item.id),
+                  customIconUrl: item.customIconUrl,
+                  unreadCount: unreadCounts[item.id],
+                }
+                // Mixing's views open from it, as a submenu.
+                return item.id === 'mixing' ? (
+                  <MixingSidebarItem
+                    key={item.id}
+                    {...itemProps}
+                    onNavigate={() => {
+                      handleSidebarItemClick(item.to)
+                      setIsMobileMenuOpen(false)
+                    }}
+                  />
+                ) : (
+                  <SidebarItem key={item.id} {...itemProps} />
+                )
+              })}
             </section>
           ))}
 

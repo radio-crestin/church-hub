@@ -4,15 +4,29 @@ import type { MixState, MixStrip, MixTarget } from '../types'
 
 function stripName(
   strips: MixStrip[] | undefined,
-  kind: 'channel' | 'bus',
+  kind: Exclude<MixStrip['kind'], 'main'>,
   number: number,
   t: TFunction,
 ): string {
-  const strip = strips?.find((candidate) => candidate.number === number)
+  const strip = strips?.find(
+    (candidate) => candidate.kind === kind && candidate.number === number,
+  )
   return strip?.name || t(`mixing:strip.${kind}`, { number })
 }
 
-/** What a mix value sets, by the console's names: "Lead Vox", "Main", "Lead Vox → Mon Vox". */
+function stripsOf(mix: MixState | undefined, kind: MixStrip['kind']) {
+  if (!mix) return undefined
+  return [
+    ...mix.channels,
+    ...mix.returns,
+    ...mix.buses,
+    ...mix.fxSends,
+    ...mix.matrices,
+    ...mix.dcas,
+  ].filter((strip) => strip.kind === kind)
+}
+
+/** What a mix value sets, by the console's names: "Lead Vox", "Main", "Lead Vox → Mon Vox", "Effect 1"; a Host FX slot or effect, or the broadcast mix's, by its own ("Vox Chain · Vocal Plate", "Broadcast · Kick"). */
 export function targetLabel(
   target: MixTarget,
   mix: MixState | undefined,
@@ -26,11 +40,21 @@ export function targetLabel(
         channel: stripName(mix?.channels, 'channel', target.channel, t),
         bus: stripName(mix?.buses, 'bus', target.bus, t),
       })
-    case 'channel':
-      return stripName(mix?.channels, 'channel', target.number, t)
-    case 'bus':
-      return stripName(mix?.buses, 'bus', target.number, t)
+    case 'fx':
+      return t('mixing:strip.fx', { number: target.number })
+    case 'headamp':
+      return t('mixing:strip.headamp', { number: target.number })
     case 'console':
       return t('mixing:strip.console')
+    case 'hostfx':
+    case 'broadcast':
+      return target.label
+    default:
+      return stripName(
+        stripsOf(mix, target.kind),
+        target.kind,
+        target.number,
+        t,
+      )
   }
 }

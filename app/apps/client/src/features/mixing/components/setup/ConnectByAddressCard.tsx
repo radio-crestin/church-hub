@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SettingsSection } from '~/features/settings/components/SettingsSection'
 import { Button } from '~/ui/button'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
-import { Select } from '~/ui/select'
-import { SetupCard } from './SetupCard'
+import { NativeSelect } from '~/ui/select'
 import { useConsoleConnection } from '../../hooks/useConsoleConnection'
 
 type RealConsoleKind = 'x32' | 'xair'
@@ -14,8 +14,6 @@ const DEFAULT_PORT: Record<RealConsoleKind, number> = {
   x32: 10023,
   xair: 10024,
 }
-
-const HOST_HINT_ID = 'mixing-host-hint'
 
 interface ConnectByAddressCardProps {
   canSetup: boolean
@@ -28,8 +26,6 @@ export function ConnectByAddressCard({ canSetup }: ConnectByAddressCardProps) {
   const [kind, setKind] = useState<RealConsoleKind>('x32')
   const [host, setHost] = useState('')
   const [port, setPort] = useState('')
-  const isHostMissing = !host.trim()
-  const showHostHint = canSetup && isHostMissing
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -41,7 +37,7 @@ export function ConnectByAddressCard({ canSetup }: ConnectByAddressCardProps) {
   }
 
   return (
-    <SetupCard
+    <SettingsSection
       testId="mixing-connect-address"
       title={t('setup.address.title')}
       description={t('setup.address.description')}
@@ -52,7 +48,7 @@ export function ConnectByAddressCard({ canSetup }: ConnectByAddressCardProps) {
       >
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="mixing-kind">{t('setup.address.kind')}</Label>
-          <Select
+          <NativeSelect
             id="mixing-kind"
             value={kind}
             disabled={!canSetup}
@@ -86,22 +82,16 @@ export function ConnectByAddressCard({ canSetup }: ConnectByAddressCardProps) {
             onChange={(event) => setPort(event.target.value.replace(/\D/g, ''))}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+        <div className="sm:col-span-3">
           <Button
             type="submit"
             size="sm"
-            disabled={!canSetup || isHostMissing || connect.isPending}
-            aria-describedby={showHostHint ? HOST_HINT_ID : undefined}
+            disabled={!canSetup || !host.trim() || connect.isPending}
           >
             {t('setup.connect')}
           </Button>
-          {showHostHint && (
-            <p id={HOST_HINT_ID} className="text-xs text-fg-hint">
-              {t('setup.address.needsHost')}
-            </p>
-          )}
         </div>
       </form>
-    </SetupCard>
+    </SettingsSection>
   )
 }

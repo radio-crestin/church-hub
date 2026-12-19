@@ -32,6 +32,15 @@ export const MAIN_EQ_TYPE_VALUES = ['LCut', 'LShv', 'PEQ', 'VEQ', 'HShv', 'HCut'
 export const SEND_TYPE_VALUES = ['IN/LC', '<-EQ', 'EQ->', 'PRE', 'POST', 'GRP'] as const;
 export const BUS_SEND_TYPE_VALUES = ['IN/LC', '<-EQ', 'EQ->', 'PRE', 'POST'] as const;
 
+/**
+ * Where an output (XLR, aux, P16) takes its source (`/outputs/{main,aux,p16}/NN/pos`): the send taps, each with a
+ * `+M` that goes silent while the channel is muted. IN/LC = the channel's input after its low cut, <-EQ before the
+ * EQ, EQ-> after it, PRE after all of its processing before the fader, POST after the fader. Unlike an X Air USB
+ * send there is no socket tap. A bus or main source is a mix, taken after its fader. The node is `src pos invert`,
+ * as Patrick-Gilles Maillot's X32 scene tools (X32SetScene) read and write it.
+ */
+export const X32_OUTPUT_TAPS = ['IN/LC', 'IN/LC+M', '<-EQ', '<-EQ+M', 'EQ->', 'EQ->+M', 'PRE', 'PRE+M', 'POST'] as const;
+
 export const INSERT_SEL_VALUES = ['OFF', 'FX1L', 'FX1R', 'FX2L', 'FX2R', 'FX3L', 'FX3R', 'FX4L', 'FX4R', 'FX5L', 'FX5R', 'FX6L', 'FX6R', 'FX7L', 'FX7R', 'FX8L', 'FX8R', 'AUX1', 'AUX2', 'AUX3', 'AUX4', 'AUX5', 'AUX6'] as const;
 
 export const GATE_FILTER_TYPE_VALUES = ['LC6', 'LC12', 'HC6', 'HC12', '1.0', '2.0', '3.0', '5.0', '10.0'] as const;

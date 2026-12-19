@@ -12,7 +12,14 @@ import {
 } from '@dnd-kit/core'
 import { snapCenterToCursor } from '@dnd-kit/modifiers'
 import { GripHorizontal } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import {
+  Fragment,
+  type RefObject,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from 'react'
 import {
   Group,
   Panel,
@@ -27,6 +34,10 @@ import { WorkspaceEditToolbar } from './WorkspaceEditToolbar'
 import { WorkspaceSeparator } from './WorkspaceSeparator'
 import { WorkspaceTabs } from './WorkspaceTabs'
 import {
+  useCollapsedColumns,
+  type WorkspaceControl,
+} from '../hooks/useCollapsedColumns'
+import {
   COLUMN_MIN_PERCENT,
   useLastColumnToggle,
 } from '../hooks/useLastColumnToggle'
@@ -39,6 +50,7 @@ import { sizesWithColumnHidden } from '../service/sizesWithColumnHidden'
 import { parseDropZoneId } from '../service/workspaceDropZoneId'
 import { sizesStorageKey } from '../service/workspaceStorage'
 import type {
+  WorkspaceColumn,
   WorkspaceDropTarget,
   WorkspaceLayout,
   WorkspacePanel,
@@ -50,8 +62,12 @@ interface WorkspaceProps {
   panels: WorkspacePanel[]
   /** Where panels sit until the operator moves them. */
   defaultLayout: WorkspaceLayout
-  /** Width each default column opens at, e.g. `['30%', '40%', '30%']`. */
-  defaultColumnSizes?: string[]
+  /**
+   * Width each column opens at, e.g. `['30%', '40%', '30%']`, in the order
+   * of the columns shown; or worked out from those columns, for a page whose
+   * panels come and go and can be moved between them.
+   */
+  defaultColumnSizes?: string[] | ((columns: WorkspaceColumn[]) => string[])
   /**
    * The panel showing the slide (the page's preview). Its column gets a
    * hide/show button on the divider before it, like the last column's, and
@@ -76,6 +92,13 @@ interface WorkspaceProps {
    */
   activeTab?: string
   onActiveTabChange?: (id: string) => void
+  /**
+   * Told which panels sit in a column dragged shut from its divider, so the
+   * page's own show/hide buttons can say they are hidden.
+   */
+  onHiddenPanelsChange?: (panelIds: string[]) => void
+  /** Lets the page bring back a panel whose column is shut (`showPanel`). */
+  controlRef?: RefObject<WorkspaceControl | null>
   className?: string
 }
 
@@ -99,12 +122,14 @@ export function Workspace({
   id,
   panels,
   defaultLayout,
-  defaultColumnSizes,
+  defaultColumnSizes: defaultColumnSizesOf,
   previewPanelId,
   stacked,
   stackedAsTabs = false,
   activeTab,
   onActiveTabChange,
+  onHiddenPanelsChange,
+  controlRef,
   className = '',
 }: WorkspaceProps) {
   const available = panels.filter((panel) => panel.available !== false)
@@ -141,6 +166,11 @@ export function Workspace({
     }))
     .filter((column) => column.panelIds.length > 0)
 
+  const defaultColumnSizes =
+    typeof defaultColumnSizesOf === 'function'
+      ? defaultColumnSizesOf(columns)
+      : defaultColumnSizesOf
+
   const columnKey = columns.map((column) => column.id).join('|')
   const columnIds = useMemo(
     () => (columnKey === '' ? [] : columnKey.split('|')),
@@ -175,6 +205,18 @@ export function Workspace({
       ? columns[previewIndex].id
       : undefined,
     Number.parseFloat(defaultColumnSizes?.[previewIndex] ?? '40%'),
+  )
+
+  const collapsedColumns = useCollapsedColumns(
+    groupRef,
+    columns,
+    defaultColumnSizes,
+    onHiddenPanelsChange,
+  )
+  useImperativeHandle(
+    controlRef,
+    () => ({ showPanel: collapsedColumns.showPanel }),
+    [collapsedColumns.showPanel],
   )
 
   const sensors = useSensors(
@@ -263,7 +305,10 @@ export function Workspace({
         editing ? 'min-h-0 min-w-0 flex-1' : `min-h-0 min-w-0 ${className}`
       }
       defaultLayout={columnSizes}
-      onLayoutChanged={onLayoutChanged}
+      onLayoutChanged={(sizes, meta) => {
+        onLayoutChanged(sizes, meta)
+        collapsedColumns.report(sizes)
+      }}
     >
       {columns.map((column, index) => {
         const isLastColumn = index > 0 && index === lastIndex

@@ -32,7 +32,7 @@ const layer = {
     orphaned: {
       type: 'boolean',
       description:
-        'Its scene or song no longer exists in Church Hub. Deleting a scene or a song never removes its override (that needs `mixing.use`): it stays here until removed, and a scene of the same name brings it back into use.',
+        'Its scene or song no longer exists in Church Hub. Deleting a scene or a song never removes its override (that needs `mixing.control`): it stays here until removed, and a scene of the same name brings it back into use.',
     },
     updatedAt: { type: 'integer', description: 'Unix ms' },
   },
@@ -92,7 +92,7 @@ const notConnected = {
 }
 
 const following =
-  'When it applies, the console follows at once: only what differs from what it has is written, as one change group (`source: automation`, `userRule`: the user’s own saved settings, so the protected-strip and step limits don’t apply), skipping parameters the operator has taken over. A value only an override sets goes back to what the console had before, once no layer sets it. Changing a setting outside the mix families (setting it, changing it or dropping it) also needs `mixing.setup`; routing, outputs, preamp gain and 48 V are never kept in a mix (400).'
+  'When it applies, the console follows at once: only what differs from what it has is written, as one change group (`source: automation`, `userRule`: the user’s own saved settings, so the protected-strip and step limits don’t apply), skipping parameters the operator has taken over. A value only an override sets goes back to what the console had before, once no layer sets it.'
 
 export const mixingFollowPaths = {
   '/api/mixing/mixes': {
@@ -100,7 +100,7 @@ export const mixingFollowPaths = {
       tags: ['Mixing'],
       summary: 'The default mix and its overrides',
       description:
-        'Every mix layer this computer has: the default and the overrides per OBS scene and song. When one changes, pages receive `mixing_changed` (`what: mixes`). Needs `mixing.use`.',
+        'Every mix layer this computer has: the default and the overrides per OBS scene and song. When one changes, pages receive `mixing_changed` (`what: mixes`). Needs `mixing.view`.',
       security,
       responses: {
         '200': {
@@ -114,7 +114,7 @@ export const mixingFollowPaths = {
     put: {
       tags: ['Mixing'],
       summary: 'Save the default mix or an override',
-      description: `Saves exactly these values (one per parameter: a later one replaces an earlier). ${following} Needs \`mixing.use\`.`,
+      description: `Saves exactly these values (one per parameter: a later one replaces an earlier). ${following} Needs \`mixing.control\`, and \`mixing.setup\` too for the console's setup (routing, +48V, its own settings).`,
       security,
       parameters: [layerPath],
       requestBody: {
@@ -151,7 +151,7 @@ export const mixingFollowPaths = {
     patch: {
       tags: ['Mixing'],
       summary: 'Change some values of the default mix or an override',
-      description: `Adds or replaces the values in \`set\` and drops the parameters in \`remove\` (\`{ target, param }\`), keeping the rest: one setting at a time, without sending the whole layer. Creates the layer when there is none; a layer left with no values is removed (\`data: null\`). ${following} Needs \`mixing.use\`.`,
+      description: `Adds or replaces the values in \`set\` and drops the parameters in \`remove\` (\`{ target, param }\`), keeping the rest: one setting at a time, without sending the whole layer. Creates the layer when there is none; a layer left with no values is removed (\`data: null\`). ${following} Needs \`mixing.control\`, and \`mixing.setup\` too for the console's setup (routing, +48V, its own settings).`,
       security,
       parameters: [layerPath],
       requestBody: {
@@ -202,7 +202,7 @@ export const mixingFollowPaths = {
     delete: {
       tags: ['Mixing'],
       summary: 'Remove an override, or clear the default mix',
-      description: `What it set goes back to the layer below. ${following} Needs \`mixing.use\`.`,
+      description: `What it set goes back to the layer below. ${following} Needs \`mixing.control\`.`,
       security,
       parameters: [layerPath],
       responses: {
@@ -216,7 +216,7 @@ export const mixingFollowPaths = {
       tags: ['Mixing'],
       summary: 'Save the console as the default mix',
       description:
-        "Saves what the console has now as the default mix: the parameters in `params` (their values are ignored), else the default's own, else every channel's and bus's mute and fader. Needs `mixing.use`.",
+        "Saves what the console has now as the default mix: the parameters in `params` (their values are ignored), else the default's own, else every channel's and bus's mute and fader. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
       security,
       requestBody: {
         required: false,
@@ -236,7 +236,7 @@ export const mixingFollowPaths = {
       tags: ['Mixing'],
       summary: 'Following the service',
       description:
-        'Whether the mix follows the service or is paused, where the service is (the OBS scene on air and the song on screen), the layers that apply and the effective mix. Needs `mixing.use`.',
+        'Whether the mix follows the service or is paused, where the service is (the OBS scene on air and the song on screen), the layers that apply and the effective mix. Needs `mixing.view`.',
       security,
       responses: {
         '200': { description: 'The status', content: data(followStatus) },
@@ -246,7 +246,7 @@ export const mixingFollowPaths = {
       tags: ['Mixing'],
       summary: 'Follow the service, or pause',
       description:
-        'Paused, nothing is applied. Following again, the console catches up with the effective mix at once. Remembered on this computer. Needs `mixing.use`.',
+        'Paused, nothing is applied. Following again, the console catches up with the effective mix at once. Remembered on this computer. Needs `mixing.control`.',
       security,
       requestBody: {
         required: true,

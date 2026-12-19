@@ -170,20 +170,6 @@ export class OscClient {
     this.socket.send(buf, 0, buf.length, this.targetPort, this.targetIp);
   }
 
-  /** X-Air meter subscribe: /meters ,siii "<meterPath>" 0 0 0 */
-  sendMeterSubscribe(meterPath: string): void {
-    if (this.closed) return;
-    const buf = encodeOscMessage('/meters', [meterPath, 0, 0, 0]);
-    this.socket.send(buf, 0, buf.length, this.targetPort, this.targetIp);
-  }
-
-  /** X-Air meter renew: /renew ,s "<meterPath>" (path without leading slash) */
-  sendRenew(meterPath: string): void {
-    if (this.closed) return;
-    const buf = encodeOscMessage('/renew', [meterPath]);
-    this.socket.send(buf, 0, buf.length, this.targetPort, this.targetIp);
-  }
-
   sendFloat(address: string, value: number): void {
     if (this.closed) return;
     const addressBuf = writeOscString(address);
@@ -221,9 +207,14 @@ export class OscClient {
    * Fire all /node requests in a burst, collect responses asynchronously.
    * Returns a map of nodePath -> response line (e.g. "/ch/01/config \"Vocal\" 6 OFF 0").
    * Inter-packet delay prevents overwhelming the mixer's UDP buffer.
+   * Throws as soon as the client is closed: nothing can answer it anymore, and
+   * a read waiting out its timeouts would hold up whoever waits on it.
    */
   async nodesBurst(nodePaths: string[], interPacketDelayMs = 2, timeoutMs = 15000): Promise<Map<string, string>> {
     const results = new Map<string, string>();
+    const stopIfClosed = () => {
+      if (this.closed) throw new Error('OscClient closed');
+    };
 
     const unsub = this.onMessage((msg) => {
       if (msg.address === 'node' || msg.address === '/node') {
@@ -234,31 +225,35 @@ export class OscClient {
       }
     });
 
-    // Fire all /node requests, `interPacketDelayMs` apart on average. Paced against the clock, not a sleep per
-    // request: Windows' timers wake every ~15 ms, so 2 ms sleeps made a full scene read several times slower.
-    const sendStart = Date.now();
-    for (let i = 0; i < nodePaths.length; i++) {
-      this.send('/node', nodePaths[i]!);
-      const ahead = sendStart + (i + 1) * interPacketDelayMs - Date.now();
-      if (ahead > 0) await new Promise((r) => setTimeout(r, ahead));
-    }
-
-    // Wait for responses — stop early if no new results for 2s
-    let lastSize = results.size;
-    let lastChangeTime = Date.now();
-    const waitStart = Date.now();
-    while (results.size < nodePaths.length && Date.now() - waitStart < timeoutMs) {
-      await new Promise((r) => setTimeout(r, 50));
-      if (results.size !== lastSize) {
-        lastSize = results.size;
-        lastChangeTime = Date.now();
-      } else if (Date.now() - lastChangeTime > 2000) {
-        break; // no new results for 2s, stop waiting
+    try {
+      // Fire all /node requests, `interPacketDelayMs` apart on average. Paced against the clock, not a sleep per
+      // request: Windows' timers wake every ~15 ms, so 2 ms sleeps made a full scene read several times slower.
+      const sendStart = Date.now();
+      for (let i = 0; i < nodePaths.length; i++) {
+        stopIfClosed();
+        this.send('/node', nodePaths[i]!);
+        const ahead = sendStart + (i + 1) * interPacketDelayMs - Date.now();
+        if (ahead > 0) await new Promise((r) => setTimeout(r, ahead));
       }
-    }
 
-    unsub();
-    return results;
+      // Wait for responses — stop early if no new results for 2s
+      let lastSize = results.size;
+      let lastChangeTime = Date.now();
+      const waitStart = Date.now();
+      while (results.size < nodePaths.length && Date.now() - waitStart < timeoutMs) {
+        await new Promise((r) => setTimeout(r, 50));
+        stopIfClosed();
+        if (results.size !== lastSize) {
+          lastSize = results.size;
+          lastChangeTime = Date.now();
+        } else if (Date.now() - lastChangeTime > 2000) {
+          break; // no new results for 2s, stop waiting
+        }
+      }
+      return results;
+    } finally {
+      unsub();
+    }
   }
 
   onMessage(handler: (msg: OscMessage) => void): () => void {

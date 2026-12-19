@@ -4,6 +4,14 @@
     "description": "Another copy of Church Hub opened, and you’re now seeing its songs. Close the other app and restart this one to see your own songs again.",
     "dismiss": "Close"
   },
+  "dataNotice": {
+    "title": "Data from a newer Church Hub",
+    "opened": "Church Hub {{to}} opened data saved by the newer {{from}}.",
+    "kept": "A copy of that data is kept as {{file}} in the data folder.",
+    "notKept": "A copy of that data couldn’t be made, so it was opened as it is.",
+    "getBack": "Install {{from}} or newer to get back what this version can’t show.",
+    "dismiss": "Dismiss"
+  },
   "serverTabAsleep": {
     "title": "Church Hub in another tab",
     "body": "The other tab isn't responding. Switch to it for a moment, then come back here."

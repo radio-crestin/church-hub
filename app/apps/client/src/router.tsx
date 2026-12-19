@@ -11,6 +11,7 @@ import { takeLaunchAddress } from './features/app-links/service/takeLaunchAddres
 import { parseGuestChatUrl } from './features/chat/guest/service/chatLinkUrl'
 import { takeChatKeysOfPage } from './features/chat-keys/service/takeChatKeysOfPage'
 import { demoHistory } from './features/demo'
+import { isSignalPage } from './features/mixing/signal/isSignalPage'
 import { markAfterPaint } from './features/public-app/utils/markAfterPaint'
 import { reachComputer, waitBeforeRetry } from './features/remote-access'
 import { appStartAllowed } from './features/startup/appStartGate'
@@ -474,6 +475,10 @@ if (typeof window !== 'undefined') {
     // seconds: it draws at once instead of waiting through the start-up.
     hideLoadingScreen()
     mountReact()
+  } else if (isSignalPage(window.location.pathname)) {
+    // The phone test-signal page needs no sign-in and no start-up: it is
+    // opened by its link from the computer that serves it.
+    void showApp()
   } else if (guestChatLink) {
     // A chat room's secret link on the church network: the guest page
     // alone, signed in with the link (never the app).

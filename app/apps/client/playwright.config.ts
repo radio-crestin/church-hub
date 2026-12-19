@@ -32,6 +32,18 @@ const ROOT_DIR = dirname(fileURLToPath(import.meta.url))
 export const SERVER_COUNT = e2eWorkers()
 process.env.SF_TEST_WORKERS = String(SERVER_COUNT)
 
+// Headless Chromium on Linux gives no WebGL at all when DISPLAY names an X
+// server it can't open (a remote session's, another user's): SwiftShader's
+// ANGLE reaches for it first and gives up. A headless run needs no display;
+// --headed and --debug keep it.
+const HEADED =
+  process.argv.includes('--headed') ||
+  process.argv.includes('--debug') ||
+  process.argv.includes('--ui')
+const HEADLESS_BROWSER_ENV = HEADED
+  ? undefined
+  : { ...process.env, DISPLAY: undefined }
+
 // Not 3000 (the installed app) nor 3001 (the dev server). A run that landed
 // on the running app drove its real projector and database ("slides appear
 // with nobody presenting", T-030). In a task's worktree it is the task's own
@@ -65,6 +77,14 @@ function testServer(index: number) {
     databasePath: join(ROOT_DIR, `e2e/.test-data/server-${index}/app.db`),
     // Each livestream's local files (HLS, subtitles, events), per server.
     streamsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/streams`),
+    // The home folder files are exported to and found in (Documents,
+    // Downloads, the Desktop), per server: a spec never writes into a real one.
+    userHome: join(ROOT_DIR, `e2e/.test-data/server-${index}/home`),
+    hostFxPluginsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/plugins`),
+    // AI agents (mixing-agents-setup): the server looks for `claude` and
+    // `codex` only in its `bin`, where specs put stand-ins, and reads and
+    // writes the agents' configs here, never the developer's own.
+    agentsDir: join(ROOT_DIR, `e2e/.test-data/server-${index}/agents`),
     // Shared signed-in session (super admin): the setup project logs in once
     // per server and saves the cookie here, so `page` and `request` fixtures
     // are authenticated. WebKit gets its own cookie attributes.
@@ -103,7 +123,11 @@ export const SERVER_PORT = SERVER.port
 export const TEST_DB_PATH = SERVER.databasePath
 /** Where this worker's server keeps each livestream's local files. */
 export const TEST_STREAMS_DIR = SERVER.streamsDir
+/** This worker's server's stand-in home folder (its Documents, Downloads, Desktop). */
+export const TEST_USER_HOME = SERVER.userHome
 export const TEST_LAN_PORT = String(SERVER.lanPort)
+/** Where this worker's server finds agents' programs (`bin`) and keeps their configs. */
+export const TEST_AGENTS_DIR = SERVER.agentsDir
 /**
  * Where the test server looks for the desktop app's audio server: the music
  * spec starts a stand-in there, so music really "plays" (fake-audio-server.ts).
@@ -183,8 +207,16 @@ export default defineConfig({
         storageState: SERVER.storageState,
         // The server's LAN stand-in, by a name the app doesn't take for
         // localhost (e2e/helpers/lan-address.ts).
+        // WebGL drawn in software (SwiftShader), so the Rooms 3D view's
+        // canvas is there without a GPU. Best effort: the rooms spec asks the
+        // page and expects the canvas or the no-WebGL notice.
         launchOptions: {
-          args: [`--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`],
+          env: HEADLESS_BROWSER_ENV,
+          args: [
+            `--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`,
+            '--use-angle=swiftshader',
+            '--enable-unsafe-swiftshader',
+          ],
         },
       },
       dependencies: ['setup'],
@@ -219,6 +251,9 @@ export default defineConfig({
       CLIENT_DIST_PATH: 'apps/client/dist',
       DATABASE_PATH: server.databasePath,
       CHURCH_HUB_STREAMS_DIR: server.streamsDir,
+      CHURCH_HUB_USER_HOME: server.userHome,
+      // Plug-ins installed from the app (Host FX): each server its own folder.
+      CHURCH_HUB_HOSTFX_PLUGINS_DIR: server.hostFxPluginsDir,
       PORT: String(server.port),
       // Loopback only: a test server opens no LAN port, so Windows raises no
       // firewall prompt (T-193). LAN specs use the stand-in port instead.
@@ -244,6 +279,20 @@ export default defineConfig({
       // Mixing specs write as automation or the assistant
       // (POST /api/mixing/test/apply-tracked).
       CHURCH_HUB_TEST_MIXING_HOOKS: 'true',
+      // Host FX runs on an in-process fake audio engine: slots kept, a fixed
+      // latency ping, no daemon binary or sound card.
+      CHURCH_HUB_TEST_FAKE_AUDIO: 'true',
+      // AI agents' programs are looked for only here, their configs kept
+      // beside them (the agents' own variables).
+      CHURCH_HUB_TEST_AGENT_BIN_DIR: join(server.agentsDir, 'bin'),
+      // The agents' Python and workspaces, beside this server's database
+      // (where its recordings are), never the developer's data folder.
+      CHURCH_HUB_TEST_ANALYSIS_DIR: join(
+        dirname(server.databasePath),
+        'mixing',
+      ),
+      CODEX_HOME: join(server.agentsDir, 'codex'),
+      CLAUDE_CONFIG_DIR: join(server.agentsDir, 'claude'),
     },
     // Ready when OUR server says so, not when an HTTP probe of the URL
     // answers: Playwright's probe (and its "port already used" pre-check) has

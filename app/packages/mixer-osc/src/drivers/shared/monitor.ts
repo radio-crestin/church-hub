@@ -4,27 +4,29 @@ import type { OscClient } from '../../osc/osc-client.js';
 import type { OscMessage } from '../../osc/osc-types.js';
 import { logger } from '../../logger.js';
 
-const XREMOTE_INTERVAL_MS = 8000;
-const METER_POLL_INTERVAL_MS = 20;
+/** /xremote lasts 10 s on both consoles: renewed every 2 s, as X AIR Edit does, so a lost packet or two never ends it. */
+const XREMOTE_INTERVAL_MS = 2000;
+/** X32: a meter subscription lasts 10 s, sent again well before. */
 const METER_RENEW_INTERVAL_MS = 7000;
+/** A bank every 50 ms × this (the console's fastest). */
+const TIME_FACTOR = 1;
+/** X Air, as X AIR Edit does: each bank renewed by its name every 2 s, and subscribed afresh every 10 s. */
+const XAIR_RENEW_MS = 2000;
+const XAIR_RESUBSCRIBE_EVERY = 5;
+
+/** The name an X Air bank is subscribed and answered under: the bank without its slash (X AIR Edit's `meters/1`). */
+const xairAlias = (address: string) => address.replace(/^\//, '');
 
 export interface MonitorOptions {
-  /** Enable meter polling (default: true) */
-  meters?: boolean;
-  /** Meter poll interval in ms (default: 20) */
-  meterIntervalMs?: number;
-  /** Meter bank addresses to poll (e.g. ['/meters/0', '/meters/1', ...]) */
-  meterAddresses?: string[];
-  /** Device protocol: 'x32' polls meters, 'xair' subscribes via /meters + /renew */
+  /** Device protocol: how meters are subscribed (/meters ,si on X32, ,siii on X-Air) */
   protocol?: 'x32' | 'xair';
 }
 
 export class OscMonitor {
   private xremoteInterval: ReturnType<typeof setInterval> | null = null;
-  private meterInterval: ReturnType<typeof setInterval> | null = null;
-  private renewInterval: ReturnType<typeof setInterval> | null = null;
-  private rtaPollInterval: ReturnType<typeof setInterval> | null = null;
-  private rtaRenewInterval: ReturnType<typeof setInterval> | null = null;
+  private meters: (() => void) | null = null;
+  private rta: (() => void) | null = null;
+  private consoleMeters: (() => void) | null = null;
   private unsubscribe: (() => void) | null = null;
   private protocol: 'x32' | 'xair' = 'x32';
 
@@ -49,98 +51,83 @@ export class OscMonitor {
     // Register message handler BEFORE polling to avoid race condition
     this.unsubscribe = oscClient.onMessage(onMessage);
 
-    // Meter setup
-    const metersEnabled = options?.meters !== false;
-    if (metersEnabled) {
-      const addresses = options?.meterAddresses ?? ['/meters/0', '/meters/2'];
+    logger.info('Monitoring started', { protocol: this.protocol });
+  }
 
-      if (this.protocol === 'xair') {
-        this.startXairMeters(oscClient, addresses);
-      } else {
-        this.startX32Meters(oscClient, addresses, options?.meterIntervalMs ?? METER_POLL_INTERVAL_MS);
-      }
+  /**
+   * Keeps meter banks streaming until the returned stop: X Air `/batchsubscribe ,ssiii <alias> <bank> 0 0 1` (a bank
+   * every 50 ms), renewed by `/renew ,s <alias>` every 2 s and subscribed afresh every 10 s, then `/unsubscribe`d so the
+   * console stops at once (what X AIR Edit sends); X32 `/meters ,si <bank> 1`, sent again every 7 s.
+   */
+  private keepSubscribed(oscClient: OscClient, addresses: string[]): () => void {
+    if (this.protocol !== 'xair') {
+      const subscribe = () => {
+        for (const address of addresses) oscClient.send('/meters', address, TIME_FACTOR);
+      };
+      subscribe();
+      const timer = setInterval(subscribe, METER_RENEW_INTERVAL_MS);
+      return () => clearInterval(timer);
     }
-    logger.info('Monitoring started', { protocol: this.protocol, meters: options?.meters !== false });
-  }
-
-  /** X32: poll meter addresses periodically */
-  private startX32Meters(oscClient: OscClient, addresses: string[], intervalMs: number): void {
-    const pollMeters = () => {
-      for (const addr of addresses) {
-        oscClient.send(addr);
-      }
-    };
-    pollMeters();
-    this.meterInterval = setInterval(pollMeters, intervalMs);
-  }
-
-  /** X-Air: subscribe via /meters ,siii then re-subscribe periodically */
-  private startXairMeters(oscClient: OscClient, addresses: string[]): void {
     const subscribe = () => {
-      for (const addr of addresses) {
-        oscClient.sendMeterSubscribe(addr);
-      }
+      for (const address of addresses) oscClient.send('/batchsubscribe', xairAlias(address), address, 0, 0, TIME_FACTOR);
     };
-
-    // Initial subscription
     subscribe();
-
-    // Re-subscribe periodically (XR18 drops meters after ~10s)
-    this.renewInterval = setInterval(subscribe, METER_RENEW_INTERVAL_MS);
-  }
-
-  /** Update meter polling rate (e.g. faster during recording) */
-  setMeterRate(oscClient: OscClient, intervalMs: number, addresses: string[]): void {
-    if (this.protocol === 'xair') {
-      // X-Air: re-subscribe (subscription rate is set on subscribe)
-      for (const addr of addresses) {
-        oscClient.sendMeterSubscribe(addr);
-      }
-      return;
-    }
-    // X32: adjust poll interval
-    if (this.meterInterval) {
-      clearInterval(this.meterInterval);
-    }
-    const pollMeters = () => {
-      for (const addr of addresses) {
-        oscClient.send(addr);
-      }
+    let renewals = 0;
+    const timer = setInterval(() => {
+      if (++renewals % XAIR_RESUBSCRIBE_EVERY === 0) subscribe();
+      else for (const address of addresses) oscClient.send('/renew', xairAlias(address));
+    }, XAIR_RENEW_MS);
+    return () => {
+      clearInterval(timer);
+      for (const address of addresses) oscClient.send('/unsubscribe', xairAlias(address));
     };
-    this.meterInterval = setInterval(pollMeters, intervalMs);
   }
 
-  /** Start subscribing to an RTA meter address (on demand, separate from level meters) */
+  /** Streams the meter banks (CH-259: only while someone watches them). */
+  startMeters(oscClient: OscClient, addresses: string[]): void {
+    this.stopMeters();
+    this.meters = this.keepSubscribed(oscClient, addresses);
+  }
+
+  /** Stops the banks: an X Air at once, an X32 once its subscription runs out. */
+  stopMeters(): void {
+    this.meters?.();
+    this.meters = null;
+  }
+
+  get isMetering(): boolean {
+    return this.meters !== null;
+  }
+
+  /** Streams the console's other banks (inputs, effects, outputs…), on demand, apart from the strips' levels. */
+  startConsoleMeters(oscClient: OscClient, addresses: string[]): void {
+    this.stopConsoleMeters();
+    if (addresses.length > 0) this.consoleMeters = this.keepSubscribed(oscClient, addresses);
+  }
+
+  stopConsoleMeters(): void {
+    this.consoleMeters?.();
+    this.consoleMeters = null;
+  }
+
+  get isConsoleMetering(): boolean {
+    return this.consoleMeters !== null;
+  }
+
+  /** Streams the analyser's bank, on demand, apart from the level meters. */
   startRta(oscClient: OscClient, rtaAddress: string): void {
     this.stopRta();
-
-    if (this.protocol === 'xair') {
-      oscClient.sendMeterSubscribe(rtaAddress);
-      this.rtaRenewInterval = setInterval(() => {
-        oscClient.sendMeterSubscribe(rtaAddress);
-      }, METER_RENEW_INTERVAL_MS);
-    } else {
-      const poll = () => oscClient.send(rtaAddress);
-      poll();
-      this.rtaPollInterval = setInterval(poll, METER_POLL_INTERVAL_MS);
-    }
+    this.rta = this.keepSubscribed(oscClient, [rtaAddress]);
     logger.info('RTA subscription started', { rtaAddress, protocol: this.protocol });
   }
 
-  /** Stop the RTA meter subscription */
   stopRta(): void {
-    if (this.rtaPollInterval) {
-      clearInterval(this.rtaPollInterval);
-      this.rtaPollInterval = null;
-    }
-    if (this.rtaRenewInterval) {
-      clearInterval(this.rtaRenewInterval);
-      this.rtaRenewInterval = null;
-    }
+    this.rta?.();
+    this.rta = null;
   }
 
   get isRtaActive(): boolean {
-    return this.rtaPollInterval !== null || this.rtaRenewInterval !== null;
+    return this.rta !== null;
   }
 
   stop(): void {
@@ -148,14 +135,8 @@ export class OscMonitor {
       clearInterval(this.xremoteInterval);
       this.xremoteInterval = null;
     }
-    if (this.meterInterval) {
-      clearInterval(this.meterInterval);
-      this.meterInterval = null;
-    }
-    if (this.renewInterval) {
-      clearInterval(this.renewInterval);
-      this.renewInterval = null;
-    }
+    this.stopMeters();
+    this.stopConsoleMeters();
     this.stopRta();
     if (this.unsubscribe) {
       this.unsubscribe();

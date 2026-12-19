@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SettingsSubpage } from '~/features/settings'
 import { OBSAccessSection } from './OBSAccessSection'
+import { OBSCameraSyncSection } from './OBSCameraSyncSection'
 import { OBSConnectionSection } from './OBSConnectionSection'
 import { OBSSetupStepsSection } from './OBSSetupStepsSection'
 
@@ -14,6 +15,7 @@ export function OBSSettingsPage() {
       <OBSConnectionSection />
       <OBSAccessSection />
       <OBSSetupStepsSection />
+      <OBSCameraSyncSection />
     </SettingsSubpage>
   )
 }

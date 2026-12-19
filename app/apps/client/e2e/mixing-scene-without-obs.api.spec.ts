@@ -1,5 +1,7 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
 /**
  * A church without OBS still has scenes: the ones it creates in Church Hub.
  * Switching one in the app applies its sound override, and leaving it for a
@@ -81,9 +83,7 @@ test.describe('Mixing scenes without OBS', () => {
     ).data
     expect(status.connected).toBe(false)
 
-    const connected = await request.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
+    const connected = await connectFreshPracticeMixer(request)
     expect((await connected.json()).data.state).toBe('connected')
     await request.put('/api/mixing/following', { data: { following: true } })
     await request.post('/api/mixing/apply', {
@@ -108,93 +108,96 @@ test.describe('Mixing scenes without OBS', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test("a scene's override applies and goes back; a deleted scene or song keeps its override until someone who may edit mixing removes it", async ({
-    baseURL,
+  test('the sermon mutes the choir; a break with no rule brings it back to the default mix', async ({
     request,
   }) => {
-    await test.step('the sermon mutes the choir; a break with no rule brings it back to the default mix', async () => {
+    await createScene(request, SERMON)
+    await createScene(request, BREAK)
+    await saveMix(request, 'default', [on(CHOIR, true), level(CHOIR, -5)])
+    await saveMix(request, `scene/${encodeURIComponent(SERMON)}`, [
+      on(CHOIR, false),
+      level(SPARE, -30),
+    ])
+    await expectStrip(request, CHOIR, { on: true, level: -5 })
+
+    await switchScene(request, SERMON)
+    await expectStrip(request, CHOIR, { on: false, level: -5 })
+    await expectStrip(request, SPARE, { on: true, level: -30 })
+    const following = (
+      await (await request.get('/api/mixing/following')).json()
+    ).data
+    expect(following.moment.obsScene).toBe(SERMON)
+    expect(following.activeLayers).toEqual([
+      { scope: 'default', key: '' },
+      { scope: 'scene', key: SERMON },
+    ])
+
+    await switchScene(request, BREAK)
+    // The choir: the default mix's value. The spare channel: as it was.
+    await expectStrip(request, CHOIR, { on: true, level: -5 })
+    await expectStrip(request, SPARE, START)
+  })
+
+  test('a deleted scene keeps its override until someone who may edit mixing removes it', async ({
+    request,
+    baseURL,
+  }) => {
+    const user = await request.post('/api/users', {
+      data: {
+        name: `E2E scenes only ${STAMP}`,
+        permissions: ['settings.view', 'settings.edit', 'mixing.view'],
+      },
+    })
+    expect(user.ok()).toBe(true)
+    const { user: created, token } = (await user.json()).data
+    const as = (method: string, path: string) =>
+      fetch(`${baseURL}${path}`, {
+        method,
+        headers: { 'X-User-Auth': token },
+      })
+    try {
+      const mixes = async () =>
+        (await (await as('GET', '/api/mixing/mixes')).json()).data as {
+          key: string
+          orphaned: boolean
+        }[]
+      const sermon = async () => (await mixes()).find((m) => m.key === SERMON)
+      expect(await sermon()).toMatchObject({ orphaned: false })
+
+      const id = sceneIds.shift() as number
+      expect((await as('DELETE', `/api/livestream/obs/scenes/${id}`)).ok).toBe(
+        true,
+      )
+      expect(await sermon()).toMatchObject({ orphaned: true })
+      const path = `/api/mixing/mixes/scene/${encodeURIComponent(SERMON)}`
+      expect((await as('DELETE', path)).status).toBe(403)
+
+      // The scene made again under its name uses the override again.
       await createScene(request, SERMON)
-      await createScene(request, BREAK)
-      await saveMix(request, 'default', [on(CHOIR, true), level(CHOIR, -5)])
-      await saveMix(request, `scene/${encodeURIComponent(SERMON)}`, [
-        on(CHOIR, false),
-        level(SPARE, -30),
-      ])
-      await expectStrip(request, CHOIR, { on: true, level: -5 })
+      expect(await sermon()).toMatchObject({ orphaned: false })
+    } finally {
+      await request.delete(`/api/users/${created.id}`)
+    }
+  })
 
-      await switchScene(request, SERMON)
-      await expectStrip(request, CHOIR, { on: false, level: -5 })
-      await expectStrip(request, SPARE, { on: true, level: -30 })
-      const following = (
-        await (await request.get('/api/mixing/following')).json()
-      ).data
-      expect(following.moment.obsScene).toBe(SERMON)
-      expect(following.activeLayers).toEqual([
-        { scope: 'default', key: '' },
-        { scope: 'scene', key: SERMON },
-      ])
-
-      await switchScene(request, BREAK)
-      // The choir: the default mix's value. The spare channel: as it was.
-      await expectStrip(request, CHOIR, { on: true, level: -5 })
-      await expectStrip(request, SPARE, START)
+  test('an override of a deleted song can still be removed', async ({
+    request,
+  }) => {
+    const song = await request.post('/api/songs', {
+      data: {
+        title: `E2E Mixing gone ${STAMP}`,
+        slides: [{ content: 'Only slide', sortOrder: 0 }],
+      },
     })
-    await test.step('a deleted scene keeps its override until someone who may edit mixing removes it', async () => {
-      const user = await request.post('/api/users', {
-        data: {
-          name: `E2E scenes only ${STAMP}`,
-          // The scenes' settings, not Mixing.
-          permissions: ['settings.view', 'settings.edit'],
-        },
-      })
-      expect(user.ok()).toBe(true)
-      const { user: created, token } = (await user.json()).data
-      const as = (method: string, path: string) =>
-        fetch(`${baseURL}${path}`, {
-          method,
-          headers: { 'X-User-Auth': token },
-        })
-      try {
-        const mixes = async () =>
-          (await (await request.get('/api/mixing/mixes')).json()).data as {
-            key: string
-            orphaned: boolean
-          }[]
-        const sermon = async () => (await mixes()).find((m) => m.key === SERMON)
-        expect(await sermon()).toMatchObject({ orphaned: false })
-
-        const id = sceneIds.shift() as number
-        expect(
-          (await as('DELETE', `/api/livestream/obs/scenes/${id}`)).ok,
-        ).toBe(true)
-        expect(await sermon()).toMatchObject({ orphaned: true })
-        const path = `/api/mixing/mixes/scene/${encodeURIComponent(SERMON)}`
-        expect((await as('DELETE', path)).status).toBe(403)
-
-        // The scene made again under its name uses the override again.
-        await createScene(request, SERMON)
-        expect(await sermon()).toMatchObject({ orphaned: false })
-      } finally {
-        await request.delete(`/api/users/${created.id}`)
-      }
-    })
-    await test.step('an override of a deleted song can still be removed', async () => {
-      const song = await request.post('/api/songs', {
-        data: {
-          title: `E2E Mixing gone ${STAMP}`,
-          slides: [{ content: 'Only slide', sortOrder: 0 }],
-        },
-      })
-      const songId = (await song.json()).data.id
-      await saveMix(request, `song/${songId}`, [level(SPARE, -20)])
-      await request.delete(`/api/songs/${songId}`)
-      const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
-      expect(
-        mixes.find((m: { key: string }) => m.key === String(songId)),
-      ).toMatchObject({ scope: 'song', orphaned: true })
-      expect(
-        (await request.delete(`/api/mixing/mixes/song/${songId}`)).status(),
-      ).toBe(200)
-    })
+    const songId = (await song.json()).data.id
+    await saveMix(request, `song/${songId}`, [level(SPARE, -20)])
+    await request.delete(`/api/songs/${songId}`)
+    const mixes = (await (await request.get('/api/mixing/mixes')).json()).data
+    expect(
+      mixes.find((m: { key: string }) => m.key === String(songId)),
+    ).toMatchObject({ scope: 'song', orphaned: true })
+    expect(
+      (await request.delete(`/api/mixing/mixes/song/${songId}`)).status(),
+    ).toBe(200)
   })
 })

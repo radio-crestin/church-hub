@@ -101,6 +101,8 @@ export const XAIR_RTN_RTNSRC_VALUES = usbPairs;
 export const XAIR_KEYSRC_VALUES = ['SELF', ...range('Ch', 1, 16), ...range('Bus', 1, 6).map((b) => b.replace('Bus0', 'Bus'))];
 /** Insert slot on channels and buses (A/B = the two sides of a stereo FX). */
 export const XAIR_INSERT_SEL_VALUES = ['OFF', ...[1, 2, 3, 4].flatMap((f) => [`Fx${f}A`, `Fx${f}B`])];
+/** The insert slot's leaf on an X Air strip; the X32 names it `insert/sel`. */
+export const XAIR_INSERT_SLOT = 'insert/fxslot';
 /** Insert slot on the main LR. */
 export const XAIR_LR_INSERT_SEL_VALUES = ['OFF', 'Fx1', 'Fx2', 'Fx3', 'Fx4'];
 /** Where a channel's bus or FX send taps it (/ch/NN/mix/NN/tap). */

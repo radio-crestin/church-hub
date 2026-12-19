@@ -72,6 +72,16 @@ export class SceneSchema {
     return null;
   }
 
+  /** Every node a whole scene of the device has (`/ch/01/eq/1`). */
+  get nodePaths(): string[] {
+    return [...this.nodes];
+  }
+
+  /** Whether the device's scene has this node (`/ch/01/eq/1`). */
+  hasNode(node: string): boolean {
+    return this.nodes.has(node);
+  }
+
   /** Address of a node's n-th field (the node itself for single-value nodes like `/config/mute/1`). */
   fieldAddress(node: string, index: number, valueCount: number): string {
     const field = this.fieldNames(node, valueCount)[index];

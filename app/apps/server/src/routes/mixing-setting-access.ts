@@ -1,36 +1,23 @@
 import type { CheckPermission } from '../middleware/route-permissions'
-import { type MixParam, settingAccess } from '../service/mixing'
-
-/** A request that confirms what needs a person's confirmation (`confirm: true`). */
-export const isConfirmed = (body: unknown) =>
-  typeof body === 'object' &&
-  body !== null &&
-  (body as Record<string, unknown>).confirm === true
+import { type MixTarget, writesSetup } from '../service/mixing'
 
 /**
- * Checks the parameters a request writes beyond its route's permission:
- * anything outside the mix families (settingAccess) needs `mixing.setup`,
- * and routing, outputs, preamp gain and 48 V also `confirm: true`. Null when
- * allowed, else the refusal (403, or 409 `confirm_required`).
+ * Checks the parameters a request writes beyond its route's permission: the
+ * console's setup (routing, +48V, its own settings and preferences) needs
+ * `mixing.setup`, the mix's sound (a mute group too) only the route's. Null
+ * when allowed, else the refusal.
  */
-export function refuseSettings(
-  params: MixParam[],
+export function refuseSetup(
+  params: { target: MixTarget; param: string }[],
   checkPermission: CheckPermission,
-  confirmed: boolean,
 ): Response | null {
-  const needs = new Set(params.map(settingAccess))
-  needs.delete('mix')
-  if (needs.size === 0) return null
-  const refused = checkPermission('mixing.setup')
-  if (refused) return refused
-  if (needs.has('confirm') && !confirmed) {
-    return Response.json(
-      {
-        error: 'Routing, outputs, preamp gain and 48 V need `confirm: true`',
-        code: 'confirm_required',
-      },
-      { status: 409 },
-    )
-  }
-  return null
+  return writesSetup(params) ? checkPermission('mixing.setup') : null
+}
+
+/** A restore with its setup (a scene's or a moment's) writes routing, +48V and the console's settings: `mixing.setup`, unless it is a dry run. */
+export function refuseSetupRestore(
+  { withSetup, dryRun }: { withSetup: boolean; dryRun?: boolean },
+  checkPermission: CheckPermission,
+): Response | null {
+  return withSetup && !dryRun ? checkPermission('mixing.setup') : null
 }

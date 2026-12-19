@@ -7,6 +7,7 @@ import { onPresentationStateBroadcast } from '../../../websocket'
 import { getPresentationState } from '../../presentation/presentation-state'
 import type { PresentationState } from '../../presentation/types'
 import { getSongById } from '../../songs/songs'
+import { followBroadcastScene } from '../broadcast/follow/sceneFollow'
 import { onMixingEvent } from '../mixingEvents'
 
 function followScreens(state: PresentationState): void {
@@ -18,6 +19,7 @@ function followScreens(state: PresentationState): void {
 
 /** The OBS scene on air changed (in OBS, or switched from Church Hub). */
 export function followObsScene(sceneName: string): void {
+  followBroadcastScene(sceneName)
   if (!updateServiceMoment({ obsScene: sceneName })) return
   mixesChanged(`OBS scene: ${sceneName}`)
 }

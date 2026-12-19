@@ -1,4 +1,5 @@
 import {
+  getSceneSchema,
   type ParameterMetadata,
   X32Driver,
   XairDriver,
@@ -6,35 +7,28 @@ import {
 
 import type { ConsoleKind } from '../types'
 
-const tables = new Map<ConsoleKind, Map<string, ParameterMetadata>>()
+const lists = new Map<'x32' | 'xair', ParameterMetadata[]>()
 
-/**
- * A setting Mixing may write and keep in a mix: not one the console only
- * reports, not a command (a snapshot load, a reset: they need a person's
- * explicit confirmation), and not the console's own status and preferences
- * (`/-stat`, `/-prefs`, `/-action`, `/-snap`: solo, the recorder, network).
- */
-const isMixSetting = (param: ParameterMetadata) =>
-  !param.readonly && !param.confirm && !param.address.startsWith('/-')
+const family = (kind: ConsoleKind) => (kind === 'xair' ? 'xair' : 'x32')
 
-function buildTable(kind: ConsoleKind): Map<string, ParameterMetadata> {
-  const driver = kind === 'xair' ? new XairDriver() : new X32Driver()
-  return new Map(
-    driver
+/** Every parameter the console has (the practice mixer is an X32), with its type, range and unit. */
+export function consoleParameters(kind: ConsoleKind): ParameterMetadata[] {
+  const key = family(kind)
+  let list = lists.get(key)
+  if (!list) {
+    list = (key === 'xair' ? new XairDriver() : new X32Driver())
       .listParameters()
-      .filter(isMixSetting)
-      .map((param) => [param.address, param]),
-  )
+      .filter((p) => !p.confirm)
+    lists.set(key, list)
+  }
+  return list
 }
 
-/** Every setting of this kind of console Mixing may write, by OSC address (the practice mixer is an X32). */
-export function consoleParameters(
+/** One parameter's type, range and unit; undefined for an address the console doesn't have. */
+export function parameterMeta(
   kind: ConsoleKind,
-): Map<string, ParameterMetadata> {
-  let table = tables.get(kind)
-  if (!table) {
-    table = buildTable(kind)
-    tables.set(kind, table)
-  }
-  return table
+  address: string,
+): ParameterMetadata | undefined {
+  const meta = getSceneSchema(family(kind)).meta(address)
+  return meta?.confirm ? undefined : meta
 }

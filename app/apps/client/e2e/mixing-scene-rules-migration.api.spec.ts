@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { ExtraServer } from './helpers/extra-server'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
  * The livestream's old mixer rules move into Mixing: each OBS scene's
@@ -117,62 +118,61 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-test('each scene’s mute rules become its override, the old mixer becomes the console, switching scenes acts as the old rules did, and the rules move once', async () => {
-  await test.step('each scene’s mute rules become its override, with the same channels and states', async () => {
-    expect(server.log).toContain('Moved 3 OBS scene mixer rule(s) into Mixing')
-    const mixes = (await (await api.get('/api/mixing/mixes')).json()).data
-    const scenes = Object.fromEntries(
-      mixes
-        .filter((mix: { scope: string }) => mix.scope === 'scene')
-        .map((mix: { key: string; values: unknown; affectsRoom: boolean }) => [
-          mix.key,
-          { values: mix.values, affectsRoom: mix.affectsRoom },
-        ]),
-    )
-    expect(scenes).toEqual({
-      'E2E Predica': {
-        values: [on(1, true), on(3, false), on(5, false)],
-        affectsRoom: true,
-      },
-      'E2E Cantare': { values: [on(3, true), on(5, true)], affectsRoom: true },
-      'E2E Both': { values: [on(7, false)], affectsRoom: true },
-    })
+test('each scene’s mute rules become its override, with the same channels and states', async () => {
+  expect(server.log).toContain('Moved 3 OBS scene mixer rule(s) into Mixing')
+  const mixes = (await (await api.get('/api/mixing/mixes')).json()).data
+  const scenes = Object.fromEntries(
+    mixes
+      .filter((mix: { scope: string }) => mix.scope === 'scene')
+      .map((mix: { key: string; values: unknown; affectsRoom: boolean }) => [
+        mix.key,
+        { values: mix.values, affectsRoom: mix.affectsRoom },
+      ]),
+  )
+  expect(scenes).toEqual({
+    'E2E Predica': {
+      values: [on(1, true), on(3, false), on(5, false)],
+      affectsRoom: true,
+    },
+    'E2E Cantare': { values: [on(3, true), on(5, true)], affectsRoom: true },
+    'E2E Both': { values: [on(7, false)], affectsRoom: true },
   })
-  await test.step('the old mixer becomes Mixing’s console, and the old settings are gone', async () => {
-    const status = (await (await api.get('/api/mixing/status')).json()).data
-    expect(status.console).toMatchObject({ kind: 'x32', ...OLD_MIXER })
-    expect(oldSchemaLeft(server.databasePath)).toEqual([])
-    const scenes = (await (await api.get('/api/livestream/obs/scenes')).json())
-      .data
-    expect(scenes.length).toBeGreaterThan(0)
-    for (const scene of scenes)
-      expect(scene).not.toHaveProperty('mixerChannelActions')
-    expect((await api.get('/api/livestream/mixer/config')).status()).toBe(404)
-  })
-  await test.step('switching scenes mutes and unmutes the channels as the old rules did', async () => {
-    const connected = await api.post('/api/mixing/connect', {
-      data: { kind: 'practice' },
-    })
-    expect((await connected.json()).data.state).toBe('connected')
-    const select = (name: string) =>
-      api.post(`/api/livestream/obs/scene/${encodeURIComponent(name)}`)
+})
 
-    await select('E2E Predica')
-    await expect.poll(() => channelsOn([1, 3, 5])).toEqual([true, false, false])
-    await select('E2E Cantare')
-    await expect.poll(() => channelsOn([1, 3, 5])).toEqual([true, true, true])
-    await select('E2E Both')
-    await expect.poll(() => channelsOn([7])).toEqual([false])
-  })
-  await test.step('the rules move once', async () => {
-    await api.dispose()
-    await server.stop()
-    await server.start()
-    api = await server.adminRequest()
-    expect(server.log).not.toContain('mixer rule(s) into Mixing')
-    const mixes = (await (await api.get('/api/mixing/mixes')).json()).data
-    expect(
-      mixes.filter((m: { scope: string }) => m.scope === 'scene'),
-    ).toHaveLength(3)
-  })
+test('the old mixer becomes Mixing’s console, and the old settings are gone', async () => {
+  const status = (await (await api.get('/api/mixing/status')).json()).data
+  expect(status.console).toMatchObject({ kind: 'x32', ...OLD_MIXER })
+  expect(oldSchemaLeft(server.databasePath)).toEqual([])
+  const scenes = (await (await api.get('/api/livestream/obs/scenes')).json())
+    .data
+  expect(scenes.length).toBeGreaterThan(0)
+  for (const scene of scenes)
+    expect(scene).not.toHaveProperty('mixerChannelActions')
+  expect((await api.get('/api/livestream/mixer/config')).status()).toBe(404)
+})
+
+test('switching scenes mutes and unmutes the channels as the old rules did', async () => {
+  const connected = await connectFreshPracticeMixer(api)
+  expect((await connected.json()).data.state).toBe('connected')
+  const select = (name: string) =>
+    api.post(`/api/livestream/obs/scene/${encodeURIComponent(name)}`)
+
+  await select('E2E Predica')
+  await expect.poll(() => channelsOn([1, 3, 5])).toEqual([true, false, false])
+  await select('E2E Cantare')
+  await expect.poll(() => channelsOn([1, 3, 5])).toEqual([true, true, true])
+  await select('E2E Both')
+  await expect.poll(() => channelsOn([7])).toEqual([false])
+})
+
+test('the rules move once', async () => {
+  await api.dispose()
+  await server.stop()
+  await server.start()
+  api = await server.adminRequest()
+  expect(server.log).not.toContain('mixer rule(s) into Mixing')
+  const mixes = (await (await api.get('/api/mixing/mixes')).json()).data
+  expect(
+    mixes.filter((m: { scope: string }) => m.scope === 'scene'),
+  ).toHaveLength(3)
 })

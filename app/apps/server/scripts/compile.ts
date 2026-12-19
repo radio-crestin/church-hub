@@ -105,6 +105,12 @@ async function main() {
   console.log('\x1b[34mFetching FFmpeg...\x1b[0m')
   await $`bun ${path.join(__dirname, 'fetch-ffmpeg.ts')} ${triple} --strict`
 
+  // The audio process (Tauri externalBin bin/church-hub-audio), built from
+  // app/tauri/crates for this target: the only process opening sound cards;
+  // and the Host FX plug-in host it runs (bin/church-hub-plugin-host).
+  console.log('\x1b[34mBuilding the audio process...\x1b[0m')
+  await $`bun ${path.join(__dirname, 'build-audio.ts')} ${triple} --release`
+
   // No credentials are embedded in the binary: Google OAuth (YouTube AND the
   // Drive backup) goes through Church Hub's backend, which holds the client
   // id/secret server-side.

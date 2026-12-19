@@ -33,6 +33,11 @@ export const SECRET_SETTINGS: Readonly<Record<string, SecretSetting>> = {
     // Each key only ever goes to its own provider's fixed endpoint.
     destination: [],
   },
+  mixing_hearing: {
+    secrets: ['openrouterApiKey'],
+    // The OpenRouter key goes only to the address it was given for.
+    destination: ['openrouterBaseUrl'],
+  },
 }
 
 export const settingPlace = (key: string, field: string): SecretPlace => ({

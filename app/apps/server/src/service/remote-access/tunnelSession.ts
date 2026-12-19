@@ -120,8 +120,17 @@ export function createTunnelSession(
     const socket = target.openSocket(url)
     sockets.set(id, socket)
     socket.onopen = () => send({ type: 'ws-open', id })
-    socket.onmessage = (event) =>
-      send({ type: 'ws-message', id, data: String(event.data) })
+    socket.onmessage = ({ data }) => {
+      if (typeof data === 'string') {
+        send({ type: 'ws-message', id, data })
+      } else if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+        const bytes =
+          data instanceof ArrayBuffer
+            ? new Uint8Array(data)
+            : new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+        send({ type: 'ws-message', id, data: toBase64(bytes), binary: true })
+      }
+    }
     socket.onclose = () => {
       sockets.delete(id)
       send({ type: 'ws-close', id })

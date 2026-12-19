@@ -1,0 +1,53 @@
+import { obsConnection } from '../../livestream/obs/websocket-client'
+import { MixingConflictError } from '../console/mixingErrors'
+
+/** What the camera sync needs from OBS: requests, and waiting for one event. */
+export interface ObsRequester {
+  request<T = Record<string, unknown>>(
+    requestType: string,
+    requestData?: Record<string, unknown>,
+  ): Promise<T>
+  waitForEvent<T = Record<string, unknown>>(
+    eventType: string,
+    match: (data: T) => boolean,
+    timeoutMs: number,
+  ): Promise<T>
+}
+
+/** OBS isn't connected in Livestream: nothing to measure or set. */
+export class ObsNotConnectedError extends MixingConflictError {
+  constructor() {
+    super(
+      'OBS is not connected: connect it in Settings › Livestream › OBS (or obs_connect).',
+    )
+  }
+}
+
+/**
+ * Livestream's one OBS connection, as the camera sync uses it. Never a
+ * second obs-websocket client: the sync reads and sets OBS through it.
+ */
+export function obsRequester(): ObsRequester {
+  if (!obsConnection.isConnected()) throw new ObsNotConnectedError()
+  return {
+    request: <T>(type: string, data?: Record<string, unknown>) =>
+      obsConnection.call<T>(type, data),
+    waitForEvent: <T>(
+      eventType: string,
+      match: (data: T) => boolean,
+      timeoutMs: number,
+    ) =>
+      new Promise<T>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          stop()
+          reject(new Error(`OBS did not send ${eventType} in time`))
+        }, timeoutMs)
+        const stop = obsConnection.onEvent((type, data) => {
+          if (type !== eventType || !match(data as T)) return
+          clearTimeout(timer)
+          stop()
+          resolve(data as T)
+        })
+      }),
+  }
+}

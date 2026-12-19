@@ -357,6 +357,11 @@
     },
     "steps": {
       "title": "Set up OBS once"
+    },
+    "cameraSync": {
+      "title": "Camera sync",
+      "description": "Line the cameras’ picture up with the mixer’s sound: a flash and beep test in Mixing measures each camera and sets OBS for you.",
+      "open": "Open camera sync in Mixing"
     }
   },
   "sourceSettings": {
@@ -441,7 +446,12 @@
     },
     "cancel": "Cancel",
     "saveFailed": "Couldn’t save the settings ({{error}}). Try again.",
-    "loadFailed": "Couldn’t load the source settings ({{error}}). Reopen the page to try again."
+    "loadFailed": "Couldn’t load the source settings ({{error}}). Reopen the page to try again.",
+    "broadcastMix": {
+      "title": "Broadcast mix",
+      "description": "The stream's own sound, mixed on this computer apart from the hall and sent with this source.",
+      "open": "Open the broadcast mix"
+    }
   },
   "sourceStatus": {
     "waitingForObs": "Waiting for a signal from OBS",

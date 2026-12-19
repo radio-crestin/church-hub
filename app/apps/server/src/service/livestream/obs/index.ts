@@ -7,7 +7,16 @@ import {
   broadcastOBSStreamingStatus,
   setOBSStatusProvider,
 } from '../../../websocket'
+import { followBroadcastScene } from '../../mixing/broadcast/follow/sceneFollow'
+import { syncObsFeeds } from '../../mixing/broadcast/output/obsFeedInputs'
 import { followObsScene } from '../../mixing/follow'
+import { mixingLogger } from '../../mixing/logger'
+import { emitMixingEvent } from '../../mixing/mixingEvents'
+import { obsRequester } from '../../mixing/obs/obsRequester'
+import { abandonSyncTest } from '../../mixing/obs/run/abandonSyncTest'
+import { isSyncTestRunning } from '../../mixing/obs/run/isSyncTestRunning'
+import { recoverSyncTest } from '../../mixing/obs/run/recoverSyncTest'
+import { SYNC_SCENE } from '../../mixing/obs/sync/syncScene'
 import {
   onOutputsChanged,
   onSceneSelected,
@@ -41,8 +50,16 @@ export {
 export { broadcastOBSCurrentScene, obsConnection }
 
 export function initializeOBSCallbacks() {
+  // A camera sync test's own scene is never Church Hub's, even when OBS tells
+  // of it late: once the test puts OBS back, the scene it went back to is
+  // followed (announceProgramScene).
+  obsConnection.holdScenes(
+    (sceneName) => sceneName === SYNC_SCENE || isSyncTestRunning(),
+  )
   obsConnection.setCurrentSceneCallback((sceneName) => {
     broadcastOBSCurrentScene(sceneName)
+    // The Cameras place shows which scene is on program.
+    emitMixingEvent({ type: 'obs_sync' })
     onSceneSelected(sceneName)
     followObsScene(sceneName)
   })
@@ -58,17 +75,39 @@ export function initializeOBSCallbacks() {
       ...status,
       updatedAt: Date.now(),
     })
+    // The Cameras place shows whether OBS is there.
+    emitMixingEvent({ type: 'obs_sync' })
+    // A test can't go on without OBS; when OBS is back, it goes back as the
+    // test found it (also after a restart).
+    // The broadcast mix's feeds go back into OBS; without OBS, no scene picks its profile.
+    void syncObsFeeds()
+    if (!status.connected) followBroadcastScene(null)
+    if (!status.connected) abandonSyncTest('OBS disconnected during the test.')
+    if (status.connected) {
+      void recoverSyncTest(obsRequester()).catch((error: unknown) =>
+        mixingLogger.warn('Could not put OBS back after a sync test', {
+          error: String(error),
+        }),
+      )
+    }
   })
 
   // A scene added, renamed or removed in OBS itself
-  obsConnection.setScenesListCallback(broadcastOBSScenesChanged)
+  obsConnection.setScenesListCallback(() => {
+    broadcastOBSScenesChanged()
+    // A new scene gets the broadcast mix's feeds too.
+    void syncObsFeeds()
+  })
 
   obsConnection.setStreamingStatusCallback((status) => {
     broadcastOBSStreamingStatus({
       ...status,
       updatedAt: Date.now(),
     })
-    onOutputsChanged(status, obsConnection.isConnected())
+    // A camera sync test's own recording starts no automation.
+    if (!isSyncTestRunning()) {
+      onOutputsChanged(status, obsConnection.isConnected())
+    }
   })
 
   // Register status provider for new WebSocket clients

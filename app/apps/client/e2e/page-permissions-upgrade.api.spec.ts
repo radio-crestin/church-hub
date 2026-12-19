@@ -8,10 +8,10 @@ import { ExtraServer } from './helpers/extra-server'
 
 /**
  * A church's roles on an older app keep the pages they had once Music,
- * Livestream and Live translation get permissions of their own, and Mixing's
- * view and control become one: a role that held settings.view gets the
- * three page permissions (unless edited since they came), one that held
- * mixing.view or mixing.control gets mixing.use instead.
+ * Livestream and Live translation get permissions of their own: a role that
+ * held settings.view gets the three page permissions (unless edited since
+ * they came). Mixing's view and control stay apart, and a role that held
+ * `mixing.use` (v0.1.110 to v0.1.113 merged them into it) gets both back.
  */
 
 const RELEASED_DB = new URL(
@@ -40,6 +40,10 @@ const ROLES: Record<string, { permissions: string[]; updatedAt: number }> = {
   'E2E mixing operator': {
     permissions: ['mixing.view', 'mixing.control', 'mixing.setup'],
     updatedAt: PAGES_SINCE - 86400,
+  },
+  'E2E merged mixing user': {
+    permissions: ['mixing.use'],
+    updatedAt: PAGES_SINCE + 86400,
   },
 }
 
@@ -110,16 +114,26 @@ test('roles keep their pages under the new permissions', async () => {
   for (const page of PAGES) {
     expect(permissionsOf('E2E edited since')).not.toContain(page)
   }
-  expect(permissionsOf('E2E mixing watcher')).toEqual(['mixing.use'])
+  expect(permissionsOf('E2E mixing watcher')).toEqual(['mixing.view'])
   expect(permissionsOf('E2E mixing operator')).toEqual([
+    'mixing.control',
     'mixing.setup',
-    'mixing.use',
+    'mixing.view',
+  ])
+  expect(permissionsOf('E2E merged mixing user')).toEqual([
+    'mixing.control',
+    'mixing.view',
   ])
   // The admin role holds every permission, the new ones too.
   expect(permissionsOf('admin')).toEqual(
-    expect.arrayContaining([...PAGES, 'mixing.use', 'mixing.setup']),
+    expect.arrayContaining([
+      ...PAGES,
+      'mixing.view',
+      'mixing.control',
+      'mixing.setup',
+    ]),
   )
-  expect(permissionsOf('admin')).not.toContain('mixing.view')
+  expect(permissionsOf('admin')).not.toContain('mixing.use')
   // Worship team, new to this install, comes with all it may do.
   expect(accountPermissions(WORSHIP_TEAM_ACCOUNT.uuid).sort()).toEqual(
     [...WORSHIP_TEAM_ACCOUNT.permissions].sort(),

@@ -22,13 +22,28 @@ export interface MeterBankData {
   channels: Array<{ label: string; category: string; sample: MeterSample }>;
 }
 
+export type MeterListener = (bankAddress: string, data: MeterBankData) => void;
+
 export class MeterState {
   private banks = new Map<string, MeterBankData>();
   private lastUpdate = 0;
+  private listeners = new Set<MeterListener>();
 
   update(bankAddress: string, data: MeterBankData): void {
     this.banks.set(bankAddress, data);
     this.lastUpdate = Date.now();
+    for (const listener of this.listeners) listener(bankAddress, data);
+  }
+
+  /** Every bank as it arrives (a reader between two of them would miss a short peak); returns the unsubscribe. */
+  onUpdate(listener: MeterListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Forgets one bank (it stopped streaming). */
+  delete(bankAddress: string): void {
+    this.banks.delete(bankAddress);
   }
 
   getBank(bankAddress: string): MeterBankData | undefined {

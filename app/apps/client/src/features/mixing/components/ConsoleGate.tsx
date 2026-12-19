@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button'
 import { EmptyState } from '~/ui/page'
 import { MixingNotice } from './MixingNotice'
-import { TryDemoMixerButton } from './setup/TryDemoMixerButton'
 import { useMixingConsole } from '../hooks/useMixingConsole'
 import type { MixState } from '../types'
 
@@ -22,7 +21,8 @@ interface ConsoleGateProps {
  */
 export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   const { t } = useTranslation('mixing')
-  const { status, isLoading, mix, isConnected, canSetup } = useMixingConsole()
+  const { status, isLoading, mix, isConnected, canControl, canSetup } =
+    useMixingConsole()
   const state = status?.state ?? 'disconnected'
 
   if (isLoading || (isConnected && !mix)) {
@@ -51,16 +51,13 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
         hint={canSetup ? t('empty.disconnectedHint') : t('empty.askToConnect')}
         action={
           canSetup && (
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button
-                size="sm"
-                onClick={onOpenSetup}
-                data-testid="mixing-open-setup"
-              >
-                {t('empty.openSetup')}
-              </Button>
-              <TryDemoMixerButton testId="mixing-empty-try-demo" />
-            </div>
+            <Button
+              size="sm"
+              onClick={onOpenSetup}
+              data-testid="mixing-open-setup"
+            >
+              {t('empty.openSetup')}
+            </Button>
           )
         }
       />
@@ -74,7 +71,12 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
           {t('notice.notAnswering')}
         </MixingNotice>
       )}
-      {children(mix, !isConnected)}
+      {!canControl && (
+        <MixingNotice testId="mixing-view-only-notice">
+          {t('notice.viewOnly')}
+        </MixingNotice>
+      )}
+      {children(mix, !isConnected || !canControl)}
     </div>
   )
 }

@@ -1,26 +1,35 @@
 import type { ParameterValue } from '@church-hub/mixer-osc'
 
-import { consoleParameters } from './consoleParameters'
+import { parameterMeta } from './consoleParameters'
 import { type ConsoleSession, recordValue } from './consoleSession'
+import { emitConsoleValue } from './consoleValueListeners'
+import { isMixParameter } from './isMixParameter'
+import { mixParamOfAddress } from './mixParamOfAddress'
 import { emitOutsideChange } from './outsideChanges'
-import { settingOfAddress } from './settingOfAddress'
+import { sceneFamily } from '../scenes/sceneFamily'
 
 /**
  * A value the console reported (/xremote): stored, and passed on as an
- * outside change when it is a mix parameter or setting Church Hub didn't
- * just write.
+ * outside change when it is part of the mix and Church Hub didn't just
+ * write it.
  */
 export function reportValue(session: ConsoleSession, reported: ParameterValue) {
   const before = session.values.get(reported.address) ?? null
   recordValue(session, reported)
-  const { kind } = session.address
-  if (!consoleParameters(kind).has(reported.address)) return
   if (before === reported.value) return
-  const param = settingOfAddress(kind, reported.address)
-  if (session.ownWrites.isOwn(reported.address, reported.value)) return
+  const own = session.ownWrites.isOwn(reported.address, reported.value)
+  emitConsoleValue({ address: reported.address, value: reported.value, own })
+  if (own) return
+  const meta = parameterMeta(session.address.kind, reported.address)
+  if (
+    !isMixParameter(reported.address, meta, sceneFamily(session.address.kind))
+  ) {
+    return
+  }
   emitOutsideChange({
-    ...param,
+    ...mixParamOfAddress(reported.address),
     address: reported.address,
+    meta,
     before,
     value: reported.value,
   })

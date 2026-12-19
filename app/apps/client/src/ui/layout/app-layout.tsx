@@ -1,4 +1,4 @@
-import { useLocation, useSearch } from '@tanstack/react-router'
+import { useLocation } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ChatNotifier } from '~/features/chat'
@@ -17,6 +17,7 @@ import { useSidebarConfig } from '~/features/sidebar-config'
 import { WebviewRouteManager } from '~/features/sidebar-config/components/WebviewRouteManager'
 import { useDebugMode } from '~/hooks/useDebugMode'
 import { useIsPhone } from '~/hooks/useIsPhone'
+import { useIsStandalone } from '~/hooks/useIsStandalone'
 import { followKeyboard } from './follow-keyboard'
 import { lockPageScroll } from './lock-page-scroll'
 import { MobileTabBar } from './mobile-tab-bar'
@@ -48,10 +49,8 @@ export function AppLayout({ children }: AppLayoutProps) {
   // stays over it (hideLoadingScreen), so no tab or row slides into place.
   const { isLoading: pagesLoading } = useSidebarConfig()
 
-  // Check if running in standalone mode (native window without sidebar)
-  const search = useSearch({ strict: false }) as Record<string, unknown>
-  const isStandalone =
-    search?.standalone === 'true' || search?.standalone === true
+  // A native page window: no sidebar
+  const isStandalone = useIsStandalone()
 
   // Enable global keyboard shortcuts for presentation navigation. Pages with
   // no running order of their own still walk a live program.

@@ -17,6 +17,7 @@ import {
   ScrollText,
   ShieldCheck,
   Sliders,
+  SlidersHorizontal,
   Smartphone,
   SwatchBook,
   Tv,
@@ -39,6 +40,7 @@ import {
   useStreamSourceSettingsStatus,
   useYouTubeSettingsStatus,
 } from '~/features/livestream/hooks/useSettingsStatus'
+import { MIXING_SETTINGS_SUBPAGES } from '~/features/mixing/components/settings-pages/mixingSettingsSubpages'
 import { SONGS_SETTINGS_SUBPAGES } from '~/features/songs/components/settings-pages/songsSettingsSubpages'
 import type { Permission } from '~/features/users/types'
 
@@ -372,6 +374,22 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         pcOnly: true,
         visible: canEdit,
         settings: ['settings:sections.webhooks.signature'],
+      },
+    ],
+  },
+  {
+    id: 'sound',
+    labelKey: 'nav.groups.sound',
+    items: [
+      {
+        // The church PC's mixer and the agents on it.
+        id: 'mixing',
+        labelKey: 'nav.items.mixing',
+        icon: SlidersHorizontal,
+        to: '/settings/mixing',
+        pcOnly: true,
+        visible: (ctx) => ctx.hasPermission('mixing.view'),
+        subpages: MIXING_SETTINGS_SUBPAGES,
       },
     ],
   },

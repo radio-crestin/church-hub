@@ -42,6 +42,15 @@ export class OwnWrites {
     this.written.set(address, waiting);
   }
 
+  /**
+   * The mixer sets these addresses itself as it takes a write just confirmed (loading an effect resets its
+   * parameters): announced with that write, they hold as ours only as long as its own address does.
+   */
+  settle(addresses: string[]): void {
+    const until = this.now() + CONFIRMED_HINT_MS;
+    for (const address of addresses) this.hints.set(address, Math.min(this.hints.get(address) ?? until, until));
+  }
+
   /** Whether this report is the echo of a write of ours; a late echo answers for one write only. */
   isOwn(address: string, value: string | number): boolean {
     const now = this.now();

@@ -3,6 +3,7 @@ import { inArray } from 'drizzle-orm'
 import { toMixChange } from './toMixChange'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
+import { mixerNamer } from '../../mixers/consoleTag'
 import type { MixChange } from '../types'
 
 export type ChangeRow = typeof mixingChanges.$inferSelect
@@ -22,5 +23,8 @@ export function withUndone(rows: ChangeRow[]): MixChange[] {
       undoneBy.set(undone, Math.max(undoneBy.get(undone) ?? 0, undo.id))
     }
   }
-  return rows.map((row) => toMixChange(row, undoneBy.get(row.id) ?? null))
+  const mixerOf = mixerNamer()
+  return rows.map((row) =>
+    toMixChange(row, undoneBy.get(row.id) ?? null, mixerOf),
+  )
 }

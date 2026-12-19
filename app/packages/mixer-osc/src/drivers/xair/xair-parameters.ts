@@ -5,11 +5,11 @@
 import type { ParameterMetadata } from '../../device/device-driver.js';
 import {
   COLOR_VALUES, GATE_MODE_VALUES, DYN_MODE_VALUES, DYN_DET_VALUES,
-  DYN_ENV_VALUES, DYN_RATIO_VALUES, EQ_TYPE_VALUES, MAIN_EQ_TYPE_VALUES,
+  DYN_ENV_VALUES, DYN_RATIO_VALUES, EQ_TYPE_VALUES,
   GATE_FILTER_TYPE_VALUES, FX_TYPE_VALUES, OFF_ON, pad2,
 } from '../x32/x32-constants.js';
 import {
-  XAIR_CH_RTNSRC_VALUES, XAIR_EQ_MODES, XAIR_GEQ_BANDS, XAIR_INSERT_SEL_VALUES, XAIR_INSRC_VALUES, XAIR_KEYSRC_VALUES,
+  XAIR_CH_RTNSRC_VALUES, XAIR_EQ_MODES, XAIR_GEQ_BANDS, XAIR_INSERT_SEL_VALUES, XAIR_INSERT_SLOT, XAIR_INSRC_VALUES, XAIR_KEYSRC_VALUES,
   XAIR_LR_INSERT_SEL_VALUES, XAIR_MAIN_OUT_SOURCES, XAIR_ROUTING_SOURCE_TOKENS, XAIR_RTN_RTNSRC_VALUES, XAIR_SEND_TAPS, XAIR_SOLO_SOURCES,
   XAIR_TOPOLOGY, XAIR_USB_TAPS,
 } from './xair-constants.js';
@@ -105,11 +105,11 @@ function buildEqParams(prefix: string, label: string, bands: number, typeValues:
   return params;
 }
 
-/** Insert on/off and slot; X-Air has no insert position. */
+/** Insert on/off and slot (`fxslot`, the X32's `sel`); X-Air has no insert position. */
 function buildInsertParams(prefix: string, label: string, slots: readonly string[] = XAIR_INSERT_SEL_VALUES): PM[] {
   return [
     pm(`${prefix}/insert/on`, `${label} insert on/off`, onOff),
-    pm(`${prefix}/insert/sel`, `${label} insert slot`, enumOf(slots)),
+    pm(`${prefix}/${XAIR_INSERT_SLOT}`, `${label} insert slot`, enumOf(slots)),
   ];
 }
 
@@ -242,7 +242,7 @@ export function buildXairParameters(): ParameterMetadata[] {
       ...buildConfigParams(prefix, label),
       ...buildDynParams(prefix, label),
       ...buildInsertParams(prefix, label),
-      ...buildEqParams(prefix, label, t.busEqBands, MAIN_EQ_TYPE_VALUES, true),
+      ...buildEqParams(prefix, label, t.busEqBands, EQ_TYPE_VALUES, true),
       pm(`${prefix}/mix/on`, `${label} mute (OFF = muted)`, onOff),
       pm(`${prefix}/mix/fader`, `${label} fader level`, { kind: 'level', minDb: -90, maxDb: 10 }, 'dB'),
       pm(`${prefix}/mix/lr`, `${label} LR assign (a subgroup)`, onOff),
@@ -259,7 +259,7 @@ export function buildXairParameters(): ParameterMetadata[] {
       ...buildConfigParams(prefix, label),
       ...buildDynParams(prefix, label, false),
       ...buildInsertParams(prefix, label, XAIR_LR_INSERT_SEL_VALUES),
-      ...buildEqParams(prefix, label, t.mainEqBands, MAIN_EQ_TYPE_VALUES, true),
+      ...buildEqParams(prefix, label, t.mainEqBands, EQ_TYPE_VALUES, true),
       pm(`${prefix}/mix/on`, `${label} mute (OFF = muted)`, onOff),
       pm(`${prefix}/mix/fader`, `${label} fader level`, { kind: 'level', minDb: -90, maxDb: 10 }, 'dB'),
       pm(`${prefix}/mix/pan`, `${label} balance`, { kind: 'linf', min: -100, max: 100, step: 2 }),
