@@ -768,13 +768,14 @@ async function main() {
             },
           }),
         })
-        const body = (await res.json()) as { data?: { warnings?: string[] } }
-        const warning = body.data?.warnings?.[0] ?? ''
-        return (
-          res.status === 200 &&
-          warning.includes('bg-gray-800') &&
-          !warning.includes('bg-panel')
-        )
+        const text = await res.text()
+        const body = JSON.parse(text) as { data?: { warnings?: string[] } }
+        // The warning ends with the classes that made no style: the palette
+        // one, never the token one (the compile also guarded the loop).
+        const unknown = body.data?.warnings?.[0]?.split('): ')[1]
+        if (res.status !== 200 || unknown !== 'bg-gray-800') {
+          throw new Error(`HTTP ${res.status}: ${text.slice(0, 600)}`)
+        }
       },
     )
     await check(
