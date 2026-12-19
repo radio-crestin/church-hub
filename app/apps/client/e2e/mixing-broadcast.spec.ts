@@ -13,7 +13,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * The broadcast mix's desk in Mixing › Stream (CH-299), on the practice
  * mixer and the real audio process: opened from Settings › Livestream ›
  * Source, its strips and Master, a fader moved with the keyboard logged as
- * "Broadcast · Kick" in Changes, an effect added from its dialog, the on-air
+ * "Broadcast · Kick" in Changes, an effect added from its dialog and from the
+ * effects Browser beside the desk, the on-air
  * leg ringed in the projector's red in both themes, and 44px targets on a
  * phone.
  */
@@ -181,6 +182,34 @@ test.describe('Mixing: the broadcast mix desk', () => {
     await expect(chain.getByTestId('broadcast-insert-plate')).toHaveAttribute(
       'data-bypass',
       'true',
+    )
+  })
+
+  test('the effects Browser beside the desk adds to the selected strip', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing?view=stream&place=broadcast')
+    await page.getByTestId('broadcast-strip-0-select').click()
+    await expect(page.getByTestId('hostfx-browser-target')).toHaveText(
+      'Click to add to Kick in the broadcast mix.',
+    )
+    await page.getByTestId('hostfx-browser-plate').click()
+    await expect(
+      page.getByTestId('broadcast-chain').getByTestId('broadcast-insert-plate'),
+    ).toBeVisible()
+    await expect
+      .poll(async () =>
+        (await config(request)).channels[0]!.inserts.map((i) => i.effect),
+      )
+      .toEqual(['plate'])
+
+    // Back on Stream, the Browser adds to a Host FX slot again.
+    await page.getByTestId('broadcast-back').click()
+    await expect(page.getByTestId('hostfx-browser-target')).not.toContainText(
+      'broadcast mix',
     )
   })
 

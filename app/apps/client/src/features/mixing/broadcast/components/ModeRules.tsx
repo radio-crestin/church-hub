@@ -29,11 +29,11 @@ export function ModeRules({ config }: { config: BroadcastConfig }) {
       <h3 className="text-sm font-semibold text-fg">
         {t('broadcast.profiles.modes')}
       </h3>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-[minmax(6rem,auto)_1fr] items-center gap-x-3 gap-y-2">
         {MODES.map((mode) => (
-          <label key={mode} className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-fg-label">
-              {t(`broadcast.content.${mode}`)}
+          <label key={mode} className="contents">
+            <span className="text-sm text-fg-label">
+              {t(`broadcast.profiles.mode.${mode}`)}
             </span>
             <NativeSelect
               id={`broadcast-mode-${mode}`}

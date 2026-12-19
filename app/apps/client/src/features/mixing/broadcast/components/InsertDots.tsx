@@ -2,11 +2,11 @@ import type { Insert } from '../types'
 
 /** A strip's inserts at a glance: one dot each, filled while it works, hollow while bypassed. */
 export function InsertDots({ inserts }: { inserts: Insert[] }) {
-  if (inserts.length === 0) return null
+  // The row stays when empty, so every strip's fader starts at the same height.
   return (
     <span
-      className="flex flex-wrap justify-center gap-1"
-      title={inserts.map((insert) => insert.id).join(', ')}
+      className="flex h-1.5 justify-center gap-1"
+      title={inserts.map((insert) => insert.id).join(', ') || undefined}
     >
       {inserts.map((insert) => (
         <span

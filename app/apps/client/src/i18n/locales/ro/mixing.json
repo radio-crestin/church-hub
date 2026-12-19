@@ -1782,6 +1782,7 @@
     "browser": {
       "search": "Caută efecte",
       "addsTo": "Apasă ca să adaugi la {{name}} sau trage pe un slot.",
+      "addsToBroadcast": "Apasă ca să adaugi la {{name}} în mixajul transmisiunii.",
       "noSlot": "Adaugă întâi un slot: efectele intră într-un slot.",
       "viewOnly": "Poți vedea efectele; ca să le schimbi îți trebuie control asupra mixajului.",
       "builtIn": "Incluse",
@@ -3631,6 +3632,11 @@
         "alwaysOn": "Mereu pornit",
         "alwaysOff": "Mereu oprit"
       },
+      "followShort": {
+        "console": "Consolă",
+        "alwaysOn": "Pornit",
+        "alwaysOff": "Oprit"
+      },
       "followLabel": "{{name}} în emisie: {{follow}} ({{state}}). Schimbă",
       "onAir": "În emisie",
       "offAir": "Nu e în emisie",
@@ -3709,6 +3715,11 @@
         "speech": "Predicator",
         "team": "Echipa de laudă",
         "room": "Sală"
+      },
+      "mode": {
+        "speech": "Vorbire",
+        "song": "Cântare",
+        "prayer": "Rugăciune"
       }
     },
     "solo": {

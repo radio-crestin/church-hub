@@ -14,7 +14,9 @@ import { SoloBar } from './SoloBar'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { MixerTag } from '../../mixers/components/MixerTag'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
+import { useShareBroadcastTarget } from '../hooks/useShareBroadcastTarget'
 import type { BroadcastNode } from '../types'
+import { atName } from '../utils/atName'
 
 const BROADCAST = ['broadcast'] as const
 
@@ -31,6 +33,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
   const running = status.data?.running === true
   useMeterWatch(BROADCAST, null, running)
   const config = saved.data?.config
+  useShareBroadcastTarget(config ? atName(config, node) || null : null)
 
   return (
     <div
