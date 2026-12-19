@@ -100,8 +100,12 @@ function meterBlob(values: number[]): Buffer {
   return blob;
 }
 
-export async function startXr18Emulator(options: { ip?: string; port?: number; scenePath?: string } = {}): Promise<Xr18Emulator> {
+/** `model`: the X Air it says it is (/info): XR18 unless an XR12 or XR16 is tried (their recorder, their outs). */
+export async function startXr18Emulator(
+  options: { ip?: string; port?: number; scenePath?: string; model?: 'XR12' | 'XR16' | 'XR18' } = {},
+): Promise<Xr18Emulator> {
   const ip = options.ip ?? '127.0.0.1';
+  const model = options.model ?? 'XR18';
   const mixer = new FakeXr18Client();
   if (options.scenePath) {
     const lines = fs.readFileSync(options.scenePath, 'utf8').split(/\r?\n/).filter((l) => l.startsWith('/'));
@@ -150,9 +154,9 @@ export async function startXr18Emulator(options: { ip?: string; port?: number; s
         if (index < 0) overrides.clear(); else overrides.set(index, db);
         return;
       }
-      if (address === '/info') return send(from, '/info', ['V0.04', 'XR18-EMULATOR', 'XR18', '1.26']);
-      if (address === '/xinfo') return send(from, '/xinfo', [ip, 'XR18-EMULATOR', 'XR18', '1.26']);
-      if (address === '/status') return send(from, '/status', ['active', ip, 'XR18-EMULATOR']);
+      if (address === '/info') return send(from, '/info', ['V0.04', `${model}-EMULATOR`, model, '1.26']);
+      if (address === '/xinfo') return send(from, '/xinfo', [ip, `${model}-EMULATOR`, model, '1.26']);
+      if (address === '/status') return send(from, '/status', ['active', ip, `${model}-EMULATOR`]);
       if (address === '/xremote' || address === '/xremotenfb') {
         remotes.set(who, { port: from.port, address: from.address, until: Date.now() + XREMOTE_MS });
         return;

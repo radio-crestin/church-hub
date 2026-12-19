@@ -102,6 +102,10 @@
       "name": "Name",
       "color": "Colour on the console",
       "colorHint": "The colour shows on the console’s own display; Church Hub keeps its strips grey."
+    },
+    "spill": {
+      "label": "Spill",
+      "button": "Show only {{name}}'s strips"
     }
   },
   "setup": {
@@ -766,6 +770,24 @@
       "dynHint": "X AIR Edit's starting compressor for it; one Undo puts yours back",
       "eqReset": "Reset the EQ",
       "eqResetHint": "Every band flat at its starting frequency; one Undo puts it back"
+    },
+    "copy": {
+      "copy": "Copy",
+      "paste": "Paste",
+      "copied": "{{name}} copied: select another strip and Paste",
+      "copyInfo": "Copy this strip's settings, to paste them onto another strip of the same kind",
+      "pasteInfo": "Paste {{name}}'s settings onto this strip: you choose which, and one Undo puts them back",
+      "pasteNothing": "Copy a strip of the same kind first",
+      "pasteTitle": "Paste {{from}} onto {{to}}?",
+      "pasteMessage": "The ticked parts of {{from}} replace this strip's. One Undo puts them back.",
+      "section": {
+        "config": "Name, colour, source",
+        "input": "Input",
+        "gate": "Gate",
+        "eq": "EQ",
+        "comp": "Compressor",
+        "sends": "Sends and out"
+      }
     }
   },
   "scenes": {
@@ -3687,7 +3709,42 @@
       "emptySlots_one": "{{count}} empty slot",
       "emptySlots_other": "{{count}} empty slots",
       "more": "More for {{name}}",
-      "reason": "Loaded console snapshot {{slot}}: {{name}}"
+      "reason": "Loaded console snapshot {{slot}}: {{name}}",
+      "scope": {
+        "open": "Recall scope",
+        "openHint": "What loading it puts back, and what it keeps safe",
+        "title": "What {{name}} recalls",
+        "message": "Grey: loading the snapshot puts it back. Clear: it stays as it is (safe). Undo puts the scope back.",
+        "save": "Save scope",
+        "all": "All",
+        "none": "None",
+        "group": {
+          "strips": "Strips",
+          "settings": "Settings",
+          "global": "Console"
+        },
+        "section": {
+          "channel": "Ch {{number}}",
+          "aux": "Aux",
+          "fxReturn": "FX return {{number}}",
+          "bus": "Bus {{number}}",
+          "fxSend": "FX send {{number}}",
+          "main": "Main LR",
+          "dca": "DCA {{number}}",
+          "fxSlot": "FX {{number}} slot",
+          "source": "Source",
+          "input": "Input",
+          "config": "Name and colour",
+          "eq": "EQ",
+          "dyn": "Dynamics",
+          "sendBus": "Send to bus {{number}}",
+          "sendFx": "Send to FX {{number}}",
+          "faderPan": "Fader and pan",
+          "mute": "Mute",
+          "inOut": "In/Out",
+          "globalConfig": "Console setup"
+        }
+      }
     },
     "meters": {
       "none": "This console sends no meters beyond its strips’.",
@@ -3809,6 +3866,27 @@
         "usbifcmodeMessage": "The console restarts its USB audio: Church Hub’s USB recording and monitoring stop for a moment.",
         "nameTitle": "Rename the mixer?",
         "nameMessage": "Its Wi-Fi network takes the new name: phones and tablets on the old one have to join it again."
+      },
+      "recorder": {
+        "title": "USB recorder",
+        "help": "The console's own recorder, onto a USB stick in it.",
+        "rewind": "Rewind",
+        "stop": "Stop",
+        "play": "Play",
+        "pause": "Pause",
+        "record": "Record",
+        "forward": "Fast forward",
+        "noFile": "No file"
+      },
+      "initialise": {
+        "group": "Reset",
+        "help": "Puts the whole console back to its factory mix. Church Hub keeps a backup first, and Undo puts the mix back.",
+        "button": "Initialise the console…",
+        "title": "Initialise the console?",
+        "message": "Every strip, effect and route on {{name}} goes back to the factory settings. Church Hub keeps a backup first, and Undo puts the mix back.",
+        "typeName": "Type the mixer's name to confirm",
+        "confirm": "Initialise",
+        "done": "The console is back to its factory mix"
       }
     }
   },

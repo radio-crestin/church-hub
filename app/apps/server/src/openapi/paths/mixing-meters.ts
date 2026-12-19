@@ -103,9 +103,17 @@ export const mixingMetersPaths = {
               'main',
               'main_out',
               'matrix',
+              'console',
+              'console_in',
+              'console_fx',
+              'console_out',
+              'console_automix',
+              'console_dca',
             ],
             default: 'all',
           },
+          description:
+            "`all`: every strip's meters. `console` and `console_*`: an X Air's other banks (inputs and USB returns, effects, outputs, automix gains, DCAs), what Routing & FX › Meters shows; 400 on a console without them.",
         },
       ],
       responses: {

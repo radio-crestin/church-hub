@@ -28,6 +28,11 @@ export function renameConsoleSnapshot(slot: number, name: string) {
   return mixingRequest(`console-snapshots/${slot}/rename`, { name })
 }
 
+/** What loading a slot recalls: 59 + or - (logged, undoable). */
+export function setConsoleSnapshotScope(slot: number, scope: string) {
+  return mixingRequest(`console-snapshots/${slot}/scope`, { scope })
+}
+
 /** Empties a slot (the person confirmed). */
 export function deleteConsoleSnapshot(slot: number) {
   return mixingRequest(

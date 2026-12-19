@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { ClearSoloButton } from './ClearSoloButton'
 import { DcaEditPanel } from './DcaEditPanel'
+import { DcaSpillButtons } from './DcaSpillButtons'
 import { MuteGroupButtons } from './MuteGroupButtons'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixWriter } from '../../hooks/useMixWriter'
@@ -12,6 +13,7 @@ import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixState, MixStrip } from '../../types'
 import { mixerGroups } from '../../utils/mixerGroups'
 import { stripSizeSetting } from '../../utils/mixingSettings'
+import { spillGroups } from '../../utils/spillGroups'
 import { ConsoleGate } from '../ConsoleGate'
 import type { StripSize } from '../strip/ChannelStrip'
 import { StripDesk } from '../strip/StripDesk'
@@ -27,7 +29,8 @@ interface MixerViewProps {
  * Clear solo above it. Strips come in the size chosen in Settings › Mixing ›
  * Layout; a phone always shows compact ones. A DCA's name and colour are
  * edited from its strip, in a panel above the desk; an X Air's DCAs show
- * their level, which it streams only while the desk watches it.
+ * their level, which it streams only while the desk watches it. A DCA's
+ * Spill button shows only its strips (X AIR Edit's DCA Spill).
  */
 export function MixerView({ onOpenSetup }: MixerViewProps) {
   const write = useMixWriter()
@@ -82,6 +85,9 @@ function MixerDesk({
   const showsDcaMeters = status?.console?.kind === 'xair'
   useMeterWatch(['console'], null, showsDcaMeters)
   const dca = mix.dcas.find((strip) => strip.number === editing)
+  const [spilled, setSpilled] = useState<number | null>(null)
+  const groups = mixerGroups(mix)
+  const shown = spilled === null ? groups : spillGroups(groups, spilled)
 
   return (
     <div
@@ -91,7 +97,14 @@ function MixerDesk({
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <MuteGroupButtons mix={mix} disabled={frozen} onWrite={write} />
-        <ClearSoloButton disabled={frozen} />
+        <div className="flex items-center gap-3">
+          <DcaSpillButtons
+            dcas={mix.dcas}
+            spilled={spilled}
+            onSpill={setSpilled}
+          />
+          <ClearSoloButton disabled={frozen} />
+        </div>
       </div>
       {dca && (
         <DcaEditPanel
@@ -103,7 +116,7 @@ function MixerDesk({
         />
       )}
       <StripDesk main={mix.main} size={size} disabled={frozen} onWrite={write}>
-        {mixerGroups(mix).map((group) => (
+        {shown.map((group) => (
           <StripGroup
             key={group.key}
             foldKey={group.key}
