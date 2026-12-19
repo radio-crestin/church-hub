@@ -1548,7 +1548,7 @@ setOnSongPresentedCallback(broadcastSongUpdated)
  * The mixer changed: its connection (`status`), a strip (`strips`), other
  * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
  * the saved consoles (`consoles`), agents' data (`playbooks`, `memory`,
- * `notes`, `analysis`, `map`, `obs_sync`, and `pages` with the pages' ids),
+ * `notes`, `analysis`, `map`, `obs_sync`, `agent_pane`, and `pages` with the pages' ids),
  * the rooms (`rooms`), or the default mix, an override, the following switch
  * or the active layers (`mixes`). The console's data stays
  * behind /api/mixing (mixing.view): a page that may see mixing reads it again
@@ -1569,13 +1569,16 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'recordings',
   'rooms',
   'obs_sync',
+  'ringout',
+  'mixers',
+  'agent_pane',
 ])
 
 /**
  * Tells the pages the mixer changed (service/mixing); see
  * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
  * locator, a recording, an agent page, a phone line check's progress, the
- * OBS camera sync and a room go only to the Mixing pages on screen, never to projector
+ * OBS camera sync, a room and a mixer configuration go only to the Mixing pages on screen, never to projector
  * screens (CH-259).
  */
 export function broadcastMixingChanged(event: MixingEvent) {

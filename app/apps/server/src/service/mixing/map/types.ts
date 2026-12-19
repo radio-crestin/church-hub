@@ -1,3 +1,4 @@
+import type { MixerTag } from '../mixers/types'
 import type { MixTarget, MixValue } from '../types'
 
 /** One control an agent is about to touch: a strip's parameter, or the whole strip. */
@@ -18,6 +19,8 @@ export interface MapHighlight {
   id: string
   agent: string | null
   reason: string
+  /** The mixer it acts on: the connected console (Map mode outlines console controls); null with none chosen. */
+  target: MixerTag | null
   controls: MappedControl[]
   /** The values it proposes; empty when it only shows what it will touch. */
   changes: MixValue[]

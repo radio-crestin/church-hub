@@ -1,4 +1,3 @@
-import { consoleMixerRef } from './consoleMixerRef'
 import {
   CONSOLE_SNAPSHOT_SLOTS,
   consoleSnapshotSession,
@@ -6,6 +5,7 @@ import {
 } from './consoleSnapshotSession'
 import { readSnapshotText } from './readSnapshotText'
 import type { ConsoleSnapshotSlot, ConsoleSnapshots } from './types'
+import { activeMixer } from '../mixers/activeMixer'
 
 /** Asked this many at a time: one burst per row of slots, not 129 round trips in a row. */
 const AT_ONCE = 16
@@ -39,6 +39,6 @@ export async function listConsoleSnapshots(): Promise<ConsoleSnapshots> {
           name: (await readSnapshotText(session, '/-snap/name')) || loaded.name,
         }
       : null,
-    mixer: consoleMixerRef(),
+    mixer: activeMixer(),
   }
 }

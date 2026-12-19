@@ -1,18 +1,15 @@
-import { blockOf } from './blockOf'
 import { listPendingRestores } from './listPendingRestores'
 import { routingHolders } from './routingHolders'
+import { runningRecordingClaim } from './runningRecordingClaim'
 import type { RoutingSnapshot } from './types'
-import { xairAddress } from './xairAddresses'
 import type { SlotClaim } from '../hostfx/types'
 import { text } from '../planText/planText'
-import { rawText } from '../planText/rawText'
-import { listRecordings } from '../recordings/listRecordings'
 import { getPlayback } from '../recordings/playback/currentPlayback'
 
 /**
  * Recordings' hold on a console as claims, so the monitor and Host FX planners plan around it: a running recording
- * keeps the USB sends it records, the playback the USB returns it plays into, and routing either changed and has yet
- * to put back stays as it is now (`snapshot`) until it goes back.
+ * keeps what it records (runningRecordingClaim), the playback the USB returns it plays into, and routing either
+ * changed and has yet to put back stays as it is now (`snapshot`) until it goes back.
  */
 export function recordingClaims(
   consoleId: string,
@@ -35,29 +32,9 @@ export function recordingClaims(
       engine: { inputs: [], outputs: [], passthrough: [] },
     })
   }
+  const recording = runningRecordingClaim(consoleId, snapshot)
+  if (recording) claims.push(recording)
   const running = routingHolders.get(consoleId)
-  if (running?.kind === 'recording') {
-    const tracks = listRecordings(running.id)[0]?.tracks ?? []
-    const sends = tracks.map((t) => t.index)
-    claims.push({
-      slotId: `recording:${running.id}:sends`,
-      name: running.name,
-      holder: text('label.recordingHolder', { name: rawText(running.name) }),
-      requires: now(
-        snapshot.kind === 'xair'
-          ? sends.flatMap((usb) => [
-              xairAddress.sendSource(usb),
-              xairAddress.sendTap(usb),
-            ])
-          : [
-              ...new Set(
-                sends.map((usb) => `/config/routing/CARD/${blockOf(usb)}`),
-              ),
-            ],
-      ),
-      engine: { inputs: sends, outputs: [], passthrough: [] },
-    })
-  }
   const playing = getPlayback()
   if (running?.kind === 'playback' && playing) {
     claims.push({

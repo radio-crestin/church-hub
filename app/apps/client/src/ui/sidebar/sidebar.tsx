@@ -14,6 +14,7 @@ import { useSidebarPageMenu } from './useSidebarPageMenu'
 import { InstallAppItem } from '../../features/app-install/components/InstallAppItem'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useKioskSettings } from '../../features/kiosk'
+import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
 import { NotificationsBell } from '../../features/notifications/components/NotificationsBell'
 import { AdminSidebarItem } from '../../features/public-app/components/admin/AdminSidebarItem'
 import {
@@ -122,10 +123,14 @@ export function Sidebar({
   const getPageMenu = useSidebarPageMenu()
 
   // The notifications bell lives in the header, at the right of the name.
+  // With it, the notice of an agent waiting on the person, on any page.
   const bell = isScreenRoute ? null : (
-    <NotificationsBell
-      onClick={(e) => handleSidebarItemClick('/notifications', e)}
-    />
+    <>
+      <NotificationsBell
+        onClick={(e) => handleSidebarItemClick('/notifications', e)}
+      />
+      <AgentWaitingNotice />
+    </>
   )
 
   // Close mobile menu on route change

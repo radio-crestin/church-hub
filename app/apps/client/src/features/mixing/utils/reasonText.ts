@@ -4,8 +4,8 @@ import { formatClock } from './formatClock'
 
 /**
  * Why a change was made, as the operator reads it: a restore names its
- * snapshot, a console snapshot loaded its slot and name, a return to a
- * moment its time, changes found on the console
+ * snapshot, a console snapshot loaded its slot and name, a switch its
+ * configuration, a return to a moment its time, changes found on the console
  * while nobody watched say so; anything else (a song, a scene) as it is.
  */
 export function reasonText(
@@ -26,6 +26,11 @@ export function reasonText(
     return t('mixing:routingFx.snapshots.reason', {
       slot,
       name: name.join(':'),
+    })
+  }
+  if (reason.startsWith('configuration:')) {
+    return t('mixing:changes.reason.configuration', {
+      name: reason.slice('configuration:'.length),
     })
   }
   if (reason.startsWith('moment:')) {

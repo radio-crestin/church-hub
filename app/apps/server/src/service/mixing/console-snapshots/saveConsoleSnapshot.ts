@@ -1,9 +1,9 @@
-import { consoleMixerRef } from './consoleMixerRef'
 import { consoleSnapshotSession } from './consoleSnapshotSession'
 import { renameConsoleSnapshot, snapshotName } from './renameConsoleSnapshot'
 import type { ConsoleSnapshotWrite } from './types'
 import { writeSnapshotCommand } from './writeSnapshotCommand'
 import { MixingInputError } from '../console/mixingErrors'
+import { activeMixer } from '../mixers/activeMixer'
 
 /**
  * Saves the live mix into the console's snapshot `slot` under `name`,
@@ -22,5 +22,5 @@ export async function saveConsoleSnapshot(
   }
   await writeSnapshotCommand(session, 'save', slot)
   await renameConsoleSnapshot(slot, name)
-  return { slot, name, mixer: consoleMixerRef() }
+  return { slot, name, mixer: activeMixer() }
 }

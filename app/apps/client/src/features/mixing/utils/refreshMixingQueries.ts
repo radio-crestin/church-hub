@@ -13,6 +13,7 @@ import {
   MIX_PARAMS_QUERY_KEY,
   MIX_SCENES_QUERY_KEY,
   MIX_STATE_QUERY_KEY,
+  MIXERS_QUERY_KEY,
   MIXING_QUERY_KEY,
   MONITOR_QUERY_KEY,
   SAVED_CONSOLES_QUERY_KEY,
@@ -60,6 +61,8 @@ export function refreshMixingQueries(
       return
     case 'changes':
       refresh(MIX_CHANGES_QUERY_KEY)
+      // A mixer's "edited" count.
+      refresh(MIXERS_QUERY_KEY)
       refresh(MONITOR_QUERY_KEY)
       refreshDiffs(queryClient)
       return
@@ -69,6 +72,8 @@ export function refreshMixingQueries(
       // A scene load can take a monitor routing away.
       refresh(MONITOR_QUERY_KEY)
       return
+    case 'mixers':
+      return refresh(MIXERS_QUERY_KEY)
     case 'locators':
       return refresh(MIX_LOCATORS_QUERY_KEY)
     case 'locks':
@@ -84,6 +89,7 @@ export function refreshMixingQueries(
     case 'consoles':
       // Each saved console keeps its own room: the active room may change with it.
       refresh(SAVED_CONSOLES_QUERY_KEY)
+      refresh(MIXERS_QUERY_KEY)
       refresh(agentQueryKey('rooms'))
       refresh(SOLO_LOOP_QUERY_KEY)
       refresh(MONITOR_QUERY_KEY)

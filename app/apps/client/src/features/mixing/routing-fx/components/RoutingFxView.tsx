@@ -8,23 +8,24 @@ import {
 } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
-import { ConsoleTag } from './ConsoleTag'
 import { ROUTING_FX_SECTIONS } from './routingFxSections'
 import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
+import { MixerTag } from '../../mixers/components/MixerTag'
 
 /**
  * Routing & FX: what the console does beyond its strips (in and out
  * routing, the effects rack, its own snapshots, meters, preferences), each a
  * section of its own in Settings' look. Everything here is on the console,
- * which its tag says once, in the open section's header. On a phone it is
+ * which its mixer tag says once, in the open section's header, with the
+ * console's name (CH-324). On a phone it is
  * master-detail, like Setup.
  */
 export function RoutingFxView() {
   const { t } = useTranslation('mixing')
   const navigate = useNavigate()
   const { part } = useSearch({ from: '/mixing/' })
-  const { isConnected } = useMixingConsole()
+  const { isConnected, status } = useMixingConsole()
   const isWide = useMediaQuery('(min-width: 768px)')
   const entry =
     ROUTING_FX_SECTIONS.find((candidate) => candidate.key === part) ??
@@ -68,7 +69,9 @@ export function RoutingFxView() {
       <SettingsSubpage
         title={t(`routingFx.sections.${entry.key}`)}
         description={t(`routingFx.descriptions.${entry.key}`)}
-        actions={<ConsoleTag />}
+        actions={
+          <MixerTag kind="console" name={status?.console?.name} showName />
+        }
         testId={`mixing-routing-fx-${entry.key}`}
       >
         {isConnected ? (

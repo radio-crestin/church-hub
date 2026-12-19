@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { reasonArg } from './schemas'
+import { mixerArg, reasonArg } from './schemas'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
 import { writerOf } from '../../mcp/writerOf'
@@ -33,8 +33,9 @@ export const mixingSendsTool = defineTool({
       )
       .min(1),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ sends, reason }, caller) =>
-    setSends(sends, writerOf(caller, reason ?? null)),
+  run: ({ sends, reason, mixer }, caller) =>
+    setSends(sends, writerOf(caller, reason ?? null, mixer)),
 })

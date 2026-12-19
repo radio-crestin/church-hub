@@ -1,18 +1,5 @@
 import { dataOf, notConnected } from './mixing-scene-schemas'
-import { errorBody, json, security } from './mixing-schemas'
-
-const mixerRef = {
-  type: 'object',
-  description: 'The mixer it acted on: the console itself.',
-  properties: {
-    kind: { type: 'string', enum: ['console'] },
-    id: {
-      type: 'string',
-      description: 'The saved console id, or its address',
-    },
-    name: { type: 'string' },
-  },
-}
+import { errorBody, json, mixerTag, security } from './mixing-schemas'
 
 const slotParameter = {
   name: 'slot',
@@ -27,7 +14,7 @@ const slotWrite = dataOf({
   properties: {
     slot: { type: 'integer' },
     name: { type: 'string' },
-    mixer: mixerRef,
+    mixer: mixerTag,
   },
 })
 
@@ -74,7 +61,7 @@ export const mixingConsoleSnapshotsPaths = {
                   name: { type: 'string' },
                 },
               },
-              mixer: mixerRef,
+              mixer: mixerTag,
             },
           }),
         },
@@ -105,7 +92,7 @@ export const mixingConsoleSnapshotsPaths = {
               },
               changed: { type: 'integer' },
               backupId: { type: 'integer' },
-              mixer: mixerRef,
+              mixer: mixerTag,
             },
           }),
         },

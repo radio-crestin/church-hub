@@ -1,8 +1,8 @@
-import { consoleMixerRef } from './consoleMixerRef'
 import { consoleSnapshotSession, pad2 } from './consoleSnapshotSession'
 import type { ConsoleSnapshotWrite } from './types'
 import { MixingInputError } from '../console/mixingErrors'
 import { writeOwnValue } from '../console/writeOwnValue'
+import { activeMixer } from '../mixers/activeMixer'
 
 /** The X Air keeps a snapshot's name to this many characters. */
 const NAME_MAX = 31
@@ -26,5 +26,5 @@ export async function renameConsoleSnapshot(
     `/-snap/${pad2(slot)}/name`,
     name,
   )
-  return { slot, name: String(written.value), mixer: consoleMixerRef() }
+  return { slot, name: String(written.value), mixer: activeMixer() }
 }

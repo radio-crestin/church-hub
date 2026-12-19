@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { reasonArg, stripKeyArg } from './schemas'
+import { mixerArg, reasonArg, stripKeyArg } from './schemas'
 import { stripTargetOf } from './stripTargetOf'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
@@ -44,14 +44,15 @@ export const mixingFxTool = defineTool({
       .optional()
       .describe("A strip's insert"),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ reason, insert, ...fx }, caller) =>
+  run: ({ reason, mixer, insert, ...fx }, caller) =>
     setFx(
       {
         ...fx,
         insert: insert && { ...insert, target: stripTargetOf(insert.target) },
       },
-      writerOf(caller, reason ?? null),
+      writerOf(caller, reason ?? null, mixer),
     ),
 })

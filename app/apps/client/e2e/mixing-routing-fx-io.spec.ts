@@ -81,7 +81,9 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
   }) => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=console&part=routing')
-    await expect(page.getByTestId('mixing-console-tag')).toHaveText('Console')
+    await expect(
+      page.getByTestId('mixing-routing-fx').getByTestId('mixer-tag'),
+    ).toContainText('Console')
     await expect(page.getByTestId('mixing-routing-main')).toContainText(
       'Phones',
     )

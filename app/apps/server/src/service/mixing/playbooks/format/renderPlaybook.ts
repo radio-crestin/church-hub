@@ -18,6 +18,7 @@ export function renderPlaybook(playbook: Playbook): string {
     ...(playbook.estimatedTime
       ? [`estimated-time: ${yamlScalar(playbook.estimatedTime)}`]
       : []),
+    ...(playbook.cadence ? [`cadence: ${playbook.cadence}`] : []),
     '---',
   ].join('\n')
   const sections = [

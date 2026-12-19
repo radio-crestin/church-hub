@@ -39,7 +39,7 @@ test('lists the console’s snapshots and loads one after asking', async ({
   await setAppLanguage(page, 'en')
   await page.goto('/mixing?view=console&part=snapshots')
   const section = page.getByTestId('mixing-routing-fx-snapshots')
-  await expect(section.getByTestId('mixing-console-tag')).toBeVisible()
+  await expect(section.getByTestId('mixer-tag')).toBeVisible()
   const row = page.getByTestId('mixing-console-snapshot-5')
   await expect(row).toContainText('Morning')
   await expect(

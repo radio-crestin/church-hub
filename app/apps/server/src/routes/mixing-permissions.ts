@@ -46,6 +46,23 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: /^\/api\/mixing\/console-snapshots\/\d+$/,
     permission: 'mixing.control',
   },
+  // The mixer picker: saving and switching a mixer's configuration changes its sound (CH-324).
+  { method: 'GET', path: `${MX}/mixers`, permission: 'mixing.view' },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/mixers\/[\w-]+\/configurations(\/\d+\/(save|apply))?$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'PUT',
+    path: /^\/api\/mixing\/mixers\/[\w-]+\/configurations\/\d+$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'DELETE',
+    path: /^\/api\/mixing\/mixers\/[\w-]+\/configurations\/\d+$/,
+    permission: 'mixing.control',
+  },
   { method: 'POST', path: `${MX}/discover`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/connect`, permission: 'mixing.setup' },
   { method: 'POST', path: `${MX}/disconnect`, permission: 'mixing.setup' },

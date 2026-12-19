@@ -16,6 +16,7 @@ import { MixingInputError } from '../../console/mixingErrors'
 import { readMixValues } from '../../console/readMixValues'
 import { requireRoom } from '../../rooms/requireRoom'
 import type { Speaker } from '../../rooms/types'
+import { refuseWhileRecording } from '../../routing/refuseWhileRecording'
 import type { MixWriter } from '../../tools/types'
 import type { MixParamValue } from '../../types'
 import { asChange } from '../asChange'
@@ -44,8 +45,9 @@ function routedSpeaker(roomId: string | undefined, speakerId: string) {
  * Before a sweep: only the speaker under test plays (planMeasurementRouting),
  * written as ONE change set through the change log, as the user's rule so
  * its mutes pass the safety guard (an agent's level raises never do:
- * refuseRaisesPastGuard), and never over a Host FX slot's or a monitor's
- * routing (refuseClaimedRouting). The change set is recorded as pending first, so a
+ * refuseRaisesPastGuard), and never while a recording or the playback runs
+ * on the console, over routing either has yet to put back, or over a Host FX
+ * slot's or a monitor's routing (refuseClaimedRouting). The change set is recorded as pending first, so a
  * measurement interrupted (server stopped, console lost) is put back when
  * the console next connects; a routing
  * an earlier measurement left is put back before. Anything skipped or
@@ -66,6 +68,7 @@ export async function startMeasurementRouting(
     }
   }
   const on = requireConsole(speaker.output.deviceId)
+  refuseWhileRecording(on.consoleId)
   const earlier = await restorePendingRouting()
   if (readPendingRestore(on.consoleId)) {
     throw new MixingInputError(

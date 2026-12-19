@@ -62,7 +62,7 @@ const isOn = (scene: Scene, address: string) => sceneValue(scene, address) === '
 const db = (scene: Scene, address: string) => Number(sceneValue(scene, address)) || -90;
 
 /**
- * The practice room's feedback: below unity a steady ring, 1/(1-g); at unity and above it grows every moment until it
+ * The practice room's feedback: below unity a steady ring, 1/(1-g) up to where a runaway starts; at unity and above it grows every moment until it
  * clips, and stops the moment the gain comes back down or a notch takes it. Its state is the runaways only: two calls
  * a moment apart (the meters' and the analyser's) see the same room.
  */
@@ -102,7 +102,8 @@ export class MockFeedbackLoop {
     if (loopDb < 0) {
       this.runaway.delete(key);
       if (loopDb < AUDIBLE_LOOP_DB) return 0;
-      return -20 * Math.log10(1 - 10 ** (loopDb / 20));
+      // A loop just under unity rings long but no louder than a runaway starts: no jump either side of it.
+      return Math.min(RUNAWAY_START_DB, -20 * Math.log10(1 - 10 ** (loopDb / 20)));
     }
     const grown = (this.runaway.get(key) ?? RUNAWAY_START_DB) + (12 + 8 * loopDb) * dt;
     this.runaway.set(key, grown);

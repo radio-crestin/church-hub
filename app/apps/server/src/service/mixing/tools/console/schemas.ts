@@ -24,6 +24,17 @@ export const portArg = z
   .optional()
   .describe('UDP port. Defaults: 10023 for an X32, 10024 for an X Air')
 
+/** Which mixer a console write is for (list_mixers); these tools write to the connected console only. */
+export const mixerArg = z
+  .object({
+    kind: z.enum(['console', 'virtual']),
+    id: z.string().describe("The console's id, or `virtual`"),
+  })
+  .optional()
+  .describe(
+    'The mixer it is for (list_mixers): the connected console when omitted. Another console is refused (connect it first); the virtual mixer has its own tools.',
+  )
+
 export const reasonArg = z
   .string()
   .max(500)

@@ -54,7 +54,10 @@ const size = (value: unknown, fallback: number) => {
   return Number.isFinite(number) ? Math.min(500, Math.max(2, number)) : fallback
 }
 
-/** POST /api/mixing/terminals: who runs, where, shown how, and its first size (an agent's permission mode is Settings › Mixing › AI agents'). */
+/** The longest first message a new conversation takes. */
+const PROMPT_MAX = 2000
+
+/** POST /api/mixing/terminals: who runs, where, shown how, its first size and first message (an agent's permission mode is Settings › Mixing › AI agents'). */
 async function spawnFrom(req: Request, caller: TerminalCaller) {
   const body = await readBody(req)
   const agent = body.agent as TerminalAgent
@@ -69,6 +72,13 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
   if (!SESSION_MODES.includes(mode as SessionMode)) {
     throw new TerminalError(`mode is one of ${SESSION_MODES.join(', ')}`)
   }
+  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
+  if (prompt && (mode !== 'conversation' || agent === 'shell')) {
+    throw new TerminalError('prompt starts an agent shown as a conversation')
+  }
+  if (prompt.length > PROMPT_MAX) {
+    throw new TerminalError(`prompt is at most ${PROMPT_MAX} characters`)
+  }
   return spawnTerminal(
     {
       agent,
@@ -76,6 +86,7 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
       mode: mode as SessionMode,
       cols: size(body.cols, 100),
       rows: size(body.rows, 30),
+      ...(prompt && { prompt }),
     },
     caller,
   )

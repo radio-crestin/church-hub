@@ -2,12 +2,21 @@ import { effectTypesFirst } from './effectTypesFirst'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
 import { readMixValues } from '../../console/readMixValues'
+import { activeMixer } from '../../mixers/activeMixer'
 import type { MixParamValue, MixValue } from '../../types'
 import { applyTracked } from '../applyTracked'
 import { mixValueKey } from '../mixValueKey'
 import type { MixChange } from '../types'
 
-function refusalOf(change: MixChange, force: boolean): UndoRefusal | null {
+function refusalOf(
+  change: MixChange,
+  force: boolean,
+  mixerId: string | null,
+): UndoRefusal | null {
+  // Written back only on the mixer it was made on: another console isn't connected.
+  if (change.mixer && change.mixer.id !== mixerId) {
+    return { changeId: change.id, reason: 'other_mixer' }
+  }
   if (change.status !== 'applied' || change.before === null) {
     return { changeId: change.id, reason: 'not_undoable' }
   }
@@ -30,8 +39,9 @@ export async function undoChanges(
   options: UndoOptions,
 ): Promise<UndoResult> {
   const refused: UndoRefusal[] = []
+  const mixerId = activeMixer()?.id ?? null
   const undoable = changes.filter((change) => {
-    const refusal = refusalOf(change, options.force)
+    const refusal = refusalOf(change, options.force, mixerId)
     if (refusal) refused.push(refusal)
     return !refusal
   })

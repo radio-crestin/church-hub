@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 
-import { consoleMixerRef } from './consoleMixerRef'
 import { consoleSnapshotSession, pad2 } from './consoleSnapshotSession'
 import { readSnapshotText } from './readSnapshotText'
 import { sceneValues } from './sceneValues'
@@ -12,6 +11,7 @@ import { upsertChange } from '../changes/log/upsertChange'
 import { recordValue } from '../console/consoleSession'
 import { MixingInputError } from '../console/mixingErrors'
 import { mixingLogger } from '../logger'
+import { activeMixer } from '../mixers/activeMixer'
 import { emitMixingEvent } from '../mixingEvents'
 import { diffLines } from '../scenes/diffLines'
 import { readConsoleScene } from '../scenes/readConsoleScene'
@@ -109,7 +109,7 @@ export function loadConsoleSnapshot(
       groupId,
       changed: entries.length,
       backupId: backup.id,
-      mixer: consoleMixerRef(),
+      mixer: activeMixer(),
     }
   })
 }

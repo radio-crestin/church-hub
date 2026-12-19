@@ -1,3 +1,5 @@
+import type { MixerTag } from '../../types'
+
 /** One of the console's own snapshot slots (an X Air keeps 64). */
 export interface ConsoleSnapshotSlot {
   slot: number
@@ -7,16 +9,11 @@ export interface ConsoleSnapshotSlot {
   scope: string
 }
 
-export interface ConsoleMixerRef {
-  kind: 'console'
-  id: string
-  name: string
-}
-
 export interface ConsoleSnapshots {
   slots: ConsoleSnapshotSlot[]
   lastLoaded: { slot: number; name: string } | null
-  mixer: ConsoleMixerRef
+  /** The console it acted on (CH-324); null with none chosen. */
+  mixer: MixerTag | null
 }
 
 export interface ConsoleSnapshotLoad {
@@ -25,5 +22,6 @@ export interface ConsoleSnapshotLoad {
   groupId: string | null
   changed: number
   backupId: number
-  mixer: ConsoleMixerRef
+  /** The console it acted on (CH-324); null with none chosen. */
+  mixer: MixerTag | null
 }

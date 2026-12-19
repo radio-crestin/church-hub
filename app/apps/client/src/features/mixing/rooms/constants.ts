@@ -19,6 +19,7 @@ export const ROOM_TABS = [
   'pictures',
   'acoustics',
   'measurement',
+  'ringout',
 ] as const
 
 export type RoomTab = (typeof ROOM_TABS)[number]

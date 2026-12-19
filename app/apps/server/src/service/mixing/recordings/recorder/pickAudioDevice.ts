@@ -4,25 +4,10 @@ import {
   MixingConflictError,
   MixingInputError,
 } from '../../console/mixingErrors'
+import { PRACTICE_AUDIO_DEVICE } from '../../listen/practiceAudioDevice'
 import { type PlanText, text } from '../../planText/planText'
 import type { ConsoleKind } from '../../types'
 import { getConsoleAudioDevice } from '../consoleAudioDevices'
-
-/** The practice mixer's USB card in the audio process: a band on 32 inputs, its outputs discarded. */
-export const PRACTICE_CARD: AudioDevice = {
-  id: 'practice',
-  name: 'Practice mixer USB',
-  host: 'Null',
-  inputs: 32,
-  outputs: 32,
-  sampleRates: [48000],
-  defaultSampleRate: 48000,
-  bufferSizes: null,
-  mixer: true,
-  defaultInput: false,
-  defaultOutput: false,
-  notes: [],
-}
 
 /** The USB channels a console's interface has. */
 const USB_CHANNELS: Record<ConsoleKind, number> = {
@@ -53,14 +38,14 @@ export async function pickAudioDevice(
   const count = (d: AudioDevice) =>
     direction === 'input' ? d.inputs : d.outputs
   if (kind === 'practice' && !given) {
-    return { device: PRACTICE_CARD, channels: USB_CHANNELS.practice }
+    return { device: PRACTICE_AUDIO_DEVICE, channels: USB_CHANNELS.practice }
   }
   const saved = getConsoleAudioDevice(consoleKey)
   const devices = await listAudioDevices()
   const wanted = given ?? saved?.id
   const device = wanted
     ? (devices.find((d) => d.id === wanted || d.name === wanted) ??
-      (wanted === PRACTICE_CARD.id ? PRACTICE_CARD : undefined))
+      (wanted === PRACTICE_AUDIO_DEVICE.id ? PRACTICE_AUDIO_DEVICE : undefined))
     : devices.find((d) => d.mixer && count(d) > 0)
   if (!device) {
     if (given) {

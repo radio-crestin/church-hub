@@ -81,7 +81,9 @@ test.describe('Mixing: Routing & FX › Meters on an X Air', () => {
 
     await page.goto('/mixing?view=console&part=meters')
     await expect(page.getByTestId('mixing-console-meters')).toBeVisible()
-    await expect(page.getByTestId('mixing-console-tag')).toBeVisible()
+    await expect(
+      page.getByTestId('mixing-routing-fx').getByTestId('mixer-tag'),
+    ).toBeVisible()
     await expect.poll(async () => (await streaming(request)).console).toBe(true)
     await expect
       .poll(() => emulator.meterBanks())

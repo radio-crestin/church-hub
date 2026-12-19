@@ -6,16 +6,26 @@ import { reportProgress } from '../../playbooks'
 export const playbookProgressTool = defineTool({
   name: 'playbook_progress',
   description:
-    'Report where you are in a playbook, so Church Hub shows it in Mixing. Call it when each step starts and when the playbook ends. Replies with the step ("Step n/N: title.") and whether the user must act in it.',
+    'Report where you are in a playbook, so Church Hub ticks it in its checklist and says it in the user\'s chat: "running" when a step starts, "step-done" (note: what it found, one line) or "skipped" when it ends, "done", "failed" or "stopped" when the playbook ends. Starting a later step marks the one before done. Replies with the step ("Step n/N: title."), the mixer it acts on, whether Church Hub already sees it done, and whether the user must act in it.',
   input: z.object({
     playbookId: z.string().describe('Playbook id'),
     step: z
       .number()
       .int()
       .min(1)
-      .describe('The step being worked on (the last one when done)'),
+      .describe(
+        'The step started, done or skipped (the last one when the playbook is done)',
+      ),
     status: z
-      .enum(['running', 'waiting-for-user', 'done', 'failed', 'stopped'])
+      .enum([
+        'running',
+        'waiting-for-user',
+        'step-done',
+        'skipped',
+        'done',
+        'failed',
+        'stopped',
+      ])
       .default('running'),
     note: z
       .string()

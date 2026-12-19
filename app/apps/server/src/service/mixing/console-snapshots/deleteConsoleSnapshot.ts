@@ -1,8 +1,8 @@
-import { consoleMixerRef } from './consoleMixerRef'
 import { consoleSnapshotSession } from './consoleSnapshotSession'
 import type { ConsoleSnapshotWrite } from './types'
 import { writeSnapshotCommand } from './writeSnapshotCommand'
 import { MixingInputError } from '../console/mixingErrors'
+import { activeMixer } from '../mixers/activeMixer'
 
 /** Empties the console's snapshot `slot`: only with `confirmed` (it can't be undone). */
 export async function deleteConsoleSnapshot(
@@ -16,5 +16,5 @@ export async function deleteConsoleSnapshot(
     )
   }
   await writeSnapshotCommand(session, 'delete', slot)
-  return { slot, name: '', mixer: consoleMixerRef() }
+  return { slot, name: '', mixer: activeMixer() }
 }

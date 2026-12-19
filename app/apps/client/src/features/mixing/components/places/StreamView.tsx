@@ -9,8 +9,8 @@ export function StreamView() {
   return (
     <PlacesColumn testId="mixing-stream">
       <CamerasPlace />
-      <Place place="broadcast" icon={Radio} />
-      <Place place="hostFx" icon={AudioWaveform} />
+      <Place place="broadcast" icon={Radio} mixer="virtual" />
+      <Place place="hostFx" icon={AudioWaveform} mixer="virtual" />
     </PlacesColumn>
   )
 }
