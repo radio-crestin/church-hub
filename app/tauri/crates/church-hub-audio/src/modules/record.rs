@@ -471,7 +471,11 @@ impl Writer {
         let result = readable.and(finished);
         match &result {
             Ok(()) => crate::log!(Info, "recording {}: {frames} frames on disk", self.id),
-            Err(e) => crate::log!(Error, "recording {}: the files could not be closed: {e}", self.id),
+            Err(e) => crate::log!(
+                Error,
+                "recording {}: the files could not be closed: {e}",
+                self.id
+            ),
         }
         self.out.event(
             "record.finished",
@@ -542,24 +546,10 @@ impl Writer {
 #[cfg(test)]
 mod tests {
     use crate::out::capture::Lines;
-    use crate::serve::Server;
+    use crate::serve::{reply_to as request, Server};
     use audio_io::{WavReader, WavWriter};
-    use serde_json::{json, Value};
+    use serde_json::json;
     use std::time::Duration;
-
-    /// Its reply, the loop ticking meanwhile: a stop answers from its own thread.
-    fn request(server: &mut Server, lines: &Lines, action: &str, args: Value) -> Value {
-        server.line(&json!({ "id": 1, "action": action, "args": args }).to_string());
-        let until = std::time::Instant::now() + Duration::from_secs(10);
-        loop {
-            if let Some(reply) = lines.take().into_iter().find(|l| l.get("event").is_none()) {
-                return reply;
-            }
-            assert!(std::time::Instant::now() < until, "no reply to {action}");
-            std::thread::sleep(Duration::from_millis(10));
-            server.tick();
-        }
-    }
 
     fn temp_dir(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(

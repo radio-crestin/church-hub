@@ -201,6 +201,27 @@ fn request_id(line: &str) -> Value {
         .unwrap_or(Value::Null)
 }
 
+/// Tests: a request's reply, the loop ticking meanwhile, as one deferred (a recording's stop) answers from its own
+/// thread; events that come first are dropped.
+#[cfg(test)]
+pub fn reply_to(
+    server: &mut Server,
+    lines: &crate::out::capture::Lines,
+    action: &str,
+    args: Value,
+) -> Value {
+    server.line(&json!({ "id": 1, "action": action, "args": args }).to_string());
+    let until = Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(reply) = lines.take().into_iter().find(|l| l.get("event").is_none()) {
+            return reply;
+        }
+        assert!(Instant::now() < until, "no reply to {action}");
+        std::thread::sleep(Duration::from_millis(10));
+        server.tick();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
