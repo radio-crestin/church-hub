@@ -752,6 +752,33 @@ async function main() {
       },
     )
     await check(
+      'an agent-made component compiles: Tailwind with the design tokens, every loop guarded',
+      async () => {
+        const res = await fetch(`${BASE_URL}/api/mixing/tools/show_ui`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            cookie: await adminCookie(),
+          },
+          body: JSON.stringify({
+            ui: {
+              type: 'custom',
+              title: 'Smoke',
+              tsx: 'export default function App() { let n = 0; while (n < 3) n++; return <p className="bg-panel bg-gray-800 p-2">{n}</p> }',
+            },
+          }),
+        })
+        const text = await res.text()
+        const body = JSON.parse(text) as { data?: { warnings?: string[] } }
+        // The warning ends with the classes that made no style: the palette
+        // one, never the token one (the compile also guarded the loop).
+        const unknown = body.data?.warnings?.[0]?.split('): ')[1]
+        if (res.status !== 200 || unknown !== 'bg-gray-800') {
+          throw new Error(`HTTP ${res.status}: ${text.slice(0, 600)}`)
+        }
+      },
+    )
+    await check(
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),
     )

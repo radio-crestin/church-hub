@@ -34,7 +34,7 @@ export function transpileJsx(jsx: string): string {
         : message.message,
     )
     throw new MixingInputError(
-      `The page's JSX doesn't compile: ${messages.join('; ')}`,
+      `The JSX doesn't compile: ${messages.join('; ')}`,
     )
   }
 }

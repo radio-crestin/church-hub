@@ -4,10 +4,8 @@ import { inlineScript } from './inlineScript'
 import { PAGE_BRIDGE } from './pageBridge'
 import { PAGE_CSP } from './pageCsp'
 import { PAGE_STYLES } from './pageStyles'
-import { preactRuntime } from './preactRuntime' with { type: 'macro' }
+import { PREACT_SCRIPT } from './preactScript'
 import type { PageSource } from './types'
-
-const PREACT = preactRuntime()
 
 /** `<!doctype>`, `<html …>` and `<head …>` at the start of an html page, each optional. */
 const PAGE_START =
@@ -27,10 +25,7 @@ function headTags(source: PageSource): string {
     `<script type="application/json" id="church-hub-data">${jsonScript(source.data)}</script>`,
     `<script>${PAGE_BRIDGE}</script>`,
     ...(source.kit || source.kind === 'jsx'
-      ? [
-          `<style>${PAGE_STYLES}</style>`,
-          `<script>${inlineScript(PREACT)}</script>`,
-        ]
+      ? [`<style>${PAGE_STYLES}</style>`, `<script>${PREACT_SCRIPT}</script>`]
       : []),
   ].join('\n')
 }
