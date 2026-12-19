@@ -274,6 +274,12 @@ export default defineConfig({
       // AI agents' programs are looked for only here, their configs kept
       // beside them (the agents' own variables).
       CHURCH_HUB_TEST_AGENT_BIN_DIR: join(server.agentsDir, 'bin'),
+      // The agents' Python and workspaces, beside this server's database
+      // (where its recordings are), never the developer's data folder.
+      CHURCH_HUB_TEST_ANALYSIS_DIR: join(
+        dirname(server.databasePath),
+        'mixing',
+      ),
       CODEX_HOME: join(server.agentsDir, 'codex'),
       CLAUDE_CONFIG_DIR: join(server.agentsDir, 'claude'),
     },

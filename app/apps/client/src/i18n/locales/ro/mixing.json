@@ -1062,6 +1062,13 @@
       "left_few": "{{count}} propuneri nu s-au aplicat: sunt pentru alt mixer.",
       "left_other": "{{count}} de propuneri nu s-au aplicat: sunt pentru alt mixer.",
       "decided": "Propunerea aceasta a fost deja decisă."
+    },
+    "review": {
+      "title": "Revizie a mixului",
+      "description": "Un agent ascultă canalele și propune aici schimbări. Nu poate modifica niciun mixer.",
+      "placeholder": "Ascultă echipa de laudă și propune un amestec mai bun al vocilor",
+      "agent": "Agent",
+      "start": "Pornește cu {{agent}}"
     }
   },
   "settings": {
@@ -2484,7 +2491,8 @@
       "ask": "{{agent}} cere voie să folosească {{tool}}",
       "answer": "Răspunde",
       "later": "Mai târziu"
-    }
+    },
+    "review": "Revizie"
   },
   "stage": {
     "description": "Ce e conectat la fiecare intrare a mixerului, cine stă acolo și la ce să fii atent. Nimic de aici nu schimbă mixerul.",

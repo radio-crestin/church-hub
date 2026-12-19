@@ -1045,6 +1045,13 @@
       "left_one": "{{count}} wasn’t applied: it’s for another mixer.",
       "left_other": "{{count}} weren’t applied: they’re for another mixer.",
       "decided": "This proposal was already decided."
+    },
+    "review": {
+      "title": "Mix review",
+      "description": "An agent listens to the channels and proposes changes here. It can’t change any mixer.",
+      "placeholder": "Listen to the worship team and propose a better vocal blend",
+      "agent": "Agent",
+      "start": "Start with {{agent}}"
     }
   },
   "settings": {
@@ -2430,7 +2437,8 @@
       "ask": "{{agent}} asks to use {{tool}}",
       "answer": "Answer",
       "later": "Later"
-    }
+    },
+    "review": "Review"
   },
   "stage": {
     "description": "What is plugged into each console input, who stands at it and what to watch out for. Nothing here changes the console.",

@@ -142,7 +142,7 @@ export const mixingTerminalsPaths = {
                   type: 'boolean',
                   default: false,
                   description:
-                    "A Mix review: the agent listens and proposes, and can't write to any mixer. The session connects with its own token, so Church Hub knows which session calls; every tool that could change a mixer is refused (403) and left out of its tool list. Not for a shell.",
+                    "A Mix review: the agent listens and proposes, and can't write to any mixer. The session connects with its own token, so Church Hub knows which session calls; every tool that could change a mixer is refused (403) and left out of its tool list. Claude Code and Codex get only Church Hub's MCP server. It starts as a conversation running the mix-review playbook, with `prompt` as what to review (none: the agent asks). Not for a shell.",
                 },
               },
             },

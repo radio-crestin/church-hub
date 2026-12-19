@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { MixReviewStart } from './MixReviewStart'
 import { ProposalCard } from './ProposalCard'
 import { useMixingConsole } from '../../../hooks/useMixingConsole'
 import { useActiveMixerId } from '../../../mixers/hooks/useActiveMixerId'
@@ -62,6 +63,7 @@ export function ProposalsPanel() {
 
   return (
     <div className="flex flex-col gap-2" data-testid="mixing-proposals">
+      <MixReviewStart />
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-40 flex-1 text-sm text-fg-hint">
           {proposals.length > 0

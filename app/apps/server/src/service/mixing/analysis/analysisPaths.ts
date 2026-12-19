@@ -2,9 +2,13 @@ import { join } from 'node:path'
 
 import { getDataDir } from '../../../utils/paths'
 
-/** Where the agents' analysis environment lives, under the app's data folder. */
+/**
+ * Where the agents' analysis environment lives, under the app's data folder
+ * (an e2e server's own, beside its database: CHURCH_HUB_TEST_ANALYSIS_DIR).
+ */
 export function analysisPaths() {
-  const mixing = join(getDataDir(), 'mixing')
+  const mixing =
+    process.env.CHURCH_HUB_TEST_ANALYSIS_DIR ?? join(getDataDir(), 'mixing')
   const python = join(mixing, 'python')
   const rust = join(mixing, 'rust')
   return {

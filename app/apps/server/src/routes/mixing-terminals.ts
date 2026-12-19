@@ -76,6 +76,9 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
   if (prompt && (mode !== 'conversation' || agent === 'shell')) {
     throw new TerminalError('prompt starts an agent shown as a conversation')
   }
+  if (body.review === true && mode !== 'conversation') {
+    throw new TerminalError('A Mix review starts as a conversation')
+  }
   if (prompt.length > PROMPT_MAX) {
     throw new TerminalError(`prompt is at most ${PROMPT_MAX} characters`)
   }
