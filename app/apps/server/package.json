@@ -32,6 +32,7 @@
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/server": "2.4.0",
     "@resvg/resvg-wasm": "^2.6.2",
+    "acorn": "^8.15.0",
     "ai": "^5.0.207",
     "audify": "^1.10.1",
     "cfb": "^1.2.2",
