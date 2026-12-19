@@ -8,6 +8,7 @@ import { saveChain } from './saveChain'
 import { setPluginParams } from './setPluginParams'
 import { slotEffect } from './slotEffect'
 import { waitForPlugin } from './waitForPlugin'
+import { VIRTUAL_MIXER } from '../../mixers/consoleTag'
 import type { HostFxWriter } from '../changes/types'
 import { builtInEffect } from '../effects/builtInEffect'
 import { engineValues } from '../effects/engineValues'
@@ -107,6 +108,7 @@ async function setInTurn(
   }
   return {
     effectId: next.id,
+    mixer: VIRTUAL_MIXER,
     ...result,
     slot: await describeSlot(slotId),
   }

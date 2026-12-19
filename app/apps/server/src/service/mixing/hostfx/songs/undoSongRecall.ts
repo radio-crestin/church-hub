@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { chainSummary } from './chainSummary'
 import { takeRecallUndo } from './recallUndos'
 import { MixingInputError } from '../../console/mixingErrors'
+import { VIRTUAL_MIXER } from '../../mixers/consoleTag'
 import { saveChain } from '../chain/saveChain'
 import type { HostFxWriter } from '../changes/types'
 import { inSlotTurn } from '../locks/inSlotTurn'
@@ -40,6 +41,7 @@ export async function undoSongRecall(undoId: string, writer: HostFxWriter) {
     })
   }
   return {
+    mixer: VIRTUAL_MIXER,
     song: undo.song,
     undone: true,
     restored,

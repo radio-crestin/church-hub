@@ -6,6 +6,7 @@ import { keepRecallUndo } from './recallUndos'
 import { songOf } from './songOf'
 import type { SongHostFxSlot } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
+import { VIRTUAL_MIXER } from '../../mixers/consoleTag'
 import { saveChain } from '../chain/saveChain'
 import type { HostFxWriter } from '../changes/types'
 import { inSlotTurn } from '../locks/inSlotTurn'
@@ -65,6 +66,7 @@ export async function recallSongHostFx(
   }
   const undoId = keep()
   return {
+    mixer: VIRTUAL_MIXER,
     song: song.title,
     recalled,
     missing,

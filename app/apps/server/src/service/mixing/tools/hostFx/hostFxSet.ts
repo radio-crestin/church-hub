@@ -18,7 +18,7 @@ export const hostFxSetTool = defineTool({
     'effect in its place: a built-in one or an installed plug-in by id or name), preset, params, bypass, in that order, all ' +
     'optional. Changes are smoothed (no clicks) and saved with the slot. Tempo delay: set "bpm" from the song\'s tempo. For an ' +
     'installed plug-in it waits for it to load, then `applied` lists the parameters set with their value as the plug-in shows ' +
-    'it; `restart` starts a plug-in that crashed or failed again. Returns the slot as it is now.',
+    'it; `restart` starts a plug-in that crashed or failed again. Returns the slot as it is now, and `mixer`: the virtual mixer, where the change is logged (osc_undo_change undoes it).',
   input: z.object({
     slotId: effectSlotIdArg,
     effectId: effectIdArg,

@@ -145,10 +145,16 @@ test.describe('Mixing: Host FX changes are logged and undone', () => {
     const was = plate?.params.decay as number
     expect(was).toBe(1.8)
 
-    await tool(request, 'host_fx_set', {
+    const set = await tool<{ mixer: unknown }>(request, 'host_fx_set', {
       slotId: SLOT_ID,
       effectId: 'plate',
       params: { decay: 3.2 },
+    })
+    // The result names the mixer, as the console's tools do (CH-324).
+    expect(set.mixer).toEqual({
+      kind: 'virtual',
+      id: 'virtual',
+      name: 'Virtual mixer',
     })
     const [logged] = await hostFxChanges(request)
     expect(logged).toMatchObject({

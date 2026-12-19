@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { describeSlot } from './describeSlot'
 import { saveChain } from './saveChain'
 import { slotEffect } from './slotEffect'
+import { VIRTUAL_MIXER } from '../../mixers/consoleTag'
 import type { HostFxWriter } from '../changes/types'
 import { inSlotTurn } from '../locks/inSlotTurn'
 import { activeConsoleId } from '../slots/activeConsoleId'
@@ -23,6 +24,10 @@ export function removeEffect(
       slot.chain.filter((e) => e.id !== effect.id),
       { writer, groupId: randomUUID() },
     )
-    return { removed: effect.id, slot: await describeSlot(slotId) }
+    return {
+      removed: effect.id,
+      mixer: VIRTUAL_MIXER,
+      slot: await describeSlot(slotId),
+    }
   })
 }

@@ -7,6 +7,7 @@ import { newEffectId } from './newEffectId'
 import { saveChain } from './saveChain'
 import { PLUGIN_LOAD_MS, waitForPlugin } from './waitForPlugin'
 import { MixingInputError } from '../../console/mixingErrors'
+import { VIRTUAL_MIXER } from '../../mixers/consoleTag'
 import { text } from '../../planText/planText'
 import type { HostFxWriter } from '../changes/types'
 import { presetValues } from '../effects/presetValues'
@@ -72,7 +73,11 @@ async function addInTurn(
   )
   await saveChain(slot, chain, log)
   if (chosen.builtIn)
-    return { effectId: entry.id, slot: await describeSlot(slotId) }
+    return {
+      effectId: entry.id,
+      mixer: VIRTUAL_MIXER,
+      slot: await describeSlot(slotId),
+    }
 
   const state = await waitForPlugin(slotId, entry.id)
   const plugin =
@@ -87,6 +92,7 @@ async function addInTurn(
       : undefined
   return {
     effectId: entry.id,
+    mixer: VIRTUAL_MIXER,
     plugin,
     ...(presetLoaded && { presetLoaded }),
     slot: await describeSlot(slotId),
