@@ -1,5 +1,5 @@
 //! WAV files for recordings: 24-bit PCM, written as they come and readable while they grow (the header's sizes are
-//! brought up to date on `sync`, every second or so). Past 4 GB a file becomes RF64 in place: its header leaves room
+//! brought up to date on `flush`, every second or so; `sync` also waits for the disk). Past 4 GB a file becomes RF64 in place: its header leaves room
 //! for that from the start (a JUNK chunk where RF64's ds64 goes). A file reopened with `append` continues where its
 //! data ends, even when its header is behind (the process stopped before the last `sync`).
 //!
@@ -117,6 +117,11 @@ impl WavWriter {
     pub fn sync(&mut self) -> std::io::Result<()> {
         self.flush()?;
         self.file.get_ref().sync_data()
+    }
+
+    /// A handle of its own on the file, to sync it from another thread (`Syncer`) while this one writes.
+    pub fn sync_handle(&self) -> std::io::Result<File> {
+        self.file.get_ref().try_clone()
     }
 
     /// Syncs and closes.

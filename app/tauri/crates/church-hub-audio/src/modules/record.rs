@@ -22,7 +22,7 @@ use crate::out::Out;
 use crate::protocol::{args, Failure};
 use crate::registry::{Ctx, Module};
 use audio_io::{
-    NodeId, StreamInfo, StreamOptions, Tap, TapCounters, TapReader, TapSource, WavWriter,
+    NodeId, StreamInfo, StreamOptions, Syncer, Tap, TapCounters, TapReader, TapSource, WavWriter,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -369,6 +369,11 @@ impl Record {
         let shared = Arc::new(Shared::default());
         shared.frames.store(frames, Ordering::Relaxed);
         let tap = reader.counters();
+        let handles: std::io::Result<Vec<_>> = writers.iter().map(WavWriter::sync_handle).collect();
+        let syncer = match handles.and_then(|h| Syncer::new(format!("record-sync-{}", a.id), h)) {
+            Ok(syncer) => syncer,
+            Err(e) => return refuse(ctx.engine, format!("No disk sync for the tracks: {e}")),
+        };
         let (tell_readable, readable) = channel();
         let worker = Writer {
             id: a.id.clone(),
@@ -378,6 +383,7 @@ impl Record {
             out: ctx.out.clone(),
             levels_every: Duration::from_millis(a.levels_ms.unwrap_or(100)),
             readable: tell_readable,
+            syncer,
         };
         let thread = std::thread::Builder::new()
             .name(format!("record-{}", a.id))
@@ -439,6 +445,8 @@ struct Writer {
     out: Out,
     levels_every: Duration,
     readable: Sender<Result<u64, String>>,
+    /// Puts the tracks on the disk every `SYNC_EVERY`, never holding up the writing.
+    syncer: Syncer,
 }
 
 /// Test servers only: sleeps the stall `record.testStall` set, once.
@@ -463,11 +471,13 @@ impl Writer {
         // Nobody listens when it ended on its own: the tick reports it then.
         let _ = self.readable.send(readable.clone().map(|()| frames));
         stall(&self.shared.stall_sync_ms);
-        let finished = self
-            .writers
-            .drain(..)
-            .try_for_each(|w| w.finish())
-            .map_err(|e| e.to_string());
+        let synced = self.syncer.stop().map_or(Ok(()), Err);
+        let finished = synced.and_then(|()| {
+            self.writers
+                .drain(..)
+                .try_for_each(|w| w.finish())
+                .map_err(|e| e.to_string())
+        });
         let result = readable.and(finished);
         match &result {
             Ok(()) => crate::log!(Info, "recording {}: {frames} frames on disk", self.id),
@@ -519,9 +529,13 @@ impl Writer {
             }
             if last_sync.elapsed() >= SYNC_EVERY {
                 for writer in self.writers.iter_mut() {
-                    writer.sync().map_err(|e| e.to_string())?;
+                    writer.flush().map_err(|e| e.to_string())?;
                 }
+                self.syncer.sync();
                 last_sync = Instant::now();
+            }
+            if let Some(e) = self.syncer.failed() {
+                return Err(format!("Putting the tracks on the disk: {e}"));
             }
             if !self.levels_every.is_zero() && last_levels.elapsed() >= self.levels_every {
                 let db: Vec<f32> = peaks

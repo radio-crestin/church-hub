@@ -9,6 +9,7 @@
 //! - `tap`: copies channels out of the realtime thread into a ring a worker thread reads (recording, meters);
 //!   `feed`, its other end, plays frames a worker reads into outputs (playback).
 //! - `wav`: 24-bit WAV files that turn into RF64 past 4 GB, and reopen to append; any PCM or float WAV read back.
+//!   `syncer` puts them on the disk from a thread of its own, so their writer never waits on a busy disk.
 //! - `realtime`, `denormals`: what an audio thread needs (priority, flush-to-zero).
 //!
 //! The callback path allocates nothing and takes no lock: the tests run it under an allocator that fails on any
@@ -27,6 +28,7 @@ pub mod practice;
 pub mod realtime;
 pub mod stats;
 pub mod stream;
+pub mod syncer;
 pub mod tap;
 pub mod wav;
 
@@ -39,6 +41,7 @@ pub use feed::{Feed, FeedState, FeedWriter};
 pub use graph::{Graph, GraphHandle, Node, NodeId};
 pub use stats::{StatsSnapshot, StreamStats};
 pub use stream::{open_stream, Callback, Latency, Stream, StreamInfo, StreamOptions};
+pub use syncer::Syncer;
 pub use tap::{Tap, TapCounters, TapReader, TapSource};
 pub use wav::{WavReader, WavWriter};
 
