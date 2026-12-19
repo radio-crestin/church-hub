@@ -89,7 +89,7 @@ export function SortableSlideThumb({
             data-testid="deck-editor-slide-delete"
             title={t('deckEditor.deleteSlide')}
             aria-label={t('deckEditor.deleteSlide')}
-            className="rounded-md bg-panel/90 p-1 text-fg-label ring-1 ring-line hover:bg-panel hover:text-red-600"
+            className="rounded-md bg-panel/90 p-1 text-fg-label ring-1 ring-line hover:bg-panel hover:text-danger"
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation()

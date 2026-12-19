@@ -1,4 +1,9 @@
 import type { Language, LanguagePreference } from './types'
+import {
+  churchOwnsAppearance,
+  readDevicePreference,
+  saveDevicePreference,
+} from '../device-preferences'
 import { getSetting, upsertSetting } from '../settings/settings'
 
 const LANGUAGE_SETTING_KEY = 'language'
@@ -20,32 +25,28 @@ export function detectSystemLanguage(): Language {
 }
 
 /**
- * Gets the saved language preference from the database
- * Returns null if no preference is saved
+ * The saved language preference: the church's, for whom it belongs to
+ * (churchOwnsAppearance), else this device's own. Null when none is saved.
  */
 export async function getLanguagePreference(): Promise<LanguagePreference | null> {
-  const setting = await getSetting('app_settings', LANGUAGE_SETTING_KEY)
-
-  if (!setting) {
-    return null
-  }
-
-  const value = setting.value as LanguagePreference
-
-  // Validate the value
-  if (value === 'system' || value === 'en' || value === 'ro') {
-    return value
-  }
-
-  return null
+  const value = (await churchOwnsAppearance('language'))
+    ? (await getSetting('app_settings', LANGUAGE_SETTING_KEY))?.value
+    : readDevicePreference('language')
+  return isLanguagePreference(value) ? value : null
 }
 
-/**
- * Saves the language preference to the database
- */
+function isLanguagePreference(value: unknown): value is LanguagePreference {
+  return value === 'system' || value === 'en' || value === 'ro'
+}
+
+/** Saves the language preference where getLanguagePreference reads it. */
 export async function saveLanguagePreference(
   preference: LanguagePreference,
 ): Promise<boolean> {
+  if (!(await churchOwnsAppearance('language'))) {
+    saveDevicePreference('language', preference)
+    return true
+  }
   return await upsertSetting('app_settings', {
     key: LANGUAGE_SETTING_KEY,
     value: preference,

@@ -212,13 +212,13 @@ export default defineConfig({
     // The macOS desktop app draws with WebKit, which has laid the previews out
     // differently from Chromium before (a preview box taller than its frame,
     // cutting the lyrics off). The specs that hold the previews to the
-    // projection run there too, and so does the one for stacked panels, whose
-    // stage canvas is sized by a container query, and the one for word-level
-    // slide transitions, whose frame rate WebKit must hold on the projector.
+    // projection run there too, and so does the app's one Select (WebKit drew
+    // an unstyled <select> short), whose list and phone sheet it must draw.
+    // The song export makes its PDF in the page, so it runs there too.
     {
       name: 'webkit',
       testMatch:
-        /(live-preview-aspect|preview-matches-projection|stacked-layout|slide-line-morph)\.spec\.ts/,
+        /(preview-matches-projection|song-print-export|\/select)\.spec\.ts/,
       use: {
         ...devices['Desktop Safari'],
         storageState: SERVER.webkitStorageState,
@@ -253,7 +253,7 @@ export default defineConfig({
       CHURCH_HUB_AUDIO_SERVER_PORT: String(server.fakeAudioPort),
       CHURCH_HUB_SIGNALING_URL: server.signalingRelayUrl,
       // Cloud sync goes to the spec's own sync service (cloud-owner,
-      // public-join), never the church's real one, and its join links open
+      // app-join-by-invite), never the church's real one, and its join links open
       // the spec's public app.
       CHURCH_HUB_SYNC_URL: `http://127.0.0.1:${server.syncServicePort}`,
       // The one backend base URL (cloud backup reads it): the spec's own

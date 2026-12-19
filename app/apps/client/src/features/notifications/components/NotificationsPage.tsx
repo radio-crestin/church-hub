@@ -34,7 +34,6 @@ export function NotificationsPage() {
     <Page testId="notifications-page">
       <PageHeader
         title={t('title')}
-        description={t('description')}
         actions={
           <NotificationsPageActions
             hasNew={notifications.some((n) => n.readAt === null)}

@@ -12,6 +12,7 @@ import { usePreviewScreen } from '~/features/presentation'
 import { useDividerPosition } from '~/hooks/useDividerPosition'
 import { useContextMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
+import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { isTypingTarget } from '~/utils/isTypingTarget'
 import { SlideFilmstrip } from './SlideFilmstrip'
 import { StageCanvas } from './StageCanvas'
@@ -307,11 +308,10 @@ export function SongStageEditor({
       activeRect.top < containerRect.top + margin ||
       aheadRect.bottom > containerRect.bottom - margin
     ) {
-      container.scrollTo({
-        top:
-          container.scrollTop + (activeRect.top - containerRect.top - margin),
-        behavior: 'smooth',
-      })
+      smoothScrollTo(
+        container,
+        container.scrollTop + (activeRect.top - containerRect.top - margin),
+      )
     }
   }, [activeIndex, slides.length])
 
@@ -374,6 +374,8 @@ export function SongStageEditor({
     [activeIndex, slides, onSlidesChange],
   )
 
+  // Bumped by each slide added, so the stage opens it with the caret in it.
+  const [editRequest, setEditRequest] = useState(0)
   const handleAdd = useCallback(() => {
     const newSlide: LocalSlide = {
       id: `temp-${Date.now()}`,
@@ -382,6 +384,7 @@ export function SongStageEditor({
     }
     onSlidesChange([...slides, newSlide])
     setActiveId(newSlide.id)
+    setEditRequest((count) => count + 1)
   }, [slides, onSlidesChange])
 
   const handleClone = useCallback(
@@ -538,6 +541,8 @@ export function SongStageEditor({
             onEditText={handleEditText}
             textVersion={textVersion}
             onEditingChange={handleEditingChange}
+            editRequest={editRequest}
+            onAddSlide={slides.length === 0 ? handleAdd : undefined}
           />
           {canvasFooter}
         </div>

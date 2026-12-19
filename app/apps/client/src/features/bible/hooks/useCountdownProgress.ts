@@ -9,7 +9,10 @@ function tickMs(): number {
     : 250
 }
 
-/** How much of the countdown has passed, from 0 to 1, kept current. */
+/**
+ * How much of the countdown has passed, from 0 to 1, kept current until it
+ * ends: an ended countdown stops ticking.
+ */
 export function useCountdownProgress({
   durationMs,
   endsAt,
@@ -18,7 +21,12 @@ export function useCountdownProgress({
 
   useEffect(() => {
     setNow(Date.now())
-    const interval = setInterval(() => setNow(Date.now()), tickMs())
+    if (endsAt <= Date.now()) return
+    const interval = setInterval(() => {
+      const at = Date.now()
+      setNow(at)
+      if (at >= endsAt) clearInterval(interval)
+    }, tickMs())
     return () => clearInterval(interval)
   }, [endsAt])
 

@@ -11,7 +11,6 @@ export function PythonSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsPages.rail.python')}
-      description={t('settingsPages.python.description')}
       testId="mixing-settings-python"
     >
       <AnalysisCard canSetup={hasPermission('mixing.setup')} />

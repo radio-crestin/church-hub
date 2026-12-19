@@ -52,32 +52,63 @@ async function put(
   return (await response.json()).data
 }
 
-test.describe('Usage-data choices on disk', () => {
-  test.afterEach(async ({ request }) => {
-    // As auth.setup.ts leaves it.
-    await put(request, '/api/analytics', { enabled: false })
-  })
+interface CapturedEvent {
+  event: string
+  distinct_id?: string
+  properties: Record<string, unknown>
+}
 
-  test('the installation switch is written to analytics.json', async ({
-    request,
-  }) => {
-    const path = await consentFilePath(request)
+/** Stands in for PostHog's host and keeps every event the server sends. */
+async function startPostHogStandIn() {
+  const events: CapturedEvent[] = []
+  const server: Server = createServer((req, res) => {
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks)
+      const body =
+        req.headers['content-encoding'] === 'gzip' ? gunzipSync(raw) : raw
+      if (body.length > 0) {
+        const parsed = JSON.parse(body.toString('utf8'))
+        events.push(...((parsed.batch ?? [parsed]) as CapturedEvent[]))
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end('{"status":1}')
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address() as AddressInfo
+  return {
+    url: `http://127.0.0.1:${port}`,
+    events,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  }
+}
+
+/** Long enough for the boot heartbeat (app_started) to have gone. */
+const SETTLE_MS = 4000
+const CLIENT_ERROR = 'E2E error a declined device posted'
+
+test("the choices are kept in analytics.json, the computer's answer for this machine only, and the computer's server reports only on them", async ({
+  request,
+}) => {
+  test.setTimeout(600_000)
+  await test.step("the computer's answer is kept on disk, for this machine only", () =>
+    answerOnDisk(request))
+  await test.step("the computer's server boots on an unreadable analytics.json, then reports only under its id once accepted, while the switch is on", () =>
+    serverReportsOnlyOnTheAnswer())
+})
+
+async function answerOnDisk(request: APIRequestContext) {
+  const path = await consentFilePath(request)
+  try {
     await put(request, '/api/analytics', { enabled: true })
     const { installId } = readConsentFile(path)
     expect(installId).toMatch(UUID)
-
     await put(request, '/api/analytics', { enabled: false })
     expect(readConsentFile(path)).toMatchObject({ enabled: false, installId })
-    await put(request, '/api/analytics', { enabled: true })
-    expect(readConsentFile(path)).toMatchObject({ enabled: true, installId })
-  })
 
-  test("the computer's answer and device id are written there, for this machine only", async ({
-    request,
-  }) => {
-    const path = await consentFilePath(request)
     // The switch stays off: this server must not report to the real PostHog.
-    await put(request, '/api/analytics', { enabled: false })
     const accepted = await put(request, '/api/analytics/computer', {
       accepted: true,
     })
@@ -120,132 +151,80 @@ test.describe('Usage-data choices on disk', () => {
     )
     expect(remoteAnswer.status).toBe(401)
     expect(readConsentFile(path).computerAnswer).toBe('declined')
-  })
-})
-
-interface CapturedEvent {
-  event: string
-  distinct_id?: string
-  properties: Record<string, unknown>
-}
-
-/** Stands in for PostHog's host and keeps every event the server sends. */
-async function startPostHogStandIn() {
-  const events: CapturedEvent[] = []
-  const server: Server = createServer((req, res) => {
-    const chunks: Buffer[] = []
-    req.on('data', (chunk: Buffer) => chunks.push(chunk))
-    req.on('end', () => {
-      const raw = Buffer.concat(chunks)
-      const body =
-        req.headers['content-encoding'] === 'gzip' ? gunzipSync(raw) : raw
-      if (body.length > 0) {
-        const parsed = JSON.parse(body.toString('utf8'))
-        events.push(...((parsed.batch ?? [parsed]) as CapturedEvent[]))
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' })
-      res.end('{"status":1}')
-    })
-  })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
-  return {
-    url: `http://127.0.0.1:${port}`,
-    events,
-    close: () => new Promise((resolve) => server.close(resolve)),
+  } finally {
+    // As auth.setup.ts leaves it.
+    await put(request, '/api/analytics', { enabled: false })
   }
 }
 
-test.describe("The computer's server", () => {
-  test.describe.configure({ mode: 'serial', timeout: 600_000 })
+async function serverReportsOnlyOnTheAnswer() {
+  const standIn = await startPostHogStandIn()
+  const server = new ExtraServer()
+  const configPath = join(server.dataDir, 'analytics.json')
+  const boot = async (config?: ConsentFile) => {
+    await server.stop()
+    if (config) writeFileSync(configPath, JSON.stringify(config))
+    await server.start({ VITE_PUBLIC_POSTHOG_HOST: standIn.url })
+  }
+  writeFileSync(configPath, '{ "enabled": tr')
+  try {
+    // Unreadable: no answer and the switch off, not a failed boot, and
+    // nothing reported before the computer accepts.
+    await boot()
+    const api = await playwrightRequest.newContext({ baseURL: server.baseURL })
+    const { data } = await (await api.get('/api/analytics')).json()
+    await api.dispose()
+    expect(data).toMatchObject({
+      enabled: false,
+      computer: { answer: null, deviceId: null },
+    })
+    const { installId } = JSON.parse(readFileSync(configPath, 'utf8'))
+    expect(installId).toBe(data.installId)
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+    expect(standIn.events).toEqual([])
 
-  /** Long enough for the boot heartbeat (app_started) to have gone. */
-  const SETTLE_MS = 4000
-  const CLIENT_ERROR = 'E2E error a declined device posted'
-
-  test('reports nothing before the computer accepts, and only under its id while the switch is on', async () => {
-    const standIn = await startPostHogStandIn()
-    const server = new ExtraServer()
-    const configPath = join(server.dataDir, 'analytics.json')
-    const boot = async (config?: ConsentFile) => {
-      await server.stop()
-      if (config) writeFileSync(configPath, JSON.stringify(config))
-      await server.start({ VITE_PUBLIC_POSTHOG_HOST: standIn.url })
+    const accepted: ConsentFile = {
+      enabled: true,
+      installId,
+      computerAnswer: 'accepted',
+      computerDeviceId: 'computer-device-1',
     }
-    try {
-      await boot()
-      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
-      expect(standIn.events).toEqual([])
-      const { installId } = JSON.parse(readFileSync(configPath, 'utf8'))
-
-      const accepted: ConsentFile = {
-        enabled: true,
-        installId,
-        computerAnswer: 'accepted',
-        computerDeviceId: 'computer-device-1',
-      }
-      await boot(accepted)
-      await expect
-        .poll(() => standIn.events.map(({ event }) => event), {
-          timeout: 20_000,
-        })
-        .toContain('app_started')
-      for (const { distinct_id, properties } of standIn.events) {
-        expect(distinct_id).toBe('computer-device-1')
-        expect(properties).toMatchObject({
-          component: 'server',
-          install_id: installId,
-          $ip: null,
-          $geoip_disable: true,
-          $process_person_profile: false,
-        })
-      }
-
-      // A device's error posted for the local log never goes on to PostHog
-      // under the computer's answer: only the device's own SDK sends it.
-      const api = await playwrightRequest.newContext({
-        baseURL: server.baseURL,
+    await boot(accepted)
+    await expect
+      .poll(() => standIn.events.map(({ event }) => event), {
+        timeout: 20_000,
       })
-      const posted = await api.post('/api/client-errors', {
-        data: { errors: [{ message: CLIENT_ERROR, source: 'e2e' }] },
+      .toContain('app_started')
+    for (const { distinct_id, properties } of standIn.events) {
+      expect(distinct_id).toBe('computer-device-1')
+      expect(properties).toMatchObject({
+        component: 'server',
+        install_id: installId,
+        $ip: null,
+        $geoip_disable: true,
+        $process_person_profile: false,
       })
-      expect(posted.ok()).toBeTruthy()
-      await api.dispose()
-      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
-      expect(JSON.stringify(standIn.events)).not.toContain(CLIENT_ERROR)
-
-      standIn.events.length = 0
-      await boot({ ...accepted, enabled: false })
-      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
-      expect(standIn.events).toEqual([])
-    } finally {
-      await server.dispose()
-      await standIn.close()
     }
-  })
 
-  test('an unreadable analytics.json means no answer and the switch off, not a failed boot', async () => {
-    const standIn = await startPostHogStandIn()
-    const server = new ExtraServer()
-    const configPath = join(server.dataDir, 'analytics.json')
-    writeFileSync(configPath, '{ "enabled": tr')
-    try {
-      await server.start({ VITE_PUBLIC_POSTHOG_HOST: standIn.url })
-      const api = await playwrightRequest.newContext({
-        baseURL: server.baseURL,
-      })
-      const { data } = await (await api.get('/api/analytics')).json()
-      await api.dispose()
-      expect(data).toMatchObject({
-        enabled: false,
-        computer: { answer: null, deviceId: null },
-      })
-      expect(readFileSync(configPath, 'utf8')).toContain(data.installId)
-      await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
-      expect(standIn.events).toEqual([])
-    } finally {
-      await server.dispose()
-      await standIn.close()
-    }
-  })
-})
+    // A device's error posted for the local log never goes on to PostHog
+    // under the computer's answer: only the device's own SDK sends it.
+    const device = await playwrightRequest.newContext({
+      baseURL: server.baseURL,
+    })
+    const posted = await device.post('/api/client-errors', {
+      data: { errors: [{ message: CLIENT_ERROR, source: 'e2e' }] },
+    })
+    expect(posted.ok()).toBeTruthy()
+    await device.dispose()
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+    expect(JSON.stringify(standIn.events)).not.toContain(CLIENT_ERROR)
+
+    standIn.events.length = 0
+    await boot({ ...accepted, enabled: false })
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+    expect(standIn.events).toEqual([])
+  } finally {
+    await server.dispose()
+    await standIn.close()
+  }
+}

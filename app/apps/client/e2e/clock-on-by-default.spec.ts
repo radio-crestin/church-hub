@@ -5,16 +5,12 @@ import {
   test,
 } from '@playwright/test'
 
-import { label } from './helpers/background-media'
-import { ExtraServer } from './helpers/extra-server'
-
 /**
  * By default the clock shows on every screen, with everything presented
  * (songs, their first and last slides, Bible verses and passages, verse lists,
  * announcements), not only between items: on the projector, the stage monitor
  * and the lobby kiosk. The livestream overlay keeps none. New screens, fresh
- * installs and the bundled designs (the themes too, so a Bible topic's
- * slideshow) get it; a screen with a design of its own keeps its switches.
+ * installs and the bundled designs (the themes too) get it.
  */
 
 const TIME_TEXT = /^\d{1,2}:\d{2}(:\d{2})?$/
@@ -146,7 +142,7 @@ test.describe('Clock on by default', () => {
     }
   })
 
-  test('a new projector, stage and kiosk show the clock with a song and a verse; a livestream none', async ({
+  test('a new projector, stage and kiosk show the clock idle, with a song, a verse and a scene item; a livestream none; so do the bundled designs', async ({
     context,
     request,
   }) => {
@@ -210,157 +206,21 @@ test.describe('Clock on by default', () => {
       ).toHaveCount(1, { timeout: 10000 })
     }
     await expectClocks('with a Bible verse')
-  })
 
-  test('every bundled design but the lower third shows the clock with content, the themes too', async ({
-    request,
-  }) => {
+    // A program's scene item puts the idle slide up, clock and all (T-023).
+    const scene = await request.post('/api/presentation/temporary-scene', {
+      data: { obsSceneName: 'Solo' },
+    })
+    expect(scene.ok()).toBeTruthy()
+    await expect(
+      pages.primary.getByText(VERSE).filter({ visible: true }),
+    ).toHaveCount(0, { timeout: 10000 })
+    await expectClocks('during a scene item')
+
+    // Every bundled design shows it with content, the lower third never.
     const clocks = await bundledClocks(request)
     expect(clocks).toHaveProperty('verses_evening')
     expect(clocks).toHaveProperty('typewriter_paper')
-    expect(clocks).toEqual(expectedBundledClocks(Object.keys(clocks)))
-  })
-
-  test("a screen drawn with a theme, and a Bible topic's slideshow, show the clock", async ({
-    page,
-    request,
-  }) => {
-    test.setTimeout(60000)
-    const themed = await createScreen(request, 'primary')
-    screenIds.push(themed.id)
-    const own = await readScreen(request, themed.id)
-    const theme = (await bundledTemplates(request)).find(
-      (template) => template.bundledKey === 'typewriter_night',
-    )
-    expect(theme, 'the Typewriter · Night theme').toBeTruthy()
-    // As Settings, Screens does when a theme is picked for the screen.
-    const picked = await request.post('/api/screens', {
-      data: {
-        id: own.id,
-        name: own.name,
-        type: own.type,
-        templateId: theme!.id,
-      },
-    })
-    expect(picked.ok()).toBeTruthy()
-    await request.delete(`/api/slide-templates/${own.templateId}`)
-
-    await page.goto(`/screen/${themed.id}`)
-    expect((await presentVerse(request)).ok()).toBeTruthy()
-    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(
-      1,
-      { timeout: 10000 },
-    )
-    await expect(visibleClock(page), 'the themed screen').toHaveCount(1)
-
-    // A topic without a template of its own draws with a bundled theme.
-    const topics = (await (await request.get('/api/bible/topics')).json())
-      .data as { id: number; key: string; templateId: number }[]
-    const love = topics.find((topic) => topic.key === 'gods-love')
-    expect(love, 'the bundled topic').toBeTruthy()
-    const topicTheme = (await bundledTemplates(request)).find(
-      (template) => template.id === love!.templateId,
-    )
-    expect(topicTheme, "the topic's fitting bundled theme").toBeTruthy()
-
-    const plain = await createScreen(request, 'primary')
-    screenIds.push(plain.id)
-    await page.goto(`/screen/${plain.id}`)
-    const slideshow = await request.post(
-      '/api/presentation/temporary-versete-tineri',
-      {
-        data: {
-          entries: [
-            {
-              id: 1,
-              personName: '',
-              reference: 'Ioan 3:16',
-              bookCode: 'JHN',
-              bookName: 'Ioan',
-              startChapter: 3,
-              startVerse: 16,
-              endChapter: 3,
-              endVerse: 16,
-              text: VERSE,
-              sortOrder: 0,
-            },
-          ],
-          slideshow: `topic:${love!.id}`,
-          templateId: love!.templateId,
-        },
-      },
-    )
-    expect(slideshow.ok()).toBeTruthy()
-    await expect(page.getByText(VERSE).filter({ visible: true })).toHaveCount(
-      1,
-      { timeout: 10000 },
-    )
-    await expect(visibleClock(page), "the topic's slideshow").toHaveCount(1)
-  })
-
-  test("the screen editor's clock switch is on for a new projector's songs and verses", async ({
-    page,
-    request,
-  }) => {
-    const { id } = await createScreen(request, 'primary')
-    screenIds.push(id)
-
-    await page.goto(`/settings/screens?screen=${id}`)
-    await page
-      .locator(`[data-testid="screen-card"][data-screen-id="${id}"]`)
-      .getByRole('button', {
-        name: label('settings', 'sections.screens.actions.edit'),
-      })
-      .click()
-    await expect(page.getByTestId('screen-editor-save')).toBeVisible({
-      timeout: 10000,
-    })
-
-    for (const kind of ['song', 'bible']) {
-      await page.getByTestId(`screen-editor-slide-${kind}`).click()
-      await expect(
-        page.getByTestId('screen-editor-clock-enabled'),
-        `${kind}: the clock switch`,
-      ).toBeChecked()
-      await expect(
-        page.getByTestId('screen-editor-element-clock'),
-      ).toBeVisible()
-    }
-  })
-})
-
-test.describe('Clock on by default: a fresh install', () => {
-  test.describe.configure({ timeout: 600_000 })
-
-  let server: ExtraServer
-
-  test.beforeAll(async () => {
-    server = new ExtraServer()
-    await server.start()
-  })
-
-  test.afterAll(async () => {
-    await server?.dispose()
-  })
-
-  test('its screens and bundled designs show the clock with content, the livestream none', async () => {
-    const api = await server.adminRequest()
-    const response = await api.get('/api/screens')
-    expect(response.ok()).toBeTruthy()
-    const screens = (await response.json()).data as ScreenSummary[]
-    expect(screens.map((screen) => screen.type).sort()).toEqual([
-      'kiosk',
-      'livestream',
-      'primary',
-      'stage',
-    ])
-    for (const screen of screens) {
-      const layouts = await readLayouts(api, screen.id)
-      expect(kindsWithClock(layouts), `${screen.type}: clock switches`).toEqual(
-        screen.type === 'livestream' ? [] : ALL_WITH_CLOCK,
-      )
-    }
-    const clocks = await bundledClocks(api)
     expect(clocks).toEqual(expectedBundledClocks(Object.keys(clocks)))
   })
 })

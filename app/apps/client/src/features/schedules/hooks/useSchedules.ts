@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { createLogger } from '~/utils/logger'
 import { getAllSchedules } from '../service'
@@ -6,8 +6,8 @@ import type { Schedule } from '../types'
 
 const logger = createLogger('app:schedules')
 
-export function useSchedules() {
-  return useQuery<Schedule[]>({
+export const schedulesQuery = () =>
+  queryOptions<Schedule[]>({
     queryKey: ['schedules'],
     queryFn: async () => {
       logger.debug('Fetching all schedules')
@@ -17,4 +17,7 @@ export function useSchedules() {
     },
     staleTime: 30 * 1000, // 30 seconds - data stays fresh, prevents constant refetching
   })
+
+export function useSchedules() {
+  return useQuery(schedulesQuery())
 }

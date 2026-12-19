@@ -26,7 +26,12 @@ const success = {
 }
 const badRequest = { $ref: '#/components/responses/BadRequest' }
 const notFound = { $ref: '#/components/responses/NotFound' }
-const unauthorized = { '401': { $ref: '#/components/responses/Unauthorized' } }
+const authErrors = {
+  '401': { $ref: '#/components/responses/Unauthorized' },
+  '403': { $ref: '#/components/responses/Forbidden' },
+}
+const USE = 'Needs `music.use`.'
+const EDIT = 'Requires `settings.edit`.'
 const serverError = {
   description: 'Could not be saved',
   content: { 'application/json': { schema: ref('Error') } },
@@ -55,14 +60,14 @@ export const musicPaths = {
       tags,
       summary: 'Get the audio player’s status',
       description:
-        'Whether the embedded audio server is running. Playback state comes over the WebSocket.',
+        'Whether the embedded audio server is running. Playback state comes over the WebSocket. Needs `music.use`.',
       security,
       responses: {
         '200': {
           description: 'Player status',
           content: dataOf(ref('MusicPlayerStatus')),
         },
-        ...unauthorized,
+        ...authErrors,
       },
     },
   },
@@ -70,20 +75,21 @@ export const musicPaths = {
     get: {
       tags,
       summary: 'List music folders',
+      description: USE,
       security,
       responses: {
         '200': {
           description: 'Music folders',
           content: dataOf(arrayOf('MusicFolder')),
         },
-        ...unauthorized,
+        ...authErrors,
       },
     },
     post: {
       tags,
       summary: 'Add a music folder',
       description:
-        'Adds a folder on disk to the library and scans its audio files (mp3, wav, ogg, m4a, flac).',
+        'Adds a folder on disk to the library and scans its audio files (mp3, wav, ogg, m4a, flac). Requires `settings.edit`.',
       security,
       requestBody: jsonBody({
         type: 'object',
@@ -106,7 +112,7 @@ export const musicPaths = {
           content: dataOf(ref('MusicFolder')),
         },
         '400': badRequest,
-        ...unauthorized,
+        ...authErrors,
         '500': serverError,
       },
     },
@@ -115,6 +121,7 @@ export const musicPaths = {
     put: {
       tags,
       summary: 'Rename a music folder',
+      description: EDIT,
       security,
       parameters: [folderId],
       requestBody: jsonBody({
@@ -128,7 +135,7 @@ export const musicPaths = {
           content: dataOf(ref('MusicFolder')),
         },
         '400': badRequest,
-        ...unauthorized,
+        ...authErrors,
         '404': notFound,
       },
     },
@@ -136,10 +143,10 @@ export const musicPaths = {
       tags,
       summary: 'Remove a music folder',
       description:
-        'Removes the folder and its files from the library; nothing is deleted on disk.',
+        'Removes the folder and its files from the library; nothing is deleted on disk. Requires `settings.edit`.',
       security,
       parameters: [folderId],
-      responses: { '200': success, ...unauthorized, '404': notFound },
+      responses: { '200': success, ...authErrors, '404': notFound },
     },
   },
   '/api/music/folders/{id}/sync': {
@@ -147,7 +154,7 @@ export const musicPaths = {
       tags,
       summary: 'Rescan a music folder',
       description:
-        'Adds new audio files, updates changed ones and removes those gone from disk.',
+        'Adds new audio files, updates changed ones and removes those gone from disk. Requires `settings.edit`.',
       security,
       parameters: [folderId],
       responses: {
@@ -155,7 +162,7 @@ export const musicPaths = {
           description: 'What the scan changed',
           content: dataOf(ref('SyncResult')),
         },
-        ...unauthorized,
+        ...authErrors,
         '404': notFound,
       },
     },
@@ -165,7 +172,7 @@ export const musicPaths = {
       tags,
       summary: 'List music files',
       description:
-        'Sorted by title. With `recent=true`, only the tracks played at least once, last played first.',
+        'Sorted by title. With `recent=true`, only the tracks played at least once, last played first. Needs `music.use`.',
       security,
       parameters: [
         queryParameter('folderId', 'integer', 'Only this folder’s files'),
@@ -189,7 +196,7 @@ export const musicPaths = {
           description: 'Music files',
           content: dataOf(arrayOf('MusicFile')),
         },
-        ...unauthorized,
+        ...authErrors,
       },
     },
   },
@@ -197,6 +204,7 @@ export const musicPaths = {
     get: {
       tags,
       summary: 'Get a music file',
+      description: USE,
       security,
       parameters: [idParameter('id', 'File id')],
       responses: {
@@ -204,7 +212,7 @@ export const musicPaths = {
           description: 'The file',
           content: dataOf(ref('MusicFile')),
         },
-        ...unauthorized,
+        ...authErrors,
         '404': notFound,
       },
     },
@@ -213,19 +221,21 @@ export const musicPaths = {
     get: {
       tags,
       summary: 'List playlists',
+      description: USE,
       security,
       responses: {
         '200': {
           description: 'Playlists, with their track count and duration',
           content: dataOf(arrayOf('MusicPlaylist')),
         },
-        ...unauthorized,
+        ...authErrors,
       },
     },
     post: {
       tags,
       summary: 'Create or update a playlist',
-      description: 'With an `id`, updates that playlist; without, creates one.',
+      description:
+        'With an `id`, updates that playlist; without, creates one. Needs `music.use`.',
       security,
       requestBody: jsonBody({
         type: 'object',
@@ -246,7 +256,7 @@ export const musicPaths = {
           content: dataOf(ref('MusicPlaylist')),
         },
         '400': badRequest,
-        ...unauthorized,
+        ...authErrors,
         '500': serverError,
       },
     },
@@ -255,6 +265,7 @@ export const musicPaths = {
     get: {
       tags,
       summary: 'Get a playlist with its tracks',
+      description: USE,
       security,
       parameters: [playlistId],
       responses: {
@@ -262,24 +273,25 @@ export const musicPaths = {
           description: 'The playlist and its items, in order',
           content: dataOf(ref('MusicPlaylistWithItems')),
         },
-        ...unauthorized,
+        ...authErrors,
         '404': notFound,
       },
     },
     delete: {
       tags,
       summary: 'Delete a playlist',
-      description: 'The tracks stay in the library.',
+      description: 'The tracks stay in the library. Needs `music.use`.',
       security,
       parameters: [playlistId],
-      responses: { '200': success, ...unauthorized, '404': notFound },
+      responses: { '200': success, ...authErrors, '404': notFound },
     },
   },
   '/api/music/playlists/{id}/items': {
     post: {
       tags,
       summary: 'Add a track to a playlist',
-      description: 'Appended at the end, or right after `afterItemId`.',
+      description:
+        'Appended at the end, or right after `afterItemId`. Needs `music.use`.',
       security,
       parameters: [playlistId],
       requestBody: jsonBody({
@@ -296,7 +308,7 @@ export const musicPaths = {
       responses: {
         '201': success,
         '400': badRequest,
-        ...unauthorized,
+        ...authErrors,
       },
     },
   },
@@ -304,15 +316,17 @@ export const musicPaths = {
     delete: {
       tags,
       summary: 'Remove a track from a playlist',
+      description: USE,
       security,
       parameters: [playlistId, idParameter('itemId', 'Playlist item id')],
-      responses: { '200': success, ...unauthorized, '404': notFound },
+      responses: { '200': success, ...authErrors, '404': notFound },
     },
   },
   '/api/music/playlists/{id}/items/reorder': {
     put: {
       tags,
       summary: 'Reorder a playlist',
+      description: USE,
       security,
       parameters: [playlistId],
       requestBody: jsonBody({
@@ -326,7 +340,7 @@ export const musicPaths = {
           },
         },
       }),
-      responses: { '200': success, '400': badRequest, ...unauthorized },
+      responses: { '200': success, '400': badRequest, ...authErrors },
     },
   },
 }

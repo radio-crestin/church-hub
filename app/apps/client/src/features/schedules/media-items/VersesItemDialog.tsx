@@ -9,6 +9,7 @@ import {
 } from '~/features/bible/hooks'
 import { type BibleTopic, useBibleTopics } from '~/features/bible/topics'
 import { filterBibleTopics } from '~/features/bible/topics/utils/filterBibleTopics'
+import { Select } from '~/ui/select'
 import { CountPicker, DEFAULT_PICK_COUNT } from './CountPicker'
 import { ItemDialog } from './ItemDialog'
 import { SourceTabs } from './SourceTabs'
@@ -102,37 +103,29 @@ export function VersesItemDialog({
 
       <label className="block space-y-1 text-sm text-fg-label">
         <span>{t('mediaItems.verses.translation')}</span>
-        <select
-          value={shownTranslationId ?? ''}
-          onChange={(e) => setTranslationId(Number(e.target.value))}
-          className={FIELD_CLASS}
-        >
-          {translations.map((tr) => (
-            <option key={tr.id} value={tr.id}>
-              {tr.abbreviation} · {tr.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={shownTranslationId ?? null}
+          onChange={setTranslationId}
+          options={translations.map((tr) => ({
+            value: tr.id,
+            label: `${tr.abbreviation} · ${tr.name}`,
+          }))}
+        />
       </label>
 
       {source === 'book' ? (
         <label className="block space-y-1 text-sm text-fg-label">
           <span>{t('mediaItems.verses.book')}</span>
-          <select
-            value={bookCode}
-            data-testid="verses-item-book"
-            onChange={(e) => setBookCode(e.target.value)}
-            className={FIELD_CLASS}
-          >
-            <option value="" disabled>
-              {t('mediaItems.verses.pickBook')}
-            </option>
-            {books.map((book) => (
-              <option key={book.id} value={book.bookCode}>
-                {book.bookName}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={bookCode || null}
+            testId="verses-item-book"
+            placeholder={t('mediaItems.verses.pickBook')}
+            onChange={setBookCode}
+            options={books.map((book) => ({
+              value: book.bookCode,
+              label: book.bookName,
+            }))}
+          />
         </label>
       ) : (
         <div className="space-y-2">

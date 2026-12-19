@@ -69,7 +69,6 @@ export function AdminPage() {
     <Page testId="admin-page">
       <PageHeader
         title={t('admin.title')}
-        description={t('admin.signedInAs', { email: account.email })}
         actions={
           account.adminPanelUrl && (
             <a
@@ -85,8 +84,8 @@ export function AdminPage() {
           )
         }
       />
-      <p className="max-w-3xl text-sm text-fg-label">
-        {t('admin.description')}
+      <p data-testid="admin-signed-in" className="text-sm text-fg-label">
+        {t('admin.signedInAs', { email: account.email })}
       </p>
       {/* One panel, as a page's content sits on (DESIGN.md): its fields and
           tabs stand out from it in both themes. */}

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { dirname, join } from 'node:path'
-import { blankScene, MockDriver, setWorkdir } from '@church-hub/mixer-osc'
+import { blankScene, fileSceneStores, MockDriver } from '@church-hub/mixer-osc'
 import { startXr18Emulator } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
@@ -110,8 +110,7 @@ const practiceDir = () => join(dirname(TEST_DB_PATH), 'mixing')
 
 /** The practice mixer as another app sees it, connected for `use`. */
 async function onDesk<T>(use: (desk: MockDriver) => Promise<T>): Promise<T> {
-  setWorkdir(practiceDir())
-  const desk = new MockDriver()
+  const desk = new MockDriver(fileSceneStores(join(practiceDir(), 'mock')))
   await desk.connect({ ip: 'practice', port: 0 })
   try {
     return await use(desk)

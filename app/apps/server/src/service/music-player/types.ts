@@ -24,6 +24,10 @@ export interface MusicPlayerState {
   volume: number
   isMuted: boolean
   queueOrder: QueueOrder
+  /** After the last track, the queue starts again from its first. */
+  loop: boolean
+  /** The volume starts at 0 when Church Hub starts, not at the last one set. */
+  startAtZeroVolume: boolean
   currentIndex: number
   queueLength: number
   currentTrack: CurrentTrack | null

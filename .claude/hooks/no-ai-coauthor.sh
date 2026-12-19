@@ -10,7 +10,7 @@
 set -u
 
 payload="$(cat)"
-command="$(printf '%s' "$payload" | /usr/bin/python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); print(d.get("tool_input",{}).get("command",""))' 2>/dev/null)"
+command="$(printf '%s' "$payload" | bun -e 'const d=JSON.parse(await Bun.stdin.text());console.log(d.tool_input?.command??"")' 2>/dev/null)"
 
 [ -z "$command" ] && exit 0
 

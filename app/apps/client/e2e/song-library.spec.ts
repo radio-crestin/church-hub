@@ -67,83 +67,90 @@ test.describe
       await s3.stop()
     })
 
-    test('a church submits a song from its action menu', async ({
+    test('a church submits a song from its menu, and a category with a picked song', async ({
       page,
       request,
     }) => {
-      const song = await createSong(
-        request,
-        'Library Hymn',
-        'Holy holy holy<br>Lord God almighty',
-      )
-      await submitFromSongPage(page, song.id, 'Words by a church member')
-      const [sent] = readPendingSubmissions(s3).filter(
-        (submission) => submission.title === 'Library Hymn',
-      )
-      expect(sent?.note).toBe('Words by a church member')
-      expect(sent?.xml).toContain('Lord God almighty')
-      // Nothing is published before a curator decides.
-      expect((await readCuratedLibrary(s3)).manifest).toBeNull()
-    })
+      await test.step('a church submits a song from its action menu', async () => {
+        const song = await createSong(
+          request,
+          'Library Hymn',
+          'Holy holy holy<br>Lord God almighty',
+        )
+        await submitFromSongPage(page, song.id, 'Words by a church member')
+        const [sent] = readPendingSubmissions(s3).filter(
+          (submission) => submission.title === 'Library Hymn',
+        )
+        expect(sent?.note).toBe('Words by a church member')
+        expect(sent?.xml).toContain('Lord God almighty')
+        // Nothing is published before a curator decides.
+        expect((await readCuratedLibrary(s3)).manifest).toBeNull()
+      })
 
-    test('a whole category and a picked song are sent at once', async ({
-      page,
-      request,
-    }) => {
-      const uniq = Date.now()
-      const category = (
-        await (
-          await request.post('/api/categories', {
-            data: { name: `Library Batch ${uniq}` },
-          })
-        ).json()
-      ).data as { id: number }
-      await createSong(
-        request,
-        `Batch One ${uniq}`,
-        'First batch song',
-        category.id,
-      )
-      await createSong(
-        request,
-        `Batch Two ${uniq}`,
-        'Second batch song',
-        category.id,
-      )
-      await createSong(request, `Picked Alone ${uniq}`, 'A song picked by hand')
+      await test.step('a whole category and a picked song are sent at once', async () => {
+        const uniq = Date.now()
+        const category = (
+          await (
+            await request.post('/api/categories', {
+              data: { name: `Library Batch ${uniq}` },
+            })
+          ).json()
+        ).data as { id: number }
+        await createSong(
+          request,
+          `Batch One ${uniq}`,
+          'First batch song',
+          category.id,
+        )
+        await createSong(
+          request,
+          `Batch Two ${uniq}`,
+          'Second batch song',
+          category.id,
+        )
+        await createSong(
+          request,
+          `Picked Alone ${uniq}`,
+          'A song picked by hand',
+        )
 
-      await page.goto('/settings/songs/your-songs')
-      await page
-        .getByTestId(`category-submit-to-library-${category.id}`)
-        .click()
-      const dialog = page.getByTestId('submit-to-library-dialog')
-      await expect(dialog).toBeVisible()
-      await dialog
-        .getByTestId('submit-to-library-search')
-        .fill(`Picked Alone ${uniq}`)
-      await dialog
-        .getByTestId('submit-to-library-results')
-        .getByRole('checkbox')
-        .first()
-        .check()
-      await dialog.getByTestId('submit-to-library-note').fill('Our youth songs')
-      await dialog
-        .getByRole('button', { name: 'Send 3 songs', exact: true })
-        .click()
-      await expect(
-        page.getByText('3 songs sent', { exact: true }),
-      ).toBeVisible()
+        await page.goto('/settings/songs/your-songs')
+        await page
+          .getByTestId(`category-submit-to-library-${category.id}`)
+          .click()
+        const dialog = page.getByTestId('submit-to-library-dialog')
+        await expect(dialog).toBeVisible()
+        await dialog
+          .getByTestId('submit-to-library-search')
+          .fill(`Picked Alone ${uniq}`)
+        await dialog
+          .getByTestId('submit-to-library-results')
+          .getByRole('checkbox')
+          .first()
+          .check()
+        await dialog
+          .getByTestId('submit-to-library-note')
+          .fill('Our youth songs')
+        await dialog
+          .getByRole('button', { name: 'Send 3 songs', exact: true })
+          .click()
+        await expect(
+          page.getByText('3 songs sent', { exact: true }),
+        ).toBeVisible()
 
-      const sent = readPendingSubmissions(s3).filter((submission) =>
-        submission.title.endsWith(` ${uniq}`),
-      )
-      expect(sent.map((submission) => submission.title).sort()).toEqual([
-        `Batch One ${uniq}`,
-        `Batch Two ${uniq}`,
-        `Picked Alone ${uniq}`,
-      ])
-      // Sent together: one batch, with the note.
-      expect(new Set(sent.map((submission) => submission.batchId)).size).toBe(1)
-      expect(sent[0]?.note).toBe('Our youth songs')
+        const sent = readPendingSubmissions(s3).filter((submission) =>
+          submission.title.endsWith(` ${uniq}`),
+        )
+        expect(sent.map((submission) => submission.title).sort()).toEqual([
+          `Batch One ${uniq}`,
+          `Batch Two ${uniq}`,
+          `Picked Alone ${uniq}`,
+        ])
+        // Sent together: one batch, with the note.
+        expect(new Set(sent.map((submission) => submission.batchId)).size).toBe(
+          1,
+        )
+        expect(sent[0]?.note).toBe('Our youth songs')
+      })
     })
   })

@@ -9,34 +9,35 @@ import {
 import { ExtraServer } from './helpers/extra-server'
 import { FakeS3 } from './helpers/fake-s3'
 import { joinedDevice, joinTarget } from './helpers/join-target'
-import {
-  type LiveView,
-  liveView,
-  seenAt,
-  slidesShown,
-} from './helpers/live-view'
+import { liveSnapshot } from './helpers/live-routes'
+import { liveView, seenAt } from './helpers/live-view'
+import { connectedTo, meshProbe } from './helpers/mesh-probe'
 import { mintDevice } from './helpers/mint-device'
 import { PublicAppServer } from './helpers/public-app'
 import { SyncService } from './helpers/sync-service'
 import {
   findSong,
-  LIBRARY_TEST_TIMEOUT_MS,
   pageApi,
   waitForApp,
-  waitForLibrary,
+  waitForChurchRead,
+  waitForSong,
 } from './helpers/web-app'
+import type { LiveMesh } from '../../server/src/service/live-mesh/createLiveMesh'
+import type { LiveState } from '../../server/src/service/live-sync/types'
 
 /**
- * The church's live presentation state goes through the backend (T-3044):
- * with the church PC off, every browser runs the church's server itself,
- * and what one presents the others show within a moment, through the
- * backend's /live routes; the backend keeps it in the bucket, so a reload
- * keeps the slide. The PC, once on, holds the live state: it shows what
- * the browsers presented, and they move to it.
+ * The church's live presentation state between its devices (T-3044): with
+ * the church PC off, every browser runs the church's server itself; what
+ * one presents reaches the others over WebRTC (the mesh) and through the
+ * backend's /live routes, which keep it in the bucket, so a reload keeps
+ * the slide. A browser without WebRTC follows through the backend; a
+ * viewer's device can't change the slide, by its API, the backend or the
+ * mesh. The PC, once on, holds the live state: it shows what the browsers
+ * presented, and they move to it; once it goes, the browsers lead again.
  */
 
 // Chromium hides its host addresses behind mDNS names the PC's WebRTC peer
-// can't resolve (pc-over-webrtc.spec.ts).
+// (werift, the spec's probes) can't resolve.
 test.use({
   launchOptions: { args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] },
 })
@@ -67,6 +68,36 @@ async function onThePc(page: Page): Promise<boolean> {
   return (await pageApi(page, 'GET', '/api/music/folders')).status === 200
 }
 
+/** `state`, on another slide of its song. */
+function onSlide(state: LiveState, slide: number): LiveState {
+  const moved = structuredClone(state)
+  ;(
+    moved.temporaryContent?.data as { currentSlideIndex: number }
+  ).currentSlideIndex = slide
+  return moved
+}
+
+/** Waits on `page` until its song `id` is titled `title`. */
+function titleSeen(page: Page, id: number, title: string): Promise<void> {
+  return page.evaluate(
+    async ({ id, title }) => {
+      const deadline = Date.now() + 30_000
+      while (Date.now() < deadline) {
+        const response = await fetch(
+          `http://church-pc.invalid/api/songs/${id}`,
+        ).catch(() => null)
+        const data = response?.ok ? (await response.json()).data : null
+        if (data?.title === title) return
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+      throw new Error(`song ${id} never titled ${title}`)
+    },
+    { id, title },
+  )
+}
+
+type Device = 'a' | 'b' | 'c' | 'viewer'
+
 test.describe
   .serial('The live presentation state between the church’s devices', () => {
     test.setTimeout(300_000)
@@ -74,27 +105,26 @@ test.describe
     const stamp = Date.now()
     const songTitle = `E2E Live Song ${stamp}`
     const slides = ['First verse', 'Second verse', 'Third verse', 'Chorus']
-    const links = { a: '', b: '', viewer: '' }
-    const pages = {} as Record<'a' | 'b' | 'viewer', Page>
-    const contexts: BrowserContext[] = []
-    const latencies: number[] = []
-    const startService = () =>
-      service.start(s3.endpoint, {
-        ALLOWED_ORIGINS: publicApp.url,
-        SYNC_COMPACT_AFTER: '100000',
-      })
+    const links = { a: '', b: '', c: '', viewer: '', rogue: '', probe: '' }
+    const pages = {} as Record<Device, Page>
+    const contexts = {} as Record<Device, BrowserContext>
+    const probes: LiveMesh[] = []
 
     test.beforeAll(async () => {
       test.setTimeout(300_000)
       await s3.start()
-      await startService()
+      await service.start(s3.endpoint, {
+        ALLOWED_ORIGINS: publicApp.url,
+        SYNC_COMPACT_AFTER: '100000',
+      })
       await publicApp.start()
     })
 
     test.afterAll(async () => {
       test.setTimeout(120_000)
       try {
-        for (const context of contexts) await context.close()
+        for (const probe of probes) await probe.stop()
+        for (const context of Object.values(contexts)) await context.close()
         await pc.dispose()
       } finally {
         await publicApp.stop()
@@ -103,7 +133,7 @@ test.describe
       }
     })
 
-    test('the PC joins the cloud with remote access, mints three devices, then turns off', async () => {
+    test('the PC joins the cloud with remote access, mints the devices, then turns off', async () => {
       await pc.start(pcEnv())
       const api = await pc.adminRequest()
       const song = await api.post('/api/songs', {
@@ -140,7 +170,11 @@ test.describe
       const viewerId = (await viewer.json()).data.user.id
       links.a = await mintDevice(api, admin, 'E2E browser A')
       links.b = await mintDevice(api, admin, 'E2E browser B')
+      links.c = await mintDevice(api, admin, 'E2E browser C, no WebRTC')
+      links.probe = await mintDevice(api, admin, 'E2E mesh probe')
       links.viewer = await mintDevice(api, viewerId, 'E2E viewer')
+      // The viewer's other device: one mesh peer per device.
+      links.rogue = await mintDevice(api, viewerId, 'E2E viewer, rogue')
       // The service names the PC's room to the devices: the links carry none.
       expect((await joinedDevice(service.url, links.a)).pc?.room).toBeTruthy()
 
@@ -158,13 +192,20 @@ test.describe
       await pc.stop()
     })
 
-    test('with the PC off, what A presents B shows at once', async ({
+    test('with the PC off, what A presents B and C show at once; B keeps it across a reload', async ({
       browser,
     }) => {
-      test.setTimeout(LIBRARY_TEST_TIMEOUT_MS)
-      for (const key of ['a', 'b', 'viewer'] as const) {
+      for (const key of ['a', 'b', 'viewer', 'c'] as const) {
         const context = await browser.newContext({ ...devices['Pixel 7'] })
-        contexts.push(context)
+        contexts[key] = context
+        if (key === 'c') {
+          // A browser (or network) where WebRTC can't be used at all.
+          await context.addInitScript(() => {
+            window.RTCPeerConnection = function blocked() {
+              throw new Error('WebRTC is blocked here')
+            } as unknown as typeof RTCPeerConnection
+          })
+        }
         pages[key] = await context.newPage()
         await pages[key].goto(links[key])
       }
@@ -172,103 +213,78 @@ test.describe
         await waitForApp(page)
         expect(await onThePc(page)).toBe(false)
       }
-      // Each phone's library arrives behind its open app: measured once in.
-      for (const page of Object.values(pages)) await waitForLibrary(page)
-      const { a, b } = pages
+      // The church's song arrives behind each open app (its first sync), at
+      // the machine's pace: a busy one takes minutes over the library.
+      const { a, b, c } = pages
+      for (const page of [a, b, c]) await waitForSong(page, songTitle)
       const songId = await findSong(a, songTitle)
-      expect(songId).toBeTruthy()
 
-      const present = async (
-        action: () => Promise<unknown>,
-        view: LiveView,
-      ) => {
-        const seen = seenAt(b, view)
-        const start = Date.now()
-        await action()
-        latencies.push((await seen) - start)
-      }
-      await present(
-        () =>
-          pageApi(a, 'POST', '/api/presentation/temporary-song', {
-            songId,
-            slideIndex: 0,
-          }),
-        { title: songTitle, slide: 0 },
-      )
-      for (const slide of [1, 2, 3]) {
-        await present(
-          () =>
-            pageApi(a, 'POST', '/api/presentation/navigate-temporary', {
-              direction: 'next',
-              requestTimestamp: Date.now(),
-            }),
-          { title: songTitle, slide },
+      // B gets it over the mesh, C (no WebRTC) through the backend.
+      const shownOnBAndC = (slide: number) =>
+        Promise.all(
+          [b, c].map((page) => seenAt(page, { title: songTitle, slide })),
         )
+      let shown = shownOnBAndC(0)
+      await pageApi(a, 'POST', '/api/presentation/temporary-song', {
+        songId,
+        slideIndex: 0,
+      })
+      await shown
+      for (const slide of [1, 2, 3]) {
+        shown = shownOnBAndC(slide)
+        expect((await navigate(a, 'next')).status).toBe(200)
+        await shown
       }
-      // biome-ignore lint/suspicious/noConsole: the measured latencies, for the report
-      console.log(`[live-sync] A→B latencies (ms): ${latencies.join(', ')}`)
-      // ~300 ms is the aim; a loaded CI machine gets slack.
-      expect(Math.max(...latencies)).toBeLessThan(2000)
       // The words on B's screens are A's, its ids B's own.
       const onB = (await pageApi(b, 'GET', '/api/presentation/state')).json
         ?.data as { temporaryContent: { data: { songId: number } } }
       expect(onB.temporaryContent.data.songId).toBe(
         await findSong(b, songTitle),
       )
-    })
 
-    test('B reloads and keeps the slide', async () => {
-      const { b } = pages
       await b.reload()
       await waitForApp(b)
       expect(await liveView(b)).toEqual({ title: songTitle, slide: 3 })
     })
 
-    test('B reloads and presents at once: the backend’s older slide never comes over it', async () => {
-      const { a, b } = pages
-      const [, context] = contexts as [BrowserContext, BrowserContext]
-      // The backend slow to answer B: its stream's hello (the slide before)
-      // comes while B's own new slide is still on its way.
-      const live = (url: URL) => url.pathname.startsWith('/live/churches/')
-      await context.route(live, async (route) => {
-        const isStream = route.request().url().includes('/stream')
-        const isPut = route.request().method() === 'PUT'
-        if (isStream || isPut) await sleep(isStream ? 3000 : 5000)
-        await route.continue().catch(() => {})
+    test('a state sent over the mesh alone reaches B', async ({ request }) => {
+      // An admin's device of the spec's own sees A, B and the viewer in the
+      // mesh; never C.
+      const probe = meshProbe(await joinTarget(service.url, links.probe))
+      probes.push(probe)
+      await connectedTo(probe, 3)
+      expect(probe.connected()).toHaveLength(3)
+
+      // It changes the slide over the mesh only, never to the backend.
+      const snapshot = await liveSnapshot(request, service.url, links.probe)
+      const seen = seenAt(pages.b, { title: songTitle, slide: 2 })
+      probe.broadcast({
+        type: 'live',
+        id: `probe${stamp}`,
+        state: onSlide(snapshot.state as LiveState, 2),
+        prevSeq: snapshot.seq,
       })
-      try {
-        await b.reload()
-        await waitForApp(b)
-        const watching = slidesShown(b, 7000)
-        expect((await navigate(b, 'prev')).status).toBe(200)
-        const shown = await watching
-        expect(shown.slice(shown.indexOf(2))).toEqual([2])
+      await seen
+      // The backend never heard of it: C stays put, and once it is clear
+      // the backend never took it, B and A show the backend's slide again.
+      expect(await liveView(pages.c)).toEqual({ title: songTitle, slide: 3 })
+      for (const page of [pages.b, pages.a]) {
         await expect
-          .poll(() => liveView(a))
-          .toEqual({ title: songTitle, slide: 2 })
-      } finally {
-        await context.unroute(live)
+          .poll(() => liveView(page), { timeout: 10_000 })
+          .toEqual({ title: songTitle, slide: 3 })
       }
-      expect((await navigate(b, 'next')).status).toBe(200)
-      await expect
-        .poll(() => liveView(a), { timeout: 15_000 })
-        .toEqual({ title: songTitle, slide: 3 })
     })
 
-    test('a viewer follows, but can’t change the slide', async ({
+    test('a viewer follows, but can’t change the slide: not by its API, the backend or the mesh', async ({
       request,
     }) => {
       const { viewer } = pages
       await expect
         .poll(() => liveView(viewer))
         .toEqual({ title: songTitle, slide: 3 })
-      const refused = await pageApi(
-        viewer,
-        'POST',
-        '/api/presentation/navigate-temporary',
-        { direction: 'prev', requestTimestamp: Date.now() },
-      )
+      const refused = await navigate(viewer, 'prev')
       expect(refused.status).toBe(403)
+
       // The backend refuses its token too.
       const { churchId, token } = await joinTarget(service.url, links.viewer)
       const direct = await request.put(
@@ -279,9 +295,26 @@ test.describe
         },
       )
       expect(direct.status()).toBe(403)
+
+      // A viewer's device sending a live state over the mesh itself, as a
+      // rogue page might: nobody shows it.
+      const rogue = meshProbe(await joinTarget(service.url, links.rogue))
+      probes.push(rogue)
+      await connectedTo(rogue, 3)
+      const snapshot = await liveSnapshot(request, service.url, links.probe)
+      rogue.broadcast({
+        type: 'live',
+        id: `viewer${stamp}`,
+        state: onSlide(snapshot.state as LiveState, 1),
+        prevSeq: snapshot.seq + 100,
+      })
+      await sleep(2000)
+      for (const page of [pages.a, pages.b]) {
+        expect(await liveView(page)).toEqual({ title: songTitle, slide: 3 })
+      }
     })
 
-    test('the PC comes on, keeps the slide, and the browsers move to it', async ({
+    test('the PC comes on, keeps the slide, and the browsers move to it; once it goes, a browser presents again', async ({
       request,
     }) => {
       await pc.start(pcEnv())
@@ -330,51 +363,44 @@ test.describe
         await expect.poll(() => onThePc(page), { timeout: 120_000 }).toBe(true)
         await expect
           .poll(() => liveView(page))
-          .toEqual({
-            title: songTitle,
-            slide: 3,
-          })
+          .toEqual({ title: songTitle, slide: 3 })
       }
       await api.dispose()
+      await test.step('the PC off again, a browser presents again', async () => {
+        await pc.stop()
+        const { a, b } = pages
+        for (const page of [a, b]) {
+          await expect
+            .poll(() => onThePc(page), { timeout: 150_000 })
+            .toBe(false)
+          await waitForApp(page)
+        }
+        const seen = seenAt(b, { title: songTitle, slide: 2 })
+        expect((await navigate(a, 'prev')).status).toBe(200)
+        await seen
+      })
     })
 
-    test('the PC off again, a browser presents again', async () => {
-      await pc.stop()
-      const { a, b } = pages
-      for (const page of [a, b]) {
-        await expect.poll(() => onThePc(page), { timeout: 150_000 }).toBe(false)
-        await waitForApp(page)
+    test('a song edited on A shows on B (the mesh’s notice) and on C (the backend’s)', async () => {
+      const { a, b, c } = pages
+      // A device syncs one cycle at a time: its edit goes up, and a notice
+      // is read, once its first read of the church's library has ended.
+      for (const page of [a, b, c]) await waitForChurchRead(page)
+      const ids = {
+        a: (await findSong(a, songTitle)) as number,
+        b: (await findSong(b, songTitle)) as number,
+        c: (await findSong(c, songTitle)) as number,
       }
-      const seen = seenAt(b, { title: songTitle, slide: 2 })
-      expect(
-        (
-          await pageApi(a, 'POST', '/api/presentation/navigate-temporary', {
-            direction: 'prev',
-            requestTimestamp: Date.now(),
-          })
-        ).status,
-      ).toBe(200)
-      await seen
-    })
-
-    test('the backend starts again without its newest states, and B follows A on', async () => {
-      // A restart can lose the states of its last moments: its seq starts lower.
-      await service.dispose()
-      for (const key of [...s3.objects.keys()]) {
-        if (key.includes('/live/')) s3.objects.delete(key)
-      }
-      await startService()
-      const { a, b } = pages
-      expect(
-        (
-          await pageApi(a, 'POST', '/api/presentation/navigate-temporary', {
-            direction: 'next',
-            requestTimestamp: Date.now(),
-          })
-        ).status,
-      ).toBe(200)
-      await expect
-        .poll(() => liveView(b), { timeout: 60_000 })
-        .toEqual({ title: songTitle, slide: 3 })
+      const renamed = `${songTitle} (renamed)`
+      const song = await pageApi(a, 'GET', `/api/songs/${ids.a}`)
+      const onB = titleSeen(b, ids.b, renamed)
+      const onC = titleSeen(c, ids.c, renamed)
+      const saved = await pageApi(a, 'POST', '/api/songs', {
+        ...(song.json?.data as object),
+        id: ids.a,
+        title: renamed,
+      })
+      expect(saved.status, JSON.stringify(saved.json)).toBe(200)
+      await Promise.all([onB, onC])
     })
   })

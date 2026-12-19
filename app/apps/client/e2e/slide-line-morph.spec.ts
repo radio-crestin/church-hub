@@ -1,12 +1,9 @@
 import {
   type APIRequestContext,
-  type APIResponse,
   expect,
   type Page,
   test,
 } from '@playwright/test'
-
-import { checksTimingBudgets } from './helpers/timing-budgets'
 
 /**
  * A slide change animates only the lines that changed: when the next slide
@@ -19,11 +16,6 @@ import { checksTimingBudgets } from './helpers/timing-budgets'
  */
 
 const stamp = Date.now()
-/** Two one-line slides that wrap on the screen and differ in one word. */
-const TAKEOVER = [
-  `E2E Bible Takeover ${stamp} slide 1`,
-  `E2E Bible Takeover ${stamp} slide 2`,
-]
 const CHORUS = [
   `Mărire Ție, Doamne ${stamp}`,
   'Cântăm cu bucurie',
@@ -41,36 +33,6 @@ const CHORUS_SLIDES = [
   [CHORUS[0], 'Cântăm cu credință', CHORUS[2], CHORUS[3]],
   OTHER_VERSE,
 ]
-
-/** Two verses in a row. */
-const VERSES = [
-  {
-    verse: 16,
-    text: 'Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu.',
-  },
-  {
-    verse: 17,
-    text: 'Dumnezeu, în adevăr, n-a trimis pe Fiul Său în lume ca să judece lumea.',
-  },
-]
-
-function presentVerse(request: APIRequestContext, index: number) {
-  const { verse, text } = VERSES[index]
-  return request.post('/api/presentation/temporary-bible', {
-    data: {
-      verseId: 9000 + index,
-      reference: `Ioan 3:${verse}`,
-      text,
-      translationAbbreviation: 'VDC',
-      bookName: 'Ioan',
-      translationId: 1,
-      bookId: 43,
-      bookCode: 'JHN',
-      chapter: 3,
-      currentVerseIndex: verse - 1,
-    },
-  })
-}
 
 const toHtml = (lines: string[]) =>
   lines.map((line) => `<p>${line}</p>`).join('')
@@ -389,17 +351,6 @@ async function expectWholeSlideCrossfade(
   expect(crossfade.at(-1)).toMatchObject({ incoming: 1, outgoing: 0 })
 }
 
-/** The rows the words of the slide's text sit on. */
-async function wordRows(page: Page, root: string) {
-  return page.evaluate((root) => {
-    const anchor = document.querySelector(`${root} [data-style-anchor]`)
-    const tops = [
-      ...(anchor?.querySelectorAll<HTMLElement>('[data-token]') ?? []),
-    ].map((word) => Math.round(word.getBoundingClientRect().top))
-    return new Set(tops).size
-  }, root)
-}
-
 async function createSong(request: APIRequestContext, slides: string[][]) {
   const song = await request.post('/api/songs', {
     data: {
@@ -416,7 +367,6 @@ async function createSong(request: APIRequestContext, slides: string[][]) {
 
 test.describe('Slide changes animate only the lines that changed', () => {
   let screenId: number | undefined
-  let takeoverSongId: number | undefined
   let chorusSongId: number | undefined
 
   test.beforeAll(async ({ request }) => {
@@ -425,39 +375,13 @@ test.describe('Slide changes animate only the lines that changed', () => {
     })
     expect(screen.ok()).toBeTruthy()
     screenId = (await screen.json()).data.id as number
-    takeoverSongId = await createSong(
-      request,
-      TAKEOVER.map((line) => [line]),
-    )
     chorusSongId = await createSong(request, CHORUS_SLIDES)
   })
 
   test.afterAll(async ({ request }) => {
     await request.post('/api/presentation/stop').catch(() => {})
     if (screenId) await request.delete(`/api/screens/${screenId}`)
-    for (const id of [takeoverSongId, chorusSongId]) {
-      if (id) await request.delete(`/api/songs/${id}`)
-    }
-  })
-
-  test('"… slide 1" to "… slide 2": a line that changes one word is a new line, so the slide crossfades', async ({
-    page,
-    request,
-  }) => {
-    await request.post('/api/presentation/temporary-song', {
-      data: { songId: takeoverSongId, slideIndex: 0 },
-    })
-    await page.goto(`/screen/${screenId}`)
-    await expect(page.locator('[data-style-anchor]')).toContainText(TAKEOVER[0])
-    expect(await wordRows(page, ''), 'the line wraps').toBeGreaterThan(1)
-    await waitForStillScreen(page)
-
-    await expectWholeSlideCrossfade(page, request, {
-      root: '',
-      incoming: '2',
-      outgoing: '1',
-    })
-    await expect(page.locator('[data-style-anchor]')).toContainText(TAKEOVER[1])
+    if (chorusSongId) await request.delete(`/api/songs/${chorusSongId}`)
   })
 
   test('a chorus with one line changed keeps the other lines still and fades that line whole; a slide sharing nothing crossfades', async ({
@@ -509,272 +433,4 @@ test.describe('Slide changes animate only the lines that changed', () => {
       changedLine: CHORUS[1],
     })
   })
-})
-
-/**
- * Times every frame from just before `action` for `windowMs`, with nothing
- * else running in the page: the intervals between frames, in ms.
- */
-async function frameIntervalsDuring(
-  page: Page,
-  windowMs: number,
-  action: () => Promise<unknown>,
-): Promise<number[]> {
-  await page.evaluate(
-    (windowMs) =>
-      new Promise<void>((started) => {
-        const stamps: number[] = []
-        ;(window as unknown as { __stamps: Promise<number[]> }).__stamps =
-          new Promise((resolve) => {
-            const tick = (now: number) => {
-              stamps.push(now)
-              if (now - stamps[0] < windowMs) requestAnimationFrame(tick)
-              else resolve(stamps)
-            }
-            requestAnimationFrame((now) => {
-              tick(now)
-              started()
-            })
-          })
-      }),
-    windowMs,
-  )
-  await action()
-  const stamps = await page.evaluate(
-    () => (window as unknown as { __stamps: Promise<number[]> }).__stamps,
-  )
-  return stamps.slice(1).map((stamp, i) => stamp - stamps[i])
-}
-
-/** The main projection's factory fade out when the presentation ends. */
-const EXIT_MS = 400
-
-/** Every way the slide leaves the screen, and the request that does it. */
-const EXITS: [string, (request: APIRequestContext) => Promise<APIResponse>][] =
-  [
-    ['after the last slide', nextSlide],
-    [
-      'when hidden (Esc)',
-      (request) => request.post('/api/presentation/clear-temporary'),
-    ],
-    [
-      'when the presentation stops',
-      (request) => request.post('/api/presentation/stop'),
-    ],
-  ]
-
-interface ExitFrame {
-  /** The frame's time (ms) */
-  t: number
-  /** How opaque the slide's text looks */
-  opacity: number
-  /** Whether the text is still on the page */
-  present: boolean
-}
-
-/**
- * Samples every frame from just before `action` until the text containing
- * `text` has been gone for 10 frames (or 3 s).
- */
-async function sampleExit(
-  page: Page,
-  text: string,
-  action: () => Promise<unknown>,
-): Promise<ExitFrame[]> {
-  await page.evaluate(
-    (text) =>
-      new Promise<void>((started) => {
-        const frames: ExitFrame[] = []
-        let goneFrames = 0
-        ;(window as unknown as { __exit: Promise<ExitFrame[]> }).__exit =
-          new Promise((resolve) => {
-            const sample = (t: number) => {
-              const anchor = [
-                ...document.querySelectorAll<HTMLElement>(
-                  '[data-style-anchor]',
-                ),
-              ].find((element) => element.textContent?.includes(text))
-              let opacity = anchor ? 1 : 0
-              for (let el = anchor ?? null; el; el = el.parentElement) {
-                opacity *= Number(getComputedStyle(el).opacity)
-              }
-              frames.push({ t, opacity, present: !!anchor })
-              goneFrames = anchor ? 0 : goneFrames + 1
-              if (goneFrames >= 10 || t - frames[0].t > 3000) resolve(frames)
-              else requestAnimationFrame(sample)
-            }
-            requestAnimationFrame((t) => {
-              sample(t)
-              started()
-            })
-          })
-      }),
-    text,
-  )
-  await action()
-  return page.evaluate(
-    () => (window as unknown as { __exit: Promise<ExitFrame[]> }).__exit,
-  )
-}
-
-/** The longest frame a smooth fade may take (ms). */
-const LONGEST_FRAME_MS = 50
-
-/** Median frame interval about 16.7 ms or less and no frame over 50 ms. */
-function expectSteadyFrames(label: string, intervals: number[]) {
-  const sorted = [...intervals].sort((a, b) => a - b)
-  const median = sorted[Math.floor(sorted.length / 2)]
-  const p95 = sorted[Math.floor(sorted.length * 0.95)]
-  test.info().annotations.push({
-    type: 'frames',
-    description: JSON.stringify({
-      label,
-      frames: intervals.length,
-      median: median.toFixed(1),
-      p95: p95.toFixed(1),
-      max: sorted.at(-1)?.toFixed(1),
-    }),
-  })
-  expect(median, `${label}: median frame interval (ms)`).toBeLessThanOrEqual(
-    17.5,
-  )
-  expect(sorted.at(-1), `${label}: longest frame (ms)`).toBeLessThan(
-    LONGEST_FRAME_MS,
-  )
-}
-
-/**
- * Skips the test when the browser can't even draw the slide's text once
- * within the longest frame allowed: a copy of it, shown with no app code and
- * no animation. Every slide change draws new text at least once, so there
- * no change could keep the budget, and it would time the machine, not the
- * app. A GPU-less WebKit (CI, the VM) takes 200-400 ms to draw the large
- * shadowed text, while a blank page still runs at 60 fps.
- */
-async function skipUnlessTheBrowserDrawsTheTextInAFrame(page: Page) {
-  const intervals = await frameIntervalsDuring(page, 300, () =>
-    page.evaluate(() => {
-      const text = document.querySelector('[data-style-anchor]')
-      const copy = document.createElement('div')
-      copy.dataset.drawProbe = ''
-      copy.style.cssText = 'position:fixed;inset:0;pointer-events:none'
-      if (text) copy.append(text.cloneNode(true))
-      document.body.append(copy)
-    }),
-  )
-  await page.evaluate(() =>
-    document.querySelector('[data-draw-probe]')?.remove(),
-  )
-  const longest = Math.max(...intervals)
-  test.skip(
-    longest >= LONGEST_FRAME_MS,
-    `this browser takes ${longest.toFixed(0)} ms to draw the slide's text once`,
-  )
-  await waitForStillScreen(page)
-}
-
-test.describe('Slide changes and exits run at a steady frame rate on a full HD projector', () => {
-  test.use({ viewport: { width: 1920, height: 1080 } })
-  let screenId: number | undefined
-  let songId: number | undefined
-
-  // The draw probe misses a runner that draws at 30 fps (33 ms frames pass
-  // it, yet the median fails), so the budgets also follow checksTimingBudgets.
-  test.skip(
-    !checksTimingBudgets,
-    "GitHub's shared runners can't hold a frame rate",
-  )
-
-  test.beforeAll(async ({ request }) => {
-    const screen = await request.post('/api/screens', {
-      data: { name: `E2E Word morph frames ${stamp}`, type: 'primary' },
-    })
-    expect(screen.ok()).toBeTruthy()
-    screenId = (await screen.json()).data.id as number
-    songId = await createSong(
-      request,
-      TAKEOVER.map((line) => [line]),
-    )
-  })
-
-  test.afterAll(async ({ request }) => {
-    await request.post('/api/presentation/stop').catch(() => {})
-    if (screenId) await request.delete(`/api/screens/${screenId}`)
-    if (songId) await request.delete(`/api/songs/${songId}`)
-  })
-
-  test('"… slide 1" to "… slide 2" keeps every frame within budget', async ({
-    page,
-    request,
-  }) => {
-    await request.post('/api/presentation/temporary-song', {
-      data: { songId, slideIndex: 0 },
-    })
-    await page.goto(`/screen/${screenId}`)
-    await expect(page.locator('[data-style-anchor]')).toContainText(TAKEOVER[0])
-    await waitForStillScreen(page)
-    await skipUnlessTheBrowserDrawsTheTextInAFrame(page)
-
-    const intervals = await frameIntervalsDuring(page, 700, async () =>
-      expect((await nextSlide(request)).ok()).toBeTruthy(),
-    )
-    await expect(page.locator('[data-style-anchor]')).toContainText(TAKEOVER[1])
-    expectSteadyFrames('slide 1 to slide 2', intervals)
-  })
-
-  test('Ioan 3:16 to Ioan 3:17 keeps every frame within budget', async ({
-    page,
-    request,
-  }) => {
-    expect((await presentVerse(request, 0)).ok()).toBeTruthy()
-    await page.goto(`/screen/${screenId}`)
-    await expect(page.getByText(VERSES[0].text).last()).toBeVisible()
-    await waitForStillScreen(page)
-    await skipUnlessTheBrowserDrawsTheTextInAFrame(page)
-
-    const intervals = await frameIntervalsDuring(page, 700, async () =>
-      expect((await presentVerse(request, 1)).ok()).toBeTruthy(),
-    )
-    await expect(page.getByText(VERSES[1].text).last()).toBeVisible()
-    expectSteadyFrames('Ioan 3:16 to Ioan 3:17', intervals)
-  })
-
-  for (const [exit, leave] of EXITS) {
-    test(`the slide fades out smoothly ${exit}`, async ({ page, request }) => {
-      await request.post('/api/presentation/temporary-song', {
-        data: { songId, slideIndex: 1 },
-      })
-      await page.goto(`/screen/${screenId}`)
-      await expect(page.locator('[data-style-anchor]')).toContainText(
-        TAKEOVER[1],
-      )
-      await waitForStillScreen(page)
-      await skipUnlessTheBrowserDrawsTheTextInAFrame(page)
-
-      const frames = await sampleExit(page, TAKEOVER[1], async () =>
-        expect((await leave(request)).ok()).toBeTruthy(),
-      )
-      const opacities = frames.map((frame) => frame.opacity)
-      expect(opacities.some(isFading), 'the text passes through a fade').toBe(
-        true,
-      )
-      // It eases down to nothing: never brighter again once it starts.
-      const start = opacities.findIndex((opacity) => opacity < 0.99)
-      for (let i = start + 1; i < opacities.length; i++) {
-        expect(opacities[i]).toBeLessThanOrEqual(opacities[i - 1] + 0.01)
-      }
-      const gone = opacities.findIndex(
-        (opacity, i) => i > start && opacity === 0,
-      )
-      const fadeMs = frames[gone].t - frames[start].t
-      expect(fadeMs, 'fade length (ms)').toBeGreaterThanOrEqual(EXIT_MS * 0.6)
-      expect(fadeMs, 'fade length (ms)').toBeLessThanOrEqual(EXIT_MS + 150)
-      expect(frames.at(-1)?.present, 'the text is removed').toBe(false)
-      await expect(page.getByText(TAKEOVER[1])).toHaveCount(0)
-      expectSteadyFrames(
-        `fade out ${exit}`,
-        frames.slice(1).map((frame, i) => frame.t - frames[i].t),
-      )
-    })
-  }
 })

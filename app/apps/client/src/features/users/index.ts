@@ -15,3 +15,4 @@ export {
   type UpdateUserInput,
   type UserWithPermissions,
 } from './types'
+export { controlsEverything } from './utils/controlsEverything'

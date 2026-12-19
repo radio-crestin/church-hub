@@ -86,7 +86,7 @@ export interface SyncConfig {
 
 export interface SyncNowResult {
   success: boolean
-  skipped?: 'disabled' | 'not_connected' | 'no_changes'
+  skipped?: 'disabled' | 'not_connected' | 'no_changes' | 'stopped'
   /** Number of remote changes applied locally. */
   applied?: number
   /** Whether local changes were pushed to Drive. */

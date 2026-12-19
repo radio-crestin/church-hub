@@ -311,7 +311,7 @@ export function AddSongToScheduleModal({
             disabled={isSaving}
             title={t('modal.createNew')}
             data-testid="add-song-to-schedule-new"
-            className="shrink-0 p-2 rounded-lg bg-primary text-white hover:bg-indigo-700 transition-colors disabled:opacity-50"
+            className="shrink-0 p-2 rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             <Plus size={18} />
           </button>
@@ -362,7 +362,7 @@ export function AddSongToScheduleModal({
                   type="button"
                   onClick={() => removeDraft(draft.key)}
                   title={t('modal.cancel')}
-                  className="shrink-0 p-1 text-fg-hint hover:text-red-500 dark:hover:text-red-400 rounded transition-colors"
+                  className="shrink-0 p-1 text-fg-hint hover:text-danger rounded transition-colors"
                 >
                   <X size={14} strokeWidth={1.75} />
                 </button>
@@ -438,7 +438,7 @@ export function AddSongToScheduleModal({
             onClick={handleSave}
             disabled={!canSave || isSaving}
             data-testid="add-song-to-schedule-save"
-            className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium text-white bg-primary hover:bg-indigo-700 rounded-lg transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors disabled:opacity-50"
           >
             {isSaving ? (
               <>

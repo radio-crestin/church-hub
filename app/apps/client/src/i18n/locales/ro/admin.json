@@ -85,7 +85,16 @@
     "noMatchYet": "Niciun rezultat până acum.",
     "noMatch": "Nicio biserică nu se potrivește cu „{{query}}”.",
     "none": "Bisericile vor apărea aici după ce se conectează la Church Hub Cloud.",
-    "loadFailed": "Nu s-au putut încărca bisericile. {{error}}"
+    "loadFailed": "Nu s-au putut încărca bisericile. {{error}}",
+    "chat": {
+      "title": "Chat în cloud",
+      "on": "Pornit. Aplicațiile bisericii folosesc chatul prin Church Hub Cloud, criptat integral. Mesajele se păstrează 90 de zile.",
+      "off": "Oprit. Chatul bisericii merge doar prin calculatorul ei.",
+      "turnOn": "Pornește chatul în cloud",
+      "turnOff": "Oprește chatul în cloud",
+      "turnedOn": "Chatul în cloud e pornit.",
+      "turnedOff": "Chatul în cloud e oprit."
+    }
   },
   "libraries": {
     "intro": "Aici sunt bibliotecile de cântări publicate de biserici și de Church Hub. Pe cele nelistate le poți deschide doar prin link.",

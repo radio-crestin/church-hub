@@ -33,13 +33,15 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { type Subprocess, spawn } from 'bun'
 
+import { MIDI_NATIVE_RESOURCE, midiPrebuildFile } from './midiPrebuildFile'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { smokeMcpBridge } from './smokeMcpBridge'
@@ -116,19 +118,24 @@ const RUNTIME_BACKEND_URL = 'https://backend-runtime.smoke.invalid'
 
 const output = { stdout: '', stderr: '' }
 
+/** A failed check, already printed: main stops the sidecar, then the run exits 1. */
+class SmokeFailure extends Error {}
+
 function fail(message: string): never {
   process.stderr.write(
     `✗ ${message}\n--- stdout ---\n${output.stdout.slice(-4000)}\n--- stderr ---\n${output.stderr.slice(-4000)}\n`,
   )
-  process.exit(1)
+  throw new SmokeFailure(message)
 }
 
 async function check(name: string, run: () => unknown | Promise<unknown>) {
+  let outcome: unknown
   try {
-    if ((await run()) === false) fail(name)
+    outcome = await run()
   } catch (error) {
     fail(`${name}: ${error instanceof Error ? error.message : error}`)
   }
+  if (outcome === false) fail(name)
   process.stdout.write(`✓ ${name}\n`)
 }
 
@@ -249,6 +256,66 @@ async function jitProbe(binaryPath: string): Promise<boolean> {
   )
 }
 
+/**
+ * How the sidecar's MIDI start-up ended, from its log (the warm-up may
+ * outlast the status request): the module loaded from `modulePath`, CoreMIDI
+ * refused a client (macOS), or neither within 30 s.
+ */
+async function midiLoadOutcome(
+  modulePath: string,
+): Promise<'loaded' | 'refused' | 'failed'> {
+  for (let i = 0; i < 60; i++) {
+    if (output.stdout.includes(`Loaded MIDI native module from ${modulePath}`))
+      return 'loaded'
+    if (
+      `${output.stdout}${output.stderr}`.includes(
+        'CoreMIDI refused a MIDI client',
+      )
+    )
+      return 'refused'
+    if (`${output.stdout}${output.stderr}`.includes('MIDI is off'))
+      return 'failed'
+    await Bun.sleep(500)
+  }
+  return 'failed'
+}
+
+/** The `.node` native modules a process has loaded, by their files. */
+function loadedNativeModules(pid: number): string[] {
+  const files =
+    process.platform === 'linux'
+      ? readFileSync(`/proc/${pid}/maps`, 'utf8')
+          .split('\n')
+          .map((line) => line.split(/\s+/).slice(5).join(' '))
+      : process.platform === 'win32'
+        ? execFileSync(
+            'powershell',
+            [
+              '-NoProfile',
+              '-Command',
+              `(Get-Process -Id ${pid}).Modules | ForEach-Object { $_.FileName }`,
+            ],
+            { encoding: 'utf8', stdio: 'pipe', timeout: 30_000 },
+          ).split(/\r?\n/)
+        : execFileSync('lsof', ['-p', String(pid), '-Fn'], {
+            encoding: 'utf8',
+            stdio: 'pipe',
+            timeout: 30_000,
+          })
+            .split('\n')
+            .filter((line) => line.startsWith('n'))
+            .map((line) => line.slice(1))
+  return files
+    .map((file) => file.trim())
+    .filter((file) => file.endsWith('.node'))
+}
+
+/** A path as the OS compares it: real (macOS temp is under /private), any case on Windows. */
+function comparablePath(file: string): string {
+  const real = existsSync(file) ? realpathSync(file) : file
+  return process.platform === 'win32' ? real.toLowerCase() : real
+}
+
 /** A cookie signed in as the fresh install's super admin. */
 async function adminCookie(): Promise<string> {
   const users = (await (
@@ -281,6 +348,13 @@ function layOutForCompile(workDir: string) {
     { recursive: true },
   )
   cpSync(PYTHON_PACKAGE_DIR, join(resourcesDir, 'python'), { recursive: true })
+  // The MIDI module, as compile.ts copies it into the bundle's resources.
+  const midiModule = join(resourcesDir, MIDI_NATIVE_RESOURCE)
+  mkdirSync(dirname(midiModule), { recursive: true })
+  copyFileSync(
+    midiPrebuildFile(`midi-${process.platform}-${process.arch}`),
+    midiModule,
+  )
   // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
   const exe = process.platform === 'win32' ? '.exe' : ''
   copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
@@ -327,8 +401,12 @@ async function main() {
         CHURCH_HUB_LISTEN_HOST: '127.0.0.1',
         PORT: String(PORT),
         TAURI_MODE: 'true',
-        // As the desktop shell passes it (Tauri's resource_dir)
-        CHURCH_HUB_RESOURCES_DIR: resourcesDir,
+        // As the desktop shell passes it (Tauri's resource_dir: on Windows
+        // with the extended-length prefix)
+        CHURCH_HUB_RESOURCES_DIR:
+          process.platform === 'win32'
+            ? `\\\\?\\${resourcesDir}`
+            : resourcesDir,
         DATABASE_PATH: join(workDir, 'data', 'app.db'),
         CHURCH_HUB_BACKEND_URL: RUNTIME_BACKEND_URL,
       },
@@ -375,16 +453,41 @@ async function main() {
     await check(
       'Mixing (the vendored console core) loads and answers',
       async () => {
-        const res = await fetch(`${BASE_URL}/api/mixing/status`)
+        const res = await fetch(`${BASE_URL}/api/mixing/status`, {
+          headers: { cookie: await adminCookie() },
+        })
         const { data } = (await res.json()) as { data: { state: string } }
         return res.status === 200 && data.state === 'disconnected'
       },
     )
-    if (BUILT_APP) {
-      await check(
-        "the bundle's MIDI module loads (library validation lets it in)",
-        () => output.stdout.includes('Loaded MIDI native module'),
+    const midiOutcome = await midiLoadOutcome(
+      join(resourcesDir, MIDI_NATIVE_RESOURCE),
+    )
+    if (midiOutcome === 'refused' && !BUILT_APP) {
+      // A Mac without a CoreMIDI session (a headless CI runner) refuses every
+      // MIDI client: nothing to load there. A built bundle is checked anyway.
+      process.stdout.write(
+        '  CoreMIDI refused a client here: MIDI checks skipped\n',
       )
+    } else {
+      await check(
+        "the bundle's MIDI module loads from its resources (on macOS, library validation lets it in)",
+        () => midiOutcome === 'loaded',
+      )
+      await check(
+        'no native module is loaded from outside the bundle (none from the folder it was built in)',
+        () => {
+          const loaded = loadedNativeModules(sidecar.pid)
+          process.stdout.write(`  native modules: ${loaded.join(', ')}\n`)
+          const bundle = comparablePath(realpathSync(workDir))
+          return (
+            loaded.length > 0 &&
+            loaded.every((file) => comparablePath(file).startsWith(bundle))
+          )
+        },
+      )
+    }
+    if (BUILT_APP) {
       await check(
         "the bundle's signature lets JavaScriptCore JIT JavaScript and WebAssembly, and start a Worker",
         () => jitProbe(binaryPath),
@@ -495,8 +598,10 @@ async function main() {
       },
     )
     await check('the bundled FFmpeg speaks SRT and RTMPS', () => {
+      // The one next to the sidecar: a built Intel bundle's, not this Mac's.
+      const exe = process.platform === 'win32' ? '.exe' : ''
       const protocols = Bun.spawnSync([
-        FETCHED_FFMPEG,
+        join(dirname(binaryPath), `${FFMPEG_BINARY}${exe}`),
         '-hide_banner',
         '-protocols',
       ])
@@ -627,4 +732,9 @@ async function main() {
   }
 }
 
-await main()
+try {
+  await main()
+} catch (error) {
+  if (!(error instanceof SmokeFailure)) throw error
+  process.exit(1)
+}

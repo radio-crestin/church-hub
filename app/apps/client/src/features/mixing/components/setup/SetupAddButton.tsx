@@ -9,7 +9,7 @@ interface SetupAddButtonProps {
   children: ReactNode
 }
 
-/** A section's add button, on its description's line: a header's raised secondary button, 44 px tall on a phone. */
+/** A section's add button, in its page header: a header's raised secondary button, 44 px tall on a phone. */
 export function SetupAddButton({
   onClick,
   disabled,

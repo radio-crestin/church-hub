@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SubmitToLibraryDialog } from '~/features/song-library/components/SubmitToLibraryDialog'
 import { usePermissions } from '~/provider/permissions-provider'
+import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { SectionHeader } from '~/ui/page'
 import { useToast } from '~/ui/toast'
@@ -101,7 +102,7 @@ export function CategoryManager() {
 
   if (error) {
     return (
-      <div className="text-center py-8 text-red-500">
+      <div className="text-center py-8 text-danger">
         {t('sections.categories.toast.error')}
       </div>
     )
@@ -113,14 +114,13 @@ export function CategoryManager() {
         title={t('sections.categories.title')}
         description={t('sections.categories.description')}
         actions={
-          <button
-            type="button"
+          <Button
             onClick={() => setModal({ type: 'create' })}
-            className="flex items-center gap-2 px-3 py-2 bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors text-sm whitespace-nowrap shrink-0"
+            className="gap-2 whitespace-nowrap shrink-0"
           >
-            <Plus size={16} />
+            <Plus size={16} strokeWidth={1.5} />
             {t('sections.categories.addCategory')}
-          </button>
+          </Button>
         }
       />
 

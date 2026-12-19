@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test'
 
 import { selectAction } from './helpers/actions-menu'
+import { fakeDesktopShell, shellCalls } from './helpers/fake-desktop-shell'
 
 /**
  * A Markdown list becomes a presentation (T-016): "Încarcă din fișier" on the
  * presentation page takes a `.md` file, such as a Marcaje export, and turns its
- * songs, Bible passages and notes into the presentation's items.
+ * songs, Bible passages and notes into the presentation's items. The desktop
+ * app picks the file through the webview's own picker too, so a song or page
+ * window needs no file access.
  */
 
 interface ApiItem {
@@ -16,10 +19,12 @@ interface ApiItem {
 }
 
 test.describe('Presentation from Markdown', () => {
-  test('a Marcaje-style Markdown file becomes the presentation', async ({
+  // The desktop app's flow: the same import, through the webview's picker.
+  test('a Marcaje-style Markdown file becomes the presentation (desktop app)', async ({
     page,
     request,
   }) => {
+    await fakeDesktopShell(page)
     const uniq = Date.now()
     const songTitle = `E2E Markdown Song ${uniq}`
     const songRes = await request.post('/api/songs', {
@@ -100,6 +105,8 @@ test.describe('Presentation from Markdown', () => {
       expect(items[1].slideType).toBe('announcement')
       expect(items[1].slideContent).toBe('<p>Bun venit la slujbă!</p>')
       if (bible) expect(JSON.stringify(items[2])).toContain('3:16')
+      const commands = (await shellCalls(page)).map((c) => c.command)
+      expect(commands.filter((c) => /dialog|fs\|/.test(c))).toEqual([])
     } finally {
       await request.delete(`/api/schedules/${scheduleId}`)
       await request.delete(`/api/songs/${songId}`)

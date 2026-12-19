@@ -1,7 +1,7 @@
 /**
  * Builds the iOS app for App Store Connect, signed for the Bringes team by
  * Xcode's automatic signing with the App Store Connect API key, and with
- * --upload sends it to TestFlight. The key stays in
+ * --upload sends it to TestFlight (altool --upload-package). The key stays in
  * ~/.appstoreconnect/private_keys, where altool also looks for it.
  *
  * Usage, from app/: bun run mobile:ios:release [-- --upload]
@@ -57,16 +57,15 @@ run(
 console.log(`\nBuilt for App Store Connect: ${IPA}`)
 
 if (process.argv.includes('--upload')) {
+  // --upload-package, as Xcode 27's altool documents it: --upload-app is
+  // deprecated there.
   run('xcrun', [
     'altool',
-    '--upload-app',
-    '--type',
-    'ios',
-    '--file',
+    '--upload-package',
     IPA,
-    '--apiKey',
+    '--api-key',
     keyId,
-    '--apiIssuer',
+    '--api-issuer',
     issuer,
   ])
 }

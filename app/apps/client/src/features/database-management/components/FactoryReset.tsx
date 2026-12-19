@@ -58,7 +58,7 @@ export function FactoryReset() {
               type="button"
               onClick={() => setShowConfirm(true)}
               disabled={isPending}
-              className="mt-3 inline-flex h-8 items-center gap-2 px-3 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm font-medium"
+              className="mt-3 inline-flex h-8 items-center gap-2 px-3 bg-danger-fill text-white rounded-lg hover:bg-danger-fill/90 disabled:opacity-50 text-sm font-medium"
             >
               <RotateCcw strokeWidth={1.5} className="w-4 h-4" />
               {isPending
@@ -81,7 +81,7 @@ export function FactoryReset() {
             <div className="flex items-start gap-4">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="mt-0.5 w-5 h-5 shrink-0 text-red-600 dark:text-red-400"
+                className="mt-0.5 w-5 h-5 shrink-0 text-danger"
               />
               <div className="flex-1">
                 <h3 className="text-base font-semibold text-fg">
@@ -90,7 +90,7 @@ export function FactoryReset() {
                 <p className="mt-2 text-sm text-fg-label">
                   {t('sections.factoryReset.confirm.message')}
                 </p>
-                <p className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">
+                <p className="mt-2 text-sm font-medium text-danger">
                   {t('sections.factoryReset.confirm.warning')}
                 </p>
               </div>
@@ -106,7 +106,7 @@ export function FactoryReset() {
               <button
                 type="button"
                 onClick={handleFactoryReset}
-                className="h-9 px-3.5 text-sm font-medium bg-red-600 text-white hover:bg-red-700 rounded-lg"
+                className="h-9 px-3.5 text-sm font-medium bg-danger-fill text-white hover:bg-danger-fill/90 rounded-lg"
               >
                 {t('sections.factoryReset.confirm.confirm')}
               </button>

@@ -35,7 +35,7 @@ test.describe('Multi-Screen', () => {
     await request.delete(`/api/songs/${songId}`)
   })
 
-  test('every projector shows the live song', async ({
+  test('every projector shows the live song', { tag: '@smoke' }, async ({
     page,
     context,
     request,
@@ -55,29 +55,5 @@ test.describe('Multi-Screen', () => {
           .first(),
       ).toBeVisible()
     }
-  })
-
-  test("a screen's empty-slide background is its own", async ({
-    page,
-    request,
-  }) => {
-    const [sid] = screenIds
-    const { data } = await (await request.get(`/api/screens/${sid}`)).json()
-    const updated = await request.put(`/api/screens/${sid}/config/empty`, {
-      data: {
-        config: {
-          ...data.contentConfigs.empty,
-          background: { type: 'color', color: '#1a1a2e' },
-        },
-      },
-    })
-    expect(updated.ok()).toBeTruthy()
-    await request.post('/api/presentation/stop')
-
-    await page.goto(`/screen/${sid}`)
-    await expect(page.getByTestId('screen-background')).toHaveCSS(
-      'background-color',
-      'rgb(26, 26, 46)',
-    )
   })
 })

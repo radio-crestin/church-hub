@@ -2,7 +2,7 @@ import { Loader2, Music2, Power, RefreshCw, Usb } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Combobox } from '~/ui/combobox'
+import { Select } from '~/ui/select'
 import { useMIDI } from '../context'
 
 export function MIDIDeviceSelector() {
@@ -51,8 +51,8 @@ export function MIDIDeviceSelector() {
 
   if (!midi.isSupported) {
     return (
-      <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
-        <p className="text-sm text-amber-700 dark:text-amber-300">
+      <div className="p-4 bg-warning-tint border border-warning/40 rounded-xl">
+        <p className="text-sm text-warning">
           {t('sections.shortcuts.midi.notSupported', {
             defaultValue:
               'Web MIDI API is not supported in this browser. MIDI controller features are unavailable.',
@@ -107,8 +107,8 @@ export function MIDIDeviceSelector() {
 
       {/* Permission error */}
       {midi.permissionError && (
-        <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl">
-          <p className="text-sm text-red-700 dark:text-red-300">
+        <div className="p-3 bg-danger-tint border border-danger/30 rounded-xl">
+          <p className="text-sm text-danger">
             {t('sections.shortcuts.midi.permissionError', {
               defaultValue: 'MIDI access denied: {{error}}',
               error: midi.permissionError,
@@ -125,7 +125,7 @@ export function MIDIDeviceSelector() {
             <button
               type="button"
               onClick={handleRefresh}
-              className="flex items-center gap-1.5 h-7 px-2 rounded-lg text-xs text-fg-label hover:bg-hover hover:text-fg transition-colors"
+              className="flex items-center gap-1.5 h-7 touch:h-11 px-2 rounded-lg text-xs text-fg-label hover:bg-hover hover:text-fg transition-colors"
             >
               <RefreshCw size={12} strokeWidth={2} />
               {t('sections.shortcuts.midi.refresh', {
@@ -142,7 +142,7 @@ export function MIDIDeviceSelector() {
                 defaultValue: 'Input Device',
               })}
             </label>
-            <Combobox
+            <Select
               options={inputDeviceOptions}
               value={midi.selectedInputName}
               onChange={(value) =>
@@ -151,7 +151,7 @@ export function MIDIDeviceSelector() {
               placeholder={t('sections.shortcuts.midi.selectDevice', {
                 defaultValue: 'Select device...',
               })}
-              allowClear
+              onClear={() => midi.selectInputDevice(null)}
             />
             {midi.inputDevices.length === 0 && (
               <p className="text-xs text-fg-hint">
@@ -170,7 +170,7 @@ export function MIDIDeviceSelector() {
                 defaultValue: 'Output Device (LEDs)',
               })}
             </label>
-            <Combobox
+            <Select
               options={outputDeviceOptions}
               value={midi.selectedOutputName}
               onChange={(value) =>
@@ -179,7 +179,7 @@ export function MIDIDeviceSelector() {
               placeholder={t('sections.shortcuts.midi.selectDevice', {
                 defaultValue: 'Select device...',
               })}
-              allowClear
+              onClear={() => midi.selectOutputDevice(null)}
             />
             {midi.outputDevices.length === 0 && (
               <p className="text-xs text-fg-hint">
@@ -200,9 +200,9 @@ export function MIDIDeviceSelector() {
                   <Loader2
                     size={12}
                     strokeWidth={2}
-                    className="text-amber-600 dark:text-amber-400 animate-spin"
+                    className="text-warning animate-spin"
                   />
-                  <span className="text-xs text-amber-600 dark:text-amber-400">
+                  <span className="text-xs text-warning">
                     {t('sections.shortcuts.midi.reconnecting', {
                       defaultValue: 'Reconnecting to {{device}}...',
                       device:
@@ -219,7 +219,7 @@ export function MIDIDeviceSelector() {
                     className={`w-1.5 h-1.5 rounded-full ${
                       midi.selectedInputName && midi.selectedOutputName
                         ? 'bg-ok'
-                        : 'bg-amber-500'
+                        : 'bg-warning'
                     }`}
                   />
                   <span className="text-xs text-fg-hint">
@@ -248,7 +248,7 @@ export function MIDIDeviceSelector() {
           <button
             type="button"
             onClick={() => midi.requestAccess()}
-            className="h-8 px-3 text-sm font-medium text-white bg-primary hover:bg-indigo-700 rounded-lg transition-colors"
+            className="h-8 touch:h-11 px-3 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
           >
             {t('sections.shortcuts.midi.requestPermission', {
               defaultValue: 'Grant MIDI Access',

@@ -54,6 +54,7 @@ export {
   type RestoreLocalBackupResult,
   restoreLocalBackup,
 } from './restoreLocalBackup'
+export { saveBackupCopy } from './saveBackupCopy'
 export {
   runScheduledBackupIfDue,
   startBackupScheduler,

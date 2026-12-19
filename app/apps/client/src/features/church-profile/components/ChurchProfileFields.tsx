@@ -1,8 +1,10 @@
+import { CountrySelect } from '~/ui/country-select'
 import { Input } from '~/ui/input'
 import { Label } from '~/ui/label'
-import { NativeSelect } from '~/ui/select'
-import { useCountryOptions } from '../hooks/useCountryOptions'
 import type { ChurchProfileInput } from '../service/churchProfile'
+import { DEFAULT_COUNTRY } from '../service/defaultCountry'
+
+const PINNED_COUNTRIES = [DEFAULT_COUNTRY]
 
 /** The fields' labels, in the namespace of the form they're in. */
 export interface ChurchProfileLabels {
@@ -35,7 +37,6 @@ export function ChurchProfileFields({
   slugHost,
   disabled,
 }: ChurchProfileFieldsProps) {
-  const countries = useCountryOptions()
   const set = (patch: Partial<ChurchProfileInput>) =>
     onChange({ ...value, ...patch })
 
@@ -67,10 +68,10 @@ export function ChurchProfileFields({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}-country`}>{labels.country}</Label>
-          <NativeSelect
+          <CountrySelect
             id={`${idPrefix}-country`}
             value={value.country}
-            options={countries}
+            pinned={PINNED_COUNTRIES}
             onChange={(country) => set({ country })}
             testId="church-profile-country"
           />

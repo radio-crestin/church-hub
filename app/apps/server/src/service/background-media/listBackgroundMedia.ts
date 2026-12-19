@@ -19,7 +19,8 @@ function cloudState(id: string, stored: object): CloudMediaState {
  * The church's gallery, newest first: this computer's files and those in
  * the church's storage (uploaded from anywhere), each once, with where it
  * is kept (`cloud`, when the church syncs; the built-in ones ship with
- * every app). Files deleted from the gallery
+ * every app), and the name it was uploaded with, from here or from the
+ * church's storage. Files deleted from the gallery
  * elsewhere, or here while offline, are left out.
  */
 export async function listBackgroundMedia(): Promise<BackgroundMedia[]> {
@@ -31,7 +32,14 @@ export async function listBackgroundMedia(): Promise<BackgroundMedia[]> {
   const pending = new Set(await readPendingMediaDeletes())
   const media: BackgroundMedia[] = local
     .filter(({ id }) => !index.deleted[id])
-    .map((item) => ({ ...item, cloud: cloudState(item.id, index.media) }))
+    .map((item) => {
+      const name = item.name ?? index.media[item.id]?.name
+      return {
+        ...item,
+        ...(name && { name }),
+        cloud: cloudState(item.id, index.media),
+      }
+    })
   const held = new Set(local.map(({ id }) => id))
   for (const [id, entry] of Object.entries(index.media)) {
     if (
@@ -43,6 +51,7 @@ export async function listBackgroundMedia(): Promise<BackgroundMedia[]> {
     }
     media.push({
       ...toBackgroundMedia(id, entry.size, (entry.createdAt ?? 0) * 1000),
+      ...(entry.name && { name: entry.name }),
       cloud: 'stored',
     })
   }

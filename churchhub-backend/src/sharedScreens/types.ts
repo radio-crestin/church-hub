@@ -5,6 +5,8 @@
 export interface SharedScreenHub {
   /** Calls `listener` with each message on `channel`; returns the unsubscriber. */
   subscribe(channel: string, listener: (message: string) => void): () => void
+  /** Resolves once what is published on `channel` reaches this replica's listeners (Redis subscribes are async). */
+  subscribed(channel: string): Promise<void>
   publish(channel: string, message: string): Promise<void>
   /** The viewers streaming `channel` now, on every replica. */
   viewers(channel: string): Promise<number>

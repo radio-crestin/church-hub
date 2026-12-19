@@ -1,8 +1,15 @@
 import { getVersion } from '@tauri-apps/api/app'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 
-import { compareVersions } from '~/features/release-notes'
+import {
+  backOffGithub,
+  compareVersions,
+  isGithubBackingOff,
+} from '~/features/release-notes'
 import { isTauri } from '~/utils/isTauri'
+import { createLogger } from '~/utils/logger'
+
+const logger = createLogger('app-update')
 
 const GITHUB_REPO = 'radio-crestin/church-hub'
 const GITHUB_RELEASES_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases`
@@ -108,9 +115,22 @@ async function checkWithUpdater(): Promise<UpdateCheck> {
  * do not.
  */
 async function checkWithGithub(currentVersion: string): Promise<UpdateInfo> {
+  // GitHub allows few anonymous requests an hour per network: once it says
+  // so, ask again only after its limit resets.
+  if (isGithubBackingOff()) {
+    logger.debug('GitHub rate limit not reset yet: update check skipped')
+    return upToDate(currentVersion)
+  }
   const response = await fetch(GITHUB_RELEASES_URL, {
     headers: { Accept: 'application/vnd.github.v3+json' },
   })
+  if (response.status === 403 || response.status === 429) {
+    const retryAt = backOffGithub(response)
+    logger.warn(
+      `GitHub rate limit reached: next update check after ${retryAt.toISOString()}`,
+    )
+    return upToDate(currentVersion)
+  }
   if (!response.ok) {
     throw new Error(`Failed to fetch releases: ${response.statusText}`)
   }
@@ -141,8 +161,7 @@ export async function checkForUpdates(): Promise<UpdateCheck> {
     try {
       return await checkWithUpdater()
     } catch (error) {
-      // biome-ignore lint/suspicious/noConsole: Error logging for debugging update check failures
-      console.error('Failed to check for updates:', error)
+      logger.warn('Update check failed (offline?):', error)
       return { info: upToDate(await getCurrentVersion()), update: null }
     }
   }
@@ -151,8 +170,7 @@ export async function checkForUpdates(): Promise<UpdateCheck> {
   try {
     return { info: await checkWithGithub(currentVersion), update: null }
   } catch (error) {
-    // biome-ignore lint/suspicious/noConsole: Error logging for debugging update check failures
-    console.error('Failed to check for updates:', error)
+    logger.warn('Update check failed (offline?):', error)
     return { info: upToDate(currentVersion), update: null }
   }
 }

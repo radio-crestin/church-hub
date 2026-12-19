@@ -1,14 +1,33 @@
 import type { SourceSong } from '@church-hub/song-formats'
 
-import { lyricsKey, readKeptSongs } from './keptSongsStore'
+import { keptLyricsBySong } from './keptSongsStore'
 import {
   isUntouched,
   readSongSourceState,
   type SongSourceState,
 } from './readSongSourceState'
-import { sourceLyricsHash } from './sourceLyricsHash'
 import type { DiscoveryMatchResult, SourceLink } from '../../songs'
 import { foldSearchText } from '../../text-search/foldSearchText'
+
+/**
+ * What a check keeps of each source song while it goes through the source
+ * a batch at a time (see openSourceSongs): never the song itself.
+ */
+export interface SourceSongFacts {
+  id: string
+  title: string
+  /** sourceLyricsHash */
+  fingerprint: string | null
+  /** lyricsKey, only for a song whose library song the user kept as theirs */
+  lyricsKey: string | null
+}
+
+/** A source song found changed: the library song, and whether it was edited here. */
+export interface ChangedSongFact {
+  songId: number
+  sourceSongId: string
+  edited: boolean
+}
 
 /** A library song and the source's newer version of it. */
 export interface ChangedSong {
@@ -23,7 +42,7 @@ export interface ChangedSong {
 
 /** What a check found about the library songs a source already has. */
 export interface SourceMatches {
-  changed: ChangedSong[]
+  changed: ChangedSongFact[]
   /** Songs with the source's lyrics not yet linked to it. */
   links: SourceLink[]
 }
@@ -63,13 +82,13 @@ function sameSongMatches(
 function cameFrom(
   sourceId: string,
   known: SongSourceState,
-  song: SourceSong,
+  title: string,
   verdict: string,
 ): boolean {
   if (known.source_id) return known.source_id === sourceId
   return (
     verdict === 'exact-filename' &&
-    foldSearchText(known.title) === foldSearchText(song.parsed.title)
+    foldSearchText(known.title) === foldSearchText(title)
   )
 }
 
@@ -83,30 +102,35 @@ function cameFrom(
  */
 export function findChangedSongs(
   sourceId: string,
-  songs: SourceSong[],
+  songs: SourceSongFacts[],
   verdicts: DiscoveryMatchResult[],
 ): SourceMatches {
   const same = sameSongMatches(verdicts)
   if (same.size === 0) return { changed: [], links: [] }
   const verdictOf = new Map(verdicts.map((v) => [v.tempId, v.verdict]))
   const library = readSongSourceState([...new Set(same.values())])
-  const kept = new Map(readKeptSongs(sourceId).map((k) => [k.songId, k.lyrics]))
-  const changed: ChangedSong[] = []
+  const kept = keptLyricsBySong(sourceId)
+  const changed: ChangedSongFact[] = []
   const links: SourceLink[] = []
   for (const song of songs) {
     const id = same.get(song.id)
     const known = id == null ? undefined : library.get(id)
     if (!known) continue
-    const fresh = sourceLyricsHash(song)
-    if (fresh === known.content_hash) {
+    if (song.fingerprint === known.content_hash) {
       if (!known.source_id && !known.last_manual_edit) {
         links.push({ songId: known.id, sourceSongId: song.id })
       }
       continue
     }
-    if (!cameFrom(sourceId, known, song, verdictOf.get(song.id) ?? '')) continue
-    if (kept.get(known.id) === lyricsKey(song)) continue
-    changed.push({ songId: known.id, song, edited: !isUntouched(known) })
+    if (!cameFrom(sourceId, known, song.title, verdictOf.get(song.id) ?? ''))
+      continue
+    if (song.lyricsKey !== null && kept.get(known.id) === song.lyricsKey)
+      continue
+    changed.push({
+      songId: known.id,
+      sourceSongId: song.id,
+      edited: !isUntouched(known),
+    })
   }
   return { changed, links }
 }

@@ -22,37 +22,15 @@ async function isHidden(request: APIRequestContext) {
 }
 
 test.describe('Escape hides the projection', () => {
-  test('from the projection window', async ({ page, request }) => {
-    const song = await createSong(request, `E2E Escape Screen ${Date.now()}`)
-    const screensResponse = await request.get('/api/screens')
-    const { data: screens } = await screensResponse.json()
-    const screen = screens[0] as { id: number } | undefined
-    test.skip(!screen, 'no screens configured')
-
-    try {
-      await request.post('/api/presentation/temporary-song', {
-        data: { songId: song.id },
-      })
-      expect(await isHidden(request)).toBe(false)
-
-      await page.goto(`/screen/${screen?.id}`)
-      await page.waitForLoadState('networkidle')
-      await page.keyboard.press('Escape')
-
-      await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
-    } finally {
-      await request.post('/api/presentation/clear-temporary').catch(() => {})
-      await request.delete(`/api/songs/${song.id}`).catch(() => {})
-    }
-  })
-
-  test('from a song page that is not the one presenting', async ({
+  test('from a song page that is not the one presenting, and from the projection window', async ({
     page,
     request,
   }) => {
     const uniq = Date.now()
     const presented = await createSong(request, `E2E Escape Live ${uniq}`)
     const opened = await createSong(request, `E2E Escape Other ${uniq}`)
+    const { data: screens } = await (await request.get('/api/screens')).json()
+    const screen = screens[0] as { id: number }
 
     try {
       await request.post('/api/presentation/temporary-song', {
@@ -64,15 +42,21 @@ test.describe('Escape hides the projection', () => {
         window.localStorage.setItem('song-editor-layout', 'powerpoint')
       })
       await page.goto(`/songs/${opened.id}`)
-      await page.waitForLoadState('networkidle')
       await expect(page.locator('[data-editing]')).toBeVisible({
         timeout: 10000,
       })
-
       // The page has nothing of its own to hide, so Escape must fall through to
       // the app-wide handler instead of being swallowed.
       await page.keyboard.press('Escape')
+      await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
 
+      await request.post('/api/presentation/temporary-song', {
+        data: { songId: presented.id },
+      })
+      await expect.poll(() => isHidden(request)).toBe(false)
+      await page.goto(`/screen/${screen.id}`)
+      await page.waitForLoadState('networkidle')
+      await page.keyboard.press('Escape')
       await expect.poll(() => isHidden(request), { timeout: 10000 }).toBe(true)
     } finally {
       await request.post('/api/presentation/clear-temporary').catch(() => {})

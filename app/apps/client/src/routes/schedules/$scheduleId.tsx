@@ -7,12 +7,14 @@ import {
   SchedulePresenter,
 } from '~/features/schedules/components'
 import { useSchedule } from '~/features/schedules/hooks/useSchedule'
+import { warmProgramPage } from '~/features/schedules/loaders/warmProgramPage'
 import {
   LinkedItemGate,
   useAddressByUuid,
   useLocalId,
 } from '~/features/shared-links'
 import { useMarkEntitySeen } from '~/features/sync'
+import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 
 /**
  * Search params for deep-linking to specific schedule items
@@ -24,6 +26,11 @@ interface ScheduleSearchParams {
 
 export const Route = createFileRoute('/schedules/$scheduleId')({
   component: ScheduleEditorPage,
+  // A new program has nothing to load; a link (uuid) is looked up by the page.
+  loader: ({ params }) => {
+    const scheduleId = Number(params.scheduleId)
+    if (scheduleId > 0) return warmProgramPage(scheduleId)
+  },
   validateSearch: (search: Record<string, unknown>): ScheduleSearchParams => ({
     itemIndex:
       typeof search.itemIndex === 'number'
@@ -43,7 +50,13 @@ function ScheduleEditorPage() {
   const navigate = useNavigate()
   const { scheduleId } = Route.useParams()
   const local = useLocalId('schedules', scheduleId)
-  if (scheduleId === 'new') return <ScheduleRoutePage numericId={null} />
+  if (scheduleId === 'new') {
+    return (
+      <PagePermissionGuard permission="programs.create">
+        <ScheduleRoutePage numericId={null} />
+      </PagePermissionGuard>
+    )
+  }
   return (
     <LinkedItemGate
       kind="schedules"

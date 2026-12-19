@@ -10,6 +10,26 @@ import type { AddressInfo } from 'node:net'
 const etagOf = (body: Buffer) =>
   `"${createHash('sha1').update(body).digest('hex')}"`
 
+/** What kind of bucket operation a request is. */
+export type S3OpKind = 'GET' | 'HEAD' | 'PUT' | 'DELETE' | 'LIST' | 'MULTIPART'
+
+/** One request the bucket answered (FakeS3 `ops`). */
+export interface S3Op {
+  at: number
+  kind: S3OpKind
+  path: string
+  /** Its body's bytes and its answer's. */
+  bytes: number
+}
+
+const opKind = (method: string, query: string): S3OpKind => {
+  if (/(^|&)(uploads|uploadId)(=|&|$)/.test(query)) return 'MULTIPART'
+  if (method === 'GET' && /(^|&)list-type=/.test(query)) return 'LIST'
+  return (
+    ['HEAD', 'PUT', 'DELETE'].includes(method) ? method : 'GET'
+  ) as S3OpKind
+}
+
 /**
  * A tiny S3 stand-in for specs: path-style PUT, GET, HEAD and DELETE of
  * objects in memory, signatures not checked. GET is open, like a public
@@ -22,9 +42,7 @@ const etagOf = (body: Buffer) =>
  * Like the church bucket's CORS rule, a page may PUT a presigned upload
  * (preflight answered); a sent sha256 checksum is checked (400 BadDigest),
  * each object keeps its Content-Type, GET answers a Range, and a PUT with
- * x-amz-copy-source copies. `writeStatus` takes the store down for writes,
- * `acceptedAccessKey` refuses writes signed with any other key; `writes`
- * keeps every stored PUT in order.
+ * x-amz-copy-source copies. `writes` keeps every stored PUT in order.
  */
 export class FakeS3 {
   readonly objects = new Map<string, Buffer>()
@@ -35,6 +53,11 @@ export class FakeS3 {
   readonly contentDisposition = new Map<string, string>()
   /** Every request, as "METHOD /path", so a spec can see what was sent. */
   readonly requests: string[] = []
+  /**
+   * Every request with when it came and the bytes of its body or its
+   * answer's, so a spec can count the bucket's operations and traffic.
+   */
+  readonly ops: S3Op[] = []
   /**
    * Every unsigned GET answered (a reader's: a browser or a PC, never the
    * service's own): its path, status and the bytes of its body.
@@ -52,6 +75,12 @@ export class FakeS3 {
   private held: (() => void)[] = []
   /** Paths answered only after this many ms, like a slow server. */
   readonly delays = new Map<string, number>()
+  /**
+   * Unsigned GETs of the paths it matches answered from a copy this many ms
+   * old at most, like the CDN in front of production's bucket (s-maxage=5).
+   */
+  edgeCache: { match: RegExp; ms: number } | null = null
+  private readonly edgeCopies = new Map<string, { body: Buffer; at: number }>()
   /** Reads of every path under a prefix answered only after this many ms. */
   readonly readDelays = new Map<string, number>()
   /** Every request answered this much later, like a remote store (production's: ~150 ms). */
@@ -60,10 +89,8 @@ export class FakeS3 {
   readonly statuses = new Map<string, number>()
   /** Refuse PUT and DELETE unsigned (anonymous writes): no Authorization header, no presigned query. */
   signedWritesOnly = false
-  /** Every PUT and DELETE answered with this HTTP status: a store that is down. */
-  writeStatus: number | null = null
-  /** Writes signed with another access key id are refused (403), when set. */
-  acceptedAccessKey: string | null = null
+  /** Like AWS S3 (R2 answers 412): an If-Match PUT on a key with no object answers 404 NoSuchKey. */
+  missingIfMatchIs404 = false
   /** Every object a PUT stored, in order, with the body it stored then. */
   readonly writes: { path: string; body: Buffer }[] = []
   /** Multipart uploads in progress, by upload id: their key and parts. */
@@ -161,6 +188,22 @@ export class FakeS3 {
     const [rawPath, query = ''] = (req.url ?? '/').split('?')
     const path = decodeURIComponent(rawPath)
     this.requests.push(`${req.method} ${path}`)
+    const op: S3Op = {
+      at: Date.now(),
+      kind: opKind(req.method ?? 'GET', query),
+      path,
+      bytes: 0,
+    }
+    this.ops.push(op)
+    const end = res.end.bind(res)
+    res.end = ((chunk?: unknown, ...rest: unknown[]) => {
+      if (Buffer.isBuffer(chunk) || typeof chunk === 'string')
+        op.bytes += Buffer.byteLength(chunk)
+      return (end as (...args: unknown[]) => ServerResponse)(chunk, ...rest)
+    }) as typeof res.end
+    req.on('data', (chunk: Buffer) => {
+      op.bytes += chunk.length
+    })
     // A public bucket's CORS rule: the public app reads it from its origin,
     // and uploads to it with a presigned PUT.
     res.setHeader('Access-Control-Allow-Origin', '*')
@@ -216,21 +259,6 @@ export class FakeS3 {
       res.writeHead(403).end()
       return
     }
-    if (write && this.writeStatus) {
-      res.writeHead(this.writeStatus).end()
-      return
-    }
-    if (write && this.acceptedAccessKey) {
-      // Presigned (X-Amz-Credential) or signed (Authorization: …Credential=).
-      const credential =
-        search.get('X-Amz-Credential') ??
-        req.headers.authorization?.match(/Credential=([^,\s]+)/)?.[1] ??
-        ''
-      if (credential.split('/')[0] !== this.acceptedAccessKey) {
-        res.writeHead(403).end()
-        return
-      }
-    }
     if (req.method === 'PUT') {
       const chunks: Buffer[] = []
       req.on('data', (chunk) => chunks.push(chunk))
@@ -238,6 +266,10 @@ export class FakeS3 {
         const existing = this.objects.get(path)
         const ifMatch = req.headers['if-match']
         const ifNoneMatch = req.headers['if-none-match']
+        if (ifMatch && !existing && this.missingIfMatchIs404) {
+          res.writeHead(404).end('<Error><Code>NoSuchKey</Code></Error>')
+          return
+        }
         if (
           (ifMatch && (!existing || etagOf(existing) !== ifMatch)) ||
           (ifNoneMatch === '*' && existing)
@@ -296,7 +328,7 @@ export class FakeS3 {
       return
     }
     const answer = () => {
-      const body = this.objects.get(path)
+      const body = this.readThroughEdge(path, signed, req.method)
       if (!body) {
         res.writeHead(404).end()
         return
@@ -353,6 +385,22 @@ export class FakeS3 {
       return
     }
     answerLater()
+  }
+
+  /** The object, or for a reader the edge's copy of it (edgeCache). */
+  private readThroughEdge(
+    path: string,
+    signed: boolean,
+    method: string | undefined,
+  ): Buffer | undefined {
+    const current = this.objects.get(path)
+    if (signed || method !== 'GET' || !this.edgeCache?.match.test(path)) {
+      return current
+    }
+    const copy = this.edgeCopies.get(path)
+    if (copy && Date.now() - copy.at < this.edgeCache.ms) return copy.body
+    if (current) this.edgeCopies.set(path, { body: current, at: Date.now() })
+    return current
   }
 
   /**

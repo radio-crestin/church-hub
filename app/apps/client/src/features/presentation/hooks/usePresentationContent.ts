@@ -16,7 +16,7 @@ import {
 import { usePresentationState } from './usePresentationState'
 import { type ShareOnScreen, useShareOnScreen } from './useShareOnScreen'
 import type { NextSlideData } from '../components/rendering/types'
-import { useSongUpdateTimestamp } from '../context/WebSocketContext'
+import { useSongUpdateTimestamp } from '../socket/socketStore'
 import type {
   ContentType,
   PresentationBackground,
@@ -602,7 +602,9 @@ export function usePresentationContent({
               if (nextEntry) {
                 setNextSlideData({
                   contentType: 'versete_tineri',
-                  preview: `${nextEntry.personName}: ${nextEntry.reference}`,
+                  preview: nextEntry.personName
+                    ? `${nextEntry.personName}: ${nextEntry.reference}`
+                    : nextEntry.reference,
                 })
               } else {
                 setNextSlideData(undefined)

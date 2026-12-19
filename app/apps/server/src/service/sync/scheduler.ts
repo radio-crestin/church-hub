@@ -7,11 +7,18 @@ import { retryDelay } from '../backend'
 const logger = createLogger('sync')
 
 /**
- * How often the scheduler wakes to decide whether a sync cycle is due:
- * often, so an edit reaches the church's other devices within a second or
- * two (T-3044). Each wake reads one row and counts the queue.
+ * The scheduler sleeps until a cycle is due (the edits settled, the poll, the
+ * retry) and wakes early for a request that may have written (noteLocalWrite).
+ * Edits made outside a request (the song-updates worker, a WebSocket
+ * message) are seen at most this late.
  */
-const CHECK_INTERVAL_MS = 1000
+const LONGEST_SLEEP_MS = 30 * 1000
+
+/** A write is looked at once its second has passed (queued_at counts seconds). */
+const AFTER_WRITE_MS = 1100
+
+/** Between two checks, so a cycle that leaves its poll due never spins. */
+const SHORTEST_SLEEP_MS = 1000
 
 /**
  * Local edits are pushed once the user has been idle this long: a Drive
@@ -37,7 +44,9 @@ const STARTUP_DELAY_MS = 10 * 1000
  */
 const RETRY_BACKOFF = { firstMs: 15 * 1000, maxMs: 5 * 60 * 1000 }
 
-let timer: ReturnType<typeof setInterval> | null = null
+let timer: ReturnType<typeof setTimeout> | null = null
+let timerAt = 0
+let running = false
 let retryAt = 0
 let failuresInARow = 0
 let cycleInFlight = false
@@ -72,13 +81,14 @@ async function runCycleWithBackoff(): Promise<void> {
 }
 
 /**
- * Runs a sync cycle when one is due: local edits are pending (and the burst of
+ * When the next sync cycle is due: local edits are pending (and the burst of
  * editing has settled), or the poll interval elapsed since the last sync (to
- * pick up changes made on other devices). No-op while sync is disabled.
+ * pick up changes made on other devices); never before a retry's time. Null
+ * while sync is disabled.
  */
-export async function runScheduledSyncIfDue(): Promise<void> {
+async function nextSyncDueAt(): Promise<number | null> {
   const config = await getSyncConfig()
-  if (!config.syncEnabled) return
+  if (!config.syncEnabled) return null
 
   const db = getRawDatabase()
   const pending = db
@@ -87,38 +97,69 @@ export async function runScheduledSyncIfDue(): Promise<void> {
     )
     .get()
 
-  const nowSeconds = Math.floor(Date.now() / 1000)
-  const hasSettledEdits =
-    (pending?.count ?? 0) > 0 &&
-    (pending?.newest ?? 0) <= nowSeconds - DEBOUNCE_SECONDS[config.transport]
+  const editsDueAt =
+    (pending?.count ?? 0) > 0
+      ? ((pending?.newest ?? 0) + DEBOUNCE_SECONDS[config.transport]) * 1000
+      : Number.POSITIVE_INFINITY
   const pollIntervalMs =
     config.transport === 'cloud'
       ? CLOUD_POLL_SECONDS * 1000
       : config.pollIntervalMinutes * 60 * 1000
-  const pollDue = Date.now() - (config.lastSyncAt ?? 0) > pollIntervalMs
+  const pollDueAt = (config.lastSyncAt ?? 0) + pollIntervalMs + 1
+  return Math.max(Math.min(editsDueAt, pollDueAt), retryAt)
+}
 
-  if (!hasSettledEdits && !pollDue) return
-  if (Date.now() < retryAt) return
+/** Wakes the scheduler at `at`, unless it already wakes sooner. */
+function wakeAt(at: number): void {
+  if (!running) return
+  if (timer && timerAt <= at) return
+  if (timer) clearTimeout(timer)
+  timerAt = at
+  timer = setTimeout(
+    () => {
+      timer = null
+      void checkSync()
+    },
+    Math.max(0, at - Date.now()),
+  )
+  timer.unref?.()
+}
 
-  await runCycleWithBackoff()
+/** Runs a cycle when one is due, then sleeps until the next one is. */
+async function checkSync(): Promise<void> {
+  const dueAt = await nextSyncDueAt()
+  if (dueAt === null) return // disabled: a request enabling it wakes it
+  if (Date.now() >= dueAt) await runCycleWithBackoff()
+  const nextAt = (await nextSyncDueAt()) ?? Number.POSITIVE_INFINITY
+  const now = Date.now()
+  wakeAt(
+    Math.min(Math.max(nextAt, now + SHORTEST_SLEEP_MS), now + LONGEST_SLEEP_MS),
+  )
 }
 
 /**
- * Starts the periodic sync scheduler and queues an initial sync shortly after
- * startup (the "import changes made elsewhere when I open the app" moment).
- * Idempotent — calling twice keeps a single timer.
+ * A request that may have written something synced has answered: the
+ * scheduler looks a moment later, so an edit reaches the church's other
+ * devices within a second or two (T-3044).
+ */
+export function noteLocalWrite(): void {
+  wakeAt(Date.now() + AFTER_WRITE_MS)
+}
+
+/**
+ * Starts the sync scheduler with an initial sync shortly after startup (the
+ * "import changes made elsewhere when I open the app" moment). Idempotent —
+ * calling twice keeps a single timer.
  */
 export function startSyncScheduler(): void {
-  if (timer) return
-  timer = setInterval(() => {
-    void runScheduledSyncIfDue()
-  }, CHECK_INTERVAL_MS)
-  timer.unref?.()
+  if (running) return
+  running = true
 
   startupTimer = setTimeout(() => {
     void (async () => {
       const config = await getSyncConfig()
       if (config.syncEnabled) await runCycleWithBackoff()
+      await checkSync()
     })()
   }, STARTUP_DELAY_MS)
   startupTimer.unref?.()
@@ -128,8 +169,9 @@ export function startSyncScheduler(): void {
 
 /** Stops the scheduler (used in tests / shutdown). */
 export function stopSyncScheduler(): void {
+  running = false
   if (timer) {
-    clearInterval(timer)
+    clearTimeout(timer)
     timer = null
   }
   if (startupTimer) {

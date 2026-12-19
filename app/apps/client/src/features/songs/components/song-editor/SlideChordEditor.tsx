@@ -81,7 +81,7 @@ export function SlideChordEditor({
                   type="button"
                   onClick={() => remove(index)}
                   data-testid="slide-chord"
-                  className="text-[11px] font-bold text-amber-600 hover:text-red-500 dark:text-amber-400"
+                  className="text-[11px] font-bold text-key hover:text-live"
                   title={t('chords.removeChord')}
                 >
                   {localizeChordName(chord, language)}
@@ -95,8 +95,8 @@ export function SlideChordEditor({
                 onClick={() => (selected ? close() : setSelectedWord(index))}
                 className={`rounded px-1 py-0.5 text-sm transition-colors ${
                   selected
-                    ? 'bg-amber-200 text-amber-900 dark:bg-amber-800 dark:text-amber-100'
-                    : 'text-fg-body hover:bg-amber-100 dark:hover:bg-amber-900/30'
+                    ? 'bg-selected text-fg'
+                    : 'text-fg-body hover:bg-hover'
                 }`}
               >
                 {word}
@@ -107,7 +107,7 @@ export function SlideChordEditor({
       </div>
 
       {selectedWord !== null && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2 dark:border-amber-900/50 dark:bg-amber-950/20">
+        <div className="rounded-lg border border-line bg-field p-2">
           <input
             type="text"
             value={filter}
@@ -126,7 +126,7 @@ export function SlideChordEditor({
             placeholder={t('chords.searchChord')}
             data-testid="slide-chord-filter"
             autoFocus
-            className="mb-2 w-full rounded border border-line bg-panel px-2 py-1 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-amber-400"
+            className="mb-2 w-full rounded border border-line bg-panel px-2 py-1 text-sm text-fg focus:outline-none focus:ring-1 focus:ring-focus"
           />
           <div className="grid max-h-36 grid-cols-6 gap-1 overflow-y-auto sm:grid-cols-10">
             {matchingChords.map((chord) => (
@@ -134,7 +134,7 @@ export function SlideChordEditor({
                 key={chord}
                 type="button"
                 onClick={() => assign(chord)}
-                className="rounded px-1 py-1 text-xs font-medium text-fg-body hover:bg-amber-100 dark:hover:bg-amber-900/30"
+                className="rounded px-1 py-1 text-xs font-medium text-fg-body hover:bg-hover"
               >
                 {localizeChordName(chord, language)}
               </button>
@@ -144,7 +144,7 @@ export function SlideChordEditor({
             <button
               type="button"
               onClick={() => assign(filter.trim())}
-              className="mt-1 w-full rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-200 dark:bg-amber-900/30 dark:text-amber-300"
+              className="mt-1 w-full rounded bg-panel px-2 py-1 text-xs font-medium text-fg hover:bg-hover"
             >
               {t('chords.useCustom', { chord: filter.trim() })}
             </button>
@@ -156,7 +156,7 @@ export function SlideChordEditor({
         <button
           type="button"
           onClick={() => onChordsChange(null)}
-          className="flex items-center gap-1 text-xs text-red-500 hover:text-red-600 dark:text-red-400"
+          className="flex items-center gap-1 text-xs text-danger hover:underline"
         >
           <X className="h-3 w-3" />
           {t('chords.clearAll')}

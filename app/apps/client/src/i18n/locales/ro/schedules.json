@@ -174,13 +174,13 @@
   "verseteTineri": {
     "title": "Versete biblice",
     "addEntry": "Adaugă o lectură",
-    "noEntries": "Adaugă un nume și o referință biblică pentru fiecare lectură.",
+    "noEntries": "Adaugă o referință biblică pentru fiecare lectură și, dacă vrei, cine o citește.",
     "entriesCount_one": "{{count}} lectură",
     "entriesCount_few": "{{count}} lecturi",
     "entriesCount_other": "{{count}} de lecturi",
-    "personNamePlaceholder": "Nume",
+    "personNamePlaceholder": "Nume (opțional)",
     "removeEntry": "Scoate lectura",
-    "errorNoValidEntries": "Adaugă cel puțin o lectură cu un nume și o referință biblică validă.",
+    "errorNoValidEntries": "Adaugă cel puțin o lectură cu o referință biblică validă.",
     "errorNoTranslation": "Alege întâi o traducere a Bibliei."
   },
   "modal": {
@@ -245,7 +245,7 @@
     "missingContent": "Conținut lipsă",
     "noSlides": "Această cântare nu are slide-uri. Editează cântarea ca să le adaugi.",
     "noVerses": "Nu s-au găsit versete pentru acest pasaj. Verifică referința.",
-    "noEntries": "Editează elementul ca să adaugi lecturile biblice și numele celor care citesc.",
+    "noEntries": "Editează elementul ca să adaugi lecturile biblice.",
     "invalidReference": "Nu s-au găsit versete. Verifică referința."
   },
   "contextMenu": {
@@ -255,12 +255,17 @@
     "editKeyLine": "Editează gama",
     "missingContent": "Conținutul nu a fost găsit",
     "addToProgram": "Adaugă în prezentare",
-    "choosePrograms": "Alege prezentările…"
+    "choosePrograms": "Alege prezentările…",
+    "propose": {
+      "changeSong": "Propune altă cântare",
+      "editKeyLine": "Propune o gamă",
+      "delete": "Propune scoaterea"
+    }
   },
   "editAsText": {
     "title": "Editează prezentarea ca text",
     "description": "Scrie un cod ca [TIP] la sfârșitul fiecărui element. Rândurile care încep cu # sunt comentarii.",
-    "formatHelp": "# Exemple de format:\n# Titlul cântării [C]\n# Textul anunțului [A]\n# Ioan 3:16 [V] (pasaj biblic)\n# Nume - Ioan 3:16 [VT] (lectură biblică)",
+    "formatHelp": "# Exemple de format:\n# Titlul cântării [C]\n# Textul anunțului [A]\n# Ioan 3:16 [V] (pasaj biblic)\n# Nume - Ioan 3:16 [VT] (lectură biblică; numele e opțional)",
     "formatHelpLines": {
       "title": "Exemple de format:",
       "songSuffix": "C",
@@ -268,8 +273,8 @@
       "announcement": "Textul anunțului [A]",
       "bibleComment": "Pasaj biblic:",
       "bible": "Ioan 3:16 [V]",
-      "youthVersesComment": "Lecturi biblice:",
-      "youthVerses": "Nume - Ioan 3:16, Al doilea nume - Ioan 3:17 [VT]",
+      "youthVersesComment": "Lecturi biblice (numele cititorului e opțional):",
+      "youthVerses": "Ioan 3:16, Nume - Ioan 3:17 [VT]",
       "sceneComment": "Schimbare scenă OBS:",
       "scene": "Numele scenei [SC]"
     },
@@ -280,7 +285,7 @@
     "errors": {
       "noBibleTranslation": "Nu e stabilită nicio traducere a Bibliei. Alege una în setările Bibliei.",
       "invalidBibleReference": "Referință biblică greșită. Verifică numele cărții, capitolul și versetul.",
-      "invalidVtFormat": "Verifică referința biblică și folosește formatul „Nume - Referință”.",
+      "invalidVtFormat": "Verifică referința biblică, de exemplu „Ioan 3:16” sau „Ana - Ioan 3:16”.",
       "versesNotFound": "Nu s-au găsit versetele. Verifică referința."
     },
     "errors_one": "{{count}} eroare",
@@ -311,6 +316,7 @@
       "partialSuccess_other": "{{count}} de elemente omise din cauza versetelor lipsă"
     },
     "lineError": "Rândul {{line}}: {{message}}",
+    "quotedLine": "„{{text}}”",
     "validationErrors": "Corectează rândurile de mai jos."
   },
   "today": {
@@ -338,6 +344,7 @@
     "stop": "Oprește",
     "stopDescription": "Oprește prezentarea și golește ecranele.",
     "runError": "Prezentarea nu a putut porni. Încearcă din nou.",
+    "runEmpty": "Adaugă întâi o cântare sau versete, apoi pornește prezentarea.",
     "menuDescription": "Alege durata slide-urilor, repetarea și volumul muzicii. Poți porni prezentarea odată cu Church Hub sau o poți porni și opri din OBS.",
     "runningStep": "Rulează · {{step}}/{{count}}",
     "hide": "Ascunde automatizarea",
@@ -745,5 +752,67 @@
   },
   "fileTypes": {
     "text": "Fișier text cu prezentarea"
+  },
+  "proposals": {
+    "propose": {
+      "add": "Propune o adăugare",
+      "song": "Propune o cântare",
+      "passage": "Propune un pasaj biblic"
+    },
+    "dialog": {
+      "title": "Propune o modificare",
+      "send": "Trimite propunerea",
+      "note": "Notă (opțional)",
+      "notePlaceholder": "De ce sau când",
+      "next": "Continuă"
+    },
+    "change": {
+      "add": "Adaugă „{{title}}” după „{{after}}”",
+      "addAtEnd": "Adaugă „{{title}}” la sfârșit",
+      "remove": "Scoate „{{title}}”",
+      "move": "Mută „{{title}}” după „{{after}}”",
+      "moveToStart": "Mută „{{title}}” la început",
+      "replace": "Înlocuiește „{{title}}” cu „{{newTitle}}”",
+      "key": "Gama pentru „{{title}}”: {{keyLine}}"
+    },
+    "state": {
+      "waiting": "Așteaptă aprobarea",
+      "approved": "Aprobată",
+      "rejected": "Respinsă",
+      "withdrawn": "Retrasă"
+    },
+    "answer": {
+      "approve": "Aprobă",
+      "reject": "Respinge",
+      "cancel": "Anulează",
+      "reason": "Motiv",
+      "reasonPlaceholder": "Motivul (opțional)",
+      "approveAll": "Aprobă tot"
+    },
+    "panel": {
+      "waiting": "Modificări propuse",
+      "mine": "Propunerile tale"
+    },
+    "withdraw": "Retrage",
+    "waitingCount_one": "{{count}} modificare propusă așteaptă",
+    "waitingCount_few": "{{count}} modificări propuse așteaptă",
+    "waitingCount_other": "{{count}} de modificări propuse așteaptă",
+    "messages": {
+      "sent": "Propunerea a fost trimisă spre aprobare",
+      "stale": "Prezentarea s-a schimbat între timp. Respinge propunerea.",
+      "approvedAll_one": "Modificarea a fost aprobată",
+      "approvedAll_few": "{{count}} modificări au fost aprobate",
+      "approvedAll_other": "{{count}} de modificări au fost aprobate",
+      "approvedSomeStale": "Aprobate: {{count}}. Celelalte nu se mai potrivesc cu prezentarea: răspunde la fiecare pe rând."
+    },
+    "outcome": {
+      "approved": "Modificarea propusă la „{{program}}” a fost aprobată",
+      "rejected": "Modificarea propusă la „{{program}}” a fost respinsă",
+      "rejected_reason": "Modificarea propusă la „{{program}}” a fost respinsă: {{reason}}"
+    },
+    "card": {
+      "label": "Modificare propusă · {{program}}",
+      "open": "Deschide"
+    }
   }
 }
