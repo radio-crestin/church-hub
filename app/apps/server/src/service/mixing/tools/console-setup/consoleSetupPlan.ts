@@ -13,7 +13,7 @@ import { writerName } from '../stage/writerName'
 export const consoleSetupPlanTool = defineTool({
   name: 'console_setup_plan',
   description:
-    'Plan the whole console the way a front-of-house and monitor engineer would (playbook "console-setup"): channel order, names, colours and icons, stereo links, starting HPF, EQ, gate and compressor per source, pans, monitor mixes (pre-fader), X32 subgroups, the effects (a vocal plate, drum room, vocal delay or hall, only those something on stage sends to) with named, filtered returns, DCAs, mute groups, a de-esser and wedge GEQs where the slots allow, and a protection limiter on the main and on each monitor bus. It never sets preamp gain, phantom power, channel faders or mutes. On a console in use it keeps the user\'s work: channels outside the inputs, named DCAs, buses and effects, hand-tuned processing and a performer\'s wired mix. The inputs come from the stage (mics and DIs on channels, who sings on them) and the named channels unless you pass them. Nothing changes on the console: it returns a setupId, the warnings and manual steps to tell the user first, a short plan and the diff against the console now, one line per strip with the high-risk lines first (marked !). The user reviews and applies it in Mixing › Settings › Console setup; verbose returns the whole plan and the diff field by field.',
+    "Plan the whole console the way a front-of-house and monitor engineer would (playbook \"console-setup\"): channel order, names, colours and icons, stereo links, starting HPF, EQ, gate and compressor per source, pans, monitor mixes (pre-fader), X32 subgroups, the effects (a vocal plate, drum room, vocal delay or hall, only those something on stage sends to) with named, filtered returns, DCAs, mute groups, a de-esser and wedge GEQs where the slots allow, and a protection limiter on the main and on each monitor bus. With hostFx (by default while the Host FX engine runs) the vocal plate, vocal delay and drum room run on the computer: plan.hostFx lists each with its host_fx_routing_apply and host_fx_add arguments, added when the setup is applied and removed by undo, the console's plate kept as the fallback. With the PA on buses (the room's speakers) houseTap switches the channels' pre-fader sends to them to post-fader. It never sets preamp gain, phantom power, channel faders or mutes: gainsFrom suggests the gains from a recording, as manual steps. On a console in use it keeps the user's work: channels outside the inputs, named DCAs, buses and effects, hand-tuned processing and a performer's wired mix. The inputs come from the stage (mics and DIs on channels, who sings on them) and the named channels unless you pass them. Nothing changes on the console: it returns a setupId, the warnings and manual steps to tell the user first, a short plan and the diff against the console now, one line per strip with the high-risk lines first (marked !). The user reviews and applies it in Mixing › Settings › Console setup; verbose returns the whole plan and the diff field by field.",
   input: z.object({
     roomId: roomIdField,
     inputs: z
@@ -85,6 +85,27 @@ export const consoleSetupPlanTool = defineTool({
       .describe(
         "Turn off an ambience or audience mic's sends to the monitor buses. Only when the user asks (the warnings say when it feeds them)",
       ),
+    hostFx: z
+      .boolean()
+      .optional()
+      .describe(
+        "Run the vocal plate, vocal delay and drum room on the computer (Host FX), keeping the console's plate as the fallback (its return muted). Default: while the Host FX engine runs; false for a service without the computer. X Air: each returns on the FX return of the slot it replaces (it plays a USB pair instead of FX N), else on a spare slot's or the aux return when it is free (unnamed, no USB, muted or down, no sends), else on two channels; X32: on two free channels from the top. Never on channels or returns in use. Applying the setup adds them; undo removes them",
+      ),
+    houseTap: z
+      .literal('POST')
+      .optional()
+      .describe(
+        "With the PA on buses (the room's main, centre, sub and fill speakers' outputs): switch the planned channels' pre-fader sends to those buses to post-fader, their levels kept, so the channel faders move what the room hears. Only when the user asks (the warnings say when they are pre-fader)",
+      ),
+    gainsFrom: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe(
+        'Suggest preamp gains from a recorded event: a recording id, or "newest" for the newest recording of this console (recording_gain_suggestions). gains lists them with the reason, and the manual steps say which to move; apply never writes them',
+      ),
     verbose: z
       .boolean()
       .optional()
@@ -93,9 +114,12 @@ export const consoleSetupPlanTool = defineTool({
       ),
   }),
   permission: 'mixing.setup',
-  run: async ({ roomId, inputs, performers, verbose, ...options }, caller) => {
+  run: async (
+    { roomId, inputs, performers, verbose, gainsFrom, ...options },
+    caller,
+  ) => {
     const setup = await proposeSetup(
-      { roomId, inputs, performers, options },
+      { roomId, inputs, performers, options, gainsFrom },
       writerName(caller),
     )
     if (!verbose) return compactSetup(setup)

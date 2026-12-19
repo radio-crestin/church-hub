@@ -10,9 +10,11 @@ import type { Room } from '../../rooms/types'
  * mode pressure and bass spread over the floor, the ray-traced decay and per
  * speaker its energy-time curve, clarity and critical distance.
  */
-export function predictRoomView(room: Room): Promise<Record<string, unknown>> {
+export function predictRoomView<T = Record<string, unknown>>(
+  room: Room,
+): Promise<T> {
   requireRoomGeometry(room)
-  return acousticsRequest<Record<string, unknown>>(
+  return acousticsRequest<T>(
     'roomView',
     { room: roomForAcoustics(room) },
     ACOUSTICS_TIMEOUT_MS.roomView,

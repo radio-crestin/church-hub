@@ -74,6 +74,8 @@ export interface AgentPage {
   updatedAt: number
   shownAt: number | null
   live: { sources: LiveSource[]; startedAt: number; stoppedAt?: number } | null
+  /** A page a program on the Church Hub computer serves: where it opens, under Church Hub's address. */
+  path: string | null
   errors: { at: number; version: number; message: string }[]
 }
 

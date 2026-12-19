@@ -1,5 +1,11 @@
 import { type Family, SOURCE_RULES } from './sourceRules'
-import type { ChannelPlan, ConsoleModel, FxPlan, InputRole } from '../types'
+import type {
+  ChannelPlan,
+  ConsoleModel,
+  FxPlan,
+  HostFxSlotPlan,
+  InputRole,
+} from '../types'
 
 export interface GroupSpec {
   name: string
@@ -120,7 +126,10 @@ export function inGroup(spec: GroupSpec, c: ChannelPlan): boolean {
   return spec.families.includes(SOURCE_RULES[c.role].family)
 }
 
-/** The FX group's members: every send effect's return ("FX1 Vox Plate"). */
-export function fxMembers(fx: FxPlan[]): string[] {
-  return fx.filter((f) => f.use === 'send').map((f) => `FX${f.slot} ${f.name}`)
+/** The FX group's members: every send effect's return ("FX1 Vox Plate") and the computer's ("Host Vocal Plate"). */
+export function fxMembers(fx: FxPlan[], hostFx: HostFxSlotPlan[]): string[] {
+  return [
+    ...fx.filter((f) => f.use === 'send').map((f) => `FX${f.slot} ${f.name}`),
+    ...hostFx.map((h) => `Host ${h.name}`),
+  ]
 }

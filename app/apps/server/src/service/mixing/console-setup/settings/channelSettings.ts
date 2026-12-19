@@ -31,7 +31,8 @@ const xairSocket = (source: number) =>
 /**
  * One channel: name, colour, icon, its source when it moves (with what it
  * brings from its old strip), HPF, gate, compressor, EQ, LR, pan, sends,
- * groups and de-esser. What it keeps is not written at all. Gain, phantom,
+ * groups, de-esser and the PA sends' tap when asked (houseTap). What it keeps
+ * is not written at all. Gain, phantom,
  * fader and mute are never planned (a moved input only carries its own).
  */
 export function channelSettings(
@@ -80,4 +81,9 @@ export function channelSettings(
   if (c.deEsser) insertSlot(plan.model, ch, c.deEsser.slot, c.deEsser.side, set)
   for (const send of c.sendsOff ?? [])
     sendLevel(plan.model, `${ch}/mix/${pad2(send)}`, undefined, set)
+  // Asked for (houseTap): only these sends' tap, nothing else of the house mix.
+  for (const send of c.postSends ?? []) {
+    if (plan.model === 'xair') set(`${ch}/mix/${pad2(send)}/tap`, 'POST')
+    else set(`${ch}/mix/${pad2(send % 2 === 1 ? send : send - 1)}/type`, 'POST')
+  }
 }

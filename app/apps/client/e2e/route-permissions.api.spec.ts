@@ -552,6 +552,13 @@ const LOCAL_DATA: RouteCase[] = [
   { method: 'POST', path: '/api/database/export', need: 'admin' },
   { method: 'POST', path: '/api/database/import', need: 'admin' },
   { method: 'POST', path: '/api/database/factory-reset', need: 'admin' },
+  { method: 'GET', path: '/api/database/notice', need: 'admin', safe: true },
+  {
+    method: 'DELETE',
+    path: '/api/database/notice',
+    need: 'admin',
+    safe: true,
+  },
   {
     method: 'POST',
     path: '/api/database/rebuild-search-indexes',

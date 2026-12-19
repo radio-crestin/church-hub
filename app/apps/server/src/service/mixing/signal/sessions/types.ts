@@ -69,6 +69,16 @@ export interface SignalPrompt {
   seconds: number
 }
 
+/** Where a window starts from a tap: the page, its step and the prompt it shows. */
+export interface TapStart {
+  sessionId: string
+  /** 1-based; default the first. */
+  step?: number
+  prompt: Omit<SignalPrompt, 'seconds'>
+  /** How long to wait for the tap (s). */
+  waitSeconds: number
+}
+
 export interface SignalSession {
   /** 96 random bits: the page's only key, like an invite link. */
   id: string

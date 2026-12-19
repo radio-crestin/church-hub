@@ -1,8 +1,10 @@
+import { interfaceLevelAdvice } from './interfaceLevelAdvice'
 import type { InputCheck } from '../../signal/levels/types'
 import type { CaptureSetup } from '../types'
 
 /** What to do about a measurement mic's level, in the order an engineer checks. */
 export function levelAdvice(check: InputCheck, setup: CaptureSetup): string {
+  if (setup.route === 'usb-interface') return interfaceLevelAdvice(check, setup)
   if (check.louderOn !== undefined) {
     return `Nothing on Ch ${check.channel} while Ch ${check.louderOn} is loud: the mic is plugged into another input than In ${setup.mixer?.input}, or the input is patched to another channel.`
   }

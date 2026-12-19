@@ -23,10 +23,24 @@ export interface PageError {
   message: string
 }
 
+/**
+ * A program on this computer that serves the page itself on 127.0.0.1:<port>
+ * (an agent's Python script): every device opens it through Church Hub at
+ * its path, whose secret is the key (localPagePath).
+ */
+export interface LocalPageServer {
+  port: number
+  /** The process listening on the port: checked on every request. */
+  pid: number
+  secret: string
+}
+
 export interface PageLive {
   sources: LiveSource[]
   startedAt: number
   stoppedAt?: number
+  /** Served by a program on this computer instead of from its source. */
+  server?: LocalPageServer
 }
 
 export interface PageAuthor {

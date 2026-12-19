@@ -11,12 +11,14 @@ import type { RoomGeometry } from '../types'
 /**
  * The room's surfaces sorted for the cut-away view: the shell facing the
  * camera (painted first), the ghosted near side (painted last, so the inside
- * shows) and the furniture, painted among what is placed in the room.
+ * shows) and the furniture, painted among what is placed in the room. `tint`
+ * (surface id → colour) replaces a surface's own colour, for an overlay.
  */
 export function surfacePaints(
   view: ViewCamera,
   geometry: RoomGeometry,
   highlight: Highlight | undefined,
+  tint: Record<string, string> = {},
 ): { shell: Paint[]; ghosts: Paint[]; things: Paint[] } {
   const shell: Paint[] = []
   const ghosts: Paint[] = []
@@ -30,7 +32,7 @@ export function surfacePaints(
     const selected = highlight?.kind === 'surface' && highlight.id === s.id
     const svg =
       svgPolygon(on.pts, {
-        fill: shade(surfaceColor(s, geometry), s.normal),
+        fill: shade(tint[s.id] ?? surfaceColor(s, geometry), s.normal),
         'fill-opacity': facing
           ? s.kind === 'extra'
             ? 0.9

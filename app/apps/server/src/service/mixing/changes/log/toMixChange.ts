@@ -28,6 +28,7 @@ export function toMixChange(
     resetOf: row.resetOf,
     user: row.userId === null ? null : { id: row.userId, name: row.userName },
     agent: row.agentName,
+    sessionId: row.sessionId,
     mixer: mixerOf(row.mixerKind, row.mixerId),
     at: row.createdAt.getTime(),
   }

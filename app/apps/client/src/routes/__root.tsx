@@ -15,6 +15,7 @@ import { LoginGate, LoginPairingPrompt } from '~/features/auth'
 import { ServerTabAsleepNotice } from '~/features/browser-server/components/ServerTabAsleepNotice'
 import { CloudChatSync } from '~/features/chat-cloud'
 import { ChatKeySync } from '~/features/chat-keys'
+import { DataNoticeBanner } from '~/features/data-notice'
 import { HistoryNavigationManager } from '~/features/history-navigation'
 import {
   GlobalAppShortcutManager,
@@ -203,6 +204,7 @@ function MainLayout() {
                                   </PcOnlyPageGate>
                                 </AppLayout>
                                 <UsageDataPrompt />
+                                <DataNoticeBanner />
                                 <ProposalsHost />
                                 <ProgramProposalsHost />
                               </OnboardingGate>

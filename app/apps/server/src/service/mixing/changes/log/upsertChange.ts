@@ -11,8 +11,10 @@ import type { MixChange } from '../types'
 
 export type ChangeEntry = Omit<
   MixChange,
-  'id' | 'undoneBy' | 'at' | 'mixer' | 'resetOf'
+  'id' | 'undoneBy' | 'at' | 'mixer' | 'resetOf' | 'sessionId'
 > & {
+  /** The Church Hub session (terminal tab) the agent ran in; none when omitted. */
+  sessionId?: string | null
   /** The effect type change whose new effect reset this setting; none when omitted. */
   resetOf?: number | null
   /** The mixer it went to; the chosen console when omitted. */
@@ -43,6 +45,7 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     userId: entry.user?.id ?? null,
     userName: entry.user?.name ?? null,
     agentName: entry.agent,
+    sessionId: entry.sessionId ?? null,
     mixerKind: mixer?.kind ?? 'console',
     mixerId: mixer?.id ?? null,
     createdAt: new Date(entry.at ?? Date.now()),

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { sessionIdArg } from './signalInputs'
+import { startOnInput, toTapStart } from './startOnInput'
 import { defineTool } from '../../mcp/defineTool'
 import { listenInputs } from '../../signal/listen/listenInputs'
 import { checkDeviceId } from '../console/checkDeviceId'
@@ -32,46 +32,7 @@ export const inputListenTool = defineTool({
       .enum(['live', 'usb', 'phone'])
       .default('live')
       .describe('What makes the sound: the advice differs'),
-    startOn: z
-      .object({
-        sessionId: sessionIdArg,
-        prompt: z
-          .string()
-          .min(1)
-          .max(300)
-          .describe(
-            'What to do, in the phone\'s language, e.g. "Clap steadily for 8 s after tapping Start"',
-          ),
-        button: z
-          .string()
-          .min(1)
-          .max(40)
-          .optional()
-          .describe("The single button's label (default: the page's Start)"),
-        countdownS: z
-          .number()
-          .int()
-          .min(0)
-          .max(10)
-          .optional()
-          .describe(
-            'Counted down on the page after the tap, before the window',
-          ),
-        step: z
-          .number()
-          .int()
-          .min(1)
-          .optional()
-          .describe(
-            'Which step of the session shows the prompt (default the first)',
-          ),
-        waitSeconds: z
-          .number()
-          .min(5)
-          .max(600)
-          .default(180)
-          .describe('How long to wait for the tap'),
-      })
+    startOn: startOnInput
       .optional()
       .describe(
         'Show a one-button prompt on the phone page and listen from the tap instead of from this call',
@@ -82,23 +43,7 @@ export const inputListenTool = defineTool({
   run: ({ deviceId, startOn, ...input }, caller) => {
     checkDeviceId(deviceId)
     return listenInputs(
-      {
-        ...input,
-        ...(startOn && {
-          startOn: {
-            sessionId: startOn.sessionId,
-            step: startOn.step,
-            waitSeconds: startOn.waitSeconds,
-            prompt: {
-              text: startOn.prompt,
-              ...(startOn.button && { button: startOn.button }),
-              ...(startOn.countdownS !== undefined && {
-                countdownS: startOn.countdownS,
-              }),
-            },
-          },
-        }),
-      },
+      { ...input, ...(startOn && { startOn: toTapStart(startOn) }) },
       caller.signal,
     )
   },

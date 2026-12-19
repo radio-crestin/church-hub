@@ -57,6 +57,8 @@ Show results as a page in the app, not a wall of text: `page_show` with a `title
 
 For something that changes while the person watches (meters, a ring-out view): `page_live_start` with the page's id and what the app pushes to it while it is on screen (`levels`, `state`, `changes`); `page_live_stop` ends it. In the page: `churchHub.useLive(name, initial)` (a hook, in JSX) or `churchHub.on(name, fn)`; `churchHub.read('state')` reads a mixing route once.
 
+A page your own Python script serves (its own web server on `127.0.0.1`, with buttons that call it): `page_live_start` with `port`, the server's `pid` and a `title`; every device opens it at the returned `path`, so use relative links only. Only an agent on this computer (or an administrator) may do this; `page_live_stop`, or the script ending, stops it.
+
 A good page: a title that says what it shows, the one number that matters first (e.g. "Vocal sits 4 dB under the band"), the chart, then a short table, and what you'd change next. Units on every axis (dBFS, LUFS, Hz, ms).
 
 ## 5. Keep it

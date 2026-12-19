@@ -2,6 +2,7 @@ import { consoleHolders } from './held/consoleHolders'
 import { heldAddresses } from './held/heldAddresses'
 import { inSetupTurn } from './held/inSetupTurn'
 import { withoutHeld } from './held/withoutHeld'
+import { addSetupHostFx, type SetupHostFx } from './hostfx/addSetupHostFx'
 import { readSetupBackup } from './readSetupBackup'
 import { requireOpenSetup } from './requireOpenSetup'
 import { requirePlanCurrent } from './requirePlanCurrent'
@@ -9,11 +10,12 @@ import { changedSettings } from './settings/changedSettings'
 import { setupSession } from './setupSession'
 import { relinkStage } from './stage/relinkStage'
 import { saveSetupPerformers } from './stage/saveSetupPerformers'
+import { requireConsoleSetup } from './store/requireConsoleSetup'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { toConsoleChanges } from './toConsoleChanges'
-import type { Permission } from '../../users'
 import { applyTracked } from '../changes/applyTracked'
 import { requireSetupPermission } from '../console/requireSetupPermission'
+import type { ToolCaller } from '../mcp/types'
 import { currentConsole } from '../recordings/currentConsole'
 import { refuseOverRecordings } from '../routing/refuseOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
@@ -42,6 +44,8 @@ export interface AppliedSetup {
   stageMoves: string[]
   /** "2 created, 1 linked" and a line per changed role or monitor; only once the console is as planned. */
   performers?: { summary: string; reported: string[] }
+  /** The effects the setup added on the computer (Host FX), only once the console is as planned; undo removes them. */
+  hostFx?: SetupHostFx[]
 }
 
 /**
@@ -54,14 +58,27 @@ export interface AppliedSetup {
  * group (a person's layout, so no agent rate limit and no locks), reads them
  * back to verify, and only then moves the stage's mics with their channels,
  * saves the performers and, given `sceneName`, saves the console as that
- * snapshot. A partial apply is still undoable. What it writes of the
+ * snapshot. Then, outside those turns, the Host FX it planned are added on
+ * the computer (each takes its own routing turn). A partial apply is still undoable. What it writes of the
  * console's setup (routing, +48V, its own settings) needs `mixing.setup`
  * from the person applying it (requireSetupPermission): refused before
  * the backup, nothing written.
  */
-export function applySetup(
+export async function applySetup(
   setupId: string,
-  by: { userId: number | null; permissions: readonly Permission[] },
+  by: ToolCaller,
+  sceneName?: string,
+): Promise<AppliedSetup> {
+  const applied = await applyConsole(setupId, by, sceneName)
+  if (!applied.complete) return applied
+  const setup = requireConsoleSetup(setupId)
+  if (!setup.plan.hostFx?.length) return applied
+  return { ...applied, hostFx: await addSetupHostFx(setup, by) }
+}
+
+function applyConsole(
+  setupId: string,
+  by: ToolCaller,
   sceneName?: string,
 ): Promise<AppliedSetup> {
   return inSetupTurn(async () => {

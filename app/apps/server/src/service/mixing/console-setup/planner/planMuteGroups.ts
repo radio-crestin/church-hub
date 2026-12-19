@@ -1,14 +1,15 @@
 import type { Draft } from './draft'
 import { fxMembers, inGroup, MUTE_LAYOUT } from './groupLayouts'
-import type { ChannelPlan, FxPlan, GroupPlan } from '../types'
+import type { ChannelPlan, FxPlan, GroupPlan, HostFxSlotPlan } from '../types'
 
 /** Mute groups for the effects, the band and the playback, as many as the console has. */
 export function planMuteGroups(
   draft: Draft,
   channels: ChannelPlan[],
   fx: FxPlan[],
+  hostFx: HostFxSlotPlan[],
 ): GroupPlan[] {
-  const fxReturns = fxMembers(fx)
+  const fxReturns = fxMembers(fx, hostFx)
   const used = MUTE_LAYOUT.filter((spec) =>
     spec.fx ? fxReturns.length > 0 : channels.some((c) => inGroup(spec, c)),
   )

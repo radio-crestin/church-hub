@@ -20,6 +20,7 @@ export function writerOf(
         reason,
         userId: caller.userId,
         agent: caller.agent,
+        sessionId: caller.sessionId ?? null,
         ...named,
       }
     : { source: 'operator', reason, userId: caller.userId, ...named }

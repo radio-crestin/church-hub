@@ -7,6 +7,7 @@ import {
   usersFxPlan,
   xairWedgeGeq,
 } from './fxSlotPlans'
+import { HOST_KIT_SENDS } from './hostFxSpecs'
 import { monitorsOf } from './monitorsOf'
 import { setupText } from './setupText'
 import type { PlanText } from '../../planText/planText'
@@ -56,14 +57,20 @@ function usersSlotStep(wish: FxWish, f: FxSlotNow): PlanText {
 }
 
 /**
- * The send effects: one only when something on stage sends to it, each on its
- * own slot; an effect whose slot is taken goes on a slot nothing else wants. A
- * slot with nothing to carry stays as it is on the console.
+ * The send effects: one only when something on stage sends to it (with Host
+ * FX the whole kit sends to the drum room), each on its own slot; an effect
+ * whose slot is taken goes on a slot nothing else wants. A slot with nothing
+ * to carry stays as it is on the console.
  */
 export function planFx(draft: Draft): FxPlan[] {
   const sent = new Set(
     draft.inputs.flatMap((input) => Object.keys(input.rule.fx) as FxUse[]),
   )
+  if (
+    draft.request.options?.hostFx &&
+    draft.inputs.some((i) => HOST_KIT_SENDS[i.role] !== undefined)
+  )
+    sent.add('drum-room')
   const wishes: FxWish[] = SEND_FX.filter(([use]) => sent.has(use)).map(
     ([use, slot]) => ({ use, slot }),
   )

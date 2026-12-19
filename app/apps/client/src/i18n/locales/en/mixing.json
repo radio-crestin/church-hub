@@ -930,7 +930,8 @@
       "back": "Back to the pages",
       "delete": "Delete this page",
       "loading": "Page",
-      "gone": "This page was deleted."
+      "gone": "This page was deleted.",
+      "localStopped": "The program that served this page has stopped. Ask the agent to start it again."
     },
     "analysis": {
       "title": "Analysis",
@@ -2346,7 +2347,27 @@
       "heldKeepsOrder": "The inputs stay on their channels: {{channels}}. Moving an input would take it away from the effect or the monitor set on it. To put the inputs in stage order, take those off these channels first.",
       "heldChannel": "Ch {{channel}} ({{holder}})",
       "heldLeft_one": "One setting stays as it is: {{holder}} needs it.",
-      "heldLeft_other": "{{count}} settings stay as they are: {{holder}} needs them."
+      "heldLeft_other": "{{count}} settings stay as they are: {{holder}} needs them.",
+      "hostFxChannels": "Ch {{first}}–{{second}}",
+      "hostFxOn": "{{name}}, back on {{back}}",
+      "hostFxAdds": "On the computer (Host FX): {{effects}}. Applying the setup adds them and undoing it removes them; the computer has to stay on the console’s USB for the whole service.",
+      "hostFxNoReturn": "No pair of free channels for the computer’s {{name}}: it stays on the console’s FX{{slot}}.",
+      "hostFxNoReturnXair": "No free FX return, aux return or pair of channels for the computer’s {{name}}: it stays on the console’s FX{{slot}}.",
+      "hostFxExists": "The computer already runs {{slot}} where the setup would put its {{name}}: it stays as it is.",
+      "hostFxBlock": "Channels {{from}}–{{to}} come back from the card for the computer’s effects: {{channels}} pass through the computer (a few ms late, and silent if it stops).",
+      "hostFxFallback": "If the computer stops during the service, unmute the FX{{slot}} return (“Bkp Plate”, the console’s own plate): the vocals have their reverb back at once.",
+      "hostFxFallbackOwnReturn": "If the computer stops during the service, turn off USB on FX return {{n}}: it plays the console’s own plate again, with the same EQ and sends.",
+      "houseOnFxBus": "Bus {{bus}} drives the PA and is also FX{{slot}}’s default source: point that effect at another bus by hand.",
+      "housePreFader_one": "{{buses}} (the PA) is fed before the fader from one channel: its fader doesn’t change what the room hears, only the main mix.",
+      "housePreFader_other": "{{buses}} (the PA) is fed before the fader from {{count}} channels: their faders don’t change what the room hears, only the main mix.",
+      "houseTapStep": "For faders that move what the room hears, switch the channels’ sends to {{buses}} to post-fader (levels unchanged), by hand or by planning again with the PA sends post-fader.",
+      "houseTapPost_one": "{{buses}} (the PA): the send from one channel goes post-fader, its level kept, so its fader now moves what the room hears. Check the balance before the service.",
+      "houseTapPost_other": "{{buses}} (the PA): the sends from {{count}} channels go post-fader, their levels kept, so the channel faders now move what the room hears. Check the balance before the service.",
+      "noGainRecording": "No finished recording of this console to suggest preamp gains from: set them in the line check.",
+      "gainsUnchanged": "The recording {{name}} of {{date}} suggests no gain changes.",
+      "gainsFrom": "Preamp gains suggested by the recording {{name}} of {{date}}: {{gains}}. The setup never sets gain: set each one in the line check, at most 6 dB at a time.",
+      "gainOn": "{{channel}} {{from}} → {{to}} dB",
+      "gainChange": "{{channel}} {{change}} dB"
     },
     "measure": {
       "probeNotHeard": "The {{probe}} dBFS probe sweep wasn't heard over the room (peak {{peak, number}} dBFS, the noise before it peaked at {{noise, number}} dBFS), so the sweep played at {{level, number}} dBFS. If the recording has no sweep in it, check the routing, the amp and the speaker.",
@@ -3105,7 +3126,8 @@
     "processingShort": {
       "lowCut": "Low cut {{hz}} Hz",
       "comp": "Compressor {{ratio}}:1"
-    }
+    },
+    "spare": "spare: the computer takes over its send"
   },
   "listen": {
     "refused": "Not soloed: it would feed the phones back into the solo loop.",
@@ -3377,7 +3399,7 @@
     "measure": {
       "mic": {
         "title": "Measurement mic",
-        "hint": "The mic plugged into a console input, and that input set up for it.",
+        "hint": "The mic plugged into a console input or an audio interface, and set up for it.",
         "setup": "Mic setup",
         "model": "Mic model",
         "input": "Console input",
@@ -3395,7 +3417,8 @@
         "notConfigured": "Input {{input}} isn't set up for the mic yet.",
         "configure": "Set up input {{input}}",
         "restore": "Put the input back",
-        "phantomWarning": "This turns on phantom power on input {{input}}: check that nothing else is plugged into it."
+        "phantomWarning": "This turns on phantom power on input {{input}}: check that nothing else is plugged into it.",
+        "interfaceSummary": "{{mic}} on input {{input}} of the audio interface ({{device}}), its gain set by hand on the interface."
       },
       "level": {
         "title": "Level check",
@@ -3404,7 +3427,9 @@
         "listen": "Listen for {{n}} seconds",
         "listening": "Listening…",
         "peak": "peak {{db}} dBFS",
-        "setGain": "Set the gain to {{db}} dB"
+        "setGain": "Set the gain to {{db}} dB",
+        "turnUp": "Turn the gain up about {{db}} dB on the interface.",
+        "turnDown": "Turn the gain down about {{db}} dB on the interface."
       },
       "speakers": {
         "title": "Speakers",

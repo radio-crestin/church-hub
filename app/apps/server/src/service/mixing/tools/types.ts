@@ -12,6 +12,7 @@ export type MixWriter = Pick<
   | 'userId'
   | 'gesture'
   | 'agent'
+  | 'sessionId'
   | 'confirmSoloLoop'
   | 'mixer'
 >

@@ -14,14 +14,18 @@ interface LevelStepProps {
 
 const SECONDS = 3
 
-/** Step 2: the mic heard on the console's meter for a few seconds, with the gain that would suit it. */
+/** Step 2: the mic heard on the console's meter (or the interface's sound card) for a few seconds, with the gain that would suit it. */
 export function LevelStep({ setup, canControl }: LevelStepProps) {
   const { t } = useTranslation('mixing')
   const check = useRoomAction<object, LevelCheck>('capture_level_check')
   const configure = useRoomAction<object>('capture_configure_mixer_input')
-  const ready = Boolean(setup?.mixer?.configuredAt)
+  // An interface's gain and phantom are set by hand: there is nothing to configure first.
+  const ready =
+    setup?.route === 'usb-interface' || Boolean(setup?.mixer?.configuredAt)
   const last = check.data ?? setup?.lastLevelCheck
   const error = check.error ?? configure.error
+  // An interface's gain is turned by hand: say how far, as the console's gets a button.
+  const turn = check.data?.gainChangeDb
 
   return (
     <StepCard
@@ -40,6 +44,16 @@ export function LevelStep({ setup, canControl }: LevelStepProps) {
           </span>
           {' · '}
           {t('rooms.measure.level.peak', { db: last.peakDbfs.toFixed(1) })}
+        </p>
+      )}
+      {turn !== undefined && turn !== 0 && (
+        <p className="text-sm text-fg" data-testid="room-level-turn">
+          {t(
+            turn > 0
+              ? 'rooms.measure.level.turnUp'
+              : 'rooms.measure.level.turnDown',
+            { db: Math.abs(turn) },
+          )}
         </p>
       )}
       {error && (

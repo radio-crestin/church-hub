@@ -35,6 +35,8 @@ export interface TrackedApply {
   userId?: number | null
   /** The agent that wrote it over MCP ("Claude Code", "Codex"), for `ai` and an agent's `undo`. */
   agent?: string | null
+  /** The Church Hub session (terminal tab) the agent runs in, for the change log's session filter. */
+  sessionId?: string | null
   /**
    * The user's saved settings (the default mix, scene and song overrides,
    * the mute rules moved from the livestream mixer): their intent, so the
@@ -96,6 +98,8 @@ export interface MixChange {
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null for people, automation and the console. */
   agent: string | null
+  /** The Church Hub session (its terminal tab) the agent ran in; null outside one. */
+  sessionId: string | null
   /** The mixer it went to: the console (by its saved id) or the virtual mixer; null when no console was chosen. */
   mixer: MixerTag | null
   /** Unix time in ms. */

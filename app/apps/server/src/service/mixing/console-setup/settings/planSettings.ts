@@ -1,6 +1,7 @@
 import { busSettings } from './busSettings'
 import { type ChannelSource, channelSettings } from './channelSettings'
 import { fxSettings } from './fxSettings'
+import { hostReturnSettings } from './hostReturnSettings'
 import { linkSettings } from './linkSettings'
 import { outputSettings } from './outputSettings'
 import type { Put } from './put'
@@ -24,6 +25,7 @@ export function planSettings(
   linkSettings(plan, set)
   for (const b of plan.buses) busSettings(plan, b, set)
   for (const f of plan.fx) fxSettings(plan, f, set)
+  for (const h of plan.hostFx ?? []) hostReturnSettings(plan, h, set)
   for (const d of plan.dcas.filter((x) => !x.keepName)) {
     set(`dca/${d.number}/config/name`, d.name)
     set(`dca/${d.number}/config/color`, d.color)

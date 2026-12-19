@@ -54,6 +54,7 @@ export function logBroadcastWrites(log: BroadcastLog): {
     undoOf: undoOf[input.changes.indexOf(change)] ?? null,
     user,
     agent: input.agent ?? null,
+    sessionId: input.sessionId ?? null,
     mixer: { kind: 'virtual', id: VIRTUAL_MIXER_ID },
   })
   const { gesture } = input

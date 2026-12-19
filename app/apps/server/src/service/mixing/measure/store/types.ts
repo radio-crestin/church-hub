@@ -49,8 +49,9 @@ export interface SweepSettings {
 /**
  * One speaker captured at one mic position. measure_speakers keeps the
  * recording and its sweep (the analysis deconvolves it, and reads arrival
- * and polarity off the result); sessions from AI Mixing kept the impulse
- * response (`ir`) with its arrival, polarity and SNR.
+ * and polarity off the result); its dry run (`simulated`) keeps only the
+ * synthesised impulse response (`ir`), as sessions from AI Mixing did, with
+ * its arrival, polarity and SNR.
  */
 export interface CaptureRecord {
   speakerId: string
@@ -59,9 +60,11 @@ export interface CaptureRecord {
   dir?: string
   /** The impulse response's WAV, relative to the measurement folder or absolute. */
   ir?: string
-  /** The mic's recording (WAV), relative to the measurement folder or absolute. */
-  recording: string
+  /** The mic's recording (WAV), relative to the measurement folder or absolute; none for a dry run. */
+  recording?: string
   sweep?: SweepSettings
+  /** Sweeps averaged into the recording, when more than one. */
+  repeats?: number
   sampleRate: number
   levelDbfs?: number
   peakDbfs: number

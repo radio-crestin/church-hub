@@ -4,11 +4,10 @@ import { clearMeterWatch, setMeterWatch } from '../../meters/meterWatches'
 import { collectInputMeters } from '../levels/collectInputMeters'
 import { levelsBetween } from '../levels/levelsBetween'
 import type { ChannelLevels } from '../levels/types'
-import { sayOnPage } from '../sessions/sayOnPage'
-import { findSignalSession } from '../sessions/signalSessionStore'
+import { endPrompt } from '../sessions/endPrompt'
 import type { SignalPrompt } from '../sessions/types'
-import { updateSignalSession } from '../sessions/updateSignalSession'
-import { waitForPhone } from '../sessions/waitForPhone'
+import { untilTime } from '../sessions/untilTime'
+import { waitForTap } from '../sessions/waitForTap'
 
 export type TapListen =
   | { levels: ChannelLevels[]; tappedAtMs: number; startedAfterTapMs: number }
@@ -32,44 +31,21 @@ export async function listenFromTap(
   abort?: AbortSignal,
 ): Promise<TapListen> {
   connectedSession()
-  const { sessionId, step } = input
-  const watchId = `listen:${sessionId}`
+  const watchId = `listen:${input.sessionId}`
   const { readings, stop } = collectInputMeters()
   setMeterWatch(watchId, ['levels'])
   try {
     await syncConsoleMeters()
-    const sinceMs = Date.now()
-    updateSignalSession(sessionId, {
-      step,
-      prompt: { ...input.prompt, seconds: input.seconds },
-      message: null,
-    })
-    const waited = await waitForPhone(sessionId, step, ['tapped', 'skipped'], {
-      sinceMs,
-      timeoutMs: input.waitSeconds * 1000,
-      signal: abort,
-    })
-    if (waited.kind !== 'acted' || waited.phone.state === 'skipped') {
-      const skipped = waited.kind === 'acted'
-      endPrompt(sessionId, skipped ? 'listenSkipped' : 'listenMissed')
-      return {
-        cancelled: skipped
-          ? 'The user tapped Skip.'
-          : waited.kind === 'timeout'
-            ? `Nobody tapped the button within ${input.waitSeconds} s.`
-            : 'Cancelled.',
-      }
-    }
-    const tappedAtMs = waited.phone.atMs
-    const startMs = tappedAtMs + (input.prompt.countdownS ?? 0) * 1000
-    const endMs = startMs + input.seconds * 1000
-    const startedAfterTapMs = Math.max(0, Date.now() - startMs)
-    await until(endMs, abort)
+    const tap = await waitForTap(input, abort)
+    if ('cancelled' in tap) return tap
+    const endMs = tap.startMs + input.seconds * 1000
+    const startedAfterTapMs = Math.max(0, Date.now() - tap.startMs)
+    await untilTime(endMs, abort)
     if (abort?.aborted) return { cancelled: 'Cancelled.' }
-    endPrompt(sessionId, 'listenDone')
+    endPrompt(input.sessionId, 'listenDone')
     return {
-      levels: levelsBetween(readings, startMs, endMs),
-      tappedAtMs,
+      levels: levelsBetween(readings, tap.startMs, endMs),
+      tappedAtMs: tap.tappedAtMs,
       startedAfterTapMs,
     }
   } finally {
@@ -77,25 +53,4 @@ export async function listenFromTap(
     clearMeterWatch(watchId)
     await syncConsoleMeters()
   }
-}
-
-/** Takes the prompt down and says how it went; a page that ended meanwhile is left as it is. */
-function endPrompt(
-  sessionId: string,
-  key: 'listenDone' | 'listenSkipped' | 'listenMissed',
-) {
-  if (findSignalSession(sessionId)?.status !== 'active') return
-  updateSignalSession(sessionId, { prompt: null })
-  sayOnPage(sessionId, key, key === 'listenDone' ? 'ok' : 'warn')
-}
-
-function until(atMs: number, abort?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(done, Math.max(0, atMs - Date.now()))
-    abort?.addEventListener('abort', done, { once: true })
-    function done() {
-      clearTimeout(timer)
-      resolve()
-    }
-  })
 }

@@ -75,10 +75,10 @@ export interface LevelCheck {
   verdict: InputVerdict
   advice: string
   /**
-   * Where it was read: the console's input meter of the mic's channel, or a
-   * dry run. The computer's own capture comes with the audio process (CH-292).
+   * Where it was read: the console's input meter of the mic's channel, the
+   * computer's sound card (an interface setup), or a dry run.
    */
-  source: 'console-meter' | 'simulated'
+  source: 'console-meter' | 'sound-card' | 'simulated'
 }
 
 export interface CaptureSetup {

@@ -1,12 +1,15 @@
 import { existsSync, readdirSync, unlinkSync } from 'node:fs'
-import { copyFile, mkdir } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { type BunSQLiteDatabase, drizzle } from 'drizzle-orm/bun-sqlite'
 
 import { stampActingUser } from './actingUser'
+import { copyDatabaseFile } from './copyDatabaseFile'
+import { getAppVersion } from './getAppVersion'
 import { type MigrationResult, runMigrations } from './migrations'
 import * as schema from './schema'
 import { Database } from 'bun:sqlite'
+import { keepDataOnDowngrade, rememberAppVersion } from '../service/data-notice'
 import { loadDataKey } from '../service/secret-store'
 import {
   sealDatabaseSecrets,
@@ -47,33 +50,10 @@ const VERSION_BACKUP_PATTERN = /^app-v(.+)\.db$/
  * On first launch of a new version, copies the current app.db to app-v{version}.db.
  * Keeps only the latest MAX_VERSION_BACKUPS versioned files, deleting older ones.
  */
-function getAppVersion(): string | null {
-  if (process.env.APP_VERSION) return process.env.APP_VERSION
-
-  // Fallback: read version from tauri.conf.json (dev mode)
-  try {
-    // This file is at: apps/server/src/db/connection.ts
-    // Monorepo root is at: ../../../../ (apps/server/src/db -> app/)
-    // tauri.conf.json is at: app/tauri/tauri.conf.json
-    const tauriConfPath = join(
-      import.meta.dir,
-      '..',
-      '..',
-      '..',
-      '..',
-      'tauri',
-      'tauri.conf.json',
-    )
-    const content = require('node:fs').readFileSync(tauriConfPath, 'utf8')
-    const conf = JSON.parse(content)
-    return conf.version || null
-  } catch {
-    return null
-  }
-}
-
-async function createVersionBackup(dbPath: string): Promise<void> {
-  const version = getAppVersion()
+async function createVersionBackup(
+  dbPath: string,
+  version: string | null,
+): Promise<void> {
   if (!version) {
     log('debug', 'Could not determine app version, skipping version backup')
     return
@@ -92,16 +72,7 @@ async function createVersionBackup(dbPath: string): Promise<void> {
   // Copy current database (if it exists) to the versioned backup
   if (existsSync(dbPath)) {
     try {
-      // Checkpoint WAL to ensure the main db file is up-to-date
-      const tempDb = new Database(dbPath, { readonly: true })
-      try {
-        tempDb.run('PRAGMA wal_checkpoint(TRUNCATE)')
-      } catch {
-        // WAL checkpoint may fail if no WAL exists — that's fine
-      }
-      tempDb.close()
-
-      await copyFile(dbPath, versionedFile)
+      await copyDatabaseFile(dbPath, versionedFile)
       log('info', `Created version backup: app-v${version}.db`)
     } catch (err) {
       log('warning', `Failed to create version backup: ${err}`)
@@ -209,9 +180,12 @@ export async function initializeDatabase(): Promise<InitializeResult> {
     await loadDataKey(dbDir)
     logTiming('data_key', t)
 
-    // Create versioned backup before migrations modify the database
+    // Keep a copy of data a newer version saved, before this older one's
+    // migrations touch it, then the versioned backup
     t = performance.now()
-    await createVersionBackup(DATABASE_PATH)
+    const version = getAppVersion()
+    if (version) await keepDataOnDowngrade(DATABASE_PATH, version)
+    await createVersionBackup(DATABASE_PATH, version)
     logTiming('db_version_backup', t)
 
     // Create database connection using Bun's built-in SQLite
@@ -234,6 +208,7 @@ export async function initializeDatabase(): Promise<InitializeResult> {
     t = performance.now()
     const migrationResult = runMigrations(sqlite)
     logTiming('run_migrations', t)
+    if (version) rememberAppVersion(version)
     stampActingUser(sqlite)
 
     // No secret stays in plain text, here or in the copies next to it; one

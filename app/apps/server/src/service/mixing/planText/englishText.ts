@@ -13,14 +13,24 @@ function message(key: string): string {
   return typeof node === 'string' ? node : key
 }
 
+/** A message with a count has English plural forms (`key_one`, `key_other`), as i18next picks them. */
+function pluralKey({ key, params }: PlanText): string {
+  const count = params?.count
+  if (typeof count !== 'number' || message(key) !== key) return key
+  return `${key}_${count === 1 ? 'one' : 'other'}`
+}
+
 function said(param: PlanParam): string {
   if (typeof param === 'string' || typeof param === 'number')
     return String(param)
   if (Array.isArray(param)) return param.map(said).join('; ')
-  return message(param.key).replace(/\{\{(\w+)\}\}/g, (_, name: string) => {
-    const value = param.params?.[name]
-    return value === undefined ? '' : said(value)
-  })
+  return message(pluralKey(param)).replace(
+    /\{\{(\w+)\}\}/g,
+    (_, name: string) => {
+      const value = param.params?.[name]
+      return value === undefined ? '' : said(value)
+    },
+  )
 }
 
 /**

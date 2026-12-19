@@ -68,6 +68,15 @@ export function MicStep({
         ) : (
           <p className="text-sm text-fg-hint">{t('rooms.measure.mic.none')}</p>
         ))}
+      {setup?.route === 'usb-interface' && !editing && (
+        <p className="text-sm text-fg" data-testid="room-mic-summary">
+          {t('rooms.measure.mic.interfaceSummary', {
+            mic: setup.mic.name,
+            input: setup.computer.inputChannel,
+            device: setup.computer.inputDevice,
+          })}
+        </p>
+      )}
       {setup && mixer && !editing && (
         <>
           <p className="text-sm text-fg" data-testid="room-mic-summary">

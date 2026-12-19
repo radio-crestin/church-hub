@@ -3,7 +3,10 @@ import { ambienceSends } from './ambienceSends'
 import { carryMoved } from './carryMoved'
 import type { Draft } from './draft'
 import { freedChannels } from './freedChannels'
+import { fxUnsent } from './fxUnsent'
 import { heldKeepsOrder } from './heldKeepsOrder'
+import { hostFxNotes } from './hostFxNotes'
+import { houseSends } from './houseSends'
 import { keptStrips } from './keptStrips'
 import { loopCheck } from './loopCheck'
 import { LIMITS } from './modelLimits'
@@ -13,6 +16,7 @@ import { placeChannels } from './placeChannels'
 import { planBuses } from './planBuses'
 import { planDcas } from './planDcas'
 import { planFx } from './planFx'
+import { planHostFx } from './planHostFx'
 import { planMuteGroups } from './planMuteGroups'
 import { planOutputs } from './planOutputs'
 import { planProcessing } from './planProcessing'
@@ -82,16 +86,24 @@ export function planConsole(request: PlanRequest): ConsolePlan {
     planProcessing(draft, c, request.options?.processing)
   processingWarnings(draft)
   for (const c of channels) loopCheck(draft, c)
-  const fx = planFx(draft)
+  const rack = planFx(draft)
+  const host = request.options?.hostFx
+    ? planHostFx(draft, channels, rack)
+    : { fx: rack, hostFx: [] }
+  const { hostFx } = host
+  const fx = fxUnsent(draft, host.fx)
+  hostFxNotes(draft, fx, hostFx)
   const freed = freedChannels(channels)
-  const buses = planBuses(draft, channels, fx)
-  routeChannels(draft, channels, buses, fx)
+  const buses = planBuses(draft, channels, fx, hostFx)
+  routeChannels(draft, channels, buses, fx, hostFx)
   for (const c of channels) carryMoved(draft, c)
+  houseSends(draft, channels)
   ambienceSends(draft, channels, buses)
   movedWarnings(draft, channels, freed)
   addInserts(draft, channels, buses, fx)
-  const dcas = planDcas(draft, channels, fx)
-  const muteGroups = planMuteGroups(draft, channels, fx)
+  const dcas = planDcas(draft, channels, fx, hostFx)
+  const muteGroups = planMuteGroups(draft, channels, fx, hostFx)
+  const house = request.houseBuses ?? []
   return {
     model: request.model,
     channels,
@@ -100,6 +112,8 @@ export function planConsole(request: PlanRequest): ConsolePlan {
     dcas,
     muteGroups,
     fx,
+    hostFx,
+    ...(house.length && { houseBuses: house }),
     outputs: planOutputs(draft, buses),
     kept: keptStrips(draft),
     warnings: draft.warnings,

@@ -2,6 +2,7 @@ import { consoleHolders } from './held/consoleHolders'
 import { heldAddresses } from './held/heldAddresses'
 import { inSetupTurn } from './held/inSetupTurn'
 import { withoutHeld } from './held/withoutHeld'
+import { removeSetupHostFx } from './hostfx/removeSetupHostFx'
 import { readSetupBackup } from './readSetupBackup'
 import { retypedFxSlots } from './reloadedFxParams'
 import { restoreSetupBackup } from './restoreSetupBackup'
@@ -13,6 +14,7 @@ import { requireConsoleSetup } from './store/requireConsoleSetup'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { undoGroupNow } from '../changes/undo/undoGroupNow'
 import { MixingConflictError, MixingInputError } from '../console/mixingErrors'
+import type { ToolCaller } from '../mcp/types'
 import { currentConsole } from '../recordings/currentConsole'
 import { refuseOverRecordings } from '../routing/refuseOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
@@ -32,16 +34,24 @@ export interface UndoneSetup {
   backupId: number
   /** What happened to the performers the setup saved. */
   performers: string[]
+  /** The Host FX slots the setup added, removed first (each put back what it changed). */
+  hostFxRemoved: string[]
 }
 
-/** Who undoes: the person, and the agent when one asked over MCP (named in the change log). */
-export interface SetupUndoer {
-  userId: number | null
-  agent: string | null
+/** An applied setup by id; MixingInputError when it is not applied. */
+function requireApplied(setupId: string) {
+  const setup = requireConsoleSetup(setupId)
+  const { written, beforeLines, changeGroupId } = setup
+  if (setup.status !== 'applied' || !written || !beforeLines || !changeGroupId)
+    throw new MixingInputError(
+      `Console setup ${setupId} is not applied: nothing to undo`,
+    )
+  return { setup, written, beforeLines, changeGroupId }
 }
 
 /**
- * Puts the console back as it was before a setup, in the console's routing
+ * Puts the console back as it was before a setup: first the Host FX it
+ * added are removed (each in its own routing turn), then in the console's routing
  * turn and then its console turn (a second Undo waits, then finds it
  * undone): a console backup first, then its change group undone when none
  * of its parameters moved since, it loaded no X Air effect and no Host FX
@@ -52,22 +62,21 @@ export interface SetupUndoer {
  * When the console refuses a write, the setup stays applied (undo it again)
  * and MixingConflictError says what was left.
  */
-export function undoSetup(
+export async function undoSetup(
   setupId: string,
-  by: SetupUndoer,
+  caller: ToolCaller,
 ): Promise<UndoneSetup> {
+  const hostFxRemoved = await removeSetupHostFx(
+    requireApplied(setupId).setup,
+    caller,
+  )
+  const by = {
+    userId: caller.userId,
+    agent: caller.kind === 'agent' ? caller.agent : null,
+  }
   return inSetupTurn(async () => {
-    const setup = requireConsoleSetup(setupId)
-    const { written, beforeLines, changeGroupId } = setup
-    if (
-      setup.status !== 'applied' ||
-      !written ||
-      !beforeLines ||
-      !changeGroupId
-    )
-      throw new MixingInputError(
-        `Console setup ${setupId} is not applied: nothing to undo`,
-      )
+    const { setup, written, beforeLines, changeGroupId } =
+      requireApplied(setupId)
     const session = setupSession(setup)
     const kind = session.address.kind
     refuseOverRecordings(
@@ -114,6 +123,7 @@ export function undoSetup(
       count: restored ? restored.applied.length : (grouped?.undone.length ?? 0),
       backupId: backup.id,
       performers,
+      hostFxRemoved,
     }
   })
 }

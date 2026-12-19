@@ -63,7 +63,7 @@ export interface FxPlan {
   slot: number
   type: string
   name: string
-  use: 'send' | 'insert' | 'kept'
+  use: 'send' | 'insert' | 'kept' | 'spare'
   fedBy?: string
   insertedOn?: string[]
 }

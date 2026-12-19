@@ -36,9 +36,13 @@ export function summarizePlan(plan: ConsolePlan) {
       use: f.use,
       ...(f.feeds && { feeds: f.feeds }),
       ...(f.fedBy && { fedBy: f.fedBy }),
+      ...(f.fallback && { fallback: true }),
       ...(f.returns.length && { returns: f.returns }),
       ...(f.insertedOn && { insertedOn: f.insertedOn }),
     })),
+    /** Whole, without the reasons: `routing` and `effect` are host_fx_routing_apply's and host_fx_add's arguments. */
+    hostFx: (plan.hostFx ?? []).map(({ why: _why, ...h }) => h),
+    ...(plan.houseBuses && { houseBuses: plan.houseBuses }),
     dcas: plan.dcas.map((g) => ({
       number: g.number,
       name: g.name,

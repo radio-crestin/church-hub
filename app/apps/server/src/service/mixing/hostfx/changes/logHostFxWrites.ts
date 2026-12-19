@@ -35,6 +35,7 @@ export function logHostFxWrites(
             undoOf: undoOf[i] ?? null,
             user,
             agent: writer.agent ?? null,
+            sessionId: writer.sessionId ?? null,
             mixer: { kind: 'virtual', id: VIRTUAL_MIXER_ID },
           }),
         ],

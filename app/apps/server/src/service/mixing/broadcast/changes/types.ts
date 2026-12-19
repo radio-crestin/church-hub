@@ -9,7 +9,13 @@ export interface BroadcastValue extends MixValue {
 /** Who writes to the broadcast mix, as the change log names them. */
 export type BroadcastWriter = Pick<
   TrackedApply,
-  'source' | 'reason' | 'userId' | 'agent' | 'gesture' | 'approved'
+  | 'source'
+  | 'reason'
+  | 'userId'
+  | 'agent'
+  | 'sessionId'
+  | 'gesture'
+  | 'approved'
 >
 
 export interface BroadcastApply extends BroadcastWriter {

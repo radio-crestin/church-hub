@@ -1,7 +1,9 @@
+import { saveAnalysisRecording } from './analysisStore/saveAnalysisRecording'
 import { onMeterFrame, rtaSourceNow, syncConsoleMeters } from './consoleMeters'
 import { isMeterStrip } from './meterStrip'
 import { clearMeterWatch, setMeterWatch } from './meterWatches'
 import { MixingInputError } from '../console/mixingErrors'
+import { mixingLogger } from '../logger'
 
 /**
  * One moment of a recording, kept small (an hour is about 13 MB): the
@@ -161,6 +163,12 @@ export function stopAnalysisRecording(): AnalysisRecording | null {
   recording.stoppedAt = Date.now()
   clearMeterWatch(WATCH_ID)
   void syncConsoleMeters()
+  saveAnalysisRecording(recording).catch((error) =>
+    mixingLogger.error('Keeping the analyser recording failed', {
+      id: recording.id,
+      error: String(error),
+    }),
+  )
   return recording
 }
 

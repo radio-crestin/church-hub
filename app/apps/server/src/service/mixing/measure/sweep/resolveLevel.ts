@@ -11,5 +11,6 @@ export function resolveLevel(
     maxLevelDbfs: given.maxLevelDbfs ?? base.maxLevelDbfs,
     targetPeakDbfs: given.targetPeakDbfs ?? base.targetPeakDbfs,
     durationS: given.durationS ?? base.durationS,
+    repeats: given.repeats ?? base.repeats,
   }
 }

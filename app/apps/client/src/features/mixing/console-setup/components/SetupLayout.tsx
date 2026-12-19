@@ -84,7 +84,11 @@ export function SetupLayout({ plan }: { plan: ConsolePlan }) {
           key: `fx-${f.slot}`,
           label: `FX ${f.slot}`,
           name: f.name,
-          hint: [f.type, f.use === 'kept' ? t('consoleSetup.kept') : null]
+          hint: [
+            f.type,
+            f.use === 'kept' ? t('consoleSetup.kept') : null,
+            f.use === 'spare' ? t('consoleSetup.spare') : null,
+          ]
             .filter(Boolean)
             .join(' · '),
         }))}

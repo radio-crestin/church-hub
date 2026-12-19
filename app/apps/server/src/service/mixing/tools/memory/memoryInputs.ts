@@ -15,7 +15,7 @@ export const deviceIdField = z
   .min(1)
   .optional()
   .describe(
-    "The saved console's id (osc_list_devices); default: the chosen console",
+    'The saved console\'s id (osc_list_devices), or "virtual" for the broadcast mix (device_add_software_mixer); default: the chosen console',
   )
 
 export const roomIdField = z

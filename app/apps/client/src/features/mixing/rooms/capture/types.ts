@@ -35,4 +35,6 @@ export interface LevelCheck {
   verdict: InputVerdict
   /** A preamp gain for a -18 dBFS peak, when the level is off. */
   suggestedGainDb?: number
+  /** An interface setup's mic: how far to turn the interface's own gain, when the level is off. */
+  gainChangeDb?: number
 }

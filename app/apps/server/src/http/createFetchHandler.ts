@@ -34,6 +34,7 @@ import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
@@ -44,6 +45,7 @@ import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMixingHostFxPluginRoutes } from '../routes/mixing-hostfx-plugins'
 import { handleMixingMonitorRoutes } from '../routes/mixing-monitor'
+import { handleLocalPageRoutes } from '../routes/mixing-page-local'
 import { handleSignalPageRoutes } from '../routes/mixing-signal'
 import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
 import { handleMusicRoutes } from '../routes/music'
@@ -489,6 +491,15 @@ export function createFetchHandler(): (
     const requestStartTime = performance.now()
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
+
+    // A page a program on this computer serves (public: its link's secret
+    // is the key). Before the origin check: its own requests come from no
+    // origin, by design, and it drops every credential they carry.
+    const localPage = await handleLocalPageRoutes(req, new URL(req.url))
+    if (localPage) {
+      logResponse(req, localPage.status, requestStartTime)
+      return localPage
+    }
 
     // Before any route (the WebSocket and preflights too): a request
     // another site's page could have sent with the user's credentials.
@@ -1606,6 +1617,15 @@ export function createFetchHandler(): (
     ): Promise<Response | null> =>
       backupLocalhostGuard() ??
       (need === 'admin' ? await requireAppAuth() : checkPermission(need))
+
+    // What happened to this computer's data at startup: an administrator
+    // here reads and dismisses it (routes/data-notice.ts)
+    if (url.pathname === DATA_NOTICE_PATH) {
+      const guard = await localGuard('admin')
+      if (guard) return guard
+      const noticeResponse = handleDataNoticeRoutes(req)
+      if (noticeResponse) return handleCors(req, noticeResponse)
+    }
 
     // Church Hub Cloud backup (free, Google sign-in): this machine, and
     // each route's permission (routes/cloud-backup-permissions.ts)

@@ -1,10 +1,12 @@
 import { type Draft, inputOf } from './draft'
+import { HOST_KIT_SENDS } from './hostFxSpecs'
 import { SOURCE_RULES } from './sourceRules'
 import type {
   BusPlan,
   ChannelPlan,
   FxPlan,
   FxUse,
+  HostFxSlotPlan,
   InputRole,
   Send,
 } from '../types'
@@ -72,11 +74,25 @@ function monitorSend(c: ChannelPlan, bus: BusPlan): Send[] {
   return level === undefined ? [] : [{ to: bus.bus, levelDb: level }]
 }
 
-function fxSends(c: ChannelPlan, fx: FxPlan[]): Send[] {
+/** The source's FX sends; with the drum room on the computer the whole kit sends to it. A send slot Host FX took over still takes them. */
+function fxSends(
+  c: ChannelPlan,
+  fx: FxPlan[],
+  hostFx: HostFxSlotPlan[],
+): Send[] {
+  const kitLevel = HOST_KIT_SENDS[c.role]
+  const kit =
+    kitLevel !== undefined && hostFx.some((h) => h.feeds === 'drum-room')
+      ? { 'drum-room': kitLevel }
+      : {}
   return (
-    Object.entries(SOURCE_RULES[c.role].fx) as Array<[FxUse, number]>
+    Object.entries({ ...kit, ...SOURCE_RULES[c.role].fx }) as Array<
+      [FxUse, number]
+    >
   ).flatMap(([use, levelDb]) => {
-    const slot = fx.find((f) => f.use === 'send' && f.feeds === use)
+    const slot = fx.find(
+      (f) => (f.use === 'send' || f.use === 'spare') && f.feeds === use,
+    )
     return slot ? [{ to: slot.slot, levelDb }] : []
   })
 }
@@ -87,6 +103,7 @@ export function routeChannels(
   channels: ChannelPlan[],
   buses: BusPlan[],
   fx: FxPlan[],
+  hostFx: HostFxSlotPlan[],
 ): void {
   panChannels(draft, channels)
   for (const c of channels) {
@@ -96,6 +113,6 @@ export function routeChannels(
     c.monitorSends = buses
       .filter((b) => b.kind === 'monitor' && !b.keepSends)
       .flatMap((b) => monitorSend(c, b))
-    c.fxSends = fxSends(c, fx)
+    c.fxSends = fxSends(c, fx, hostFx)
   }
 }

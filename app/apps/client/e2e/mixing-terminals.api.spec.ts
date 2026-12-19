@@ -4,6 +4,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { lanBaseUrl } from './helpers/lan-address'
 import { rawRequest } from './helpers/raw-request'
 import { signedInUser } from './helpers/signed-in-user'
+import { attach, ready, startShell, ticket } from './helpers/terminal-shell'
 
 /**
  * Terminals (CH-282): a shell in a PTY in the sidecar, watched over
@@ -16,99 +17,10 @@ import { signedInUser } from './helpers/signed-in-user'
  * account that isn't one watches read-only, and the agent token gets nothing.
  */
 
-type Hello = {
-  t: 'hello'
-  offset: number
-  reset: boolean
-  cols: number
-  rows: number
-  yours: boolean
-  canInput: boolean
-  running: boolean
-}
-type Control = { t: string; [key: string]: unknown }
-
-async function startShell(
-  request: APIRequestContext,
-  size = { cols: 100, rows: 30 },
-): Promise<string> {
-  const res = await request.post('/api/mixing/terminals', {
-    data: { agent: 'shell', ...size },
-  })
-  expect(res.status()).toBe(201)
-  return (await res.json()).data.id
-}
-
-async function ticket(request: APIRequestContext, id: string) {
-  const res = await request.post(`/api/mixing/terminals/${id}/ticket`)
-  expect(res.ok()).toBe(true)
-  return (await res.json()).data.ticket as string
-}
-
-/** A viewer on /ws/terminal: what it was shown, its control messages, and a way to type. */
-async function attach(
-  baseURL: string,
-  request: APIRequestContext,
-  id: string,
-  query: Record<string, string> = {},
-) {
-  const params = new URLSearchParams({
-    ticket: await ticket(request, id),
-    cols: '100',
-    rows: '30',
-    ...query,
-  })
-  const socket = new WebSocket(
-    `${baseURL.replace(/^http/, 'ws')}/ws/terminal?${params}`,
-  )
-  socket.binaryType = 'arraybuffer'
-  const decoder = new TextDecoder()
-  const viewer = {
-    socket,
-    output: '',
-    bytes: 0,
-    controls: [] as Control[],
-    hello: null as Hello | null,
-    type: (data: string) => socket.send(JSON.stringify({ t: 'input', data })),
-    send: (message: Control) => socket.send(JSON.stringify(message)),
-    closed: new Promise<void>((resolve) => {
-      socket.addEventListener('close', () => resolve())
-    }),
-  }
-  socket.onmessage = (event) => {
-    if (typeof event.data === 'string') {
-      const message = JSON.parse(event.data) as Control
-      if (message.t === 'hello') viewer.hello = message as unknown as Hello
-      viewer.controls.push(message)
-    } else {
-      viewer.bytes += event.data.byteLength
-      viewer.output += decoder.decode(new Uint8Array(event.data), {
-        stream: true,
-      })
-    }
-  }
-  await new Promise<void>((resolve, reject) => {
-    socket.onopen = () => resolve()
-    socket.onerror = () => reject(new Error('The terminal socket did not open'))
-  })
-  await expect.poll(() => viewer.hello).not.toBeNull()
-  return viewer
-}
-
 async function viewersOf(request: APIRequestContext, id: string) {
   const list = (await (await request.get('/api/mixing/terminals')).json()).data
     .terminals as { id: string; viewers: number }[]
   return list.find((terminal) => terminal.id === id)?.viewers
-}
-
-type Viewer = Awaited<ReturnType<typeof attach>>
-
-/** Waits until the shell answers, so what follows isn't typed before its prompt. */
-async function ready(viewer: Viewer) {
-  viewer.type('echo ready-$((40+2))\r')
-  await expect
-    .poll(() => viewer.output, { timeout: 15_000 })
-    .toContain('ready-42')
 }
 
 test.describe('Mixing terminals', () => {

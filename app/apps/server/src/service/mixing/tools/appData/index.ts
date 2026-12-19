@@ -3,6 +3,7 @@ import { appDataBackupFilesTool } from './appDataBackupFiles'
 import { appDataBackupImportTool } from './appDataBackupImport'
 import { appDataBackupRestoreTool } from './appDataBackupRestore'
 import { appDataBackupSettingsTool } from './appDataBackupSettings'
+import { appDataNoticeDismissTool } from './appDataNoticeDismiss'
 import { dataBackupCreateTool } from './dataBackupCreate'
 import { dataBackupListTool } from './dataBackupList'
 
@@ -15,4 +16,5 @@ export const appDataTools = [
   appDataBackupImportTool,
   appDataBackupRestoreTool,
   appDataBackupSettingsTool,
+  appDataNoticeDismissTool,
 ] as const
