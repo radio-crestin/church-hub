@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { activeRecordings, recordingPositionAt } from './activeRecordings'
 import { channelNamesNow } from './channelNamesNow'
 import { failedStart } from './failedStart'
+import { filesOpened } from './openFiles'
 import { pickAudioDevice } from './pickAudioDevice'
 import type {
   StartRecordingInput,
@@ -145,6 +146,7 @@ export async function planAndRecord(
     await failedStart(recording, writer, error)
     throw error
   }
+  filesOpened(id)
   const startedAt = Date.now()
   activeRecordings.set(id, {
     id,
