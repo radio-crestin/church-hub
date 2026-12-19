@@ -124,6 +124,7 @@ export async function simulateAudio(
       },
     ],
     missing: [],
+    warnings: [],
     createdAt: new Date().toISOString(),
   }
   rememberCapture(capture)
