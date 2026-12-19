@@ -25,10 +25,7 @@ interface PhoneSlideControlsProps {
   project?: PhoneSlideAction
   /** The page is one the tab bar leads to: the tab bar stays under the bar. */
   keepsTabBar?: boolean
-  /**
-   * A small picture of what is on the screens first, opening the control
-   * room: for a page that shows no preview of its own.
-   */
+  /** A small picture of what is on the screens first, opening the control room. */
   showsLive?: boolean
   /**
    * What is live is not the page's own: previous and next move it, as the
