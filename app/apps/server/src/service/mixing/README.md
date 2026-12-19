@@ -68,6 +68,8 @@ HTTP (`routes/mixing.ts`, `routes/mixing-consoles.ts`, `routes/mixing-meters.ts`
 | `POST /api/mixing/disconnect` | `mixing.setup` |
 | `GET /api/mixing/consoles` | `mixing.view` |
 | `POST /api/mixing/consoles`, `PUT` / `DELETE /api/mixing/consoles/:id`, `POST /api/mixing/consoles/:id/connect` | `mixing.setup` |
+| `GET /api/mixing/mixers`: the consoles and the virtual mixer, with their configurations | `mixing.view` |
+| `POST /api/mixing/mixers/:mixer/configurations` `{ name }`, `PUT` / `DELETE …/:configId`, `POST …/:configId/save`, `POST …/:configId/apply` `{ dryRun? }` | `mixing.control` |
 | `POST /api/mixing/meters/ticket`: a one-time ticket for watching meters on /ws | `mixing.view` |
 | `GET /api/mixing/meters/streaming`: whether the console streams levels and the analyser now | `mixing.view` |
 | `GET /api/mixing/meters?category=`, `GET /api/mixing/levels`, `GET /api/mixing/rta` | `mixing.view` |
@@ -123,6 +125,9 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_backup_restore`, `/osc-undo` (restore) | `restoreScene` |
 | `osc_backup_files` | `listSceneFiles` (ids and folder keys, no paths) |
 | `osc_list_sessions` | `listChangeGroups`: the log's change sets (an agent's session is its sets) |
+| `list_mixers` | `listMixers` (`mixers/`) |
+| `mixer_configuration_save` | `saveConfiguration` |
+| `mixer_configuration_apply` | `applyConfiguration` (`dryRun`) |
 | `osc_read_session` | `listChanges` + `netChanges` of one set or one agent |
 | `osc_backup_delete` | `deleteScene` |
 | (watching the console) | `watchConsole` (a lease) |
@@ -151,6 +156,17 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_generate_spectrogram_png` | `latestSpectrogram` (PNG; MCP image content in area 4) |
 
 Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingTools.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data and its backup settings an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
+
+## Mixers: the console and the virtual mixer (`mixers/`)
+
+Church Hub mixes on two kinds of mixer, and every change, proposal and tool result says which (`MixerRef { kind, id }`, `MixerTag` adds its name):
+
+- **The console** (`kind: console`, id: the saved console's id): the desk in the room, changed over OSC. Several can be saved (Settings › Consoles); one is connected at a time, and it is where a change goes when none is named (`activeMixer`). Each practice console keeps its own scene (`practice`, `practice-2`, …), so a second one is a second mixer.
+- **The virtual mixer** (`kind: virtual`, id `virtual`): Church Hub's own processing of the connected console's USB channels for the broadcast: Host FX and the broadcast mix (CH-295, CH-299). Its insert slots return into the console and change what the room hears; its feed plugins are heard on the stream only.
+
+`mixing_changes.mixer_kind`/`mixer_id` log where each change went; `applyTracked` refuses a change named for another console (`resolveMixer`) or for the virtual mixer (its settings have their own tools), and an undo refuses one made on a console that isn't connected now (`other_mixer`). Locks need no mixer: they are cleared when the console disconnects.
+
+**Configurations** are a mixer's saved bases ("Sunday service", "Youth evening"). A console's is a whole scene in `mixing_scenes` (kind `configuration`), reusing the snapshot's read, diff and restore; the virtual mixer's is its settings by section in `mixing_virtual_configs` (`virtual/virtualSections.ts`: Host FX chains now, the broadcast mix adds its own). Switching previews what differs (`dryRun`), then writes it as one change group, "Switched to <name>" (`configuration:<name>`), undone as one. The configuration each mixer is on and when (`mixing_mixer_configs` in app_settings) gives its `editedSince`: the changes people made on it since (operator, console, ai; not the layers' automation), which the picker shows as "edited" with Save and Back to it. The OBS scene and song layers (`follow/`) go on top of the configuration, live changes on top of those. The console's own 64 snapshot slots are its memory (CH-323); one can be saved as a configuration. A configuration saved, renamed, deleted or switched to pings `mixing_changed` `mixers`.
 
 ## Connection
 

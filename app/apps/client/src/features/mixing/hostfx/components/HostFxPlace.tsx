@@ -10,6 +10,7 @@ import { RemoveSlotDialog } from './RemoveSlotDialog'
 import { SlotChain } from './SlotChain'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
+import { MixerTag } from '../../mixers/components/MixerTag'
 import { useHostFxEffects } from '../hooks/useHostFxEffects'
 import { useHostFxLive } from '../hooks/useHostFxLive'
 import { useHostFxRouting } from '../hooks/useHostFxRouting'
@@ -62,8 +63,12 @@ export function HostFxPlace({ onBrowse }: HostFxPlaceProps) {
       className="flex flex-col gap-3"
       data-testid="mixing-hostfx"
     >
-      <h2 id="hostfx-title" className="text-base font-semibold text-fg">
+      <h2
+        id="hostfx-title"
+        className="flex flex-wrap items-center gap-2 text-base font-semibold text-fg"
+      >
         {t('hostFx.title')}
+        <MixerTag kind="virtual" />
       </h2>
       <EngineBar
         engine={live.data?.engine}

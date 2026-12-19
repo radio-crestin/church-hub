@@ -9,10 +9,11 @@ const DIST = join(CLIENT_DIR, 'dist')
 /** Besides src/, what changes the build. */
 const BUILD_INPUTS = ['index.html', 'vite.config.ts', 'package.json']
 
-/** The newest modification time under `dir` (ms), one stat walk. */
+/** The newest modification time under `dir` (ms), one stat walk; dotfiles (.DS_Store, an editor's swap file) never change the build. */
 function newestUnder(dir: string): number {
   let newest = 0
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue
     const path = join(dir, entry.name)
     const time = entry.isDirectory()
       ? newestUnder(path)

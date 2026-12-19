@@ -125,8 +125,8 @@ export interface ImportContext {
   /** Channels the console plays into from USB. */
   channels: number
   channelNames: Record<string, string>
-  /** The room's mics and sources by channel. */
-  stage: Map<number, Array<{ kind: 'mic' | 'source'; name: string }>>
+  /** The room's mics, sources and performers by channel. */
+  stage: Map<number, StageLabel[]>
   /** The console's USB routing now: what each USB channel carries. */
   routing: RoutingSnapshot | null
 }
@@ -280,12 +280,18 @@ export interface RenderTrack {
 
 // ---------- mapping ----------
 
+/** A name the room's stage has on a channel: the mic wired to it, the source it picks up, or who sings or plays there. */
+export interface StageLabel {
+  kind: 'mic' | 'source' | 'performer'
+  name: string
+}
+
 export interface ChannelCandidate {
   channel: number
   /** The console's name for it ("KICK"). */
   name?: string
-  /** The room's mics and sources on it ("Kick In", "Bass amp"). */
-  stage?: Array<{ kind: 'mic' | 'source'; name: string }>
+  /** The room's mics, sources and performers on it ("Kick In", "Bass amp", "Anna"). */
+  stage?: StageLabel[]
 }
 
 export interface ProposedChannel {

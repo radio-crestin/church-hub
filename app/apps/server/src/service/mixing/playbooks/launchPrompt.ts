@@ -1,11 +1,11 @@
 /**
- * What a person pastes into their agent to run a playbook: follow it through
- * the playbook tools, asking in the chat whenever they must act.
+ * What starts a playbook in an agent: Church Hub's sessions have it as a
+ * skill (this is what Start says to it); an agent outside Church Hub gets
+ * it pasted, and follows it through the playbook tools.
  */
 export function launchPrompt(playbook: { id: string; title: string }): string {
   return (
-    `Run the Church Hub playbook ${playbook.id}, ${playbook.title}. Read it with get_playbook, then follow it step by step: ` +
-    'report each step with playbook_progress. Whenever I need to do or decide something, ask me here in the chat ' +
-    '(in Claude Code with AskUserQuestion, in Codex as a numbered list: 2 to 4 options, the recommended one first) and wait for my answer.'
+    `Run the Church Hub playbook ${playbook.id}, ${playbook.title}: with its skill if you have it, else read it with get_playbook ` +
+    'and follow its howToRun. Report each step with playbook_progress, and ask me with ask_user whenever I need to do or decide something.'
   )
 }

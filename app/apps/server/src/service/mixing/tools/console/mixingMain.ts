@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { mixParamValueSchema, reasonArg } from './schemas'
+import { mixerArg, mixParamValueSchema, reasonArg } from './schemas'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
 import { writerOf } from '../../mcp/writerOf'
@@ -20,8 +20,9 @@ export const mixingMainTool = defineTool({
         'Any other parameter of the main by its path: { "dyn/thr": -12, "eq/1/g": -2 }',
       ),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ reason, ...main }, caller) =>
-    setMain(main, writerOf(caller, reason ?? null)),
+  run: ({ reason, mixer, ...main }, caller) =>
+    setMain(main, writerOf(caller, reason ?? null, mixer)),
 })

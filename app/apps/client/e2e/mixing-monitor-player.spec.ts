@@ -13,8 +13,9 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * The Monitor audio player on the practice mixer: leaving the page closes
  * its stream; a dropped stream reconnects by itself ("Reconnecting…"
  * meanwhile); audio the device suspends comes back from "Tap to resume";
- * a refusal retrying won't change (the mix released) ends it with its
- * reason in the app's language.
+ * a refusal retrying won't change (the mix released, a socket the server
+ * refuses while it answers) ends it with its reason in the app's language;
+ * a stream that never comes back stops after 8 tries.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -174,6 +175,89 @@ test.describe('Mixing: the Monitor audio player', () => {
       /Delay \d+ ms/,
     )
     await page.getByTestId('monitor-stop').click()
+  })
+
+  test('a socket the server refuses while it answers ends with an error, not a reconnect', async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'en')
+    // Stands in for a socket that carries no credentials (the phone app off its tunnel, before the fix): the server
+    // answers its upgrade with an error while every other request goes through.
+    await page.addInitScript(() => {
+      const Original = window.WebSocket
+      const w = window as unknown as { streamAttempts: number }
+      w.streamAttempts = 0
+      window.WebSocket = class extends Original {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          const refused = String(url).includes('/api/mixing/monitor/stream')
+          if (refused) w.streamAttempts += 1
+          super(refused ? `${url}&device=refused` : url, protocols)
+        }
+      }
+    })
+    await page.goto('/mixing/monitor')
+    await page.getByTestId('monitor-listen-main').click()
+
+    const status = page.getByTestId('monitor-now-status')
+    await expect(status).toHaveText(
+      "The server refused this device's stream. Update the app, or ask whoever runs Church Hub.",
+    )
+    await expect(status).toHaveAttribute('role', 'alert')
+    await expect(page.getByTestId('monitor-stop')).toHaveCount(0)
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { streamAttempts: number }).streamAttempts,
+      ),
+    ).toBe(1)
+    expect(await streams(request)).toEqual([])
+  })
+
+  test('a stream that never comes back stops after 8 tries', async ({
+    page,
+    request,
+  }) => {
+    await setAppLanguage(page, 'en')
+    await page.clock.install()
+    // The first socket goes through; every later one opens and is told the audio process is away, which retrying
+    // could clear.
+    let sockets = 0
+    let first: { page: WebSocketRoute; server: WebSocketRoute } | null = null
+    await page.routeWebSocket(STREAM, (ws) => {
+      sockets += 1
+      if (!first) {
+        first = { page: ws, server: ws.connectToServer() }
+        return
+      }
+      ws.send(
+        JSON.stringify({
+          type: 'error',
+          code: 'audioProcess',
+          message: 'The audio process stopped.',
+        }),
+      )
+    })
+    await listenToMain(page)
+
+    const live = first as {
+      page: WebSocketRoute
+      server: WebSocketRoute
+    } | null
+    await live?.server.close()
+    await live?.page.close()
+    const status = page.getByTestId('monitor-now-status')
+    await expect(status).toHaveText('Reconnecting…')
+    // 0.5 s, then twice as long each time up to 8 s: each retry is due within 8 s.
+    for (let tries = 1; tries <= 8; tries++) {
+      await page.clock.fastForward(8_000)
+      await expect.poll(() => sockets).toBe(tries + 1)
+    }
+    await expect(status).toHaveText('The stream stopped.')
+    await expect(status).toHaveAttribute('role', 'alert')
+    await expect(page.getByTestId('monitor-stop')).toHaveCount(0)
+    await page.clock.fastForward(60_000)
+    expect(sockets).toBe(9)
+    await expect.poll(() => streams(request)).toEqual([])
   })
 
   test('a released mix ends it with its reason, in Romanian too', async ({

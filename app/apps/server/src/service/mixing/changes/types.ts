@@ -1,3 +1,4 @@
+import type { MixerRef, MixerTag } from '../mixers/types'
 import type { MixParam, MixParamValue, MixTarget, MixValue } from '../types'
 
 /**
@@ -56,6 +57,8 @@ export interface TrackedApply {
    * aren't a move to hold).
    */
   lock?: false
+  /** The mixer it is for (list_mixers): the chosen console when omitted; another console or the virtual mixer is refused. */
+  mixer?: MixerRef
 }
 
 /** What a change set does to the console's solo loop, in words: what was refused, what is worth saying. */
@@ -85,12 +88,16 @@ export interface MixChange {
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null for people, automation and the console. */
   agent: string | null
+  /** The mixer it went to: the console (by its saved id) or the virtual mixer; null when no console was chosen. */
+  mixer: MixerTag | null
   /** Unix time in ms. */
   at: number
 }
 
 export interface TrackedResult {
   groupId: string
+  /** The mixer it went to: the chosen console. */
+  mixer: MixerTag | null
   applied: MixChange[]
   skipped: MixChange[]
   /** The value the console didn't take; the ones after it were not written. */

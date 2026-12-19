@@ -12,7 +12,8 @@ import { saveSetupPerformers } from './stage/saveSetupPerformers'
 import { upsertConsoleSetup } from './store/upsertConsoleSetup'
 import { toConsoleChanges } from './toConsoleChanges'
 import { applyTracked } from '../changes/applyTracked'
-import { refuseSetupOverRecordings } from '../routing/refuseSetupOverRecordings'
+import { currentConsole } from '../recordings/currentConsole'
+import { refuseOverRecordings } from '../routing/refuseOverRecordings'
 import { takeScene } from '../scenes/takeSnapshot'
 import { getActiveConsole } from '../tools/getActiveConsole'
 import type { MixValue } from '../types'
@@ -69,7 +70,10 @@ export function applySetup(
       changedSettings(beforeLines, setup.settings, kind),
       heldAddresses(consoleHolders(getActiveConsole().console?.id)),
     ).free
-    refuseSetupOverRecordings(changes.map((s) => s.address))
+    refuseOverRecordings(
+      currentConsole().key,
+      changes.map((s) => s.address),
+    )
     const backup = await takeScene({
       kind: 'backup',
       name: 'Before console setup',

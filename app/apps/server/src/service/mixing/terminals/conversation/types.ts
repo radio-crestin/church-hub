@@ -1,3 +1,4 @@
+import type { MixerKind } from '../../mixers/types'
 /** How a session is shown: a conversation (the agent run headless) or its own terminal. */
 export type SessionMode = 'conversation' | 'terminal'
 
@@ -13,6 +14,23 @@ export interface AgentQuestion {
   options: { label: string; description: string }[]
   multiSelect: boolean
 }
+
+/** What a question asked during a playbook is about: shown on its card. */
+export interface QuestionContext {
+  playbookTitle?: string
+  step?: number
+  stepTitle?: string
+  /** The mixer the answer acts on (CH-324's MixerRef kinds). */
+  mixer?: MixerKind
+}
+
+/** A playbook step the agent finished, skipped or the playbook's end, as the chat shows it. */
+export type PlaybookItemStatus =
+  | 'step-done'
+  | 'skipped'
+  | 'done'
+  | 'failed'
+  | 'stopped'
 
 /**
  * One thing in a conversation, as every viewer draws it: what the person
@@ -53,6 +71,21 @@ export type ConversationItem =
       /** Question text → the chosen labels, comma separated. */
       answers: Record<string, string> | null
       status: 'pending' | 'answered' | 'cancelled'
+      /** The playbook step it is about (asked with ask_user). */
+      context?: QuestionContext
+    }
+  | {
+      id: string
+      kind: 'playbook'
+      playbookId: string
+      playbookTitle: string
+      step: number
+      totalSteps: number
+      stepTitle: string
+      status: PlaybookItemStatus
+      mixer: MixerKind | null
+      /** What the step found, in the agent's words. */
+      note: string | null
     }
   | {
       id: string

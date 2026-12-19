@@ -16,7 +16,7 @@ export function StreamView({ onBrowse }: StreamViewProps) {
     <PlacesColumn testId="mixing-stream">
       <CamerasPlace />
       <HostFxPlace onBrowse={onBrowse} />
-      <Place place="broadcast" icon={Radio} />
+      <Place place="broadcast" icon={Radio} mixer="virtual" />
     </PlacesColumn>
   )
 }

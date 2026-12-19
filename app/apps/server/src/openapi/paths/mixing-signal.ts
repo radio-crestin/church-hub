@@ -32,7 +32,7 @@ const phone = {
   properties: {
     state: {
       type: 'string',
-      enum: ['playing', 'stopped', 'ended', 'at-mic', 'tapped'],
+      enum: ['playing', 'stopped', 'ended', 'at-mic', 'tapped', 'skipped'],
     },
     step: { type: 'integer', description: '0-based' },
     source: { type: 'string', enum: ['signal', 'own-file'] },

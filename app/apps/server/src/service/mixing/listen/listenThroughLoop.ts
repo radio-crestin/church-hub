@@ -4,13 +4,19 @@ import { currentListen } from './currentListen'
 import { endListen } from './endListen'
 import { listenFindings, NOISE_FLOOR_DBFS } from './listenFindings'
 import { listenStatusOf } from './listenStatusOf'
+import { listenTake } from './listenTake'
 import { loopAudioDevice } from './loopAudioDevice'
 import { planLoopListen } from './planLoopListen'
+import { refuseWhileHeld } from './refuseWhileHeld'
+import { type LoopRecording, startLoopRecording } from './startLoopRecording'
 import { stripLevelOver } from './stripLevelOver'
 import type { Listener, ListenMode, LoopHeard } from './types'
 import { inConsoleTurn } from '../changes/consoleTurn'
 import { connectedSession } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
+import type { ToolCaller } from '../mcp/types'
+import { writerOf } from '../mcp/writerOf'
+import type { Recording } from '../recordings/types'
 import { activeSoloLoop } from '../soloLoop/activeSoloLoop'
 import { soloLoopLabel } from '../soloLoop/soloLoopLabel'
 
@@ -22,18 +28,29 @@ export interface ListenRequest {
   seconds: number
   mode: ListenMode | null
   audioDevice?: string
+  /** Keep what it heard as a recording (the default): a later listen can be compared with it. */
+  record: boolean
+  /** The recording's name; Church Hub's own ("Listen: Ch 5") when left out. */
+  name?: string
 }
 
 /**
  * Hears a strip the way whoever wears the phones hears it: solos it alone,
- * records the solo loop's USB channels for `seconds` beside the console's own
- * meter for it, and puts every solo back. AI Mixing: listen.
+ * measures the solo loop's USB channels for `seconds` beside the console's own
+ * meter for it, keeps them as a recording when asked (the default), and puts
+ * every solo back, also when the capture fails. AI Mixing: listen.
  */
-export async function listenThroughLoop(request: ListenRequest, by: Listener) {
+export async function listenThroughLoop(
+  request: ListenRequest,
+  caller: ToolCaller,
+) {
+  const by: Listener = { userId: caller.userId, agent: caller.agent }
   const session = connectedSession()
   const loop = activeSoloLoop()
   const plan = await planLoopListen(session, loop)
-  const device = await loopAudioDevice(request.audioDevice)
+  const card = await loopAudioDevice(request.audioDevice)
+  // A take is a recording: refused before any solo moves while another recording or the playback holds the console.
+  if (request.record) refuseWhileHeld()
   const mine = await inConsoleTurn(() => {
     const held = currentListen()
     if (held && held.by.agent === null) {
@@ -49,13 +66,30 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
   let restoreFailed: string[] = []
   // A person who took the phones during the capture keeps them: only this capture's own listen ends.
   let takenOver: string | null = null
+  let take: LoopRecording | null = null
+  let kept: Recording | null = null
   try {
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+    if (request.record) {
+      take = await startLoopRecording({
+        card,
+        name: request.name?.trim() || `Listen: ${status.label}`,
+        take: listenTake(mine, request, loop, plan.usbSends),
+        writer: writerOf(caller, `Listen: ${status.label}`),
+      })
+    }
     ;[heard, meter] = await Promise.all([
-      captureLoop(device.id, plan.usbSends, request.seconds),
+      captureLoop(card, plan.usbSends, request.seconds),
       stripLevelOver(status.strip, request.seconds),
     ])
   } finally {
+    try {
+      kept = take ? await take.stop() : null
+    } finally {
+      await endOwnListen()
+    }
+  }
+  async function endOwnListen() {
     await inConsoleTurn(async () => {
       const now = currentListen()
       if (now?.id === mine.id) {
@@ -71,11 +105,15 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
   const offset = loop?.offsetDb
   return {
     target: { strip: status.strip, label: status.label },
+    ...(kept && {
+      recordingId: kept.id,
+      openWith: 'recording_analyze / recording_spectrogram',
+    }),
     loop: {
       channels: loop?.channels ?? [],
       label: soloLoopLabel(loop),
       usbSends: plan.usbSends,
-      audioDevice: device.name,
+      audioDevice: card.device.name,
     },
     seconds: heard.seconds,
     levels: {
@@ -117,7 +155,7 @@ export async function listenThroughLoop(request: ListenRequest, by: Listener) {
         : []),
       ...(restoreFailed.length > 0
         ? [
-            "Some solo switches didn't go back: check the console's solo buttons.",
+            "Some solos didn't go back, so the listen stays on: stopping it in Mixing tries again.",
           ]
         : []),
       ...(takenOver

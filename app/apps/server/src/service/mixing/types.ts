@@ -133,13 +133,15 @@ export type MixingEvent =
   | { type: 'mixes' }
   /** A console was saved, renamed or forgotten (Settings › Consoles). */
   | { type: 'consoles' }
+  /** A mixer configuration was saved, renamed, deleted or switched to (the mixer picker). */
+  | { type: 'mixers' }
   /** A listen started, moved to another strip or ended (service/mixing/listen). */
   | { type: 'listen' }
   /** A snapshot or console backup was taken, renamed, imported or deleted. */
   | { type: 'scenes' }
   /** A locator was added, renamed, moved or removed (the Changes view). */
   | { type: 'locators' }
-  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), the performers, stage, equipment or console setups, or the OBS camera sync (a test's progress, its profiles, the last apply). */
+  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), the performers, stage, equipment or console setups, the OBS camera sync (a test's progress, its profiles, the last apply), a ring-out (its progress, a new or undone one), or the agent pane's layout. */
   | {
       type:
         | 'playbooks'
@@ -152,9 +154,13 @@ export type MixingEvent =
         | 'equipment'
         | 'setup'
         | 'obs_sync'
+        | 'ringout'
+        | 'agent_pane'
     }
   /** Rooms changed: added, edited, removed, or another one chosen for the console (Mixing › Rooms). */
   | { type: 'rooms' }
+  /** The safety settings changed: the preacher's protected channel (Settings › Safety). */
+  | { type: 'safety' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
   /** A mix was put on USB for monitoring or released (service/mixing/monitor), or a monitor stream started or ended. */

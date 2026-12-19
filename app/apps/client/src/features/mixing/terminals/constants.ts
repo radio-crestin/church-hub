@@ -34,3 +34,6 @@ export const TERMINAL_VIEW_PERMISSIONS = [
   'mixing.terminals_watch',
   'mixing.terminals_run',
 ]
+
+/** The agent last started here: a new session, and Guide me on a playbook, start it again. */
+export const LAST_AGENT_KEY = 'church-hub-terminal-agent'

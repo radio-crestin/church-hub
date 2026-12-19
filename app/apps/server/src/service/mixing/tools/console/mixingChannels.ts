@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { reasonArg, stripKeyArg } from './schemas'
+import { mixerArg, reasonArg, stripKeyArg } from './schemas'
 import { stripTargetOf } from './stripTargetOf'
 import { WRITE_RULES } from './writeRules'
 import { defineTool } from '../../mcp/defineTool'
@@ -41,14 +41,15 @@ export const mixingChannelsTool = defineTool({
       )
       .min(1),
     reason: reasonArg,
+    mixer: mixerArg,
   }),
   permission: 'mixing.control',
-  run: ({ channels, reason }, caller) =>
+  run: ({ channels, reason, mixer }, caller) =>
     setChannels(
       channels.map((channel) => ({
         ...channel,
         target: stripTargetOf(channel.target),
       })),
-      writerOf(caller, reason ?? null),
+      writerOf(caller, reason ?? null, mixer),
     ),
 })

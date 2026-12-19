@@ -44,11 +44,17 @@ export function useUndoMixChange() {
         showToast(t(mixingErrorKey(error)), 'error')
         return
       }
-      const movedSince = refused.refused.some(
-        (refusal) => refusal.reason === 'changed_since',
-      )
+      const reasons = refused.refused.map((refusal) => refusal.reason)
+      const movedSince = reasons.includes('changed_since')
+      const otherMixer = reasons.includes('other_mixer')
       showToast(
-        t(movedSince ? 'changes.changedSince' : 'changes.notUndoable'),
+        t(
+          movedSince
+            ? 'changes.changedSince'
+            : otherMixer
+              ? 'changes.otherMixer'
+              : 'changes.notUndoable',
+        ),
         'error',
         movedSince
           ? {

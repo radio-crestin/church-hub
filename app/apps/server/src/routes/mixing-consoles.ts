@@ -12,6 +12,7 @@ import {
 } from '../service/mixing/tools'
 
 const KINDS: ConsoleKind[] = ['x32', 'xair', 'practice']
+const PRACTICE_HOST = /^practice(-\d+)?$/
 const DEFAULT_PORTS: Record<ConsoleKind, number> = {
   x32: 10023,
   xair: 10024,
@@ -25,7 +26,14 @@ export function parseConsoleAddress(body: unknown): ConsoleAddress {
   if (!KINDS.includes(kind)) {
     throw new MixingInputError('`kind` must be x32, xair or practice')
   }
-  if (kind === 'practice') return { kind, host: 'practice', port: 0 }
+  if (kind === 'practice') {
+    // Each practice console keeps its own scene: `practice`, `practice-2`, ...
+    const host =
+      typeof raw.host === 'string' && PRACTICE_HOST.test(raw.host)
+        ? raw.host
+        : 'practice'
+    return { kind, host, port: 0 }
+  }
   const host = typeof raw.host === 'string' ? raw.host.trim() : ''
   if (!host) throw new MixingInputError('`host` is the mixer’s IP address')
   const port = raw.port === undefined ? DEFAULT_PORTS[kind] : Number(raw.port)

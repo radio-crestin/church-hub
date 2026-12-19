@@ -36,6 +36,15 @@ export const TOOL_TIMEOUT_SEC = 900
 /** The agent token reaches agents only through their environment, never a file. */
 export const TOKEN_ENV = 'CHURCH_HUB_AGENT_TOKEN'
 
+/** The session's terminal id in its agent's environment. */
+export const SESSION_ENV = 'CHURCH_HUB_TERMINAL_ID'
+
+/**
+ * The header a session's agent sends it in (from SESSION_ENV), so a step it
+ * reports and a question it asks reach its own chat.
+ */
+export const SESSION_HEADER = 'X-Church-Hub-Session'
+
 /** The Claude Code MCP config's file in a session folder (`--mcp-config`). */
 export const CLAUDE_MCP_FILE = 'church-hub.mcp.json'
 

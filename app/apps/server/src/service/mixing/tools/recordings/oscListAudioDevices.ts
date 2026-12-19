@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 import { listAudioDevices } from '../../audio/listAudioDevices'
 import { currentSession } from '../../console/consoleConnection'
+import { PRACTICE_AUDIO_DEVICE } from '../../listen/practiceAudioDevice'
 import { defineTool } from '../../mcp/defineTool'
-import { PRACTICE_CARD } from '../../recordings/recorder/pickAudioDevice'
 
 export const oscListAudioDevicesTool = defineTool({
   name: 'osc_list_audio_devices',
@@ -20,6 +20,6 @@ export const oscListAudioDevicesTool = defineTool({
   run: async ({ refresh }) => {
     const devices = await listAudioDevices(refresh)
     const practice = currentSession()?.address.kind === 'practice'
-    return { devices: practice ? [...devices, PRACTICE_CARD] : devices }
+    return { devices: practice ? [...devices, PRACTICE_AUDIO_DEVICE] : devices }
   },
 })

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { openAgentSection } from './helpers/agent-pane'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -31,11 +32,7 @@ test.describe('Mixing: the mixer fits the window', () => {
       )
     await expect.poll(overflow).toBeLessThanOrEqual(0)
 
-    const toggle = page.getByTestId('mixing-pane-toggle-agent')
-    if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
-      await toggle.click()
-    }
-    await expect(page.getByTestId('mixing-agent-tab-pages')).toBeVisible()
+    await openAgentSection(page, 'pages')
     await expect.poll(overflow).toBeLessThanOrEqual(0)
   })
 })

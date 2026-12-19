@@ -27,7 +27,7 @@ function time(url: URL, name: string): number | undefined {
   return at
 }
 
-/** `?source=operator,ai&target=channel:3&since&until&group&ids=1,2` as a change filter. */
+/** `?source=operator,ai&target=channel:3&since&until&group&ids=1,2&mixer=<console id>,virtual` as a change filter. */
 export function parseChangeFilter(url: URL): ChangeFilter {
   const sources = list(url, 'source')
   if (sources?.some((source) => !SOURCES.includes(source as ChangeSource))) {
@@ -44,5 +44,6 @@ export function parseChangeFilter(url: URL): ChangeFilter {
     until: time(url, 'until'),
     groupId: url.searchParams.get('group') ?? undefined,
     ids,
+    mixers: list(url, 'mixer'),
   }
 }

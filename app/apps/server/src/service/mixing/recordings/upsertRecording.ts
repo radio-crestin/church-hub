@@ -21,6 +21,7 @@ export function upsertRecording(recording: Recording): void {
     routing: recording.routing,
     channelNames: recording.channelNames,
     imported: recording.imported,
+    listen: recording.listen,
     error: recording.error,
     startedAt: date(recording.startedAt),
     pausedAt: date(recording.pausedAt),

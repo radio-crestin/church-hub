@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 /**
  * Mixing's playbooks written on this computer: a person's or an agent's own,
@@ -36,4 +36,32 @@ export const mixingPlaybookRuns = sqliteTable('mixing_playbook_runs', {
   status: text('status').notNull(),
   note: text('note'),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  // The Church Hub agent session reporting it (its chat gets each step); NULL for an agent outside Church Hub.
+  sessionId: text('session_id'),
 })
+
+/**
+ * A Sunday's marks: each playbook step done or skipped on a day, by an agent
+ * (playbook_progress) or a person (the step's Done and Skip). A step whose
+ * check Church Hub sees done needs none. Created by the
+ * add-mixing-playbook-marks migration; rows older than a week are dropped.
+ */
+export const mixingPlaybookMarks = sqliteTable(
+  'mixing_playbook_marks',
+  {
+    // The local date, YYYY-MM-DD.
+    day: text('day').notNull(),
+    playbookId: text('playbook_id').notNull(),
+    step: integer('step').notNull(),
+    // 'done' | 'skipped'
+    state: text('state').notNull(),
+    // The agent's display name; NULL for a person.
+    byAgent: text('by_agent'),
+    byUserId: integer('by_user_id'),
+    note: text('note'),
+    markedAt: integer('marked_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.day, table.playbookId, table.step] }),
+  ],
+)
