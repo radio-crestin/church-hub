@@ -152,7 +152,9 @@ test.describe('Mixing: the mix analysis (capture, measures, spectrogram)', () =>
     expect(post?.gate.closedShare).toBeGreaterThan(0.1)
     expect(post?.gate.openings).toBeGreaterThan(0)
 
-    const prepost = analysis.pairs.find((p) => p.kind === 'prepost') as unknown as {
+    const prepost = analysis.pairs.find(
+      (p) => p.kind === 'prepost',
+    ) as unknown as {
       ratio: number
       gatedShare: number
       eq: { hz: number; db: number }[]
