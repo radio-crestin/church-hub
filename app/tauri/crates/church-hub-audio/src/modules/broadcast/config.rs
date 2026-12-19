@@ -329,6 +329,19 @@ impl BroadcastConfig {
                     p.name, i.at
                 ));
             }
+            let timing = p.inserts.iter().find_map(|i| {
+                i.params.keys().find(|id| {
+                    super::graph::chain::LATENCY_PARAMS
+                        .iter()
+                        .any(|(_, p)| p == id)
+                })
+            });
+            if let Some(id) = timing {
+                return Err(format!(
+                    "Profile \"{}\": \"{id}\" sets a delay, which only the setup can change",
+                    p.name
+                ));
+            }
         }
         let profile = |name: &String| name == AUTO || self.profiles.iter().any(|p| &p.name == name);
         for name in self.rules.scenes.values().chain(self.rules.modes.values()) {

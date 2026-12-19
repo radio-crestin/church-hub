@@ -71,10 +71,42 @@ fn a_lookahead_insert_on_one_channel_delays_the_others_to_match() {
         effect: "ss-limiter".into(),
         ..Default::default()
     });
-    let graph = Graph::build(&cfg, SR, BLOCK).unwrap();
+    cfg.channels[0].strip.pan = -1.0;
+    cfg.channels[1].strip.pan = 1.0;
+    let mut graph = Graph::build(&cfg, SR, BLOCK).unwrap();
     assert!(graph.channel_latency > 0);
-    assert_eq!(graph.strips.len(), 2);
     assert!(graph.latency() >= graph.channel_latency);
+    graph.jump_open(0, true);
+    graph.jump_open(1, true);
+    // A small click on both inputs at once comes out on both sides at the same sample.
+    let mut input = vec![0.0f32; BLOCK * 2];
+    input[100 * 2] = 0.1;
+    input[100 * 2 + 1] = 0.1;
+    let silence = vec![0.0f32; BLOCK * 2];
+    let mut at = [None, None];
+    for b in 0..20 {
+        let out = graph
+            .process(if b == 0 { &input } else { &silence }, 2, BLOCK)
+            .to_vec();
+        for (f, frame) in out.chunks(2).enumerate() {
+            for side in 0..2 {
+                if at[side].is_none() && frame[side].abs() > 0.05 {
+                    at[side] = Some(b * BLOCK + f);
+                }
+            }
+        }
+    }
+    assert!(
+        at[0].is_some() && at[0] == at[1],
+        "left {:?}, right {:?}",
+        at[0],
+        at[1]
+    );
+    assert_eq!(
+        at[0],
+        Some(100 + graph.latency()),
+        "the reported latency is the real one"
+    );
 }
 
 #[test]

@@ -93,7 +93,7 @@ impl Bus {
                     *x
                 } else {
                     line.write(*x);
-                    line.read(self.align)
+                    line.read(self.align + 1)
                 };
                 *x = y * gain;
                 peak = peak.max(x.abs());

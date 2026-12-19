@@ -81,7 +81,7 @@ impl Strip {
             *y = if self.delay == 0 {
                 x
             } else {
-                self.line.read(self.delay)
+                self.line.read(self.delay + 1)
             };
             peak = peak.max(y.abs());
             power += *y * *y;

@@ -1,6 +1,6 @@
 //! Applying a new setup to the running mix: what changed only in values (strip settings, bus faders, insert
 //! parameters, presets and bypass) goes to the mix as it plays, smoothed; anything else (channels, sources,
-//! groups, effects buses, inserts added, removed or moved, a key group) needs a new graph.
+//! groups, effects buses, inserts added, removed or moved, a key group, a lookahead) needs a new graph.
 
 use super::config::{BroadcastConfig, InsertConfig};
 use super::graph::chain;
@@ -12,9 +12,12 @@ use super::run::commands::Command;
 pub fn structural(a: &BroadcastConfig, b: &BroadcastConfig) -> bool {
     let same_chain = |x: &[InsertConfig], y: &[InsertConfig]| {
         x.len() == y.len()
-            && x.iter()
-                .zip(y)
-                .all(|(p, q)| p.id == q.id && p.effect == q.effect && p.key_group == q.key_group)
+            && x.iter().zip(y).all(|(p, q)| {
+                p.id == q.id
+                    && p.effect == q.effect
+                    && p.key_group == q.key_group
+                    && chain::latency_settings(p) == chain::latency_settings(q)
+            })
     };
     a.channels.len() != b.channels.len()
         || a.groups.len() != b.groups.len()

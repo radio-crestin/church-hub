@@ -47,6 +47,27 @@ impl InsertShared {
     }
 }
 
+/// Parameters that set an effect's lookahead, and so its latency: a change rebuilds the graph to line it up again.
+pub const LATENCY_PARAMS: [(&str, &str); 2] = [
+    ("ss-limiter", "attackMs"),
+    ("ss-dynamics", "timing.lookaheadMs"),
+];
+
+/// An insert's latency-setting values (its own, else its preset's), to tell whether a change moves its latency.
+pub fn latency_settings(config: &InsertConfig) -> Vec<Option<f32>> {
+    LATENCY_PARAMS
+        .iter()
+        .filter(|(effect, _)| *effect == config.effect)
+        .map(|(_, id)| {
+            config.params.get(*id).copied().or_else(|| {
+                let info = church_hub_hostfx::fx::create(&config.effect)?.info();
+                let preset = info.preset(config.preset.as_deref()?)?;
+                preset.values.iter().find(|(p, _)| p == id).map(|(_, v)| *v)
+            })
+        })
+        .collect()
+}
+
 /// Makes an insert's effect with its preset, then its parameters, applied.
 pub fn builtin(config: &InsertConfig) -> Result<(Box<dyn Plugin>, Arc<InsertShared>), String> {
     let plugin = church_hub_hostfx::fx::create(&config.effect)
@@ -137,6 +158,7 @@ impl Chain {
                 return Err(format!("\"{}\" can't be keyed from a group", config.effect));
             }
             plugin.prepare(sample_rate, max_block, channels);
+            settle(plugin.as_mut(), &shared.params, max_block, channels);
             let latency = plugin.latency() as usize;
             let bypassed = shared.bypass.load(Ordering::Relaxed);
             inserts.push(Insert {
@@ -261,4 +283,14 @@ impl Chain {
             after(k, data);
         }
     }
+}
+
+/// Runs one silent block so the effect takes its parameters (a lookahead sets its latency), then clears it.
+fn settle(plugin: &mut dyn Plugin, params: &Params, max_block: usize, channels: usize) {
+    let mut silence = vec![0.0f32; max_block * channels];
+    plugin.process(
+        &mut AudioBlock::new(&mut silence, max_block, max_block, channels),
+        params,
+    );
+    plugin.reset();
 }
