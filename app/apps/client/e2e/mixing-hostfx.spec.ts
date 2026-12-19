@@ -155,7 +155,7 @@ test.describe('Mixing: Host FX in the Stream view', () => {
     await dialog.getByTestId('hostfx-add-name').fill('Plate')
     await dialog.getByTestId('hostfx-add-review').click()
     const changes = dialog.getByTestId('hostfx-routing-changes')
-    await expect(changes).toContainText('Canal 29 se numește „Plate”')
+    await expect(changes).toContainText('Canalul 29 se numește „Plate”')
     await expect(changes).not.toContainText(/plan\.|is named|carries/)
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
