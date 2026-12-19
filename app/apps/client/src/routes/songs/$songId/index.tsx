@@ -539,9 +539,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
     !isThisSongLive &&
     !!presentationState?.temporaryContent &&
     !presentationState.isHidden
-  // A phone has no preview of its own: while anything is live, a small
-  // picture of it sits in the bottom bar, and only then is the bar there.
-  const showsLiveBar = isPhone && (isThisSongLive || isOtherLive)
 
   // Default the staged slide whenever Preview mode turns on (or the song
   // changes while it's on) so the small stage immediately shows text: the live
@@ -1424,7 +1421,8 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       )}
 
       {/* The PowerPoint stage has its own previous / next. */}
-      {!isLargeScreen && !isPowerpointLayout && (!isPhone || showsLiveBar) && (
+      {/* A phone has no preview of its own: the bar shows the screen. */}
+      {!isLargeScreen && !isPowerpointLayout && (
         <PhoneSlideControls
           testId="song-phone"
           onPrev={handlePrevSlide}
@@ -1437,7 +1435,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           onHide={handleHidePresentation}
           isHiding={clearTemporary.isPending}
           keepsTabBar
-          showsLive={showsLiveBar}
           movesLive={isOtherLive}
           project={
             previewMode &&

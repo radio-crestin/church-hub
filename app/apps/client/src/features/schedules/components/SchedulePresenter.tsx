@@ -1250,7 +1250,6 @@ export function SchedulePresenter({
         <PhoneSlideControls
           testId="schedule-phone"
           keepsTabBar
-          showsLive={isPhone && isLive}
           // Something else on the screens: previous and next move it, as in
           // the control room. Nothing live: next starts this program.
           movesLive={isLive && currentFlatIndex < 0}

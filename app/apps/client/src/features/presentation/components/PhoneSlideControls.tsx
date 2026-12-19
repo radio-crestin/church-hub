@@ -25,8 +25,6 @@ interface PhoneSlideControlsProps {
   project?: PhoneSlideAction
   /** The page is one the tab bar leads to: the tab bar stays under the bar. */
   keepsTabBar?: boolean
-  /** A small picture of what is on the screens first, opening the control room. */
-  showsLive?: boolean
   /**
    * What is live is not the page's own: previous and next move it, as the
    * control room's do, in place of `onPrev` / `onNext`.
@@ -36,9 +34,9 @@ interface PhoneSlideControlsProps {
 
 /**
  * A page's own hide (or show what waits), previous and next at the bottom of
- * a phone screen, in the shared live row (PhoneLiveBar), after a small
- * picture of what is live when the page asks for it. None for who may not
- * present: the live strip shows what is up for them.
+ * a phone screen, in the shared live row (PhoneLiveBar), after the screen
+ * and what is live. None for who may not present: the live strip shows what
+ * is up for them.
  */
 export function PhoneSlideControls({
   testId,
@@ -52,7 +50,6 @@ export function PhoneSlideControls({
   isHiding,
   project,
   keepsTabBar = false,
-  showsLive = false,
   movesLive = false,
 }: PhoneSlideControlsProps) {
   const canPresent = useCanPresent()
@@ -64,7 +61,6 @@ export function PhoneSlideControls({
       <PhoneLiveBar
         containerTestId={`${testId}-controls`}
         testId={testId}
-        showsThumbnail={showsLive}
         controls={{
           prev: movesLive
             ? { go: live.goPrev, can: true, busy: live.isMoving }

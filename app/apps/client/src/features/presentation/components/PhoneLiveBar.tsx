@@ -28,8 +28,6 @@ interface PhoneLiveBarProps {
   /** The bar's own test id; its buttons are `<testId>-prev`, `-next`, … */
   containerTestId: string
   testId: string
-  /** The small picture of what is live, opening the control room. */
-  showsThumbnail: boolean
   /** Hide, previous and next; none for who may not present. */
   controls?: {
     prev: PhoneLiveStep
@@ -39,55 +37,49 @@ interface PhoneLiveBarProps {
 }
 
 const TARGET =
-  'flex shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+  'flex h-14 shrink-0 items-center justify-center rounded-lg transition-colors disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 const SECONDARY = `${TARGET} bg-field text-fg active:bg-hover`
 const PRIMARY = `${TARGET} bg-primary text-white active:bg-primary/90`
 
 /**
- * What is live at the bottom of a phone, in one low row: the way to the
- * control room (a small picture of what is live), taking the row's free
- * room, and its kind's icon (a tap opens it, its name spoken and shown
- * as a tooltip), then Stop, previous and next under the thumb, previous and
- * next as tall as the row allows. Without the picture, next takes the free
- * room. The same row on every page, its own controls or the live strip.
+ * What the screens show, at the bottom of every phone page, in one row of
+ * equal height: the screen (a tap opens the control room) as wide as the
+ * row leaves it, the live content's icon (a tap opens it, its name spoken
+ * and shown as a tooltip), then Stop, previous and next under the thumb.
+ * The same row on every page, its own controls or the live strip.
  */
 export function PhoneLiveBar({
   containerTestId,
   testId,
-  showsThumbnail,
   controls,
 }: PhoneLiveBarProps) {
   const { t } = useTranslation(['bible', 'songs'])
   const { data: state } = usePresentationState()
   const content = state && !state.isHidden ? state.temporaryContent : null
-  // Next takes the row's free room. A waiting verse's Show takes it instead,
-  // and previous and next narrow to leave its word room on a 390 px phone.
+  // A waiting verse's Show takes the free room from the screen, and
+  // previous and next narrow to leave its word room on a 390 px phone.
   const showsWaiting = !!controls?.visibility.project
-  const showsControlRoom = showsThumbnail && !!content
+  const step = showsWaiting ? 'w-12' : 'w-14'
 
   return (
     <div
       data-testid={containerTestId}
-      className="flex items-center gap-1.5 px-3 py-1 bg-panel border-t border-line"
+      className="flex items-center gap-2 px-3 py-1 bg-panel border-t border-line"
     >
-      {showsControlRoom && (
-        <LiveThumbnailButton testId={testId} wide={!showsWaiting} />
+      <LiveThumbnailButton
+        testId={testId}
+        isLive={!!content}
+        wide={!showsWaiting}
+      />
+      {content && (
+        <ContentTypeButton
+          temporaryContent={content}
+          iconOnly
+          testId={`${testId}-content`}
+        />
       )}
-      <div
-        className={`flex min-w-0 ${controls || showsControlRoom ? '' : 'flex-1'}`}
-      >
-        {content && (
-          <ContentTypeButton
-            temporaryContent={content}
-            iconOnly
-            testId={`${testId}-content`}
-          />
-        )}
-      </div>
       {controls && (
-        <div
-          className={`flex min-w-0 items-center gap-1.5 ${showsControlRoom && !showsWaiting ? '' : 'flex-1'}`}
-        >
+        <>
           <VisibilityButton testId={testId} visibility={controls.visibility} />
           <button
             type="button"
@@ -96,9 +88,9 @@ export function PhoneLiveBar({
             aria-label={t('controls.prev')}
             title={t('controls.prev')}
             data-testid={`${testId}-prev`}
-            className={`${SECONDARY} h-13 ${showsWaiting || showsControlRoom ? 'w-12' : 'w-14'}`}
+            className={`${SECONDARY} ${step}`}
           >
-            <ChevronLeft size={24} strokeWidth={1.75} />
+            <ChevronLeft size={26} strokeWidth={1.75} />
           </button>
           <button
             type="button"
@@ -107,11 +99,11 @@ export function PhoneLiveBar({
             aria-label={t('controls.next')}
             title={t('controls.next')}
             data-testid={`${testId}-next`}
-            className={`${PRIMARY} h-13 ${showsWaiting ? 'w-14' : showsControlRoom ? 'w-12' : 'min-w-16 flex-1'}`}
+            className={`${PRIMARY} ${step}`}
           >
-            <ChevronRight size={26} strokeWidth={2} />
+            <ChevronRight size={28} strokeWidth={2} />
           </button>
-        </div>
+        </>
       )}
     </div>
   )
@@ -133,7 +125,7 @@ function VisibilityButton({
         onClick={project.onClick}
         disabled={project.isPending}
         data-testid={`${testId}-project`}
-        className={`${PRIMARY} @container h-11 min-w-11 flex-1 gap-1.5 px-3 text-sm font-medium`}
+        className={`${PRIMARY} @container min-w-12 flex-1 gap-1.5 px-3 text-sm font-medium`}
       >
         {project.isPending ? (
           <Loader2 size={18} strokeWidth={1.5} className="animate-spin" />
@@ -157,7 +149,7 @@ function VisibilityButton({
       aria-label={t('controls.hide')}
       title={t('controls.hide')}
       data-testid={`${testId}-hide`}
-      className={`${TARGET} h-11 w-11 bg-field text-fg-label enabled:bg-danger-tint enabled:text-danger enabled:active:bg-danger-fill enabled:active:text-white`}
+      className={`${TARGET} w-12 bg-field text-fg-label enabled:bg-danger-tint enabled:text-danger enabled:active:bg-danger-fill enabled:active:text-white`}
     >
       {hide.busy ? (
         <Loader2 size={20} strokeWidth={1.5} className="animate-spin" />

@@ -10,11 +10,12 @@ import { addRoom, deleteRooms, openRoom } from './helpers/chat-api'
 import { contrastRatio } from './helpers/contrast'
 
 /**
- * A phone's live bar (CH-318): Stop in danger's rose, a filled square, its
- * name still "Hide"; Previous and Next compact, the way to the control room
- * (the live picture alone, no word) taking the free room, as tall as they are; and the bar, or
- * the live strip, out of the way while a message is typed, back on blur. A
- * search keeps it: a verse found is shown from there.
+ * A phone's live bar (CH-318): the screen (the way to the control room, its
+ * picture alone, no word) as wide as the row leaves it, then the live
+ * content's icon, Stop in danger's rose (a filled square, its name still
+ * "Hide"), Previous and Next, all one height. It is on every page, live or
+ * not, and steps aside while a message is typed or the on-screen keyboard
+ * shows, back after.
  */
 
 const PHONES = [
@@ -92,7 +93,7 @@ test.describe('The live bar on a phone', () => {
 
   for (const theme of THEMES) {
     for (const phone of PHONES) {
-      test(`${theme}, ${phone.width} px: a rose Stop, compact Next, the control room taking the free room`, async ({
+      test(`${theme}, ${phone.width} px: the screen fills the free room, then the icon, a rose Stop, Previous and Next`, async ({
         page,
         request,
       }) => {
@@ -131,8 +132,8 @@ test.describe('The live bar on a phone', () => {
           /Live/i,
         )
 
-        // The control room's button takes the free room, as tall as Next;
-        // Previous and Next compact, side by side, all on the screen.
+        // In order: the screen, taking the free room, the song's icon, Stop,
+        // Previous and Next, all one height, spread evenly to the edge.
         const box = async (id: string) =>
           (await page.getByTestId(`song-phone-${id}`).boundingBox()) ?? {
             x: 0,
@@ -140,14 +141,20 @@ test.describe('The live bar on a phone', () => {
             width: 0,
             height: 0,
           }
-        const room = await box('live-thumbnail')
-        const prev = await box('prev')
-        const next = await box('next')
-        expect(room.height).toBe(next.height)
-        expect(room.width).toBeGreaterThan(next.width + 40)
-        expect(Math.abs(next.width - prev.width)).toBeLessThanOrEqual(8)
-        expect(next.width).toBeLessThanOrEqual(60)
-        expect(next.x + next.width).toBeLessThanOrEqual(phone.width)
+        const row = await Promise.all(
+          ['live-thumbnail', 'content', 'hide', 'prev', 'next'].map(box),
+        )
+        const [room, , , prev, next] = row
+        for (const button of row) expect(button.height).toBe(next.height)
+        expect(next.height).toBeGreaterThanOrEqual(56)
+        expect(next.width).toBeGreaterThanOrEqual(56)
+        expect(prev.width).toBe(next.width)
+        expect(room.width).toBeGreaterThan(next.width + 30)
+        const gaps = row
+          .slice(1)
+          .map((b, i) => Math.round(b.x - (row[i].x + row[i].width)))
+        expect(new Set(gaps).size).toBe(1)
+        expect(Math.round(phone.width - (next.x + next.width))).toBe(12)
         await expect(
           page.getByTestId('song-phone-live-thumbnail'),
         ).toHaveAccessibleName('Deschide pagina Proiecție')
@@ -163,7 +170,7 @@ test.describe('The live bar on a phone', () => {
     }
   }
 
-  test('while a message is typed the live strip steps aside, back on blur; a search keeps the controls', async ({
+  test('while a message is typed or the keyboard shows the bar steps aside, back after', async ({
     page,
     request,
   }) => {
@@ -185,14 +192,44 @@ test.describe('The live bar on a phone', () => {
       await composer.blur()
       await expect(strip).toBeVisible()
 
-      // The Bible's search keeps its controls: a verse found shows from there.
+      // The on-screen keyboard (as followKeyboard marks it) takes a page's
+      // own bar aside too, and the tab bar; it comes back when it closes.
       await page.goto('/bible')
       const controls = page.getByTestId('bible-phone-controls')
       await expect(controls).toBeVisible()
-      await page.getByTestId('bible-search').focus()
+      const keyboard = (open: boolean) =>
+        page.evaluate((o) => {
+          if (o) document.documentElement.dataset.keyboardOpen = ''
+          else delete document.documentElement.dataset.keyboardOpen
+        }, open)
+      await keyboard(true)
+      await expect(controls).toBeHidden()
+      await expect(page.getByTestId('mobile-tab-bar')).toBeHidden()
+      await keyboard(false)
       await expect(controls).toBeVisible()
     } finally {
       await deleteRooms(request, [room])
+    }
+  })
+
+  test('on every page, live or not: nothing live, the screen and a grey Stop', async ({
+    page,
+    request,
+  }) => {
+    await request.post('/api/presentation/clear-temporary')
+    await page.setViewportSize(PHONES[0])
+    for (const [path, id] of [
+      ['/songs', 'mobile-live-strip'],
+      [`/songs/${songId}`, 'song-phone'],
+      ['/bible', 'bible-phone'],
+      ['/present', 'control-room-phone'],
+    ]) {
+      await page.goto(path)
+      const screen = page.getByTestId(`${id}-live-thumbnail`)
+      await expect(screen).toBeInViewport()
+      await expect(screen).toHaveAttribute('data-live', 'false')
+      await expect(page.getByTestId(`${id}-hide`)).toBeDisabled()
+      await expect(page.getByTestId(`${id}-content`)).toHaveCount(0)
     }
   })
 })
