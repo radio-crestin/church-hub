@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Church Hub's Host FX engine: effects on the console's USB audio, built in or hosted plug-ins, lock-free"
 publish = false
+license = "GPL-3.0-or-later"
 
 [lib]
 name = "church_hub_hostfx"

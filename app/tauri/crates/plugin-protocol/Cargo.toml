@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "What Church Hub's Host FX engine and its plug-in host process share: the control protocol, the shared audio block and the doorbell"
 publish = false
+license = "GPL-3.0-or-later"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

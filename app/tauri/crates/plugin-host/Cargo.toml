@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Hosts one of the user's installed VST3 or CLAP plug-ins in its own process, for a Host FX slot"
 publish = false
+license = "GPL-3.0-or-later"
 
 [dependencies]
 plugin-protocol = { path = "../plugin-protocol" }

@@ -5,6 +5,7 @@ mod devices;
 mod fx;
 mod listen;
 mod measure;
+mod mix_files;
 mod monitor;
 mod play;
 mod record;

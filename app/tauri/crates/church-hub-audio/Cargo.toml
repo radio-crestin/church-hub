@@ -3,6 +3,7 @@ name = "church-hub-audio"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "GPL-3.0-or-later"
 description = "Church Hub's audio process: the only one that opens sound cards, run by the server over stdio JSON lines"
 
 [features]
