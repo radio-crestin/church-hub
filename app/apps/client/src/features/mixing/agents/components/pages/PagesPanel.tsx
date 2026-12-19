@@ -2,6 +2,7 @@ import { ChevronLeft, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LocalPageFrame } from './LocalPageFrame'
 import { PageFrame } from './PageFrame'
 import { PageRow } from './PageRow'
 import { useMixingTool } from '../../hooks/useMixingTool'
@@ -80,7 +81,11 @@ export function PagesPanel({ canControl }: PagesPanelProps) {
             </button>
           )}
         </div>
-        <PageFrame id={open.id} />
+        {open.path ? (
+          <LocalPageFrame page={{ ...open, path: open.path }} />
+        ) : (
+          <PageFrame id={open.id} />
+        )}
       </div>
     )
   }

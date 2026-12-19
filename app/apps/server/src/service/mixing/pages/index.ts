@@ -5,6 +5,7 @@
  */
 export { deletePage } from './deletePage'
 export { getPage } from './getPage'
+export { localPagePath, startLocalPage } from './local'
 export { markPageShown } from './markPageShown'
 export { pageSummary } from './pageSummary'
 export { type PageQuery, readPage, readPages } from './readPages'

@@ -930,7 +930,8 @@
       "back": "Back to the pages",
       "delete": "Delete this page",
       "loading": "Page",
-      "gone": "This page was deleted."
+      "gone": "This page was deleted.",
+      "localStopped": "The program that served this page has stopped."
     },
     "analysis": {
       "title": "Analysis",

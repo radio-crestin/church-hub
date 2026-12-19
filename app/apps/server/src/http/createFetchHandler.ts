@@ -44,6 +44,7 @@ import { handleMixingAgentRoutes } from '../routes/mixing-agents'
 import { handleMixingFollowRoutes } from '../routes/mixing-follow'
 import { handleMixingHostFxPluginRoutes } from '../routes/mixing-hostfx-plugins'
 import { handleMixingMonitorRoutes } from '../routes/mixing-monitor'
+import { handleLocalPageRoutes } from '../routes/mixing-page-local'
 import { handleSignalPageRoutes } from '../routes/mixing-signal'
 import { handleMixingTerminalRoutes } from '../routes/mixing-terminals'
 import { handleMusicRoutes } from '../routes/music'
@@ -489,6 +490,15 @@ export function createFetchHandler(): (
     const requestStartTime = performance.now()
     setRequestPeer(req, peerAddress(req, server))
     logRequest(req)
+
+    // A page a program on this computer serves (public: its link's secret
+    // is the key). Before the origin check: its own requests come from no
+    // origin, by design, and it drops every credential they carry.
+    const localPage = await handleLocalPageRoutes(req, new URL(req.url))
+    if (localPage) {
+      logResponse(req, localPage.status, requestStartTime)
+      return localPage
+    }
 
     // Before any route (the WebSocket and preflights too): a request
     // another site's page could have sent with the user's credentials.

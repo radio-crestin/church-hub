@@ -944,7 +944,8 @@
       "back": "Înapoi la pagini",
       "delete": "Șterge pagina",
       "loading": "Pagină",
-      "gone": "Pagina a fost ștearsă."
+      "gone": "Pagina a fost ștearsă.",
+      "localStopped": "Programul care afișa această pagină s-a oprit."
     },
     "analysis": {
       "title": "Analiză",
