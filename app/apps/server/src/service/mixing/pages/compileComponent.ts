@@ -25,14 +25,12 @@ export function compileComponent(jsx: string): string {
     '',
   )
   if (/^export\b/m.test(code)) {
-    throw new MixingInputError(
-      'A page exports only its component (export default).',
-    )
+    throw new MixingInputError('Export only the component (export default).')
   }
   if (!component) {
     if (!/\b(?:function|class|const|let|var)\s+App\b/.test(code)) {
       throw new MixingInputError(
-        'A page needs a component: `export default function App({ data }) { … }`, or a function named App.',
+        'Write a component: `export default function App({ data }) { … }`, or a function named App.',
       )
     }
     component = 'App'

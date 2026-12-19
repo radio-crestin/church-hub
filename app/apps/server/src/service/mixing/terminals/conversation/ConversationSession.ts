@@ -8,6 +8,7 @@ import type {
   QuestionContext,
 } from './types'
 import { mixingLogger } from '../../logger'
+import type { ShownUi } from '../../question-ui/types'
 import {
   CONVERSATION_LINE_MAX_BYTES,
   KILL_GRACE_MS,
@@ -171,6 +172,7 @@ export class ConversationSession {
           kind: 'question',
           text: item.questions[0]?.question ?? '',
           context: item.context ?? null,
+          ...(item.questions[0] && { question: item.questions[0] }),
         }
       }
       if (item.kind === 'ask' && item.status === 'pending') {
@@ -208,6 +210,14 @@ export class ConversationSession {
       context,
     })
     return requestId
+  }
+
+  /** A component the agent shows as an explanation (show_ui); its item id, false when the session has ended. */
+  show(text: string, ui: ShownUi): string | false {
+    if (this.exited) return false
+    const id = `ui-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+    this.upsert({ id, kind: 'ui', text, ui })
+    return id
   }
 
   /** The conversation so far, for a session replacing this one. */
@@ -262,6 +272,17 @@ export class ConversationSession {
       return this.answerAskUser(answer)
     }
     return this.protocol.answer(answer)
+  }
+
+  /**
+   * An ask_user card answered from elsewhere in the app (the Guide me
+   * panel), by someone the route has let run sessions.
+   */
+  answerFromApp(answer: ConversationAnswer): boolean {
+    if (this.exited || !answer.requestId.startsWith(ASK_USER_PREFIX)) {
+      return false
+    }
+    return this.answerAskUser(answer)
   }
 
   /** An ask_user card answered: marked so, and said to the agent. */
