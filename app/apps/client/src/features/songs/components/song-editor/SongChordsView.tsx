@@ -62,7 +62,7 @@ export function SongChordsView({
               label: labels[index],
             })}
             data-testid="song-text-slide-label"
-            className="flex h-11 w-12 shrink-0 items-center justify-center rounded-md px-0.5 text-xs font-semibold text-fg-label hover:bg-hover"
+            className="flex h-11 w-10 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold text-fg-label hover:bg-hover"
           >
             <span className="truncate">{labels[index]}</span>
           </button>

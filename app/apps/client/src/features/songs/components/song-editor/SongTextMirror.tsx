@@ -55,7 +55,7 @@ export const SongTextMirror = memo(function SongTextMirror({
                 label: labels[line.slide],
               })}
               data-testid="song-text-slide-label"
-              className={`pointer-events-auto absolute -left-14 -top-2.5 flex h-11 w-12 select-none items-center justify-center rounded-md px-0.5 text-xs font-semibold hover:bg-hover ${
+              className={`pointer-events-auto absolute -left-12 -top-2.5 flex h-11 w-10 select-none items-center justify-center rounded-md text-[11px] font-semibold hover:bg-hover ${
                 line.slide === activeSlide ? 'text-fg' : 'text-fg-label'
               }`}
             >

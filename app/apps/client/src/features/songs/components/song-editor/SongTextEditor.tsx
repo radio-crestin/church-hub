@@ -41,7 +41,7 @@ const SHORTCUTS: Record<string, SongTextMark> = {
 
 /** Shared by the textarea and the text drawn under it, so both wrap alike. */
 const TEXT_BOX =
-  'col-start-1 row-start-1 whitespace-pre-wrap break-words py-3 pl-14 pr-3 text-[15px] leading-6'
+  'col-start-1 row-start-1 whitespace-pre-wrap break-words py-3 pl-12 pr-3 text-[15px] leading-6'
 
 interface SongTextEditorProps {
   /** The saved song; null for one not saved yet. */
@@ -311,7 +311,7 @@ export function SongTextEditor({
           <div className="relative grid min-h-full">
             <div
               aria-hidden
-              className="absolute inset-y-0 left-0 w-12 border-r border-line bg-field"
+              className="absolute inset-y-0 left-0 w-10 border-r border-line bg-field"
             />
             <SongTextMirror
               lines={layout.lines}
