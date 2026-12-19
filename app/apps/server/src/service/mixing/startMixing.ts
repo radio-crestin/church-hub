@@ -1,3 +1,6 @@
+import { broadcastOnConnect } from './broadcast/engine/broadcastOnConnect'
+import { watchBroadcastEvents } from './broadcast/engine/watchBroadcastEvents'
+import { onBroadcastMeterFrame } from './broadcast/meters/broadcastMeterFrames'
 import { watchOperator } from './changes/watchOperator'
 import { connectConsole } from './console/consoleConnection'
 import { startFollowing } from './follow'
@@ -28,13 +31,16 @@ import { broadcastMixingChanged, broadcastMixingMeters } from '../../websocket'
  * audio process runs (marking those left running interrupted), ticks the
  * playbook steps the app's state shows done, follows the Host FX engine's
  * events, backs up each saved console, puts back the test routing an
- * interrupted measurement left on it and runs its effect chains as it
- * connects, and connects this computer's console again, if one was chosen.
+ * interrupted measurement left on it and runs its effect chains and the
+ * broadcast mix as it connects, and connects this computer's console again, if one was chosen.
  */
 export async function startMixing(): Promise<void> {
   onMixingEvent(broadcastMixingChanged)
   onMeterFrame(broadcastMixingMeters)
   onHostFxMeterFrame((frame) => broadcastMixingMeters({ set: 'hostfx', frame }))
+  onBroadcastMeterFrame((frame) =>
+    broadcastMixingMeters({ set: 'broadcast', frame }),
+  )
   startFollowing()
   watchOperator()
   followConnection()
@@ -47,6 +53,8 @@ export async function startMixing(): Promise<void> {
   watchEngineEvents()
   runSlotsOnConnect()
   restoreRoutingOnConnect()
+  watchBroadcastEvents()
+  broadcastOnConnect()
   const saved = getSavedConsole()
   if (!saved) return
   mixingLogger.info('Connecting the saved mixer', saved)

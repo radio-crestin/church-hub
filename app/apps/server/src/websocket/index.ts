@@ -6,6 +6,7 @@ import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import { syncBroadcastMeters } from '../service/mixing/broadcast/meters/syncBroadcastMeters'
 import {
   countTimelinesWith,
   timelinesChanged,
@@ -1742,6 +1743,7 @@ const MIXING_ONLY = new Set<MixingEvent['type']>([
   'locators',
   'pages',
   'hostfx',
+  'broadcast',
   'signal',
   'recordings',
   'rooms',
@@ -1807,7 +1809,7 @@ export function broadcastRecordingLive(frame: RecordingLiveFrame) {
   }
 }
 
-const METER_SETS: MeterSet[] = ['levels', 'rta', 'hostfx']
+const METER_SETS: MeterSet[] = ['levels', 'rta', 'hostfx', 'broadcast']
 
 /**
  * A page's meters on screen: `{ sets, rtaSource?, ticket? }`. The first
@@ -1836,6 +1838,7 @@ function watchMeters(
   setMeterWatch(clientId, wanted, source)
   void syncConsoleMeters()
   void syncHostFxMeters()
+  void syncBroadcastMeters()
 }
 
 export type MixingMetersMessage =
@@ -1845,7 +1848,7 @@ export type MixingMetersMessage =
 /** A meter frame to the sockets watching that set, and no other (CH-259); Host FX's are levels frames too. */
 export function broadcastMixingMeters(
   event:
-    | { set: 'levels' | 'hostfx'; frame: LevelsFrame }
+    | { set: 'levels' | 'hostfx' | 'broadcast'; frame: LevelsFrame }
     | { set: 'rta'; frame: RtaFrame },
 ) {
   const message = JSON.stringify(

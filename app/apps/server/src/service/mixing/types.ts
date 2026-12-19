@@ -183,6 +183,8 @@ export type MixingEvent =
   | { type: 'safety' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
+  /** The broadcast mix changed: its setup, whether it runs, what is on air, its feeds, events, a render or a playback. */
+  | { type: 'broadcast' }
   /** A mix was put on USB for monitoring or released (service/mixing/monitor), or a monitor stream started or ended. */
   | { type: 'monitor' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */

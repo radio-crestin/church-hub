@@ -1,0 +1,187 @@
+/**
+ * The broadcast mix (CH-299): the livestream's own mix, made on this
+ * computer from the console's USB inputs, apart from the hall's. The server
+ * owns its setup (`BroadcastConfig`, saved in app_settings) and sends it whole
+ * to the audio process's `broadcast` module (docs/broadcast-mix.md).
+ */
+
+export type Follow = 'console' | 'alwaysOn' | 'alwaysOff'
+export type ContentMode = 'quiet' | 'speech' | 'song' | 'prayer'
+export type OnAir = 'mix' | 'backup'
+export type OutputTarget = 'obs' | 'relay' | 'none'
+
+/** A channel, group or effects bus by its place (0-based), or the master: how the engine names them. */
+export type BroadcastNode =
+  | { kind: 'channel' | 'group' | 'fx'; index: number }
+  | { kind: 'master' }
+
+/** A point of a strip: before its inserts, after insert `after` (0-based), or after its fader. */
+export type Stage = 'input' | 'output' | 'monitor' | { after: number }
+
+export interface StripParams {
+  trimDb: number
+  invert: boolean
+  delayMs: number
+  faderDb: number
+  pan: number
+  /** The group it feeds (0-based). */
+  group: number
+  /** Post-fader sends to the effects buses, dB (−90 or lower: off). */
+  sendsDb: number[]
+}
+
+export interface Insert {
+  id: string
+  /** A Host FX built-in effect's id (`ss-eq`, `vocal-opto`…). */
+  effect: string
+  preset: string | null
+  params: Record<string, number>
+  bypass: boolean
+  /** A group whose sum drives its sidechain (ducking), 0-based. */
+  keyGroup: number | null
+}
+
+/** A channel: one of the console's USB inputs. */
+export interface Strip {
+  name: string
+  /** The USB input, 1-based. */
+  source: number
+  follow: Follow
+  strip: StripParams
+  inserts: Insert[]
+}
+
+export interface Bus {
+  name: string
+  faderDb: number
+  inserts: Insert[]
+}
+
+export interface DetectConfig {
+  enabled: boolean
+  speech: string[]
+  team: string[]
+  room: string[]
+  teamDb: number
+  teamMusicDb: number
+  activeDb: number
+  holdS: number
+}
+
+export interface ProfileInsert {
+  at: string
+  insert: string
+  params: Record<string, number>
+  bypass?: boolean
+}
+
+export interface Profile {
+  name: string
+  channels: { name: string; on: boolean }[]
+  inserts: ProfileInsert[]
+}
+
+export interface Rules {
+  /** OBS scene → profile (or `auto`). */
+  scenes: Record<string, string>
+  modes: Partial<Record<'speech' | 'song' | 'prayer', string>>
+}
+
+export interface Output {
+  target: OutputTarget
+  /** The mix's SRT port on 127.0.0.1 (the backup's is the next one); 0: none chosen yet. */
+  port: number
+  bitrateKbps: number
+  /** USB inputs (1-based, one or two) the backup leg is made of. */
+  backup: number[]
+}
+
+export interface BroadcastConfig {
+  channels: Strip[]
+  groups: Bus[]
+  fx: Bus[]
+  master: Bus
+  targetLufs: number
+  detect: DetectConfig
+  profiles: Profile[]
+  rules: Rules
+  output: Output
+}
+
+/** What runs now and isn't a setup: kept across restarts, never in a configuration. */
+export interface BroadcastLive {
+  enabled: boolean
+  onAir: OnAir
+  manualProfile: string | null
+}
+
+export interface BroadcastSaved {
+  config: BroadcastConfig
+  live: BroadcastLive
+}
+
+export interface ProfileStatus {
+  active: string | null
+  by: 'manual' | 'scene' | 'mode' | null
+  scene: string | null
+  manual: string | null
+}
+
+export interface FeedStatus {
+  id: 'mix' | 'backup'
+  port: number
+  state: 'starting' | 'listening' | 'connected' | 'down'
+  restarts: number
+  droppedBlocks: number
+  error: string | null
+}
+
+export interface ObsFeedStatus {
+  inputs: { name: string; exists: boolean; muted: boolean }[]
+  failedOver: boolean
+  /** Unmuted audio inputs that aren't the broadcast's: the stream may carry the sound twice. */
+  otherAudio: string[]
+}
+
+export interface OutputStatus {
+  target: OutputTarget
+  mode: OnAir
+  leg: OnAir
+  sinceMs: number
+  failovers: number
+  missedBlocks: number
+  feeds: FeedStatus[]
+  latencyMs: {
+    mixMs: number
+    queueMs: number
+    encoderMs: number
+    totalMs: number
+  }
+  obs?: ObsFeedStatus
+}
+
+export interface BroadcastEvent {
+  at: number
+  kind: string
+  message: string
+}
+
+export interface RenderState {
+  state: 'idle' | 'running' | 'done' | 'failed'
+  progress: number
+  recordingId: string | null
+  report: unknown | null
+  error: string | null
+  out: string | null
+}
+
+/** `broadcast.status` as the engine answers it, with what the server adds. */
+export interface BroadcastStatus {
+  enabled: boolean
+  running: boolean
+  problem: string | null
+  deviceId: string | null
+  sampleRate: number
+  latencyMs: number
+  [key: string]: unknown
+}
