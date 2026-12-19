@@ -136,5 +136,17 @@
       "homeScreen": "Apasă Partajează, apoi „Adaugă pe ecranul principal”.",
       "dock": "Alege Fișier › Adaugă în Dock."
     }
+  },
+  "mixingViews": {
+    "label": "Vederile de mixaj",
+    "shortcut": "{{view}} ({{key}})",
+    "service": "Slujbă",
+    "mixer": "Mixer",
+    "console": "Rutare și efecte",
+    "stream": "Transmisiune",
+    "recordings": "Înregistrări",
+    "rooms": "Săli",
+    "settings": "Setări",
+    "agents": "Agenți"
   }
 }

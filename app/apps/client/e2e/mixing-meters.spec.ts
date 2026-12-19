@@ -230,7 +230,7 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
     // A view with no meters stops them.
-    await page.getByTestId('mixing-view-recordings').click()
+    await page.getByTestId('sidebar-mixing-view-recordings').click()
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 

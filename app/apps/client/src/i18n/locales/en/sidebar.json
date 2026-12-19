@@ -135,5 +135,17 @@
       "homeScreen": "Tap Share, then “Add to Home Screen”.",
       "dock": "Choose File › Add to Dock."
     }
+  },
+  "mixingViews": {
+    "label": "Mixing views",
+    "shortcut": "{{view}} ({{key}})",
+    "service": "Service",
+    "mixer": "Mixer",
+    "console": "Routing & FX",
+    "stream": "Stream",
+    "recordings": "Recordings",
+    "rooms": "Rooms",
+    "settings": "Settings",
+    "agents": "Agents"
   }
 }

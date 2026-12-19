@@ -184,6 +184,10 @@
       "settings": "App settings"
     },
     "settingsLink": "Layout and AI agents",
+    "descriptions": {
+      "devices": "The mixer this computer uses, the others it knows, and how to add one.",
+      "safety": "What automation and agents may never turn down."
+    },
     "soloLoop": {
       "title": "Solo loop",
       "description": "Cable the console's Phones output back into one or two of its inputs and choose them here: Listen then hears whatever is soloed. These channels stay muted and in no mix, so the phones never feed back.",
@@ -328,18 +332,6 @@
       "song": "Song deleted"
     },
     "close": "Close the mix"
-  },
-  "views": {
-    "label": "Mixing views",
-    "shortcut": "{{view}} ({{key}})",
-    "service": "Service",
-    "mixer": "Mixer",
-    "console": "Routing & FX",
-    "stream": "Stream",
-    "recordings": "Recordings",
-    "rooms": "Rooms",
-    "settings": "Settings",
-    "agents": "Agents"
   },
   "bar": {
     "noConsole": "No mixer",

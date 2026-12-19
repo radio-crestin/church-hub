@@ -184,6 +184,10 @@
       "settings": "Setările aplicației"
     },
     "settingsLink": "Aspect și agenți AI",
+    "descriptions": {
+      "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
+      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
+    },
     "soloLoop": {
       "title": "Buclă de solo",
       "description": "Leagă ieșirea de căști a mixerului înapoi în una sau două intrări ale lui și alege-le aici: Ascultă aude apoi tot ce e pe solo. Canalele acestea rămân pe mut și în niciun mix, ca să nu facă microfonie.",
@@ -335,18 +339,6 @@
       "song": "Cântare ștearsă"
     },
     "close": "Închide mixajul"
-  },
-  "views": {
-    "label": "Vederile de mixaj",
-    "shortcut": "{{view}} ({{key}})",
-    "service": "Slujbă",
-    "mixer": "Mixer",
-    "console": "Rutare și efecte",
-    "stream": "Transmisiune",
-    "recordings": "Înregistrări",
-    "rooms": "Săli",
-    "settings": "Setări",
-    "agents": "Agenți"
   },
   "bar": {
     "noConsole": "Niciun mixer",

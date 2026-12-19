@@ -38,7 +38,11 @@ The control bar is the top row, always visible. It holds, left to right:
 - **Undo and redo:** these act on the shared change log, and their tooltips name what they will undo.
 
 ### Views
-The views are swapped from the control bar, and with `Tab` and number keys on a computer. There are six of them (keys `1` to `6`), not nine tabs: what were separate pages are now panes, so the operator keeps their place. On a phone they are a row of tabs of their own under the control bar that scrolls sideways, each view one tap away.
+The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
+- **The submenu** lists the views in their order (Service, Mixer, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
+- **Open or closed** from the chevron at the right of the Mixing row, remembered per person on the device. It unfolds on its height with a light fade, 180 ms ease-out, and not at all with reduced motion. The arrow keys move through it (right opens it or steps in, left steps out or closes it, up and down along the views).
+- **The sidebar collapsed to icons:** the views open beside the Mixing icon, on hover or with the right arrow, at once.
+- **Without a sidebar beside the page** (a phone, Mixing in a window of its own), the control bar has the views as a row of tabs instead. On a phone it is a row of its own under the control bar that scrolls sideways, each view one tap away; the phone's menu has the same submenu as the sidebar.
 
 | View | Like Ableton's | Holds |
 |---|---|---|
@@ -147,7 +151,7 @@ Faders, knobs and numeric fields all behave the same, like Ableton's:
 - **Safety rules show where they act:** a blocked change shows its reason in the info line and in the Changes pane, never as a toast that disappears.
 
 ## Phones
-The Mixing views are a row of tabs under the control bar, and under them the current view and its panes are tabs of their own (44px high):
+The Mixing views are a row of tabs under the control bar (and a submenu in the menu), and under them the current view and its panes are tabs of their own (44px high):
 - the browser
 - the Detail pane: one device at a time, swiped sideways
 - Changes

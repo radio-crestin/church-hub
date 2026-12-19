@@ -114,7 +114,7 @@ export function PlaybookStepItem({
                 {t('agents.playbooks.open', {
                   place: place.section
                     ? t(`setup.sections.${place.section}`)
-                    : t(`views.${place.view}`),
+                    : t(`sidebar:mixingViews.${place.view}`),
                 })}
                 <ArrowUpRight
                   aria-hidden

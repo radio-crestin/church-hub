@@ -1,8 +1,7 @@
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { usePermissions } from '~/provider/permissions-provider'
-import { TERMINAL_VIEW_PERMISSIONS } from '../../terminals/constants'
+import { useVisibleMixingViews } from '../../hooks/useVisibleMixingViews'
 import type { MixingView } from '../../types'
 import { MIXING_VIEWS } from '../../utils/isMixingView'
 
@@ -12,19 +11,14 @@ interface ViewSwitcherProps {
 }
 
 /**
- * The views as a segmented control (arrow keys move along it, 1-8 open one
- * from anywhere); on a phone, a row of its own that scrolls sideways, each
- * view one tap away. Agents shows only to who may watch the terminals.
+ * The views as a segmented control, where no sidebar shows them (a phone, a
+ * page's own window): arrow keys move along it, 1-8 open one from anywhere;
+ * on a phone, a row of its own that scrolls sideways, each view one tap
+ * away. Agents shows only to who may watch the terminals.
  */
 export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
   const { t } = useTranslation('mixing')
-  const { hasAnyPermission } = usePermissions()
-  const views = MIXING_VIEWS.filter(
-    (view) =>
-      view !== 'agents' ||
-      view === value ||
-      hasAnyPermission(TERMINAL_VIEW_PERMISSIONS),
-  )
+  const views = useVisibleMixingViews(value)
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
@@ -40,7 +34,7 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
   return (
     <div
       role="tablist"
-      aria-label={t('views.label')}
+      aria-label={t('sidebar:mixingViews.label')}
       onKeyDown={onKeyDown}
       className="flex shrink-0 gap-1 rounded-lg bg-field p-1 max-md:order-last max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"
     >
@@ -54,8 +48,8 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
           aria-controls="mixing-view-panel"
           aria-keyshortcuts={String(MIXING_VIEWS.indexOf(view) + 1)}
           tabIndex={view === value ? 0 : -1}
-          title={t('views.shortcut', {
-            view: t(`views.${view}`),
+          title={t('sidebar:mixingViews.shortcut', {
+            view: t(`sidebar:mixingViews.${view}`),
             key: MIXING_VIEWS.indexOf(view) + 1,
           })}
           data-testid={`mixing-view-${view}`}
@@ -72,7 +66,7 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
               : 'text-fg-label hover:text-fg'
           }`}
         >
-          {t(`views.${view}`)}
+          {t(`sidebar:mixingViews.${view}`)}
         </button>
       ))}
     </div>

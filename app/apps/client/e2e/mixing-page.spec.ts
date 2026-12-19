@@ -138,10 +138,9 @@ test.describe('Mixing page', () => {
 
     await page.getByTestId('mixing-open-setup').click()
     await expect(page).toHaveURL(/view=settings/)
-    await expect(page.getByTestId('mixing-view-settings')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    await expect(
+      page.getByTestId('sidebar-mixing-view-settings'),
+    ).toHaveAttribute('aria-current', 'page')
     await page.getByTestId('mixing-use-practice').click()
     await expect(badge).toHaveAttribute('data-state', 'connected')
     await expect(badge).toContainText('practice')
@@ -150,7 +149,7 @@ test.describe('Mixing page', () => {
       'Practice mixer',
     )
 
-    await page.getByTestId('mixing-view-service').click()
+    await page.getByTestId('sidebar-mixing-view-service').click()
     await expect(page).not.toHaveURL(/view=/)
     // The named channels and the main mix; not the unnamed ones.
     await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
@@ -161,7 +160,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-strip-ch/17')).toHaveCount(0)
 
     // The Mixer view is the whole desk, in groups that fold.
-    await page.getByTestId('mixing-view-mixer').click()
+    await page.getByTestId('sidebar-mixing-view-mixer').click()
     await expect(page.getByTestId('mixing-strip-ch/32')).toBeAttached()
     await expect(page.getByTestId('mixing-strip-bus/01')).toContainText(
       'Mon Vox',
@@ -618,10 +617,10 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'Nothing answered at this address',
     )
-    await page.getByTestId('mixing-view-service').click()
+    await page.getByTestId('sidebar-mixing-view-service').click()
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
-    await page.getByTestId('mixing-view-settings').click()
+    await page.getByTestId('sidebar-mixing-view-settings').click()
     await page.getByTestId('mixing-disconnect').click()
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
 
@@ -650,7 +649,7 @@ test.describe('Mixing page', () => {
       'data-protected',
       'true',
     )
-    await page.getByTestId('mixing-view-service').click()
+    await page.getByTestId('sidebar-mixing-view-service').click()
     await expect(
       page
         .getByTestId(`mixing-strip-${LEAD_VOX}`)

@@ -159,7 +159,7 @@ test.describe('Mixing meters against an X Air console', () => {
     expect(later.perSecond).toBeGreaterThanOrEqual(16)
 
     // A view without meters unsubscribes: the console stops at once, not 10 s later.
-    await page.getByTestId('mixing-view-recordings').click()
+    await page.getByTestId('sidebar-mixing-view-recordings').click()
     await page.waitForTimeout(1000)
     const sent = emulator.sent.get('/meters/1')
     await page.waitForTimeout(1000)

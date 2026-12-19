@@ -10,6 +10,7 @@ import {
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
 import { Page } from '~/ui/page'
+import { useSidebarShown } from '~/ui/sidebar/use-sidebar-shown'
 import { AgentPane } from './agent/AgentPane'
 import { BrowserPane } from './browser/BrowserPane'
 import { ChangesPane } from './changes/ChangesPane'
@@ -137,6 +138,8 @@ function MixingWorkspace({
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
   const { t } = useTranslation('mixing')
+  // The sidebar lists the views beside the page; without it, the control bar does.
+  const showViews = !useSidebarShown()
   const {
     layout,
     open,
@@ -214,12 +217,16 @@ function MixingWorkspace({
   const panels: WorkspacePanel[] = [
     {
       id: 'view',
-      title: t(`views.${view}`),
+      title: t(`sidebar:mixingViews.${view}`),
       render: () => (
         <div
           id="mixing-view-panel"
-          role="tabpanel"
-          aria-labelledby={`mixing-view-${view}`}
+          {...(showViews
+            ? { role: 'tabpanel', 'aria-labelledby': `mixing-view-${view}` }
+            : {
+                role: 'region',
+                'aria-label': t(`sidebar:mixingViews.${view}`),
+              })}
           data-testid={`mixing-view-panel-${view}`}
           className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
@@ -279,6 +286,7 @@ function MixingWorkspace({
         onOpenSetup={openSetup}
         history={history}
         isWide={isWide}
+        showViews={showViews}
       />
       <MapBar isConnected={isConnected} canControl={canControl} />
       {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}

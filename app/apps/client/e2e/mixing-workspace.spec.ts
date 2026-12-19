@@ -91,7 +91,7 @@ test.describe('Mixing workspace', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('the control bar switches views by click, number keys and Tab, and each view keeps its panes', async ({
+  test('the sidebar, the number keys and Tab switch views, and each view keeps its panes', async ({
     page,
   }) => {
     await page.goto('/mixing')
@@ -102,10 +102,9 @@ test.describe('Mixing workspace', () => {
     await expect(bar.getByTestId('mixing-console-badge')).toContainText(
       'practice',
     )
-    await expect(page.getByTestId('mixing-view-service')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
+    await expect(
+      page.getByTestId('sidebar-mixing-view-service'),
+    ).toHaveAttribute('aria-current', 'page')
     // The Service view opens with the browser; the Mixer view with the Detail pane.
     await expect(page.getByTestId('mixing-pane-browser')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
@@ -138,7 +137,7 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
 
     // Changes is a pane on the right of the Service and Mixer views, not a view of its own.
-    await expect(page.getByTestId('mixing-view-changes')).toHaveCount(0)
+    await expect(page.getByTestId('sidebar-mixing-view-changes')).toHaveCount(0)
     await expect(
       page.getByTestId('mixing-pane-changes').getByTestId('mixing-changes'),
     ).toBeVisible()
@@ -167,11 +166,18 @@ test.describe('Mixing workspace', () => {
     await expect(devices).toHaveAttribute('aria-current', 'page')
     await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
     await expect(page.getByTestId('mixing-phones')).toBeVisible()
+    // Each section says what it holds, in words, never a raw text key.
+    await expect(page.getByTestId('mixing-setup-devices')).toContainText(
+      'The mixer this computer uses',
+    )
 
     // The safety badge opens the Safety section, with the preacher's channel.
     await page.getByTestId('mixing-safety').click()
     await expect(page).toHaveURL(/section=safety/)
     await expect(page.getByTestId('mixing-setup-safety')).toBeVisible()
+    await expect(page.getByTestId('mixing-setup-safety')).toContainText(
+      'What automation and agents may never turn down.',
+    )
     await page.getByTestId('mixing-setup-section-playbooks').click()
     await expect(page.getByTestId('mixing-playbooks')).toBeVisible()
     // The terminals are a view of their own now (Mixing › Agents).
@@ -472,6 +478,46 @@ test.describe('Mixing workspace', () => {
       await expect.poll(() => leadVoxLevel(request)).toBe(-10)
       await expect(page.getByTestId('mixing-redo')).toHaveAccessibleName(
         `Redo Lead Vox · Fader, back to ${shown.toFixed(1)} dB (Ctrl+Shift+Z)`,
+      )
+    } finally {
+      await setLevel(request, -10)
+    }
+  })
+
+  test('the page never blinks out when the first change of the session arrives', async ({
+    page,
+    request,
+  }) => {
+    // A row asking for texts the page didn't load (the effects' catalog, for
+    // their values) suspends the whole page: it hides, and a held fader loses its keys.
+    await page.addInitScript(() => {
+      new MutationObserver((changes) => {
+        for (const { target } of changes) {
+          const el = target as HTMLElement
+          if (
+            el.dataset.testid === 'mixing-page' &&
+            el.style.display === 'none'
+          )
+            document.documentElement.dataset.mixingBlinked = 'true'
+        }
+      }).observe(document, {
+        attributes: true,
+        attributeFilter: ['style'],
+        subtree: true,
+      })
+    })
+    await page.goto('/mixing')
+    const changes = page.getByTestId('mixing-pane-changes')
+    await expect(changes).toBeVisible()
+    try {
+      await setLevel(request, -12)
+      await expect(
+        changes.locator('[data-testid^="mixing-change-"]').first(),
+      ).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      await expect(page.locator('html')).not.toHaveAttribute(
+        'data-mixing-blinked',
+        'true',
       )
     } finally {
       await setLevel(request, -10)
