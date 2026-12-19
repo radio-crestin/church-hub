@@ -188,7 +188,7 @@ async function answer(
       )
     }
     answerQuestion(id, { requestId, answers }, caller)
-    return new Response(null, { status: 204 })
+    return Response.json({ data: { answered: true } })
   }
   if (req.method === 'DELETE' && !action) {
     killTerminal(id, caller)

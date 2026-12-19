@@ -1,4 +1,8 @@
-import type { QuestionContext, SessionMode } from './conversation/types'
+import type {
+  AgentQuestion,
+  QuestionContext,
+  SessionMode,
+} from './conversation/types'
 
 /** What a terminal runs (service/mixing/terminals/types.ts). */
 export type TerminalAgent = 'claude-code' | 'codex' | 'shell'
@@ -37,6 +41,8 @@ export interface WaitingPrompt {
   /** The question, or the tool asking for permission. */
   text: string
   context: QuestionContext | null
+  /** The whole question (kind 'question'), for its card outside the chat (Guide me). */
+  question?: AgentQuestion
 }
 
 export interface TerminalList {
