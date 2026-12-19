@@ -1,3 +1,4 @@
+import { XAIR_EQ_MODES, XAIR_GEQ_BANDS } from '@church-hub/mixer-osc'
 import { z } from 'zod'
 
 import { mixerArg, reasonArg, stripKeyArg } from './schemas'
@@ -9,14 +10,25 @@ import { setEq } from '../setEq'
 
 export const mixingEqTool = defineTool({
   name: 'mixing_eq',
-  description: `A strip's EQ: on, mode, and each band's type, frequency, gain and Q, as one change set. For tone per source, mud, harshness, instruments masking each other, a ringing feedback frequency. Give only what changes. ${WRITE_RULES}`,
+  description: `A strip's EQ: on, mode, and each band's type, frequency, gain and Q, or on an X Air bus or main its graphic EQ's bands, as one change set. For tone per source, mud, harshness, instruments masking each other, a ringing feedback frequency. Give only what changes. ${WRITE_RULES}`,
   input: z.object({
     target: stripKeyArg,
     on: z.boolean().optional(),
     mode: z
       .string()
       .optional()
-      .describe("The EQ's mode as the console names it"),
+      .describe(
+        `The EQ's mode as the console names it; an X Air bus or the main: ${XAIR_EQ_MODES.join(', ')} (parametric, graphic, TrueEQ graphic)`,
+      ),
+    geq: z
+      .partialRecord(
+        z.enum(XAIR_GEQ_BANDS as [string, ...string[]]),
+        z.number(),
+      )
+      .optional()
+      .describe(
+        'X Air bus or main graphic EQ (mode GEQ or TEQ): band → gain in dB (-15 to 15), e.g. { "250": -3, "3k15": 2 }',
+      ),
     bands: z
       .array(
         z.object({

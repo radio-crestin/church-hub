@@ -90,6 +90,23 @@ test.describe('Mixing: X Air parity of the agents tools (XR18 emulator)', () => 
     await emulator.close()
   })
 
+  test('the new tools and fields are in the OpenAPI docs', async ({
+    request,
+  }) => {
+    const spec = await (await request.get('/api/openapi.json')).json()
+    const input = (name: string) =>
+      spec.paths[`/api/mixing/tools/${name}`]?.post?.requestBody?.content[
+        'application/json'
+      ]?.schema
+    expect(input('mixing_listen')?.properties).toHaveProperty('strip')
+    expect(input('mixing_clear_solo')).toBeTruthy()
+    expect(input('mixing_compressor')?.properties).toHaveProperty('keysrc')
+    expect(input('mixing_eq')?.properties).toHaveProperty('geq')
+    expect(
+      input('mixing_channels')?.properties.channels.items.properties,
+    ).toHaveProperty('automix')
+  })
+
   test('the routing tools write USB routing only with mixing.setup', async ({
     request,
     baseURL,
@@ -203,6 +220,89 @@ test.describe('Mixing: X Air parity of the agents tools (XR18 emulator)', () => 
     const cleared2 = await call('/api/mixing/console/clear-solo', {})
     expect(cleared2.status, cleared2.body).toBe(200)
     expect(await value(request, '/-stat/solosw/05')).toBe(false)
+  })
+
+  test("the dedicated tools take the X Air's key source, channel routing, automix, effect choices by word and bus GEQ", async ({
+    request,
+    baseURL,
+  }) => {
+    await tool(request, 'mixing_compressor', {
+      target: 'channel:2',
+      keysrc: 'Ch05',
+    })
+    expect(await value(request, '/ch/02/dyn/keysrc')).toBe('Ch05')
+
+    await tool(request, 'mixing_channels', {
+      channels: [
+        {
+          target: 'channel:3',
+          lr: false,
+          insrc: 'In07',
+          rtnsrc: 'U05',
+          rtnsw: true,
+          rtntrim: -3,
+          automix: { group: 'X', weight: 2 },
+        },
+      ],
+    })
+    expect(await value(request, '/ch/03/mix/lr')).toBe(false)
+    expect(await value(request, '/ch/03/config/insrc')).toBe('In07')
+    expect(await value(request, '/ch/03/config/rtnsrc')).toBe('U05')
+    expect(await value(request, '/ch/03/preamp/rtnsw')).toBe(true)
+    expect(await value(request, '/ch/03/preamp/rtntrim')).toBe(-3)
+    expect(await value(request, '/ch/03/automix/group')).toBe('X')
+    expect(await value(request, '/ch/03/automix/weight')).toBe(2)
+
+    // A choice by its word is written as the effect's index for it.
+    await tool(request, 'mixing_fx', {
+      number: 2,
+      type: 'DLY',
+      params: { '4': '3/2', '1': 40 },
+    })
+    expect(await value(request, '/fx/2/type')).toBe('DLY')
+    expect((await emulator.mixer.request('/fx/2/par/04')).args[0]).toBe(6)
+    const wrongWord = await request.post('/api/mixing/tools/mixing_fx', {
+      data: { number: 2, params: { '4': 'fast' } },
+    })
+    // Which words a setting takes depends on the effect the slot holds as it is written: the console's refusal says them.
+    expect(wrongWord.status(), await wrongWord.text()).toBe(200)
+    expect((await wrongWord.json()).data.failed.error).toContain(
+      'is one of 1/4, 3/8',
+    )
+
+    await tool(request, 'mixing_eq', {
+      target: 'bus:1',
+      mode: 'GEQ',
+      geq: { '250': -3, '3k15': 2.5 },
+    })
+    expect(await value(request, '/bus/1/eq/mode')).toBe('GEQ')
+    expect(await value(request, '/bus/1/geq/250')).toBe(-3)
+    expect(await value(request, '/bus/1/geq/3k15')).toBe(2.5)
+    const noBand = await request.post('/api/mixing/tools/mixing_eq', {
+      data: { target: 'bus:1', geq: { '251': 1 } },
+    })
+    expect(noBand.status(), await noBand.text()).toBe(400)
+
+    // A key source and a channel's input are routing: a person who only mixes may not change them.
+    const call = await mixerOnly(request, baseURL as string)
+    for (const [name, input] of [
+      ['mixing_compressor', { target: 'channel:2', keysrc: 'Ch06' }],
+      [
+        'mixing_channels',
+        { channels: [{ target: 'channel:3', insrc: 'In08' }] },
+      ],
+      [
+        'mixing_channels',
+        { channels: [{ target: 'channel:3', rtnsw: false }] },
+      ],
+    ] as const) {
+      const res = await call(`/api/mixing/tools/${name}`, input)
+      expect(res.status, `${name}: ${res.body}`).toBe(403)
+    }
+    const sound = await call('/api/mixing/tools/mixing_channels', {
+      channels: [{ target: 'channel:3', lr: true, automix: { weight: 0 } }],
+    })
+    expect(sound.status, sound.body).toBe(200)
   })
 })
 

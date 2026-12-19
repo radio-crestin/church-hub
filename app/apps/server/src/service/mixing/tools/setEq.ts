@@ -16,12 +16,26 @@ export interface EqBand {
   q?: number
 }
 
-/** A strip's EQ: on, mode, and each band's type, frequency, gain and Q. AI Mixing: /mixing-eq. */
+export interface EqInput {
+  target: StripTarget
+  on?: boolean
+  /** As the console names it; an X Air bus or the main: PEQ, GEQ or TEQ. */
+  mode?: string
+  bands?: EqBand[]
+  /** An X Air bus's or the main's graphic EQ: band (XAIR_GEQ_BANDS: "250", "3k15") → dB. */
+  geq?: Record<string, number | undefined>
+}
+
+/** A strip's EQ: on, mode, each band's type, frequency, gain and Q, and an X Air bus's or main's graphic EQ. AI Mixing: /mixing-eq. */
 export function setEq(
-  input: { target: StripTarget; on?: boolean; mode?: string; bands?: EqBand[] },
+  input: EqInput,
   writer: ToolWriter,
 ): Promise<TrackedResult> {
-  const fields: MixFields = { 'eq/on': input.on, 'eq/mode': input.mode }
+  const fields: MixFields = {
+    'eq/on': input.on,
+    'eq/mode': input.mode,
+    ...prefixed('geq', input.geq ?? {}),
+  }
   for (const { band, ...values } of input.bands ?? []) {
     Object.assign(fields, prefixed(`eq/${band}`, values))
   }
