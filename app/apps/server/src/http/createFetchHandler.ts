@@ -34,6 +34,7 @@ import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
+import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
 import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
@@ -1616,6 +1617,15 @@ export function createFetchHandler(): (
     ): Promise<Response | null> =>
       backupLocalhostGuard() ??
       (need === 'admin' ? await requireAppAuth() : checkPermission(need))
+
+    // What happened to this computer's data at startup: an administrator
+    // here reads and dismisses it (routes/data-notice.ts)
+    if (url.pathname === DATA_NOTICE_PATH) {
+      const guard = await localGuard('admin')
+      if (guard) return guard
+      const noticeResponse = handleDataNoticeRoutes(req)
+      if (noticeResponse) return handleCors(req, noticeResponse)
+    }
 
     // Church Hub Cloud backup (free, Google sign-in): this machine, and
     // each route's permission (routes/cloud-backup-permissions.ts)

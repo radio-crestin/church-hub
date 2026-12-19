@@ -4,6 +4,14 @@
     "description": "Church Hub s-a deschis încă o dată, iar acum vezi cântările din cealaltă aplicație. Închide cealaltă aplicație și repornește-o pe aceasta ca să-ți vezi din nou cântările.",
     "dismiss": "Închide"
   },
+  "dataNotice": {
+    "title": "Date dintr-un Church Hub mai nou",
+    "opened": "Church Hub {{to}} a deschis date salvate de versiunea mai nouă {{from}}.",
+    "kept": "O copie a acestor date este păstrată ca {{file}} în dosarul de date.",
+    "notKept": "Nu s-a putut face o copie a acestor date, așa că au fost deschise așa cum sunt.",
+    "getBack": "Instalează {{from}} sau o versiune mai nouă ca să recuperezi ce nu poate afișa această versiune.",
+    "dismiss": "Am înțeles"
+  },
   "serverTabAsleep": {
     "title": "Church Hub în altă filă",
     "body": "Cealaltă filă nu răspunde. Treci la ea pentru o clipă, apoi revino aici."

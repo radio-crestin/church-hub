@@ -132,12 +132,13 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_backup_delete` | `deleteScene` |
 | (watching the console) | `watchConsole` (a lease) |
 | `data_backup_create` | `runLocalBackup`, `uploadBackup` (`service/backup`) |
-| `data_backup_list` | `listLocalBackups`, `listBackups` (`service/backup`) |
+| `data_backup_list` | `listLocalBackups`, `listBackups` (`service/backup`), `readDataNotice` (`service/data-notice`) |
 | `app_data_backup_export` | `exportAppData` (`service/backup`: a copy in Documents/Church Hub/Backups) |
 | `app_data_backup_files` | `findAppDataFiles` (`service/backup`: the backup folder, the exports, Downloads, Desktop) |
 | `app_data_backup_import` | `importAppDataFile` (`service/backup`: into the backup folder, replacing nothing) |
 | `app_data_backup_restore` | `restoreLocalBackup`, `restoreBackup` (`service/backup`) |
 | `app_data_backup_settings` | `getBackupConfig`, `upsertBackupConfig` (`service/backup`) |
+| `app_data_notice_dismiss` | `dismissDataNotice` (`service/data-notice`: the notice an older version leaves when it opens data a newer one saved) |
 | `/mixing-eq` | `setEq` |
 | `/mixing-compressor` | `setDynamics` |
 | `/mixing-gate` | `setGate` |
@@ -155,7 +156,7 @@ Each AI Mixing tool and console command is one function here, which the MCP serv
 | `osc_generate_spectrogram` | `describeRecording` (text) |
 | `osc_generate_spectrogram_png` | `latestSpectrogram` (PNG; MCP image content in area 4) |
 
-Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingTools.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data and its backup settings an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
+Every one is also a registered tool (`defineTool` in `tools/<folder>/`, collected in `mcp/mixingTools.ts`), served over MCP and at `POST /api/mixing/tools/{name}`. The Changes area's (CH-280): `tools/changes/` (osc_diff_changes, osc_list_sessions, osc_read_session; osc_list_changes and osc_undo_change are in `tools/console/`), `tools/scenes/` (the 5 snapshot and 9 osc_backup_* tools) and `tools/appData/` (data_backup_*, app_data_backup_*). Reads need `mixing.view`; taking, renaming, diffing against the console, exporting, restoring, pushing, importing and deleting `mixing.control`; restoring or importing Church Hub's data, its backup settings and dismissing the data notice an administrator in the app (`requireAdmin`), never an agent. Files are found and named by id (`downloads/Sunday.scn`) in the person's folders (`utils/findUserFiles.ts`; `CHURCH_HUB_USER_HOME` stands in for the home folder in e2e), never by a path the caller gives.
 
 ## Mixers: the console and the virtual mixer (`mixers/`)
 
