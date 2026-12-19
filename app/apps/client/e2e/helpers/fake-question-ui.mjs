@@ -156,6 +156,113 @@ const PREDEFINED = {
       },
     },
   ],
+  // The mixer's own controls as pictures (CH-338): each draws before → after.
+  knobui: [
+    'show_ui',
+    {
+      text: "The pastor's compressor, as I'd set it.",
+      ui: {
+        type: 'knob',
+        label: "Pastor's compressor",
+        knobs: [
+          {
+            label: 'Threshold',
+            value: -24,
+            before: -12,
+            min: -60,
+            max: 0,
+            unit: 'dB',
+          },
+          { label: 'Attack', value: 10, min: 0, max: 120, unit: 'ms' },
+        ],
+      },
+    },
+  ],
+  dynui: [
+    'show_ui',
+    {
+      text: 'A firmer compressor.',
+      ui: {
+        type: 'dynamics',
+        label: 'Ch 1 · Pastor',
+        threshold: -24,
+        ratio: 4,
+        knee: 2,
+        before: { threshold: -12, ratio: 2 },
+      },
+    },
+  ],
+  gateui: [
+    'show_ui',
+    {
+      text: 'The gate on the kick.',
+      ui: {
+        type: 'dynamics',
+        device: 'gate',
+        label: 'Kick',
+        threshold: -40,
+        range: 30,
+        mode: 'GATE',
+      },
+    },
+  ],
+  stripui: [
+    'show_ui',
+    {
+      text: 'The lead vocal up 6 dB.',
+      ui: {
+        type: 'strip',
+        name: 'Lead Vox',
+        level: -4,
+        pan: -20,
+        muted: false,
+        before: { level: -10, pan: 0 },
+      },
+    },
+  ],
+  gequi: [
+    'show_ui',
+    {
+      text: 'Wedge 1, the ring cut.',
+      ui: {
+        type: 'geq',
+        label: 'Wedge 1',
+        bands: Array.from({ length: 31 }, (_, i) =>
+          i === 19 ? -6 : i === 18 || i === 20 ? -3 : 0,
+        ),
+        before: Array.from({ length: 31 }, () => 0),
+      },
+    },
+  ],
+  ringui: [
+    'show_ui',
+    {
+      text: 'The feedback I found.',
+      ui: {
+        type: 'ringout',
+        label: "Pastor's mic → mains",
+        notches: [
+          { hz: 2500, gainDb: -6, q: 8 },
+          { hz: 400, gainDb: -3, q: 10 },
+        ],
+        rings: [630],
+      },
+    },
+  ],
+  eqofui: [
+    'show_ui',
+    {
+      text: "Channel 1's EQ as it is, and what I'd change.",
+      ui: {
+        type: 'eq-curve',
+        of: 'channel:1',
+        bands: [
+          { type: 'highpass', f: 120, q: 0.7 },
+          { f: 2500, g: -4, q: 2 },
+        ],
+      },
+    },
+  ],
   levelui: [
     'show_ui',
     {

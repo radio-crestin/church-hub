@@ -1,5 +1,5 @@
 ---
-description: Show the person what words can't, in their Church Hub chat - where and how to place a mic (drawn from the top and the side), a stage layout, an EQ curve, a level target, a before/after table, choice cards, a slider, a checklist, or your own small React + Tailwind component - as a question (ask_user's `ui`) or an explanation (show_ui). Load before you explain mic placement, ask for a number or a spot on the stage, or draw anything in the chat.
+description: Show the person what words can't, in their Church Hub chat - where and how to place a mic (drawn from the top and the side), a stage layout, the mixer's own controls as a picture (an EQ curve, knobs, a compressor or gate, a fader, a graphic EQ, a ring-out), a level target, a before/after table, choice cards, a slider, a checklist, or your own small React + Tailwind component - as a question (ask_user's `ui`) or an explanation (show_ui). Load before you explain mic placement, ask for a number or a spot on the stage, or draw anything in the chat.
 argument-hint: "[what to show or ask, e.g. 'where to put the kick mic']"
 ---
 
@@ -34,11 +34,51 @@ Stage: who and what stands where, in metres from the stage's left (`x`) and fron
 ```
 Kinds: mic, singer, speaker, pulpit, choir, instrument, wedge, main-speaker, camera, other. `facingDeg`: 0 faces the audience, 90 stage right; `highlight` marks the one you mean.
 
-EQ curve: the bands as the console has them (`f` Hz, `g` dB, `q`; `type` peq, lowshelf, highshelf, highpass, lowpass), with `before` to compare.
+## The mixer's own controls, as a picture
+
+The same controls as the app's mixer (its EQ curve, knobs, compressor and gate curves, fader, graphic EQ, ring-out), drawn from values: they never change the console, and the person sees "Picture only". Each draws before → after: give `before`, or give `of` (a target key: `channel:3`, `bus:1`, `fx:2`, `main`) and the app reads it from the console now. With `of` and no values, it shows the strip as it is; with `of` and values, the values are what you would set, drawn over what it has now. `of` needs a connected console. To change anything, use the mixing tools.
+
+EQ curve: the bands as the console has them (`f` Hz, `g` dB, `q`; `type` peq, lowshelf, highshelf, highpass, lowpass), with `before` dashed behind; `spectrum` (points `{f, db}`, from audio_analyze or the RTA) drawn faint under them.
 ```json
 { "type": "eq-curve", "label": "Lead vocal", "before": [{ "f": 300, "g": 0, "q": 1 }],
   "bands": [{ "type": "highpass", "f": 100, "q": 0.7 }, { "f": 300, "g": -3, "q": 1.4 }, { "type": "highshelf", "f": 8000, "g": 2 }] }
 ```
+```json
+{ "type": "eq-curve", "of": "channel:3" }
+```
+
+Knobs: values on their range, an arc from `before` to `value`. `scale`: linear (default), log (frequencies, times), fader. With `of`, name each by `param` and the range comes from the console.
+```json
+{ "type": "knob", "label": "Pastor's compressor", "knobs": [{ "label": "Threshold", "value": -24, "before": -12, "min": -60, "max": 0, "unit": "dB" }, { "label": "Attack", "value": 10, "min": 0, "max": 120, "unit": "ms" }] }
+```
+```json
+{ "type": "knob", "of": "channel:1", "knobs": [{ "param": "dyn/thr", "value": -24 }, { "param": "preamp/trim" }] }
+```
+
+Dynamics: a compressor's (`threshold`, `ratio`, `knee` 0–5, `expander`) or gate's (`device: "gate"`: `threshold`, `range`, `mode` EXP2, EXP3, EXP4, GATE, DUCK) transfer curve, `before` dashed.
+```json
+{ "type": "dynamics", "label": "Ch 1 · Pastor", "threshold": -24, "ratio": 4, "knee": 2, "before": { "threshold": -12, "ratio": 2 } }
+```
+```json
+{ "type": "dynamics", "device": "gate", "of": "channel:6", "threshold": -45 }
+```
+
+Strip: a fader, pan and mute (`level` dB, `pan` −100 left…100 right, `muted`), the old fader and pan drawn faint.
+```json
+{ "type": "strip", "name": "Lead Vox", "level": -4, "pan": 0, "muted": false, "before": { "level": -10 } }
+```
+
+Graphic EQ: 31 bands from 20 Hz to 20 kHz, dB (±15), `before` as faint caps. `of` reads an X Air bus's or main's GEQ.
+```json
+{ "type": "geq", "label": "Wedge 1", "bands": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-3,-6,-3,0,0,0,0,0,0,0,0,0,0] }
+```
+
+Ring-out: feedback and its notches over the EQ curve (`notches` `{hz, gainDb, q}`, `rings` Hz still unnotched), or a run's by `ringOutId`.
+```json
+{ "type": "ringout", "label": "Pastor's mic → mains", "notches": [{ "hz": 2500, "gainDb": -6, "q": 8 }], "rings": [630] }
+```
+
+## Other components
 
 Level target: where a level should sit, and where it is now.
 ```json

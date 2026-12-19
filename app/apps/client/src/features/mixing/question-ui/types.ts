@@ -103,6 +103,74 @@ export interface EqCurveUi {
   label?: string
   bands: EqBandUi[]
   before?: EqBandUi[]
+  /** Drawn faint under the curves, low to high. */
+  spectrum?: { f: number; db: number }[]
+}
+
+/** One knob, its arc drawn from `before` to `value`. */
+export interface ShownKnobValue {
+  label?: string
+  /** The console's name for it ("dyn/thr"): named by the app when there is no label. */
+  param?: string
+  value: number
+  before?: number
+  min: number
+  max: number
+  unit?: string
+  scale: 'linear' | 'log' | 'fader'
+}
+
+export interface KnobUi {
+  type: 'knob'
+  label?: string
+  knobs: ShownKnobValue[]
+}
+
+/** What a compressor's or gate's transfer curve is drawn from. */
+export interface DynamicsValues {
+  threshold: number
+  ratio: number
+  /** The console's knee, 0-5. */
+  knee: number
+  expander: boolean
+  range: number
+  mode: 'EXP2' | 'EXP3' | 'EXP4' | 'GATE' | 'DUCK'
+}
+
+export interface DynamicsUi extends DynamicsValues {
+  type: 'dynamics'
+  label?: string
+  device: 'compressor' | 'gate'
+  before?: DynamicsValues
+}
+
+export interface StripValues {
+  level: number
+  /** -100 (left) to 100 (right); null on a strip without pan. */
+  pan: number | null
+  muted: boolean
+}
+
+export interface StripUi extends StripValues {
+  type: 'strip'
+  name?: string
+  before?: StripValues
+}
+
+export interface GeqUi {
+  type: 'geq'
+  label?: string
+  /** 31 gains, dB, 20 Hz to 20 kHz. */
+  bands: number[]
+  before?: number[]
+}
+
+export interface RingoutUi {
+  type: 'ringout'
+  label?: string
+  notches: { hz: number; gainDb: number; q: number }[]
+  /** Feedback heard with no notch yet, Hz. */
+  rings: number[]
 }
 
 export interface LevelTargetUi {
@@ -157,10 +225,19 @@ export interface CustomUi {
   hash: string
 }
 
+/** The mixer's own controls, drawn as a picture of values. */
+export type ControlUi =
+  | EqCurveUi
+  | KnobUi
+  | DynamicsUi
+  | StripUi
+  | GeqUi
+  | RingoutUi
+
 export type ShownUi =
   | MicPlacementUi
   | StagePositionUi
-  | EqCurveUi
+  | ControlUi
   | LevelTargetUi
   | BeforeAfterUi
   | ChoiceCardsUi

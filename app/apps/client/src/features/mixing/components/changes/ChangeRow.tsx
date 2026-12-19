@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
@@ -5,6 +6,9 @@ import { ParamName } from './ParamName'
 import { broadcastChangeText } from '../../broadcast/utils/broadcastChangeText'
 import { useFxParamInfo } from '../../hooks/useFxParamInfo'
 import { useHostFxChangeText } from '../../hostfx/hooks/useHostFxChangeText'
+import { ChangePictureSlot } from '../../shown/components/ChangePictureSlot'
+import { PictureToggle } from '../../shown/components/PictureToggle'
+import type { PictureSpec } from '../../shown/types'
 import type { MixChange, MixState } from '../../types'
 import { consoleValueText } from '../../utils/consoleValueText'
 import { formatParamNumber } from '../../utils/formatParamNumber'
@@ -23,6 +27,8 @@ interface ChangeRowProps {
   /** Selects the change's strip (the Changes view); the row is plain text without it. */
   onSelect?: () => void
   onUndo: () => void
+  /** The control it changes, drawn before → after when the row is opened. */
+  picture?: PictureSpec
 }
 
 /** One change: what it set, before → after, and Undo, or why it wasn't made. */
@@ -34,8 +40,10 @@ export function ChangeRow({
   selected,
   onSelect,
   onUndo,
+  picture,
 }: ChangeRowProps) {
   const { t } = useTranslation('mixing')
+  const [isOpen, setIsOpen] = useState(false)
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
   // Host FX and the broadcast mix on the virtual mixer: named by their own parameters.
@@ -86,34 +94,45 @@ export function ChangeRow({
     <li
       data-testid={`mixing-change-${change.id}`}
       data-selected={selected || undefined}
-      className={`-mx-1 flex min-h-10 items-center gap-2 rounded-md px-1 py-1 max-md:min-h-11 ${selected ? 'bg-selected' : ''}`}
+      className={`-mx-1 rounded-md px-1 py-1 ${selected ? 'bg-selected' : ''}`}
     >
-      {onSelect ? (
-        <button
-          type="button"
-          onClick={onSelect}
-          data-testid={`mixing-change-${change.id}-select`}
-          className="-my-1 min-w-0 flex-1 self-stretch rounded-md py-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-        >
-          {details}
-        </button>
-      ) : (
-        <div className="min-w-0 flex-1">{details}</div>
-      )}
-      {canUndo && isUndoable(change) && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onUndo}
-          aria-label={t('changes.undoLabel', {
-            name: targetLabel(target, mix, t),
-          })}
-          data-testid={`mixing-change-${change.id}-undo`}
-          className="max-md:h-11"
-        >
-          {t('changes.undo')}
-        </Button>
-      )}
+      <div className="flex min-h-8 items-center gap-2 max-md:min-h-9">
+        {onSelect ? (
+          <button
+            type="button"
+            onClick={onSelect}
+            data-testid={`mixing-change-${change.id}-select`}
+            className="-my-1 min-w-0 flex-1 self-stretch rounded-md py-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          >
+            {details}
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1">{details}</div>
+        )}
+        {picture && (
+          <PictureToggle
+            isOpen={isOpen}
+            name={targetLabel(target, mix, t)}
+            onToggle={() => setIsOpen((open) => !open)}
+            testId={`mixing-change-${change.id}-picture`}
+          />
+        )}
+        {canUndo && isUndoable(change) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onUndo}
+            aria-label={t('changes.undoLabel', {
+              name: targetLabel(target, mix, t),
+            })}
+            data-testid={`mixing-change-${change.id}-undo`}
+            className="max-md:h-11"
+          >
+            {t('changes.undo')}
+          </Button>
+        )}
+      </div>
+      {picture && isOpen && <ChangePictureSlot spec={picture} mix={mix} />}
     </li>
   )
 }

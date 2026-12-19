@@ -1,6 +1,10 @@
 interface TransferCurveProps {
   /** The output level for an input level, in dB. */
   output: (input: number) => number
+  /** The curve it replaces: drawn dashed behind (a shown compressor's or gate's before). */
+  before?: (input: number) => number
+  /** Where the threshold was. */
+  beforeThreshold?: number
   /** The lowest level drawn (-60 for a compressor, -80 for a gate); the top is 0 dB. */
   floor: number
   threshold: number
@@ -18,6 +22,8 @@ const STEPS = 60
  */
 export function TransferCurve({
   output,
+  before,
+  beforeThreshold,
   floor,
   threshold,
   label,
@@ -26,10 +32,11 @@ export function TransferCurve({
   const toX = (db: number) => ((db - floor) / -floor) * SIZE
   const toY = (db: number) =>
     SIZE - ((Math.min(0, Math.max(floor, db)) - floor) / -floor) * SIZE
-  const points = Array.from({ length: STEPS + 1 }, (_, i) => {
-    const input = floor + (-floor * i) / STEPS
-    return `${toX(input).toFixed(1)},${toY(output(input)).toFixed(1)}`
-  })
+  const pointsOf = (curve: (input: number) => number) =>
+    Array.from({ length: STEPS + 1 }, (_, i) => {
+      const input = floor + (-floor * i) / STEPS
+      return `${toX(input).toFixed(1)},${toY(curve(input)).toFixed(1)}`
+    }).join(' ')
   const grid = [0.25, 0.5, 0.75].map((part) => part * SIZE)
   const thresholdX = toX(threshold)
 
@@ -65,8 +72,30 @@ export function TransferCurve({
         strokeWidth="1"
         className="stroke-fg-hint"
       />
+      {before && (
+        <polyline
+          points={pointsOf(before)}
+          fill="none"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+          strokeLinejoin="round"
+          className="stroke-fg-hint"
+          data-testid="mixing-transfer-before"
+        />
+      )}
+      {beforeThreshold !== undefined && beforeThreshold !== threshold && (
+        <line
+          x1={toX(beforeThreshold)}
+          x2={toX(beforeThreshold)}
+          y1={0}
+          y2={SIZE}
+          strokeDasharray="1 4"
+          strokeWidth="1"
+          className="stroke-line-strong"
+        />
+      )}
       <polyline
-        points={points.join(' ')}
+        points={pointsOf(output)}
         fill="none"
         strokeWidth="1.5"
         strokeLinejoin="round"

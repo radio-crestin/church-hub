@@ -4008,5 +4008,31 @@
         "output": "Output"
       }
     }
+  },
+  "shown": {
+    "picture": "Picture only",
+    "pictureHint": "A picture of these values: it changes nothing on the mixer",
+    "aria": "{{name}}: a picture of these values, it changes nothing on the mixer",
+    "before": "Before",
+    "after": "After",
+    "kinds": {
+      "eq-curve": "EQ",
+      "knob": "Settings",
+      "dynamics": "Compressor",
+      "gate": "Gate",
+      "strip": "Fader",
+      "geq": "Graphic EQ",
+      "ringout": "Ring-out"
+    },
+    "ratio": "{{ratio}}:1",
+    "muted": "Muted",
+    "on": "On",
+    "was": "was {{value}}",
+    "band": "{{band}} Hz: {{value}}",
+    "show": "Show",
+    "hide": "Hide",
+    "showLabel": "Show {{name}} as the mixer's control",
+    "loading": "Reading the mixer…",
+    "unavailable": "Connect the mixer to see this as its control."
   }
 }

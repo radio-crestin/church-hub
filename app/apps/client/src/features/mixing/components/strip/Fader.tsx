@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { FaderFace } from './FaderFace'
 import { useInfo } from '../../hooks/useInfoLine'
 import { dbToPosition } from '../../utils/faderPosition'
 import { formatDb } from '../../utils/formatDb'
@@ -16,16 +17,6 @@ interface FaderProps {
   onChange: (db: number, end: boolean) => void
   testId?: string
 }
-
-/** Marks beside the track; 0 dB is drawn longer. */
-const TICKS = [10, 0, -10, -20, -30, -40, -60].map((db) => ({
-  db,
-  position: dbToPosition(db),
-}))
-/** The cap's height: the track runs from half a cap above the bottom to half a cap below the top. */
-const CAP_PX = 20
-const along = (position: number) =>
-  `calc(${CAP_PX / 2}px + ${position} * (100% - ${CAP_PX}px))`
 
 /**
  * A console fader with the shared value-control behaviour: drag it from
@@ -84,40 +75,14 @@ export function Fader({
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-ns-resize'
       }`}
     >
-      <span aria-hidden="true">
-        {TICKS.map((tick) => (
-          <span
-            key={tick.db}
-            className={`absolute right-1/2 h-px -translate-y-1/2 ${
-              tick.db === 0
-                ? 'mr-1.5 w-3 bg-fg-label'
-                : 'mr-2 w-1.5 bg-line-strong'
-            }`}
-            style={{ bottom: along(tick.position) }}
-          />
-        ))}
-        <span
-          className="absolute left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-field shadow-[inset_0_0_0_1px_var(--color-line)]"
-          style={{ top: along(0), bottom: along(0) }}
-        />
-        <span
-          className="absolute left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-fg-hint"
-          style={{
-            bottom: along(0),
-            height: `calc(${position} * (100% - ${CAP_PX}px))`,
-          }}
-        />
-        <span
-          className={`absolute left-1/2 h-5 w-8 -translate-x-1/2 translate-y-1/2 rounded-full bg-raised transition-shadow ${
-            gesture.pointer
-              ? 'shadow-[0_0_0_1.5px_var(--color-focus)]'
-              : 'shadow-[0_0_0_1px_var(--color-line-strong)] group-hover:shadow-[0_0_0_1px_var(--color-fg-hint)] group-focus-visible:shadow-[0_0_0_1.5px_var(--color-focus)]'
-          }`}
-          style={{ bottom: along(position) }}
-        >
-          <span className="absolute inset-x-2.5 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-fg-label" />
-        </span>
-      </span>
+      <FaderFace
+        position={position}
+        capRing={
+          gesture.pointer
+            ? 'shadow-[0_0_0_1.5px_var(--color-focus)]'
+            : 'shadow-[0_0_0_1px_var(--color-line-strong)] group-hover:shadow-[0_0_0_1px_var(--color-fg-hint)] group-focus-visible:shadow-[0_0_0_1.5px_var(--color-focus)]'
+        }
+      />
       <DragReadout pointer={gesture.pointer} text={text} />
     </div>
   )

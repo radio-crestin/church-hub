@@ -7,6 +7,7 @@ import { useUndoMixChange } from '../../hooks/useUndoMixChange'
 import { MixerTag } from '../../mixers/components/MixerTag'
 import { useActiveMixerId } from '../../mixers/hooks/useActiveMixerId'
 import { isOnMixer } from '../../mixers/utils/isOnMixer'
+import { pictureSpecs } from '../../shown/utils/pictureSpecs'
 import type { MixState, StripTarget } from '../../types'
 import { formatClock } from '../../utils/formatClock'
 import type { ChangeGroup } from '../../utils/groupChanges'
@@ -54,6 +55,15 @@ export function ChangeGroupItem({
       ? group.changes.slice(0, CONSOLE_RUN_SHOWN)
       : group.changes
   const hidden = group.changes.length - shown.length
+  const pictures = pictureSpecs(
+    shown.map((change) => ({
+      id: String(change.id),
+      target: change.change.target,
+      param: change.change.param,
+      before: change.before,
+      after: change.status === 'skipped' ? change.change.value : change.after,
+    })),
+  )
   const why = reasonText(first.reason, t, i18n.language)
 
   return (
@@ -109,6 +119,7 @@ export function ChangeGroupItem({
                 strip && onSelectStrip ? () => onSelectStrip(strip) : undefined
               }
               onUndo={() => undo.mutate({ target: { changeId: change.id } })}
+              picture={pictures.get(String(change.id))}
             />
           )
         })}

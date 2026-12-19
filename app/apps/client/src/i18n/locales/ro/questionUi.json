@@ -79,8 +79,6 @@
   },
   "eq": {
     "aria": "Curba EQ: {{bands}}",
-    "before": "Înainte",
-    "after": "După",
     "bands": {
       "peq": "{{f}} {{g}} Q {{q}}",
       "lowshelf": "Raft joase {{f}} {{g}}",

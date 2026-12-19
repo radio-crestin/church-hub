@@ -1,6 +1,8 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { MUTE_LOOK } from './muteLook'
+
 interface MuteButtonProps {
   muted: boolean
   /** The strip's name, for screen readers ("Mute Lead Vox"). */
@@ -30,8 +32,8 @@ export function MuteButton({
       data-testid={testId}
       className={`flex h-8 w-full items-center justify-center gap-1 rounded-md text-xs font-medium transition-colors pointer-coarse:h-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 ${
         muted
-          ? 'bg-fg text-app'
-          : 'bg-field text-fg-label enabled:hover:bg-hover enabled:hover:text-fg'
+          ? MUTE_LOOK.muted
+          : `${MUTE_LOOK.open} enabled:hover:bg-hover enabled:hover:text-fg`
       }`}
     >
       <Icon strokeWidth={1.75} className="h-3.5 w-3.5" />

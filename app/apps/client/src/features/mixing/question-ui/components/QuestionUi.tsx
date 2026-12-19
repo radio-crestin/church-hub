@@ -3,11 +3,11 @@ import { lazy, Suspense } from 'react'
 import { BeforeAfterView } from './BeforeAfterView'
 import { ChecklistInput } from './ChecklistInput'
 import { ChoiceCardsInput } from './ChoiceCardsInput'
-import { EqCurveView } from './EqCurveView'
 import { LevelTargetView } from './LevelTargetView'
 import { MicPlacementView } from './MicPlacementView'
 import { NumberInput } from './NumberInput'
 import { StagePositionView } from './StagePositionView'
+import { ShownControl } from '../../shown/components/ShownControl'
 import type { ShownUi, UiAnswer } from '../types'
 
 // Agent-made components cost nothing until one is shown.
@@ -45,7 +45,12 @@ function QuestionUiOfType({ ui, disabled, answer, onAnswer }: QuestionUiProps) {
         />
       )
     case 'eq-curve':
-      return <EqCurveView ui={ui} />
+    case 'knob':
+    case 'dynamics':
+    case 'strip':
+    case 'geq':
+    case 'ringout':
+      return <ShownControl ui={ui} />
     case 'level-target':
       return <LevelTargetView ui={ui} />
     case 'before-after':

@@ -19,6 +19,7 @@ import {
   undeleteMixLocator,
 } from '../../service/mixLocators'
 import { restoreMoment } from '../../service/restoreMoment'
+import { pictureSpecs } from '../../shown/utils/pictureSpecs'
 import type { MixLocator, MixScene } from '../../types'
 import { formatClock } from '../../utils/formatClock'
 import { mixTargetKey } from '../../utils/mixValueKey'
@@ -139,6 +140,15 @@ export function ComparePanel({
       })
   const scene = comparison.kind === 'scene' ? sceneOf(comparison.id) : undefined
   const entries = diff.data ?? []
+  const pictures = pictureSpecs(
+    entries.map((entry) => ({
+      id: `${mixTargetKey(entry.target)}:${entry.param}`,
+      target: entry.target,
+      param: entry.param,
+      before: entry.before,
+      after: entry.after,
+    })),
+  )
   const setupDiffers = setupKinds(
     entries.flatMap((entry) => (entry.setup ? [entry.setup] : [])),
     t,
@@ -318,13 +328,15 @@ export function ComparePanel({
         >
           {entries.map((entry) => {
             const strip = targetStrip(entry.target)
+            const key = `${mixTargetKey(entry.target)}:${entry.param}`
             return (
               <DiffRow
-                key={`${mixTargetKey(entry.target)}:${entry.param}`}
+                key={key}
                 entry={entry}
                 mix={mix}
                 selected={strip !== null && mixTargetKey(strip) === selectedKey}
                 onSelect={strip ? () => select(strip) : null}
+                picture={pictures.get(key)}
               />
             )
           })}

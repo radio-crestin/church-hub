@@ -79,8 +79,6 @@
   },
   "eq": {
     "aria": "EQ curve: {{bands}}",
-    "before": "Before",
-    "after": "After",
     "bands": {
       "peq": "{{f}} {{g}} Q {{q}}",
       "lowshelf": "Low shelf {{f}} {{g}}",
