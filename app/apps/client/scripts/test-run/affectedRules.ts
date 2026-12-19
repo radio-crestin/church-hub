@@ -70,6 +70,10 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
   },
   {
+    files: /^app\/scripts\/check-case-collisions/,
+    specs: /case-collisions/,
+  },
+  {
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,
   },
