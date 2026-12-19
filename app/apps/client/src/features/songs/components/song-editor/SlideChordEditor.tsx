@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { ChordPicker } from './ChordPicker'
 import type { ChordMapping } from '../../types'
 import { localizeChordName } from '../../utils/localizeChordName'
+import { ChordLead } from '../ChordLead'
 
 interface SlideChordEditorProps {
   content: string
@@ -30,10 +31,10 @@ const bareWord = (word: string) =>
 /**
  * The slide's words with their chords above them, each chord starting on its
  * word's first letter as on every screen (slideChordLines). A tap on a word
- * (or on its chord) opens the chord list right under its line, so the word
- * stays in sight: the song's own chords first, then the common ones, a filter (Enter
- * takes the first match, anything typed can be used as it is) and, when the
- * word has a chord, Remove.
+ * (or on its chord) opens the chord picker (ChordPicker) over the page, its
+ * search ready to type in: the song's own chords first, then the common ones
+ * (Enter takes the first match, anything typed can be used as it is) and,
+ * when the word has a chord, the letter it starts on and Remove.
  */
 export function SlideChordEditor({
   content,
@@ -56,10 +57,20 @@ export function SlideChordEditor({
   )
 
   const setChord = (wordIndex: number, chord: string | null) => {
+    const own = chords?.find((c) => c.wordIndex === wordIndex)
     const others = (chords ?? []).filter((c) => c.wordIndex !== wordIndex)
-    const next = chord ? [...others, { wordIndex, chord }] : others
+    // A new chord on the word keeps the letter the old one started on.
+    const next = chord ? [...others, { ...own, wordIndex, chord }] : others
     onChordsChange(next.length > 0 ? next : null)
     setSelectedWord(null)
+  }
+
+  const setLetter = (wordIndex: number, charIndex: number) => {
+    onChordsChange(
+      (chords ?? []).map((c) =>
+        c.wordIndex === wordIndex ? withLetter(c, charIndex) : c,
+      ),
+    )
   }
 
   if (lines.length === 0) {
@@ -75,16 +86,19 @@ export function SlideChordEditor({
       ? undefined
       : lines.flat().find((w) => w.wordIndex === selectedWord)
   const picker = selected && (
-    <div className="w-full min-w-0 basis-full py-1">
-      <ChordPicker
-        key={selected.wordIndex}
-        word={bareWord(selected.word)}
-        current={selected.chord ?? null}
-        songChords={songChords}
-        onPick={(chord) => setChord(selected.wordIndex, chord)}
-        onClose={() => setSelectedWord(null)}
-      />
-    </div>
+    <ChordPicker
+      key={selected.wordIndex}
+      word={bareWord(selected.word)}
+      current={selected.chord ?? null}
+      songChords={songChords}
+      onPick={(chord) => setChord(selected.wordIndex, chord)}
+      letters={{
+        word: selected.word,
+        at: selected.charIndex ?? 0,
+        onPick: (at) => setLetter(selected.wordIndex, at),
+      }}
+      onClose={() => setSelectedWord(null)}
+    />
   )
 
   return (
@@ -94,7 +108,7 @@ export function SlideChordEditor({
           <Fragment key={lineIndex}>
             {/* A little room between lines, none where a long line wraps. */}
             {lineIndex > 0 && <div className="h-2 w-full" />}
-            {line.map(({ word, wordIndex, chord }) => {
+            {line.map(({ word, wordIndex, chord, charIndex }) => {
               const isSelected = selectedWord === wordIndex
               return (
                 <button
@@ -102,29 +116,35 @@ export function SlideChordEditor({
                   type="button"
                   data-testid="slide-chord-word"
                   aria-pressed={isSelected}
-                  data-selected-word={isSelected || undefined}
                   aria-label={chord ? `${word} (${chord})` : word}
                   onClick={() => setSelectedWord(isSelected ? null : wordIndex)}
-                  className={`flex min-h-11 min-w-8 scroll-mt-20 flex-col items-start justify-end rounded-md px-1 pb-1 transition-colors sm:min-h-0 sm:min-w-0 ${
+                  className={`flex min-h-11 min-w-8 flex-col items-start justify-end rounded-md px-1 pb-1 transition-colors sm:min-h-0 sm:min-w-0 ${
                     isSelected
                       ? 'bg-selected ring-2 ring-focus'
                       : 'hover:bg-hover'
                   }`}
                 >
-                  <span
-                    data-testid={chord ? 'slide-chord' : undefined}
-                    className="h-4 text-xs font-bold text-key"
-                  >
-                    {chord ? localizeChordName(chord, language) : ''}
+                  <span className="flex h-4 items-end">
+                    <ChordLead
+                      letters={word.slice(0, charIndex ?? 0)}
+                      className="text-[15px]"
+                    />
+                    <span
+                      data-testid={chord ? 'slide-chord' : undefined}
+                      data-chord-at={charIndex ?? 0}
+                      className="text-xs font-bold text-key"
+                    >
+                      {chord ? localizeChordName(chord, language) : ''}
+                    </span>
                   </span>
                   <span className="text-[15px] text-fg">{word}</span>
                 </button>
               )
             })}
-            {selected && line.includes(selected) && picker}
           </Fragment>
         ))}
       </div>
+      {picker}
 
       {allowClearAll && chords && chords.length > 0 && (
         <button
@@ -138,4 +158,10 @@ export function SlideChordEditor({
       )}
     </div>
   )
+}
+
+/** The chord starting on this letter of its word (0: the first). */
+function withLetter(chord: ChordMapping, charIndex: number): ChordMapping {
+  const { charIndex: _old, ...rest } = chord
+  return charIndex > 0 ? { ...rest, charIndex } : rest
 }

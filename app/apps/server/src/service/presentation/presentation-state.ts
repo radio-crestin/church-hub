@@ -33,6 +33,7 @@ import {
   songs,
 } from '../../db/schema'
 import { createLogger } from '../../utils/logger'
+import { getChordChoice } from '../chord-versions/getChordChoice'
 import { parseSongBackground } from '../songs/parseSongBackground'
 import { resolveSongTitleParts } from '../songs/resolveSongTitleParts'
 
@@ -529,7 +530,10 @@ export function presentTemporarySong(
       return getPresentationState()
     }
 
-    const expandedSlides = presentedSongSlides(input.songId)
+    const chordVersionId = input.presenterUserId
+      ? getChordChoice(input.presenterUserId, input.songId)
+      : null
+    const expandedSlides = presentedSongSlides(input.songId, chordVersionId)
     if (expandedSlides.length === 0) {
       logger.warning(`Song has no slides: ${input.songId}`)
       return getPresentationState()
@@ -554,6 +558,8 @@ export function presentTemporarySong(
         nextItemPreview: input.nextItemPreview,
         scheduleId: input.scheduleId,
         scheduleItemIndex: input.scheduleItemIndex,
+        presenterUserId: input.presenterUserId,
+        chordVersionId,
       },
     }
 
@@ -1374,7 +1380,12 @@ export function refreshPresentedSongSlides(
 
     // Chords and per-slide styling are part of what the projection renders,
     // so they come along: an edited song keeps them while it is live.
-    const expandedSlides = presentedSongSlides(songId)
+    // The presenter's chord version, as they last picked it.
+    const { presenterUserId } = currentState.temporaryContent.data
+    const chordVersionId = presenterUserId
+      ? getChordChoice(presenterUserId, songId)
+      : null
+    const expandedSlides = presentedSongSlides(songId, chordVersionId)
     if (expandedSlides.length === 0) {
       logger.warning(`Song has no slides: ${songId}`)
       return null
@@ -1391,6 +1402,7 @@ export function refreshPresentedSongSlides(
       data: {
         ...currentState.temporaryContent.data,
         slides: expandedSlides,
+        chordVersionId,
         currentSlideIndex,
         title: song?.title ?? currentState.temporaryContent.data.title,
         ...readSongTitleParts(songId),

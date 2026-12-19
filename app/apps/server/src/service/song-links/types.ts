@@ -2,6 +2,8 @@
 export interface SharedSongWord {
   word: string
   chord?: string
+  /** The letter of the word the chord starts on, when not the first */
+  charIndex?: number
 }
 
 /** A slide as a song's public page shows it. */

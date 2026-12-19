@@ -329,16 +329,17 @@
   },
   "chords": {
     "setLabel": "Choose slide label",
-    "searchChord": "Find chord…",
+    "searchChord": "Find or type a chord…",
     "removeChord": "Remove chord",
     "clearAll": "Clear all chords",
-    "useCustom": "Use “{{chord}}”",
+    "useCustom": "Add “{{chord}}”",
     "guitar": "Guitar",
     "piano": "Piano",
     "noChordData": "No diagram available",
     "chordFor": "Chord for “{{word}}”",
     "inThisSong": "In this song",
-    "allChords": "All chords"
+    "allChords": "All chords",
+    "startsOn": "Starts on letter"
   },
   "resetCountDialog": {
     "title": "Reset display count",
@@ -437,16 +438,21 @@
     }
   },
   "textEditor": {
-    "placeholder": "#V1\nFirst line of the first slide\nSecond line\n\n#C1\nThe chorus starts here",
+    "placeholder": "First line of the first slide\nSecond line\n\nA blank line starts the next slide",
     "slideCount_one": "{{count}} slide",
     "slideCount_other": "{{count}} slides",
     "help": {
       "newSlide": "Blank line: new slide",
-      "label": "Slide label"
+      "label": "Tap a label to change it"
     },
     "toolbar": "Text style and chords",
     "chordsHint": "Tap a word to set its chord",
-    "inputLabel": "Song text"
+    "inputLabel": "Song text",
+    "labelFor": "Label for slide {{number}}",
+    "labelOf": "Slide {{number}} label: {{label}}",
+    "labelAuto": "Automatic ({{label}})",
+    "labelOwn": "Or type your own…",
+    "labelUse": "Use"
   },
   "contextMenu": {
     "open": "Open",
@@ -500,5 +506,35 @@
     "desktop": "To export to a folder, use the desktop app.",
     "folder": "Choose an export folder",
     "bundle": "Church Hub song file"
+  },
+  "chordVersions": {
+    "label": "Chords you see",
+    "chip": "Chords: {{name}}",
+    "default": "Default chords",
+    "defaultHint": "The song's own",
+    "yours": "Yours",
+    "by": "by {{name}}",
+    "new": "New version",
+    "edit": "Edit chords",
+    "rename": "Rename",
+    "delete": "Delete",
+    "makeDefault": "Make default",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Capo 2, Simpler",
+    "newTitle": "New chord version",
+    "newMessage": "It starts from the chords you see now. Only you can change it; everyone can pick it.",
+    "create": "Create",
+    "renameTitle": "Rename chord version",
+    "save": "Save",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteMessage": "Whoever picked it goes back to the default chords.",
+    "makeDefaultTitle": "Make “{{name}}” the default?",
+    "makeDefaultMessage": "Its chords become the song's own, for everyone who hasn't picked a version. The song's history keeps the old ones.",
+    "editTitle": "Chords: {{name}}",
+    "editHint": "Click a word to put a chord over it. Changes are saved as you go.",
+    "done": "Done",
+    "error": "Couldn't change the chord versions",
+    "madeDefault": "The song's default chords changed",
+    "editingVersion": "Your chord version “{{name}}”: chords changed here are yours alone, saved at once."
   }
 }

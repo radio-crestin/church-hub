@@ -273,7 +273,12 @@
       "displayKeyLine": "Afișează gama",
       "displayKeyLineDescription": "Afișează gama cântării pe primul slide.",
       "chordScale": "Mărimea acordurilor",
-      "chordScaleHint": "Față de mărimea versurilor"
+      "chordScaleHint": "Față de mărimea versurilor",
+      "chordFont": "Fontul acordurilor",
+      "chordFontSameAsLyrics": "La fel ca versurile",
+      "chordColor": "Culoarea acordurilor",
+      "chordColorAuto": "Automată (auriu, ușor de citit pe slide)",
+      "chordSpacing": "Spațiu deasupra versurilor"
     },
     "bibleOptions": {
       "title": "Setări Biblie",

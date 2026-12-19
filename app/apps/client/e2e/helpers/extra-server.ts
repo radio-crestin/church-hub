@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,12 +9,15 @@ import {
   test,
 } from '@playwright/test'
 
+import { killAndWait } from './kill-and-wait'
+import { spawnTracked } from './spawn-tracked'
 import { makeTempDir, removeTempDir } from './temp-dir'
 import { answeredNo } from './usage-data'
 import { SERVER_PORT, SERVER_READY_LINE } from '../../playwright.config'
 
 const APP_DIR = fileURLToPath(new URL('../../../..', import.meta.url))
 const BOOT_TIMEOUT_MS = 240_000
+const STOP_TIMEOUT_MS = 30_000
 
 /**
  * A second server for a spec that must restart one, e.g. to prove data
@@ -28,8 +31,6 @@ const BOOT_TIMEOUT_MS = 240_000
  * (T-286).
  */
 export class ExtraServer {
-  readonly dataDir = makeTempDir('church-hub-e2e-')
-  readonly databasePath = join(this.dataDir, 'app.db')
   readonly port: number
   readonly baseURL: string
 
@@ -42,6 +43,21 @@ export class ExtraServer {
     this.lanAccess = lanAccess
     this.port = SERVER_PORT + portOffset
     this.baseURL = `http://localhost:${this.port}`
+  }
+
+  private folder: string | undefined
+
+  /**
+   * Its data folder, made on first use: a spec that builds its server when
+   * the file loads makes no folder in the processes that only list its tests.
+   */
+  get dataDir(): string {
+    this.folder ??= makeTempDir('church-hub-e2e-')
+    return this.folder
+  }
+
+  get databasePath(): string {
+    return join(this.dataDir, 'app.db')
   }
 
   /** The server's own record of it (service/lan-access/lanAccessFile.ts). */
@@ -74,7 +90,7 @@ export class ExtraServer {
     if (this.lanAccess && !existsSync(this.lanAccessFile)) {
       writeFileSync(this.lanAccessFile, JSON.stringify({ on: true }))
     }
-    const child = spawn(
+    const child = spawnTracked(
       process.platform === 'win32' ? 'bun.exe' : 'bun',
       [
         'run',
@@ -101,15 +117,16 @@ export class ExtraServer {
     this.process = child
     this.output = ''
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(
-        () =>
+      // One that never gets ready is killed, so no boot outlives its spec.
+      const fail = (why: string) => {
+        clearTimeout(timer)
+        void killAndWait([child]).then(() =>
           reject(
-            new Error(
-              `extra server not ready in time:\n${this.output.slice(-2000)}`,
-            ),
+            new Error(`extra server ${why}:\n${this.output.slice(-2000)}`),
           ),
-        BOOT_TIMEOUT_MS,
-      )
+        )
+      }
+      const timer = setTimeout(() => fail('not ready in time'), BOOT_TIMEOUT_MS)
       const onData = (chunk: Buffer) => {
         this.output += chunk.toString()
         if (SERVER_READY_LINE.test(this.output)) {
@@ -119,14 +136,7 @@ export class ExtraServer {
       }
       child.stdout?.on('data', onData)
       child.stderr?.on('data', onData)
-      child.on('exit', (code) => {
-        clearTimeout(timer)
-        reject(
-          new Error(
-            `extra server exited (${code}):\n${this.output.slice(-2000)}`,
-          ),
-        )
-      })
+      child.on('exit', (code) => fail(`exited (${code})`))
     })
   }
 
@@ -135,6 +145,8 @@ export class ExtraServer {
    * quits (tauri/src/server.rs), and waits for it to exit: it ends its
    * streams and closes its rooms first. Never a signal: on Windows,
    * kill('SIGTERM') terminates the process at once, so nothing of that runs.
+   * One that has not exited in time is killed and the stop fails, so a hung
+   * shutdown shows and still leaves no server behind.
    */
   async stop(): Promise<void> {
     const child = this.process
@@ -142,7 +154,17 @@ export class ExtraServer {
     if (!child || child.exitCode !== null || child.signalCode !== null) return
     const exited = new Promise((resolve) => child.once('exit', resolve))
     child.stdin?.end('SIDECAR SHUTDOWN\n')
-    await exited
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timedOut = new Promise<'timeout'>((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), STOP_TIMEOUT_MS)
+    })
+    const outcome = await Promise.race([exited, timedOut])
+    clearTimeout(timer)
+    if (outcome !== 'timeout') return
+    await killAndWait([child])
+    throw new Error(
+      `extra server did not exit within ${STOP_TIMEOUT_MS / 1000} s of SIDECAR SHUTDOWN; killed it:\n${this.output.slice(-2000)}`,
+    )
   }
 
   /**
@@ -183,9 +205,14 @@ export class ExtraServer {
     expect(res.ok()).toBe(true)
   }
 
+  /** Stops it, then removes its data folder (Windows locks a running server's). */
   async dispose(): Promise<void> {
-    await this.stop()
-    removeTempDir(this.dataDir)
+    try {
+      await this.stop()
+    } finally {
+      if (this.folder) removeTempDir(this.folder)
+      this.folder = undefined
+    }
   }
 }
 

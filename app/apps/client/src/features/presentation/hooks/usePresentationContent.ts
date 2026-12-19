@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useChordVersions } from '~/features/chord-versions/hooks/useChordVersions'
+import { withSlideChords } from '~/features/chord-versions/utils/withSlideChords'
 import { useTemplatedScreen } from '~/features/slide-templates/hooks/useTemplatedScreen'
 import type { DeckShownSlide } from '~/features/slides-deck/types'
 import {
@@ -100,6 +102,12 @@ interface UsePresentationContentOptions {
    * this, so external screens are unaffected.
    */
   previewContent?: TemporaryContent | null
+  /**
+   * A song shows with the chords the viewer picked (their chord version, or
+   * the song's own), not the presenter's: a person's own previews. Screens
+   * leave it off and show what the presenter picked.
+   */
+  ownChords?: boolean
 }
 
 interface UsePresentationContentResult {
@@ -252,9 +260,20 @@ export function usePresentationContent({
   getNextVerse,
   getBookName,
   previewContent = null,
+  ownChords = false,
 }: UsePresentationContentOptions): UsePresentationContentResult {
   const { data: presentationState, isLoading: stateLoading } =
     usePresentationState()
+  const shownContent = previewContent ?? presentationState?.temporaryContent
+  const { pickedChords } = useChordVersions(
+    ownChords && shownContent?.type === 'song'
+      ? shownContent.data.songId
+      : null,
+  )
+  const ownChordsFor = (song: TemporarySongContent): TemporarySongContent =>
+    pickedChords
+      ? { ...song, slides: withSlideChords(song.slides, pickedChords) }
+      : song
   // A presentation's (or its item's, or a topic passage's) template, carried
   // by what is shown
   const shownTemplateId = getShownTemplateId(
@@ -406,7 +425,7 @@ export function usePresentationContent({
         const built =
           previewContent.type === 'song'
             ? buildSongSlideContent(
-                previewContent.data,
+                ownChordsFor(previewContent.data),
                 screen,
                 includeNextSlide,
               )
@@ -541,7 +560,7 @@ export function usePresentationContent({
 
         if (temp.type === 'song') {
           const built = buildSongSlideContent(
-            temp.data,
+            ownChordsFor(temp.data),
             screen,
             includeNextSlide,
           )
@@ -704,6 +723,8 @@ export function usePresentationContent({
     getNextVerse,
     getBookName,
     previewContent,
+    // The viewer's own chord version pick, for their previews.
+    pickedChords,
     beginExit,
     cancelExit,
     shareShown,

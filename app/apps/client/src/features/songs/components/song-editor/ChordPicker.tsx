@@ -1,12 +1,15 @@
-import { Trash2, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LetterChoice } from './LetterChoice'
+import { PickerDialog } from './PickerDialog'
 import { COMMON_CHORDS } from '../../utils/commonChords'
 import {
   deLocalizeChordName,
   localizeChordName,
 } from '../../utils/localizeChordName'
+import { typedChordName } from '../../utils/typedChordName'
 
 interface ChordPickerProps {
   /** The word the chord goes on, named in the picker's title. */
@@ -16,13 +19,22 @@ interface ChordPickerProps {
   songChords: string[]
   /** A chord, or null to take the word's chord off. */
   onPick: (chord: string | null) => void
+  /** The letter of the word its chord starts on, offered once it has one. */
+  letters?: {
+    word: string
+    /** Its offset in the word */
+    at: number
+    onPick: (at: number) => void
+  }
   onClose: () => void
 }
 
 /**
- * The chord list for one word: big enough to hit with a thumb, the song's own
- * chords on top. The filter takes focus only with a mouse, so a tap on a word
- * never pops the phone's keyboard over the list.
+ * The chord list for one word, in a modal (PickerDialog) with its search
+ * field focused, so a chord can be typed at once: the song's own chords on
+ * top, then the common ones, each big enough to hit with a thumb. Any chord
+ * typed that is not in the lists ("Asus", "C/E") is offered first, to create
+ * it.
  */
 export function ChordPicker({
   word,
@@ -30,32 +42,17 @@ export function ChordPicker({
   songChords,
   onPick,
   onClose,
+  letters,
 }: ChordPickerProps) {
   const { t, i18n } = useTranslation('songs')
   const language = i18n.language?.split('-')[0] || 'en'
   const [filter, setFilter] = useState('')
-  const rootRef = useRef<HTMLDivElement>(null)
-  const [autoFocus] = useState(
-    () => window.matchMedia('(pointer: fine)').matches,
-  )
+  const searchRef = useRef<HTMLInputElement>(null)
 
-  // Opened low on the screen, the list would run under the toolbar: the
-  // word moves to the top, with the list right under it.
-  // The word and its list in sight, under the header and above the toolbar;
-  // after the frame, so a picker just closed above has stopped moving the page.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const root = rootRef.current
-      if (!root) return
-      const word = root.parentElement?.parentElement?.querySelector(
-        '[data-selected-word]',
-      )
-      const top = (word ?? root).getBoundingClientRect().top
-      const bottom = root.getBoundingClientRect().bottom
-      if (top >= 64 && bottom <= window.innerHeight - 140) return
-      ;(word ?? root).scrollIntoView({ block: 'start' })
-    })
-    return () => cancelAnimationFrame(frame)
+  // Still in the tap that opened the picker (just shown by PickerDialog), so a
+  // phone brings its keyboard up for the search.
+  useLayoutEffect(() => {
+    searchRef.current?.focus()
   }, [])
 
   const matching = useMemo(() => {
@@ -73,7 +70,13 @@ export function ChordPicker({
       : all
   }, [filter, songChords, language])
   const ownCount = filter.trim() ? 0 : songChords.length
-  const custom = deLocalizeChordName(filter.trim(), language)
+  const typed = typedChordName(filter, language)
+  // A typed chord not listed yet; text that is no chord only when nothing
+  // matches it.
+  const custom =
+    typed ??
+    (matching.length === 0 ? deLocalizeChordName(filter.trim(), language) : '')
+  const create = custom && !matching.includes(custom) ? custom : null
 
   const chordButton = (chord: string) => (
     <button
@@ -82,9 +85,9 @@ export function ChordPicker({
       onClick={() => onPick(chord)}
       aria-pressed={chord === current}
       data-testid="slide-chord-option"
-      className={`min-h-11 rounded-md px-1 text-sm font-semibold transition-colors sm:min-h-8 ${
+      className={`min-h-11 rounded-md px-1 text-sm font-semibold transition-colors sm:min-h-9 ${
         chord === current
-          ? 'bg-panel text-key ring-2 ring-inset ring-key'
+          ? 'bg-field text-key ring-2 ring-inset ring-key'
           : 'text-fg hover:bg-hover'
       }`}
     >
@@ -93,84 +96,87 @@ export function ChordPicker({
   )
 
   return (
-    <div
-      ref={rootRef}
-      data-testid="slide-chord-picker"
-      className="rounded-lg border border-line bg-field p-2"
+    <PickerDialog
+      title={t('chords.chordFor', { word })}
+      onClose={onClose}
+      testId="slide-chord-picker"
     >
-      <div className="mb-2 flex items-center gap-2">
+      <div className="px-3 pb-2">
         <input
-          type="text"
+          ref={searchRef}
+          type="search"
+          enterKeyHint="done"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              const chord = matching[0] ?? custom
-              if (chord) onPick(chord)
-            }
-            if (e.key === 'Escape') {
-              e.stopPropagation()
-              onClose()
-            }
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            const chord = create ?? (typed || matching[0])
+            if (chord) onPick(chord)
           }}
-          placeholder={t('chords.chordFor', { word })}
-          aria-label={t('chords.chordFor', { word })}
+          placeholder={t('chords.searchChord')}
+          aria-label={t('chords.searchChord')}
           data-testid="slide-chord-filter"
-          autoFocus={autoFocus}
           autoCapitalize="off"
           autoCorrect="off"
+          autoComplete="off"
           spellCheck={false}
-          className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-focus sm:min-h-8 sm:text-sm"
+          className="min-h-11 w-full rounded-md border border-line bg-field px-3 text-base text-fg placeholder:text-fg-hint focus:outline-none focus:ring-2 focus:ring-focus sm:min-h-9 sm:text-sm"
         />
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common:buttons.close')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg-label hover:bg-hover sm:size-8"
-        >
-          <X size={16} />
-        </button>
       </div>
 
-      {ownCount > 0 && (
-        <>
-          <p className="mb-1 px-1 text-xs text-fg-hint">
-            {t('chords.inThisSong')}
-          </p>
-          <div className="mb-2 grid grid-cols-5 gap-1 sm:grid-cols-10">
-            {matching.slice(0, ownCount).map(chordButton)}
-          </div>
-        </>
-      )}
-      {ownCount > 0 && (
-        <p className="mb-1 px-1 text-xs text-fg-hint">
-          {t('chords.allChords')}
-        </p>
-      )}
-      <div className="grid max-h-48 grid-cols-5 gap-1 overflow-y-auto overscroll-contain sm:max-h-36 sm:grid-cols-10">
-        {matching.slice(ownCount).map(chordButton)}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+        {create && (
+          <button
+            type="button"
+            onClick={() => onPick(create)}
+            data-testid="slide-chord-create"
+            className="mb-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-field px-2 text-sm font-medium text-fg hover:bg-hover sm:min-h-9"
+          >
+            <Plus size={14} />
+            {t('chords.useCustom', {
+              chord: localizeChordName(create, language),
+            })}
+          </button>
+        )}
+        {ownCount > 0 && (
+          <>
+            <p className="mb-1 px-1 text-xs text-fg-hint">
+              {t('chords.inThisSong')}
+            </p>
+            <div className="mb-2 grid grid-cols-5 gap-1 sm:grid-cols-6">
+              {matching.slice(0, ownCount).map(chordButton)}
+            </div>
+            <p className="mb-1 px-1 text-xs text-fg-hint">
+              {t('chords.allChords')}
+            </p>
+          </>
+        )}
+        <div className="grid grid-cols-5 gap-1 sm:grid-cols-6">
+          {matching.slice(ownCount).map(chordButton)}
+        </div>
       </div>
-      {filter.trim() && matching.length === 0 && (
-        <button
-          type="button"
-          onClick={() => onPick(custom)}
-          className="mt-1 min-h-11 w-full rounded-md bg-panel px-2 text-sm font-medium text-fg hover:bg-hover sm:min-h-8"
-        >
-          {t('chords.useCustom', { chord: filter.trim() })}
-        </button>
-      )}
+
       {current && (
-        <button
-          type="button"
-          onClick={() => onPick(null)}
-          data-testid="slide-chord-remove"
-          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md text-sm font-medium text-danger hover:bg-hover sm:min-h-8"
-        >
-          <Trash2 size={14} />
-          {t('chords.removeChord')}
-        </button>
+        <div className="border-t border-line px-3 pb-2">
+          {letters && (
+            <LetterChoice
+              word={letters.word}
+              at={letters.at}
+              onPick={letters.onPick}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => onPick(null)}
+            data-testid="slide-chord-remove"
+            className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md text-sm font-medium text-danger hover:bg-hover sm:min-h-9"
+          >
+            <Trash2 size={14} />
+            {t('chords.removeChord')}
+          </button>
+        </div>
       )}
-    </div>
+    </PickerDialog>
   )
 }

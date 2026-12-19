@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { openAuditLog } from '../admin/openAuditLog'
 import { addDevice } from '../sync/addDevice'
+import { advertiseEntityTypes } from '../sync/advertiseEntityTypes'
 import { advertiseGzipBodies } from '../sync/advertiseGzipBodies'
 import { commitChanges } from '../sync/commitChanges'
 import { compact } from '../sync/compact'
@@ -52,6 +53,7 @@ sync.onError(handleSyncError)
 // Every /sync route, the owner's (/sync/owner/*) included. Each body is
 // capped where it is read (readJsonBody, or a route's own limit).
 sync.use('/sync/*', advertiseGzipBodies)
+sync.use('/sync/*', advertiseEntityTypes)
 
 sync.get('/sync/openapi.json', (c) => c.json(syncOpenApi))
 

@@ -18,12 +18,12 @@ export async function startSignalingRelay(
 }
 
 /** The same relay, with what it printed: a line per request it answered. */
-export function startSignalingRelayProcess(
+export async function startSignalingRelayProcess(
   url = SIGNALING_RELAY_URL,
   origin = SERVER_BASE_URL,
   env: Record<string, string> = {},
 ): Promise<BackendProcess> {
-  return startBackendProcess(
+  const relay = startBackendProcess(
     'src/node/server.ts',
     {
       NODE_ENV: 'development',
@@ -34,4 +34,6 @@ export function startSignalingRelayProcess(
     },
     { ready: [/\[server\] Church Hub backend listening/] },
   )
+  await relay.ready
+  return relay
 }

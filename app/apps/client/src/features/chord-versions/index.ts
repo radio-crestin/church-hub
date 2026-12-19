@@ -1,0 +1,6 @@
+export { ChordVersionPicker } from './components/ChordVersionPicker'
+export { OwnVersionNote } from './components/OwnVersionNote'
+export { useChordVersions } from './hooks/useChordVersions'
+export { useOwnVersionChords } from './hooks/useOwnVersionChords'
+export type * from './types'
+export { withSlideChords } from './utils/withSlideChords'

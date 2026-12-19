@@ -1,9 +1,9 @@
 import type { ChordMapping, LocalSlide } from '../types'
 
 /**
- * A slide's chords, by word position. The one place the editors read them, so
- * where they come from (today the slide itself, later the operator's chord
- * version) changes here alone.
+ * A slide's own chords (the song's default ones), by word position. The
+ * editors read them through `useSlideChords`, which shows the user's own
+ * chord version instead when that is their pick.
  */
 export function chordsForSlide(
   slide: Pick<LocalSlide, 'chords'>,

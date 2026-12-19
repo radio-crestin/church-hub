@@ -330,16 +330,17 @@
   },
   "chords": {
     "setLabel": "Alege eticheta slide-ului",
-    "searchChord": "Caută acord…",
+    "searchChord": "Caută sau scrie un acord…",
     "removeChord": "Scoate acordul",
     "clearAll": "Șterge toate acordurile",
-    "useCustom": "Folosește „{{chord}}”",
+    "useCustom": "Adaugă „{{chord}}”",
     "guitar": "Chitară",
     "piano": "Pian",
     "noChordData": "Nu există diagramă",
     "chordFor": "Acord pentru „{{word}}”",
     "inThisSong": "Din această cântare",
-    "allChords": "Toate acordurile"
+    "allChords": "Toate acordurile",
+    "startsOn": "Începe pe litera"
   },
   "resetCountDialog": {
     "title": "Resetează numărul de afișări",
@@ -439,17 +440,22 @@
     }
   },
   "textEditor": {
-    "placeholder": "#V1\nPrimul vers de pe primul slide\nAl doilea vers\n\n#C1\nAici începe refrenul",
+    "placeholder": "Primul vers de pe primul slide\nAl doilea vers\n\nUn rând gol începe slide-ul următor",
     "slideCount_one": "{{count}} slide",
     "slideCount_few": "{{count}} slide-uri",
     "slideCount_other": "{{count}} de slide-uri",
     "help": {
       "newSlide": "Rând gol: slide nou",
-      "label": "Etichetă slide"
+      "label": "Atinge o etichetă ca s-o schimbi"
     },
     "toolbar": "Stilul textului și acordurile",
     "chordsHint": "Atinge un cuvânt pentru acord",
-    "inputLabel": "Textul cântării"
+    "inputLabel": "Textul cântării",
+    "labelFor": "Eticheta slide-ului {{number}}",
+    "labelOf": "Eticheta slide-ului {{number}}: {{label}}",
+    "labelAuto": "Automată ({{label}})",
+    "labelOwn": "Sau scrie una proprie…",
+    "labelUse": "Folosește"
   },
   "contextMenu": {
     "open": "Deschide",
@@ -505,5 +511,35 @@
     "desktop": "Pentru a exporta într-un folder, folosește aplicația desktop.",
     "folder": "Alege un folder pentru export",
     "bundle": "Fișier de cântări Church Hub"
+  },
+  "chordVersions": {
+    "label": "Acordurile pe care le vezi",
+    "chip": "Acorduri: {{name}}",
+    "default": "Acordurile implicite",
+    "defaultHint": "Cele ale cântării",
+    "yours": "A ta",
+    "by": "de {{name}}",
+    "new": "Variantă nouă",
+    "edit": "Editează acordurile",
+    "rename": "Redenumește",
+    "delete": "Șterge",
+    "makeDefault": "Fă-o implicită",
+    "nameLabel": "Nume",
+    "namePlaceholder": "de ex. Capo 2, Mai simplu",
+    "newTitle": "Variantă nouă de acorduri",
+    "newMessage": "Pornește de la acordurile pe care le vezi acum. Doar tu o poți schimba; toți o pot alege.",
+    "create": "Creează",
+    "renameTitle": "Redenumește varianta",
+    "save": "Salvează",
+    "deleteTitle": "Ștergi „{{name}}”?",
+    "deleteMessage": "Cine a ales-o revine la acordurile implicite.",
+    "makeDefaultTitle": "Faci „{{name}}” implicită?",
+    "makeDefaultMessage": "Acordurile ei devin ale cântării, pentru toți cei care n-au ales o variantă. Istoricul cântării le păstrează pe cele vechi.",
+    "editTitle": "Acorduri: {{name}}",
+    "editHint": "Apasă pe un cuvânt ca să pui un acord deasupra lui. Modificările se salvează pe loc.",
+    "done": "Gata",
+    "error": "Variantele de acorduri nu s-au putut schimba",
+    "madeDefault": "Acordurile implicite ale cântării s-au schimbat",
+    "editingVersion": "Varianta ta de acorduri „{{name}}”: acordurile schimbate aici sunt doar ale tale și se salvează pe loc."
   }
 }

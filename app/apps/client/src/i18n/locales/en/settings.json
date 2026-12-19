@@ -1437,7 +1437,11 @@
           "role_one": "{{count, number}} role",
           "role_other": "{{count, number}} roles",
           "user_one": "{{count, number}} user",
-          "user_other": "{{count, number}} users"
+          "user_other": "{{count, number}} users",
+          "chord_version_one": "{{count, number}} chord version",
+          "chord_version_other": "{{count, number}} chord versions",
+          "user_chord_choice_one": "{{count, number}} chord version pick",
+          "user_chord_choice_other": "{{count, number}} chord version picks"
         },
         "pendingListed": "Latest {{listed, number}} of {{total, number}}",
         "showMore": "Show more",
@@ -1464,7 +1468,9 @@
           "music_playlist": "Playlist",
           "setting": "Setting",
           "role": "Role",
-          "user": "User"
+          "user": "User",
+          "chord_version": "Chord version",
+          "user_chord_choice": "Chord version pick"
         },
         "settingName": {
           "search_synonyms": "Search synonyms",

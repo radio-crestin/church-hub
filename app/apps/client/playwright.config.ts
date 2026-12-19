@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
+import { nameE2eRunDir } from './e2e/helpers/run-dir'
 import { PORT_OFFSETS, PORTS_PER_SERVER } from './e2e/helpers/server-ports'
 
 // Resolve `localhost` to 127.0.0.1 (the server binds IPv4 0.0.0.0; Node ≥17
@@ -32,12 +33,16 @@ export const SERVER_COUNT = Number(
 // Not 3000 (the installed app) nor 3001 (the dev server). A run that landed
 // on the running app drove its real projector and database ("slides appear
 // with nobody presenting", T-030).
-const BASE_PORT = Number(process.env.TEST_PORT ?? '3099')
+export const BASE_PORT = Number(process.env.TEST_PORT ?? '3099')
 
 // Every server the suite starts (these, the specs' own, their children)
 // keeps the data key sealing saved secrets in a file next to its database,
 // never in the developer's keychain.
 process.env.CHURCH_HUB_SECRET_STORE = 'file'
+
+// Every temp folder the run makes goes in one folder of its own, which
+// globalTeardown removes (e2e/helpers/run-dir.ts).
+nameE2eRunDir()
 
 /** Everything one worker's test server is reached by. */
 function testServer(index: number) {
@@ -135,6 +140,7 @@ const API_SPECS = /\.api\.spec\.ts$/
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
+  globalTeardown: './e2e/global-teardown.ts',
   // Files are spread over the workers; a file's tests run in order on one
   // worker, against that worker's own server (see SERVER_COUNT).
   fullyParallel: false,

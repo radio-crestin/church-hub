@@ -3,17 +3,15 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
-  rmSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 import { LOCK_STALE_MS, withLock } from '../../../scripts/review-shell-lock'
 
 const SCRIPTS = join(
@@ -81,7 +79,7 @@ function devFolders(home: string): { builds: string; cache: string } {
  */
 test('review builds and caches go to church-hub-dev, never the installed app’s folder, and build from a task session', async () => {
   await test.step('what older scripts left in the installed app’s folder moves over; the app’s own files stay', () => {
-    const home = mkdtempSync(join(tmpdir(), 'dev-folder-'))
+    const home = makeTempDir('dev-folder-')
     try {
       const { data, cache } = bases(home)
       const appData = join(data, 'church-hub')
@@ -108,12 +106,12 @@ test('review builds and caches go to church-hub-dev, never the installed app’s
       expect(readdirSync(appData)).toContain('app.db')
       expect(readdirSync(appCache)).toContain('WebKit')
     } finally {
-      rmSync(home, { recursive: true, force: true })
+      removeTempDir(home)
     }
   })
 
   await test.step('a stale review lock is taken over despite a live pid; bun install leaves a read-only .git/config alone', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'review-lock-'))
+    const dir = makeTempDir('review-lock-')
     try {
       const lock = join(dir, '.review-build.lock')
       mkdirSync(lock)
@@ -141,7 +139,7 @@ test('review builds and caches go to church-hub-dev, never the installed app’s
       expect(run.status, run.stderr).toBe(0)
     } finally {
       chmodSync(dir, 0o755)
-      rmSync(dir, { recursive: true, force: true })
+      removeTempDir(dir)
     }
   })
 })
