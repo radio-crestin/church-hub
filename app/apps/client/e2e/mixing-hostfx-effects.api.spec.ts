@@ -16,7 +16,8 @@ import { catalogKey } from '../src/features/mixing/hostfx/utils/catalogKey'
  * and found from the catalog without the engine; a routed slot takes a chain
  * of two (a preset, a position), a parameter and a bypass, runs only while
  * its console is connected, and loses one;
- * host_fx_slots shows the chain. Installed plug-ins are off until an
+ * host_fx_slots shows the chain. A song's recall and a virtual mixer
+ * configuration (CH-324) put chains back through the engine. Installed plug-ins are off until an
  * administrator allows them, and only an administrator scans (none are
  * installed on an e2e server). The voice isolator's download is the
  * administrator's too (stubbed: nothing is downloaded), installed only with
@@ -519,6 +520,53 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
       slotId: SLOT_ID,
       effectId: 'plate',
     })
+  })
+
+  test('a virtual mixer configuration puts the chains back, playing (CH-324)', async ({
+    request,
+  }) => {
+    for (const effect of await chainOf(request)) {
+      await tool(request, 'host_fx_remove', {
+        slotId: SLOT_ID,
+        effectId: effect.id,
+      })
+    }
+    await tool(request, 'host_fx_add', {
+      slotId: SLOT_ID,
+      effect: 'plate',
+      preset: 'Lead vocal',
+    })
+    const base = '/api/mixing/mixers/virtual/configurations'
+    const res = await request.post(base, { data: { name: 'Host FX plate' } })
+    expect(res.status(), await res.text()).toBe(200)
+    const configId = (await res.json()).data.configuration.id as number
+    try {
+      await tool(request, 'host_fx_remove', {
+        slotId: SLOT_ID,
+        effectId: 'plate',
+      })
+      const emptied = (await slots(request)).find((s) => s.slotId === SLOT_ID)
+      expect(emptied).toMatchObject({ running: false, chain: [] })
+
+      const applied = await request.post(`${base}/${configId}/apply`, {
+        data: {},
+      })
+      expect(applied.status(), await applied.text()).toBe(200)
+      expect((await applied.json()).data).toMatchObject({
+        sections: ['hostFx'],
+        applied: 1,
+      })
+      const back = (await slots(request)).find((s) => s.slotId === SLOT_ID)
+      expect(back?.chain.map((e) => e.id)).toEqual(['plate'])
+      // Through the engine, as a song's recall: the chain plays again.
+      expect(back?.running).toBe(true)
+    } finally {
+      await request.delete(`${base}/${configId}`)
+      await tool(request, 'host_fx_remove', {
+        slotId: SLOT_ID,
+        effectId: 'plate',
+      })
+    }
   })
 
   test('a viewer reads the effects but never changes them', async ({
