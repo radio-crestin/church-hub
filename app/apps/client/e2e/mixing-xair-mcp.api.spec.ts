@@ -320,6 +320,58 @@ test.describe('Mixing: X Air parity of the agents tools (XR18 emulator)', () => 
     })
     expect(Number(await value(request, '/-prefs/rta/decay'))).toBeCloseTo(4, 0)
   })
+
+  test("osc_get_meters reads the X Air's other banks: inputs, USB, effects, outputs, automix, DCAs", async ({
+    request,
+  }) => {
+    type Meters = {
+      meters: Record<string, { channel: string; flag: string | null }[]>
+    }
+    const all = await tool<Meters>(request, 'osc_get_meters', {
+      category: 'console',
+    })
+    expect(Object.keys(all.meters).sort()).toEqual(
+      ['automix', 'dca', 'fx', 'inputs', 'outputs'].sort(),
+    )
+    const channels = (bank: string) =>
+      all.meters[bank]?.map((m) => m.channel) ?? []
+    expect(channels('inputs')).toEqual(
+      expect.arrayContaining(['in/01', 'usbin/18']),
+    )
+    expect(channels('fx')).toEqual(
+      expect.arrayContaining(['fx/1/in/L', 'fx/4/out/R']),
+    )
+    expect(channels('fx').some((c) => c.includes('/rtn/'))).toBe(false)
+    expect(channels('outputs')).toEqual(
+      expect.arrayContaining(['out/lr/L', 'out/usb/01', 'out/phones/R']),
+    )
+    expect(channels('dca')).toEqual(['dca/1', 'dca/2', 'dca/3', 'dca/4'])
+    expect(all.meters.automix?.every((m) => m.flag === null)).toBe(true)
+
+    const dcas = await tool<Meters>(request, 'osc_get_meters', {
+      category: 'console_dca',
+    })
+    expect(Object.keys(dcas.meters)).toEqual(['dca'])
+    // The strips' meters stay apart from the console's other banks.
+    const strips = await tool<Meters>(request, 'osc_get_meters', {})
+    expect(
+      Object.values(strips.meters)
+        .flat()
+        .some((m) => m.channel.startsWith('usbin/')),
+    ).toBe(false)
+    const rest = await request.get('/api/mixing/meters?category=console_in')
+    expect(rest.status()).toBe(200)
+    expect(Object.keys((await rest.json()).data.meters)).toEqual(['inputs'])
+    // An agent's read keeps them streaming a few seconds, then they stop: the next spec finds them off.
+    await expect
+      .poll(
+        async () =>
+          (await (await request.get('/api/mixing/meters/streaming')).json())
+            .data.console,
+        { timeout: 20_000 },
+      )
+      .toBe(false)
+  })
 })
 
 test.describe('Mixing: applying a console setup needs mixing.setup (practice mixer)', () => {
@@ -337,6 +389,12 @@ test.describe('Mixing: applying a console setup needs mixing.setup (practice mix
     request,
     baseURL,
   }) => {
+    // An X32 has no other meter banks to read.
+    const noBanks = await request.post('/api/mixing/tools/osc_get_meters', {
+      data: { category: 'console' },
+    })
+    expect(noBanks.status(), await noBanks.text()).toBe(400)
+
     const { setupId } = await tool<{ setupId: string }>(
       request,
       'console_setup_plan',
