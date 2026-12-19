@@ -6,7 +6,9 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { withDatabase } from './helpers/plain-secrets'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { TEST_DB_PATH } from '../playwright.config'
 
 /**
  * The Recordings view (Mixing › Recordings) on the practice mixer: record
@@ -177,6 +179,8 @@ test.describe('Mixing: the Recordings view', () => {
         timeout: 10_000,
       })
       .toBeGreaterThan(2000)
+    // Nothing lost, so no warning.
+    await expect(live.getByTestId('mixing-recordings-dropped')).toHaveCount(0)
     await page.getByTestId('mixing-recordings-live-stop').click()
     await expect(live).toBeHidden({ timeout: 20_000 })
 
@@ -229,6 +233,97 @@ test.describe('Mixing: the Recordings view', () => {
     await confirm.getByRole('button', { name: 'Delete' }).click()
     await expect(row).toHaveCount(0)
     expect(await recordingNamed(request, renamed)).toBeUndefined()
+  })
+
+  test('a recording that loses audio says how much while it records', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    // As the audio process reports it when the computer falls behind: 1.8 s at 48 kHz.
+    await page.routeWebSocket(/\/ws$/, (ws) => {
+      const server = ws.connectToServer()
+      server.onMessage((message) => {
+        const data = typeof message === 'string' ? JSON.parse(message) : null
+        if (
+          data?.type === 'mixing_recording_live' &&
+          data.payload.kind === 'recording'
+        ) {
+          data.payload.droppedFrames = 86_400
+          ws.send(JSON.stringify(data))
+        } else {
+          ws.send(message)
+        }
+      })
+    })
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/?view=recordings')
+    const started = await tool<{ recording: Recording }>(
+      request,
+      'recording_start',
+      { name: `Losing ${Date.now()}`, routing: 'apply' },
+    )
+    const live = page.getByTestId('mixing-recordings-live')
+    await expect(live).toBeVisible({ timeout: 20_000 })
+    await expect(live.getByTestId('mixing-recordings-dropped')).toContainText(
+      '1.8 sec of audio lost: the computer fell behind.',
+    )
+    await tool(request, 'recording_stop', {
+      recordingId: started.recording.id,
+    })
+    await tool(request, 'recording_delete', {
+      recordingId: started.recording.id,
+    })
+  })
+
+  test('a take that lost audio says how much in its row, in amber', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    const take = await shortTake(request, `Lost ${Date.now()}`)
+    // As the audio process reports it when the computer falls behind: 1.8 s at 48 kHz.
+    withDatabase(TEST_DB_PATH, (db) => {
+      db.exec('PRAGMA busy_timeout = 5000')
+      db.prepare(
+        'UPDATE mixing_recordings SET dropped_frames = ? WHERE id = ?',
+      ).run(86_400, take.id)
+    })
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing/?view=recordings')
+    const warning = page
+      .getByTestId(`mixing-recordings-row-${take.id}`)
+      .getByTestId('mixing-recordings-dropped')
+    await expect(warning).toHaveText('1.8 sec lost')
+    await expect(warning).toHaveAttribute(
+      'title',
+      '1.8 sec of audio lost: the computer fell behind while recording',
+    )
+    // The `warning` token, not the hint grey.
+    const colour = await warning.evaluate(
+      (node) => getComputedStyle(node).color,
+    )
+    const token = await page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue('--ch-warning')
+        .trim(),
+    )
+    expect(token).not.toBe('')
+    expect(colour).toBe(
+      await page.evaluate((hex) => {
+        const probe = document.createElement('span')
+        probe.style.color = hex
+        document.body.append(probe)
+        const rgb = getComputedStyle(probe).color
+        probe.remove()
+        return rgb
+      }, token),
+    )
+
+    await setAppLanguage(page, 'ro')
+    await page.reload()
+    await expect(warning).toHaveText('1,8 s pierdute')
+    await tool(request, 'recording_delete', { recordingId: take.id })
   })
 
   test('the loop band, Space and the lanes from the keyboard', async ({
