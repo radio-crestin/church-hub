@@ -8,9 +8,9 @@
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
 // - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
-// - "review": as a Mix review would: reads which tools it has, tries to pan
-//   channel 5 (refused there), then proposes it with proposal_save, saying
-//   in the evidence what Church Hub answered;
+// - "review": as a Mix review would: reads which tools it has, pans channel
+//   5, or, where that is refused (the person approves each change), proposes
+//   it with proposal_save, saying in the evidence what Church Hub answered;
 // - "playbook": starts power-up, reports its step 1 done, then asks the
 //   user about step 2 with ask_user, in its own Church Hub chat;
 // - anything else: echoes it back in Markdown.
@@ -132,6 +132,11 @@ async function answer(text, content) {
     toolUse('tool-4', 'mcp__church-hub__mixing_channels', pan)
     const tried = await callTool('mixing_channels', pan)
     toolResult('tool-4', await tried.text(), !tried.ok)
+    if (tried.ok) {
+      say('I **panned** channel 5 a little to the left.')
+      done()
+      return
+    }
     const proposal = {
       reason: 'Pan channel 5 a little to the left',
       evidence: `mixing_channels answered ${tried.status}; listed: ${listed}`,

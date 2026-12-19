@@ -1034,7 +1034,7 @@
     },
     "proposals": {
       "hint": "Nothing changes until you apply. A backup is taken first, and you can undo each one in Changes.",
-      "empty": "No proposals yet. In a Mix review, agents propose changes here instead of making them.",
+      "empty": "No proposals yet. When you approve each change, agents propose it here instead of making it.",
       "from": "From {{agent}}",
       "applyAll": "Apply all ({{count}})",
       "applied": "Applied. You can undo it in Changes.",
@@ -1048,8 +1048,10 @@
     },
     "review": {
       "title": "Mix review",
-      "description": "An agent listens to the channels and proposes changes here. It can’t change any mixer.",
-      "placeholder": "Listen to the worship team and propose a better vocal blend",
+      "description": "An agent listens to the channels and fixes what it hears. You can undo each change in Agent changes.",
+      "descriptionApprove": "An agent listens to the channels and proposes changes here. Nothing changes until you apply it.",
+      "placeholder": "Listen to the worship team and make the vocals blend better",
+      "approveEach": "Approve each change",
       "agent": "Agent",
       "start": "Start with {{agent}}"
     }
@@ -2438,7 +2440,7 @@
       "answer": "Answer",
       "later": "Later"
     },
-    "review": "Review"
+    "review": "Proposes only"
   },
   "stage": {
     "description": "What is plugged into each console input, who stands at it and what to watch out for. Nothing here changes the console.",

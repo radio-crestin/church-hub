@@ -24,7 +24,9 @@ export interface TerminalRequest {
   rows: number
   /** A conversation's first message, said as the agent starts (Start on a playbook). */
   prompt?: string
-  /** A Mix review: the agent listens and proposes, and is refused every write to a mixer. */
+  /** Runs the mix-review playbook, with `prompt` as what to review: the agent listens and fixes what it hears (proposes, with `review`). */
+  mixReview?: boolean
+  /** Proposals-only: the person approves each change, so the agent proposes and is refused every write to a mixer. */
   review?: boolean
 }
 
@@ -51,7 +53,7 @@ export interface TerminalInfo {
   busy: boolean
   /** What its agent waits on the person for (a question, a permission); null when nothing. */
   waiting: WaitingPrompt | null
-  /** A Mix review: its agent proposes, and writes to no mixer. */
+  /** Proposals-only: the person approves each change; its agent proposes, and writes to no mixer. */
   review: boolean
 }
 

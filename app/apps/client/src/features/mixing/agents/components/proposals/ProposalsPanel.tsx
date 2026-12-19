@@ -16,8 +16,8 @@ interface Decision {
 }
 
 /**
- * What agents propose (a Mix review proposes here instead of changing the
- * mix): the pending ones first, each applied or dismissed by a person, or
+ * What agents propose (a session whose changes the person approves one by
+ * one proposes here instead of changing the mix): the pending ones first, each applied or dismissed by a person, or
  * all those for the connected console at once; then the latest decided.
  * An applied one is undone in Changes.
  */

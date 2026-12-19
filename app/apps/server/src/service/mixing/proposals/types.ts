@@ -6,7 +6,7 @@ export type ProposalStatus = 'pending' | 'applied' | 'dismissed'
 
 /**
  * Mix changes an agent proposes for one mixer, kept until a person applies
- * or dismisses them: what a Mix review session does instead of writing.
+ * or dismisses them: what a proposals-only session (the person approves each change) does instead of writing.
  */
 export interface MixProposal {
   id: string

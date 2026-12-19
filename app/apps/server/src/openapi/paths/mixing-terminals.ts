@@ -43,7 +43,7 @@ const terminal = {
     review: {
       type: 'boolean',
       description:
-        'A Mix review: its agent proposes (proposal_save) and is refused every tool that could write to a mixer.',
+        'Proposals-only (the person approves each change): its agent proposes (proposal_save) and is refused every tool that could write to a mixer.',
     },
     waiting: {
       type: ['object', 'null'],
@@ -138,11 +138,17 @@ export const mixingTerminalsPaths = {
                   description:
                     'The conversation\'s first message, said as the agent starts (Mixing\'s Start on a playbook: "Run the Church Hub playbook …"). Only for an agent shown as a conversation.',
                 },
+                mixReview: {
+                  type: 'boolean',
+                  default: false,
+                  description:
+                    'A Mix review: it starts as a conversation running the mix-review playbook, with `prompt` as what to review (none: the agent asks). The agent listens to the channels and makes the changes itself, each one undoable in Changes; with `review`, it proposes them instead. Not for a shell.',
+                },
                 review: {
                   type: 'boolean',
                   default: false,
                   description:
-                    "A Mix review: the agent listens and proposes, and can't write to any mixer. The session connects with its own token, so Church Hub knows which session calls; every tool that could change a mixer is refused (403) and left out of its tool list. Claude Code and Codex get only Church Hub's MCP server. It starts as a conversation running the mix-review playbook, with `prompt` as what to review (none: the agent asks). Not for a shell.",
+                    "Proposals-only: the person approves each change, so the agent proposes (proposal_save) and can't write to any mixer. The session connects with its own token, so Church Hub knows which session calls; every tool that could change a mixer is refused (403) and left out of its tool list. Claude Code and Codex get only Church Hub's MCP server. Only for an agent shown as a conversation.",
                 },
               },
             },

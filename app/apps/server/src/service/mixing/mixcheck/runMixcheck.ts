@@ -43,7 +43,7 @@ function cliArgs(args: MixcheckArgs): string[] {
  * Runs church_hub.mixcheck in the agents' Python (python_env) without
  * blocking the server: an args array, never a shell, stopped when the caller
  * gives up. Its tool calls (it reads the recording through them) go out under
- * the caller's session token, so a Mix review's are a review's too. Returns
+ * the caller's session token, so a proposals-only session's stay its own. Returns
  * mixcheck's JSON.
  */
 export function runMixcheck(

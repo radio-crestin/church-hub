@@ -5,7 +5,7 @@
 // - "ask": a command that needs approval (item/commandExecution/requestApproval);
 // - "review": as a Mix review would, through the Church Hub MCP server its
 //   `-c mcp_servers…` overrides name (with only that one server, it says
-//   "strict"): tries to pan channel 5 (refused there), then proposes it;
+//   "strict"): pans channel 5, or proposes it where that is refused;
 // - anything else: an agent message, streamed in two deltas.
 // Each thread/resume's params go in `codex-resumes.jsonl`; with a
 // `codex-signed-out` file beside it, a thread can't start, as when Codex
@@ -59,13 +59,14 @@ const callTool = (name, input) => {
   })
 }
 
-/** What a Mix review does: a write (refused there), then the same as a proposal. */
+/** What a Mix review does: a write, or the same as a proposal where the person approves each change. */
 async function review() {
   const pan = {
     channels: [{ target: 'channel:5', pan: -20 }],
     reason: 'Pan channel 5 a little to the left',
   }
   const tried = await callTool('mixing_channels', pan)
+  if (tried.ok) return 'I panned channel 5 a little to the left.'
   const proposed = await callTool('proposal_save', {
     reason: 'Pan channel 5 a little to the left',
     evidence: `mixing_channels answered ${tried.status}; strict: ${church().strict}`,

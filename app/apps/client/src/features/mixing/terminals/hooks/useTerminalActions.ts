@@ -13,7 +13,9 @@ export interface StartTerminal {
   rows: number
   /** A conversation's first message (Start on a playbook; a Mix review's request). */
   prompt?: string
-  /** A Mix review: the agent proposes and can't write to any mixer. */
+  /** Runs the mix-review playbook, with `prompt` as what to review. */
+  mixReview?: boolean
+  /** Proposals-only: the person approves each change, so the agent proposes and can't write to any mixer. */
   review?: boolean
 }
 

@@ -33,7 +33,7 @@ export interface LaunchContext {
   agentSessionId: string | null
   /** That session has something to resume, not only an id. */
   resumable: boolean
-  /** A Mix review: Claude Code and Codex get only the session's own MCP server, never one registered with the shared agent token. */
+  /** Proposals-only: Claude Code and Codex get only the session's own MCP server, never one registered with the shared agent token. */
   review: boolean
 }
 
@@ -79,7 +79,7 @@ function codexServer(ctx: LaunchContext): string[] {
 }
 
 /**
- * Codex's MCP config, as `-c` overrides. A Mix review sets the whole
+ * Codex's MCP config, as `-c` overrides. A proposals-only session sets the whole
  * `mcp_servers` table, which replaces the person's own (Codex's
  * `--strict-mcp-config`): a Church Hub registered there with the shared
  * agent token would let the review write to a mixer.

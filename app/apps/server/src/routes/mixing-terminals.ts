@@ -57,7 +57,7 @@ const size = (value: unknown, fallback: number) => {
 /** The longest first message a new conversation takes. */
 const PROMPT_MAX = 2000
 
-/** POST /api/mixing/terminals: who runs, where, shown how, its first size and first message, whether it is a Mix review (an agent's permission mode is Settings › Mixing › AI agents'). */
+/** POST /api/mixing/terminals: who runs, where, shown how, its first size and first message, whether it runs a Mix review and whether it only proposes (an agent's permission mode is Settings › Mixing › AI agents'). */
 async function spawnFrom(req: Request, caller: TerminalCaller) {
   const body = await readBody(req)
   const agent = body.agent as TerminalAgent
@@ -76,8 +76,11 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
   if (prompt && (mode !== 'conversation' || agent === 'shell')) {
     throw new TerminalError('prompt starts an agent shown as a conversation')
   }
-  if (body.review === true && mode !== 'conversation') {
+  if (body.mixReview === true && mode !== 'conversation') {
     throw new TerminalError('A Mix review starts as a conversation')
+  }
+  if (body.review === true && mode !== 'conversation') {
+    throw new TerminalError('Approving each change needs a conversation')
   }
   if (prompt.length > PROMPT_MAX) {
     throw new TerminalError(`prompt is at most ${PROMPT_MAX} characters`)
@@ -90,6 +93,7 @@ async function spawnFrom(req: Request, caller: TerminalCaller) {
       cols: size(body.cols, 100),
       rows: size(body.rows, 30),
       ...(prompt && { prompt }),
+      mixReview: body.mixReview === true,
       review: body.review === true,
     },
     caller,

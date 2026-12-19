@@ -1050,7 +1050,7 @@
     },
     "proposals": {
       "hint": "Nimic nu se schimbă până nu aplici. Întâi se face o copie de siguranță, iar fiecare se poate anula din Modificări.",
-      "empty": "Nicio propunere încă. Într-o revizie a mixului, agenții propun aici schimbările în loc să le facă.",
+      "empty": "Nicio propunere încă. Când aprobi fiecare schimbare, agenții o propun aici în loc s-o facă.",
       "from": "De la {{agent}}",
       "applyAll": "Aplică tot ({{count}})",
       "applied": "Aplicată. O poți anula din Modificări.",
@@ -1065,8 +1065,10 @@
     },
     "review": {
       "title": "Revizie a mixului",
-      "description": "Un agent ascultă canalele și propune aici schimbări. Nu poate modifica niciun mixer.",
-      "placeholder": "Ascultă echipa de laudă și propune un amestec mai bun al vocilor",
+      "description": "Un agent ascultă canalele și corectează ce aude. Poți anula orice schimbare din Modificările agenților.",
+      "descriptionApprove": "Un agent ascultă canalele și propune aici schimbări. Nimic nu se schimbă până nu aplici.",
+      "placeholder": "Ascultă echipa de laudă și potrivește mai bine vocile",
+      "approveEach": "Aprob eu fiecare schimbare",
       "agent": "Agent",
       "start": "Pornește cu {{agent}}"
     }
@@ -2492,7 +2494,7 @@
       "answer": "Răspunde",
       "later": "Mai târziu"
     },
-    "review": "Revizie"
+    "review": "Doar propune"
   },
   "stage": {
     "description": "Ce e conectat la fiecare intrare a mixerului, cine stă acolo și la ce să fii atent. Nimic de aici nu schimbă mixerul.",

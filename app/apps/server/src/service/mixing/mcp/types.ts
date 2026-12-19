@@ -24,7 +24,7 @@ export interface ToolCaller {
    * playbook steps and the agent's questions.
    */
   sessionId?: string
-  /** That session is a Mix review: it proposes, and every tool that could write to a mixer is refused. */
+  /** That session is proposals-only (the person approves each change): it proposes, and every tool that could write to a mixer is refused. */
   review?: boolean
   /** Aborts when the caller gives up: the REST request closes, or the agent cancels the MCP call. */
   signal?: AbortSignal
@@ -44,7 +44,7 @@ export interface MixingTool<I extends z.ZodType = z.ZodType, O = unknown> {
   readOnly?: boolean
   /**
    * Not read-only, but it writes to no mixer (a proposal, a memory row, a
-   * question, a capture that leaves the routing alone): a Mix review
+   * question, a capture that leaves the routing alone): a proposals-only
    * session may call it. Every other write is refused there.
    */
   review?: true

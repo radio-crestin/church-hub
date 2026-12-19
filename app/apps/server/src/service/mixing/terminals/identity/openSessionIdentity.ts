@@ -4,7 +4,7 @@ import { type SessionIdentity, sessionIdentities } from './sessionIdentities'
 const newSessionToken = () =>
   `chs_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
 
-/** Gives a new session its own token; `review`: a Mix review, which only proposes. */
+/** Gives a new session its own token; `review`: proposals-only, the person approving each change. */
 export function openSessionIdentity(
   terminalId: string,
   review: boolean,

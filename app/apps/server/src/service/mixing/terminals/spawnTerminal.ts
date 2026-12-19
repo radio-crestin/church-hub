@@ -31,7 +31,7 @@ const newTerminalId = () =>
  * headless as a conversation or in a PTY, or the shell, working in that
  * folder or the one the person chose. Claude Code gets its session id now,
  * so its terminal and its conversation are one session. Each session gets
- * its own token (its MCP identity); a Mix review's is refused every write
+ * its own token (its MCP identity); a proposals-only one's is refused every write
  * to a mixer.
  */
 export function spawnTerminal(
@@ -47,7 +47,7 @@ export function spawnTerminal(
   }
   const folder =
     request.folder === null ? null : checkWorkingFolder(request.folder)
-  if (request.review && request.agent === 'shell') {
+  if ((request.mixReview || request.review) && request.agent === 'shell') {
     throw new TerminalError('A Mix review runs an agent, not a shell')
   }
   const id = newTerminalId()
@@ -76,8 +76,8 @@ export function spawnTerminal(
   }
   terminalRegistry.set(id, session)
   session.start()
-  const prompt = request.review
-    ? mixReviewPrompt(request.prompt)
+  const prompt = request.mixReview
+    ? mixReviewPrompt(request.prompt, request.review === true)
     : request.prompt
   if (prompt && session instanceof ConversationSession) {
     session.begin(prompt)

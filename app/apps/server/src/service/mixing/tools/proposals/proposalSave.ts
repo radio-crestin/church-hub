@@ -11,7 +11,7 @@ export const proposalSaveTool = defineTool({
     'Propose mix changes for the person to apply: they are saved (proposal_list) and shown in the Mixing page with your reason, your evidence and the mixer they are for, ' +
     'where the person presses Apply or Dismiss, or Apply all. Nothing is written until they apply: then a console backup is taken first, the values go through ' +
     "that mixer's own write path as your change, approved by them, and can be undone in Changes. One proposal per idea (one problem, its fix), smallest change first. " +
-    'In a Mix review session this is how you change the mix: every write tool is refused there. ' +
+    'In a proposals-only session (the person chose to approve each change) this is how you change the mix: every write tool is refused there. ' +
     "The virtual mixer's Host FX: target `hostfx:<slotId>:<effectId>` (host_fx_slots), param `bypass` or a parameter's id (host_fx_params), in a proposal of its own; " +
     'no console backup is taken for those, and each is undone in Changes.',
   input: z.object({
