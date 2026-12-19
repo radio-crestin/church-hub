@@ -272,9 +272,13 @@
       "title": "Setări cântare",
       "displayKeyLine": "Afișează gama",
       "displayKeyLineDescription": "Afișează gama cântării pe primul slide.",
-      "displayChords": "Afișează acordurile",
-      "displayChordsDescription": "Afișează acordurile deasupra versurilor pe ecran.",
-      "chordFontSize": "Mărimea acordurilor"
+      "chordScale": "Mărimea acordurilor",
+      "chordScaleHint": "Față de mărimea versurilor",
+      "chordFont": "Fontul acordurilor",
+      "chordFontSameAsLyrics": "La fel ca versurile",
+      "chordColor": "Culoarea acordurilor",
+      "chordColorAuto": "Automată (auriu, ușor de citit pe slide)",
+      "chordSpacing": "Spațiu deasupra versurilor"
     },
     "bibleOptions": {
       "title": "Setări Biblie",
@@ -471,6 +475,7 @@
     "bundled": {
       "classic": "Clasic",
       "stage": "Scenă",
+      "chords": "Acorduri",
       "lower_third": "Bandă de jos",
       "kiosk": "Kiosk",
       "verses_evening": "Versete · seară",

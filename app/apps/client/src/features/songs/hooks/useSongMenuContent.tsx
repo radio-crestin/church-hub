@@ -13,6 +13,7 @@ import { usePresentTemporarySong } from '~/features/presentation'
 import { useProposeMenuItem } from '~/features/proposals/hooks/useProposeMenuItem'
 import { usePermissions } from '~/provider/permissions-provider'
 import type { ContextMenuContent, ContextMenuItem } from '~/ui/menu'
+import { preferredSongEditorMode } from '../utils/preferredSongEditorMode'
 
 export interface SongMenuTarget {
   id: number
@@ -113,7 +114,7 @@ export function useSongMenuContent({
             navigate({
               to: '/songs/$songId',
               params: { songId: String(song.id) },
-              search: { edit: 'slides' },
+              search: { edit: preferredSongEditorMode() },
             }),
           separatorBefore: true,
           testId: 'song-menu-edit',

@@ -67,6 +67,7 @@ export function CandidateEditorPanel({
         <SongTextEditor
           // Each candidate's text is its own.
           key={item.tempId}
+          songId={null}
           slides={draft.slides}
           onSlidesChange={(slides) => patch({ slides })}
         />

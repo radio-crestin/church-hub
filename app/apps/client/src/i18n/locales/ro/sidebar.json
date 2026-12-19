@@ -22,6 +22,7 @@
     "expand": "Extinde bara laterală",
     "collapseSidebar": "Restrânge bara laterală",
     "openMenu": "Deschide meniul",
+    "openMenuUnread": "Deschide meniul, mesaje necitite",
     "closeMenu": "Închide meniul",
     "resize": "Lățimea barei laterale"
   },
@@ -47,9 +48,7 @@
     "unread": "Notificări necitite"
   },
   "tabs": {
-    "present": "Proiecție",
-    "more": "Mai multe",
-    "moreUnread": "Mai multe, mesaje necitite"
+    "present": "Proiecție"
   },
   "groups": {
     "live": "Live",

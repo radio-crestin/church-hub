@@ -1,10 +1,12 @@
 import { setDefaultResultOrder } from 'node:dns'
-import { availableParallelism } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
+import { e2eWorkers } from './e2e/helpers/e2e-workers'
+import { nameE2eRunDir } from './e2e/helpers/run-dir'
 import { PORT_OFFSETS, PORTS_PER_SERVER } from './e2e/helpers/server-ports'
+import { testPort } from './e2e/helpers/test-port'
 
 // Resolve `localhost` to 127.0.0.1 (the server binds IPv4 0.0.0.0; Node ≥17
 // would otherwise try ::1 first and fail). We must use the literal hostname
@@ -22,22 +24,29 @@ const ROOT_DIR = dirname(fileURLToPath(import.meta.url))
  * presentation state broadcast to every client, so two specs presenting
  * content on the same server stomp on each other. Giving every worker its own
  * server, database and ports isolates that state, so the suite runs in
- * parallel. Override the count with E2E_WORKERS; `--workers` above it fails.
+ * parallel. The count is SF_TEST_WORKERS, else E2E_WORKERS, else what the
+ * machine's idle CPUs carry (e2e-workers.ts); `--workers` above it fails.
+ * Fixed here once, so every worker process (which loads this file again,
+ * under another load) counts the same servers.
  */
-export const SERVER_COUNT = Number(
-  process.env.E2E_WORKERS ??
-    Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2))),
-)
+export const SERVER_COUNT = e2eWorkers()
+process.env.SF_TEST_WORKERS = String(SERVER_COUNT)
 
 // Not 3000 (the installed app) nor 3001 (the dev server). A run that landed
 // on the running app drove its real projector and database ("slides appear
-// with nobody presenting", T-030).
-const BASE_PORT = Number(process.env.TEST_PORT ?? '3099')
+// with nobody presenting", T-030). In a task's worktree it is the task's own
+// port block (test-port.ts).
+export const BASE_PORT = testPort()
+process.env.TEST_PORT = String(BASE_PORT)
 
 // Every server the suite starts (these, the specs' own, their children)
 // keeps the data key sealing saved secrets in a file next to its database,
 // never in the developer's keychain.
 process.env.CHURCH_HUB_SECRET_STORE = 'file'
+
+// Every temp folder the run makes goes in one folder of its own, which
+// globalTeardown removes (e2e/helpers/run-dir.ts).
+nameE2eRunDir()
 
 /** Everything one worker's test server is reached by. */
 function testServer(index: number) {
@@ -117,14 +126,15 @@ export const PUBLIC_APP_URL = SERVER.publicAppUrl
 export const SERVER_READY_LINE = /\[startup\] === Server Ready/
 
 // Serve the built client from the test server. CI builds it in its own step;
-// locally it is built here. Never `dev:web`: it frees port 3000 first, which
+// locally it is built here, only when its sources changed since the last
+// build (scripts/ensure-client-build.ts). Never `dev:web`: it frees port 3000 first, which
 // kills the desktop app or the dev server running there.
 const isCI = !!process.env.CI
 // No shell syntax beyond `&&` (cmd.exe has it too): the suite runs on
 // macOS, Windows and Linux before every release. Env and cwd go through
 // webServer's own options.
 const serveBuiltClient = 'bun run apps/server/src/index.ts'
-const buildClient = 'bun run --cwd apps/client build'
+const buildClient = 'bun apps/client/scripts/ensure-client-build.ts'
 
 /**
  * Specs that drive only the API or a script: they never open a page, so their
@@ -135,6 +145,7 @@ const API_SPECS = /\.api\.spec\.ts$/
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
+  globalTeardown: './e2e/global-teardown.ts',
   // Files are spread over the workers; a file's tests run in order on one
   // worker, against that worker's own server (see SERVER_COUNT).
   fullyParallel: false,

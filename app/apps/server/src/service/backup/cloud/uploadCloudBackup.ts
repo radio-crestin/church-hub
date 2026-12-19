@@ -21,10 +21,10 @@ import { stripResources } from './resources/stripResources'
 import { runExclusive } from './runExclusive'
 import { sha256File } from './sha256File'
 import { uploadBackupFiles } from './uploadBackupFiles'
-import { Database } from 'bun:sqlite'
 import { createLogger } from '../../../utils/logger'
 import { backupTempPath } from '../backupTempPath'
 import { checkBackupCopy } from '../checkBackupCopy'
+import { openTempCopy } from '../openTempCopy'
 import { snapshotDatabase } from '../snapshotDatabase'
 import { removeChat } from '../withoutChat'
 import { removeSecrets } from '../withoutSecrets'
@@ -39,7 +39,7 @@ const logger = createLogger('backup')
  * saved sign-ins and keys (removeSecrets) nor the chat (removeChat).
  */
 async function splitCopy(plainPath: string, published: PublishedLibrary) {
-  const db = new Database(plainPath)
+  const db = openTempCopy(plainPath)
   try {
     removeSecrets(db)
     removeChat(db)

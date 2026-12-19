@@ -10,7 +10,8 @@
   "kind": {
     "created": "Created the song",
     "edited": "Edited",
-    "restored": "Restored an earlier version"
+    "restored": "Restored an earlier version",
+    "chords_default": "Made a chord version the default"
   },
   "summary": {
     "created_one": "Started with {{count}} slide",

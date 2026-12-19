@@ -164,6 +164,25 @@ export interface LibrarySongBookmark extends LibraryRecord {
   sungAt: number | null
 }
 
+/** A user's own chords for a song (service/chord-versions). */
+export interface LibraryChordVersion extends LibraryRecord {
+  songUuid: string
+  /** For the updates feed only. */
+  songTitle?: string
+  ownerUuid: string
+  name: string
+  slides: { content: string; chords: unknown[] | null }[]
+}
+
+/** The chord version a user last picked for a song; null is its default. */
+export interface LibraryChordChoice extends LibraryRecord {
+  userUuid: string
+  songUuid: string
+  /** For the updates feed only. */
+  songTitle?: string
+  chordVersionUuid: string | null
+}
+
 /** A free-text row between bookmarks (song or Bible). */
 export interface LibraryBookmarkNote extends LibraryRecord {
   content: string
@@ -248,6 +267,9 @@ export interface LibraryFile {
   settings: LibrarySetting[]
   roles: LibraryRole[]
   users: LibraryUser[]
+  /* T-322: absent from files written before (read as empty). */
+  chordVersions: LibraryChordVersion[]
+  chordChoices: LibraryChordChoice[]
   tombstones: LibraryTombstone[]
 }
 

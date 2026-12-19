@@ -29,6 +29,9 @@ function portableContent(
   delete data.scheduleId
   // Each device draws it with its own templates (replacePresentationState).
   delete data.templateId
+  // This device's users and chord versions; the chords travel in the slides.
+  delete data.presenterUserId
+  delete data.chordVersionId
 
   if (content.type === 'song') {
     const song = content.data

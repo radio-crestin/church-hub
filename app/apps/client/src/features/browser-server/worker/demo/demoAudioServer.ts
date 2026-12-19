@@ -67,8 +67,8 @@ function state() {
 /**
  * The demo's stand-in for the church PC's audio server (the desktop app's
  * player the server's music player drives over HTTP): it answers the same
- * calls and keeps a clock, with no sound, so the demo's player plays, moves
- * on and shows its progress as the PC's does.
+ * calls and keeps a clock, so the demo's player plays, moves on and shows
+ * its progress as the PC's does. The page plays the sound (DemoMusicSound).
  */
 export async function answerAudioRequest(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url)

@@ -4,6 +4,7 @@ import {
   Bookmark,
   CalendarDays,
   FolderOpen,
+  Guitar,
   ListMusic,
   Music,
   Settings,
@@ -33,6 +34,8 @@ const ENTITY_ICONS: Record<SyncEntityType, LucideIcon> = {
   setting: Settings,
   role: Shield,
   user: User,
+  chord_version: Guitar,
+  user_chord_choice: Guitar,
 }
 
 /** One queued local change: its kind's icon, its title and when it was made. */

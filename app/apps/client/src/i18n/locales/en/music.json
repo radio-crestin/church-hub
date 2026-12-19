@@ -67,6 +67,7 @@
   "player": {
     "title": "Player",
     "nowPlaying": "Now playing",
+    "playFailed": "This track can’t be played: its file may have been moved or deleted. Rescan its folder.",
     "queue": "Queue",
     "queueCount_one": "{{count}} track in queue",
     "queueCount_other": "{{count}} tracks in queue",

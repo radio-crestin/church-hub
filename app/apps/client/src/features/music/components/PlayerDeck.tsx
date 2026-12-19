@@ -32,17 +32,23 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
       testId="music-now-playing"
     >
       {state.error && (
-        <div className="flex items-start gap-2 rounded-lg bg-field p-2.5 text-sm text-fg">
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg bg-field p-2.5 text-sm text-fg"
+        >
           <AlertTriangle
-            className="h-4 w-4 mt-0.5 shrink-0 text-fg-label"
+            className="h-4 w-4 mt-0.5 shrink-0 text-danger"
             strokeWidth={1.5}
           />
-          <span>{state.error}</span>
+          <span>{t('player.playFailed')}</span>
         </div>
       )}
       <div className="space-y-3 group-data-[stuck=true]/pinned:flex group-data-[stuck=true]/pinned:items-center group-data-[stuck=true]/pinned:gap-2 group-data-[stuck=true]/pinned:space-y-0">
         <div className="min-w-0 group-data-[stuck=true]/pinned:flex-1">
-          <NowPlaying currentTrack={player.currentTrack} />
+          <NowPlaying
+            currentTrack={player.currentTrack}
+            isPlaying={state.isPlaying}
+          />
         </div>
 
         <div className="group-data-[stuck=true]/pinned:hidden">

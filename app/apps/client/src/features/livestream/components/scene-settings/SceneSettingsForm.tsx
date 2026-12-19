@@ -200,7 +200,8 @@ export function SceneSettingsForm({
             </button>
           </div>
 
-          <div>
+          {/* No keys to press on a touch screen */}
+          <div className="touch:hidden">
             <div className="flex items-center justify-between mb-2">
               <label className="block text-sm font-medium text-fg">
                 {t('scenes.shortcuts')}

@@ -64,6 +64,14 @@ export const screens = sqliteTable(
       .notNull()
       .default(true),
     /**
+     * Draw a song's chords above its lyrics on this screen (the musicians'
+     * screens). Per screen, not per template: the same theme can be used by
+     * the projector without chords and a stage monitor with them.
+     */
+    showChords: integer('show_chords', { mode: 'boolean' })
+      .notNull()
+      .default(false),
+    /**
      * The slide template this screen draws with (slide_templates.id); its
      * design canvas, layouts, clock and next-slide strip. Set for every screen
      * (move-screen-layouts-into-templates, seed-screens, createScreen).

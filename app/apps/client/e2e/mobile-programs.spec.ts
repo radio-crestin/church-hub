@@ -83,10 +83,10 @@ test.describe('A program on a phone', () => {
     await expect(page.getByTestId('mobile-tab-bar')).toBeInViewport()
     await expect(page.getByTestId('schedule-phone-stage')).toHaveCount(0)
     await expect(page.getByTestId('live-preview')).toHaveCount(0)
-    // Nothing live: no picture; next starts the program.
-    await expect(page.getByTestId('schedule-phone-live-thumbnail')).toHaveCount(
-      0,
-    )
+    // Nothing live: the empty screen; next starts the program.
+    await expect(
+      page.getByTestId('schedule-phone-live-thumbnail'),
+    ).toHaveAttribute('data-live', 'false')
 
     const item = page.getByTestId('schedule-item').first()
     await item.getByText(SONG_TITLE).click()
@@ -114,8 +114,8 @@ test.describe('A program on a phone', () => {
     await page.goBack()
     await page.getByTestId('schedule-phone-hide').click()
     await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-    await expect(page.getByTestId('schedule-phone-live-thumbnail')).toHaveCount(
-      0,
-    )
+    await expect(
+      page.getByTestId('schedule-phone-live-thumbnail'),
+    ).toHaveAttribute('data-live', 'false')
   })
 })

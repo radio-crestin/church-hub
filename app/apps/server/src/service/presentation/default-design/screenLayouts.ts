@@ -88,6 +88,14 @@ const primary: ScreenLayout = {
   clockWhenIdle: true,
 }
 
+/** The stage "Amin": bottom-right of the lyrics, above the next-slide strip. */
+export const STAGE_AMEN: TextSlot = {
+  box: box(68, 4, 23, 50),
+  maxFontSize: 52,
+  alignment: 'right',
+  verticalAlignment: 'bottom',
+}
+
 /**
  * Stage / confidence monitor: big left-aligned text read at a glance, a top
  * band for the clock and labels, and the bottom 22% left free for the
@@ -103,20 +111,22 @@ const stage: ScreenLayout = {
     alignment: 'left',
     verticalAlignment: 'top',
   },
+  // Kept clear of the "Amin" under it.
   lastSlideLyrics: {
-    box: box(13, 4, 24, 4),
+    box: box(13, 4, 33, 4),
     maxFontSize: 120,
     alignment: 'left',
     verticalAlignment: 'top',
   },
   songKey: { box: box(3, 40, 89, 4), maxFontSize: 52, alignment: 'left' },
-  // Top, between the gama/Amin and the clock: the next-slide strip owns the bottom.
+  // Top, between the gama and the clock: the next-slide strip owns the bottom.
   songTitle: {
     box: box(3, 32, 89, 30),
     maxFontSize: 40,
     alignment: 'center',
   },
-  amen: { box: box(3, 40, 89, 4), maxFontSize: 52, alignment: 'left' },
+  // Bottom-right, as on every screen, just above the next-slide strip.
+  amen: STAGE_AMEN,
   reference: { box: box(3, 30, 89, 4), maxFontSize: 56, alignment: 'left' },
   scripture: {
     box: box(13, 4, 24, 4),

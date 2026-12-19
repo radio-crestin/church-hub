@@ -1,8 +1,8 @@
 import { checkBackupCopy } from './checkBackupCopy'
+import { openTempCopy } from './openTempCopy'
 import { snapshotDatabase } from './snapshotDatabase'
 import { removeChat } from './withoutChat'
 import { removeSecrets } from './withoutSecrets'
-import { Database } from 'bun:sqlite'
 
 /**
  * A consistent snapshot of the database at `path` (a temp file,
@@ -16,7 +16,7 @@ export async function exportBackupCopy(
   { keepSecrets }: { keepSecrets: boolean },
 ): Promise<void> {
   snapshotDatabase(path)
-  const db = new Database(path)
+  const db = openTempCopy(path)
   try {
     removeChat(db)
     if (!keepSecrets) removeSecrets(db)
