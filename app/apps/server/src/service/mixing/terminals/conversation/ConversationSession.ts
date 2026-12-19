@@ -15,6 +15,7 @@ import {
   VIEWER_MAX_PENDING,
 } from '../constants'
 import { isDroppedFile } from '../dropped-files/isDroppedFile'
+import { isReviewSession } from '../identity/isReviewSession'
 import { endProcessTree } from '../stream/endProcessTree'
 import type {
   LaunchPlan,
@@ -156,6 +157,7 @@ export class ConversationSession {
       mode: this.mode,
       busy: this.busy,
       waiting: this.waiting(),
+      review: isReviewSession(this.id),
     }
   }
 

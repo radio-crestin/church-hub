@@ -258,3 +258,44 @@ export const mixingVirtualConfigs = sqliteTable('mixing_virtual_configs', {
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
 })
+
+/**
+ * Mix changes an agent proposes for one mixer, kept until a person applies
+ * or dismisses them (CH-325). Local to this computer. Created by the
+ * add-mixing-proposals migration.
+ */
+export const mixingProposals = sqliteTable(
+  'mixing_proposals',
+  {
+    id: text('id').primaryKey(),
+    // The agent that proposed it ("Claude Code"); NULL for a playbook step without one.
+    agent: text('agent'),
+    // The Church Hub session it came from (its terminal id); NULL from an agent outside one.
+    sessionId: text('session_id'),
+    reason: text('reason').notNull(),
+    // What it measured or heard that led to it: numbers, in plain words.
+    evidence: text('evidence'),
+    // 'console' | 'virtual', and the mixer's id (a saved console's, 'virtual').
+    mixerKind: text('mixer_kind').notNull(),
+    mixerId: text('mixer_id').notNull(),
+    // JSON MixValue[]: the values it proposes.
+    changes: text('changes').notNull(),
+    // 'pending' | 'applied' | 'dismissed'
+    status: text('status').notNull(),
+    // The change group an applied proposal wrote (undone as one in Changes).
+    groupId: text('group_id'),
+    // The console backup taken just before it was applied (mixing_scenes).
+    snapshotId: integer('snapshot_id'),
+    // How many of its values the safety rules held back when applied.
+    skipped: integer('skipped').notNull().default(0),
+    playbookId: text('playbook_id'),
+    step: integer('step'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    decidedAt: integer('decided_at', { mode: 'timestamp_ms' }),
+    // The person who applied or dismissed it.
+    decidedBy: integer('decided_by'),
+  },
+  (table) => [
+    index('idx_mixing_proposals_status').on(table.status, table.createdAt),
+  ],
+)

@@ -11,7 +11,6 @@ import {
   CLAUDE_MCP_FILE,
   MCP_SERVER_NAME,
   SESSION_ENV,
-  SESSION_HEADER,
   TOKEN_ENV,
   TOOL_TIMEOUT_SEC,
 } from '../constants'
@@ -34,6 +33,8 @@ export interface LaunchContext {
   agentSessionId: string | null
   /** That session has something to resume, not only an id. */
   resumable: boolean
+  /** A Mix review: Claude Code gets only the session's own MCP server, never one registered with the shared agent token. */
+  review: boolean
 }
 
 /** Claude Code headless, as the Agent SDK runs it: stream-json both ways, permission prompts on stdio. */
@@ -67,14 +68,13 @@ function codexArgs(ctx: LaunchContext, modeArgs: string[]): string[] {
 
 const toml = (text: string) => JSON.stringify(text)
 
-/** Codex's MCP config, as `-c` overrides: Church Hub over HTTP, the token from the environment. */
+/** Codex's MCP config, as `-c` overrides: Church Hub over HTTP, the session's token from the environment. */
 function codexConfig(ctx: LaunchContext): string[] {
   const server = `mcp_servers.${MCP_SERVER_NAME}`
   return [
     `${server}.url=${toml(ctx.mcpUrl)}`,
     `${server}.bearer_token_env_var=${toml(TOKEN_ENV)}`,
     `${server}.http_headers={ "X-Church-Hub-Agent" = "Codex" }`,
-    `${server}.env_http_headers={ ${toml(SESSION_HEADER)} = ${toml(SESSION_ENV)} }`,
     `${server}.tool_timeout_sec=${TOOL_TIMEOUT_SEC}`,
     ...(ctx.cwd === ctx.sessionDir
       ? [`projects={ ${toml(ctx.cwd)} = { trust_level = "trusted" } }`]
@@ -86,8 +86,8 @@ function codexConfig(ctx: LaunchContext): string[] {
  * The program, arguments and environment of a new terminal (AI Mixing's
  * buildLaunchPlan): Claude Code with the session's MCP config and know-how
  * plugin, Codex with its MCP config as overrides, or this computer's shell.
- * Every one gets the agent token and Church Hub's address in its
- * environment. An agent shown as a conversation runs headless (Claude
+ * Every one gets its session's own token (its MCP identity) and Church
+ * Hub's address in its environment. An agent shown as a conversation runs headless (Claude
  * Code's stream-json, Codex's app server). Throws when the agent's CLI
  * isn't installed.
  */
@@ -118,6 +118,7 @@ export function launchPlan(ctx: LaunchContext): LaunchPlan {
           ...modeArgs,
           '--mcp-config',
           join(ctx.sessionDir, CLAUDE_MCP_FILE),
+          ...(ctx.review ? ['--strict-mcp-config'] : []),
           '--plugin-dir',
           ctx.sessionDir,
           '--allowedTools',

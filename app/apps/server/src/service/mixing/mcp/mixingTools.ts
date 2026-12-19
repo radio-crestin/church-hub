@@ -19,6 +19,7 @@ import { obsTools } from '../tools/obs'
 import { pagesTools } from '../tools/pages'
 import { performersTools } from '../tools/performers'
 import { playbooksTools } from '../tools/playbooks'
+import { proposalsTools } from '../tools/proposals'
 import { recordingAnalysisTools } from '../tools/recordingAnalysis'
 import { recordingImportTools } from '../tools/recordingImport'
 import { recordingsTools } from '../tools/recordings'
@@ -42,6 +43,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...scenesTools,
   ...appDataTools,
   ...mapTools,
+  ...proposalsTools,
   ...playbooksTools,
   ...memoryTools,
   ...notesTools,

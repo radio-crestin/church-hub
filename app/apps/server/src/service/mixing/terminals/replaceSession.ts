@@ -11,7 +11,7 @@ import type { TerminalInfo } from './types'
  * shown as `mode`: the old one ends first (its viewers get `replaced` and
  * attach to the new one at once), so Claude Code's or Codex's session is
  * resumed by one program at a time. The new one has a fresh plan, so a
- * rotated agent token and the current permission mode reach it.
+ * the current permission mode reaches it (the session keeps its own token).
  *
  * Callers run it through oneReplaceAtATime. The new one starts only if it
  * is still the registered one: closed meanwhile (a close, Church Hub

@@ -25,6 +25,7 @@ import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingProposals } from './add-mixing-proposals'
 import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRingouts } from './add-mixing-ringouts'
 import { addMixingRooms } from './add-mixing-rooms'
@@ -589,6 +590,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_virtual_configs',
     'Running add mixing virtual configs migration',
     () => addMixingVirtualConfigs(rawDb),
+  )
+  // Agents' proposals, each for one mixer, applied or dismissed by a person (CH-325).
+  runStep(
+    'add_mixing_proposals',
+    'Running add mixing proposals migration',
+    () => addMixingProposals(rawDb),
   )
   // Agents' pages: HTML views an agent made (CH-281).
   runStep('add_mixing_pages', 'Running add mixing pages migration', () =>

@@ -1,5 +1,6 @@
 import { requireShellRunner } from './access/requireShellRunner'
 import type { TerminalCaller } from './access/TerminalCaller'
+import { sessionIdentities } from './identity/sessionIdentities'
 import { notifyTerminalsChanged } from './notifyTerminalsChanged'
 import { terminalRegistry } from './terminalRegistry'
 import { stopSessionRuns } from '../playbooks/runs/stopSessionRuns'
@@ -14,6 +15,7 @@ export function killTerminal(id: string, caller: TerminalCaller): boolean {
   const session = terminalRegistry.get(id)
   if (!session) return false
   terminalRegistry.delete(id)
+  sessionIdentities.delete(id)
   void session.close()
   stopSessionRuns(id)
   notifyTerminalsChanged()
