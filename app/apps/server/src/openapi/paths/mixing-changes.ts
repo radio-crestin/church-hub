@@ -339,4 +339,118 @@ export const mixingChangesPaths = {
       },
     },
   },
+  '/api/mixing/test/hostfx-engine-exit': {
+    post: {
+      tags: ['Mixing'],
+      summary: "Kill Host FX's fake audio engine (test servers only)",
+      description:
+        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true, with the fake audio engine), 404 elsewhere: the fake audio process dies as a real one can, its slots gone, so the e2e specs see the server run them again. `failRestarts`: how many of the next tries to run a slot fail. Needs `mixing.setup`.',
+      security,
+      requestBody: {
+        required: false,
+        content: json({
+          type: 'object',
+          properties: { failRestarts: { type: 'integer', minimum: 0 } },
+        }),
+      },
+      responses: {
+        '200': {
+          description: 'It died',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'object',
+                properties: { exited: { type: 'boolean' } },
+              },
+            },
+          }),
+        },
+      },
+    },
+  },
+  '/api/mixing/test/broadcast-write': {
+    post: {
+      tags: ['Mixing'],
+      summary:
+        'Write to the broadcast mix as automation or the assistant (test servers only)',
+      description:
+        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: lets the e2e specs write to the broadcast mix as `automation` or `ai`, with the guards those get while it is on air (locks, protected speech and master, 10 dB steps, the rate limit). Each change names its node by name (`at`; none: the whole mix) and, for an insert, its id. Needs `mixing.control`.',
+      security,
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          properties: {
+            changes: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  at: { type: 'string' },
+                  insert: { type: 'string' },
+                  param: { type: 'string' },
+                  value: {
+                    oneOf: [
+                      { type: 'number' },
+                      { type: 'string' },
+                      { type: 'boolean' },
+                    ],
+                  },
+                },
+                required: ['param', 'value'],
+              },
+            },
+            source: { type: 'string', enum: ['operator', 'automation', 'ai'] },
+            reason: { type: 'string' },
+          },
+          required: ['changes', 'source'],
+        }),
+      },
+      responses: {
+        '200': {
+          description: 'Applied and skipped',
+          content: json({
+            type: 'object',
+            properties: { data: trackedResult },
+          }),
+        },
+        '409': {
+          description: 'On air: only a person applies this',
+          content: errorBody,
+        },
+      },
+    },
+  },
+  '/api/mixing/test/broadcast-feed-drop': {
+    post: {
+      tags: ['Mixing'],
+      summary: "End a broadcast mix feed's ffmpeg (test servers only)",
+      description:
+        "Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: the feed's ffmpeg ends as a crash would, so the e2e specs see OBS fail over to the backup and the audio process start the feed again. Needs `mixing.setup`.",
+      security,
+      requestBody: {
+        required: true,
+        content: json({
+          type: 'object',
+          properties: { feed: { type: 'string', enum: ['mix', 'backup'] } },
+          required: ['feed'],
+        }),
+      },
+      responses: {
+        '200': {
+          description: 'It ended',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'object',
+                properties: { dropped: { type: 'boolean' } },
+              },
+            },
+          }),
+        },
+      },
+    },
+  },
 }

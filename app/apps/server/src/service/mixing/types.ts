@@ -83,10 +83,47 @@ export type StripTarget =
   | { kind: 'main' }
 
 /**
+ * A Host FX slot on the virtual mixer (CH-324), on the saved console
+ * `console` its slot is routed on: its whole chain (no `effect`), or one
+ * effect of it (`effect` its id in the chain, `type` the built-in effect or
+ * plug-in it is). `label` is how Changes names it ("Vox Chain · Vocal Plate").
+ * Its params: `chain` (the chain as JSON), `bypass`, `param/<id>` (a built-in
+ * effect's) and `plugin/<id>` (an installed plug-in's, in its units).
+ */
+export interface HostFxTarget {
+  kind: 'hostfx'
+  console: string
+  slot: string
+  effect?: string
+  type?: string
+  label: string
+}
+
+/**
+ * The broadcast mix on the virtual mixer (CH-299): the whole mix (`mix`), a
+ * channel, group or effects bus by its name, or the master; `insert` one
+ * effect of its chain, by id. `label` is how Changes names it ("Broadcast ·
+ * Preacher", "Broadcast · Master · ss-eq"). Its params: a strip's
+ * (`trimDb`, `invert`, `delayMs`, `faderDb`, `pan`, `group`, `send/<bus>`,
+ * `follow`), a chain's `inserts` (JSON), an insert's `param/<id>`, `bypass`
+ * and `preset`, and the mix's `config`, `enabled`, `manualProfile`,
+ * `profiles`, `rules`, `detect`, `output` and `onAir`.
+ */
+export interface BroadcastTarget {
+  kind: 'broadcast'
+  node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
+  name?: string
+  insert?: string
+  label: string
+}
+
+/**
  * What a mix value sets. A strip; `send`: a channel's send into a bus (X Air:
  * buses 7-10 are its FX sends); `fx`: an effects rack slot; `headamp`: a
  * preamp by the console's own number (X32 0-127, X Air 1-24); `console`: any
- * other parameter, by its OSC address in `param` (links, mute groups, routing).
+ * other parameter, by its OSC address in `param` (links, mute groups, routing);
+ * `hostfx`: a Host FX chain or effect, and `broadcast`: the broadcast mix,
+ * both on the virtual mixer.
  */
 export type MixTarget =
   | StripTarget
@@ -94,6 +131,8 @@ export type MixTarget =
   | { kind: 'fx'; number: number }
   | { kind: 'headamp'; number: number }
   | { kind: 'console' }
+  | HostFxTarget
+  | BroadcastTarget
 
 /**
  * A parameter of a target: `on` (unmuted), `level` (fader, dB), `name` and
@@ -143,7 +182,7 @@ export type MixingEvent =
   | { type: 'scenes' }
   /** A locator was added, renamed, moved or removed (the Changes view). */
   | { type: 'locators' }
-  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), the performers, stage, equipment or console setups, the OBS camera sync (a test's progress, its profiles, the last apply), a ring-out (its progress, a new or undone one), or the agent pane's layout. */
+  /** Agents' data changed: playbooks or their runs, memory rows, sound notes, the analysis environment, the controls an agent highlights (Map mode), agents' saved proposals, the performers, stage, equipment or console setups, the OBS camera sync (a test's progress, its profiles, the last apply), a ring-out (its progress, a new or undone one), or the agent pane's layout. */
   | {
       type:
         | 'playbooks'
@@ -151,6 +190,7 @@ export type MixingEvent =
         | 'notes'
         | 'analysis'
         | 'map'
+        | 'proposals'
         | 'performers'
         | 'stage'
         | 'equipment'
@@ -165,6 +205,8 @@ export type MixingEvent =
   | { type: 'safety' }
   /** A Host FX slot was applied, removed or pinged (its routing on the console, its record). */
   | { type: 'hostfx' }
+  /** The broadcast mix changed: its setup, whether it runs, what is on air, its feeds, events, a render or a playback. */
+  | { type: 'broadcast' }
   /** A mix was put on USB for monitoring or released (service/mixing/monitor), or a monitor stream started or ended. */
   | { type: 'monitor' }
   /** Agent pages changed: the pages' ids, so an open page reads only its own again. */

@@ -110,10 +110,16 @@ const DEMO_VALUES: Array<[string, string | number]> = [
   ]),
   ['/config/routing/routswitch', 'REC'],
   // Outputs patched like a stock X32 (sources: 4-19 Bus 1-16, 1-2 Main L/R, 26-57 Ch direct outs):
-  // XLR 1-14 the buses, 15-16 the mains; aux outputs the first six buses; P16 the channels for personal mixers.
-  ...Array.from({ length: 16 }, (_, i): Array<[string, number]> => [
+  // XLR 1-14 the buses, 15-16 the mains; aux outputs the first six buses (all after their faders); P16 the channels
+  // for personal mixers, before the fader.
+  ...Array.from({ length: 16 }, (_, i): Array<[string, string | number]> => [
     [`/outputs/main/${String(i + 1).padStart(2, '0')}/src`, i < 14 ? 4 + i : i - 13],
+    [`/outputs/main/${String(i + 1).padStart(2, '0')}/pos`, 'POST'],
     [`/outputs/p16/${String(i + 1).padStart(2, '0')}/src`, 26 + i],
+    [`/outputs/p16/${String(i + 1).padStart(2, '0')}/pos`, 'PRE'],
   ]).flat(),
-  ...Array.from({ length: 6 }, (_, i): [string, number] => [`/outputs/aux/${String(i + 1).padStart(2, '0')}/src`, 4 + i]),
+  ...Array.from({ length: 6 }, (_, i): Array<[string, string | number]> => [
+    [`/outputs/aux/${String(i + 1).padStart(2, '0')}/src`, 4 + i],
+    [`/outputs/aux/${String(i + 1).padStart(2, '0')}/pos`, 'POST'],
+  ]).flat(),
 ];

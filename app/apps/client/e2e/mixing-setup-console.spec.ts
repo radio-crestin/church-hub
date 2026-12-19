@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { clearStage } from './helpers/clear-stage'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -36,6 +37,8 @@ test.describe('Mixing setup: the console setup review', () => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    // A singer left on the stage turns the plan into a re-patch: no ch/21 row.
+    await clearStage(request)
     const mic = await tool<{ id: string }>(request, 'room_set_mic', {
       name: `Review vox ${Date.now()}`,
       profileId: 'shure-sm58',

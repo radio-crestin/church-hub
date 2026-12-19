@@ -30,10 +30,12 @@ import { addMixingPages } from './add-mixing-pages'
 import { addMixingPerformers } from './add-mixing-performers'
 import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
 import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingProposals } from './add-mixing-proposals'
 import { addMixingRecordings } from './add-mixing-recordings'
 import { addMixingRingouts } from './add-mixing-ringouts'
 import { addMixingRooms } from './add-mixing-rooms'
 import { addMixingScenes } from './add-mixing-scenes'
+import { addMixingSongHostFx } from './add-mixing-song-hostfx'
 import { addMixingSoundNotes } from './add-mixing-sound-notes'
 import { addMixingStage } from './add-mixing-stage'
 import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
@@ -41,6 +43,7 @@ import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addProgramProposals } from './add-program-proposals'
 import { addProposals } from './add-proposals'
+import { addRecordingDroppedFrames } from './add-recording-dropped-frames'
 import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
@@ -601,6 +604,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add mixing virtual configs migration',
     () => addMixingVirtualConfigs(rawDb),
   )
+  // Agents' proposals, each for one mixer, applied or dismissed by a person (CH-325).
+  runStep(
+    'add_mixing_proposals',
+    'Running add mixing proposals migration',
+    () => addMixingProposals(rawDb),
+  )
   // Agents' pages: HTML views an agent made (CH-281).
   runStep('add_mixing_pages', 'Running add mixing pages migration', () =>
     addMixingPages(rawDb),
@@ -655,6 +664,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add mixing console setups migration',
     () => addMixingConsoleSetups(rawDb),
   )
+  // Host FX saved with a song, set again when it comes back (CH-295).
+  runStep(
+    'add_mixing_song_hostfx',
+    'Running add mixing song Host FX migration',
+    () => addMixingSongHostFx(rawDb),
+  )
   // Multitrack recordings, their imports and analysis (CH-292).
   runStep(
     'add_mixing_recordings',
@@ -676,6 +691,12 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // A listen's take kept as a recording, with what it soloed and the loop it heard (CH-307).
   runStep('add_recording_listen', 'Adding the listen take to recordings', () =>
     addRecordingListen(rawDb),
+  )
+  // The frames a recording lost, shown as a warning on it (CH-332).
+  runStep(
+    'add_recording_dropped_frames',
+    'Adding the frames a recording dropped',
+    () => addRecordingDroppedFrames(rawDb),
   )
   // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
   runStep(

@@ -32,6 +32,7 @@ import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
 import { useUndoRedo } from '../hooks/useUndoRedo'
+import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
@@ -224,7 +225,9 @@ function MixingWorkspace({
           {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
-          {view === 'stream' && <StreamView />}
+          {view === 'stream' && (
+            <StreamView onBrowse={() => toggle('browser', true)} />
+          )}
           {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (
             <TerminalsView onOpenChanges={() => toggle('changes', true)} />
@@ -235,7 +238,11 @@ function MixingWorkspace({
     pane(
       'browser',
       t('panes.browser'),
-      <BrowserPane open={layer ?? null} onOpen={openLayer} />,
+      view === 'stream' ? (
+        <EffectsBrowser />
+      ) : (
+        <BrowserPane open={layer ?? null} onOpen={openLayer} />
+      ),
     ),
     pane(
       'detail',

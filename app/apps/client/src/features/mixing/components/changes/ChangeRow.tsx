@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { ParamName } from './ParamName'
+import { useHostFxChangeText } from '../../hostfx/hooks/useHostFxChangeText'
 import { useFxParamInfo } from '../../hooks/useFxParamInfo'
 import type { MixChange, MixState } from '../../types'
 import { consoleValueText } from '../../utils/consoleValueText'
@@ -33,7 +34,9 @@ export function ChangeRow({
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
-  // An effect's setting is named and measured by the effect in its slot.
+  // Host FX on the virtual mixer: named by its effects and their parameters.
+  const hostFx = useHostFxChangeText(change, asked)
+  // A console effect's setting is named and measured by the effect in its slot.
   const fx = useFxParamInfo(target, param)
   const valueText = (value: MixChange['after']) =>
     fx && typeof value === 'number' && fx.type.kind !== 'enum'
@@ -46,11 +49,12 @@ export function ChangeRow({
         {targetLabel(target, mix, t)}
         <span className="text-fg-hint">
           {' · '}
-          <ParamName target={target} param={param} />
+          {hostFx?.param ?? <ParamName target={target} param={param} />}
         </span>
       </p>
       <p className="text-xs tabular-nums text-fg-label">
-        {valueText(change.before)} → {valueText(asked)}
+        {hostFx?.before ?? valueText(change.before)} →{' '}
+        {hostFx?.after ?? valueText(asked)}
         {change.skipReason && (
           <span className="text-fg-hint">
             {' · '}

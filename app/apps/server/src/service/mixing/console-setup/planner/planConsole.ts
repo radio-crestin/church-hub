@@ -3,6 +3,7 @@ import { ambienceSends } from './ambienceSends'
 import { carryMoved } from './carryMoved'
 import type { Draft } from './draft'
 import { freedChannels } from './freedChannels'
+import { heldKeepsOrder } from './heldKeepsOrder'
 import { keptStrips } from './keptStrips'
 import { loopCheck } from './loopCheck'
 import { LIMITS } from './modelLimits'
@@ -23,7 +24,8 @@ import type { ConsolePlan, KeepExisting, PlanRequest } from '../types'
  * Re-patching is for a console being set up, not one in use: off by default
  * on X Air (its USB sends and recordings follow the strip, not the input) and
  * when a performer keeps a wired mix (a moved input would take another
- * input's wedge level).
+ * input's wedge level). Never while a Host FX slot or a monitor holds a
+ * channel (heldKeepsOrder).
  */
 const defaultReorder = (request: PlanRequest) =>
   request.model !== 'xair' &&
@@ -61,7 +63,9 @@ export function planConsole(request: PlanRequest): ConsolePlan {
     inputs,
     warnings: [],
     manualSteps: [],
-    reorder: request.options?.reorder ?? defaultReorder(request),
+    reorder:
+      !now?.held?.length &&
+      (request.options?.reorder ?? defaultReorder(request)),
     reorderDefaulted: request.options?.reorder === undefined,
     ...(now && { now }),
     occupied: new Map(
@@ -72,6 +76,7 @@ export function planConsole(request: PlanRequest): ConsolePlan {
     keep: keepOptions(request.options?.keepExisting),
     processing: { replaced: [], cuts: [] },
   }
+  heldKeepsOrder(draft)
   const channels = placeChannels(draft)
   for (const c of channels)
     planProcessing(draft, c, request.options?.processing)

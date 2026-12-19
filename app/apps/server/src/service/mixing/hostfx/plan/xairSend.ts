@@ -78,6 +78,7 @@ export function xairSend(
       check(
         returnChannel < 16,
         'A stereo return needs the next channel too: pick 1-15.',
+        text('refused.stereoLast', { last: 16 }),
       )
       returns.push(returnChannel + 1)
     }

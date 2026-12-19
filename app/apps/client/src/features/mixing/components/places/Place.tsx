@@ -6,7 +6,7 @@ import type { MixerKind } from '../../types'
 import { PlaceShell } from '../workspace/PlaceShell'
 
 /** The places whose tools come later, by their key in `places.*`. */
-export type PlaceKey = 'broadcast' | 'hostFx'
+export type PlaceKey = 'broadcast'
 
 interface PlaceProps {
   place: PlaceKey

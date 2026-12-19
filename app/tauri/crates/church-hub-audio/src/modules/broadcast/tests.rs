@@ -1,0 +1,437 @@
+//! `broadcast.*` end to end, on the practice mixer's card: the mix runs, meters, follows the console, takes a
+//! values-only change and a rebuild without stopping, explains a channel and records a point.
+
+use crate::out::capture::Lines;
+use crate::serve::{reply_to as request, Server};
+use audio_io::WavReader;
+use serde_json::{json, Value};
+use std::sync::Mutex;
+use std::time::Duration;
+
+/// One live mix at a time: the monitor point is published process-wide.
+static LIVE: Mutex<()> = Mutex::new(());
+
+fn setup(extra: bool) -> Value {
+    let mut channels = vec![
+        json!({ "name": "Kick", "source": 1, "follow": "console",
+                "inserts": [{ "id": "comp", "effect": "vocal-opto" }] }),
+        json!({ "name": "Voice", "source": 9, "follow": "alwaysOn" }),
+    ];
+    if extra {
+        channels.push(
+            json!({ "name": "Room", "source": 25, "follow": "alwaysOn", "strip": { "group": 3 } }),
+        );
+    }
+    json!({ "channels": channels, "output": { "target": "none" } })
+}
+
+fn status(server: &mut Server, lines: &Lines) -> Value {
+    request(server, lines, "broadcast.status", json!({}))["result"].clone()
+}
+
+#[test]
+fn mixes_the_practice_card_live_and_changes_without_stopping() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let started = request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": setup(false) }),
+    );
+    assert_eq!(started["result"]["sampleRate"], 48_000, "{started}");
+    std::thread::sleep(Duration::from_millis(800));
+
+    let s = status(&mut server, &lines);
+    assert_eq!(s["running"], true, "{s}");
+    assert!(
+        s["channels"][1]["peakInDb"].as_f64().unwrap() > -40.0,
+        "the practice voice is heard: {s}"
+    );
+    assert!(
+        s["buses"].as_array().unwrap().last().unwrap()["peakOutDb"][0]
+            .as_f64()
+            .unwrap()
+            > -60.0,
+        "{s}"
+    );
+    assert!(
+        s["loudness"]["momentaryLufs"].as_f64().unwrap() > -60.0,
+        "{s}"
+    );
+    let inserts = s["inserts"].as_array().unwrap();
+    assert_eq!(
+        inserts.last().unwrap()["id"],
+        "safety",
+        "the master ends with the safety limiter"
+    );
+    assert_eq!(
+        s["channels"][0]["onAir"], true,
+        "an unknown console state counts as open"
+    );
+
+    // The console closes input 1: that channel goes off air, the other stays.
+    request(
+        &mut server,
+        &lines,
+        "broadcast.console",
+        json!({ "states": [{ "source": 1, "open": false }] }),
+    );
+    let s = status(&mut server, &lines);
+    assert_eq!(
+        (
+            s["channels"][0]["onAir"].clone(),
+            s["channels"][1]["onAir"].clone()
+        ),
+        (json!(false), json!(true))
+    );
+    let why = request(
+        &mut server,
+        &lines,
+        "broadcast.diagnose",
+        json!({ "channel": 0 }),
+    );
+    let steps = why["result"]["steps"].to_string();
+    assert!(
+        steps.contains("closed there") && steps.contains("Off air"),
+        "{steps}"
+    );
+
+    // Meters come as events while asked for.
+    request(
+        &mut server,
+        &lines,
+        "broadcast.meters",
+        json!({ "on": true }),
+    );
+    std::thread::sleep(Duration::from_millis(200));
+    let meters = lines
+        .take()
+        .into_iter()
+        .filter(|l| l["event"] == "broadcast.meters")
+        .count();
+    assert!(meters >= 2, "{meters} meter events in 200 ms");
+    request(
+        &mut server,
+        &lines,
+        "broadcast.meters",
+        json!({ "on": false }),
+    );
+
+    // A fader move is a values-only change; a new channel rebuilds the graph and swaps it in.
+    let mut moved = setup(false);
+    moved["channels"][1]["strip"] = json!({ "faderDb": -6.0 });
+    let applied = request(
+        &mut server,
+        &lines,
+        "broadcast.apply",
+        json!({ "config": moved }),
+    );
+    assert_eq!(applied["result"]["rebuilt"], false, "{applied}");
+    let applied = request(
+        &mut server,
+        &lines,
+        "broadcast.apply",
+        json!({ "config": setup(true) }),
+    );
+    assert_eq!(applied["result"]["rebuilt"], true, "{applied}");
+    let s = status(&mut server, &lines);
+    assert_eq!(s["channels"].as_array().unwrap().len(), 3, "{s}");
+    assert_eq!(
+        s["channels"][0]["onAir"], false,
+        "the console's state outlives a rebuild"
+    );
+
+    // A point is recorded to a file, then its probe goes.
+    let path =
+        std::env::temp_dir().join(format!("church-hub-broadcast-{}.wav", std::process::id()));
+    let recorded = request(
+        &mut server,
+        &lines,
+        "broadcast.record",
+        json!({ "node": { "kind": "master" }, "seconds": 1.0, "path": path }),
+    );
+    assert!(
+        recorded["result"]["seconds"].as_f64().unwrap() >= 0.99,
+        "{recorded}"
+    );
+    let reader = WavReader::open(&path).unwrap();
+    assert_eq!(reader.channels(), 2);
+    let _ = std::fs::remove_file(&path);
+
+    request(&mut server, &lines, "broadcast.stop", json!({}));
+    assert_eq!(status(&mut server, &lines)["running"], false);
+}
+
+#[test]
+fn refuses_a_setup_that_names_an_input_the_card_lacks() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let config =
+        json!({ "channels": [{ "name": "Far", "source": 40 }], "output": { "target": "none" } });
+    let refused = request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": config }),
+    );
+    assert!(
+        refused["error"].to_string().contains("input 40"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn checks_a_setup_while_stopped() {
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let ok = request(
+        &mut server,
+        &lines,
+        "broadcast.validate",
+        json!({ "config": setup(true) }),
+    );
+    assert_eq!(ok["result"], json!({}), "{ok}");
+    let twice = json!({ "channels": [{ "name": "A", "source": 1 }, { "name": "A", "source": 2 }] });
+    let refused = request(
+        &mut server,
+        &lines,
+        "broadcast.validate",
+        json!({ "config": twice }),
+    );
+    assert!(
+        refused["error"].to_string().contains("Two channels"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn listens_for_content_when_detection_is_on_and_stops_when_it_goes_off() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let mut config = setup(true);
+    config["detect"] = json!({ "enabled": true, "speech": ["Voice"], "room": ["Room"] });
+    let started = request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": config }),
+    );
+    assert!(started["result"].is_object(), "{started}");
+    std::thread::sleep(Duration::from_millis(2_300));
+    let content = status(&mut server, &lines)["content"].clone();
+    assert_eq!(content["enabled"], true, "{content}");
+    assert_eq!(
+        content["warmingUp"], true,
+        "a minute of listening first: {content}"
+    );
+    assert_eq!(
+        content["bestRoom"], "Room",
+        "a 2 s window was heard: {content}"
+    );
+
+    config["detect"]["enabled"] = json!(false);
+    let applied = request(
+        &mut server,
+        &lines,
+        "broadcast.apply",
+        json!({ "config": config }),
+    );
+    assert_eq!(applied["result"]["rebuilt"], false, "{applied}");
+    let content = status(&mut server, &lines)["content"].clone();
+    assert_eq!(content["enabled"], false, "{content}");
+    assert_eq!(content["bestRoom"], Value::Null, "{content}");
+    request(&mut server, &lines, "broadcast.stop", json!({}));
+}
+
+#[test]
+fn the_monitor_hears_the_broadcast_mix_until_it_stops() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let refused = request(
+        &mut server,
+        &lines,
+        "monitor.start",
+        json!({ "source": "broadcast" }),
+    );
+    assert!(
+        refused["error"].to_string().contains("isn't running"),
+        "{refused}"
+    );
+    request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": setup(false) }),
+    );
+    let started = request(
+        &mut server,
+        &lines,
+        "monitor.start",
+        json!({ "source": "broadcast" }),
+    );
+    assert_eq!(started["result"]["channels"], 2, "{started}");
+    let id = started["result"]["id"].clone();
+    std::thread::sleep(Duration::from_millis(300));
+    let packets = lines
+        .take()
+        .into_iter()
+        .filter(|l| l["event"] == "monitor.packet" && l["id"] == id)
+        .count();
+    assert!(packets >= 10, "{packets} packets in 300 ms");
+    let listed = request(&mut server, &lines, "monitor.list", json!({}));
+    assert_eq!(
+        listed["result"]["monitors"][0]["deviceId"],
+        Value::Null,
+        "{listed}"
+    );
+
+    request(&mut server, &lines, "broadcast.stop", json!({}));
+    std::thread::sleep(Duration::from_millis(100));
+    let ended = lines
+        .take()
+        .into_iter()
+        .find(|l| l["event"] == "monitor.ended")
+        .expect("the monitor ends with the mix");
+    assert_eq!(ended["reason"], "sourceStopped", "{ended}");
+    request(&mut server, &lines, "monitor.stop", json!({ "id": id }));
+}
+
+/// The bundled ffmpeg `bun run build:audio` (or the release) put next to the sidecars, if it's there.
+fn bundled_ffmpeg() -> Option<std::path::PathBuf> {
+    let bin = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bin");
+    std::fs::read_dir(bin)
+        .ok()?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("church-hub-ffmpeg-"))
+        })
+}
+
+/// A UDP port with the next one free too (the mix feed and the backup's).
+fn free_port_pair() -> u16 {
+    loop {
+        let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let port = socket.local_addr().unwrap().port();
+        if port < u16::MAX && std::net::UdpSocket::bind(("127.0.0.1", port + 1)).is_ok() {
+            return port;
+        }
+    }
+}
+
+/// Calls a feed as OBS would and keeps `seconds` of it as a WAV; its peak in dBFS.
+fn call_feed(ffmpeg: &std::path::Path, port: u16, seconds: u32, path: &std::path::Path) -> f64 {
+    let url = format!("srt://127.0.0.1:{port}?mode=caller&latency=120000");
+    let status = std::process::Command::new(ffmpeg)
+        .args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            &url,
+            "-t",
+            &seconds.to_string(),
+            "-ac",
+            "2",
+        ])
+        .arg(path)
+        .stdin(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success(), "the caller got the feed");
+    let mut reader = WavReader::open(path).unwrap();
+    let mut samples = Vec::new();
+    reader.read(reader.frames() as usize, &mut samples).unwrap();
+    let peak = samples.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+    20.0 * f64::from(peak.max(1e-9)).log10()
+}
+
+#[test]
+fn feeds_the_mix_and_the_backup_over_srt_and_switches_by_hand() {
+    let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(ffmpeg) = bundled_ffmpeg() else {
+        eprintln!("no bundled ffmpeg in app/tauri/bin: skipped (run `bun run build:audio` in app/apps/server)");
+        return;
+    };
+    std::env::set_var("CHURCH_HUB_TEST_MIXING_HOOKS", "true");
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let port = free_port_pair();
+    let mut config = setup(false);
+    config["output"] = json!({ "target": "obs", "port": port, "backup": [25, 26] });
+    let started = request(
+        &mut server,
+        &lines,
+        "broadcast.start",
+        json!({ "deviceId": "practice", "config": config, "ffmpegPath": ffmpeg }),
+    );
+    assert_eq!(started["result"]["sampleRate"], 48_000, "{started}");
+    std::thread::sleep(Duration::from_millis(500));
+    let feeds = status(&mut server, &lines)["output"]["feeds"].clone();
+    assert_eq!(feeds.as_array().map(Vec::len), Some(2), "{feeds}");
+
+    let dir = std::env::temp_dir();
+    let wav = |name: &str| {
+        dir.join(format!(
+            "church-hub-broadcast-{}-{name}.wav",
+            std::process::id()
+        ))
+    };
+    assert!(
+        call_feed(&ffmpeg, port, 2, &wav("mix")) > -40.0,
+        "the mix feed carries the band"
+    );
+    assert!(
+        call_feed(&ffmpeg, port + 1, 2, &wav("backup")) > -60.0,
+        "the backup feed carries the room"
+    );
+
+    let held = request(
+        &mut server,
+        &lines,
+        "broadcast.onAir",
+        json!({ "onAir": "backup" }),
+    );
+    assert_eq!(held["result"]["mode"], "backup", "{held}");
+    std::thread::sleep(Duration::from_millis(100));
+    let output = status(&mut server, &lines)["output"].clone();
+    assert_eq!(
+        (output["leg"].clone(), output["failovers"].clone()),
+        (json!("backup"), json!(0)),
+        "{output}"
+    );
+    request(
+        &mut server,
+        &lines,
+        "broadcast.onAir",
+        json!({ "onAir": "mix" }),
+    );
+
+    // A feed whose ffmpeg dies comes back by itself.
+    let dropped = request(
+        &mut server,
+        &lines,
+        "broadcast.testFeedDrop",
+        json!({ "feed": "mix" }),
+    );
+    assert!(dropped.get("error").is_none(), "{dropped}");
+    std::thread::sleep(Duration::from_millis(1_500));
+    let feeds = status(&mut server, &lines)["output"]["feeds"].clone();
+    assert!(feeds[0]["restarts"].as_u64().unwrap() >= 1, "{feeds}");
+    assert!(
+        call_feed(&ffmpeg, port, 1, &wav("again")) > -40.0,
+        "the mix feed is back"
+    );
+
+    request(&mut server, &lines, "broadcast.stop", json!({}));
+    for name in ["mix", "backup", "again"] {
+        let _ = std::fs::remove_file(wav(name));
+    }
+}

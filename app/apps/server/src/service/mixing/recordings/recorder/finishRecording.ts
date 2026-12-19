@@ -12,13 +12,14 @@ import type { Recording } from '../types'
 import { upsertRecording } from '../upsertRecording'
 
 /**
- * Ends a recording the audio process has stopped: its length from the frames written, done (or interrupted, with
- * why), and the USB routing it changed put back; the console is free again. A restore that fails stays pending, for
- * the banner. Ended once: a stop and the audio process stopping at the same moment keep the first one's outcome.
+ * Ends a recording the audio process has stopped: its length from the frames written, the frames it lost, done (or
+ * interrupted, with why), and the USB routing it changed put back; the console is free again. A restore that fails
+ * stays pending, for the banner. Ended once: a stop and the audio process stopping at the same moment keep the first
+ * one's outcome.
  */
 export async function finishRecording(
   id: string,
-  end: { frames: number; error?: PlanText },
+  end: { frames: number; droppedFrames: number; error?: PlanText },
   writer: MixWriter,
 ): Promise<Recording> {
   const active = activeRecordings.get(id)
@@ -36,6 +37,7 @@ export async function finishRecording(
     error,
     durationMs: (end.frames / active.sampleRate) * 1000,
     pausedAt: null,
+    droppedFrames: end.droppedFrames,
     updatedAt: new Date(now).toISOString(),
   })
   // Also when it changed nothing itself: a monitor released while it recorded handed it what to put back.
@@ -48,11 +50,15 @@ export async function finishRecording(
     })
   }
   releaseRouting({ kind: 'recording', id })
-  mixingLogger.info('Recording finished', {
+  const finished = {
     id,
     frames: end.frames,
+    droppedFrames: end.droppedFrames,
     error,
-  })
+  }
+  if (end.droppedFrames > 0) {
+    mixingLogger.warn('Recording finished with audio lost', finished)
+  } else mixingLogger.info('Recording finished', finished)
   emitMixingEvent({ type: 'recordings' })
   return getRecording(id)
 }

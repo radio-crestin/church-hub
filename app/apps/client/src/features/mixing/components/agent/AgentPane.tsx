@@ -7,6 +7,7 @@ import { useSectionMenu } from './useSectionMenu'
 import { PagesPanel } from '../../agents/components/pages/PagesPanel'
 import { SundayPanel } from '../../agents/components/playbooks/SundayPanel'
 import { SundaySummary } from '../../agents/components/playbooks/SundaySummary'
+import { ProposalsPanel } from '../../agents/components/proposals/ProposalsPanel'
 import { useAgentPaneLayout } from '../../agents/hooks/useAgentPaneLayout'
 import type {
   AgentPaneSectionId,
@@ -20,7 +21,7 @@ const byAgent = (change: MixChange) => change.source === 'ai'
 
 /**
  * The agent pane: the Sunday's playbooks with how far each is today and the
- * open one's checklist, what agents changed (each with Undo, from the same
+ * open one's checklist, what agents propose (Apply, Dismiss, Apply all), what agents changed (each with Undo, from the same
  * change log the Changes view shows) and the pages they made. Each section
  * folds shut, moves up or down, to the bottom half (scrolled apart) or the
  * top one, and hides, as the user or an agent lays it out (agent_pane_layout).
@@ -34,6 +35,7 @@ export function AgentPane() {
 
   const body: Record<AgentPaneSectionId, ReactNode> = {
     playbooks: <SundayPanel />,
+    proposals: <ProposalsPanel />,
     changes: (
       <>
         <p className="text-sm text-fg-hint">{t('agent.hint')}</p>

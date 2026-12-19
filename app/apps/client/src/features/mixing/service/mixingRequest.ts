@@ -16,6 +16,7 @@ export async function mixingRequest<T>(
     data?: T
     error?: string
     code?: string
+    source?: string
   }>(`/api/mixing/${path}`, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers:
@@ -28,7 +29,7 @@ export async function mixingRequest<T>(
       status,
       answer.error ?? `HTTP ${status}`,
       answer.data,
-      answer.code,
+      { code: answer.code, source: answer.source },
     )
   }
   return answer.data as T

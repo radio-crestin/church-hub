@@ -22,8 +22,9 @@ enum Input {
     Closed,
 }
 
-/// The longest request line read; a longer one is answered with an error and skipped.
-pub const MAX_LINE_BYTES: usize = 1 << 20;
+/// The longest request line read; a longer one is answered with an error and skipped. 16 MiB, as the plug-in
+/// protocol's: an `fx.upsertSlot` carries each installed plug-in's saved state, base64, which can reach megabytes.
+pub const MAX_LINE_BYTES: usize = 16 << 20;
 
 /// Reads `input` line by line into `send`, never holding more than MAX_LINE_BYTES of one line: a line too long
 /// or not UTF-8 is reported and skipped, and only the end of input (or a read error) ends it.
@@ -175,7 +176,7 @@ impl Server {
                 json!({ "deviceId": device, "reason": why }),
             );
             let mut ctx = Ctx::new(&mut self.engine, &self.out);
-            self.registry.stream_lost(&device, &mut ctx);
+            self.registry.stream_lost(&device, why, &mut ctx);
         }
         let mut ctx = Ctx::new(&mut self.engine, &self.out);
         self.registry.tick(&mut ctx);
@@ -185,7 +186,7 @@ impl Server {
     }
 
     fn say_if_busy_changed(&mut self) {
-        let busy = !self.engine.is_idle();
+        let busy = !self.engine.is_idle() || self.registry.busy();
         if busy != self.busy {
             self.busy = busy;
             self.out.event("process.busy", json!({ "busy": busy }));
@@ -242,12 +243,14 @@ mod tests {
             reply["result"]["modules"],
             json!([
                 "devices",
+                "fx",
                 "record",
                 "play",
                 "acoustics",
                 "measure",
                 "listen",
-                "monitor"
+                "monitor",
+                "broadcast"
             ])
         );
     }

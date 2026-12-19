@@ -48,6 +48,7 @@ impl Responder {
     }
 
     /// The request was already answered (it timed out, or its handler failed): stop the work, nobody waits for it.
+    #[allow(dead_code)] // for long work that can stop early (measure.*); fx.ping's analysis is too short to
     pub fn is_cancelled(&self) -> bool {
         self.answered.load(Ordering::SeqCst)
     }

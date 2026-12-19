@@ -81,6 +81,14 @@ function rawAddress(
       return `/fx/${target.number}/${param}`
     case 'headamp':
       return `/${layout.headampId(target.number)}/${param}`
+    case 'hostfx':
+      throw new MixingInputError(
+        'Host FX is on the virtual mixer, not the console: host_fx_set changes it.',
+      )
+    case 'broadcast':
+      throw new MixingInputError(
+        'The broadcast mix is on the virtual mixer, not the console: the broadcast_* tools change it.',
+      )
     default:
       return stripParamAddress(kind, target, param)
   }

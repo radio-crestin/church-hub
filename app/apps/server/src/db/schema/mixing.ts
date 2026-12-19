@@ -66,6 +66,60 @@ export const mixingLocks = sqliteTable('mixing_locks', {
 })
 
 /**
+ * Host FX slots: effects this computer runs on the console's USB audio, with
+ * the console routing each needs, per saved console. Local to this computer
+ * (not synced). Created by the add-mixing-hostfx-slots migration.
+ */
+export const mixingHostFxSlots = sqliteTable(
+  'mixing_hostfx_slots',
+  {
+    // The saved console's id (mixing_consoles).
+    consoleId: text('console_id').notNull(),
+    // The slot's name in lowercase-with-dashes: `vocal-plate`.
+    slotId: text('slot_id').notNull(),
+    name: text('name').notNull(),
+    // The return channel's name on the console (12 characters at most).
+    label: text('label').notNull(),
+    // 'send' | 'insert'
+    kind: text('kind').notNull(),
+    // 'x32' | 'xair'
+    mixerKind: text('mixer_kind').notNull(),
+    // JSON HostFxRequest: what was asked (bus, return, channel, USB send).
+    request: text('request').notNull(),
+    // JSON { [address]: value }: every routing value the slot needs.
+    requires: text('requires').notNull(),
+    // JSON EngineMapping: the USB channels the engine reads, writes and copies through.
+    engine: text('engine').notNull(),
+    // JSON RestoreValue[]: what the slot overwrote, written back on remove.
+    restore: text('restore').notNull(),
+    // JSON string[]: the plan's notes, kept for status.
+    notes: text('notes').notNull(),
+    // The change-log group of the last apply (undoGroup undoes it).
+    groupId: text('group_id'),
+    // A latency ping's change-log group while its loop is on the console.
+    pingGroupId: text('ping_group_id'),
+    // JSON: the effects in order (filled once effects can be added).
+    chain: text('chain').notNull().default('[]'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.consoleId, table.slotId] })],
+)
+
+/**
+ * Host FX saved with a song: each slot's chain as it was, set again when the
+ * song comes back. Keyed by the library song's id. Local to this computer
+ * (not synced). Created by the add-mixing-song-hostfx migration.
+ */
+export const mixingSongHostFx = sqliteTable('mixing_song_hostfx', {
+  // The library song's id, as text (String(songId)).
+  songId: text('song_id').primaryKey(),
+  // JSON SongHostFxSlot[]: each slot's id, name and chain.
+  slots: text('slots').notNull(),
+  savedAt: integer('saved_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+/**
  * Whole scenes of the console: snapshots (taken, captured, imported) and
  * console backups (made on connect and on demand). Kept in the database so
  * Church Hub's own backups carry them. Created by add-mixing-scenes.
@@ -107,47 +161,6 @@ export const mixingLocators = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [index('idx_mixing_locators_at').on(table.at)],
-)
-
-/**
- * Host FX slots: effects this computer runs on the console's USB audio, with
- * the console routing each needs, per saved console. Local to this computer
- * (not synced). Created by the add-mixing-hostfx-slots migration.
- */
-export const mixingHostFxSlots = sqliteTable(
-  'mixing_hostfx_slots',
-  {
-    // The saved console's id (mixing_consoles).
-    consoleId: text('console_id').notNull(),
-    // The slot's name in lowercase-with-dashes: `vocal-plate`.
-    slotId: text('slot_id').notNull(),
-    name: text('name').notNull(),
-    // The return channel's name on the console (12 characters at most).
-    label: text('label').notNull(),
-    // 'send' | 'insert'
-    kind: text('kind').notNull(),
-    // 'x32' | 'xair'
-    mixerKind: text('mixer_kind').notNull(),
-    // JSON HostFxRequest: what was asked (bus, return, channel, USB send).
-    request: text('request').notNull(),
-    // JSON { [address]: value }: every routing value the slot needs.
-    requires: text('requires').notNull(),
-    // JSON EngineMapping: the USB channels the engine reads, writes and copies through.
-    engine: text('engine').notNull(),
-    // JSON RestoreValue[]: what the slot overwrote, written back on remove.
-    restore: text('restore').notNull(),
-    // JSON string[]: the plan's notes, kept for status.
-    notes: text('notes').notNull(),
-    // The change-log group of the last apply (undoGroup undoes it).
-    groupId: text('group_id'),
-    // A latency ping's change-log group while its loop is on the console.
-    pingGroupId: text('ping_group_id'),
-    // JSON: the effects in order (filled once effects can be added).
-    chain: text('chain').notNull().default('[]'),
-    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
-    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.consoleId, table.slotId] })],
 )
 
 /**
@@ -258,3 +271,44 @@ export const mixingVirtualConfigs = sqliteTable('mixing_virtual_configs', {
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
 })
+
+/**
+ * Mix changes an agent proposes for one mixer, kept until a person applies
+ * or dismisses them (CH-325). Local to this computer. Created by the
+ * add-mixing-proposals migration.
+ */
+export const mixingProposals = sqliteTable(
+  'mixing_proposals',
+  {
+    id: text('id').primaryKey(),
+    // The agent that proposed it ("Claude Code"); NULL for a playbook step without one.
+    agent: text('agent'),
+    // The Church Hub session it came from (its terminal id); NULL from an agent outside one.
+    sessionId: text('session_id'),
+    reason: text('reason').notNull(),
+    // What it measured or heard that led to it: numbers, in plain words.
+    evidence: text('evidence'),
+    // 'console' | 'virtual', and the mixer's id (a saved console's, 'virtual').
+    mixerKind: text('mixer_kind').notNull(),
+    mixerId: text('mixer_id').notNull(),
+    // JSON MixValue[]: the values it proposes.
+    changes: text('changes').notNull(),
+    // 'pending' | 'applied' | 'dismissed'
+    status: text('status').notNull(),
+    // The change group an applied proposal wrote (undone as one in Changes).
+    groupId: text('group_id'),
+    // The console backup taken just before it was applied (mixing_scenes).
+    snapshotId: integer('snapshot_id'),
+    // How many of its values the safety rules held back when applied.
+    skipped: integer('skipped').notNull().default(0),
+    playbookId: text('playbook_id'),
+    step: integer('step'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    decidedAt: integer('decided_at', { mode: 'timestamp_ms' }),
+    // The person who applied or dismissed it.
+    decidedBy: integer('decided_by'),
+  },
+  (table) => [
+    index('idx_mixing_proposals_status').on(table.status, table.createdAt),
+  ],
+)

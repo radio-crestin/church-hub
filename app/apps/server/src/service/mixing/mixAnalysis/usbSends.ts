@@ -1,14 +1,9 @@
+import { channelLabel } from './channelLabel'
 import { tapPoint } from './tapPoint'
 import type { UsbSend } from './types'
 import type { RoutingSnapshot } from '../routing/types'
 import { usbSendCarries } from '../routing/usbSendCarries'
 import { xairSendOf } from '../routing/xairSendOf'
-
-/** A channel's label with its name: `Ch 3 "Pastor"`. */
-function channelLabel(channel: number, names: Record<string, string>): string {
-  const name = names[String(channel)]
-  return name ? `Ch ${channel} "${name}"` : `Ch ${channel}`
-}
 
 /**
  * What USB sends 1..count carry as the routing stands, and where on the channel each takes it. X32 card outputs

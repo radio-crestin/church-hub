@@ -41,6 +41,7 @@ export const rustEnvTool = defineTool({
     remove: z.boolean().optional().describe('Remove it to free the space'),
   }),
   permission: 'mixing.view',
+  review: true,
   run: ({ install, update, remove }, caller) => {
     if (install || update || remove) {
       requirePermission(caller, 'mixing.setup', 'Installing or removing Rust')

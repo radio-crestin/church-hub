@@ -9,6 +9,7 @@ export const mapClearTool = defineTool({
     'Map mode: takes your highlight off the screen once you are done.',
   input: z.object({}),
   permission: 'mixing.control',
+  review: true,
   run: () => {
     clearHighlight()
     return { cleared: true }

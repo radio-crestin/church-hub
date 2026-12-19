@@ -1,13 +1,19 @@
 import type { PlanText } from '../planText/planText'
 
-/** A mix value the console can't take (a channel it doesn't have, a level out of range): the request's fault. */
+/**
+ * A mix value the console can't take (a channel it doesn't have, a level out
+ * of range): the request's fault. `message` is for agents and the log; what a
+ * person sees in the app's language is `said` (a text with its values) or
+ * `code` (a refusal the app knows by name), given as the second argument.
+ */
 export class MixingInputError extends Error {
-  /** `code`: what the app says in the person's words (errors and toasts); the message stays for agents and logs. */
-  constructor(
-    message: string,
-    readonly code?: string,
-  ) {
+  readonly said?: PlanText
+  readonly code?: string
+
+  constructor(message: string, saidOrCode?: PlanText | string) {
     super(message)
+    if (typeof saidOrCode === 'string') this.code = saidOrCode
+    else this.said = saidOrCode
   }
 }
 

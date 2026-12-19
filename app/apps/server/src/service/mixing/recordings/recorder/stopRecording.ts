@@ -24,21 +24,19 @@ const STOP_TIMEOUT_MS = 10_000
 export async function stopRecording(
   id: string,
   caller: ToolCaller,
-): Promise<Recording & { droppedFrames: number }> {
+): Promise<Recording> {
   await Promise.allSettled([startingRecordings.get(id)])
   const recording = listRecordings(id)[0]
   if (!recording) throw new MixingConflictError('Nothing is recording.')
   const active = activeRecordings.get(id)
-  if (recording.status !== 'recording' || !active) {
-    return { ...recording, droppedFrames: 0 }
-  }
+  if (recording.status !== 'recording' || !active) return recording
   const writer = writerOf(caller, `Recording "${recording.name}" stopped`)
   try {
     const { frames, droppedFrames } = await audioRequest<{
       frames: number
       droppedFrames: number
     }>('record.stop', { id }, STOP_TIMEOUT_MS)
-    return { ...(await finishRecording(id, { frames }, writer)), droppedFrames }
+    return finishRecording(id, { frames, droppedFrames }, writer)
   } catch (error) {
     mixingLogger.error(
       'A recording did not stop cleanly: ended as interrupted',
@@ -47,11 +45,14 @@ export async function stopRecording(
         error: String(error),
       },
     )
-    const ended = await finishRecording(
+    return finishRecording(
       id,
-      { frames: active.frames, error: stopFailedText(error) },
+      {
+        frames: active.frames,
+        droppedFrames: active.droppedFrames,
+        error: stopFailedText(error),
+      },
       writer,
     )
-    return { ...ended, droppedFrames: 0 }
   }
 }

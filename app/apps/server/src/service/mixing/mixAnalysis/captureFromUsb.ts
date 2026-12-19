@@ -23,7 +23,9 @@ export async function captureFromUsb(
   sends: UsbSend[],
   seconds: number,
   signal?: AbortSignal,
-): Promise<Omit<Capture, 'id' | 'consoleKey' | 'missing' | 'createdAt'>> {
+): Promise<
+  Omit<Capture, 'id' | 'consoleKey' | 'missing' | 'createdAt' | 'warnings'>
+> {
   if (running) {
     throw new MixingConflictError(
       `A capture is running (${running}): wait for it, then capture again.`,

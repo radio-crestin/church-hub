@@ -10,8 +10,8 @@
  * with its space (macOS: inside `Church Hub.app/Contents/MacOS/` with
  * resources in `Contents/Resources/`; Windows: in a `Church Hub` folder with
  * the resources next to it; Linux, as the .deb and AppImage: `usr/bin/` with
- * resources in `usr/lib/Church Hub/`; FFmpeg and the audio process next to
- * the binary on every OS, as `externalBin`), it gets the resources
+ * resources in `usr/lib/Church Hub/`; FFmpeg, the audio process and its
+ * plug-in host next to the binary on every OS, as `externalBin`), it gets the resources
  * folder as the desktop shell passes it, and its database lives in a temp
  * folder, never in real app data.
  *
@@ -62,6 +62,10 @@ import {
   audioProcessFile,
 } from '../src/service/mixing/audio/audioProcessFile'
 import {
+  PLUGIN_HOST_BINARY,
+  pluginHostFile,
+} from '../src/service/mixing/audio/pluginHostFile'
+import {
   OS_STORE_SERVICE,
   osEntryName,
 } from '../src/service/secret-store/data-key/osKeyStore'
@@ -90,6 +94,12 @@ const BUILT_AUDIO = resolve(
   import.meta.dir,
   '../../../tauri/bin',
   audioProcessFile(hostTargetTriple()),
+)
+/** And the Host FX plug-in host next to it. */
+const BUILT_PLUGIN_HOST = resolve(
+  import.meta.dir,
+  '../../../tauri/bin',
+  pluginHostFile(hostTargetTriple()),
 )
 // 127.0.0.1, not "localhost": Bun on Linux resolves localhost to ::1 first
 // while the server binds IPv4 only, so a fetch would hang.
@@ -361,6 +371,9 @@ function layOutForCompile(workDir: string) {
   if (!existsSync(BUILT_AUDIO))
     fail(`no audio process at ${BUILT_AUDIO}: run \`bun run build:audio\``)
   copyFileSync(BUILT_AUDIO, join(binDir, `${AUDIO_PROCESS_BINARY}${exe}`))
+  if (!existsSync(BUILT_PLUGIN_HOST))
+    fail(`no plug-in host at ${BUILT_PLUGIN_HOST}: run \`bun run build:audio\``)
+  copyFileSync(BUILT_PLUGIN_HOST, join(binDir, `${PLUGIN_HOST_BINARY}${exe}`))
   return { binaryPath: join(binDir, `sidecar${exe}`), resourcesDir }
 }
 
@@ -636,6 +649,25 @@ async function main() {
         const ids = body.data?.devices.map((device) => device.id) ?? []
         process.stdout.write(`  sound cards: ${ids.join(', ')}\n`)
         return res.status === 200 && ids.at(-1) === 'null'
+      },
+    )
+    await check(
+      'the bundled audio process finds the Host FX plug-in host next to itself',
+      () => {
+        const exe = process.platform === 'win32' ? '.exe' : ''
+        const audio = join(dirname(binaryPath), `${AUDIO_PROCESS_BINARY}${exe}`)
+        const { stdout } = Bun.spawnSync([audio], {
+          stdin: Buffer.from('{"id":1,"action":"fx.plugins"}\n'),
+          timeout: 30_000,
+        })
+        const reply = stdout
+          .toString()
+          .split('\n')
+          .filter((line) => line.startsWith('{"id":1,'))
+          .map(
+            (line) => JSON.parse(line) as { result?: { available?: boolean } },
+          )[0]
+        return reply?.result?.available === true
       },
     )
     await check(

@@ -1,11 +1,10 @@
-import { fxParam, type ParameterMetadata } from '@church-hub/mixer-osc'
+import type { ParameterMetadata } from '@church-hub/mixer-osc'
 
 import type { ConsoleSession } from './consoleSession'
 import { fromConsoleValue } from './paramValue'
+import { xairFxParamDef } from './xairFxParamDef'
 import { fxParamValue } from './xairFxParamInfos'
 import type { MixParamValue } from '../types'
-
-const FX_PAR = /^\/fx\/(\d)\/par\/(\d{2})$/
 
 /**
  * A value the console has, as the change log keeps it. An X Air effect's
@@ -19,13 +18,7 @@ export function loggedValue(
   meta: ParameterMetadata | undefined,
   raw: string | number,
 ): MixParamValue {
-  const fx = FX_PAR.exec(address)
-  if (session.address.kind === 'xair' && fx?.[1] && fx[2]) {
-    const type = session.values.get(`/fx/${fx[1]}/type`)
-    const def =
-      typeof type === 'string' ? fxParam(type, Number(fx[2])) : undefined
-    const value = def ? fxParamValue(def, raw) : null
-    if (value !== null) return value
-  }
-  return fromConsoleValue(meta, raw)
+  const def = xairFxParamDef(session, address)
+  const value = def ? fxParamValue(def, raw) : null
+  return value ?? fromConsoleValue(meta, raw)
 }

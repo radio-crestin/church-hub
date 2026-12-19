@@ -37,6 +37,7 @@ export function xairInsert(
     check(
       !known,
       `The console did not say which input Ch ${channel} takes (/ch/${pad2(channel)}/config/insrc): read it again or patch it in X Air Edit.`,
+      text('refused.insertPatchUnknown', { channel }),
     )
     socket = channel - 1
     plan.warnings.push(text('warning.insertPatchGuessed', { channel }))
@@ -44,6 +45,7 @@ export function xairInsert(
   check(
     socket <= 15,
     `Ch ${channel} takes ${socket <= 17 ? 'the aux in' : 'no input'}: an insert needs a channel on an analog input (In 1-16).`,
+    text('refused.insertNotAnalog', { channel }),
   )
   const input = socket + 1
 

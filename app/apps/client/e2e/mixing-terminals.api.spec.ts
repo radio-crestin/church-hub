@@ -452,22 +452,32 @@ test.describe('Mixing terminals', () => {
     expect(viewer.output).toContain('home[set]')
   })
 
-  test('a restart runs with the agent token as it is now', async ({
+  test('a session runs with its own token, kept across a restart, never the shared agent token', async ({
     request,
     baseURL,
   }) => {
     const id = await startShell(request)
     started.push(id)
+    const first = await attach(baseURL as string, request, id)
+    await ready(first)
+    first.type(
+      'echo "token[${CHURCH_HUB_AGENT_TOKEN:0:4}${CHURCH_HUB_AGENT_TOKEN: -8}]"\r',
+    )
+    await expect.poll(() => first.output).toMatch(/token\[chs_[\w-]{8}\]/)
+    const own = first.output.match(/token\[(chs_[\w-]{8})\]/)?.[1]
+    first.socket.close()
+
     const rotated = await request.post('/api/mixing/agents/token')
-    const token = (await rotated.json()).data.token as string
+    const shared = (await rotated.json()).data.token as string
     const restarted = await request.post(`/api/mixing/terminals/${id}/restart`)
     expect(restarted.status()).toBe(200)
     const viewer = await attach(baseURL as string, request, id)
     await ready(viewer)
-    viewer.type('echo "token[${CHURCH_HUB_AGENT_TOKEN: -8}]"\r')
-    await expect
-      .poll(() => viewer.output)
-      .toContain(`token[${token.slice(-8)}]`)
+    viewer.type(
+      'echo "token[${CHURCH_HUB_AGENT_TOKEN:0:4}${CHURCH_HUB_AGENT_TOKEN: -8}]"\r',
+    )
+    await expect.poll(() => viewer.output).toContain(`token[${own}]`)
+    expect(viewer.output).not.toContain(shared.slice(-8))
   })
 
   test('another device reaches the terminals only while an administrator allows it here', async ({

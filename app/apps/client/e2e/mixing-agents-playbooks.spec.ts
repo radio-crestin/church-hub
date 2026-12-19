@@ -26,6 +26,7 @@ const BUILTINS = [
   'room-measurement',
   'stage-inputs',
   'vocal-blend',
+  'mix-review',
 ]
 
 async function tool(

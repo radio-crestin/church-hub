@@ -1,12 +1,18 @@
 // A stand-in for Claude Code headless (`--input-format stream-json`), run
 // by fake-agents.ts' `claude` under Node. It answers each message the way
-// the Agent SDK protocol does, from a word in it:
+// the Agent SDK protocol does, from a word in it ("review" first, since a
+// Mix review's prompt names a playbook and asks with ask_user):
 // - "ask": runs Bash after a permission prompt (can_use_tool), then says
 //   whether it was allowed;
 // - "question": asks AskUserQuestion and says the answer it got;
 // - "slow": works until it is interrupted;
 // - "files": says which files and pictures it was given;
 // - "mix": pans channel 5 through Church Hub's mixing tool, as itself;
+// - "review": as a Mix review would: reads which tools it has, pans channel
+//   5, or, where that is refused (the person approves each change), proposes
+//   it with proposal_save, saying in the evidence what Church Hub answered;
+// - "hear <captureId>": hears track 1 with audio_hear, then proposes a cut
+//   with what it heard as the evidence (or says it was refused);
 // - "playbook": starts power-up, reports its step 1 done, then asks the
 //   user about step 2 with ask_user, in its own Church Hub chat;
 // - anything else: echoes it back in Markdown.
@@ -34,7 +40,7 @@ const transcript = join(dir, `${sessionId}.jsonl`)
  * and with the token the session's MCP config names, so the change is the
  * agent's own, as a real Claude Code's would be.
  */
-const callTool = (name, input) => {
+const church = () => {
   const config = JSON.parse(readFileSync(flag('--mcp-config'), 'utf8'))
   const server = config.mcpServers['church-hub']
   // The config's headers, `${VAR}` read from the environment as Claude Code does.
@@ -44,11 +50,21 @@ const callTool = (name, input) => {
       value.replace(/\$\{(\w+)\}/g, (_, name) => process.env[name] ?? ''),
     ]),
   )
-  return fetch(new URL(`/api/mixing/tools/${name}`, server.url), {
+  return { url: server.url, headers }
+}
+const callTool = (name, input) => {
+  const { url, headers } = church()
+  return fetch(new URL(`/api/mixing/tools/${name}`, url), {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   })
+}
+/** The tools Church Hub lists for this session, by name. */
+const toolNames = async () => {
+  const { url, headers } = church()
+  const res = await fetch(new URL('/api/mixing/tools', url), { headers })
+  return (await res.json()).data.map((tool) => tool.name)
 }
 
 let n = 0
@@ -109,6 +125,67 @@ const ask = (request) =>
 let interrupted = null
 
 async function answer(text, content) {
+  const hear = /\bhear (cap-[\w-]+)/.exec(text)
+  if (hear) {
+    const input = {
+      captureId: hear[1],
+      track: 1,
+      question: 'Is it muddy?',
+      seconds: 3,
+    }
+    toolUse('tool-6', 'mcp__church-hub__audio_hear', input)
+    const res = await callTool('audio_hear', input)
+    const body = await res.text()
+    toolResult('tool-6', body, !res.ok)
+    if (!res.ok) {
+      say(`audio_hear was refused (${res.status}).`)
+      done()
+      return
+    }
+    const { heard, answer: said } = JSON.parse(body).data
+    const proposal = {
+      reason: 'Cut the low mids on channel 1',
+      evidence: `${heard} heard: ${said}`,
+      changes: [{ target: 'channel:1', param: 'mix/pan', value: -10 }],
+    }
+    toolUse('tool-7', 'mcp__church-hub__proposal_save', proposal)
+    const proposed = await callTool('proposal_save', proposal)
+    toolResult('tool-7', await proposed.text(), !proposed.ok)
+    say(`I **heard** it through ${heard} and proposed a fix.`)
+    done()
+    return
+  }
+  if (/\breview\b/.test(text)) {
+    const listed = (await toolNames()).includes('mixing_channels')
+    const pan = {
+      channels: [{ target: 'channel:5', pan: -20 }],
+      reason: 'Pan channel 5 a little to the left',
+    }
+    toolUse('tool-4', 'mcp__church-hub__mixing_channels', pan)
+    const tried = await callTool('mixing_channels', pan)
+    toolResult('tool-4', await tried.text(), !tried.ok)
+    if (tried.ok) {
+      say('I **panned** channel 5 a little to the left.')
+      done()
+      return
+    }
+    const proposal = {
+      reason: 'Pan channel 5 a little to the left',
+      evidence: `mixing_channels answered ${tried.status}; listed: ${listed}`,
+      changes: [{ target: 'channel:5', param: 'mix/pan', value: -20 }],
+    }
+    toolUse('tool-5', 'mcp__church-hub__proposal_save', proposal)
+    const proposed = await callTool('proposal_save', proposal)
+    const answer = await proposed.text()
+    toolResult('tool-5', answer, !proposed.ok)
+    say(
+      proposed.ok
+        ? `Church Hub refused my write (${tried.status}), so I **proposed** it instead.`
+        : `proposal_save failed: ${answer}`,
+    )
+    done()
+    return
+  }
   if (/\bplaybook\b/.test(text)) {
     const steps = [
       [

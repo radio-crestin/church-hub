@@ -70,13 +70,29 @@ export type StripTarget =
   | { kind: Exclude<StripKind, 'main'>; number: number }
   | { kind: 'main' }
 
-/** What a value sets: a strip, a channel's send, an effect, a preamp, or any other console parameter (`console`, its address in `param`). */
+/**
+ * A Host FX slot's chain, or one effect of it (`effect` its id in the chain,
+ * `type` the built-in effect or plug-in), on the virtual mixer, on the saved
+ * console `console`; `label` names it ("Vox Chain · Vocal Plate"). Params:
+ * `chain`, `bypass`, `param/<id>`, `plugin/<id>`.
+ */
+export interface HostFxTarget {
+  kind: 'hostfx'
+  console: string
+  slot: string
+  effect?: string
+  type?: string
+  label: string
+}
+
+/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), or Host FX on the virtual mixer. */
 export type MixTarget =
   | StripTarget
   | { kind: 'send'; channel: number; bus: number }
   | { kind: 'fx'; number: number }
   | { kind: 'headamp'; number: number }
   | { kind: 'console' }
+  | HostFxTarget
 
 export type MixParamValue = boolean | number | string
 

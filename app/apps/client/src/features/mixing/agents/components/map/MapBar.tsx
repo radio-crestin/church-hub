@@ -2,13 +2,11 @@ import { Crosshair, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { useMixState } from '../../../hooks/useMixState'
 import { MixerTag } from '../../../mixers/components/MixerTag'
-import { mixValueText } from '../../../utils/mixValueText'
-import { paramLabel } from '../../../utils/paramLabel'
-import { targetLabel } from '../../../utils/targetLabel'
+import { mixingErrorKey } from '../../../utils/mixingErrorKey'
 import { useMapHighlight } from '../../hooks/useMapHighlight'
 import { useMixingToolAction } from '../../hooks/useMixingToolAction'
+import { ProposalValues } from '../proposals/ProposalValues'
 
 interface MapBarProps {
   isConnected: boolean
@@ -17,32 +15,23 @@ interface MapBarProps {
 
 /**
  * Map mode: what an agent (or a playbook step) is about to touch, under the
- * control bar. Its controls are outlined on the strips; proposed values wait
- * here for Apply or Dismiss, and nothing is written before.
+ * control bar. Its controls are outlined on the strips; proposed values are
+ * a saved proposal (also in the agent pane's Proposals), waiting here for
+ * Apply or Dismiss, and nothing is written before.
  */
 export function MapBar({ isConnected, canControl }: MapBarProps) {
   const { t } = useTranslation('mixing')
   const highlight = useMapHighlight(isConnected)
-  const mix = useMixState(isConnected).data
   const decide = useMixingToolAction<{ id: string; decision: string }>(
-    'map',
-    'app_map_decide',
+    'proposals',
+    'app_proposal_decide',
   )
   const clear = useMixingToolAction('map', 'map_clear')
   if (!highlight) return null
 
   const agent = highlight.agent ?? t('agents.map.anAgent')
-  const pending = highlight.status === 'pending'
-  const items =
-    highlight.changes.length > 0
-      ? highlight.changes.map(
-          (change) =>
-            `${targetLabel(change.target, mix, t)} · ${paramLabel(change.param, t)} → ${mixValueText(change.param, change.value, t)}`,
-        )
-      : highlight.controls.map(
-          (control) =>
-            `${targetLabel(control.target, mix, t)}${control.param ? ` · ${paramLabel(control.param, t)}` : ''}`,
-        )
+  const { proposalId } = highlight
+  const pending = highlight.status === 'pending' && proposalId !== null
 
   return (
     <section
@@ -76,16 +65,12 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
             </span>
           )}
         </p>
-        <ul className="flex flex-wrap gap-1.5" data-testid="mixing-map-items">
-          {items.map((item) => (
-            <li
-              key={item}
-              className="rounded-md bg-field px-2 py-0.5 text-xs text-fg-label tabular-nums"
-            >
-              {item}
-            </li>
-          ))}
-        </ul>
+        <ProposalValues
+          changes={highlight.changes}
+          controls={highlight.controls}
+          isConnected={isConnected}
+          testId="mixing-map-items"
+        />
         {highlight.status === 'applied' && highlight.skipped > 0 && (
           <p className="text-sm text-fg-hint" data-testid="mixing-map-skipped">
             {t('agents.map.skipped', { count: highlight.skipped })}
@@ -98,7 +83,7 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
             <Button
               size="sm"
               onClick={() =>
-                decide.mutate({ id: highlight.id, decision: 'apply' })
+                decide.mutate({ id: proposalId, decision: 'apply' })
               }
               disabled={decide.isPending}
               data-testid="mixing-map-apply"
@@ -112,7 +97,7 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
               variant="ghost"
               size="sm"
               onClick={() =>
-                decide.mutate({ id: highlight.id, decision: 'dismiss' })
+                decide.mutate({ id: proposalId, decision: 'dismiss' })
               }
               disabled={decide.isPending}
               data-testid="mixing-map-dismiss"
@@ -136,7 +121,7 @@ export function MapBar({ isConnected, canControl }: MapBarProps) {
       </div>
       {decide.isError && (
         <p className="basis-full text-sm text-fg-hint">
-          {decide.error.message}
+          {t(mixingErrorKey(decide.error))}
         </p>
       )}
     </section>
