@@ -146,9 +146,26 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     request,
   }) => {
     await setAppLanguage(page, 'en')
+    // The first read asks the console for each of its mixer-wide preferences;
+    // held here, the page says it is reading rather than showing empty groups.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(
+      '**/api/mixing/params?target=console&**',
+      async (route) => {
+        await held
+        await route.continue()
+      },
+    )
     await page.goto('/mixing?view=console&part=preferences')
+    await expect(page.getByTestId('mixing-preferences-reading')).toHaveText(
+      'Reading the mixer…',
+    )
+    await expect(page.getByTestId('mixing-preferences-link')).toHaveCount(0)
+    release()
     const linkEq = page.getByTestId('mixing-detail-console--config-linkcfg-eq')
-    // The first read asks the console for each of its mixer-wide preferences.
     await expect(linkEq).toHaveAttribute('aria-pressed', 'false', {
       timeout: 15_000,
     })

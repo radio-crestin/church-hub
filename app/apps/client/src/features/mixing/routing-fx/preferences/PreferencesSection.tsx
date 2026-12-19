@@ -60,7 +60,17 @@ export function PreferencesSection() {
       </MixingNotice>
     )
   }
-  const disabled = !canControl || prefs.isLoading
+  if (prefs.isLoading) {
+    return (
+      <p
+        data-testid="mixing-preferences-reading"
+        className="text-sm text-fg-hint"
+      >
+        {t('detail.loading')}
+      </p>
+    )
+  }
+  const disabled = !canControl
   const control = (address: string) => {
     const info = byAddress(prefs.data, address)
     return (
