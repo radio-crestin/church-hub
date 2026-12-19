@@ -25,6 +25,7 @@ pub mod eigen;
 pub mod filters;
 pub mod geometry;
 pub mod materials;
+pub mod mix;
 pub mod modes;
 pub mod peq;
 pub mod placement;

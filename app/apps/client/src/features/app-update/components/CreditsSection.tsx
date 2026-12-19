@@ -6,6 +6,7 @@ import { ARRAYREF_LICENSE } from '../arrayrefLicense'
 import { OPUS_LICENSE } from '../opusLicense'
 
 const linkClass = 'text-focus hover:underline'
+// Trans components are named <site>, not <source>: source is an HTML void element, so <source>text</source> renders an empty link.
 
 /** What the app bundles from others, with its licence and attribution. */
 export function CreditsSection() {
@@ -29,7 +30,7 @@ export function CreditsSection() {
             t={t}
             i18nKey="sections.credits.bibleTopics.attribution"
             components={{
-              source: (
+              site: (
                 <a
                   href="https://www.openbible.info/topics/"
                   target="_blank"
@@ -61,9 +62,41 @@ export function CreditsSection() {
             t={t}
             i18nKey="sections.credits.ffmpeg.attribution"
             components={{
-              source: (
+              site: (
                 <a
                   href="https://ffmpeg.org/download.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+              licence: (
+                <a
+                  href="https://www.gnu.org/licenses/gpl-3.0.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                />
+              ),
+            }}
+          />
+        </p>
+      </div>
+      <div
+        data-testid="credits-audio-process"
+        className="mt-3 p-4 border border-line rounded-xl"
+      >
+        <p className="text-sm font-medium text-fg">
+          {t('sections.credits.audioProcess.title')}
+        </p>
+        <p className="text-sm text-fg-label mt-1">
+          <Trans
+            t={t}
+            i18nKey="sections.credits.audioProcess.attribution"
+            components={{
+              site: (
+                <a
+                  href="https://github.com/radio-crestin/church-hub/tree/main/app/tauri/crates"
                   target="_blank"
                   rel="noopener noreferrer"
                   className={linkClass}
@@ -93,7 +126,7 @@ export function CreditsSection() {
             t={t}
             i18nKey="sections.credits.opus.attribution"
             components={{
-              source: (
+              site: (
                 <a
                   href="https://opus-codec.org/"
                   target="_blank"
@@ -131,7 +164,7 @@ export function CreditsSection() {
             t={t}
             i18nKey="sections.credits.opus.arrayref"
             components={{
-              source: (
+              site: (
                 <a
                   href="https://github.com/droundy/arrayref"
                   target="_blank"
