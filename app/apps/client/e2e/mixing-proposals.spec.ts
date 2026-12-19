@@ -366,6 +366,9 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
         'Proposal Chain · Vocal Plate · Decay → 1.2',
       )
       await expect(card.getByTestId('mixing-proposal-blocked')).toHaveCount(0)
+      await expect(card.getByTestId('mixing-proposal-apply')).toHaveText(
+        'Apply in the virtual mixer',
+      )
 
       await card.getByTestId('mixing-proposal-apply').click()
       await expect.poll(() => plateDecay(request)).toBe(1.2)

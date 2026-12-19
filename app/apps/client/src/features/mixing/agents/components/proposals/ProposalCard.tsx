@@ -103,7 +103,11 @@ export function ProposalCard({
               data-testid="mixing-proposal-apply"
               className="max-md:h-11"
             >
-              {t('mixers.applyConsole')}
+              {t(
+                target.kind === 'virtual'
+                  ? 'mixers.applyVirtual'
+                  : 'mixers.applyConsole',
+              )}
             </Button>
           )}
           <Button
