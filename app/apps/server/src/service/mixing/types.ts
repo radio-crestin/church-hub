@@ -81,10 +81,28 @@ export type StripTarget =
   | { kind: 'main' }
 
 /**
+ * A Host FX slot on the virtual mixer (CH-324), on the saved console
+ * `console` its slot is routed on: its whole chain (no `effect`), or one
+ * effect of it (`effect` its id in the chain, `type` the built-in effect or
+ * plug-in it is). `label` is how Changes names it ("Vox Chain · Vocal Plate").
+ * Its params: `chain` (the chain as JSON), `bypass`, `param/<id>` (a built-in
+ * effect's) and `plugin/<id>` (an installed plug-in's, in its units).
+ */
+export interface HostFxTarget {
+  kind: 'hostfx'
+  console: string
+  slot: string
+  effect?: string
+  type?: string
+  label: string
+}
+
+/**
  * What a mix value sets. A strip; `send`: a channel's send into a bus (X Air:
  * buses 7-10 are its FX sends); `fx`: an effects rack slot; `headamp`: a
  * preamp by the console's own number (X32 0-127, X Air 1-24); `console`: any
- * other parameter, by its OSC address in `param` (links, mute groups, routing).
+ * other parameter, by its OSC address in `param` (links, mute groups, routing);
+ * `hostfx`: a Host FX chain or effect, on the virtual mixer.
  */
 export type MixTarget =
   | StripTarget
@@ -92,6 +110,7 @@ export type MixTarget =
   | { kind: 'fx'; number: number }
   | { kind: 'headamp'; number: number }
   | { kind: 'console' }
+  | HostFxTarget
 
 /**
  * A parameter of a target: `on` (unmuted), `level` (fader, dB), `name` and

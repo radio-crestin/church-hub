@@ -2,6 +2,8 @@ import { effectTypesFirst } from './effectTypesFirst'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
 import { readMixValues } from '../../console/readMixValues'
+import { isHostFxValue } from '../../hostfx/changes/isHostFxValue'
+import { undoHostFxChanges } from '../../hostfx/changes/undoHostFxChanges'
 import { activeMixer } from '../../mixers/activeMixer'
 import type { MixParamValue, MixValue } from '../../types'
 import { applyTracked } from '../applyTracked'
@@ -30,11 +32,30 @@ const restoring = (change: MixChange) =>
   ({ ...change.change, value: change.before }) as MixValue
 
 /**
- * Writes back what the console had before these changes (oldest first), as
- * one undo group: refused, per change, when the parameter moved since it was
- * made, unless forced.
+ * Writes back what the mixer had before these changes (oldest first): the
+ * console's as one undo group, the virtual mixer's Host FX as another
+ * (undoHostFxChanges); refused, per change, when the parameter moved since
+ * it was made, unless forced.
  */
 export async function undoChanges(
+  changes: MixChange[],
+  options: UndoOptions,
+): Promise<UndoResult> {
+  const hostFx = changes.filter((c) => isHostFxValue(c.change))
+  if (hostFx.length === 0) return undoConsoleChanges(changes, options)
+  const onConsole = changes.filter((c) => !isHostFxValue(c.change))
+  const consoleResult = onConsole.length
+    ? await undoConsoleChanges(onConsole, options)
+    : null
+  const hostFxResult = await undoHostFxChanges(hostFx, options)
+  return {
+    undone: [...(consoleResult?.undone ?? []), ...hostFxResult.undone],
+    refused: [...(consoleResult?.refused ?? []), ...hostFxResult.refused],
+    failed: consoleResult?.failed ?? hostFxResult.failed,
+  }
+}
+
+async function undoConsoleChanges(
   changes: MixChange[],
   options: UndoOptions,
 ): Promise<UndoResult> {

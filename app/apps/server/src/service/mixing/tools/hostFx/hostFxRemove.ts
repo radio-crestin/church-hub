@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { effectSlotIdArg } from './effectSchemas'
 import { removeEffect } from '../../hostfx/chain/removeEffect'
 import { defineTool } from '../../mcp/defineTool'
+import { writerOf } from '../../mcp/writerOf'
 
 export const hostFxRemoveTool = defineTool({
   name: 'host_fx_remove',
@@ -17,5 +18,6 @@ export const hostFxRemoveTool = defineTool({
       .describe("The effect's id in the chain (host_fx_slots lists them)"),
   }),
   permission: 'mixing.control',
-  run: ({ slotId, effectId }) => removeEffect(slotId, effectId),
+  run: ({ slotId, effectId }, caller) =>
+    removeEffect(slotId, effectId, writerOf(caller, null)),
 })

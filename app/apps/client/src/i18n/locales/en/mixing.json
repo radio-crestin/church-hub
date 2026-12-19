@@ -1771,6 +1771,14 @@
       "folderPlaceholder": "Full path of a plug-in folder",
       "add": "Add",
       "done": "Done"
+    },
+    "logged": {
+      "chain": "Effects",
+      "bypass": "Bypass",
+      "pluginParam": "Parameter {{id}}",
+      "noEffects": "No effects",
+      "on": "On",
+      "bypassed": "Bypassed"
     }
   },
   "plan": {

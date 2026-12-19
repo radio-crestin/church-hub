@@ -11,9 +11,9 @@ import { effectInLanguage } from '../utils/effectInLanguage'
 /**
  * The built-in effects and this computer's installed plug-ins found by the
  * last scan (listing never scans), in the person's language: the server
- * answers in English, for agents.
+ * answers in English, for agents. Fetched only while `enabled`.
  */
-export function useHostFxEffects() {
+export function useHostFxEffects(enabled = true) {
   const { t } = useTranslation(['mixing', 'hostFxCatalog'])
   const select = useCallback(
     (catalog: EffectsCatalog): EffectsCatalog => ({
@@ -31,5 +31,6 @@ export function useHostFxEffects() {
     queryKey: hostFxKey('effects'),
     queryFn: () => callMixingTool<EffectsCatalog>('host_fx_effects'),
     select,
+    enabled,
   })
 }

@@ -76,6 +76,26 @@ export const target = {
       properties: { kind: { const: 'console' } },
       required: ['kind'],
     },
+    {
+      type: 'object',
+      description:
+        "Host FX on the virtual mixer (logged changes only): a slot's chain, or one effect of it. Its params: `chain` (the chain as JSON), `bypass`, `param/<id>` (a built-in effect's), `plugin/<id>` (an installed plug-in's, in its units).",
+      properties: {
+        kind: { const: 'hostfx' },
+        console: {
+          type: 'string',
+          description: 'The saved console the slot is routed on',
+        },
+        slot: { type: 'string' },
+        effect: { type: 'string', description: 'Its id in the chain' },
+        type: {
+          type: 'string',
+          description: 'The built-in effect or plug-in it is',
+        },
+        label: { type: 'string', example: 'Vox Chain · Vocal Plate' },
+      },
+      required: ['kind', 'console', 'slot', 'label'],
+    },
   ],
 }
 

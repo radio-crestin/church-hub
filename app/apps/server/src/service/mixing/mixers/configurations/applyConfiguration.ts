@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { upsertActiveConfiguration } from './activeConfigurations'
 import { checkConfigurationOwner } from './checkConfigurationOwner'
 import { CONFIGURATION_REASON } from './configurationReason'
@@ -39,16 +41,21 @@ export async function applyConfiguration(
   if (mixer.kind === 'virtual') {
     const saved = getVirtualConfig(configId)
     const sections = diffVirtualSettings(saved.settings)
+    // One change group, "Switched to <name>": one undo in Changes puts it all back.
+    const log = {
+      writer: { ...writer, reason: `${CONFIGURATION_REASON}${saved.name}` },
+      groupId: randomUUID(),
+    }
     const applied = options.dryRun
       ? 0
-      : await applyVirtualSettings(saved.settings)
+      : await applyVirtualSettings(saved.settings, log)
     if (!options.dryRun) upsertActiveConfiguration(mixer.id, configId)
     return {
       mixer,
       configuration: { id: saved.id, name: saved.name },
       sections,
       planned: [],
-      groupId: null,
+      groupId: applied > 0 ? log.groupId : null,
       applied,
       skipped: 0,
       failed: null,

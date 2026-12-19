@@ -538,7 +538,7 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
     })
     const base = '/api/mixing/mixers/virtual/configurations'
     const res = await request.post(base, { data: { name: 'Host FX plate' } })
-    expect(res.status(), await res.text()).toBe(200)
+    expect(res.status(), await res.text()).toBe(201)
     const configId = (await res.json()).data.configuration.id as number
     try {
       await tool(request, 'host_fx_remove', {

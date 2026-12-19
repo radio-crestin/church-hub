@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { chooseEffect } from './chooseEffect'
 import { describeSlot } from './describeSlot'
 import { loadPluginPreset } from './loadPluginPreset'
@@ -6,6 +8,7 @@ import { saveChain } from './saveChain'
 import { setPluginParams } from './setPluginParams'
 import { slotEffect } from './slotEffect'
 import { waitForPlugin } from './waitForPlugin'
+import type { HostFxWriter } from '../changes/types'
 import { builtInEffect } from '../effects/builtInEffect'
 import { engineValues } from '../effects/engineValues'
 import { presetValues } from '../effects/presetValues'
@@ -32,16 +35,22 @@ export interface SetEffectRequest {
  * place, a preset, parameters, bypass. Built-in effects' values are saved
  * with the slot and reach the engine smoothed; an installed plug-in is
  * waited for, then set (its state comes back from the engine and is saved).
- * In the slot's turn: edits at once each keep the others'.
+ * In the slot's turn: edits at once each keep the others'. Logged as one
+ * change group of `writer`'s, each value with the one it replaced.
  */
-export function setEffect(request: SetEffectRequest) {
+export function setEffect(request: SetEffectRequest, writer: HostFxWriter) {
   const consoleId = activeConsoleId()
   return inSlotTurn(consoleId, request.slotId, () =>
-    setInTurn(consoleId, request),
+    setInTurn(consoleId, request, writer),
   )
 }
 
-async function setInTurn(consoleId: string, request: SetEffectRequest) {
+async function setInTurn(
+  consoleId: string,
+  request: SetEffectRequest,
+  writer: HostFxWriter,
+) {
+  const log = { writer, groupId: randomUUID() }
   const { slotId, effect, preset, params, bypass, restart } = request
   const slot = savedSlot(consoleId, slotId)
   const current = slotEffect(slot, request.effectId)
@@ -66,6 +75,7 @@ async function setInTurn(consoleId: string, request: SetEffectRequest) {
     await saveChain(
       slot,
       slot.chain.map((e) => (e.id === next.id ? next : e)),
+      log,
     )
   }
 
@@ -79,17 +89,19 @@ async function setInTurn(consoleId: string, request: SetEffectRequest) {
       if (preset || hasParams) requireRunning(state)
       if (preset)
         result.presetLoaded = await loadPluginPreset(
-          slotId,
-          next.id,
+          slot,
+          next,
           preset,
           state.name,
+          log,
         )
       if (hasParams)
         result.applied = await setPluginParams(
-          slotId,
-          next.id,
+          slot,
+          next,
           params,
           state.name,
+          log,
         )
     }
   }

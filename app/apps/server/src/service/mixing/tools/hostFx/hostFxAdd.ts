@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { effectArg, effectSlotIdArg, presetArg } from './effectSchemas'
 import { addEffect, MAX_CHAIN } from '../../hostfx/chain/addEffect'
 import { defineTool } from '../../mcp/defineTool'
+import { writerOf } from '../../mcp/writerOf'
 
 export const hostFxAddTool = defineTool({
   name: 'host_fx_add',
@@ -24,5 +25,5 @@ export const hostFxAddTool = defineTool({
       .describe('Where in the chain, 1 first; the end when omitted'),
   }),
   permission: 'mixing.control',
-  run: (input) => addEffect(input),
+  run: (input, caller) => addEffect(input, writerOf(caller, null)),
 })

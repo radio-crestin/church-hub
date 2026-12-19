@@ -1810,6 +1810,14 @@
       "folderPlaceholder": "Calea întreagă a unui dosar de pluginuri",
       "add": "Adaugă",
       "done": "Gata"
+    },
+    "logged": {
+      "chain": "Efecte",
+      "bypass": "Ocolire",
+      "pluginParam": "Parametrul {{id}}",
+      "noEffects": "Fără efecte",
+      "on": "Pornit",
+      "bypassed": "Ocolit"
     }
   },
   "plan": {

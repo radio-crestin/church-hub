@@ -1,4 +1,5 @@
 import { saveChain } from '../../hostfx/chain/saveChain'
+import type { ChainLog } from '../../hostfx/changes/types'
 import { inSlotTurn } from '../../hostfx/locks/inSlotTurn'
 import { readSlots } from '../../hostfx/store/readSlots'
 import type { ChainEffect } from '../../hostfx/types'
@@ -11,8 +12,8 @@ interface VirtualSection {
   key: string
   /** The section's settings now. */
   capture(): unknown
-  /** Puts saved settings back; resolves to how many things changed. */
-  apply(saved: unknown): Promise<number>
+  /** Puts saved settings back, logged as `log` says; resolves to how many things changed. */
+  apply(saved: unknown, log: ChainLog): Promise<number>
 }
 
 interface SlotChain {
@@ -30,7 +31,7 @@ const hostFx: VirtualSection = {
       : []
   },
   // Each slot in its turn, through the engine: a running chain changes smoothed, as a song's recall does.
-  apply: async (saved) => {
+  apply: async (saved, log) => {
     const consoleId = activeMixer()?.id
     if (!consoleId || !Array.isArray(saved)) return 0
     const chains = new Map(
@@ -43,7 +44,7 @@ const hostFx: VirtualSection = {
         if (!slot || JSON.stringify(chain) === JSON.stringify(slot.chain)) {
           return
         }
-        await saveChain(slot, chain)
+        await saveChain(slot, chain, log)
         changed++
       })
     }
@@ -69,13 +70,14 @@ export function diffVirtualSettings(saved: VirtualSettings): string[] {
   ).map((s) => s.key)
 }
 
-/** Puts saved settings back, section by section; resolves to how many things changed. */
+/** Puts saved settings back, section by section, as one change group (`log`); resolves to how many things changed. */
 export async function applyVirtualSettings(
   saved: VirtualSettings,
+  log: ChainLog,
 ): Promise<number> {
   let total = 0
   for (const s of SECTIONS) {
-    if (s.key in saved) total += await s.apply(saved[s.key])
+    if (s.key in saved) total += await s.apply(saved[s.key], log)
   }
   return total
 }

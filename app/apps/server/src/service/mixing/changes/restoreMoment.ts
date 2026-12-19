@@ -28,8 +28,11 @@ export async function restoreMoment(
 ): Promise<RestoreResult | null> {
   return inConsoleTurn(async () => {
     const kind = connectedSession().address.kind
+    // The console's parameters: Host FX (the virtual mixer) is undone from Changes.
     const back = netChanges({ since: at })
-      .filter((entry) => entry.before !== null)
+      .filter(
+        (entry) => entry.before !== null && entry.target.kind !== 'hostfx',
+      )
       // What is written is the value it had then.
       .map((entry) => ({ ...entry, before: entry.after, after: entry.before }))
     if (back.length === 0) return null

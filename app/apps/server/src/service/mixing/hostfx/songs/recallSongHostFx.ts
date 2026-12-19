@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { chainSummary } from './chainSummary'
 import { readSongHostFx } from './readSongHostFx'
 import { keepRecallUndo } from './recallUndos'
@@ -5,6 +7,7 @@ import { songOf } from './songOf'
 import type { SongHostFxSlot } from './types'
 import { MixingInputError } from '../../console/mixingErrors'
 import { saveChain } from '../chain/saveChain'
+import type { HostFxWriter } from '../changes/types'
 import { inSlotTurn } from '../locks/inSlotTurn'
 import { activeConsoleId } from '../slots/activeConsoleId'
 import { readSlots } from '../store/readSlots'
@@ -15,9 +18,17 @@ import { readSlots } from '../store/readSlots'
  * changes them smoothed; slots the console no longer has are listed as
  * missing. What it replaced is kept as it goes, so undoId sets it back
  * (undoSongRecall) even when a later slot failed: that error then names it.
+ * Logged as one change group of `writer`'s, for the song (Changes undoes it too).
  */
-export async function recallSongHostFx(songId?: number) {
+export async function recallSongHostFx(
+  songId: number | undefined,
+  writer: HostFxWriter,
+) {
   const song = songOf(songId)
+  const log = {
+    writer: { ...writer, reason: song.title },
+    groupId: randomUUID(),
+  }
   const saved = readSongHostFx(song.key)
   if (!saved) {
     throw new MixingInputError(
@@ -41,7 +52,7 @@ export async function recallSongHostFx(songId?: number) {
           return
         }
         before.push({ slotId: slot.slotId, name: slot.name, chain: slot.chain })
-        await saveChain(slot, kept.chain)
+        await saveChain(slot, kept.chain, log)
         recalled.push(kept.slotId)
       })
     }

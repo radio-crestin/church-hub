@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { chooseEffect } from './chooseEffect'
 import { describeSlot } from './describeSlot'
 import { loadPluginPreset } from './loadPluginPreset'
@@ -6,6 +8,7 @@ import { saveChain } from './saveChain'
 import { PLUGIN_LOAD_MS, waitForPlugin } from './waitForPlugin'
 import { MixingInputError } from '../../console/mixingErrors'
 import { text } from '../../planText/planText'
+import type { HostFxWriter } from '../changes/types'
 import { presetValues } from '../effects/presetValues'
 import { inSlotTurn } from '../locks/inSlotTurn'
 import { activeConsoleId } from '../slots/activeConsoleId'
@@ -27,19 +30,22 @@ export interface AddEffectRequest {
  * Adds an effect to a routed slot's chain (at the end, or at `position`) and
  * has the engine run it. A built-in effect starts on its preset; an installed
  * plug-in is waited for (up to 20 s), then its preset loads. In the slot's
- * turn: edits at once each keep the others'.
+ * turn: edits at once each keep the others'. Logged as one change group of
+ * `writer`'s: the chain, then a plug-in preset's parameters.
  */
-export function addEffect(request: AddEffectRequest) {
+export function addEffect(request: AddEffectRequest, writer: HostFxWriter) {
   const consoleId = activeConsoleId()
   return inSlotTurn(consoleId, request.slotId, () =>
-    addInTurn(consoleId, request),
+    addInTurn(consoleId, request, writer),
   )
 }
 
 async function addInTurn(
   consoleId: string,
   { slotId, effect, preset, position }: AddEffectRequest,
+  writer: HostFxWriter,
 ) {
+  const log = { writer, groupId: randomUUID() }
   const slot = savedSlot(consoleId, slotId)
   if (slot.chain.length >= MAX_CHAIN) {
     throw new MixingInputError(
@@ -64,7 +70,7 @@ async function addInTurn(
     0,
     entry,
   )
-  await saveChain(slot, chain)
+  await saveChain(slot, chain, log)
   if (chosen.builtIn)
     return { effectId: entry.id, slot: await describeSlot(slotId) }
 
@@ -77,7 +83,7 @@ async function addInTurn(
         : `${state.name} ${state.state}${state.message ? `: ${state.message}` : ''}. host_fx_set with restart: true tries again, or pick another effect.`
   const presetLoaded =
     preset && state.state === 'running'
-      ? await loadPluginPreset(slotId, entry.id, preset, state.name)
+      ? await loadPluginPreset(slot, entry, preset, state.name, log)
       : undefined
   return {
     effectId: entry.id,

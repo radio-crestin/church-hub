@@ -9,6 +9,7 @@ import {
 } from './effectSchemas'
 import { setEffect } from '../../hostfx/chain/setEffect'
 import { defineTool } from '../../mcp/defineTool'
+import { writerOf } from '../../mcp/writerOf'
 
 export const hostFxSetTool = defineTool({
   name: 'host_fx_set',
@@ -36,5 +37,5 @@ export const hostFxSetTool = defineTool({
       ),
   }),
   permission: 'mixing.control',
-  run: (input) => setEffect(input),
+  run: (input, caller) => setEffect(input, writerOf(caller, null)),
 })
