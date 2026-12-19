@@ -19,6 +19,7 @@ import {
   SAVED_CONSOLES_QUERY_KEY,
   SOLO_LOOP_QUERY_KEY,
 } from '../constants'
+import { HOSTFX_QUERY_KEY, hostFxKey } from '../hostfx/constants'
 import { TERMINALS_QUERY_KEY } from '../terminals/constants'
 
 /** The `mixing_changed` ping's payload: what changed, and for `params` which blocks. */
@@ -65,7 +66,11 @@ export function refreshMixingQueries(
       refresh(MIXERS_QUERY_KEY)
       refresh(MONITOR_QUERY_KEY)
       refreshDiffs(queryClient)
+      // A change to the console may have taken a Host FX slot's routing (its banner shows it).
+      refresh(hostFxKey('routing'))
       return
+    case 'hostfx':
+      return refresh(HOSTFX_QUERY_KEY)
     case 'scenes':
       refresh(MIX_SCENES_QUERY_KEY)
       refresh(MIX_DIFF_QUERY_KEY)

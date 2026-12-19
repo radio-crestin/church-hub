@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { useMixState } from '../../../hooks/useMixState'
+import { useHostFxValueText } from '../../../hostfx/hooks/useHostFxValueText'
 import type { MixTarget, MixValue } from '../../../types'
 import { mixValueText } from '../../../utils/mixValueText'
 import { paramLabel } from '../../../utils/paramLabel'
@@ -24,11 +25,20 @@ export function ProposalValues({
 }: ProposalValuesProps) {
   const { t } = useTranslation('mixing')
   const mix = useMixState(isConnected).data
+  const hostFxText = useHostFxValueText(
+    changes.some((c) => c.target.kind === 'hostfx'),
+  )
+  const valueText = (change: MixValue) => {
+    const hostFx = hostFxText(change, change.value)
+    return hostFx
+      ? `${hostFx.param} → ${hostFx.value}`
+      : `${paramLabel(change.param, t)} → ${mixValueText(change.param, change.value, t)}`
+  }
   const items =
     changes.length > 0
       ? changes.map(
           (change) =>
-            `${targetLabel(change.target, mix, t)} · ${paramLabel(change.param, t)} → ${mixValueText(change.param, change.value, t)}`,
+            `${targetLabel(change.target, mix, t)} · ${valueText(change)}`,
         )
       : controls.map(
           (control) =>

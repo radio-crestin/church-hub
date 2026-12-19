@@ -47,28 +47,9 @@ const errors = {
   },
   '409': {
     description:
-      'No console connected, a change that conflicts with the current state, or the audio process refused it. ' +
-      "A refusal the app says in the person's language carries `data.text`: a key under `plan.` in the client's " +
-      '`mixing` namespace and its params (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).',
-    content: json({
-      type: 'object',
-      properties: {
-        error: { type: 'string' },
-        data: {
-          type: 'object',
-          properties: {
-            text: {
-              type: 'object',
-              properties: {
-                key: { type: 'string' },
-                params: { type: 'object', additionalProperties: true },
-              },
-              required: ['key'],
-            },
-          },
-        },
-      },
-    }),
+      'No console connected, a change that conflicts with the current state, or the audio process refused it (then `source` is `audio` and `error` says why, in plain words). ' +
+      "A refusal the app says in the person's language carries `data.text` (`busy.recording` / `busy.playback` with `name`: a recording or playback runs).",
+    content: errorBody,
   },
   '413': {
     description: 'A file over its limit (a scene file: 1 MB)',

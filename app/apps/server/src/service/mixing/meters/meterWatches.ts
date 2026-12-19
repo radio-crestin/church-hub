@@ -33,6 +33,12 @@ export function clearMeterWatch(id: string): void {
   watches.delete(id)
 }
 
+/** Whether anyone watches this set now. */
+export function isWatchedByAnyone(set: MeterSet): boolean {
+  for (const watch of watches.values()) if (watch.sets.has(set)) return true
+  return false
+}
+
 export function isWatchingMeters(id: string, set: MeterSet): boolean {
   return watches.get(id)?.sets.has(set) ?? false
 }

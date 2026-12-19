@@ -170,6 +170,11 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   },
   {
     method: 'POST',
+    path: `${MX}/test/hostfx-engine-exit`,
+    permission: 'mixing.setup',
+  },
+  {
+    method: 'POST',
     path: `${MX}/test/measure-routing`,
     permission: 'mixing.control',
   },

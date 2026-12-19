@@ -41,7 +41,9 @@ The server adds its own codes on `AudioProcessError`: `unavailable` (the binary 
 ## Modules
 
 Each module owns one namespace of actions and is listed in `src/modules/mod.rs`. A module adds nodes to a device's graph
-through the engine; the engine opens a device's stream with its first node and closes it with its last.
+through the engine; the engine opens a device's stream with its first node and closes it with its last. Besides
+`handle`, a module may take `stream_lost(device, reason)`, `tick` (the request loop's round, twice a second) and
+`busy` (work it keeps going with no stream open, which keeps the process up).
 
 | Namespace | Owner | Actions |
 | --- | --- | --- |
@@ -49,7 +51,7 @@ through the engine; the engine opens a device's stream with its first node and c
 | `devices.*` | CH-292 | `devices.list {refresh?}` → `{devices}` (the null device last); `devices.streams` → the open streams, their latency and stats (`cpuLoadPeak` is the peak since the previous `devices.streams`) |
 | `record.*` | CH-292 | `record.start {id, deviceId, tracks: [{input, path}], sampleRate?, bufferFrames?, append?, levelsMs?}` → `{sampleRate, deviceName}`: each input (0-based) into its own mono 24-bit WAV, written by a thread of its own. It opens the device input-only, or joins its open stream (refused when that runs at another rate or lacks an input). `append` continues files a pause or a crash left, each cut to the shortest so the tracks stay in step. `record.pause {id, paused}` → `{frames}` (metered, not written); `record.stop {id}` → `{frames, droppedFrames}`, once the stream is closed and every track reads to its end (within 5 s, else `timeout`), never waiting on the disk: the per-second disk sync runs on a thread of its own (audio-io `Syncer`), and the last one after the answer; `record.status` → `{recordings: [{id, deviceId, tracks, sampleRate, frames, paused, droppedFrames}]}`. Events `record.levels {id, peaks, frames}` (dBFS per track, every `levelsMs`, 100 by default; `frames` written so far, pauses left out: the recording's clock), `record.ended {id, error?/reason?, frames}` (`reason: "deviceLost"`), `record.finished {id, frames, error?}` once its files are on the disk and closed (or why not). `record.testStall {id, drainMs?, syncMs?}`, on test servers only (`CHURCH_HUB_TEST_MIXING_HOOKS=true`), stalls the writer once stopped, as a disk that doesn't answer |
 | `play.*` | CH-292 | `play.start {id, deviceId, tracks: [{path, output, fileChannel?, gain?}], startFrame?, endFrame?, loop?, paused?, sampleRate?, bufferFrames?, positionMs?}` → `{sampleRate, frames, deviceName}`: WAV tracks into outputs (0-based), read ahead by a thread of its own; a `sampleRate` other than the files' is refused. `loop` is `{startFrame, endFrame}`: played round once the position reaches its end; a position past it plays to the end of the tracks, then goes round. `play.update {id, paused?, gains?, seekFrame?, loop?}` → `{positionFrame}` (`loop: null` ends it): a seek or a new loop starts a new reader on the same open stream, and the old one plays on if the new one can't start; `play.stop {id}` → `{positionFrame}`; `play.status` → `{players: [{id, deviceId, positionFrame, frames, sampleRate, paused, gains, loop, starvedFrames}]}`. Events `play.position {id, frame}` (every `positionMs`, 200 by default, 0 for none), `play.ended {id, frame, error?}` |
-| `fx.*` | CH-295 | effects |
+| `fx.*` | CH-295 | Host FX (`church-hub-hostfx`, its `commands.rs` lists the actions): `fx.configure {deviceId, bufferFrames?, sampleRate?, ortLibPath?, modelPath?}`, `fx.upsertSlot {slot}` (a chain of effects on USB channels), `fx.removeSlot {id}`, `fx.status`, `fx.setParams`, `fx.setBypass`, `fx.ping {slot, input?, output?}` (deferred, half a second), the installed plug-ins (`fx.plugins`, `fx.scanPlugins`…; those that ask a plug-in's host, `fx.pluginParams`, `fx.pluginState`…, are deferred: they run on that host's own request thread, up to 25 s); events `fx.state`, `fx.meters`, `fx.pluginState`, `fx.pluginStatus`, `fx.pluginCrashed`, `fx.scanDone`. Its processor is one node on the device's stream, only while a slot is active; it is busy while a slot waits for its device or a plug-in scan runs. Each installed plug-in runs in its own `church-hub-plugin-host` process beside the executable, killed and restarted when it stops answering its heartbeat (10 s; 60 s while its window is open) or finishing blocks (10 s); the scan's cache is in `$CHURCH_HUB_AUDIO_DATA_DIR/fx` (the server passes `<data>/mixing/audio`) |
 | `listen.*` | CH-293 | `listen.start {deviceId, channels, sampleRate?}` → `{id, sampleRate}`: taps the USB channels carrying the console's solo loop; `listen.stop {id}` → what it heard (levels, bands, stereo); `listen.list` |
 | `monitor.*` | CH-293 | `monitor.start {deviceId, channels, bitrate?}` → `{id, sampleRate, channels, frame}`: a mix's USB channels as 10 ms Opus packets (events `monitor.packet {id, data}`, `monitor.ended {id, reason}`), encoded on a worker thread; `monitor.stop {id}`; `monitor.list` ([monitor-audio.md](monitor-audio.md)) |
 | `measure.*` | CH-294 | `measure.sweep {device, output, input, path, sampleRate?, sweep?, timeoutMs?}`: plays room-acoustics' exponential sweep on an output (1-based) while recording an input, both in one node so the recording starts on the stimulus's first frame; writes a mono WAV at `path` and answers `{path, sampleRate, frames, peakDbfs, noiseFloorDbfs, noisePeakDbfs, droppedFrames, starvedFrames, sweep}` once the decay is in (deferred; the noise read in the silence before the sweep). One sweep at a time; its node leaves the stream on the next tick. A `sweep` over 0 dBFS, longer than 60 s or under two octaves is refused. `measure.stop` → `{stopped}`: the playing sweep leaves its stream at once and its request answers `failed`; a lost stream stops it the same way |
@@ -90,7 +92,8 @@ A node's block is never longer than `audio_io::MAX_BLOCK_FRAMES` (8192): size sc
 ## Lifecycle
 
 - The server starts the process on the first `audioRequest` (`audioSidecarClient.ts`).
-- `process.busy {busy}` says when the first stream opens and the last one closes.
+- `process.busy {busy}` says when the process starts and stops being busy: a stream is open, or a module keeps work
+  going without one (`Module::busy`: a Host FX slot waiting for its device, a plug-in scan).
 - When it is not busy and nothing was asked for 30 s (`CHURCH_HUB_AUDIO_IDLE_MS` changes it, for tests), the server
   closes the process's stdin; the process drops every stream and exits. One that hasn't exited 5 s later (stuck in
   a driver call) is killed. A request meanwhile waits until it has exited, then starts a new one: two processes
@@ -108,10 +111,14 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
 ## Build and bundle
 
 - `bun run build:audio` in `app/apps/server` builds it into `app/tauri/bin/church-hub-audio-<triple>[.exe]`, where the
-  server finds it in development and e2e. `bun install` runs it with `--if-cargo` (a machine without Rust, or whose build
+  server finds it in development and e2e, and Host FX's plug-in host next to it as
+  `church-hub-plugin-host-<triple>[.exe]`. The fx module looks for the plug-in host beside its own executable, named
+  as it is (`church-hub-audio-<triple>` → `church-hub-plugin-host-<triple>`, the bundle's `church-hub-audio` →
+  `church-hub-plugin-host`). `bun install` runs it with `--if-cargo` (a machine without Rust, or whose build
   fails, gets a warning), and the e2e global setup runs it before every suite.
 - `compile.ts` builds it with `--release` for the target it compiles the sidecar for; `tauri.conf.json` ships it as
-  `externalBin`, next to the sidecar, where `getAudioProcessPath` looks in the bundle.
+  `externalBin`, next to the sidecar, where `getAudioProcessPath` looks in the bundle; `church-hub-plugin-host` ships
+  beside it the same way.
 - The crates have their own workspace and lockfile (`app/tauri/crates`): cpal 0.18 there, while the Tauri shell keeps
   rodio's cpal.
 - Windows: every build has the ASIO host, listed before WASAPI, so an X32 or XR18 records all its USB channels on the
@@ -127,12 +134,16 @@ The process logs to stderr, audio-io's lines (through the `log` facade) with its
   `CPAL_ASIO_DIR=<sdk> VCINSTALLDIR=<xwin cache> LIBCLANG_PATH=<llvm lib> cargo xwin build --manifest-path
   app/tauri/crates/Cargo.toml -p church-hub-audio --release --target x86_64-pc-windows-msvc --features asio`.
 - **Licence**: the SDK is used under its GPLv3 option, so the audio process and the crates it is built from
-  (`church-hub-audio`, `audio-io`, `room-acoustics`) are GPL-3.0-or-later (`church-hub-audio/LICENSE` and `NOTICE.md`,
+  (`church-hub-audio`, `audio-io`, `room-acoustics`, `church-hub-hostfx`, `plugin-protocol`), and the plug-in host
+  built with it, are GPL-3.0-or-later (`church-hub-audio/LICENSE` and `NOTICE.md`,
   shipped in the bundle's `licenses/church-hub-audio/`, and named in Settings › About › Credits). It is a separate
   program run over stdin/stdout, so the rest of Church Hub keeps its own terms. The app names the host API "ASIO" as the
   driver lists it and shows no ASIO logo (Steinberg's trademark rules).
-- macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input.
-- `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards.
+- macOS: the binary is signed with `app/tauri/entitlements/audio.plist`, which grants only audio input; the plug-in
+  host with `plugin-host.plist` (library validation off, for the user's plug-ins), kept out of the audio process. The
+  app's `Info.plist` gives the microphone prompt's reason.
+- `bun run smoke:sidecar` checks that the compiled sidecar finds it next to itself and lists the sound cards, and that
+  it finds the plug-in host next to itself.
 - **libopus** (BSD 3-clause) is compiled in through `unsafe-libopus` 0.2, libopus 1.3.1 transpiled to Rust (no C
   toolchain or cmake needed, on every target). It only **encodes** audio this computer captured (`monitor.*`): it lacks
   the decoder fixes of libopus 1.4 and 1.5, so it never decodes anything from the network or a phone. Its notice is

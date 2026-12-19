@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import { activeConsoleId } from './activeConsoleId'
 import { changeAddress } from './changeAddress'
+import { readConsoleRouting } from './readConsoleRouting'
+import { refuseOverRecordings } from './refuseOverRecordings'
 import type { RestoreHeir } from './restoreHeir'
 import { routingMixValue } from './routingMixValue'
 import { savedSlot } from './savedSlot'
@@ -10,7 +12,13 @@ import { applyTracked } from '../../changes/applyTracked'
 import type { MixChange } from '../../changes/types'
 import type { ToolCaller } from '../../mcp/types'
 import { writerOf } from '../../mcp/writerOf'
+import { readMonitorRoutings } from '../../monitor/store/readMonitorRoutings'
+import { upsertMonitorRouting } from '../../monitor/store/upsertMonitorRouting'
 import { type PlanText, text } from '../../planText/planText'
+import { rawText } from '../../planText/rawText'
+import { syncEngineSlot } from '../chain/syncEngineSlot'
+import { inRoutingTurn } from '../locks/inRoutingTurn'
+import { inSlotTurn } from '../locks/inSlotTurn'
 import { fxReturnTarget } from '../plan/fxReturnTarget'
 import { holderText } from '../plan/holderText'
 import { deleteSlot } from '../store/deleteSlot'
@@ -35,17 +43,31 @@ export interface RemovedSlot {
 
 /**
  * Puts back every value the slot overwrote, as one tracked group (removing
- * can be undone too), after a latency ping it left. Keeps the slot, with
+ * can be undone too), after a latency ping it left; the engine stops its
+ * effects once the slot is forgotten. Keeps the slot, with
  * what is still to restore, when the console or the guard refuses some.
- * `heirs`: other holders (monitors) that may still need some values; the
- * console's other slots always are.
+ * A value the console's other slots or monitors (CH-293) still need stays,
+ * handed over to them. Refused while a recording or the playback holds a
+ * value it would put back (it waits for that to stop). In the console's
+ * routing turn and the slot's.
  */
-export async function removeHostFxSlot(
+export function removeHostFxSlot(
   slotId: string,
   caller: ToolCaller,
-  heirs: RestoreHeir[] = [],
 ): Promise<RemovedSlot> {
   const consoleId = activeConsoleId()
+  return inRoutingTurn(consoleId, () =>
+    inSlotTurn(consoleId, slotId, () =>
+      removeInTurn(consoleId, slotId, caller),
+    ),
+  )
+}
+
+async function removeInTurn(
+  consoleId: string,
+  slotId: string,
+  caller: ToolCaller,
+): Promise<RemovedSlot> {
   const pinged = savedSlot(consoleId, slotId)
   if (pinged.pingGroupId) await undoPing(pinged, caller)
   const slot = savedSlot(consoleId, slotId)
@@ -59,16 +81,32 @@ export async function removeHostFxSlot(
       save: (restore) =>
         upsertSlot({ ...other, restore, updatedAt: Date.now() }),
     }))
-  const handedOver: RemovedSlot['handedOver'] = []
+  const monitors: RestoreHeir[] = readMonitorRoutings(consoleId).map((m) => ({
+    holder: text('label.monitorHolder', { what: rawText(m.label) }),
+    requires: m.requires,
+    restore: m.restore,
+    save: (restore) =>
+      upsertMonitorRouting({ ...m, restore, updatedAt: Date.now() }),
+  }))
   const steps: RestoreValue[] = []
+  const heirs: { heir: RestoreHeir; step: RestoreValue }[] = []
   for (const step of [...slot.restore].reverse()) {
-    const heir = [...others, ...heirs].find(
+    const heir = [...others, ...monitors].find(
       (other) => step.address in other.requires,
     )
-    if (!heir) {
-      steps.push(step)
-      continue
-    }
+    if (heir) heirs.push({ heir, step })
+    else steps.push(step)
+  }
+  if (steps.length > 0) {
+    const snapshot = await readConsoleRouting(() => [])
+    refuseOverRecordings(
+      consoleId,
+      snapshot,
+      steps.map((s) => s.address),
+    )
+  }
+  const handedOver: RemovedSlot['handedOver'] = []
+  for (const { heir, step } of heirs) {
     if (!heir.restore.some((r) => r.address === step.address)) {
       heir.restore.push(step)
       heir.save(heir.restore)
@@ -85,8 +123,15 @@ export async function removeHostFxSlot(
     (r) =>
       !done.has(r.address) && !handedOver.some((h) => h.address === r.address),
   )
-  if (left.length === 0) deleteSlot(consoleId, slotId)
-  else upsertSlot({ ...slot, restore: left, updatedAt: Date.now() })
+  if (left.length === 0) {
+    deleteSlot(consoleId, slotId)
+    await syncEngineSlot({ ...slot, chain: [] })
+  } else
+    upsertSlot({
+      ...savedSlot(consoleId, slotId),
+      restore: left,
+      updatedAt: Date.now(),
+    })
 
   const fx = fxReturnTarget(slot.request)
   const back = fx !== undefined && done.has(`/rtn/${fx}/preamp/rtnsw`)

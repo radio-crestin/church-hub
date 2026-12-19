@@ -1,0 +1,50 @@
+[package]
+name = "church-hub-hostfx"
+version = "0.1.0"
+edition = "2021"
+description = "Church Hub's Host FX engine: effects on the console's USB audio, built in or hosted plug-ins, lock-free"
+publish = false
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "church_hub_hostfx"
+
+[dependencies]
+audio-io = { path = "../audio-io" }
+plugin-protocol = { path = "../plugin-protocol" }
+rtrb = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+# The analyzer's loudness and true peak.
+ebur128 = "0.1"
+# Speech AGC (BSD-3).
+sonora = { version = "0.2", default-features = false }
+# Speech denoise: DeepFilterNet 3 (MIT/Apache-2.0), run by tract on the CPU, its model compiled in. Pinned: its
+# tract 0.21.4 uses ndarray 0.15 (later tract moved to ndarray 0.16, which it doesn't build with).
+deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", rev = "d375b2d8309e0935d165700c91da9de862a99c31", default-features = false, features = ["tract", "default-model"] }
+ndarray = "0.15"
+tract-core = "=0.21.4"
+tract-onnx = "=0.21.4"
+tract-pulse = "=0.21.4"
+tract-hir = "=0.21.4"
+# Voice isolator: ONNX Runtime loaded from the library the server downloaded (ortLibPath), DirectML on Windows,
+# CoreML on macOS. The 1.24 C API: Microsoft's last DirectML build.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24", "directml", "coreml"] }
+sha2 = "0.10"
+realfft = "3"
+
+[target."cfg(unix)".dependencies]
+libc = "0.2"
+
+[target."cfg(windows)".dependencies]
+# Loads the voice isolator's DirectML.dll from beside ONNX Runtime (System32 has an older one).
+libloading = "0.8"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_JobObjects", "Win32_Security", "Win32_Media", "Win32_System_Memory", "Win32_System_ProcessStatus", "Win32_System_SystemInformation"] }
+
+[build-dependencies]
+cc = "1"
+
+[dev-dependencies]
+assert_no_alloc = "1"
+hound = "3"

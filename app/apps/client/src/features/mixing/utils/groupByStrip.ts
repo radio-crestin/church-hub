@@ -12,7 +12,8 @@ function ownerOf(target: MixTarget): StripTarget {
   if (
     target.kind === 'fx' ||
     target.kind === 'headamp' ||
-    target.kind === 'console'
+    target.kind === 'console' ||
+    target.kind === 'hostfx'
   ) {
     return { kind: 'main' }
   }

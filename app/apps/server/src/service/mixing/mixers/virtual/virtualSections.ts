@@ -1,6 +1,8 @@
+import { saveChain } from '../../hostfx/chain/saveChain'
+import type { ChainLog } from '../../hostfx/changes/types'
+import { inSlotTurn } from '../../hostfx/locks/inSlotTurn'
 import { readSlots } from '../../hostfx/store/readSlots'
-import { upsertSlot } from '../../hostfx/store/upsertSlot'
-import { emitMixingEvent } from '../../mixingEvents'
+import type { ChainEffect } from '../../hostfx/types'
 import { activeMixer } from '../activeMixer'
 
 /** What a virtual mixer configuration holds, by section: each saves and puts back its own settings. */
@@ -10,13 +12,13 @@ interface VirtualSection {
   key: string
   /** The section's settings now. */
   capture(): unknown
-  /** Puts saved settings back; returns how many things changed. */
-  apply(saved: unknown): number
+  /** Puts saved settings back, logged as `log` says; resolves to how many things changed. */
+  apply(saved: unknown, log: ChainLog): Promise<number>
 }
 
 interface SlotChain {
   slotId: string
-  chain: unknown[]
+  chain: ChainEffect[]
 }
 
 /** Host FX: the effects chain of each of the connected console's slots (the slots' routing stays the console's). */
@@ -28,22 +30,24 @@ const hostFx: VirtualSection = {
       ? readSlots(consoleId).map(({ slotId, chain }) => ({ slotId, chain }))
       : []
   },
-  apply: (saved) => {
+  // Each slot in its turn, through the engine: a running chain changes smoothed, as a song's recall does.
+  apply: async (saved, log) => {
     const consoleId = activeMixer()?.id
     if (!consoleId || !Array.isArray(saved)) return 0
     const chains = new Map(
       (saved as SlotChain[]).map((slot) => [slot.slotId, slot.chain]),
     )
     let changed = 0
-    for (const slot of readSlots(consoleId)) {
-      const chain = chains.get(slot.slotId)
-      if (!chain || JSON.stringify(chain) === JSON.stringify(slot.chain)) {
-        continue
-      }
-      upsertSlot({ ...slot, chain, updatedAt: Date.now() })
-      changed++
+    for (const [slotId, chain] of chains) {
+      await inSlotTurn(consoleId, slotId, async () => {
+        const slot = readSlots(consoleId).find((s) => s.slotId === slotId)
+        if (!slot || JSON.stringify(chain) === JSON.stringify(slot.chain)) {
+          return
+        }
+        await saveChain(slot, chain, log)
+        changed++
+      })
     }
-    if (changed > 0) emitMixingEvent({ type: 'hostfx' })
     return changed
   },
 }
@@ -66,10 +70,14 @@ export function diffVirtualSettings(saved: VirtualSettings): string[] {
   ).map((s) => s.key)
 }
 
-/** Puts saved settings back; returns how many things changed. */
-export function applyVirtualSettings(saved: VirtualSettings): number {
-  return SECTIONS.reduce(
-    (total, s) => total + (s.key in saved ? s.apply(saved[s.key]) : 0),
-    0,
-  )
+/** Puts saved settings back, section by section, as one change group (`log`); resolves to how many things changed. */
+export async function applyVirtualSettings(
+  saved: VirtualSettings,
+  log: ChainLog,
+): Promise<number> {
+  let total = 0
+  for (const s of SECTIONS) {
+    if (s.key in saved) total += await s.apply(saved[s.key], log)
+  }
+  return total
 }

@@ -174,7 +174,7 @@ impl Module for Listen {
         }
     }
 
-    fn stream_lost(&mut self, device: &str, _ctx: &mut Ctx) {
+    fn stream_lost(&mut self, device: &str, _reason: &str, _ctx: &mut Ctx) {
         for run in self.running.values().filter(|r| r.device == device) {
             run.stop.store(true, Ordering::Relaxed);
         }

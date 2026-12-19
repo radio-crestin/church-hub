@@ -236,7 +236,7 @@ impl Module for Record {
         }
     }
 
-    fn stream_lost(&mut self, device: &str, ctx: &mut Ctx) {
+    fn stream_lost(&mut self, device: &str, _reason: &str, ctx: &mut Ctx) {
         let lost: Vec<String> = self
             .sessions
             .iter()

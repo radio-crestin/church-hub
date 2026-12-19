@@ -241,7 +241,7 @@ impl Module for Monitor {
         }
     }
 
-    fn stream_lost(&mut self, device: &str, ctx: &mut Ctx) {
+    fn stream_lost(&mut self, device: &str, _reason: &str, ctx: &mut Ctx) {
         let lost: Vec<u64> = self
             .running
             .iter()

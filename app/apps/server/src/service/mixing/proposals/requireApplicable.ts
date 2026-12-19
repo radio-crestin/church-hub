@@ -1,11 +1,13 @@
 import type { MixProposal } from './types'
 import { MixingInputError } from '../console/mixingErrors'
+import { isHostFxValue } from '../hostfx/changes/isHostFxValue'
+import { activeMixer } from '../mixers/activeMixer'
 import { resolveMixer } from '../mixers/resolveMixer'
 
 /**
- * Refuses a proposal that can't be applied now: decided already, for the
- * virtual mixer (its writes aren't in the change log yet, so they couldn't
- * be undone), or for a console that isn't the connected one.
+ * Refuses a proposal that can't be applied now: decided already, for a
+ * console that isn't the connected one, or for the virtual mixer's Host FX
+ * slots of another console (a slot belongs to the console it is routed on).
  */
 export function requireApplicable(proposal: MixProposal): void {
   if (proposal.status !== 'pending') {
@@ -14,11 +16,16 @@ export function requireApplicable(proposal: MixProposal): void {
       'proposalDecided',
     )
   }
-  if (proposal.target.kind === 'virtual') {
+  resolveMixer(proposal.target)
+  if (proposal.target.kind !== 'virtual') return
+  const consoleId = activeMixer()?.id
+  const elsewhere = proposal.changes.some(
+    (c) => !isHostFxValue(c) || c.target.console !== consoleId,
+  )
+  if (elsewhere) {
     throw new MixingInputError(
-      "The virtual mixer can't apply a proposal yet: its changes aren't in the change log, so they couldn't be undone. Make the change by hand, or dismiss it.",
-      'proposalVirtual',
+      "Those Host FX slots are another console's: connect it to apply the proposal.",
+      'mixerNotConnected',
     )
   }
-  resolveMixer(proposal.target)
 }

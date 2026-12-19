@@ -1,5 +1,9 @@
-/** What a meter watcher asks for: the strips' levels and gain reduction, or the analyser. */
-export type MeterSet = 'levels' | 'rta'
+/**
+ * What a meter watcher asks for: the strips' levels and gain reduction, the
+ * analyser, or the Host FX slots' (levels `hostfx:<slot>:in` and `:out`, gain
+ * reduction `hostfx:<slot>:<effect>`).
+ */
+export type MeterSet = 'levels' | 'rta' | 'hostfx'
 
 /** A strip's level in dBFS: one number, or left and right for a stereo strip (the main LR). */
 export type StripLevel = number | [number, number]

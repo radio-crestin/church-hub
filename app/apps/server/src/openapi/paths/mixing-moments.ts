@@ -71,7 +71,7 @@ export const mixingMomentsPaths = {
       tags: ['Mixing'],
       summary: 'Go back to a moment',
       description:
-        'Puts every sound parameter changed since `at` back where it was then, as one change group the operator can undo (a locator\'s "Back to here"). Routing, +48V and the console\'s own settings changed since are held, counted in `held`, unless `withSetup` (the app asks first, naming them), as a scene restore does. When the console stops answering midway it answers 200 with `partial` and `failed`; what was written is in `groupId`. `data` is null when nothing changed since. Needs `mixing.control`.',
+        "Puts every sound parameter changed since `at` back where it was then, as one change group the operator can undo (a locator's \"Back to here\"). Routing, +48V and the console's own settings changed since are held, counted in `held`, unless `withSetup` (the app asks first, naming them), as a scene restore does. When the console stops answering midway it answers 200 with `partial` and `failed`; what was written is in `groupId`. The virtual mixer's Host FX changed since goes back too, in the same group. `data` is null when nothing changed since. Needs `mixing.control`.",
       security,
       requestBody: {
         required: true,

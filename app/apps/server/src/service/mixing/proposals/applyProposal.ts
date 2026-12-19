@@ -10,8 +10,9 @@ import type { Permission } from '../../users'
 import { emitMixingEvent } from '../mixingEvents'
 
 /**
- * A person applies one proposal: a console backup first, then its values as
- * one undoable change group. Their `permissions` decide a setup change.
+ * A person applies one proposal: a console backup first (a console's), then
+ * its values as one undoable change group. Their `permissions` decide a
+ * setup change.
  */
 export function applyProposal(
   id: string,
@@ -23,9 +24,12 @@ export function applyProposal(
     requireApplicable(proposal)
     requireSetupPermission(proposal.changes, permissions)
     refuseRecordingRouting(proposal.changes)
-    const snapshotId = await snapshotBeforeApply(
-      `${proposal.agent ?? 'an agent'}'s proposal: ${proposal.reason}`,
-    )
+    const snapshotId =
+      proposal.target.kind === 'virtual'
+        ? null
+        : await snapshotBeforeApply(
+            `${proposal.agent ?? 'an agent'}'s proposal: ${proposal.reason}`,
+          )
     const applied = await applyPending(proposal, snapshotId, userId)
     emitMixingEvent({ type: 'proposals' })
     return applied

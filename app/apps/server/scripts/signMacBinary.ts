@@ -3,17 +3,17 @@
  * Signs one of the app's own macOS executables with its own entitlements
  * (app/tauri/entitlements/<binary>.plist), least privilege per binary:
  * FFmpeg the camera and microphone; the audio process the microphone; the
- * sidecar Bun's JIT, bun:ffi and the MIDI prebuild. Ad hoc, as the app is (no Developer ID, so Tauri signs
+ * plug-in host the user's plug-ins (library validation off); the sidecar Bun's JIT, bun:ffi and the MIDI prebuild. Ad hoc, as the app is (no Developer ID, so Tauri signs
  * nothing), without the hardened runtime: the entitlements take effect only
  * once a Developer ID build signs with `--options runtime`, which ships them
  * differently (docs/macos-signing.md).
  *
- *   bun scripts/signMacBinary.ts <executable> <sidecar|ffmpeg|audio>
+ *   bun scripts/signMacBinary.ts <executable> <sidecar|ffmpeg|audio|plugin-host>
  */
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 
-const MAC_BINARIES = ['sidecar', 'ffmpeg', 'audio'] as const
+const MAC_BINARIES = ['sidecar', 'ffmpeg', 'audio', 'plugin-host'] as const
 export type MacBinary = (typeof MAC_BINARIES)[number]
 
 const ENTITLEMENTS_DIR = join(

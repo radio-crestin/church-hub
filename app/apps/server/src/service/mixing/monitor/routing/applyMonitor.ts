@@ -5,6 +5,8 @@ import { applyTracked } from '../../changes/applyTracked'
 import { inConsoleTurn } from '../../changes/consoleTurn'
 import type { MixChange } from '../../changes/types'
 import { MixingInputError } from '../../console/mixingErrors'
+import { inRoutingTurn } from '../../hostfx/locks/inRoutingTurn'
+import { activeConsoleId } from '../../hostfx/slots/activeConsoleId'
 import { changeAddress } from '../../hostfx/slots/changeAddress'
 import { routingMixValue } from '../../hostfx/slots/routingMixValue'
 import type { RestoreValue } from '../../hostfx/types'
@@ -37,16 +39,19 @@ export interface AppliedMonitor {
  * overwrote, so release puts it back. Again on a held mix: sets back only
  * what the console lost, keeping the values it first overwrote. Refuses
  * when it would break a Host FX slot or another monitor, or when no USB
- * send is free (the person picks one). Runs in the console's turn: two
- * applies (or an apply and a release) never plan from the same read and
- * take the same free USB send or card block.
+ * send is free (the person picks one). Planned and applied in the console's
+ * routing turn, so what Host FX slots and other monitors claim is checked as
+ * it is then, and inside it in the console's turn, so no restore or undo
+ * writes between its read and its writes.
  */
 export function applyMonitor(
   mix: MixRef,
   usbSend: number | undefined,
   caller: ToolCaller,
 ): Promise<AppliedMonitor> {
-  return inConsoleTurn(() => applyInTurn(mix, usbSend, caller))
+  return inRoutingTurn(activeConsoleId(), () =>
+    inConsoleTurn(() => applyInTurn(mix, usbSend, caller)),
+  )
 }
 
 async function applyInTurn(

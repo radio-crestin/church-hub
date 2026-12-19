@@ -3,7 +3,9 @@
 /**
  * Builds the audio process (app/tauri/crates/church-hub-audio) into
  * app/tauri/bin/church-hub-audio-<triple>, Tauri's externalBin, where the
- * server finds it in dev and e2e (getAudioProcessPath).
+ * server finds it in dev and e2e (getAudioProcessPath), and the Host FX
+ * plug-in host (app/tauri/crates/plugin-host) next to it as
+ * church-hub-plugin-host-<triple>, where the audio process finds it.
  *
  *   bun scripts/build-audio.ts [target triple] [--release] [--if-cargo]
  *
@@ -24,6 +26,7 @@ import { asioSdkDir } from './asioSdk'
 import { signMacBinary } from './signMacBinary'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
 import { audioProcessFile } from '../src/service/mixing/audio/audioProcessFile'
+import { pluginHostFile } from '../src/service/mixing/audio/pluginHostFile'
 
 const TAURI_DIR = path.join(import.meta.dir, '..', '..', '..', 'tauri')
 const MANIFEST = path.join(TAURI_DIR, 'crates', 'Cargo.toml')
@@ -84,9 +87,11 @@ async function main() {
     MANIFEST,
     '-p',
     'church-hub-audio',
+    '-p',
+    'plugin-host',
     ...(release ? ['--release'] : []),
     ...(cross ? ['--target', triple] : []),
-    ...(asio ? ['--features', 'asio'] : []),
+    ...(asio ? ['--features', 'church-hub-audio/asio'] : []),
   ]
   console.log(
     `\x1b[34mBuilding church-hub-audio for ${triple}${release ? ' (release)' : ''}${asio ? ' with ASIO' : ''}...\x1b[0m`,
@@ -106,29 +111,34 @@ async function main() {
   }
 
   const extension = triple.includes('windows') ? '.exe' : ''
-  const built = path.join(
+  const builtDir = path.join(
     targetDir(),
     ...(cross ? [triple] : []),
     release ? 'release' : 'debug',
-    `church-hub-audio${extension}`,
   )
-  const outfile = path.join(TAURI_DIR, 'bin', audioProcessFile(triple))
-  mkdirSync(path.dirname(outfile), { recursive: true })
-  // Copied beside it, then renamed over it: a running server's audio process
-  // keeps the old file open, and writing into it fails (ETXTBSY) where a
-  // rename doesn't (Linux, macOS).
-  const staged = `${outfile}.${process.pid}.tmp`
-  copyFileSync(built, staged)
-  try {
-    renameSync(staged, outfile)
-  } catch (error) {
-    // Windows refuses to rename over a running .exe: no copy left behind.
-    rmSync(staged, { force: true })
-    throw error
+  const mac = triple.endsWith('apple-darwin') && process.platform === 'darwin'
+  const binaries = [
+    ['church-hub-audio', audioProcessFile(triple), 'audio'],
+    ['church-hub-plugin-host', pluginHostFile(triple), 'plugin-host'],
+  ] as const
+  for (const [built, file, entitlements] of binaries) {
+    const outfile = path.join(TAURI_DIR, 'bin', file)
+    mkdirSync(path.dirname(outfile), { recursive: true })
+    // Copied beside it, then renamed over it: a running server's audio process
+    // keeps the old file open, and writing into it fails (ETXTBSY) where a
+    // rename doesn't (Linux, macOS).
+    const staged = `${outfile}.${process.pid}.tmp`
+    copyFileSync(path.join(builtDir, `${built}${extension}`), staged)
+    try {
+      renameSync(staged, outfile)
+    } catch (error) {
+      // Windows refuses to rename over a running .exe: no copy left behind.
+      rmSync(staged, { force: true })
+      throw error
+    }
+    if (mac) signMacBinary(outfile, entitlements)
+    console.log(`\x1b[32m${built}:\x1b[0m ${outfile}`)
   }
-  if (triple.endsWith('apple-darwin') && process.platform === 'darwin')
-    signMacBinary(outfile, 'audio')
-  console.log(`\x1b[32mchurch-hub-audio:\x1b[0m ${outfile}`)
 }
 
 await main()

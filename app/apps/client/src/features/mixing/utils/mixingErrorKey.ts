@@ -8,7 +8,6 @@ const KEY_BY_CODE: Record<string, string> = {
   monitorAlready: 'monitor.routeAlready',
   noConsole: 'mixers.noConsole',
   mixerNotConnected: 'mixers.notConnected',
-  proposalVirtual: 'agents.proposals.virtualNotYet',
   proposalDecided: 'agents.proposals.decided',
 }
 
