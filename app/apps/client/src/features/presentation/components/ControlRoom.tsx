@@ -263,6 +263,9 @@ export function ControlRoom({
         <PhoneSlideControls
           testId="control-room-phone"
           keepsTabBar
+          // The same live row as on every other page: the small picture of
+          // what is live and its kind's icon first.
+          showsLive={isLive}
           onPrev={goPrev}
           onNext={goNext}
           canPrev={canMove}
