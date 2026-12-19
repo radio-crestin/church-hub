@@ -4,6 +4,8 @@ import {
 } from '@church-hub/mixer-osc/testing'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { clearStage } from './helpers/clear-stage'
+
 /**
  * A console setup (CH-291) on an X Air (XR18 emulator), with effect types
  * that change (CH-310): Apply reads every write back as planned, effect
@@ -54,6 +56,7 @@ test.describe('Mixing: a console setup applied and undone on an X Air (XR18 emul
     })
     expect(res.status(), await res.text()).toBe(200)
     await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    await clearStage(request)
   })
 
   test.afterAll(async ({ request }) => {
