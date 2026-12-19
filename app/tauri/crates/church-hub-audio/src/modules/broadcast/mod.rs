@@ -539,6 +539,12 @@ impl Module for Broadcast {
                 Ok(json!({}))
             }
             "apply" => self.apply(args(raw)?, ctx),
+            // The same checks as apply, while the mix is stopped too: the server saves only a setup that would run.
+            "validate" => {
+                let ApplyArgs { config } = args(raw)?;
+                config.validate().map_err(Failure::bad_request)?;
+                Ok(json!({}))
+            }
             "console" => self.console(args(raw)?),
             "scene" => {
                 let SceneArgs { scene } = args(raw)?;

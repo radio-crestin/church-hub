@@ -98,11 +98,30 @@ export interface HostFxTarget {
 }
 
 /**
+ * The broadcast mix on the virtual mixer (CH-299): the whole mix (`mix`), a
+ * channel, group or effects bus by its name, or the master; `insert` one
+ * effect of its chain, by id. `label` is how Changes names it ("Broadcast ·
+ * Preacher", "Broadcast · Master · ss-eq"). Its params: a strip's
+ * (`trimDb`, `invert`, `delayMs`, `faderDb`, `pan`, `group`, `send/<bus>`,
+ * `follow`), a chain's `inserts` (JSON), an insert's `param/<id>`, `bypass`
+ * and `preset`, and the mix's `config`, `enabled`, `manualProfile`,
+ * `profiles`, `rules`, `detect`, `output` and `onAir`.
+ */
+export interface BroadcastTarget {
+  kind: 'broadcast'
+  node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
+  name?: string
+  insert?: string
+  label: string
+}
+
+/**
  * What a mix value sets. A strip; `send`: a channel's send into a bus (X Air:
  * buses 7-10 are its FX sends); `fx`: an effects rack slot; `headamp`: a
  * preamp by the console's own number (X32 0-127, X Air 1-24); `console`: any
  * other parameter, by its OSC address in `param` (links, mute groups, routing);
- * `hostfx`: a Host FX chain or effect, on the virtual mixer.
+ * `hostfx`: a Host FX chain or effect, and `broadcast`: the broadcast mix,
+ * both on the virtual mixer.
  */
 export type MixTarget =
   | StripTarget
@@ -111,6 +130,7 @@ export type MixTarget =
   | { kind: 'headamp'; number: number }
   | { kind: 'console' }
   | HostFxTarget
+  | BroadcastTarget
 
 /**
  * A parameter of a target: `on` (unmuted), `level` (fader, dB), `name` and

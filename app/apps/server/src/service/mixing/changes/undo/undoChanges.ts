@@ -1,6 +1,8 @@
 import { effectTypesFirst } from './effectTypesFirst'
 import { sameMixValue } from './sameMixValue'
 import type { UndoOptions, UndoRefusal, UndoResult } from './types'
+import { isBroadcastValue } from '../../broadcast/changes/isBroadcastValue'
+import { undoBroadcastChanges } from '../../broadcast/changes/undoBroadcastChanges'
 import { readMixValues } from '../../console/readMixValues'
 import { isHostFxValue } from '../../hostfx/changes/isHostFxValue'
 import { undoHostFxChanges } from '../../hostfx/changes/undoHostFxChanges'
@@ -34,7 +36,8 @@ const restoring = (change: MixChange) =>
 /**
  * Writes back what the mixer had before these changes (oldest first): the
  * console's as one undo group, the virtual mixer's Host FX as another
- * (undoHostFxChanges); refused, per change, when the parameter moved since
+ * (undoHostFxChanges) and its broadcast mix as another
+ * (undoBroadcastChanges); refused, per change, when the parameter moved since
  * it was made, unless forced.
  */
 export async function undoChanges(
@@ -42,16 +45,22 @@ export async function undoChanges(
   options: UndoOptions,
 ): Promise<UndoResult> {
   const hostFx = changes.filter((c) => isHostFxValue(c.change))
-  if (hostFx.length === 0) return undoConsoleChanges(changes, options)
-  const onConsole = changes.filter((c) => !isHostFxValue(c.change))
-  const consoleResult = onConsole.length
-    ? await undoConsoleChanges(onConsole, options)
-    : null
-  const hostFxResult = await undoHostFxChanges(hostFx, options)
+  const broadcast = changes.filter((c) => isBroadcastValue(c.change))
+  if (hostFx.length === 0 && broadcast.length === 0) {
+    return undoConsoleChanges(changes, options)
+  }
+  const onConsole = changes.filter(
+    (c) => !isHostFxValue(c.change) && !isBroadcastValue(c.change),
+  )
+  const results = [
+    onConsole.length ? await undoConsoleChanges(onConsole, options) : null,
+    hostFx.length ? await undoHostFxChanges(hostFx, options) : null,
+    broadcast.length ? await undoBroadcastChanges(broadcast, options) : null,
+  ].filter((result): result is UndoResult => result !== null)
   return {
-    undone: [...(consoleResult?.undone ?? []), ...hostFxResult.undone],
-    refused: [...(consoleResult?.refused ?? []), ...hostFxResult.refused],
-    failed: consoleResult?.failed ?? hostFxResult.failed,
+    undone: results.flatMap((result) => result.undone),
+    refused: results.flatMap((result) => result.refused),
+    failed: results.find((result) => result.failed)?.failed ?? null,
   }
 }
 

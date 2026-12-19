@@ -2,6 +2,7 @@ import type { MixingTool } from './types'
 import { agentPaneTools } from '../tools/agentPane'
 import { analysisTools } from '../tools/analysis'
 import { appDataTools } from '../tools/appData'
+import { broadcastTools } from '../tools/broadcast'
 import { captureTools } from '../tools/capture'
 import { changesTools } from '../tools/changes'
 import { consoleTools } from '../tools/console'
@@ -40,6 +41,7 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleSetupTools,
   ...routingTools,
   ...hostFxTools,
+  ...broadcastTools,
   ...listenTools,
   ...monitorTools,
   ...changesTools,

@@ -184,6 +184,30 @@ fn refuses_a_setup_that_names_an_input_the_card_lacks() {
 }
 
 #[test]
+fn checks_a_setup_while_stopped() {
+    let lines = Lines::default();
+    let mut server = Server::new(lines.out(), crate::modules::all());
+    let ok = request(
+        &mut server,
+        &lines,
+        "broadcast.validate",
+        json!({ "config": setup(true) }),
+    );
+    assert_eq!(ok["result"], json!({}), "{ok}");
+    let twice = json!({ "channels": [{ "name": "A", "source": 1 }, { "name": "A", "source": 2 }] });
+    let refused = request(
+        &mut server,
+        &lines,
+        "broadcast.validate",
+        json!({ "config": twice }),
+    );
+    assert!(
+        refused["error"].to_string().contains("Two channels"),
+        "{refused}"
+    );
+}
+
+#[test]
 fn listens_for_content_when_detection_is_on_and_stops_when_it_goes_off() {
     let _live = LIVE.lock().unwrap_or_else(|e| e.into_inner());
     let lines = Lines::default();
