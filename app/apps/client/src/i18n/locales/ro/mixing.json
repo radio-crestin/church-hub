@@ -2496,6 +2496,8 @@
     "recordingError": {
       "deviceLost": "Placa de sunet s-a deconectat.",
       "processStopped": "Procesul audio s-a oprit.",
+      "stopTimedOut": "Procesul audio n-a răspuns la timp la oprire: ce s-a înregistrat până atunci se păstrează.",
+      "stopFailed": "Înregistrarea nu s-a oprit corect: {{detail}}",
       "stopped": "Înregistrarea s-a oprit.",
       "appStoppedImport": "Church Hub s-a oprit înainte să se termine importul: importă din nou.",
       "appStoppedRecording": "Church Hub s-a oprit în timpul înregistrării: ce s-a înregistrat până atunci se păstrează.",
