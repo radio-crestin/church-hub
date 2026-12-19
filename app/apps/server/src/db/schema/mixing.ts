@@ -41,6 +41,8 @@ export const mixingChanges = sqliteTable(
     userName: text('user_name'),
     // The agent that made it over MCP ("Claude Code"); NULL otherwise.
     agentName: text('agent_name'),
+    // The Church Hub session (terminal tab) the agent ran in; NULL otherwise (CH-339).
+    sessionId: text('session_id'),
     // 'console' | 'virtual': which mixer it went to (CH-324).
     mixerKind: text('mixer_kind').notNull().default('console'),
     // The saved console's id (mixing_consoles), 'virtual'; NULL when no console was chosen.

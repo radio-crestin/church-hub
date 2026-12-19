@@ -19,6 +19,7 @@ import { addMixingCaptureSetups } from './add-mixing-capture-setups'
 import { addMixingChangeAgent } from './add-mixing-change-agent'
 import { addMixingChangeMixer } from './add-mixing-change-mixer'
 import { addMixingChangeResetOf } from './add-mixing-change-reset-of'
+import { addMixingChangeSession } from './add-mixing-change-session'
 import { addMixingChanges } from './add-mixing-changes'
 import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
@@ -871,6 +872,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_change_reset_of',
     'Linking the settings an effect change resets to it',
     () => addMixingChangeResetOf(rawDb),
+  )
+
+  // The agent's session behind a mixing change, for the change log's filters (CH-339).
+  runStep(
+    'add_mixing_change_session',
+    'Adding the agent session to mixing changes',
+    () => addMixingChangeSession(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

@@ -4,7 +4,7 @@ import type { HostFxTarget, MixParamValue, MixValue } from '../../types'
 /** Who writes to Host FX, as the change log names them. */
 export type HostFxWriter = Pick<
   TrackedApply,
-  'source' | 'reason' | 'userId' | 'agent'
+  'source' | 'reason' | 'userId' | 'agent' | 'sessionId'
 >
 
 /** How a chain write is logged: by whom, and in which change group (one tool call, one recall, one switch). */

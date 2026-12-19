@@ -18,14 +18,18 @@ export interface ChangeFilter {
   agents?: string[]
   /** The mixers they went to, by id: a saved console's id, `virtual`. */
   mixers?: string[]
+  /** The Church Hub sessions (terminal tabs) the agents made them in. */
+  sessions?: string[]
 }
 
-/** A strip's changes: its own parameters, and a channel's sends (`send:3:*`). */
+/** A strip's changes (or a kind's, `channel`): its own parameters, and a channel's sends (`send:3:*`). */
 function targetCondition(key: string): SQL | undefined {
-  const channel = /^channel:(\d+)$/.exec(key)
+  const channel = /^channel(?::(\d+))?$/.exec(key)
   return or(
     like(mixingChanges.paramKey, `${key}:%`),
-    channel ? like(mixingChanges.paramKey, `send:${channel[1]}:%`) : undefined,
+    channel
+      ? like(mixingChanges.paramKey, `send:${channel[1] ?? '%'}:%`)
+      : undefined,
   )
 }
 
@@ -50,6 +54,9 @@ export function changeCondition(filter: ChangeFilter): SQL | undefined {
   }
   if (filter.mixers?.length) {
     where.push(inArray(mixingChanges.mixerId, filter.mixers))
+  }
+  if (filter.sessions?.length) {
+    where.push(inArray(mixingChanges.sessionId, filter.sessions))
   }
   return where.length > 0 ? and(...where) : undefined
 }

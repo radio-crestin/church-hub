@@ -93,6 +93,7 @@ export async function applyTracked(
     undoOf: undoOf[input.changes.indexOf(asked)] ?? null,
     user,
     agent: input.agent ?? null,
+    sessionId: input.sessionId ?? null,
     mixer,
   })
   const { gesture } = input
