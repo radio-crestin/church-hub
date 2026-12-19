@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { MixerTag } from '../../../mixers/components/MixerTag'
+import { QuestionUi } from '../../../question-ui/components/QuestionUi'
+import type { UiAnswer } from '../../../question-ui/types'
+import { initialUiAnswer } from '../../../question-ui/utils/initialUiAnswer'
 import type { ConversationItem, ConversationRequest } from '../types'
 
 type QuestionItem = Extract<ConversationItem, { kind: 'question' }>
@@ -16,16 +19,30 @@ interface QuestionCardProps {
 /**
  * The agent's questions (Claude Code's AskUserQuestion, or one asked with
  * ask_user, with the playbook step and mixer it is about), each with its
- * choices as buttons, one or several, and a box for the person's own
- * answer; Answer sends them all. Once answered, the answers given.
+ * choices as buttons, one or several, its component (a mic placement, a
+ * slider, the agent's own…) and a box for the person's own answer; Answer
+ * sends them all: what they typed, else the component's answer and the
+ * choices. Once answered, the answers given.
  */
 export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
   const { t } = useTranslation('mixing')
+  const { t: tUi } = useTranslation('questionUi')
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
   const [typed, setTyped] = useState<Record<string, string>>({})
+  const [given, setGiven] = useState<Record<string, UiAnswer>>(() =>
+    Object.fromEntries(
+      item.questions.map((question) => [
+        question.question,
+        initialUiAnswer(question.ui, tUi),
+      ]),
+    ),
+  )
   const pending = item.status === 'pending' && canInput
   const answerOf = (question: string) =>
-    typed[question]?.trim() || (chosen[question] ?? []).join(', ')
+    typed[question]?.trim() ||
+    [given[question], (chosen[question] ?? []).join(', ')]
+      .filter(Boolean)
+      .join('; ')
   const complete = item.questions.every((question) =>
     Boolean(answerOf(question.question)),
   )
@@ -81,6 +98,19 @@ export function QuestionCard({ item, canInput, onAnswer }: QuestionCardProps) {
             )}
             {question.question}
           </legend>
+          {question.ui && (
+            <QuestionUi
+              ui={question.ui}
+              disabled={!pending}
+              answer={given[question.question] ?? null}
+              onAnswer={(answer) =>
+                setGiven((current) => ({
+                  ...current,
+                  [question.question]: answer,
+                }))
+              }
+            />
+          )}
           {question.options.map((option) => {
             const on =
               (chosen[question.question] ?? []).includes(option.label) ||

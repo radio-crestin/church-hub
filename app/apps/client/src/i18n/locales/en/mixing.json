@@ -1377,7 +1377,8 @@
       },
       "context": "{{playbook}} · step {{step}}: {{title}}",
       "ownAnswer": "Or write your answer…",
-      "ownAnswerLabel": "Your own answer"
+      "ownAnswerLabel": "Your own answer",
+      "answerFailed": "The answer didn’t reach the agent. Try again."
     },
     "waiting": {
       "question": "{{agent}} is asking you",

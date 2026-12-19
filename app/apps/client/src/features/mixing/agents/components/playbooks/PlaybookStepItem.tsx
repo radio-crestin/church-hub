@@ -3,6 +3,7 @@ import { ArrowUpRight, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { StepMark } from './StepMark'
+import { StepQuestion } from './StepQuestion'
 import { StepSubtitle } from './StepSubtitle'
 import { MixerTag } from '../../../mixers/components/MixerTag'
 import type {
@@ -81,10 +82,20 @@ export function PlaybookStepItem({
             <span className="min-w-0">{step.user}</span>
           </p>
         )}
-        {isWaiting && !step.user && (
-          <p data-testid="mixing-playbook-waiting" className="text-sm text-fg">
-            {t('agents.playbooks.run.askInChat')}
-          </p>
+        {isWaiting && run && (
+          <StepQuestion
+            run={run}
+            fallback={
+              !step.user && (
+                <p
+                  data-testid="mixing-playbook-waiting"
+                  className="text-sm text-fg"
+                >
+                  {t('agents.playbooks.run.askInChat')}
+                </p>
+              )
+            }
+          />
         )}
         {run?.note && (
           <p

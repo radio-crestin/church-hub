@@ -312,7 +312,13 @@ export const mixingTerminalsPaths = {
         }),
       },
       responses: {
-        '204': { description: 'Answered' },
+        '200': {
+          description: 'Answered',
+          content: data({
+            type: 'object',
+            properties: { answered: { type: 'boolean', const: true } },
+          }),
+        },
         '400': error('Not a request id and answers'),
         '403': error('Not an administrator holding `mixing.terminals_run`'),
         '404': error('No such terminal, or not a conversation'),

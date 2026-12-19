@@ -1,0 +1,72 @@
+import { useMemo, useRef, useState } from 'react'
+
+import { useTheme } from '~/provider/theme-provider'
+import { CUSTOM_UI_MAX_HEIGHT } from '../constants'
+import { useSeenOnce } from '../hooks/useSeenOnce'
+import { useUiFrameBridge } from '../hooks/useUiFrameBridge'
+import { useUiFrameHtml } from '../hooks/useUiFrameHtml'
+import type { CustomUi, UiAnswer } from '../types'
+import { themedFrameHtml } from '../utils/themedFrameHtml'
+import { CustomUiFallback } from './CustomUiFallback'
+
+interface CustomFrameProps {
+  ui: CustomUi
+  disabled: boolean
+  onAnswer: (answer: UiAnswer) => void
+}
+
+/**
+ * An agent-made component (TSX + Tailwind compiled by the server), loaded
+ * when it first comes on screen, in a frame with scripts only: no
+ * same-origin, so it can't reach the app, and its CSP allows no network.
+ * It answers by postMessage; if it fails or takes too long to draw, a
+ * readable fallback takes its place and the frame goes.
+ */
+export default function CustomFrame({
+  ui,
+  disabled,
+  onAnswer,
+}: CustomFrameProps) {
+  const box = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const seen = useSeenOnce(box)
+  const html = useUiFrameHtml(ui.hash, seen)
+  // The theme it opens in; a later change goes in as a message, not a reload.
+  const { theme } = useTheme()
+  const [firstTheme] = useState(theme)
+  const srcDoc = useMemo(
+    () => (html.data ? themedFrameHtml(html.data.html, firstTheme) : null),
+    [html.data, firstTheme],
+  )
+  const { state, height } = useUiFrameBridge(frame, {
+    loaded: srcDoc !== null,
+    answering: !disabled,
+    onAnswer,
+  })
+
+  if (html.isError) return <CustomUiFallback title={ui.title} reason="gone" />
+  if (state.status === 'failed') {
+    return <CustomUiFallback title={ui.title} reason={state.message} />
+  }
+  return (
+    <div
+      ref={box}
+      data-testid="question-ui-custom"
+      data-state={state.status}
+      className={srcDoc === null ? 'min-h-11' : undefined}
+    >
+      {srcDoc !== null && (
+        <iframe
+          ref={frame}
+          title={ui.title}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          srcDoc={srcDoc}
+          data-testid="question-ui-custom-frame"
+          style={{ height: Math.min(CUSTOM_UI_MAX_HEIGHT, Math.max(44, height)) }}
+          className="block w-full rounded-lg"
+        />
+      )}
+    </div>
+  )
+}
