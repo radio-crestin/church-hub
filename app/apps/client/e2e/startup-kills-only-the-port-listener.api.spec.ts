@@ -1,10 +1,12 @@
-import { type ChildProcess, spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import { freePort } from './helpers/free-port'
-import { killAndWait, makeTempDir, removeTempDir } from './helpers/temp-dir'
+import { killAndWait } from './helpers/kill-and-wait'
+import { spawnTracked } from './helpers/spawn-tracked'
+import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
  * T-099: a starting server kills a stale server that still holds its port.
@@ -19,7 +21,7 @@ const APP_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
 /** Runs `code` in bun and resolves once it prints its first line. */
 function startBun(code: string): Promise<ChildProcess> {
-  const child = spawn('bun', ['-e', code], {
+  const child = spawnTracked('bun', ['-e', code], {
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   return new Promise((resolve, reject) => {
@@ -57,7 +59,7 @@ test.describe('A starting server frees its port (T-099)', () => {
       )
       children.push(client)
 
-      const server = spawn('bun', ['run', 'apps/server/src/index.ts'], {
+      const server = spawnTracked('bun', ['run', 'apps/server/src/index.ts'], {
         cwd: APP_ROOT,
         env: {
           ...process.env,

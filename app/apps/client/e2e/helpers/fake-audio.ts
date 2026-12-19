@@ -1,6 +1,6 @@
-import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
+import { spawnTracked } from './spawn-tracked'
 import { FAKE_AUDIO_PORT } from '../../playwright.config'
 
 const SCRIPT = fileURLToPath(new URL('./fake-audio-server.ts', import.meta.url))
@@ -13,17 +13,17 @@ const SCRIPT = fileURLToPath(new URL('./fake-audio-server.ts', import.meta.url))
 export async function startFakeAudioServer(
   port = FAKE_AUDIO_PORT,
 ): Promise<() => void> {
-  const child = spawn(
+  const child = spawnTracked(
     process.platform === 'win32' ? 'bun.exe' : 'bun',
     [SCRIPT, String(port)],
     { stdio: ['ignore', 'pipe', 'pipe'] },
   )
   await new Promise<void>((resolve, reject) => {
     let output = ''
-    const timer = setTimeout(
-      () => reject(new Error(`fake audio server did not start: ${output}`)),
-      15_000,
-    )
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      reject(new Error(`fake audio server did not start: ${output}`))
+    }, 15_000)
     const onData = (chunk: Buffer) => {
       output += chunk.toString()
       if (output.includes('[fake-audio] listening')) {
