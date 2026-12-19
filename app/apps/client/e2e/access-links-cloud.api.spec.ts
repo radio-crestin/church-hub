@@ -81,57 +81,60 @@ test.describe
       await s3.stop()
     })
 
-    test('a cloud link is a device of the user, its join link copied again, revoked when deleted', async ({
+    test('a cloud access link is a device of the user, copied again, revoked when deleted or when its device is revoked in Settings › Phones', async ({
       request,
     }) => {
-      const made = await request.post('/api/access-links', {
-        data: { userId, name: 'Ana’s phone' },
+      await test.step('a cloud link is a device of the user, its join link copied again, revoked when deleted', async () => {
+        const made = await request.post('/api/access-links', {
+          data: { userId, name: 'Ana’s phone' },
+        })
+        expect(made.status()).toBe(201)
+        const link = (await made.json()).data as AccessLink
+        expect(link).toMatchObject({
+          kind: 'cloud',
+          userId,
+          name: 'Ana’s phone',
+        })
+        expect(link.url).toMatch(/\/join#/)
+        expect(await askPath(churchId, tokenOf(link))).toBe(200)
+
+        // The device is the user's, named for whom it is.
+        const device = (await devices(request)).find(
+          (one) => one.name === 'Ana’s phone' && one.revokedAt === null,
+        )
+        expect(device?.userId).toBe(userId)
+
+        // Listed, with the same token to copy again.
+        const listed = (await listLinks(request)).find(
+          (one) => one.id === link.id,
+        )
+        expect(tokenOf(listed as AccessLink)).toBe(tokenOf(link))
+
+        const deleted = await request.delete(`/api/access-links/${link.id}`)
+        expect(deleted.ok()).toBe(true)
+        await expect
+          .poll(() => askPath(churchId, tokenOf(link)), { timeout: 60_000 })
+          .toBe(401)
+        expect(
+          (await listLinks(request)).some((one) => one.id === link.id),
+        ).toBe(false)
       })
-      expect(made.status()).toBe(201)
-      const link = (await made.json()).data as AccessLink
-      expect(link).toMatchObject({ kind: 'cloud', userId, name: 'Ana’s phone' })
-      expect(link.url).toMatch(/\/join#/)
-      expect(await askPath(churchId, tokenOf(link))).toBe(200)
-
-      // The device is the user's, named for whom it is.
-      const device = (await devices(request)).find(
-        (one) => one.name === 'Ana’s phone' && one.revokedAt === null,
-      )
-      expect(device?.userId).toBe(userId)
-
-      // Listed, with the same token to copy again.
-      const listed = (await listLinks(request)).find(
-        (one) => one.id === link.id,
-      )
-      expect(tokenOf(listed as AccessLink)).toBe(tokenOf(link))
-
-      const deleted = await request.delete(`/api/access-links/${link.id}`)
-      expect(deleted.ok()).toBe(true)
-      await expect
-        .poll(() => askPath(churchId, tokenOf(link)), { timeout: 60_000 })
-        .toBe(401)
-      expect((await listLinks(request)).some((one) => one.id === link.id)).toBe(
-        false,
-      )
-    })
-
-    test('a link whose device is revoked in Settings › Phones leaves the list', async ({
-      request,
-    }) => {
-      const made = await request.post('/api/access-links', {
-        data: { userId, name: 'Revoked elsewhere' },
+      await test.step('a link whose device is revoked in Settings › Phones leaves the list', async () => {
+        const made = await request.post('/api/access-links', {
+          data: { userId, name: 'Revoked elsewhere' },
+        })
+        const link = (await made.json()).data as AccessLink
+        const device = (await devices(request)).find(
+          (one) => one.name === 'Revoked elsewhere' && one.revokedAt === null,
+        )
+        expect(device).toBeTruthy()
+        const revoked = await request.delete(
+          `/api/sync/cloud/devices/${device?.id}`,
+        )
+        expect(revoked.ok()).toBe(true)
+        expect(
+          (await listLinks(request)).some((one) => one.id === link.id),
+        ).toBe(false)
       })
-      const link = (await made.json()).data as AccessLink
-      const device = (await devices(request)).find(
-        (one) => one.name === 'Revoked elsewhere' && one.revokedAt === null,
-      )
-      expect(device).toBeTruthy()
-      const revoked = await request.delete(
-        `/api/sync/cloud/devices/${device?.id}`,
-      )
-      expect(revoked.ok()).toBe(true)
-      expect((await listLinks(request)).some((one) => one.id === link.id)).toBe(
-        false,
-      )
     })
   })

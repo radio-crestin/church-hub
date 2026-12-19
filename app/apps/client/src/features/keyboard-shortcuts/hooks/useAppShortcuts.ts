@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 
+import { useHasPermission } from '~/provider/permissions-provider'
 import { getSetting, upsertSetting } from '~/service/settings'
 import { createLogger } from '~/utils/logger'
 import type { MIDIConfig } from '../midi/types'
@@ -16,11 +17,13 @@ const logger = createLogger('app:keyboard')
 const SETTINGS_KEY = 'global_keyboard_shortcuts'
 
 export function useAppShortcuts() {
+  const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
 
   const { data: setting, isLoading } = useQuery({
     queryKey: ['app_settings', SETTINGS_KEY],
     queryFn: () => getSetting('app_settings', SETTINGS_KEY),
+    enabled: canViewSettings,
   })
 
   const mutation = useMutation({

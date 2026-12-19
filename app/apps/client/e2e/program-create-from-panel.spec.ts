@@ -96,45 +96,46 @@ test.describe('create a program from the Programe panel', () => {
     await request.delete(`/api/songs/${songId}`).catch(() => {})
   })
 
-  test('"Today" makes today\'s program in one click, and reuses it the second time', async ({
+  test('"Today" makes today\'s program once, from the panel and from the Add to program dialog', async ({
     page,
     request,
   }) => {
-    await openSongPageWithPanel(page, songId)
-    const modal = page.getByTestId('create-schedule-modal')
+    await test.step(`"Today" makes today's program in one click, and reuses it the second time`, async () => {
+      await openSongPageWithPanel(page, songId)
+      const modal = page.getByTestId('create-schedule-modal')
 
-    for (let press = 0; press < 2; press++) {
-      await clickNewProgram(page)
-      await expect(modal).toBeVisible()
-      await modal.getByTestId('create-schedule-today').click()
+      for (let press = 0; press < 2; press++) {
+        await clickNewProgram(page)
+        await expect(modal).toBeVisible()
+        await modal.getByTestId('create-schedule-today').click()
+        await expect(modal).toBeHidden()
+      }
+
+      await expect
+        .poll(async () => (await programsTitled(request, today)).length)
+        .toBe(1)
+      await expectPanelOn(page, request, today)
+    })
+    await test.step(`"Today" in the Add to program dialog creates today's program and adds the song`, async () => {
+      await deleteProgramsTitled(request, today)
+      await openSongPageWithPanel(page, songId)
+      await page.getByTestId('song-add-to-schedule').click()
+      const modal = page.getByTestId('add-song-to-schedule-modal')
+      await expect(modal).toBeVisible({ timeout: 10000 })
+      await modal.getByTestId('add-song-to-schedule-today').click()
       await expect(modal).toBeHidden()
-    }
 
-    await expect
-      .poll(async () => (await programsTitled(request, today)).length)
-      .toBe(1)
-    await expectPanelOn(page, request, today)
-  })
-
-  test('"Today" in the Add to program dialog creates today\'s program and adds the song', async ({
-    page,
-    request,
-  }) => {
-    await openSongPageWithPanel(page, songId)
-    await page.getByTestId('song-add-to-schedule').click()
-    const modal = page.getByTestId('add-song-to-schedule-modal')
-    await expect(modal).toBeVisible({ timeout: 10000 })
-    await modal.getByTestId('add-song-to-schedule-today').click()
-    await expect(modal).toBeHidden()
-
-    await expect
-      .poll(async () => {
-        const [program] = await programsTitled(request, today)
-        if (!program) return []
-        const res = await request.get(`/api/schedules/${program.id}`)
-        const { data } = await res.json()
-        return data.items.map((item: { songId: number | null }) => item.songId)
-      })
-      .toEqual([songId])
+      await expect
+        .poll(async () => {
+          const [program] = await programsTitled(request, today)
+          if (!program) return []
+          const res = await request.get(`/api/schedules/${program.id}`)
+          const { data } = await res.json()
+          return data.items.map(
+            (item: { songId: number | null }) => item.songId,
+          )
+        })
+        .toEqual([songId])
+    })
   })
 })

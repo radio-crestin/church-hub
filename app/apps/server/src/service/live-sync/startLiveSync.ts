@@ -8,13 +8,17 @@ import { createLogger } from '../../utils/logger'
 import { onPresentationStateBroadcast } from '../../websocket'
 import type { LiveMeshPort } from '../live-mesh/types'
 import { getCloudIdentity } from '../sync/cloud/cloudIdentityStore'
+import { onCloudTargetChange } from '../sync/cloud/cloudTargetChanges'
 import { getInstallation } from '../sync/cloud/getInstallation'
 import { getSyncConfig } from '../sync/syncConfigStore'
 
 const logger = createLogger('live-sync')
 
-/** How often the church identity is checked (connected, changed, left). */
-const CHECK_EVERY_MS = 15_000
+/**
+ * The church identity is checked as it changes (onCloudTargetChange), and
+ * this often besides: for what changes it without telling (a restore).
+ */
+const CHECK_EVERY_MS = 5 * 60_000
 /** How long a PC shutting down waits to let its lease go. */
 const RELEASE_TIMEOUT_MS = 1500
 
@@ -29,6 +33,18 @@ let sessionKey: string | null = null
 let timer: ReturnType<typeof setInterval> | null = null
 let onPcLive: (lease: LiveLease | null) => void = () => {}
 let openMesh: OpenMesh | null = null
+let stopListening = () => {}
+/** The checks in a row: one at a time, so two never open two sessions. */
+let checking: Promise<void> = Promise.resolve()
+
+/** Follows the church identity as it is now, after the check before. */
+function check(): Promise<void> {
+  checking = checking
+    // Live sync stopped meanwhile: nothing is opened again.
+    .then(() => (timer ? follow() : undefined))
+    .catch((error) => logger.error(`Live sync failed: ${error}`))
+  return checking
+}
 
 /** Closes the church's session and mesh; nothing reaches them once called. */
 function stopSession(): Promise<unknown> {
@@ -91,18 +107,18 @@ export function startLiveSync(
   if (options.openMesh) openMesh = options.openMesh
   onPresentationStateBroadcast((state) => {
     if (!session || isApplyingLiveState()) return
-    session.publishLocal(toLiveState(state))
+    session.publishChange(toLiveState(state))
   })
-  const check = () =>
-    follow().catch((error) => logger.error(`Live sync failed: ${error}`))
-  void check()
   timer = setInterval(check, CHECK_EVERY_MS)
+  stopListening = onCloudTargetChange(() => void check())
+  void check()
 }
 
 /** Lets the church's live state go (the PC's lease first), within a moment. */
 export async function stopLiveSync(): Promise<void> {
   if (timer) clearInterval(timer)
   timer = null
+  stopListening()
   const stopping = stopSession()
   sessionKey = null
   await Promise.race([

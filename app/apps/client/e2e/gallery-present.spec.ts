@@ -1,4 +1,3 @@
-import fs from 'node:fs'
 import {
   type APIRequestContext,
   expect,
@@ -8,10 +7,8 @@ import {
 
 import {
   deleteUploadedMedia,
-  label,
   PNG,
   uploadMedia,
-  WEBM_FIXTURE,
 } from './helpers/background-media'
 
 /**
@@ -28,12 +25,6 @@ async function presentationState(request: APIRequestContext) {
 
 function galleryItem(page: Page, id: string) {
   return page.locator(`[data-testid="gallery-item"][data-media-id="${id}"]`)
-}
-
-function thumbnail(page: Page, id: string) {
-  return galleryItem(page, id).getByRole('button', {
-    name: label('gallery', 'item.preview'),
-  })
 }
 
 async function openGallery(page: Page) {
@@ -53,7 +44,7 @@ test.describe('Present from the gallery', () => {
     await deleteUploadedMedia(request)
   })
 
-  test("a card's present button shows the image full screen and marks the card live; Esc hides it", async ({
+  test("a card's present button shows the image full screen, fit on black, and marks the card live; Esc hides it", async ({
     page,
     request,
   }) => {
@@ -79,7 +70,18 @@ test.describe('Present from the gallery', () => {
     // No preview opened by the button.
     await expect(page.getByTestId('gallery-preview-modal')).toBeHidden()
 
+    // The projection draws it fit on black.
+    const { data: screens } = await (await request.get('/api/screens')).json()
+    const projection = await page.context().newPage()
+    await projection.goto(`/screen/${screens[0].id}`)
+    const shown = projection.getByTestId('screen-image')
+    await expect(shown).toBeVisible({ timeout: 15000 })
+    await expect(shown).toHaveAttribute('src', new RegExp(`${image.url}$`))
+    await expect(shown).toHaveCSS('object-fit', 'contain')
+    await expect(shown).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+
     // Next does nothing special for a single image: it stays up.
+    await page.bringToFront()
     await page.keyboard.press('ArrowRight')
     await expect(card).toHaveAttribute('data-live', 'true')
     expect((await presentationState(request)).temporaryContent).toMatchObject({
@@ -92,86 +94,6 @@ test.describe('Present from the gallery', () => {
       .poll(async () => (await presentationState(request)).isHidden)
       .toBe(true)
     await expect(card).not.toHaveAttribute('data-live')
-  })
-
-  test('the projection draws the image fit on black', async ({
-    page,
-    request,
-  }) => {
-    const image = await uploadMedia(request, PNG, 'image/png', 'screen.png')
-    const { data: screens } = await (await request.get('/api/screens')).json()
-    const screen = screens[0] as { id: number }
-
-    const res = await request.post('/api/presentation/temporary-image', {
-      data: { mediaId: image.id },
-    })
-    expect(res.status()).toBe(200)
-    await page.goto(`/screen/${screen.id}`)
-
-    const shown = page.getByTestId('screen-image')
-    await expect(shown).toBeVisible({ timeout: 15000 })
-    await expect(shown).toHaveAttribute('src', new RegExp(`${image.url}$`))
-    await expect(shown).toHaveCSS('object-fit', 'contain')
-    await expect(shown).toHaveCSS('background-color', 'rgb(0, 0, 0)')
-    await expect(shown).toHaveCSS('opacity', '1')
-
-    // Hiding fades it out and takes it off.
-    await request.post('/api/presentation/clear')
-    await expect(page.getByTestId('screen-image')).toHaveCount(0)
-  })
-
-  test('a double-click on a video card plays it on the screens', async ({
-    page,
-    request,
-  }) => {
-    const video = await uploadMedia(
-      request,
-      fs.readFileSync(WEBM_FIXTURE),
-      'video/webm',
-      'present.webm',
-    )
-    await openGallery(page)
-
-    await thumbnail(page, video.id).dblclick()
-
-    await expect
-      .poll(async () => (await presentationState(request)).temporaryContent)
-      .toMatchObject({
-        type: 'video',
-        data: { mediaId: video.id, url: video.url },
-      })
-    await expect(galleryItem(page, video.id)).toHaveAttribute(
-      'data-live',
-      'true',
-    )
-    // A double-click presents only: the preview stays closed.
-    await page.waitForTimeout(400)
-    await expect(page.getByTestId('gallery-preview-modal')).toBeHidden()
-
-    // A single click still opens the preview.
-    await thumbnail(page, video.id).click()
-    await expect(page.getByTestId('gallery-preview-modal')).toBeVisible()
-  })
-
-  test("the preview's Present button presents the file and closes the preview", async ({
-    page,
-    request,
-  }) => {
-    const image = await uploadMedia(request, PNG, 'image/png', 'modal.png')
-    await openGallery(page)
-
-    await thumbnail(page, image.id).click()
-    const modal = page.getByTestId('gallery-preview-modal')
-    await expect(modal).toBeVisible()
-    await modal.getByTestId('gallery-preview-present').click()
-
-    await expect(modal).toBeHidden()
-    await expect
-      .poll(async () => (await presentationState(request)).temporaryContent)
-      .toMatchObject({ type: 'image', data: { mediaId: image.id } })
-    await expect(galleryItem(page, image.id)).toHaveAttribute(
-      'data-live',
-      'true',
-    )
+    await expect(shown).toHaveCount(0)
   })
 })

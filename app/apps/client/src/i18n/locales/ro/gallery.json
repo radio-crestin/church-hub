@@ -1,7 +1,7 @@
 {
   "title": "Galerie",
-  "description": "Aici găsești toate imaginile și videoclipurile încărcate.",
   "usageNote": "Dă dublu clic pe un fișier ca să-l afișezi pe ecran. Îl poți folosi și ca fundal în Setări › Ecrane sau în editorul de cântări.",
+  "usageNoteTouch": "Atinge un fișier ca să-l vezi, apoi Afișează ca să-l pui pe ecran. Îl poți folosi și ca fundal în Setări › Ecrane sau în editorul de cântări.",
   "filters": {
     "label": "Filtrează după tip",
     "all": "Toate",

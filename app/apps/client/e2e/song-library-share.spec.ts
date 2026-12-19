@@ -229,327 +229,325 @@ test.describe
       await s3.stop()
     })
 
-    test('Share my songs publishes hash-named gzipped shards and a manifest through the service', async ({
+    test('a church shares its songs as libraries that only it may write, until it stops', async ({
       page,
       request,
     }) => {
-      await page.goto('/settings/songs/share-songs')
-      const section = page.getByTestId('share-my-songs')
-      await expect(section.getByText('Nothing shared yet.')).toBeVisible()
-      await section.getByRole('button', { name: 'Create a link' }).click()
-      const form = section.getByTestId('share-form')
-      await form.getByLabel('Name').fill(shareName)
-      // Nothing picked yet: there is nothing to share.
-      await expect(
-        form.getByRole('button', { name: 'Share', exact: true }),
-      ).toBeDisabled()
-      await form
-        .getByTestId('share-selection-categories')
-        .getByLabel(ourCategory)
-        .check()
-      await form.getByRole('button', { name: 'Share', exact: true }).click()
-      await expect(form).toHaveCount(0)
-      const link = section.getByTestId('library-share-link')
-      await expect(link).toContainText('/libraries/')
-      await expect(
-        section
-          .getByTestId('library-share')
-          .getByText('Link only', { exact: true }),
-      ).toBeVisible()
+      await test.step('Share my songs publishes hash-named gzipped shards and a manifest through the service', async () => {
+        await page.goto('/settings/songs/share-songs')
+        const section = page.getByTestId('share-my-songs')
+        await expect(section.getByText('Nothing shared yet.')).toBeVisible()
+        await section.getByRole('button', { name: 'Create a link' }).click()
+        const form = section.getByTestId('share-form')
+        await form.getByLabel('Name').fill(shareName)
+        // Nothing picked yet: there is nothing to share.
+        await expect(
+          form.getByRole('button', { name: 'Share', exact: true }),
+        ).toBeDisabled()
+        await form
+          .getByTestId('share-selection-categories')
+          .getByLabel(ourCategory)
+          .check()
+        await form.getByRole('button', { name: 'Share', exact: true }).click()
+        await expect(form).toHaveCount(0)
+        const link = section.getByTestId('library-share-link')
+        await expect(link).toContainText('/libraries/')
+        await expect(
+          section
+            .getByTestId('library-share')
+            .getByText('Link only', { exact: true }),
+        ).toBeVisible()
 
-      // The library's folder is random and names nothing of this church;
-      // the service recorded that only it may write there.
-      const shared = await share(request)
-      expect(shared?.sourceId).toMatch(/^lib_[A-Za-z0-9_-]{22}$/)
-      expect(shared?.sourceId).not.toContain(churchId)
-      const takeover = await fetch(
-        `${service.url}/sync/libraries/${shared?.sourceId}/manifest`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ baseChecksum: null, manifest: {} }),
-        },
-      )
-      expect(takeover.status).toBe(401)
-      expect(shared?.manifestUrl).toBe(manifestUrl(shared?.sourceId ?? ''))
-      expect(shared?.songCount).toBe(2)
-
-      const manifest = JSON.parse(
-        s3.text(libraryKey(shared?.sourceId ?? '', 'manifest.json')) ?? '{}',
-      ) as LibraryManifest
-      expect(manifest).toMatchObject({
-        format: 'church-hub-song-bundle',
-        version: 3,
-        name: shareName,
-        listed: false,
-        songCount: 2,
-      })
-      expect(manifest.shards).toHaveLength(1)
-      const [entry] = manifest.shards
-      expect(entry.path).toMatch(/^shards\/[0-9a-f]{64}\.json\.gz$/)
-      const key = libraryKey(manifest.sourceId, entry.path)
-      expect(s3.cacheControl.get(key)).toBe(
-        'public, max-age=31536000, immutable',
-      )
-      // Gzipped, and named by the SHA-256 of its JSON.
-      const json = gunzipSync(s3.objects.get(key) as Buffer)
-      const digest = createHash('sha256').update(json).digest('hex')
-      expect(entry.path).toBe(`shards/${digest}.json.gz`)
-      const shard = JSON.parse(json.toString('utf8')) as LibraryShard
-      const first = shard.songs.find((s) => s.title === ours[0].title)
-      expect(first?.fingerprint).toBe(
-        await lyricsFingerprint([`<p>${ours[0].lyrics}</p>`]),
-      )
-
-      // Unlisted: not in the catalog.
-      expect((await catalog(request)).map((l) => l.sourceId)).not.toContain(
-        manifest.sourceId,
-      )
-    })
-
-    test('a listed library is in the catalog; only its church may write it', async ({
-      page,
-      request,
-    }) => {
-      await page.goto('/settings/songs/share-songs')
-      const section = page.getByTestId('share-my-songs')
-      await section
-        .getByTestId('library-share')
-        .getByRole('button', { name: 'Edit' })
-        .click()
-      const form = section.getByTestId('share-form')
-      // The share's contents come back as they were saved.
-      await expect(
-        form.getByTestId('share-selection-categories').getByLabel(ourCategory),
-      ).toBeChecked()
-      await form.getByLabel('Show in the public catalog').check()
-      await form.getByRole('button', { name: 'Save', exact: true }).click()
-      await expect(
-        section
-          .getByTestId('library-share')
-          .getByText('In catalog', { exact: true }),
-      ).toBeVisible()
-      const shared = await share(request)
-      expect(bucketCatalog()).toContain(shareName)
-      // Other churches see it; this one does not offer itself its own songs.
-      expect((await catalog(request)).map((l) => l.name)).not.toContain(
-        shareName,
-      )
-      await page.goto('/songs/discover')
-      await page.getByRole('button', { name: 'Shared libraries' }).click()
-      await expect(
-        page
-          .getByTestId('library-catalog')
-          .getByText('No libraries in the public catalog yet.'),
-      ).toBeVisible()
-
-      // Without the church's token, the service refuses to write it.
-      for (const sourceId of [shared?.sourceId, 'church-hub']) {
-        const refused = await fetch(
-          `${service.url}/sync/libraries/${sourceId}/manifest`,
+        // The library's folder is random and names nothing of this church;
+        // the service recorded that only it may write there.
+        const shared = await share(request)
+        expect(shared?.sourceId).toMatch(/^lib_[A-Za-z0-9_-]{22}$/)
+        expect(shared?.sourceId).not.toContain(churchId)
+        const takeover = await fetch(
+          `${service.url}/sync/libraries/${shared?.sourceId}/manifest`,
           {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ baseChecksum: null, manifest: {} }),
           },
         )
-        expect(refused.status).toBeGreaterThanOrEqual(400)
-        expect(refused.status).toBeLessThan(500)
-      }
-      const anonymous = await fetch(
-        `${service.url}/sync/libraries/${shared?.sourceId}`,
-        { method: 'DELETE' },
-      )
-      expect(anonymous.status).toBe(401)
+        expect(takeover.status).toBe(401)
+        expect(shared?.manifestUrl).toBe(manifestUrl(shared?.sourceId ?? ''))
+        expect(shared?.songCount).toBe(2)
+
+        const manifest = JSON.parse(
+          s3.text(libraryKey(shared?.sourceId ?? '', 'manifest.json')) ?? '{}',
+        ) as LibraryManifest
+        expect(manifest).toMatchObject({
+          format: 'church-hub-song-bundle',
+          version: 3,
+          name: shareName,
+          listed: false,
+          songCount: 2,
+        })
+        expect(manifest.shards).toHaveLength(1)
+        const [entry] = manifest.shards
+        expect(entry.path).toMatch(/^shards\/[0-9a-f]{64}\.json\.gz$/)
+        const key = libraryKey(manifest.sourceId, entry.path)
+        expect(s3.cacheControl.get(key)).toBe(
+          'public, max-age=31536000, immutable',
+        )
+        // Gzipped, and named by the SHA-256 of its JSON.
+        const json = gunzipSync(s3.objects.get(key) as Buffer)
+        const digest = createHash('sha256').update(json).digest('hex')
+        expect(entry.path).toBe(`shards/${digest}.json.gz`)
+        const shard = JSON.parse(json.toString('utf8')) as LibraryShard
+        const first = shard.songs.find((s) => s.title === ours[0].title)
+        expect(first?.fingerprint).toBe(
+          await lyricsFingerprint([`<p>${ours[0].lyrics}</p>`]),
+        )
+
+        // Unlisted: not in the catalog.
+        expect((await catalog(request)).map((l) => l.sourceId)).not.toContain(
+          manifest.sourceId,
+        )
+      })
+
+      await test.step('a listed library is in the catalog; only its church may write it', async () => {
+        await page.goto('/settings/songs/share-songs')
+        const section = page.getByTestId('share-my-songs')
+        await section
+          .getByTestId('library-share')
+          .getByRole('button', { name: 'Edit' })
+          .click()
+        const form = section.getByTestId('share-form')
+        // The share's contents come back as they were saved.
+        await expect(
+          form
+            .getByTestId('share-selection-categories')
+            .getByLabel(ourCategory),
+        ).toBeChecked()
+        await form.getByLabel('Show in the public catalog').check()
+        await form.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(
+          section
+            .getByTestId('library-share')
+            .getByText('In catalog', { exact: true }),
+        ).toBeVisible()
+        const shared = await share(request)
+        expect(bucketCatalog()).toContain(shareName)
+        // Other churches see it; this one does not offer itself its own songs.
+        expect((await catalog(request)).map((l) => l.name)).not.toContain(
+          shareName,
+        )
+        await page.goto('/songs/discover')
+        await page.getByRole('button', { name: 'Shared libraries' }).click()
+        await expect(
+          page
+            .getByTestId('library-catalog')
+            .getByText('No libraries in the public catalog yet.'),
+        ).toBeVisible()
+
+        // Without the church's token, the service refuses to write it.
+        for (const sourceId of [shared?.sourceId, 'church-hub']) {
+          const refused = await fetch(
+            `${service.url}/sync/libraries/${sourceId}/manifest`,
+            {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ baseChecksum: null, manifest: {} }),
+            },
+          )
+          expect(refused.status).toBeGreaterThanOrEqual(400)
+          expect(refused.status).toBeLessThan(500)
+        }
+        const anonymous = await fetch(
+          `${service.url}/sync/libraries/${shared?.sourceId}`,
+          { method: 'DELETE' },
+        )
+        expect(anonymous.status).toBe(401)
+      })
+
+      await test.step('a second share of two picked songs gets its own link, which brings exactly those songs', async () => {
+        const nothing = await request.post('/api/song-sources/shares', {
+          data: { name: 'Empty', categoryIds: [], songIds: [], listed: false },
+        })
+        expect(nothing.status()).toBe(400)
+
+        await page.goto('/settings/songs/share-songs')
+        const section = page.getByTestId('share-my-songs')
+        await section.getByRole('button', { name: 'Create a link' }).click()
+        const form = section.getByTestId('share-form')
+        await form.getByLabel('Name').fill(picksName)
+        for (const title of picks.slice(0, 2)) {
+          await form.getByTestId('share-selection-search').fill(title)
+          await form
+            .getByTestId('share-selection-results')
+            .getByLabel(title)
+            .check()
+        }
+        await expect(
+          form.getByTestId('share-selection-chosen').getByRole('listitem'),
+        ).toHaveCount(2)
+        await form.getByRole('button', { name: 'Share', exact: true }).click()
+        await expect(section.getByTestId('library-share')).toHaveCount(2)
+
+        const first = await share(request)
+        const second = await share(request, picksName)
+        expect(second?.songCount).toBe(2)
+        expect(second?.manifestUrl).toBe(manifestUrl(second?.sourceId ?? ''))
+        expect(second?.manifestUrl).not.toBe(first?.manifestUrl)
+        await expect(
+          section
+            .getByTestId('library-share-link')
+            .filter({ hasText: second?.sourceId ?? '' }),
+        ).toBeVisible()
+
+        // Added as a source here, the link holds just the two songs picked.
+        picksSourceId = await addLinkSource(request, second?.manifestUrl ?? '')
+        const read = await request.get(
+          `/api/song-sources/${picksSourceId}/songs`,
+        )
+        const files = (await read.json()).data as { xml: string }[]
+        expect(files).toHaveLength(2)
+        const xml = files.map((file) => file.xml).join('')
+        expect(xml).toContain(picks[0])
+        expect(xml).toContain(picks[1])
+        expect(xml).not.toContain(picks[2])
+        expect(xml).not.toContain(ours[0].title)
+      })
+
+      await test.step('stopping a share takes it out of the catalog and the bucket', async () => {
+        const shared = await share(request)
+        const stopped = await request.delete(
+          `/api/song-sources/shares/${shared?.id}`,
+        )
+        expect(stopped.ok()).toBeTruthy()
+        expect(await share(request)).toBeNull()
+        // The other share is still there.
+        expect((await share(request, picksName))?.manifestUrl).toBeTruthy()
+        expect(bucketCatalog()).not.toContain(shareName)
+        const left = [...s3.objects.keys()].filter((key) =>
+          key.includes(`/libraries/${shared?.sourceId}/`),
+        )
+        expect(left).toEqual([])
+      })
     })
 
-    test('a second share of two picked songs gets its own link, which brings exactly those songs', async ({
+    test('an imported library follows its source only for songs nobody changed here', async ({
       page,
       request,
     }) => {
-      const nothing = await request.post('/api/song-sources/shares', {
-        data: { name: 'Empty', categoryIds: [], songIds: [], listed: false },
+      await test.step('importing deduplicates by source song, then by lyrics fingerprint', async () => {
+        await setAutoUpdate(request, true)
+        await putLibrary(otherId, otherName, [
+          song('fresh', fresh, freshLyrics('v1')),
+          song('twin', twinTitle, ours[0].lyrics),
+        ])
+        otherSourceId = await addLinkSource(request, manifestUrl(otherId))
+        expect(otherSourceId).toBe(`library-${otherId}`)
+
+        // The twin has our song's lyrics under another title: linked, not added.
+        expect(await checkSource(request, otherSourceId)).toMatchObject({
+          imported: 1,
+        })
+        expect(await songIdTitled(request, fresh)).toHaveLength(1)
+        expect(await songIdTitled(request, twinTitle)).toHaveLength(0)
+        expect(await songsWithLyrics(request, ours[0].lyrics)).toBe(1)
+
+        // Checked again, its own song is found by its id: still one of each.
+        expect(await checkSource(request, otherSourceId)).toMatchObject({
+          newCount: 0,
+          similarCount: 0,
+        })
+        expect(await songIdTitled(request, fresh)).toHaveLength(1)
       })
-      expect(nothing.status()).toBe(400)
 
-      await page.goto('/settings/songs/share-songs')
-      const section = page.getByTestId('share-my-songs')
-      await section.getByRole('button', { name: 'Create a link' }).click()
-      const form = section.getByTestId('share-form')
-      await form.getByLabel('Name').fill(picksName)
-      for (const title of picks.slice(0, 2)) {
-        await form.getByTestId('share-selection-search').fill(title)
-        await form
-          .getByTestId('share-selection-results')
-          .getByLabel(title)
-          .check()
-      }
-      await expect(
-        form.getByTestId('share-selection-chosen').getByRole('listitem'),
-      ).toHaveCount(2)
-      await form.getByRole('button', { name: 'Share', exact: true }).click()
-      await expect(section.getByTestId('library-share')).toHaveCount(2)
+      await test.step('a song follows its source only while untouched; changed here, it is offered as a new version', async () => {
+        const [id] = await songIdTitled(request, fresh)
+        // Untouched: the new lyrics land on their own.
+        await putLibrary(otherId, otherName, [
+          song('fresh', fresh, freshLyrics('v2')),
+          song('twin', twinTitle, ours[0].lyrics),
+        ])
+        expect(await checkSource(request, otherSourceId)).toMatchObject({
+          updated: 1,
+        })
+        expect(await lyricsOf(request, id)).toContain(freshLyrics('v2'))
 
-      const first = await share(request)
-      const second = await share(request, picksName)
-      expect(second?.songCount).toBe(2)
-      expect(second?.manifestUrl).toBe(manifestUrl(second?.sourceId ?? ''))
-      expect(second?.manifestUrl).not.toBe(first?.manifestUrl)
-      await expect(
-        section
-          .getByTestId('library-share-link')
-          .filter({ hasText: second?.sourceId ?? '' }),
-      ).toBeVisible()
+        // Changed here: never replaced on its own, offered with a badge.
+        const edit = await request.post('/api/songs', {
+          data: {
+            id,
+            title: fresh,
+            slides: [
+              { content: `<p>${tag} versurile noastre</p>`, sortOrder: 0 },
+            ],
+          },
+        })
+        expect(edit.ok()).toBeTruthy()
+        await putLibrary(otherId, otherName, [
+          song('fresh', fresh, freshLyrics('v3')),
+          song('twin', twinTitle, ours[0].lyrics),
+        ])
+        expect(await checkSource(request, otherSourceId)).toMatchObject({
+          updated: 0,
+          changedCount: 1,
+        })
+        expect(await lyricsOf(request, id)).toContain('versurile noastre')
+        const changed = (
+          await (
+            await request.get(`/api/song-sources/${otherSourceId}/changed`)
+          ).json()
+        ).data as { songId: number; edited: boolean }[]
+        expect(changed).toEqual([
+          expect.objectContaining({ songId: id, edited: true }),
+        ])
 
-      // Added as a source here, the link holds just the two songs picked.
-      picksSourceId = await addLinkSource(request, second?.manifestUrl ?? '')
-      const read = await request.get(`/api/song-sources/${picksSourceId}/songs`)
-      const files = (await read.json()).data as { xml: string }[]
-      expect(files).toHaveLength(2)
-      const xml = files.map((file) => file.xml).join('')
-      expect(xml).toContain(picks[0])
-      expect(xml).toContain(picks[1])
-      expect(xml).not.toContain(picks[2])
-      expect(xml).not.toContain(ours[0].title)
-    })
-
-    test('importing deduplicates by source song, then by lyrics fingerprint', async ({
-      request,
-    }) => {
-      await setAutoUpdate(request, true)
-      await putLibrary(otherId, otherName, [
-        song('fresh', fresh, freshLyrics('v1')),
-        song('twin', twinTitle, ours[0].lyrics),
-      ])
-      otherSourceId = await addLinkSource(request, manifestUrl(otherId))
-      expect(otherSourceId).toBe(`library-${otherId}`)
-
-      // The twin has our song's lyrics under another title: linked, not added.
-      expect(await checkSource(request, otherSourceId)).toMatchObject({
-        imported: 1,
+        await page.goto(`/songs/discover?source=${otherSourceId}`)
+        const updates = page.getByTestId('changed-songs')
+        await expect(updates.getByTestId('changed-edited-badge')).toHaveText(
+          'Edited here · new version',
+        )
+        // Never picked for "apply" by default: taking it is a choice.
+        await expect(
+          updates.getByRole('checkbox', { name: `Select “${fresh}”` }),
+        ).not.toBeChecked()
+        await updates.getByRole('button', { name: new RegExp(fresh) }).click()
+        await expect(page.getByText(`${tag} versurile noastre`)).toBeVisible()
+        await expect(page.getByText(freshLyrics('v3'))).toBeVisible()
+        // Taken on purpose, the new version replaces the edit.
+        await page.getByRole('button', { name: 'Update', exact: true }).click()
+        await expect(updates).toHaveCount(0)
+        expect(await lyricsOf(request, id)).toContain(freshLyrics('v3'))
       })
-      expect(await songIdTitled(request, fresh)).toHaveLength(1)
-      expect(await songIdTitled(request, twinTitle)).toHaveLength(0)
-      expect(await songsWithLyrics(request, ours[0].lyrics)).toBe(1)
 
-      // Checked again, its own song is found by its id: still one of each.
-      expect(await checkSource(request, otherSourceId)).toMatchObject({
-        newCount: 0,
-        similarCount: 0,
+      await test.step('an update downloads only the shards that changed', async () => {
+        const songs = Array.from({ length: 600 }, (_, n) =>
+          song(`big-${n}`, `Big ${n}`, `${tag} big song ${n}`),
+        )
+        const first = await putLibrary(bigId, bigName, songs)
+        expect(first.shards).toHaveLength(2)
+        bigSourceId = await addLinkSource(request, manifestUrl(bigId))
+        const shardGets = () =>
+          s3.requests.filter(
+            (r) => r.startsWith('GET ') && r.includes(`/${bigId}/shards/`),
+          ).length
+
+        s3.requests.length = 0
+        const read = await request.get(`/api/song-sources/${bigSourceId}/songs`)
+        expect(((await read.json()).data as unknown[]).length).toBe(600)
+        expect(shardGets()).toBe(2)
+
+        songs[7] = song('big-7', 'Big 7', `${tag} big song 7, changed`)
+        const second = await putLibrary(bigId, bigName, songs)
+        const kept = second.shards.filter((s) =>
+          first.shards.some((f) => f.path === s.path),
+        )
+        expect(kept).toHaveLength(1)
+
+        s3.requests.length = 0
+        const again = await request.get(
+          `/api/song-sources/${bigSourceId}/songs`,
+        )
+        const files = (await again.json()).data as { id: string; xml: string }[]
+        expect(files.find((f) => f.id === 'big-7')?.xml).toContain('changed')
+        expect(shardGets()).toBe(1)
       })
-      expect(await songIdTitled(request, fresh)).toHaveLength(1)
-    })
-
-    test('a song follows its source only while untouched; changed here, it is offered as a new version', async ({
-      page,
-      request,
-    }) => {
-      const [id] = await songIdTitled(request, fresh)
-      // Untouched: the new lyrics land on their own.
-      await putLibrary(otherId, otherName, [
-        song('fresh', fresh, freshLyrics('v2')),
-        song('twin', twinTitle, ours[0].lyrics),
-      ])
-      expect(await checkSource(request, otherSourceId)).toMatchObject({
-        updated: 1,
-      })
-      expect(await lyricsOf(request, id)).toContain(freshLyrics('v2'))
-
-      // Changed here: never replaced on its own, offered with a badge.
-      const edit = await request.post('/api/songs', {
-        data: {
-          id,
-          title: fresh,
-          slides: [
-            { content: `<p>${tag} versurile noastre</p>`, sortOrder: 0 },
-          ],
-        },
-      })
-      expect(edit.ok()).toBeTruthy()
-      await putLibrary(otherId, otherName, [
-        song('fresh', fresh, freshLyrics('v3')),
-        song('twin', twinTitle, ours[0].lyrics),
-      ])
-      expect(await checkSource(request, otherSourceId)).toMatchObject({
-        updated: 0,
-        changedCount: 1,
-      })
-      expect(await lyricsOf(request, id)).toContain('versurile noastre')
-      const changed = (
-        await (
-          await request.get(`/api/song-sources/${otherSourceId}/changed`)
-        ).json()
-      ).data as { songId: number; edited: boolean }[]
-      expect(changed).toEqual([
-        expect.objectContaining({ songId: id, edited: true }),
-      ])
-
-      await page.goto(`/songs/discover?source=${otherSourceId}`)
-      const updates = page.getByTestId('changed-songs')
-      await expect(updates.getByTestId('changed-edited-badge')).toHaveText(
-        'Edited here · new version',
-      )
-      // Never picked for "apply" by default: taking it is a choice.
-      await expect(
-        updates.getByRole('checkbox', { name: `Select “${fresh}”` }),
-      ).not.toBeChecked()
-      await updates.getByRole('button', { name: new RegExp(fresh) }).click()
-      await expect(page.getByText(`${tag} versurile noastre`)).toBeVisible()
-      await expect(page.getByText(freshLyrics('v3'))).toBeVisible()
-      // Taken on purpose, the new version replaces the edit.
-      await page.getByRole('button', { name: 'Update', exact: true }).click()
-      await expect(updates).toHaveCount(0)
-      expect(await lyricsOf(request, id)).toContain(freshLyrics('v3'))
-    })
-
-    test('an update downloads only the shards that changed', async ({
-      request,
-    }) => {
-      const songs = Array.from({ length: 600 }, (_, n) =>
-        song(`big-${n}`, `Big ${n}`, `${tag} big song ${n}`),
-      )
-      const first = await putLibrary(bigId, bigName, songs)
-      expect(first.shards).toHaveLength(2)
-      bigSourceId = await addLinkSource(request, manifestUrl(bigId))
-      const shardGets = () =>
-        s3.requests.filter(
-          (r) => r.startsWith('GET ') && r.includes(`/${bigId}/shards/`),
-        ).length
-
-      s3.requests.length = 0
-      const read = await request.get(`/api/song-sources/${bigSourceId}/songs`)
-      expect(((await read.json()).data as unknown[]).length).toBe(600)
-      expect(shardGets()).toBe(2)
-
-      songs[7] = song('big-7', 'Big 7', `${tag} big song 7, changed`)
-      const second = await putLibrary(bigId, bigName, songs)
-      const kept = second.shards.filter((s) =>
-        first.shards.some((f) => f.path === s.path),
-      )
-      expect(kept).toHaveLength(1)
-
-      s3.requests.length = 0
-      const again = await request.get(`/api/song-sources/${bigSourceId}/songs`)
-      const files = (await again.json()).data as { id: string; xml: string }[]
-      expect(files.find((f) => f.id === 'big-7')?.xml).toContain('changed')
-      expect(shardGets()).toBe(1)
-    })
-
-    test('stopping a share takes it out of the catalog and the bucket', async ({
-      request,
-    }) => {
-      const shared = await share(request)
-      const stopped = await request.delete(
-        `/api/song-sources/shares/${shared?.id}`,
-      )
-      expect(stopped.ok()).toBeTruthy()
-      expect(await share(request)).toBeNull()
-      // The other share is still there.
-      expect((await share(request, picksName))?.manifestUrl).toBeTruthy()
-      expect(bucketCatalog()).not.toContain(shareName)
-      const left = [...s3.objects.keys()].filter((key) =>
-        key.includes(`/libraries/${shared?.sourceId}/`),
-      )
-      expect(left).toEqual([])
     })
   })

@@ -1,5 +1,3 @@
-import type JSZip from 'jszip'
-
 import { isOpenSongXml } from './isOpenSongXml'
 import { mightBeOpenSongFile } from './mightBeOpenSongFile'
 import type { SongBundleFile } from './sourceSongTypes'
@@ -25,25 +23,26 @@ export interface SongBundleZip {
   ownFormat: boolean
 }
 
-/** A plain ZIP of OpenSong files (no manifest): every OpenSong entry. */
-async function readPlainOpenSongZip(zip: JSZip): Promise<SongBundleFile[]> {
-  const files: SongBundleFile[] = []
-  for (const entry of Object.values(zip.files)) {
-    if (entry.dir || !mightBeOpenSongFile(entry.name)) continue
-    const xml = await entry.async('string')
-    if (isOpenSongXml(xml))
-      files.push({ id: entry.name, path: entry.name, xml })
-  }
-  return files
+/** A song archive opened: its songs listed, each read only when asked for. */
+export interface OpenedSongBundleZip {
+  name: string
+  categoryName: string
+  /** Its song files' ids and paths, in the archive's order. */
+  entries: Array<{ id: string; path: string }>
+  /** One song file's OpenSong XML; null when it holds none. */
+  readXml: (path: string) => Promise<string | null>
+  /** True for Church Hub's own files (their titles are kept exactly). */
+  ownFormat: boolean
 }
 
 /**
- * Reads a song archive: a `.chsongs` file (its manifest, then every OpenSong
- * file it lists) or, without a manifest, any ZIP of OpenSong files.
+ * Opens a song archive (a `.chsongs` file, or any ZIP of OpenSong files)
+ * without reading its songs: a source of thousands is read a batch at a
+ * time, never all its XML at once.
  */
-export async function readSongBundleZip(
+export async function openSongBundleZip(
   data: ArrayBuffer | Uint8Array,
-): Promise<SongBundleZip> {
+): Promise<OpenedSongBundleZip> {
   const { default: JSZip } = await import('jszip')
   const zip = await JSZip.loadAsync(data)
   const manifestText = await zip.file('manifest.json')?.async('string')
@@ -51,7 +50,13 @@ export async function readSongBundleZip(
     return {
       name: '',
       categoryName: '',
-      files: await readPlainOpenSongZip(zip),
+      entries: Object.values(zip.files)
+        .filter((entry) => !entry.dir && mightBeOpenSongFile(entry.name))
+        .map((entry) => ({ id: entry.name, path: entry.name })),
+      readXml: async (path) => {
+        const xml = await zip.file(path)?.async('string')
+        return xml && isOpenSongXml(xml) ? xml : null
+      },
       ownFormat: false,
     }
   }
@@ -62,16 +67,27 @@ export async function readSongBundleZip(
   if (manifest.version > SUPPORTED_VERSION) {
     throw new Error('This song file needs a newer Church Hub')
   }
-
-  const files: SongBundleFile[] = []
-  for (const entry of manifest.songs) {
-    const xml = await zip.file(entry.path)?.async('string')
-    if (xml) files.push({ id: entry.id, path: entry.path, xml })
-  }
   return {
     name: manifest.name,
     categoryName: manifest.categoryName,
-    files,
+    entries: manifest.songs.map(({ id, path }) => ({ id, path })),
+    readXml: async (path) => (await zip.file(path)?.async('string')) ?? null,
     ownFormat: true,
   }
+}
+
+/**
+ * Reads a song archive: a `.chsongs` file (its manifest, then every OpenSong
+ * file it lists) or, without a manifest, any ZIP of OpenSong files.
+ */
+export async function readSongBundleZip(
+  data: ArrayBuffer | Uint8Array,
+): Promise<SongBundleZip> {
+  const { entries, readXml, ...bundle } = await openSongBundleZip(data)
+  const files: SongBundleFile[] = []
+  for (const { id, path } of entries) {
+    const xml = await readXml(path)
+    if (xml) files.push({ id, path, xml })
+  }
+  return { ...bundle, files }
 }

@@ -21,8 +21,8 @@ const FILTER_LEVELS: FilterLevel[] = ['error', 'warn', 'info', 'debug']
 
 // Per-line text colour: errors red, warnings amber, info normal, debug muted.
 const LINE_COLOR: Record<LogLevel, string> = {
-  error: 'text-red-600 dark:text-red-400',
-  warn: 'text-amber-600 dark:text-amber-400',
+  error: 'text-danger',
+  warn: 'text-warning',
   info: 'text-fg-body',
   debug: 'text-fg-hint',
   other: 'text-fg-label',
@@ -32,8 +32,8 @@ const CHIP_ACTIVE = 'bg-selected text-fg'
 const CHIP_INACTIVE = 'text-fg-hint hover:bg-hover hover:text-fg'
 
 const DOT: Record<FilterLevel, string> = {
-  error: 'bg-red-500',
-  warn: 'bg-amber-500',
+  error: 'bg-danger',
+  warn: 'bg-warning',
   info: 'bg-fg-label',
   debug: 'bg-fg-hint',
 }
@@ -129,7 +129,7 @@ export function LogsViewer({
           type="button"
           onClick={onRefresh}
           disabled={isLoading}
-          className="inline-flex h-8 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg transition-colors hover:bg-hover disabled:opacity-50"
+          className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg transition-colors hover:bg-hover disabled:opacity-50"
         >
           <RefreshCw
             strokeWidth={1.5}
@@ -144,7 +144,7 @@ export function LogsViewer({
       {error ? (
         <p
           role="alert"
-          className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-400"
+          className="flex items-center gap-2 rounded-lg bg-danger-tint p-3 text-sm text-danger"
         >
           <AlertCircle strokeWidth={1.5} className="h-4 w-4 shrink-0" />
           {t('sections.logs.toast.loadFailed', { error })}
@@ -163,7 +163,7 @@ export function LogsViewer({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('sections.logs.viewer.search')}
-                className="h-9 w-full rounded-[10px] bg-field pl-9 pr-3 text-sm text-fg placeholder:text-fg-hint outline-none transition-colors focus:ring-1 focus:ring-inset focus:ring-focus"
+                className="h-9 touch:h-11 w-full rounded-[10px] bg-field pl-9 pr-3 text-sm text-fg placeholder:text-fg-hint outline-none transition-colors focus:ring-1 focus:ring-inset focus:ring-focus"
               />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -173,7 +173,7 @@ export function LogsViewer({
                   type="button"
                   onClick={() => toggle(level)}
                   aria-pressed={enabled[level]}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex h-7 touch:h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
                     enabled[level] ? CHIP_ACTIVE : CHIP_INACTIVE
                   }`}
                 >

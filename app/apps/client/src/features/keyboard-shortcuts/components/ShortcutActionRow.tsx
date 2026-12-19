@@ -127,7 +127,7 @@ export function ShortcutActionRow({
           type="button"
           onClick={handleToggleEnabled}
           className={`
-            inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-lg bg-field hover:bg-hover transition-colors
+            inline-flex items-center gap-1.5 h-7 touch:h-11 px-2.5 text-xs font-medium rounded-lg bg-field hover:bg-hover transition-colors
             ${config.enabled ? 'text-fg' : 'text-fg-hint'}
           `}
         >
@@ -158,9 +158,7 @@ export function ShortcutActionRow({
                 scopeKind="action"
               />
               {errors[index] && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                  {errors[index]}
-                </p>
+                <p className="mt-1 text-xs text-danger">{errors[index]}</p>
               )}
             </div>
           ))
@@ -169,7 +167,7 @@ export function ShortcutActionRow({
         <button
           type="button"
           onClick={handleAddShortcut}
-          className="flex items-center gap-2 h-8 px-2 -mx-2 rounded-lg text-sm text-fg-label hover:bg-hover hover:text-fg transition-colors mt-2"
+          className="flex items-center gap-2 h-8 touch:h-11 px-2 -mx-2 rounded-lg text-sm text-fg-label hover:bg-hover hover:text-fg transition-colors mt-2"
         >
           <Plus size={16} strokeWidth={1.5} />
           {t('sections.shortcuts.addShortcut')}

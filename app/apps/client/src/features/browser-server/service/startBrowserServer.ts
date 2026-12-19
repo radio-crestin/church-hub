@@ -128,13 +128,15 @@ function stopWorker(worker: Worker): Promise<void> {
  * files: OtherTabError (the page runs it only once it holds the database's
  * lock: openSharedServer). `onRevoked`: the sync service refused the
  * church's device token. `onPcLive`: the church PC holds the live state
- * (T-3044).
+ * (T-3044). `pageShown`: when the worker may fill in the rest of the
+ * library (fillLibrary), by default once the loading page is gone.
  */
 export function startBrowserServer(
   start: StartMessage,
   onStep: (step: BootStep) => void,
   onRevoked: () => void,
   onPcLive: () => void = () => {},
+  pageShown: () => Promise<void> = whenLoadingScreenGone,
 ): Promise<BrowserServer> {
   prefetchSqliteWasm()
   const worker = createServerWorker()
@@ -172,7 +174,7 @@ export function startBrowserServer(
         )
       }
       if (message.type === 'ready') {
-        void whenLoadingScreenGone().then(() =>
+        void pageShown().then(() =>
           worker.postMessage({ type: 'shown' } satisfies ShownMessage),
         )
         const tunnel = createTunnel(channel)

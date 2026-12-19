@@ -13,13 +13,16 @@ import {
   biblePaths,
   bibleTopicsPaths,
   categoriesPaths,
+  chatPaths,
   cloudBackupPaths,
   conversionPaths,
   databasePaths,
   devicesPaths,
   healthPaths,
+  lanAccessPaths,
   liveEventWebhooks,
   livestreamHlsPaths,
+  livestreamObsPaths,
   livestreamSourcePaths,
   livestreamYouTubePaths,
   liveTranslationPaths,
@@ -48,6 +51,8 @@ import {
   notificationsPaths,
   presentationHighlightsPaths,
   presentationPaths,
+  programProposalsPaths,
+  proposalsPaths,
   publicPagePaths,
   remoteAccessPaths,
   scheduleItemsPaths,
@@ -198,7 +203,8 @@ export const openApiSpec = {
     { name: 'Presentation', description: 'Presentation state control' },
     {
       name: 'Music',
-      description: "The music library, playlists and the audio player's status",
+      description:
+        "The music library, playlists and the audio player's status, for `music.use` (choosing the folders it reads needs `settings.edit`). The player itself is driven over the WebSocket (`/ws`, signed in with the session cookie or `?token=`): `music_play`, `music_pause`, `music_stop`, `music_next`, `music_previous`, `music_seek`, `music_volume`, `music_mute`, `music_play_file`, `music_play_index`, `music_loop`, `music_start_at_zero_volume`, `music_get_state` and the queue's `music_add_to_queue`, `music_remove_from_queue`, `music_clear_queue`, `music_queue_order`, each refused without `music.use` with a `command_refused` message (`{ command, permissions }`; a command no one may send is refused with no permissions, and `ping` is answered for anyone); `music_state` tells every page what plays.",
     },
     { name: 'Conversion', description: 'File format conversion utilities' },
     {
@@ -221,6 +227,21 @@ export const openApiSpec = {
       description: 'The notifications history: song syncs and app updates',
     },
     {
+      name: 'Chat',
+      description:
+        'Messages between the worship team and the control room, kept 30 days on the church computer',
+    },
+    {
+      name: 'Proposals',
+      description:
+        'The worship team proposes songs, slides and Bible passages to the control room; the operator presents, adds or dismisses them. WebSocket: `proposals_changed` says when to read them again.',
+    },
+    {
+      name: 'Program proposals',
+      description:
+        'The worship team proposes changes to a program; a worship team lead or an admin approves (applies) or rejects them. WebSocket: `program_proposals_changed` says when to read them again, `schedule_changed` when a program changed.',
+    },
+    {
       name: 'Secret Store',
       description:
         'Saved passwords, API keys and tokens are sealed with a key kept outside the database',
@@ -237,6 +258,7 @@ export const openApiSpec = {
     ...livestreamYouTubePaths,
     ...livestreamHlsPaths,
     ...livestreamSourcePaths,
+    ...livestreamObsPaths,
     ...settingsPaths,
     ...databasePaths,
     ...backupPaths,
@@ -249,6 +271,7 @@ export const openApiSpec = {
     ...devicesPaths,
     ...authPaths,
     ...remoteAccessPaths,
+    ...lanAccessPaths,
     ...screenLinkPaths,
     ...sharedScreenPaths,
     ...accessLinkPaths,
@@ -295,6 +318,9 @@ export const openApiSpec = {
     ...conversionPaths,
     ...analyticsPaths,
     ...notificationsPaths,
+    ...chatPaths,
+    ...proposalsPaths,
+    ...programProposalsPaths,
     ...secretStorePaths,
     ...webhooksPaths,
   },

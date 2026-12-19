@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next'
 import { usePresentationState } from '~/features/presentation'
 import { TemplatePicker } from '~/features/slide-templates/components/TemplatePicker'
 import type { SlideDeck } from '~/features/slides-deck/types'
+import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
 import { ScheduleItemAdvance } from './ScheduleItemAdvance'
 import { ScheduleItemContextMenu } from './ScheduleItemContextMenu'
 import { ScheduleItemMidi } from './ScheduleItemMidi'
@@ -95,6 +96,8 @@ interface ScheduleItemsPanelProps {
   collapseAllTrigger?: number
   /** Follow and present only, as in the control room: no dragging, no edit menu. */
   readOnly?: boolean
+  /** The edits are proposals (Worship team): the menu says so. */
+  proposing?: boolean
   /** Items already gone by on the screens read quieter (the control room). */
   quietPast?: boolean
 }
@@ -137,6 +140,7 @@ export function ScheduleItemsPanel({
   expandAllTrigger,
   collapseAllTrigger,
   readOnly = false,
+  proposing = false,
   quietPast = false,
 }: ScheduleItemsPanelProps) {
   const { t } = useTranslation('schedules')
@@ -353,7 +357,13 @@ export function ScheduleItemsPanel({
           item={contextMenu.item}
           position={contextMenu.position}
           onClose={handleCloseContextMenu}
-          onEdit={handleEditFromContextMenu}
+          // A song's edit is its own editor's: none without onEditSong.
+          onEdit={
+            !onEditItem || (contextMenu.item.itemType === 'song' && !onEditSong)
+              ? undefined
+              : handleEditFromContextMenu
+          }
+          proposing={proposing}
           onDelete={handleDeleteFromContextMenu}
           onChangeSong={onChangeSong}
           onEditKeyLine={onEditKeyLine}
@@ -460,9 +470,7 @@ function SortableItemWrapper({
       className={`rounded-lg border overflow-hidden ${
         isDragging ? 'opacity-50' : isPast ? 'opacity-60 hover:opacity-100' : ''
       } ${
-        hasMissingContent
-          ? 'border-amber-400 dark:border-amber-500'
-          : 'border-line'
+        hasMissingContent ? 'border-warning' : 'border-line'
       } ${isSelected ? 'bg-selected' : 'bg-panel'}`}
     >
       {/* Item Header */}
@@ -531,9 +539,12 @@ function SortableItemWrapper({
               </span>
             )}
             {mediaText?.title}
+            {/* Collapsed, an announcement reads as its text, so two of them
+                never look the same; open, its slide shows the text below. */}
             {item.itemType === 'slide' &&
               item.slideType === 'announcement' &&
-              t('presenter.announcement')}
+              ((!isExpanded && stripHtmlTags(item.slideContent ?? '').trim()) ||
+                t('presenter.announcement'))}
             {item.itemType === 'slide' &&
               item.slideType === 'versete_tineri' &&
               (!isExpanded && item.verseteTineriEntries.length > 0
@@ -556,7 +567,7 @@ function SortableItemWrapper({
                 {item.biblePassageVerses.length === 0 && (
                   <AlertTriangle
                     size={12}
-                    className="text-amber-600 dark:text-amber-400 flex-shrink-0"
+                    className="text-warning flex-shrink-0"
                     aria-label={t('warnings.invalidReference')}
                     strokeWidth={2}
                   />
@@ -609,7 +620,7 @@ function SortableItemWrapper({
             >
               <AlertTriangle
                 size={16}
-                className="text-amber-600 dark:text-amber-400"
+                className="text-warning"
                 strokeWidth={1.5}
               />
             </div>

@@ -19,9 +19,9 @@ export function AudioLevelMeter({ level, label, color }: AudioLevelMeterProps) {
             className={`w-1.5 rounded-sm transition-all duration-75 ${
               i < activeBars
                 ? i > barCount * 0.8
-                  ? 'bg-red-500'
+                  ? 'bg-danger'
                   : i > barCount * 0.6
-                    ? 'bg-amber-500'
+                    ? 'bg-warning'
                     : colorClasses
                 : 'bg-line-strong'
             }`}

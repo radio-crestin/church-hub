@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 
 import { isMobile } from '~/config'
 import { usePermissions } from '~/provider/permissions-provider'
-import { clearApiUrl } from '~/service/api-url'
 import { ApiUrlSetup } from './ApiUrlSetup'
 
 interface MobileConnectionGuardProps {
@@ -38,14 +37,8 @@ export function MobileConnectionGuard({
   // Show API URL setup when connection fails or user is not authenticated
   if (isConnectionError || !isAuthenticated) {
     return (
-      <ApiUrlSetup
-        onComplete={() => {
-          // Clear the old URL first to ensure fresh start
-          clearApiUrl()
-          // Reload to reinitialize with the new API URL
-          window.location.reload()
-        }}
-      />
+      // The new address is saved: the app starts over on it.
+      <ApiUrlSetup onComplete={() => window.location.reload()} />
     )
   }
 

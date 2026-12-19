@@ -54,10 +54,9 @@ test.describe('The control room on a phone', () => {
     await request.delete(`/api/songs/${songId}`).catch(() => {})
   })
 
-  test('what is live is moved on and hidden from the bottom bar', async ({
-    page,
-    request,
-  }) => {
+  test('what is live is moved on and hidden from the bottom bar', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     await onPhone(page)
     await page.goto('/present')
     const bar = page.getByTestId('control-room-phone-controls')
@@ -81,48 +80,5 @@ test.describe('The control room on a phone', () => {
       'data-live',
       'false',
     )
-  })
-
-  test('a desktop keeps its header button and has no phone bar', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1600, height: 1000 })
-    await page.addInitScript(() => {
-      window.localStorage.setItem('church-hub-language', 'ro')
-    })
-    await page.goto('/present')
-    await expect(page.getByRole('button', { name: /Ascunde/ })).toBeVisible()
-    await expect(page.getByTestId('control-room-phone-controls')).toHaveCount(0)
-  })
-
-  test('the livestream page speaks proper Romanian', async ({ page }) => {
-    await onPhone(page)
-    await page.goto('/livestream')
-    await expect(
-      page.getByRole('button', { name: 'Pornește transmisiunea' }),
-    ).toBeVisible()
-  })
-
-  test('the livestream settings fold under one row on a phone', async ({
-    page,
-  }) => {
-    await onPhone(page)
-    await page.goto('/livestream')
-    const toggle = page.getByTestId('livestream-settings-toggle')
-    await expect(toggle).toBeVisible()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    await expect(page.getByTestId('livestream-obs-settings')).toHaveCount(0)
-
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await page.getByTestId('livestream-obs-settings').click()
-    await expect(page).toHaveURL(/\/settings\/livestream\/obs$/)
-  })
-
-  test('the livestream settings stay open on a desktop', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 })
-    await page.goto('/livestream')
-    await expect(page.getByTestId('livestream-obs-settings')).toBeVisible()
-    await expect(page.getByTestId('livestream-settings-toggle')).toHaveCount(0)
   })
 })

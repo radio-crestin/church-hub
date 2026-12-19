@@ -1,66 +1,11 @@
-/**
- * Built-in permissions in the system
- */
-export type BuiltInPermission =
-  // Songs
-  | 'songs.view'
-  | 'songs.create'
-  | 'songs.edit'
-  | 'songs.delete'
-  | 'songs.add_to_queue'
-  | 'songs.present_now'
-  // Song versions ("Versiuni ale cântării" — linked variants + auto-suggestions)
-  | 'song_versions.view'
-  | 'song_versions.create'
-  | 'song_versions.edit'
-  | 'song_versions.delete'
-  // Bible
-  | 'bible.view'
-  | 'bible.import'
-  | 'bible.delete'
-  | 'bible.add_to_queue'
-  | 'bible.present_now'
-  // Control Room
-  | 'control_room.view'
-  | 'control_room.control'
-  // Programs/Schedules
-  | 'programs.view'
-  | 'programs.create'
-  | 'programs.edit'
-  | 'programs.delete'
-  | 'programs.import_to_queue'
-  // Queue
-  | 'queue.view'
-  | 'queue.add'
-  | 'queue.remove'
-  | 'queue.reorder'
-  | 'queue.clear'
-  // Settings
-  | 'settings.view'
-  | 'settings.edit'
-  | 'settings.edit_appearance'
-  // Displays
-  | 'displays.view'
-  | 'displays.create'
-  | 'displays.edit'
-  | 'displays.delete'
-  // Users
-  | 'users.view'
-  | 'users.create'
-  | 'users.edit'
-  | 'users.delete'
-  // Song Key Configuration
-  | 'song_key.view'
-  | 'song_key.edit'
-  // Application Logs (view the local log files / clear them)
-  | 'logs.view'
-  | 'logs.clear'
-  // Mixing (the sound console): read it, change its sound, choose which one
-  | 'mixing.view'
-  | 'mixing.control'
-  | 'mixing.setup'
-  | 'mixing.terminals_watch'
-  | 'mixing.terminals_run'
+import type { BuiltInPermission, DefaultAccount } from '@church-hub/permissions'
+
+export {
+  ALL_PERMISSIONS,
+  type BuiltInPermission,
+  ROLE_TEMPLATES,
+  type RoleTemplate,
+} from '@church-hub/permissions'
 
 /**
  * Dynamic permission for custom pages
@@ -83,71 +28,6 @@ export function isCustomPagePermission(
 }
 
 /**
- * All built-in permissions as an array (used for admin check)
- */
-export const ALL_PERMISSIONS: BuiltInPermission[] = [
-  // Songs
-  'songs.view',
-  'songs.create',
-  'songs.edit',
-  'songs.delete',
-  'songs.add_to_queue',
-  'songs.present_now',
-  // Song versions
-  'song_versions.view',
-  'song_versions.create',
-  'song_versions.edit',
-  'song_versions.delete',
-  // Bible
-  'bible.view',
-  'bible.import',
-  'bible.delete',
-  'bible.add_to_queue',
-  'bible.present_now',
-  // Control Room
-  'control_room.view',
-  'control_room.control',
-  // Programs
-  'programs.view',
-  'programs.create',
-  'programs.edit',
-  'programs.delete',
-  'programs.import_to_queue',
-  // Queue
-  'queue.view',
-  'queue.add',
-  'queue.remove',
-  'queue.reorder',
-  'queue.clear',
-  // Settings
-  'settings.view',
-  'settings.edit',
-  'settings.edit_appearance',
-  // Displays
-  'displays.view',
-  'displays.create',
-  'displays.edit',
-  'displays.delete',
-  // Users
-  'users.view',
-  'users.create',
-  'users.edit',
-  'users.delete',
-  // Song Key Configuration
-  'song_key.view',
-  'song_key.edit',
-  // Application Logs
-  'logs.view',
-  'logs.clear',
-  // Mixing
-  'mixing.view',
-  'mixing.control',
-  'mixing.setup',
-  'mixing.terminals_watch',
-  'mixing.terminals_run',
-]
-
-/**
  * Permission groups for UI organization
  */
 export const PERMISSION_GROUPS = {
@@ -158,138 +38,65 @@ export const PERMISSION_GROUPS = {
     'songs.delete',
     'songs.add_to_queue',
     'songs.present_now',
-  ] as Permission[],
+  ],
   song_versions: [
     'song_versions.view',
     'song_versions.create',
     'song_versions.edit',
     'song_versions.delete',
-  ] as Permission[],
+  ],
   bible: [
     'bible.view',
     'bible.import',
     'bible.delete',
     'bible.add_to_queue',
     'bible.present_now',
-  ] as Permission[],
-  control_room: ['control_room.view', 'control_room.control'] as Permission[],
+  ],
+  control_room: [
+    'control_room.view',
+    'control_room.control',
+    'control_room.propose',
+  ],
   programs: [
     'programs.view',
     'programs.create',
     'programs.edit',
     'programs.delete',
     'programs.import_to_queue',
-  ] as Permission[],
+    'programs.propose',
+    'programs.approve',
+  ],
   queue: [
     'queue.view',
     'queue.add',
     'queue.remove',
     'queue.reorder',
     'queue.clear',
-  ] as Permission[],
-  settings: [
-    'settings.view',
-    'settings.edit',
-    'settings.edit_appearance',
-  ] as Permission[],
+  ],
+  settings: ['settings.view', 'settings.edit', 'settings.edit_appearance'],
   displays: [
     'displays.view',
     'displays.create',
     'displays.edit',
     'displays.delete',
-  ] as Permission[],
-  users: [
-    'users.view',
-    'users.create',
-    'users.edit',
-    'users.delete',
-  ] as Permission[],
-  song_key: ['song_key.view', 'song_key.edit'] as Permission[],
-  logs: ['logs.view', 'logs.clear'] as Permission[],
+  ],
+  users: ['users.view', 'users.create', 'users.edit', 'users.delete'],
+  song_key: ['song_key.view', 'song_key.edit'],
+  logs: ['logs.view', 'logs.clear'],
+  chat: ['chat.use', 'chat.manage'],
   mixing: [
     'mixing.view',
     'mixing.control',
     'mixing.setup',
     'mixing.terminals_watch',
     'mixing.terminals_run',
-  ] as Permission[],
-} as const
+  ],
+  music: ['music.use'],
+  livestream: ['livestream.use'],
+  live_translation: ['live_translation.use'],
+} satisfies Record<string, BuiltInPermission[]>
 
 export type PermissionGroup = keyof typeof PERMISSION_GROUPS
-
-/**
- * Role template names
- */
-export type RoleTemplate =
-  | 'admin'
-  | 'presenter'
-  | 'viewer'
-  | 'queue_manager'
-  | 'song_key_only'
-  | 'public'
-  | 'worship_team'
-
-/**
- * A terminal runs a shell on this computer, so its permissions are granted on
- * purpose, one account at a time, and no role template includes them.
- */
-const TERMINAL_PERMISSIONS: readonly BuiltInPermission[] = [
-  'mixing.terminals_watch',
-  'mixing.terminals_run',
-]
-
-/**
- * Role templates with their default permissions
- */
-export const ROLE_TEMPLATES: Record<RoleTemplate, Permission[]> = {
-  admin: ALL_PERMISSIONS.filter(
-    (permission) => !TERMINAL_PERMISSIONS.includes(permission),
-  ),
-  presenter: [
-    'control_room.view',
-    'control_room.control',
-    'songs.view',
-    'song_versions.view',
-    'songs.add_to_queue',
-    'songs.present_now',
-    'bible.view',
-    'bible.add_to_queue',
-    'bible.present_now',
-    'queue.view',
-    'queue.add',
-    'queue.remove',
-    'queue.reorder',
-    'programs.view',
-    'programs.import_to_queue',
-    'displays.view',
-  ],
-  viewer: [
-    'control_room.view',
-    'songs.view',
-    'song_versions.view',
-    'bible.view',
-    'programs.view',
-    'queue.view',
-    'displays.view',
-  ],
-  queue_manager: [
-    'queue.view',
-    'queue.add',
-    'queue.remove',
-    'queue.reorder',
-    'queue.clear',
-    'songs.view',
-    'song_versions.view',
-    'songs.add_to_queue',
-    'programs.view',
-    'programs.import_to_queue',
-    'control_room.view',
-  ],
-  song_key_only: ['song_key.view', 'song_key.edit'],
-  // The default accounts' (service/users/defaultAccounts on the server).
-  public: ['songs.view', 'bible.view'],
-  worship_team: ['songs.view', 'bible.view', 'programs.view'],
-}
 
 /**
  * Role with permissions (API response format)
@@ -302,6 +109,9 @@ export interface RoleWithPermissions {
   createdAt: number
   updatedAt: number
 }
+
+/** The accounts every desktop app starts with, for phones and links. */
+export type DefaultAccountKey = DefaultAccount['key']
 
 /**
  * User with permissions (API response format)
@@ -318,6 +128,8 @@ export interface UserWithPermissions {
   hasPassword: boolean
   roleId: number | null
   roleName: string | null
+  /** The default account it is, the same on every install, or null. */
+  defaultAccount: DefaultAccountKey | null
   lastUsedAt: number | null
   createdAt: number
   updatedAt: number

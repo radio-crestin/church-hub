@@ -3,6 +3,7 @@
     "welcome": "Welcome",
     "features": "Pages",
     "cloud": "Sync",
+    "church": "Church",
     "done": "Ready"
   },
   "stepOf": "Step {{step}} of {{total}}",
@@ -31,17 +32,29 @@
   },
   "cloud": {
     "title": "Church Hub Cloud",
-    "description": "Enter your church’s name and sign in to get a church page and free backups. Songs and presentations sync across your computers and phones. You can open them online even when this computer is off.",
-    "localOnly": "Skip cloud setup",
+    "description": "Sign in to keep your church’s songs and programs safe in the cloud.",
+    "benefits": {
+      "page": "A page for your church on the web",
+      "backups": "Free cloud backups",
+      "devices": "Songs and programs on every computer and phone"
+    },
+    "localOnly": "Use only on this computer",
     "later": "You can sign in later in Settings › Church Hub Cloud.",
     "failed": "Couldn’t sign in. Try again or use Church Hub only on this computer.",
-    "backupsOn": "Cloud backups are on",
-    "page": "Your church's page: {{url}}"
+    "backupsOn": "Cloud backups are on"
+  },
+  "church": {
+    "title": "Your church",
+    "description": "Its name and city go on your church’s page, so people can find it.",
+    "needsName": "Enter the church’s name and city.",
+    "signedInAs": "Signed in as {{email}}",
+    "save": "Save and continue"
   },
   "done": {
     "title": "All set",
     "description": "Church Hub is ready. The pages you chose will appear in the sidebar.",
-    "later": "You can change your choices anytime in Settings."
+    "later": "You can change your choices anytime in Settings.",
+    "page": "Your church’s page:"
   },
   "back": "Back",
   "next": "Continue",

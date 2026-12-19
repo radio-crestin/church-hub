@@ -18,6 +18,17 @@ interface EditingBiblePassage {
   biblePassageReference: string | null
 }
 
+/** A passage chosen in the picker, in the default translation. */
+export interface PickedPassage {
+  translationId: number
+  bookCode: string
+  bookName: string
+  startChapter: number
+  startVerse: number
+  endChapter: number
+  endVerse: number
+}
+
 interface BiblePassagePickerModalProps {
   isOpen: boolean
   onClose: () => void
@@ -26,6 +37,11 @@ interface BiblePassagePickerModalProps {
   /** For edit mode: the item being edited */
   editingItem?: EditingBiblePassage | null
   onSaved?: () => void
+  /**
+   * Set: the chosen passage goes here instead of into the program (a
+   * proposed change); the modal closes once it is called.
+   */
+  onPick?: (passage: PickedPassage) => void
 }
 
 export function BiblePassagePickerModal({
@@ -35,6 +51,7 @@ export function BiblePassagePickerModal({
   afterItemId,
   editingItem,
   onSaved,
+  onPick,
 }: BiblePassagePickerModalProps) {
   const { t } = useTranslation('schedules')
   const { showToast } = useToast()
@@ -158,6 +175,12 @@ export function BiblePassagePickerModal({
       ...passageRangeToReadingFields(parsedResult),
     }
 
+    if (onPick) {
+      onPick(biblePassageData)
+      onClose()
+      return
+    }
+
     if (isEditMode && editingItem) {
       // Update existing Bible passage
       const result = await updateMutation.mutateAsync({
@@ -257,9 +280,7 @@ export function BiblePassagePickerModal({
           {parsedResult && (
             <div
               className={`p-3 rounded-lg border ${
-                isValid
-                  ? 'border-line'
-                  : 'bg-red-50 dark:bg-red-900/30 border-red-200 dark:border-red-800'
+                isValid ? 'border-line' : 'bg-danger-tint border-danger/30'
               }`}
             >
               {isValid ? (
@@ -273,7 +294,7 @@ export function BiblePassagePickerModal({
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
+                <div className="flex items-center gap-2 text-danger">
                   <AlertCircle size={16} strokeWidth={1.5} />
                   <span>{t(parsedResult.errorKey!)}</span>
                 </div>
@@ -296,7 +317,7 @@ export function BiblePassagePickerModal({
             type="button"
             onClick={handleSave}
             disabled={isPending || !isValid}
-            className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 h-9 px-3.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? (
               <Loader2 size={18} className="animate-spin" />

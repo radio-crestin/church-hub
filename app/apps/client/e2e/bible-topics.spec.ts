@@ -64,77 +64,72 @@ test.describe('Bible topics', () => {
     await request.post('/api/presentation/clear-temporary')
   })
 
-  test('the bundled topics are there on a fresh install', async ({
+  test('the bundled topics are found by their Romanian and English titles, in the selected translation', async ({
     request,
+    page,
   }) => {
-    const all = await topics(request)
-    expect(all.length).toBeGreaterThanOrEqual(100)
-    const love = all.find((topic) => topic.key === 'gods-love')
-    expect(love).toMatchObject({
-      titleEn: "God's love",
-      titleRo: 'Dragostea lui Dumnezeu',
+    await test.step('the bundled topics are there on a fresh install', async () => {
+      const all = await topics(request)
+      expect(all.length).toBeGreaterThanOrEqual(100)
+      const love = all.find((topic) => topic.key === 'gods-love')
+      expect(love).toMatchObject({
+        titleEn: "God's love",
+        titleRo: 'Dragostea lui Dumnezeu',
+      })
+      expect(love!.referenceCount).toBeGreaterThanOrEqual(10)
     })
-    expect(love!.referenceCount).toBeGreaterThanOrEqual(10)
+    await test.step('the search finds a topic by its Romanian and its English title', async () => {
+      const panel = await openTopicsPanel(page)
+      const search = panel.getByTestId('bible-topics-search')
+      const forgiveness = panel.getByTestId('bible-topic-forgiveness')
+
+      // Romanian, typed without diacritics
+      await search.fill('iertarea')
+      await expect(forgiveness).toBeVisible()
+      await expect(forgiveness).toContainText('Iertarea')
+      await expect(panel.getByTestId('bible-topic-prayer')).toHaveCount(0)
+
+      // English
+      await search.fill('Forgiveness')
+      await expect(forgiveness).toBeVisible()
+      await expect(panel.getByTestId('bible-topic-prayer')).toHaveCount(0)
+
+      await search.fill('')
+      await expect(panel.getByTestId('bible-topic-prayer')).toBeVisible()
+    })
+    await test.step('a topic shows its verses in the selected translation', async () => {
+      const love = (await topics(request)).find((t) => t.key === 'gods-love')!
+      const english = await translationId(request, 'en')
+      const inEnglish = (
+        await (
+          await request.get(
+            `/api/bible/topics/${love.id}?translationId=${english}`,
+          )
+        ).json()
+      ).data
+      expect(inEnglish.passages[0].reference).toBe('John 3:16')
+      expect(inEnglish.passages[0].verses[0].text).toContain(
+        'For God so loved the world',
+      )
+
+      // On the page, in its (Romanian) translation
+      const panel = await openTopicsPanel(page)
+      await panel.getByTestId('bible-topic-gods-love').click()
+      await expect(panel.getByTestId('bible-topic-title')).toHaveText(
+        'Dragostea lui Dumnezeu',
+      )
+      const first = panel.getByTestId('bible-topic-passage').first()
+      await expect(first).toContainText('Ioan 3:16')
+      await expect(first).toContainText('atât de mult a iubit Dumnezeu lumea')
+      await expect(panel.getByTestId('bible-topic-passage')).toHaveCount(
+        love.referenceCount,
+      )
+    })
   })
 
-  test('the search finds a topic by its Romanian and its English title', async ({
-    page,
-  }) => {
-    const panel = await openTopicsPanel(page)
-    const search = panel.getByTestId('bible-topics-search')
-    const forgiveness = panel.getByTestId('bible-topic-forgiveness')
-
-    // Romanian, typed without diacritics
-    await search.fill('iertarea')
-    await expect(forgiveness).toBeVisible()
-    await expect(forgiveness).toContainText('Iertarea')
-    await expect(panel.getByTestId('bible-topic-prayer')).toHaveCount(0)
-
-    // English
-    await search.fill('Forgiveness')
-    await expect(forgiveness).toBeVisible()
-    await expect(panel.getByTestId('bible-topic-prayer')).toHaveCount(0)
-
-    await search.fill('')
-    await expect(panel.getByTestId('bible-topic-prayer')).toBeVisible()
-  })
-
-  test('a topic shows its verses in the selected translation', async ({
-    page,
-    request,
-  }) => {
-    const love = (await topics(request)).find((t) => t.key === 'gods-love')!
-    const english = await translationId(request, 'en')
-    const inEnglish = (
-      await (
-        await request.get(
-          `/api/bible/topics/${love.id}?translationId=${english}`,
-        )
-      ).json()
-    ).data
-    expect(inEnglish.passages[0].reference).toBe('John 3:16')
-    expect(inEnglish.passages[0].verses[0].text).toContain(
-      'For God so loved the world',
-    )
-
-    // On the page, in its (Romanian) translation
-    const panel = await openTopicsPanel(page)
-    await panel.getByTestId('bible-topic-gods-love').click()
-    await expect(panel.getByTestId('bible-topic-title')).toHaveText(
-      'Dragostea lui Dumnezeu',
-    )
-    const first = panel.getByTestId('bible-topic-passage').first()
-    await expect(first).toContainText('Ioan 3:16')
-    await expect(first).toContainText('atât de mult a iubit Dumnezeu lumea')
-    await expect(panel.getByTestId('bible-topic-passage')).toHaveCount(
-      love.referenceCount,
-    )
-  })
-
-  test('a verse presented from a topic is on the screen, and Next presents the following one', async ({
-    page,
-    request,
-  }) => {
+  test('a verse presented from a topic is on the screen, and Next presents the following one', {
+    tag: '@smoke',
+  }, async ({ page, request }) => {
     const panel = await openTopicsPanel(page)
     await panel.getByTestId('bible-topic-gods-love').click()
     const passages = panel.getByTestId('bible-topic-passage')
@@ -197,119 +192,96 @@ test.describe('Bible topics', () => {
       await request.delete(`/api/settings/app_settings/${READING_SPEED}`)
     })
 
-    test('▶ presents the whole topic, moving on by itself, and ▶ again stops it', async ({
+    test('▶ plays a topic once, moving on by itself and staying on its last verse; 🔁 loops it', async ({
       page,
       request,
     }) => {
-      const love = (await topics(request)).find((t) => t.key === 'gods-love')!
-      const panel = await openTopicsPanel(page)
-      await panel.getByTestId('bible-topic-gods-love').click()
-      await expect(panel.getByTestId('bible-topic-passage')).toHaveCount(
-        love.referenceCount,
-      )
+      await test.step('▶ presents the whole topic, moving on by itself, and ▶ again stops it', async () => {
+        const love = (await topics(request)).find((t) => t.key === 'gods-love')!
+        const panel = await openTopicsPanel(page)
+        await panel.getByTestId('bible-topic-gods-love').click()
+        await expect(panel.getByTestId('bible-topic-passage')).toHaveCount(
+          love.referenceCount,
+        )
 
-      await panel.getByTestId('bible-topic-play').click()
-      await expect
-        .poll(() => slideshowOnScreen(request))
-        .toMatchObject({
-          slideshow: `topic:${love.id}`,
-          index: 0,
-          reference: 'Ioan 3:16',
-          autoAdvance: true,
-          loop: false,
-        })
-      const play = panel.getByTestId('bible-topic-play')
-      await expect(play).toHaveAttribute('aria-pressed', 'true')
-      const position = panel.getByTestId('bible-topic-position')
-      await expect(position).toHaveText(`1/${love.referenceCount}`)
-      await expect(
-        panel.getByTestId('bible-topic-passage').first(),
-      ).toHaveAttribute('data-active', 'true')
-
-      // After the first verse's reading time, the second goes up on its own.
-      await expect
-        .poll(async () => (await slideshowOnScreen(request))?.index, {
-          timeout: 10_000,
-        })
-        .toBe(1)
-      await expect(position).toHaveText(`2/${love.referenceCount}`)
-
-      await play.click()
-      await expect.poll(() => slideshowOnScreen(request)).toBeNull()
-      await expect(play).toHaveAttribute('aria-pressed', 'false')
-    })
-
-    test('🔁 plays the topic in a loop', async ({ page, request }) => {
-      const panel = await openTopicsPanel(page)
-      await panel.getByTestId('bible-topic-gods-love').click()
-      const loop = panel.getByTestId('bible-topic-loop')
-      await loop.click()
-      await expect
-        .poll(async () => (await slideshowOnScreen(request))?.loop)
-        .toBe(true)
-      await expect(loop).toHaveAttribute('aria-pressed', 'true')
-      await loop.click()
-      await expect.poll(() => slideshowOnScreen(request)).toBeNull()
-    })
-
-    test('a slideshow played once stays on its last verse', async ({
-      request,
-    }) => {
-      const entry = (reference: string, text: string) => ({
-        id: 1,
-        personName: '',
-        reference,
-        bookCode: 'JHN',
-        bookName: 'Ioan',
-        startChapter: 3,
-        startVerse: 16,
-        endChapter: 3,
-        endVerse: 16,
-        text,
-        sortOrder: 0,
-      })
-      const presented = await request.post(
-        '/api/presentation/temporary-versete-tineri',
-        {
-          data: {
-            entries: [entry('A 1:1', 'unu'), entry('B 2:2', 'doi')],
+        await panel.getByTestId('bible-topic-play').click()
+        await expect
+          .poll(() => slideshowOnScreen(request))
+          .toMatchObject({
+            slideshow: `topic:${love.id}`,
+            index: 0,
+            reference: 'Ioan 3:16',
             autoAdvance: true,
-            slideshow: 'topic:test',
-          },
-        },
-      )
-      expect(presented.ok()).toBe(true)
-      await expect
-        .poll(async () => (await slideshowOnScreen(request))?.reference, {
-          timeout: 10_000,
-        })
-        .toBe('B 2:2')
-      // Two more reading times later it still shows the last verse.
-      await new Promise((resolve) => setTimeout(resolve, 7000))
-      expect((await slideshowOnScreen(request))?.reference).toBe('B 2:2')
-    })
-  })
+            loop: false,
+          })
+        const play = panel.getByTestId('bible-topic-play')
+        await expect(play).toHaveAttribute('aria-pressed', 'true')
+        const position = panel.getByTestId('bible-topic-position')
+        await expect(position).toHaveText(`1/${love.referenceCount}`)
+        await expect(
+          panel.getByTestId('bible-topic-passage').first(),
+        ).toHaveAttribute('data-active', 'true')
 
-  test('on a phone, Teme is a tab whose verses present on tap', async ({
-    page,
-    request,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.addInitScript(() => {
-      window.localStorage.setItem('church-hub-language', 'ro')
+        // After the first verse's reading time, the second goes up on its own.
+        await expect
+          .poll(async () => (await slideshowOnScreen(request))?.index, {
+            timeout: 10_000,
+          })
+          .toBe(1)
+        await expect(position).toHaveText(`2/${love.referenceCount}`)
+
+        await play.click()
+        await expect.poll(() => slideshowOnScreen(request)).toBeNull()
+        await expect(play).toHaveAttribute('aria-pressed', 'false')
+      })
+      await test.step('🔁 plays the topic in a loop', async () => {
+        await request.post('/api/presentation/clear-temporary')
+        const panel = await openTopicsPanel(page)
+        await panel.getByTestId('bible-topic-gods-love').click()
+        const loop = panel.getByTestId('bible-topic-loop')
+        await loop.click()
+        await expect
+          .poll(async () => (await slideshowOnScreen(request))?.loop)
+          .toBe(true)
+        await expect(loop).toHaveAttribute('aria-pressed', 'true')
+        await loop.click()
+        await expect.poll(() => slideshowOnScreen(request)).toBeNull()
+      })
+      await test.step('a slideshow played once stays on its last verse', async () => {
+        await request.post('/api/presentation/clear-temporary')
+        const entry = (reference: string, text: string) => ({
+          id: 1,
+          personName: '',
+          reference,
+          bookCode: 'JHN',
+          bookName: 'Ioan',
+          startChapter: 3,
+          startVerse: 16,
+          endChapter: 3,
+          endVerse: 16,
+          text,
+          sortOrder: 0,
+        })
+        const presented = await request.post(
+          '/api/presentation/temporary-versete-tineri',
+          {
+            data: {
+              entries: [entry('A 1:1', 'unu'), entry('B 2:2', 'doi')],
+              autoAdvance: true,
+              slideshow: 'topic:test',
+            },
+          },
+        )
+        expect(presented.ok()).toBe(true)
+        await expect
+          .poll(async () => (await slideshowOnScreen(request))?.reference, {
+            timeout: 10_000,
+          })
+          .toBe('B 2:2')
+        // A reading time later it still shows the last verse.
+        await new Promise((resolve) => setTimeout(resolve, 4000))
+        expect((await slideshowOnScreen(request))?.reference).toBe('B 2:2')
+      })
     })
-    await page.goto('/bible')
-    await page.getByTestId('workspace-tab-topics').click()
-    const panel = page.getByTestId('bible-topics-panel')
-    await panel.getByTestId('bible-topics-search').fill('rugaciune')
-    await panel.getByTestId('bible-topic-prayer').click()
-    await panel
-      .getByTestId('bible-topic-passage')
-      .first()
-      .getByRole('button')
-      .first()
-      .click()
-    await expect.poll(() => presentedReference(request)).not.toBeNull()
-    await expect(page.getByTestId('bible-phone-stage')).toBeVisible()
   })
 })

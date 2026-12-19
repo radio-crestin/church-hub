@@ -85,83 +85,83 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-test('the upgrade moves the room secrets out of app_settings', async () => {
-  const left = readDatabase<{ key: string }>(
-    `SELECT key FROM app_settings WHERE key IN (${SECRET_KEYS.map((k) => `'${k}'`).join()})`,
-  )
-  expect(left).toEqual([])
-})
-
-test('the listener link is a hosted room, and the change is told once', async () => {
-  const read = async () =>
-    (await (await api.get('/api/live-translation/stream-secret')).json()) as {
-      secret: string
-      linkChanged: boolean
-    }
-  const link = await read()
-  expect(link.secret).toMatch(/^h1[A-Za-z0-9_-]{43}$/)
-  expect(link.secret).not.toContain(OLD_STREAM_SECRET)
-  expect(link.linkChanged).toBe(true)
-
-  const keys = readHostKeys()
-  const liveKey = keys.find((k) => k.key === 'live_translation_host_key')
-  expect(liveKey && hostedRoomId(liveKey.value)).toBe(link.secret)
-
-  expect((await api.delete('/api/live-translation/link-changed')).ok()).toBe(
-    true,
-  )
-  expect((await read()).linkChanged).toBe(false)
-})
-
-test('remote access opens a hosted room with a key the API never returns', async () => {
-  const { data } = await (await api.get('/api/remote-access')).json()
-  expect(data.secret).toMatch(/^h1[A-Za-z0-9_-]{43}$/)
-  const keys = readHostKeys().filter((k) => k.key === 'remote_access_host_key')
-  expect(keys).toHaveLength(1)
-  expect(hostedRoomId(keys[0].value)).toBe(data.secret)
-  expect(JSON.stringify(data)).not.toContain(keys[0].value)
-})
-
-test('the settings API never reads, lists, writes or deletes a secret key', async () => {
-  const hostKeys = readHostKeys().map((k) => k.value)
-  expect(hostKeys.length).toBeGreaterThan(0)
-
-  for (const key of SECRET_KEYS) {
-    const get = await api.get(`/api/settings/app_settings/${key}`)
-    expect(get.status()).toBe(403)
-    const post = await api.post('/api/settings/app_settings', {
-      data: { key, value: 'x' },
-    })
-    expect(post.status()).toBe(403)
-    const del = await api.delete(`/api/settings/app_settings/${key}`)
-    expect(del.status()).toBe(403)
-  }
-
-  for (const table of ['app_settings', 'server_secrets']) {
-    const list = await (await api.get(`/api/settings/${table}`)).text()
-    for (const key of SECRET_KEYS) expect(list).not.toContain(`"${key}"`)
-    for (const hostKey of hostKeys) expect(list).not.toContain(hostKey)
-  }
-  const one = await api.get(
-    '/api/settings/server_secrets/live_translation_host_key',
-  )
-  for (const hostKey of hostKeys) {
-    expect(await one.text()).not.toContain(hostKey)
-  }
-})
-
-test('a restart keeps the listener link and the pairing code', async () => {
-  const links = async () => ({
-    listener: (
-      await (await api.get('/api/live-translation/stream-secret')).json()
-    ).secret as string,
-    pairing: (await (await api.get('/api/remote-access')).json()).data
-      .secret as string,
+test('room secrets live apart from the settings and survive an upgrade and a restart', async ({}) => {
+  await test.step('the upgrade moves the room secrets out of app_settings', async () => {
+    const left = readDatabase<{ key: string }>(
+      `SELECT key FROM app_settings WHERE key IN (${SECRET_KEYS.map((k) => `'${k}'`).join()})`,
+    )
+    expect(left).toEqual([])
   })
-  const before = await links()
-  await api.dispose()
-  await server.stop()
-  await server.start()
-  api = await server.adminRequest()
-  expect(await links()).toEqual(before)
+  await test.step('the listener link is a hosted room, and the change is told once', async () => {
+    const read = async () =>
+      (await (await api.get('/api/live-translation/stream-secret')).json()) as {
+        secret: string
+        linkChanged: boolean
+      }
+    const link = await read()
+    expect(link.secret).toMatch(/^h1[A-Za-z0-9_-]{43}$/)
+    expect(link.secret).not.toContain(OLD_STREAM_SECRET)
+    expect(link.linkChanged).toBe(true)
+
+    const keys = readHostKeys()
+    const liveKey = keys.find((k) => k.key === 'live_translation_host_key')
+    expect(liveKey && hostedRoomId(liveKey.value)).toBe(link.secret)
+
+    expect((await api.delete('/api/live-translation/link-changed')).ok()).toBe(
+      true,
+    )
+    expect((await read()).linkChanged).toBe(false)
+  })
+  await test.step('remote access opens a hosted room with a key the API never returns', async () => {
+    const { data } = await (await api.get('/api/remote-access')).json()
+    expect(data.secret).toMatch(/^h1[A-Za-z0-9_-]{43}$/)
+    const keys = readHostKeys().filter(
+      (k) => k.key === 'remote_access_host_key',
+    )
+    expect(keys).toHaveLength(1)
+    expect(hostedRoomId(keys[0].value)).toBe(data.secret)
+    expect(JSON.stringify(data)).not.toContain(keys[0].value)
+  })
+  await test.step('the settings API never reads, lists, writes or deletes a secret key', async () => {
+    const hostKeys = readHostKeys().map((k) => k.value)
+    expect(hostKeys.length).toBeGreaterThan(0)
+
+    for (const key of SECRET_KEYS) {
+      const get = await api.get(`/api/settings/app_settings/${key}`)
+      expect(get.status()).toBe(403)
+      const post = await api.post('/api/settings/app_settings', {
+        data: { key, value: 'x' },
+      })
+      expect(post.status()).toBe(403)
+      const del = await api.delete(`/api/settings/app_settings/${key}`)
+      expect(del.status()).toBe(403)
+    }
+
+    for (const table of ['app_settings', 'server_secrets']) {
+      const list = await (await api.get(`/api/settings/${table}`)).text()
+      for (const key of SECRET_KEYS) expect(list).not.toContain(`"${key}"`)
+      for (const hostKey of hostKeys) expect(list).not.toContain(hostKey)
+    }
+    const one = await api.get(
+      '/api/settings/server_secrets/live_translation_host_key',
+    )
+    for (const hostKey of hostKeys) {
+      expect(await one.text()).not.toContain(hostKey)
+    }
+  })
+  await test.step('a restart keeps the listener link and the pairing code', async () => {
+    const links = async () => ({
+      listener: (
+        await (await api.get('/api/live-translation/stream-secret')).json()
+      ).secret as string,
+      pairing: (await (await api.get('/api/remote-access')).json()).data
+        .secret as string,
+    })
+    const before = await links()
+    await api.dispose()
+    await server.stop()
+    await server.start()
+    api = await server.adminRequest()
+    expect(await links()).toEqual(before)
+  })
 })

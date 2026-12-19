@@ -11,7 +11,6 @@ export function SongSearchSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsGroups.search.title')}
-      description={t('settingsGroups.search.description')}
       testId="songs-settings-song-search"
     >
       <SettingsSection>

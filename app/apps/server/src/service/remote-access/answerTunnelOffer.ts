@@ -3,6 +3,8 @@ import { type RTCDataChannel, RTCPeerConnection } from 'werift'
 import { remoteAccessTarget } from './remoteAccessTarget'
 import { createTunnelSession } from './tunnelSession'
 import { log } from '../../utils/fileLogger'
+import { createLogger } from '../../utils/logger'
+import { withoutLanCandidates } from '../lan-access'
 import { closeIfNeverConnected } from '../signaling/closeIfNeverConnected'
 import { ICE_SERVERS, type IceServer } from '../signaling/iceServers'
 import { toWeriftConfig } from '../signaling/toWeriftConfig'
@@ -13,6 +15,9 @@ const logger = {
   warn: (msg: string, data?: unknown) =>
     log('remote-access', 'warn', msg, data),
 }
+
+/** DEBUG=true: how long each step of answering a phone takes. */
+const timing = createLogger('timing:tunnel')
 
 /** Each phone's connection, with its data channels. */
 const peers = new Map<RTCPeerConnection, Set<RTCDataChannel>>()
@@ -76,7 +81,16 @@ export async function answerTunnelOffer(
 
   closeIfNeverConnected(pc)
 
-  await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp })
+  const start = performance.now()
+  pc.connectionStateChange.subscribe((state) => {
+    if (state === 'connected') {
+      timing.debug(`phone connected ${elapsed(start)} after its offer`)
+    }
+  })
+  await pc.setRemoteDescription({
+    type: 'offer',
+    sdp: withoutLanCandidates(offerSdp),
+  })
   await pc.setLocalDescription(await pc.createAnswer())
   if (pc.iceGatheringState !== 'complete') {
     await pc.iceGatheringStateChange.watch(
@@ -84,10 +98,13 @@ export async function answerTunnelOffer(
       GATHER_MS,
     )
   }
+  timing.debug(`answer and ICE gathering: ${elapsed(start)}`)
   const answer = pc.localDescription
   if (!answer) throw new Error('No local description for the phone tunnel')
   return answer.sdp
 }
+
+const elapsed = (start: number) => `${Math.round(performance.now() - start)} ms`
 
 /**
  * Disconnects every phone (remote access turned off). Closing its channels

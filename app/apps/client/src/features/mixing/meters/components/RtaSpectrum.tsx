@@ -2,7 +2,7 @@ import { useRef } from 'react'
 
 import { useMeterCanvas } from '../hooks/useMeterCanvas'
 import { useMeterWatch } from '../hooks/useMeterWatch'
-import { readRta } from '../service/meterStore'
+import { readRta, STALE_MS } from '../service/meterStore'
 import { meterColors } from '../utils/meterColors'
 import {
   frequencyPosition,
@@ -20,7 +20,6 @@ interface RtaSpectrumProps {
 }
 
 const RTA = ['rta'] as const
-const STALE_MS = 500
 const FALL_DB_PER_S = 30
 
 /**

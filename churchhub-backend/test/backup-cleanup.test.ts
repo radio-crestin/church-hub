@@ -48,7 +48,7 @@ test('whole-file URLs only for blobs the account hasn’t stored', async () => {
   expect((await filesFor(accessToken, backupId, ['manifest'])).status).toBe(404)
 })
 
-test('files sent after an abort are swept once no URL can write them', async () => {
+test('files sent after an abort are swept by the daily upkeep once no URL can write them', async () => {
   const { accessToken } = await harness.signIn(ALICE)
   const blob = bytes(200, 2)
   const started = await harness.start(accessToken, 10, [blob])
@@ -63,11 +63,14 @@ test('files sent after an abort are swept once no URL can write them', async () 
   const stray = () => harness.s3.keys().filter((key) => key.startsWith('backups/') || key.startsWith('blobs/'))
   expect(stray()).toHaveLength(2)
 
-  await runBackupMaintenance(harness.env, { reconcile: false })
+  await runBackupMaintenance(harness.env, { reconcile: true })
   expect(stray()).toHaveLength(2)
 
   for (const key of harness.s3.modified.keys()) harness.s3.modified.set(key, OLD())
+  // The hourly upkeep lists nothing: only the daily one sweeps.
   await runBackupMaintenance(harness.env, { reconcile: false })
+  expect(stray()).toHaveLength(2)
+  await runBackupMaintenance(harness.env, { reconcile: true })
   expect(stray()).toEqual([])
 })
 

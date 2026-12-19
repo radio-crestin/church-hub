@@ -1,6 +1,7 @@
 import { Tag } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Select } from '~/ui/select'
 import { SLIDE_LABELS } from '../../utils/slideLabels'
 
 interface SlideLabelSelectProps {
@@ -24,24 +25,21 @@ export function SlideLabelSelect({
       : SLIDE_LABELS
 
   return (
-    <label className="inline-flex items-center gap-1.5 text-xs text-fg-label">
-      <Tag size={13} className="text-fg-hint" />
-      <span className="sr-only">{t('chords.setLabel')}</span>
-      <select
+    <div className="inline-flex items-center gap-1.5">
+      <Tag size={13} className="text-fg-hint" aria-hidden="true" />
+      <Select
+        size="sm"
+        className="w-32"
         value={current}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value || null)}
-        data-testid="slide-label-select"
-        title={t('chords.setLabel')}
-        className="rounded-md border border-line bg-panel py-1 pl-2 pr-7 text-xs font-medium text-fg-body focus:border-focus focus:ring-1 focus:ring-focus"
-      >
-        <option value="">{t('songEditor.noLabel')}</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={(picked) => onChange(picked || null)}
+        testId="slide-label-select"
+        aria-label={t('chords.setLabel')}
+        options={[
+          { value: '', label: t('songEditor.noLabel') },
+          ...options.map((option) => ({ value: option, label: option })),
+        ]}
+      />
+    </div>
   )
 }

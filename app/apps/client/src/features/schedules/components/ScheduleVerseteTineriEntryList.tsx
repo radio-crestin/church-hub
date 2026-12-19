@@ -30,15 +30,13 @@ export function ScheduleVerseteTineriEntryList({
 
   if (item.verseteTineriEntries.length === 0) {
     return (
-      <div className="flex items-center gap-2 px-3 py-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700">
+      <div className="flex items-center gap-2 px-3 py-3 rounded-lg bg-warning-tint border border-warning/40">
         <AlertTriangle
           size={16}
-          className="text-amber-600 dark:text-amber-400 flex-shrink-0"
+          className="text-warning flex-shrink-0"
           strokeWidth={1.5}
         />
-        <span className="text-sm text-amber-700 dark:text-amber-300">
-          {t('warnings.noEntries')}
-        </span>
+        <span className="text-sm text-warning">{t('warnings.noEntries')}</span>
       </div>
     )
   }
@@ -100,7 +98,7 @@ export function ScheduleVerseteTineriEntryList({
                     <AlertTriangle
                       size={12}
                       strokeWidth={2}
-                      className="text-amber-600 dark:text-amber-400 flex-shrink-0"
+                      className="text-warning flex-shrink-0"
                       aria-label={t('warnings.invalidReference')}
                     />
                   )}

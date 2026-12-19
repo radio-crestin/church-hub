@@ -53,6 +53,9 @@ const ALWAYS_ANIMATED = new Set([
   'personLabel',
 ])
 
+/** A song's key, Amin and title leave with the lyrics (withLyricsExit). */
+const LEAVES_WITH_LYRICS = new Set(['songKey', 'amen', 'songTitle'])
+
 interface ElementSettingsProps {
   screen: ScreenWithConfigs
   config: ContentTypeConfig
@@ -65,7 +68,6 @@ interface ElementSettingsProps {
   onUpdateNextSlideConfig: (config: Partial<NextSlideSectionConfig>) => void
   onUpdateGlobalSettings: (settings: ScreenGlobalSettings) => void
   onBack: () => void
-  portalContainer?: HTMLElement | null
 }
 
 /**
@@ -84,7 +86,6 @@ export function ElementSettings({
   onUpdateNextSlideConfig,
   onUpdateGlobalSettings,
   onBack,
-  portalContainer,
 }: ElementSettingsProps) {
   const { t } = useTranslation('presentation')
   const isClock = element.type === 'clock'
@@ -180,7 +181,6 @@ export function ElementSettings({
             onChange={(changes) =>
               update({ style: { ...elementConfig.style!, ...changes } })
             }
-            portalContainer={portalContainer}
           />
         </SettingsSection>
       )}
@@ -201,7 +201,6 @@ export function ElementSettings({
                   [styleKey]: { ...elementConfig[styleKey]!, ...changes },
                 })
               }
-              portalContainer={portalContainer}
             />
           </SettingsSection>
         ))}
@@ -273,9 +272,14 @@ export function ElementSettings({
         >
           <AnimationControls
             config={elementConfig}
+            entriesOnly={LEAVES_WITH_LYRICS.has(element.type)}
             onChange={(key, animation) => update({ [key]: animation })}
-            portalContainer={portalContainer}
           />
+          {LEAVES_WITH_LYRICS.has(element.type) && (
+            <p className="mt-3 text-xs text-fg-hint">
+              {t('screens.animation.leavesWithLyrics')}
+            </p>
+          )}
         </SettingsSection>
       )}
 

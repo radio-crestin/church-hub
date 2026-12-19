@@ -2,6 +2,7 @@ import { ChevronDown, History, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { ClearSearchButton } from '~/ui/search'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
 import { saveTextFile } from '~/utils/saveTextFile'
@@ -148,7 +149,8 @@ export function BibleHistoryPanel({
   // Scroll to top when new item is added
   useEffect(() => {
     if (historyItems.length > previousItemCountRef.current) {
-      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+      const container = scrollContainerRef.current
+      if (container) smoothScrollTo(container, 0)
     }
     previousItemCountRef.current = historyItems.length
   }, [historyItems.length])
@@ -257,7 +259,7 @@ export function BibleHistoryPanel({
               type="button"
               onClick={handleClear}
               disabled={clearHistoryMutation.isPending}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-danger-tint hover:text-danger transition-colors disabled:opacity-50"
               title={t('history.clear')}
             >
               <Trash2 className="w-4 h-4" strokeWidth={1.5} />

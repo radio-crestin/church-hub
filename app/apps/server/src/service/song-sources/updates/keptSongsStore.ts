@@ -23,6 +23,11 @@ export function readKeptSongs(sourceId: string): KeptSong[] {
   return readSourceCache<KeptSong>('kept', sourceId)
 }
 
+/** The lyrics (lyricsKey) the user turned down, by their library song. */
+export function keptLyricsBySong(sourceId: string): Map<number, string> {
+  return new Map(readKeptSongs(sourceId).map((k) => [k.songId, k.lyrics]))
+}
+
 /**
  * Remembers that the user keeps these library songs over the source's
  * versions, so the next checks offer them again only when the source

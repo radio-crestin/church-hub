@@ -51,6 +51,12 @@ setup('authenticate as super admin', async () => {
         data: { enabled: false },
       })
       expect(usageDataRes.ok()).toBeTruthy()
+      // The church network reaches every suite server, as on an install
+      // that has made a link before: specs of phones and screens on the
+      // network meet their link, not the first-link question (T-286, whose
+      // own spec starts a server of its own without it).
+      const lanAccessRes = await chromium.post('/api/network/lan-access')
+      expect(lanAccessRes.ok()).toBeTruthy()
       await saveSession(chromium, server.storageState)
       answerUsageDataNo(server.storageState, [
         server.baseURL,

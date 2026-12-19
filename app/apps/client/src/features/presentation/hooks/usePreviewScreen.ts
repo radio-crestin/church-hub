@@ -15,15 +15,20 @@ import { resolvePreviewScreen } from '../utils/resolvePreviewScreen'
  * loading; `previewScreen` is its entry in the list, known sooner;
  * `isLoading` while either is still on its way; `canView`: false for a
  * user who may not see the screens (no preview screen ever comes).
+ * `enabled: false` asks for no screen at all (a page showing no preview).
  */
-export function usePreviewScreen(): {
+export function usePreviewScreen({
+  enabled = true,
+}: {
+  enabled?: boolean
+} = {}): {
   screen: ScreenWithConfigs | undefined
   previewScreen: Screen | null
   isLoading: boolean
   canView: boolean
 } {
   const { canView, isLoading: permissionsLoading } = useCanViewScreens()
-  const { data: screens, isLoading: screensLoading } = useScreens()
+  const { data: screens, isLoading: screensLoading } = useScreens({ enabled })
 
   const previewScreen = useMemo(() => resolvePreviewScreen(screens), [screens])
 

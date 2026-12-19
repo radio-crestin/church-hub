@@ -1,9 +1,14 @@
 import { parseChangeFilter } from './mixing-change-filter'
+import { refuseSetup } from './mixing-setting-access'
+import type { CheckPermission } from '../middleware/route-permissions'
 import {
   applyTracked,
+  getAppliedGroup,
+  getChange,
   getPreacherChannel,
   listChanges,
   listLocks,
+  type MixChange,
   MixingInputError,
   parseMixValues,
   resumeLocks,
@@ -112,20 +117,35 @@ export async function answerMixingChanges(
   req: Request,
   url: URL,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
   const options = async () => ({
     force: (await readBody(req)).force === true,
     userId,
   })
+  // An undo writes back what the changes replaced: it needs what writing them needs.
+  const refuseUndo = (changes: MixChange[]) =>
+    refuseSetup(
+      changes.map(({ change }) => change),
+      checkPermission,
+    )
   const undoOne = /^POST \/api\/mixing\/changes\/(\d+)\/undo$/.exec(route)
-  if (undoOne)
-    return undoAnswer(await undoChange(Number(undoOne[1]), await options()))
+  if (undoOne) {
+    const id = Number(undoOne[1])
+    const change = getChange(id)
+    const refused = refuseUndo(change ? [change] : [])
+    if (refused) return refused
+    return undoAnswer(await undoChange(id, await options()))
+  }
   const undoSet = /^POST \/api\/mixing\/changes\/groups\/([\w-]+)\/undo$/.exec(
     route,
   )
-  if (undoSet?.[1])
+  if (undoSet?.[1]) {
+    const refused = refuseUndo(getAppliedGroup(undoSet[1]))
+    if (refused) return refused
     return undoAnswer(await undoGroup(undoSet[1], await options()))
+  }
   switch (route) {
     case 'GET /api/mixing/changes':
       return Response.json({ data: pageOf(url) })

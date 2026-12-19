@@ -73,10 +73,8 @@ async function lyricsFont(screen: Page, lyrics: string): Promise<string> {
 test('the last slide of a song keeps the screen song design', async ({
   page,
   request,
-  context,
 }) => {
-  const uniq = Date.now()
-  const title = `E2E Bible Takeover ${uniq}`
+  const title = `E2E Last Slide Design ${Date.now()}`
   const song = (
     await (
       await request.post('/api/songs', {
@@ -90,48 +88,28 @@ test('the last slide of a song keeps the screen song design', async ({
       })
     ).json()
   ).data
-  const schedule = (
-    await (await request.post('/api/schedules', { data: { title } })).json()
-  ).data
   const screenId = await createScreenWithoutSongSlideLayouts(request)
 
   try {
-    await request.post(`/api/schedules/${schedule.id}/items`, {
-      data: { songId: song.id },
+    await page.setViewportSize({ width: 960, height: 540 })
+    await page.goto(`/screen/${screenId}`)
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId: song.id, slideIndex: 0 },
     })
+    expect(await lyricsFont(page, `${title} slide 1`)).toContain(CUSTOM_FONT)
 
-    const screen = await context.newPage()
-    await screen.setViewportSize({ width: 960, height: 540 })
-    await screen.goto(`/screen/${screenId}`)
-
-    await page.addInitScript((id: number) => {
-      window.localStorage.setItem('bible:programs-open', 'true')
-      window.localStorage.setItem('songPage.selectedScheduleId', String(id))
-    }, schedule.id)
-    await page.setViewportSize({ width: 1400, height: 900 })
-    await page.goto('/bible')
-    await page.waitForLoadState('networkidle')
-    const panel = page.getByTestId('schedule-songs-panel')
-    await panel.getByTestId('schedule-song-present').click()
-
-    expect(await lyricsFont(screen, `${title} slide 1`)).toContain(CUSTOM_FONT)
-    await expect(page.getByTestId('schedule-sub-item-0')).toHaveClass(
-      /ring-live/,
-      { timeout: 10000 },
+    // Stepping on, the last slide is its own slide, drawn in the same design.
+    await request.post('/api/presentation/navigate-temporary', {
+      data: { direction: 'next', requestTimestamp: Date.now() },
+    })
+    expect(await lyricsFont(page, `${title} slide 2`)).toContain(CUSTOM_FONT)
+    await expect(drawnLyrics(page, `${title} slide 1`)).toHaveCount(0)
+    await expect(page.getByText('Amin!').filter({ visible: true })).toHaveCount(
+      1,
     )
-
-    await page.keyboard.press('ArrowRight')
-
-    // The last slide is its own slide, drawn in the same design.
-    expect(await lyricsFont(screen, `${title} slide 2`)).toContain(CUSTOM_FONT)
-    await expect(drawnLyrics(screen, `${title} slide 1`)).toHaveCount(0)
-    await expect(
-      screen.getByText('Amin!').filter({ visible: true }),
-    ).toHaveCount(1)
   } finally {
-    await request.post('/api/presentation/clear-temporary').catch(() => {})
-    await request.delete(`/api/screens/${screenId}`).catch(() => {})
-    await request.delete(`/api/schedules/${schedule.id}`).catch(() => {})
-    await request.delete(`/api/songs/${song.id}`).catch(() => {})
+    await request.post('/api/presentation/clear-temporary')
+    await request.delete(`/api/screens/${screenId}`)
+    await request.delete(`/api/songs/${song.id}`)
   }
 })

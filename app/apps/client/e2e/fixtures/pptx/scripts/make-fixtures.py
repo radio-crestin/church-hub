@@ -9,9 +9,6 @@ library and ffmpeg (for the 1 s MP4), so they rebuild the same anywhere.
 a-inheritance.pptx  title + bullets inheriting from master and layout, theme
                     colours and fonts, an autofit body, a cropped picture,
                     an empty placeholder, speaker notes
-b-animations.pptx   click animations: a title fade, a by-paragraph fly from the
-                    left, a zoom with the previous, an exit after the previous,
-                    an emphasis spin (4 clicks); a Vortex transition
 c-video.pptx        an embedded MP4 with a poster, playing by itself, a push
                     from the right with an automatic advance; a WMV video
 d-group-smartart.pptx  a group with a rotated shape, a SmartArt drawing of 3
@@ -383,56 +380,7 @@ def deck_a():
     build_deck('a-inheritance.pptx', [slide], MASTER_BG)
 
 
-# ---------------------------------------------------------------- (b) animations
-
-_ids = iter(range(3, 1000))
-
-
-def behaviour(spid, dur, paragraph=None, kind='anim'):
-    target = f'<p:spTgt spid="{spid}">'
-    if paragraph is not None:
-        target += f'<p:txEl><p:pRg st="{paragraph}" end="{paragraph}"/></p:txEl>'
-    target += '</p:spTgt>'
-    if kind == 'set':
-        return (
-            f'<p:set><p:cBhvr><p:cTn id="{next(_ids)}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn>'
-            f'<p:tgtEl>{target}</p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr>'
-            f'<p:to><p:strVal val="visible"/></p:to></p:set>'
-        )
-    return (
-        f'<p:animEffect transition="in" filter="fade"><p:cBhvr><p:cTn id="{next(_ids)}" dur="{dur}"/>'
-        f'<p:tgtEl>{target}</p:tgtEl></p:cBhvr></p:animEffect>'
-    )
-
-
-def effect(preset_class, preset_id, subtype, node_type, spid, dur, paragraph=None, delay=0):
-    """One effect: a set (entrances) and a timed behaviour on its shape."""
-    inner = (
-        behaviour(spid, 1, paragraph, 'set') if preset_class == 'entr' else ''
-    ) + behaviour(spid, dur, paragraph)
-    return (
-        f'<p:par><p:cTn id="{next(_ids)}" presetID="{preset_id}" presetClass="{preset_class}" '
-        f'presetSubtype="{subtype}" fill="hold" grpId="0" nodeType="{node_type}">'
-        f'<p:stCondLst><p:cond delay="{delay}"/></p:stCondLst><p:childTnLst>{inner}</p:childTnLst></p:cTn></p:par>'
-    )
-
-
-def chunk(effects, delay=0):
-    """Effects starting together (an "after previous" starts a new chunk)."""
-    return (
-        f'<p:par><p:cTn id="{next(_ids)}" fill="hold"><p:stCondLst><p:cond delay="{delay}"/></p:stCondLst>'
-        f'<p:childTnLst>{"".join(effects)}</p:childTnLst></p:cTn></p:par>'
-    )
-
-
-def click(chunks, automatic=False):
-    cond = '<p:cond delay="indefinite"/>'
-    if automatic:
-        cond += '<p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>'
-    return (
-        f'<p:par><p:cTn id="{next(_ids)}" fill="hold"><p:stCondLst>{cond}</p:stCondLst>'
-        f'<p:childTnLst>{"".join(chunks)}</p:childTnLst></p:cTn></p:par>'
-    )
+# ---------------------------------------------------------------- slide timing
 
 
 def timing(clicks, extra_nodes='', build=''):
@@ -444,66 +392,6 @@ def timing(clicks, extra_nodes='', build=''):
         '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>'
         f'{extra_nodes}</p:childTnLst></p:cTn></p:par></p:tnLst>{build}</p:timing>'
     )
-
-
-LAYOUT_BG_REF = '<p:bg><p:bgRef idx="1001"><a:schemeClr val="accent5"/></p:bgRef></p:bg>'
-
-
-def deck_b():
-    title = f'<p:sp>{nv_sp(2, "Title 1", "<p:ph type=\"title\"/>")}<p:spPr/>{text_body([para("Cântarea zilei")])}</p:sp>'
-    body = (
-        f'<p:sp>{nv_sp(3, "Content Placeholder 2", "<p:ph idx=\"1\"/>")}<p:spPr/>'
-        f'{text_body([para("Prima strofă", 0), para("A doua strofă", 0)])}</p:sp>'
-    )
-    pic = picture(4, 'Picture 3', 'rId2', (8500000, 4200000, 2400000, 1600000))
-    shape = (
-        f'<p:sp>{nv_sp(5, "Rectangle 4")}<p:spPr>{xfrm(838200, 5400000, 3000000, 800000)}'
-        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>'
-        '<p:style><a:lnRef idx="2"><a:schemeClr val="accent1"><a:shade val="50000"/></a:schemeClr></a:lnRef>'
-        '<a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef>'
-        '<a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></p:style>'
-        f'{text_body([para("Dispare")], "<a:bodyPr anchor=\"ctr\"/>")}</p:sp>'
-    )
-    clicks = [
-        # Click 1: the title fades in.
-        click([chunk([effect('entr', 10, 0, 'clickEffect', 2, 500)])]),
-        # Click 2: the first verse flies in from the left.
-        click([chunk([effect('entr', 2, 8, 'clickEffect', 3, 500, paragraph=0)])]),
-        # Click 3: the second verse flies in, the picture zooms in with it,
-        # then the rectangle fades out after them.
-        click(
-            [
-                chunk(
-                    [
-                        effect('entr', 2, 8, 'clickEffect', 3, 500, paragraph=1),
-                        effect('entr', 23, 16, 'withEffect', 4, 500),
-                    ]
-                ),
-                chunk([effect('exit', 10, 0, 'afterEffect', 5, 500)], delay=500),
-            ]
-        ),
-        # Click 4: the title spins.
-        click([chunk([effect('emph', 8, 0, 'clickEffect', 2, 2000)])]),
-    ]
-    build = (
-        '<p:bldLst><p:bldP spid="2" grpId="0"/><p:bldP spid="3" grpId="0" build="p"/>'
-        '<p:bldP spid="5" grpId="0" animBg="1"/></p:bldLst>'
-    )
-    vortex = (
-        f'<mc:AlternateContent xmlns:mc="{MC}"><mc:Choice xmlns:p14="{P14}" Requires="p14">'
-        '<p:transition spd="slow" p14:dur="2000"><p14:vortex dir="r"/></p:transition></mc:Choice>'
-        '<mc:Fallback><p:transition spd="slow"><p:fade/></p:transition></mc:Fallback></mc:AlternateContent>'
-    )
-    first = {
-        'xml': slide_xml([title, body, pic, shape], transition=vortex, timing=timing(clicks, build=build), mc=True),
-        'rels': [('rId2', rel('image'), '../media/image1.png')],
-        'media': {'ppt/media/image1.png': png(30, 20, (0, 150, 80))},
-    }
-    second_title = f'<p:sp>{nv_sp(2, "Title 1", "<p:ph type=\"title\"/>")}<p:spPr/>{text_body([para("Amin")])}</p:sp>'
-    second = {
-        'xml': slide_xml([second_title], transition='<p:transition spd="med"><p:wipe dir="d"/></p:transition>'),
-    }
-    build_deck('b-animations.pptx', [first, second], MASTER_BG, LAYOUT_BG_REF)
 
 
 # ---------------------------------------------------------------- (c) video
@@ -676,6 +564,5 @@ if __name__ == '__main__':
     if not shutil.which('ffmpeg'):
         raise SystemExit('ffmpeg is needed for the MP4 of c-video.pptx')
     deck_a()
-    deck_b()
     deck_c()
     deck_d()

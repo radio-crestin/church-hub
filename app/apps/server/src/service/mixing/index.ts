@@ -7,6 +7,8 @@ export * as safetyLimits from './changes/guard/safetyLimits'
 export { listLocks } from './changes/locks/listLocks'
 export { resumeLocks } from './changes/locks/resumeLocks'
 export type { ChangeFilter } from './changes/log/changeFilter'
+export { getAppliedGroup } from './changes/log/getAppliedGroup'
+export { getChange } from './changes/log/getChange'
 export { type ChangeQuery, listChanges } from './changes/log/listChanges'
 export { mixTargetKey, mixValueKey } from './changes/mixValueKey'
 export type * from './changes/types'
@@ -33,6 +35,7 @@ export {
   type MixParamInfo,
   readTargetParams,
 } from './console/readTargetParams'
+export { setupOfParam } from './console/setupOfParam'
 export type { SavedConsole } from './consoles/types'
 export type * from './locators/types'
 export { onMixingEvent } from './mixingEvents'

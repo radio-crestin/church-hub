@@ -1,5 +1,5 @@
 import { dirname, join } from 'node:path'
-import { MockDriver, setWorkdir } from '@church-hub/mixer-osc'
+import { fileSceneStores, MockDriver } from '@church-hub/mixer-osc'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
@@ -42,8 +42,9 @@ async function channelNames(request: APIRequestContext): Promise<string[]> {
 
 /** Someone renaming a channel on the console: another app writing the practice mixer. */
 async function renameOnConsole(channel: number, name: string): Promise<void> {
-  setWorkdir(join(dirname(TEST_DB_PATH), 'mixing'))
-  const desk = new MockDriver()
+  const desk = new MockDriver(
+    fileSceneStores(join(dirname(TEST_DB_PATH), 'mixing', 'mock')),
+  )
   await desk.connect({ ip: 'practice', port: 0 })
   try {
     await desk.setParameter(

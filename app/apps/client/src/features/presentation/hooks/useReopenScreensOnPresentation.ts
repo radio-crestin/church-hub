@@ -27,7 +27,7 @@ function shouldReopen(state: PresentationState): boolean {
  * this hook, the user had to toggle the screen off/on in settings to recover.
  */
 export function useReopenScreensOnPresentation(): void {
-  const { data: screens } = useScreens()
+  const { data: screens } = useScreens({ enabled: opensDisplayWindows() })
   const { data: presentationState } = usePresentationState()
   const hasInitializedRef = useRef(false)
 

@@ -44,6 +44,7 @@ import {
 import { usePreviewColumnToggle } from '../hooks/usePreviewColumnToggle'
 import { useWorkspaceEditing } from '../hooks/useWorkspaceEditing'
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout'
+import { columnMaxWidth } from '../service/columnMaxWidth'
 import { moveWorkspacePanel } from '../service/moveWorkspacePanel'
 import { sizesWithColumnHidden } from '../service/sizesWithColumnHidden'
 import { parseDropZoneId } from '../service/workspaceDropZoneId'
@@ -338,6 +339,7 @@ export function Workspace({
               collapsible
               collapsedSize="0%"
               minSize={`${COLUMN_MIN_PERCENT}%`}
+              maxSize={columnMaxWidth(column.panelIds, panelsById)}
               defaultSize={columnDefaultSizes?.[index]}
               panelRef={isLastColumn ? lastColumn.panelRef : undefined}
               onResize={

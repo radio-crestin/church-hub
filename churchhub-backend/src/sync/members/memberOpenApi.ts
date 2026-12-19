@@ -55,6 +55,7 @@ const memberChurchSchema = {
     },
     userCount: { type: 'integer', description: 'Active users' },
     deviceCount: { type: 'integer', description: 'Devices with a live token, the church server aside' },
+    chatLog: { type: 'boolean', description: 'The church’s encrypted chat log on the backend is on (/chat/*)' },
     createdAt: { type: 'integer', description: 'Unix seconds' },
     updatedAt: { type: 'integer', description: 'Unix seconds of the last accepted write' },
   },

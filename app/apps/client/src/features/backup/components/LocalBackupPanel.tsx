@@ -13,7 +13,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
+import { formatDateTime } from '~/utils/formatDateTime'
 import { isTauri } from '~/utils/isTauri'
+import { pickPath } from '~/utils/pickPath'
+import { BACKUP_CHECK_FAILED } from '../backupCheckFailed'
 import { useLocalBackup } from '../hooks/useLocalBackup'
 import type { LocalBackupFile } from '../service'
 
@@ -23,11 +26,6 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`
-}
-
-function formatDate(ms: number): string {
-  if (!ms) return '—'
-  return new Date(ms).toLocaleString()
 }
 
 interface LocalBackupPanelProps {
@@ -56,7 +54,7 @@ export function LocalBackupPanel({
   lastLocalBackupAt,
   isLoading,
 }: LocalBackupPanelProps) {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const { showToast } = useToast()
   const hasPath = !!localBackupPath
   // A folder the operator is looking inside to restore from. Separate from the
@@ -103,14 +101,12 @@ export function LocalBackupPanel({
   /** Native folder picker in the desktop app; typed path in the browser. */
   const handleChooseFolder = useCallback(async () => {
     if (!isTauri()) return
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const selected = await open({
-      directory: true,
-      multiple: false,
+    const selected = await pickPath({
+      kind: 'folder',
       title: t('sections.backup.local.chooseFolder'),
-      defaultPath: localBackupPath ?? undefined,
+      directory: localBackupPath,
     })
-    if (typeof selected === 'string' && selected) {
+    if (selected) {
       await savePath(selected)
     }
   }, [localBackupPath, savePath, t])
@@ -119,6 +115,8 @@ export function LocalBackupPanel({
     const result = await local.backupNow()
     if (result.success) {
       showToast(t('sections.backup.local.toast.success'), 'success')
+    } else if (result.error === BACKUP_CHECK_FAILED) {
+      showToast(t('sections.backup.toast.checkFailed'), 'error')
     } else {
       showToast(t('sections.backup.local.toast.failed'), 'error')
     }
@@ -130,14 +128,12 @@ export function LocalBackupPanel({
    */
   const handleBrowseFolder = useCallback(async () => {
     if (!isTauri()) return
-    const { open } = await import('@tauri-apps/plugin-dialog')
-    const selected = await open({
-      directory: true,
-      multiple: false,
+    const selected = await pickPath({
+      kind: 'folder',
       title: t('sections.backup.local.restoreFrom.choose'),
-      defaultPath: browseDir ?? localBackupPath ?? undefined,
+      directory: browseDir ?? localBackupPath,
     })
-    if (typeof selected === 'string' && selected) {
+    if (selected) {
       setBrowseDir(selected)
     }
   }, [browseDir, localBackupPath, t])
@@ -223,7 +219,7 @@ export function LocalBackupPanel({
                   onClick={handleChooseFolder}
                   disabled={isLoading || local.isSettingPath}
                   data-testid="local-backup-choose"
-                  className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                  className="inline-flex h-8 touch:h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
                 >
                   <FolderOpen strokeWidth={1.5} className="h-4 w-4" />
                   {t('sections.backup.local.chooseFolder')}
@@ -236,7 +232,7 @@ export function LocalBackupPanel({
                   disabled={!hasPath || local.isSettingPath}
                   aria-hidden={!hasPath}
                   data-testid="local-backup-clear"
-                  className={`shrink-0 rounded-lg px-2 py-2 text-xs text-fg-hint hover:text-red-600 disabled:opacity-50 dark:hover:text-red-400 ${hasPath ? '' : 'invisible'}`}
+                  className={`shrink-0 rounded-lg px-2 py-2 text-xs text-fg-hint hover:text-danger disabled:opacity-50 ${hasPath ? '' : 'invisible'}`}
                 >
                   {t('sections.backup.local.clearFolder')}
                 </button>
@@ -256,7 +252,7 @@ export function LocalBackupPanel({
                   placeholder={t('sections.backup.local.pathPlaceholder')}
                   disabled={isLoading}
                   data-testid="local-backup-path-input"
-                  className="h-8 min-w-0 flex-1 rounded-[10px] bg-field px-3 text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+                  className="h-8 touch:h-11 min-w-0 flex-1 rounded-[10px] bg-field px-3 text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
                 />
               </div>
             )}
@@ -272,7 +268,7 @@ export function LocalBackupPanel({
               onClick={handleBackupNow}
               disabled={!hasPath || local.isBackingUp}
               data-testid="local-backup-now"
-              className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
             >
               {local.isBackingUp ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -288,7 +284,7 @@ export function LocalBackupPanel({
                 type="button"
                 onClick={handleBrowseFolder}
                 data-testid="local-backup-browse"
-                className="inline-flex h-8 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover"
+                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover"
               >
                 <FolderSearch strokeWidth={1.5} className="h-4 w-4" />
                 {t('sections.backup.local.restoreFrom.button')}
@@ -299,7 +295,7 @@ export function LocalBackupPanel({
               buttons above onto a second row. */}
           <p className="mt-2 truncate text-xs text-fg-hint">
             {t('sections.backup.local.lastBackup')}:{' '}
-            {formatDate(lastLocalBackupAt ?? 0)}
+            {formatDateTime(lastLocalBackupAt ?? 0, i18n.language)}
           </p>
 
           {/* Restore-from folder, typed where there is no native picker */}
@@ -314,7 +310,7 @@ export function LocalBackupPanel({
                 onBlur={(e) => setBrowseDir(e.target.value.trim() || null)}
                 placeholder={t('sections.backup.local.pathPlaceholder')}
                 data-testid="local-backup-browse-input"
-                className="mt-1 h-8 w-full rounded-[10px] bg-field px-3 text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
+                className="mt-1 h-8 touch:h-11 w-full rounded-[10px] bg-field px-3 text-sm text-fg placeholder:text-fg-hint focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus"
               />
             </div>
           )}
@@ -323,14 +319,14 @@ export function LocalBackupPanel({
           <div className="mt-4">
             {browseDir && (
               <div
-                className="mb-2 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 dark:bg-amber-900/20"
+                className="mb-2 flex items-center gap-2 rounded-lg bg-field px-3 py-2"
                 data-testid="local-backup-browsing-banner"
               >
                 <FolderSearch
                   strokeWidth={1.5}
-                  className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                  className="h-4 w-4 shrink-0 text-fg-label"
                 />
-                <span className="min-w-0 flex-1 truncate text-xs text-amber-800 dark:text-amber-200">
+                <span className="min-w-0 flex-1 truncate text-xs text-fg-body">
                   {t('sections.backup.local.restoreFrom.browsing', {
                     path: browseDir,
                   })}
@@ -339,7 +335,7 @@ export function LocalBackupPanel({
                   type="button"
                   onClick={() => setBrowseDir(null)}
                   title={t('sections.backup.local.restoreFrom.stopBrowsing')}
-                  className="shrink-0 rounded-md p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"
+                  className="shrink-0 rounded-md p-1 text-fg-label hover:bg-hover hover:text-fg"
                 >
                   <X strokeWidth={1.75} className="h-3.5 w-3.5" />
                 </button>
@@ -388,7 +384,7 @@ export function LocalBackupPanel({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm text-fg-body">
-                          {formatDate(file.createdAtMs)}
+                          {formatDateTime(file.createdAtMs, i18n.language)}
                           {file.appVersion ? ` · v${file.appVersion}` : ''}
                         </p>
                         <p className="truncate text-xs text-fg-hint">
@@ -401,7 +397,7 @@ export function LocalBackupPanel({
                           onClick={() => setPendingRestore(file)}
                           title={t('sections.backup.local.restoreFrom.restore')}
                           data-testid="local-backup-restore"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+                          className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
                         >
                           <RotateCcw strokeWidth={1.5} className="h-4 w-4" />
                         </button>
@@ -412,7 +408,7 @@ export function LocalBackupPanel({
                             type="button"
                             onClick={() => setPendingDelete(file)}
                             title={t('sections.backup.list.delete')}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-red-600 dark:hover:text-red-400"
+                            className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-danger"
                           >
                             <Trash2 strokeWidth={1.5} className="h-4 w-4" />
                           </button>
@@ -454,7 +450,7 @@ export function LocalBackupPanel({
                 type="button"
                 onClick={() => setPendingClear(false)}
                 disabled={local.isSettingPath}
-                className="h-8 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                className="h-8 touch:h-11 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
               >
                 {t('common:buttons.cancel')}
               </button>
@@ -463,7 +459,7 @@ export function LocalBackupPanel({
                 onClick={handleClearConfirm}
                 disabled={local.isSettingPath}
                 data-testid="local-backup-clear-confirm"
-                className="inline-flex h-8 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-danger-fill px-3 text-sm font-medium text-white hover:bg-danger-fill/90 disabled:opacity-50"
               >
                 {local.isSettingPath && (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -487,7 +483,7 @@ export function LocalBackupPanel({
             <div className="flex items-start gap-3">
               <AlertTriangle
                 strokeWidth={1.5}
-                className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
+                className="mt-0.5 h-5 w-5 shrink-0 text-fg-label"
               />
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-fg">
@@ -495,13 +491,16 @@ export function LocalBackupPanel({
                 </h3>
                 <p className="mt-2 text-sm text-fg-label">
                   {t('sections.backup.local.restoreModal.message', {
-                    date: formatDate(pendingRestore.createdAtMs),
+                    date: formatDateTime(
+                      pendingRestore.createdAtMs,
+                      i18n.language,
+                    ),
                   })}
                 </p>
                 <p className="mt-2 break-all text-xs text-fg-hint">
                   {pendingRestore.path}
                 </p>
-                <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-400">
+                <p className="mt-2 text-sm font-medium text-fg">
                   {t('sections.backup.local.restoreModal.warning')}
                 </p>
               </div>
@@ -511,7 +510,7 @@ export function LocalBackupPanel({
                 type="button"
                 onClick={() => setPendingRestore(null)}
                 disabled={local.isRestoring}
-                className="h-8 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                className="h-8 touch:h-11 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
               >
                 {t('sections.backup.local.restoreModal.cancel')}
               </button>
@@ -520,7 +519,7 @@ export function LocalBackupPanel({
                 onClick={handleRestoreConfirm}
                 disabled={local.isRestoring}
                 data-testid="local-backup-restore-confirm"
-                className="inline-flex h-8 items-center gap-2 rounded-lg bg-amber-600 px-3 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
                 {local.isRestoring && (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -557,7 +556,7 @@ export function LocalBackupPanel({
                 type="button"
                 onClick={() => setPendingDelete(null)}
                 disabled={local.isDeleting}
-                className="h-8 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
+                className="h-8 touch:h-11 rounded-lg bg-field px-3 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50"
               >
                 {t('sections.backup.deleteModal.cancel')}
               </button>
@@ -566,7 +565,7 @@ export function LocalBackupPanel({
                 onClick={handleDeleteConfirm}
                 disabled={local.isDeleting}
                 data-testid="local-backup-delete-confirm"
-                className="inline-flex h-8 items-center gap-2 rounded-lg bg-red-600 px-3 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="inline-flex h-8 touch:h-11 items-center gap-2 rounded-lg bg-danger-fill px-3 text-sm font-medium text-white hover:bg-danger-fill/90 disabled:opacity-50"
               >
                 {local.isDeleting && (
                   <Loader2 className="h-4 w-4 animate-spin" />

@@ -21,10 +21,10 @@ const nopad = (n: number) => String(n);
  *   fx send 1-4, main L/R (post-fader), monitor L/R. Checked on an XR18 (fw 1.25): each FX send's
  *   level shows up on the return pair after the aux, and main L/R read the same.
  *
- * Unlike X32, X-Air uses a subscription model:
- *   subscribe via `/meters ,siii "/meters/1" 0 0 0`
- *   renew via `/renew ,s "meters/1"` every ~7s
- *   keepalive via `/xremotenfb` every ~8s
+ * Subscribed as X AIR Edit does (drivers/shared/monitor.ts):
+ *   `/batchsubscribe ,ssiii "meters/1" "/meters/1" 0 0 1`, a bank every 50 ms, answered as `meters/1` (no slash)
+ *   renewed by `/renew ,s "meters/1"` every 2 s, subscribed afresh every 10 s, `/unsubscribe ,s "meters/1"` to stop
+ *   keepalive via `/xremotenfb` every 2 s
  */
 export function getXairMeterBanks(): MeterBankDef[] {
   return [

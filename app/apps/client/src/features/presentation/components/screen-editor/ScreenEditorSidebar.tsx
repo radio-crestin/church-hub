@@ -34,7 +34,6 @@ interface ScreenEditorSidebarProps {
   onUpdateNextSlideConfig: (config: Partial<NextSlideSectionConfig>) => void
   onUpdateGlobalSettings: (settings: ScreenGlobalSettings) => void
   onUpdateScreenDimensions: (width: number, height: number) => void
-  portalContainer?: HTMLElement | null
 }
 
 /**
@@ -53,7 +52,6 @@ export function ScreenEditorSidebar({
   onUpdateNextSlideConfig,
   onUpdateGlobalSettings,
   onUpdateScreenDimensions,
-  portalContainer,
 }: ScreenEditorSidebarProps) {
   const { t } = useTranslation('presentation')
   // Normalize the active content config so the Background controls (and any
@@ -99,7 +97,6 @@ export function ScreenEditorSidebar({
           onUpdateNextSlideConfig={onUpdateNextSlideConfig}
           onUpdateGlobalSettings={onUpdateGlobalSettings}
           onBack={() => onSelectElement(null)}
-          portalContainer={portalContainer}
         />
       ) : (
         <>
@@ -117,7 +114,6 @@ export function ScreenEditorSidebar({
             config={config}
             onUpdateContentConfig={onUpdateContentConfig}
             onSelectElement={onSelectElement}
-            portalContainer={portalContainer}
           />
           <WholeScreenSettings
             screen={screen}

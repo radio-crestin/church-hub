@@ -25,7 +25,7 @@ export function VideoStepRow({
   const { t } = useTranslation('schedules')
   if (!item.video) {
     return (
-      <p className="px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+      <p className="px-3 py-2 text-sm text-warning">
         {t('mediaItems.video.noVideos')}
       </p>
     )

@@ -7,10 +7,19 @@ import {
 } from '~/features/remote-access'
 import { setStoredUserToken } from '~/service/api-url'
 import { createLogger } from '~/utils/logger'
+import { settleWithin } from '~/utils/settleWithin'
+import { timeJoinStep } from '~/utils/timeJoinStep'
 import type { ChurchBinding } from './churchBinding'
 import { deviceLogin } from './deviceLogin'
 
 const logger = createLogger('public-app')
+
+/**
+ * Connecting and signing in take a few seconds; past this the PC counts as
+ * unreachable, whatever step still waits (a phone's own timeouts may not end
+ * every one), so a join page never says "Connecting…" for ever.
+ */
+const CONNECT_MS = 45_000
 
 /** Rejects once the relay says the PC's room isn't open; else never settles. */
 async function roomClosed({ relay, room }: RemotePairing): Promise<never> {
@@ -47,19 +56,37 @@ export async function connectToPc(
   binding: Pick<ChurchBinding, 'pcSignalId' | 'relayUrl' | 'token'>,
 ): Promise<Tunnel | null> {
   if (!binding.pcSignalId) return null
+  const connecting = openAndSignIn(binding.pcSignalId, binding)
+  const tunnel = await settleWithin(connecting, CONNECT_MS, 'late' as const)
+  if (tunnel !== 'late') return tunnel
+  logger.warn('The church computer did not connect in time')
+  // Past the deadline the page says the PC can't be reached; a tunnel that
+  // opens only after it is closed, never left half used.
+  void connecting.then((late) => late?.close())
+  return null
+}
+
+/** The tunnel to the PC in `room`, signed in as the device's user; null when either fails. */
+async function openAndSignIn(
+  room: string,
+  binding: Pick<ChurchBinding, 'relayUrl' | 'token'>,
+): Promise<Tunnel | null> {
   let tunnel: Tunnel
   try {
-    tunnel = await openWhileAnnounced({
-      relay: binding.relayUrl,
-      room: binding.pcSignalId,
-    })
+    tunnel = await timeJoinStep('tunnel open', () =>
+      openWhileAnnounced({ relay: binding.relayUrl, room }),
+    )
   } catch (error) {
     logger.info('The church computer is not reachable over WebRTC', error)
     return null
   }
   try {
     const send = (request: Request) => tunnelFetch(tunnel, request, null)
-    setStoredUserToken(await deviceLogin(send, binding.token))
+    setStoredUserToken(
+      await timeJoinStep('signed in on the computer', () =>
+        deviceLogin(send, binding.token),
+      ),
+    )
     return tunnel
   } catch (error) {
     logger.warn('The church computer refused this device', error)

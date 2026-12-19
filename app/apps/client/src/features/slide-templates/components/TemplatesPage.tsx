@@ -89,7 +89,6 @@ export function TemplatesPage() {
     <div className="space-y-6" data-testid="templates-page">
       <PageHeader
         title={t('templates.page.title')}
-        description={t('templates.page.description')}
         actions={
           classic && (
             <Button

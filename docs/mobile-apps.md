@@ -16,7 +16,7 @@ The QR code holds the account's sign-in link, `http://<computer>:<port>/api/auth
 Paired with a church computer, the phone is the usual app. With no computer paired, it opens on a first screen (`app/apps/client/src/features/phone-start/`):
 - **Connect to your church computer** (first): the pairing screen above. "Sign in" (Google, Apple), opening the user's churches as the web app does, will join it there.
   Under it, a quiet note for a church without the computer app yet: the phone controls Church Hub on the church computer, so it's installed there first, free for macOS, Windows and Linux. The hub's address, `hub.radiocrestin.ro`, is written out to type on the computer, and is a link to the landing page that opens in the phone's browser (`openExternalUrl`, the opener plugin; the landing's `/` is in `NOT_APP_PATHS`, so the app doesn't take the link back).
-- **Try the demo**: the landing page's demo church (features/demo) on `/demo`, to try the app. Storage in memory, nothing kept, a fresh start each time, the landing page's songs bookmarked with their keys and the first one live, as on the web. Offline, the first screen and its loading page say it needs the internet; a demo that can't start otherwise (its songs gone from the hub, say) says so, and is reported. The sidebar's last row, Settings > Server connection and the bar above every page lead back to the first screen.
+- **Try the demo**: the landing page's demo church (features/demo) on `/demo`, to try the app. Storage in memory, nothing kept, a fresh start each time, the landing page's songs bookmarked with their keys and the first one live, opened on Songs on that song, as on the web (`openDemoStartPage` in features/demo: every demo opens there, never on the app's start page or a page it would reopen). Offline, the first screen and its loading page say it needs the internet; a demo that can't start otherwise (its songs gone from the hub, say) says so, and is reported. The sidebar's last row, Settings > Server connection and the bar above every page lead back to the first screen.
 
 Each view is a step in the page's history, so the phone's Back returns to the first screen. Pairing a computer always takes precedence (`needsApiUrlConfiguration` and `isPhoneDemo` in `config.ts`).
 
@@ -42,7 +42,7 @@ When **Acces de oriunde** is on, the computer keeps a room open on the church's 
 
 At start-up, the app first tries the computer's address. When that doesn't answer and the phone was paired with remote access on, the app does this instead:
 
-1. It leaves a WebRTC offer in the computer's room. The computer polls every 2 s and answers with `werift` (`app/apps/server/src/service/remote-access/`).
+1. It leaves a WebRTC offer in the computer's room. The relay hands it to the computer at once (its request for offers is held until one comes; every 2 s on the legacy relay), which answers with `werift` (`app/apps/server/src/service/remote-access/`).
 2. One data channel then carries all of the app's traffic:
    - every request (`fetch`) and WebSocket to the computer's address;
    - media loaded by URL, which arrives as blob URLs (`useMediaUrl`).

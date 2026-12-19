@@ -60,7 +60,7 @@ export function LivestreamGuideModal({
               type="button"
               onClick={onClose}
               aria-label={t('guide.close')}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
+              className="flex h-8 touch:h-11 touch:w-11 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
             >
               <X size={16} strokeWidth={1.5} aria-hidden />
             </button>
