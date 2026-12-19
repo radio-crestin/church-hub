@@ -2069,7 +2069,7 @@
       "resume": "Continuă",
       "stop": "Oprește",
       "stopHint": "Oprește înregistrarea; ce s-a înregistrat rămâne salvat",
-      "dropped": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul. Înregistrarea continuă; închideți alte programe ca să nu se mai piardă."
+      "dropped": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul. Înregistrarea continuă; închide alte programe ca să nu se mai piardă."
     },
     "status": {
       "recording": "Se înregistrează",
