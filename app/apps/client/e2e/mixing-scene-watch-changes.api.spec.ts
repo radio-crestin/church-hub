@@ -65,10 +65,10 @@ async function tool<T>(
   return JSON.parse(body).data as T
 }
 
-const mute = (request: APIRequestContext, channel: number, on: boolean) =>
+const channelOn = (request: APIRequestContext, channel: number, on: boolean) =>
   tool(request, 'osc_set_parameter', {
     address: `/ch/${String(channel).padStart(2, '0')}/mix/on`,
-    value: on ? 1 : 0,
+    value: on,
   })
 
 test.describe('Mixing: scene watch, change filters and older spectrograms', () => {
@@ -86,8 +86,8 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
     expect(version).toBeGreaterThanOrEqual(0)
 
     // Two changes between two calls: neither is lost.
-    await mute(request, 7, false)
-    await mute(request, 8, false)
+    await channelOn(request, 7, false)
+    await channelOn(request, 8, false)
     let watched: Watch | null = null
     await expect
       .poll(
@@ -107,7 +107,7 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
     expect(after.strips.find((s) => s.id === 'ch/07')?.on).toBe(false)
 
     // A newer change after that version comes back alone.
-    await mute(request, 9, false)
+    await channelOn(request, 9, false)
     await expect
       .poll(
         async () =>
@@ -134,7 +134,7 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
     expect(stale.full).toBe(true)
     expect(stale.strips.length).toBeGreaterThan(30)
 
-    for (const channel of [7, 8, 9]) await mute(request, channel, true)
+    for (const channel of [7, 8, 9]) await channelOn(request, channel, true)
   })
 
   test('osc_list_changes filters by agent, session, source, strip and time', async ({
@@ -143,7 +143,7 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
   }) => {
     const since = new Date().toISOString()
     // A person in Church Hub moves channel 4.
-    await mute(request, 4, false)
+    await channelOn(request, 4, false)
 
     // An agent in a Church Hub session (its terminal's own token) moves channel 5.
     const terminalId = await startShell(request)
@@ -165,7 +165,7 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
       try {
         await tool(agent, 'osc_set_parameter', {
           address: '/ch/05/mix/on',
-          value: 0,
+          value: false,
           reason: 'E2E: the agent mutes channel 5',
         })
       } finally {
@@ -236,8 +236,8 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
       ).toBe(400)
     } finally {
       await request.delete(`/api/mixing/terminals/${terminalId}`)
-      await mute(request, 4, true)
-      await mute(request, 5, true)
+      await channelOn(request, 4, true)
+      await channelOn(request, 5, true)
     }
   })
 

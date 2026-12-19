@@ -97,14 +97,14 @@ test.describe('Mixing: a simulated room measurement', () => {
       position: { x: 4, y: 8, z: 1.2 },
       primary: true,
     })
-    for (const [name, bus, x] of [
-      ['Main L', 5, 1],
-      ['Main R', 7, 7],
+    for (const [name, role, bus, x] of [
+      ['Main L', 'main-left', 5, 1],
+      ['Main R', 'main-right', 7, 7],
     ] as const) {
       await tool(request, 'room_set_speaker', {
         roomId,
         name,
-        role: 'main',
+        role,
         position: { x, y: 0.5, z: 2.5 },
         output: { kind: 'bus', number: bus },
       })
@@ -123,8 +123,8 @@ test.describe('Mixing: a simulated room measurement', () => {
   })
 
   test.afterAll(async ({ request }) => {
-    await tool(request, 'room_delete', { roomId, confirm: true })
-    await tool(request, 'capture_remove_setup', { setupId })
+    if (roomId) await tool(request, 'room_delete', { roomId, confirm: true })
+    if (setupId) await tool(request, 'capture_remove_setup', { setupId })
   })
 
   test('simulation overrides are checked before anything runs', async ({
