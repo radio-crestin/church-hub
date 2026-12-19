@@ -51,6 +51,8 @@ export interface MixStrip {
   pan: number | null
   /** The DCA groups it belongs to, 1-based. */
   dcas: number[]
+  /** The mute groups it belongs to, 1-based; empty on a DCA. */
+  muteGroups: number[]
 }
 
 export interface MixState {
@@ -165,6 +167,7 @@ export interface DiscoveredConsole {
 export type MixingView =
   | 'service'
   | 'mixer'
+  | 'console'
   | 'recordings'
   | 'rooms'
   | 'stream'
@@ -217,6 +220,8 @@ export interface MixChange {
   undoOf: number | null
   /** The undo that undid this change, if one did. */
   undoneBy: number | null
+  /** The effect type change whose new effect reset this setting: shown and undone with it. */
+  resetOf: number | null
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null otherwise. */
   agent: string | null

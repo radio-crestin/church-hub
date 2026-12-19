@@ -1809,7 +1809,13 @@ export function broadcastRecordingLive(frame: RecordingLiveFrame) {
   }
 }
 
-const METER_SETS: MeterSet[] = ['levels', 'rta', 'hostfx', 'broadcast']
+const METER_SETS: MeterSet[] = [
+  'levels',
+  'rta',
+  'hostfx',
+  'broadcast',
+  'console',
+]
 
 /**
  * A page's meters on screen: `{ sets, rtaSource?, ticket? }`. The first
@@ -1848,9 +1854,10 @@ export type MixingMetersMessage =
 /** A meter frame to the sockets watching that set, and no other (CH-259); Host FX's are levels frames too. */
 export function broadcastMixingMeters(
   event:
-    | { set: 'levels' | 'hostfx' | 'broadcast'; frame: LevelsFrame }
+    | { set: 'levels' | 'hostfx' | 'broadcast' | 'console'; frame: LevelsFrame }
     | { set: 'rta'; frame: RtaFrame },
 ) {
+  // The console's other meters are a levels frame of their own labels: the page's meter store takes both.
   const message = JSON.stringify(
     (event.set !== 'rta'
       ? { type: 'mixing_meters', payload: event.frame }

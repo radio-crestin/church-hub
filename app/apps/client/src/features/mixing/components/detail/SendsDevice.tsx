@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { DevicePanel } from './DevicePanel'
 import { ParamKnob } from './ParamKnob'
+import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import type { MixParamInfo, MixState, MixStrip } from '../../types'
@@ -20,13 +21,16 @@ interface Send {
   number: number
   level: MixParamInfo | undefined
   on: MixParamInfo | undefined
+  /** Where on the channel it is taken (pre or post fader…), and its pan where the mix is stereo. */
+  tap: MixParamInfo | undefined
+  pan: MixParamInfo | undefined
 }
 
 /** The send a parameter belongs to: a channel's to a bus, or a bus's or the main mix's to a matrix. */
 function sendOf(
   info: MixParamInfo,
   isXair: boolean,
-): Omit<Send, 'level' | 'on'> | null {
+): Omit<Send, 'level' | 'on' | 'tap' | 'pan'> | null {
   if (info.target.kind === 'send') {
     const bus = info.target.bus
     // On an X Air, sends 7-10 feed the four effects.
@@ -47,7 +51,7 @@ function stripsOf(mix: MixState | undefined, kind: Send['kind']): MixStrip[] {
 
 const lastPart = (param: string) => param.split('/').at(-1) ?? param
 
-/** The channel's sends as knobs named after the mix they feed; a send that is off is greyed. */
+/** The channel's sends, each named after the mix it feeds: its level, its pan where that mix is stereo, and where it is taken; a send that is off is greyed. */
 export function SendsDevice({ device, disabled, onWrite }: SendsDeviceProps) {
   const { t } = useTranslation('mixing')
   const { status, mix } = useMixingConsole()
@@ -59,10 +63,19 @@ export function SendsDevice({ device, disabled, onWrite }: SendsDeviceProps) {
     if (!send) continue
     const key = `${send.kind}:${send.number}`
     keyOf.set(info, key)
-    const entry = sends.get(key) ?? { ...send, level: undefined, on: undefined }
+    const entry = sends.get(key) ?? {
+      ...send,
+      level: undefined,
+      on: undefined,
+      tap: undefined,
+      pan: undefined,
+    }
     const part = lastPart(info.param)
     if (part === 'level') entry.level = info
     if (part === 'on') entry.on = info
+    // X Air `tap`, X32 `type`.
+    if (part === 'tap' || part === 'type') entry.tap = info
+    if (part === 'pan') entry.pan = info
     sends.set(key, entry)
   }
   const nameOf = ({ kind, number }: Pick<Send, 'kind' | 'number'>) =>
@@ -87,20 +100,41 @@ export function SendsDevice({ device, disabled, onWrite }: SendsDeviceProps) {
       onWrite={onWrite}
       labelOf={labelOf}
     >
-      <div className="grid grid-flow-col grid-rows-2 justify-start gap-x-1 gap-y-2">
+      <div className="flex flex-wrap gap-2">
         {[...sends.values()].map((send) =>
           send.level ? (
             <div
               key={`${send.kind}:${send.number}`}
               data-off={send.on?.value === false}
-              className={send.on?.value === false ? 'opacity-50' : undefined}
+              data-testid={`mixing-send-${send.kind}-${send.number}`}
+              className={`flex flex-col gap-1 rounded-lg border border-line p-1 ${
+                send.on?.value === false ? 'opacity-50' : ''
+              }`}
             >
-              <ParamKnob
-                info={send.level}
-                disabled={disabled}
-                onWrite={onWrite}
-                label={nameOf(send)}
-              />
+              <div className="flex">
+                <ParamKnob
+                  info={send.level}
+                  disabled={disabled}
+                  onWrite={onWrite}
+                  label={nameOf(send)}
+                />
+                {send.pan && (
+                  <ParamKnob
+                    info={send.pan}
+                    disabled={disabled}
+                    onWrite={onWrite}
+                    label={t('detail.sends.part.pan')}
+                  />
+                )}
+              </div>
+              {send.tap && (
+                <ParamSelect
+                  info={send.tap}
+                  disabled={disabled}
+                  onWrite={onWrite}
+                  label={t('detail.sends.part.tap')}
+                />
+              )}
             </div>
           ) : null,
         )}

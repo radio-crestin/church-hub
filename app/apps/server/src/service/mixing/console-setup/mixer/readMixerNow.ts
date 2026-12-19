@@ -13,6 +13,7 @@ import {
   busStrip,
   channelStrip,
   fxReturnStrips,
+  insertSlotField,
   mainStrip,
   pad2,
   sendIndex,
@@ -48,7 +49,7 @@ function insertedSlots(
   for (const [strip, label] of strips) {
     if (!isOn(read(`/${strip}/insert/on`))) continue
     const slot = Number(
-      /^Fx(\d)/i.exec(textOf(read(`/${strip}/insert/sel`)))?.[1],
+      /^Fx(\d)/i.exec(textOf(read(`/${strip}/${insertSlotField(model)}`)))?.[1],
     )
     if (slot) slots.set(slot, [...(slots.get(slot) ?? []), label])
   }

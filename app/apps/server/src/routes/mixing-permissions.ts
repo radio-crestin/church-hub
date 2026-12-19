@@ -34,6 +34,24 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     path: /^\/api\/mixing\/consoles\/[\w-]+\/connect$/,
     permission: 'mixing.setup',
   },
+  // The console's own snapshot slots: listing reads; saving, renaming and deleting a slot keep the mix as it is, loading
+  // one rewrites the console's routing and settings too, so it is setup (CH-323).
+  { method: 'GET', path: `${MX}/console-snapshots`, permission: 'mixing.view' },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/console-snapshots\/\d+\/(save|rename)$/,
+    permission: 'mixing.control',
+  },
+  {
+    method: 'POST',
+    path: /^\/api\/mixing\/console-snapshots\/\d+\/load$/,
+    permission: 'mixing.setup',
+  },
+  {
+    method: 'DELETE',
+    path: /^\/api\/mixing\/console-snapshots\/\d+$/,
+    permission: 'mixing.control',
+  },
   // The mixer picker: saving and switching a mixer's configuration changes its sound (CH-324).
   { method: 'GET', path: `${MX}/mixers`, permission: 'mixing.view' },
   {
@@ -59,6 +77,11 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/solo-loop`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/listen`, permission: 'mixing.control' },
   { method: 'DELETE', path: `${MX}/listen`, permission: 'mixing.control' },
+  {
+    method: 'POST',
+    path: `${MX}/console/clear-solo`,
+    permission: 'mixing.control',
+  },
   // Monitor audio only listens: routing a mix to USB goes through its tools (mixing.control).
   { method: 'GET', path: `${MX}/monitor`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/monitor/stream`, permission: 'mixing.view' },
@@ -129,6 +152,7 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
     permission: 'mixing.control',
   },
   { method: 'GET', path: `${MX}/watch`, permission: 'mixing.view' },
+  { method: 'GET', path: `${MX}/routing/users`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/watch`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/locks`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/locks/resume`, permission: 'mixing.control' },

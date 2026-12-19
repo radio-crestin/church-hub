@@ -25,6 +25,7 @@ export function toMixChange(
     skipReason: row.skipReason as SkipReason | null,
     undoOf: row.undoOf,
     undoneBy,
+    resetOf: row.resetOf,
     user: row.userId === null ? null : { id: row.userId, name: row.userName },
     agent: row.agentName,
     mixer: mixerOf(row.mixerKind, row.mixerId),

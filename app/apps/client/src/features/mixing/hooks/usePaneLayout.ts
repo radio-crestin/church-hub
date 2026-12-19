@@ -10,6 +10,7 @@ export type PaneLayout = Record<MixingPane, boolean>
 export const DEFAULT_PANES: Record<MixingView, PaneLayout> = {
   service: { browser: true, detail: false, changes: true, agent: false },
   mixer: { browser: false, detail: true, changes: true, agent: false },
+  console: { browser: false, detail: false, changes: true, agent: false },
   recordings: { browser: false, detail: false, changes: false, agent: false },
   rooms: { browser: false, detail: false, changes: false, agent: false },
   stream: { browser: true, detail: false, changes: false, agent: false },

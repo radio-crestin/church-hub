@@ -101,6 +101,7 @@ export function ChangeGroupItem({
             <ChangeRow
               key={change.id}
               change={change}
+              resets={group.resets[change.id] ?? 0}
               mix={mix}
               canUndo={canUndo && !undo.isPending}
               selected={strip !== null && mixTargetKey(strip) === selectedKey}

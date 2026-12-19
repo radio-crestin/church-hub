@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
+import { ParamName } from './ParamName'
 import type { MixDiffEntry, MixState } from '../../types'
+import { consoleValueText } from '../../utils/consoleValueText'
 import { mixValueText } from '../../utils/mixValueText'
-import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface DiffRowProps {
@@ -15,11 +16,17 @@ interface DiffRowProps {
 /** One parameter that differs: what, from → to, and how many changes took it there; setup (routing, +48V) says so, as a restore leaves it unless asked. */
 export function DiffRow({ entry, mix, selected, onSelect }: DiffRowProps) {
   const { t } = useTranslation('mixing')
+  const valueText = (value: MixDiffEntry['before']) =>
+    consoleValueText(entry.param, value, mix, t) ??
+    mixValueText(entry.param, value, t)
   const body = (
     <>
       <span className="min-w-0 flex-1 truncate text-sm text-fg">
         {targetLabel(entry.target, mix, t)}
-        <span className="text-fg-hint"> · {paramLabel(entry.param, t)}</span>
+        <span className="text-fg-hint">
+          {' '}
+          · <ParamName target={entry.target} param={entry.param} />
+        </span>
         {entry.setup && (
           <span
             className="text-fg-hint"
@@ -32,8 +39,7 @@ export function DiffRow({ entry, mix, selected, onSelect }: DiffRowProps) {
         )}
       </span>
       <span className="shrink-0 text-xs tabular-nums text-fg-label">
-        {mixValueText(entry.param, entry.before, t)} →{' '}
-        {mixValueText(entry.param, entry.after, t)}
+        {valueText(entry.before)} → {valueText(entry.after)}
         {entry.count > 1 && (
           <span className="text-fg-hint">
             {' · '}

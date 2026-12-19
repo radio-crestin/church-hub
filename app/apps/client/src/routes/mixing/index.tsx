@@ -2,6 +2,10 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
 import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
+import {
+  isRoutingFxPart,
+  type RoutingFxPart,
+} from '~/features/mixing/routing-fx/components/routingFxSections'
 import type {
   MixingView,
   SetupSection,
@@ -20,6 +24,8 @@ interface MixingSearch {
   layer?: string
   /** Setup's open section. */
   section?: SetupSection
+  /** Routing & FX's open section. */
+  part?: RoutingFxPart
   /** Stream's place opened full width: the broadcast mix's desk. */
   place?: StreamPlace
 }
@@ -31,6 +37,7 @@ export const Route = createFileRoute('/mixing/')({
     view: isMixingView(search.view) ? search.view : undefined,
     layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
     section: isSetupSection(search.section) ? search.section : undefined,
+    part: isRoutingFxPart(search.part) ? search.part : undefined,
     place:
       search.view === 'stream' && search.place === 'broadcast'
         ? 'broadcast'

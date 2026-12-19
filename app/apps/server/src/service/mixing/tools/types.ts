@@ -1,3 +1,4 @@
+import type { Permission } from '../../users'
 import type { TrackedApply } from '../changes/types'
 
 /**
@@ -14,3 +15,6 @@ export type MixWriter = Pick<
   | 'confirmSoloLoop'
   | 'mixer'
 >
+
+/** A tool caller's writer: its permissions decide whether it may change the console's setup (requireSetupPermission). */
+export type ToolWriter = MixWriter & { permissions: readonly Permission[] }

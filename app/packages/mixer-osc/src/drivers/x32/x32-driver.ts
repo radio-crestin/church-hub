@@ -49,6 +49,11 @@ export class X32Driver implements DeviceDriver {
     return getX32MeterAddresses();
   }
 
+  /** The console's other meter banks (X-Air: inputs, effects, outputs, automix, DCAs), streamed only while watched. */
+  protected getConsoleMeterBanks(): MeterBankDef[] {
+    return [];
+  }
+
   protected getProtocol(): 'x32' | 'xair' {
     return 'x32';
   }
@@ -251,7 +256,7 @@ export class X32Driver implements DeviceDriver {
   startMonitoring(onChange: (param: ParameterValue) => void): () => void {
     this.ensureConnected();
     this.onChangeCallback = onChange;
-    this.meterBanks = this.getMeterBanks();
+    this.meterBanks = [...this.getMeterBanks(), ...this.getConsoleMeterBanks()];
 
     const meterBankMap = new Map<string, MeterBankDef>();
     for (const bank of this.meterBanks) {
@@ -328,6 +333,31 @@ export class X32Driver implements DeviceDriver {
 
   get isMetering(): boolean {
     return this.monitor.isMetering;
+  }
+
+  /** Whether the console has meter banks beyond the strips' levels (getConsoleMeterBanks). */
+  get hasConsoleMeters(): boolean {
+    return this.getConsoleMeterBanks().length > 0;
+  }
+
+  /** The addresses of the console's other meter banks, so their updates can be told from the strips' levels. */
+  get consoleMeterAddresses(): string[] {
+    return this.getConsoleMeterBanks().map((bank) => bank.address);
+  }
+
+  /** Streams the console's other meter banks, only while someone watches them (CH-259). */
+  startConsoleMeters(): void {
+    this.ensureConnected();
+    this.monitor.startConsoleMeters(this.client!, this.consoleMeterAddresses);
+  }
+
+  stopConsoleMeters(): void {
+    this.monitor.stopConsoleMeters();
+    for (const address of this.consoleMeterAddresses) this.meterState.delete(address);
+  }
+
+  get isConsoleMetering(): boolean {
+    return this.monitor.isConsoleMetering;
   }
 
   /** Whether the console has a real-time analyser. */

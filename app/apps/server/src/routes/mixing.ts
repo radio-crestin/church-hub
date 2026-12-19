@@ -1,4 +1,5 @@
 import { answerMixingChanges } from './mixing-changes'
+import { answerMixingConsoleSnapshots } from './mixing-console-snapshots'
 import { answerMixingConsoles, parseConsoleAddress } from './mixing-consoles'
 import { answerMixingEquipment } from './mixing-equipment'
 import { answerMixingListen } from './mixing-listen'
@@ -9,6 +10,7 @@ import { answerMixingMixers } from './mixing-mixers'
 import { answerMixingMoments } from './mixing-moments'
 import { MIXING_PERMISSIONS } from './mixing-permissions'
 import { answerMixingRecordingTest } from './mixing-recording-test'
+import { answerMixingRouting } from './mixing-routing'
 import { answerMixingScenes } from './mixing-scenes'
 import { refuseSetup } from './mixing-setting-access'
 import { answerMixingWatch } from './mixing-watch'
@@ -32,6 +34,7 @@ import {
   type TrackedApply,
 } from '../service/mixing'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
+import { readConsoleSection } from '../service/mixing/console/readConsoleSection'
 import { mixingLogger } from '../service/mixing/logger'
 import {
   connectMixer,
@@ -79,7 +82,13 @@ async function answer(
     case 'GET /api/mixing/state':
       return Response.json({ data: readMixState() })
     case 'GET /api/mixing/params':
-      return Response.json({ data: await readTargetParams(targetOf(url)) })
+      // The console's own parameters are read by section (routing, -prefs).
+      return Response.json({
+        data:
+          url.searchParams.get('target') === 'console'
+            ? await readConsoleSection(url.searchParams.getAll('section'))
+            : await readTargetParams(targetOf(url)),
+      })
     case 'GET /api/mixing/parameters':
       return Response.json({
         data: listParameters(url.searchParams.get('section') ?? undefined),
@@ -127,11 +136,18 @@ async function answer(
     default:
       return (
         (await answerMixingConsoles(req, url, () => readJson(req))) ??
-        (await answerMixingScenes(req, url, userId)) ??
+        (await answerMixingConsoleSnapshots(
+          req,
+          url,
+          () => readJson(req),
+          userId,
+        )) ??
+        (await answerMixingScenes(req, url, userId, checkPermission)) ??
         (await answerMixingMixers(req, url, userId)) ??
         (await answerMixingLocators(req, url)) ??
-        (await answerMixingMoments(req, url, userId)) ??
+        (await answerMixingMoments(req, url, userId, checkPermission)) ??
         (await answerMixingWatch(req, url)) ??
+        (await answerMixingRouting(req, url)) ??
         (await answerMixingMeters(req, url, () => readJson(req))) ??
         (await answerMixingEquipment(req, url)) ??
         (await answerMixingListen(req, url, () => readJson(req), userId)) ??

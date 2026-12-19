@@ -9,7 +9,7 @@ import {
   GATE_FILTER_TYPE_VALUES, FX_TYPE_VALUES, OFF_ON, pad2,
 } from '../x32/x32-constants.js';
 import {
-  XAIR_CH_RTNSRC_VALUES, XAIR_EQ_MODES, XAIR_GEQ_BANDS, XAIR_INSERT_SEL_VALUES, XAIR_INSRC_VALUES, XAIR_KEYSRC_VALUES,
+  XAIR_CH_RTNSRC_VALUES, XAIR_EQ_MODES, XAIR_GEQ_BANDS, XAIR_INSERT_SEL_VALUES, XAIR_INSERT_SLOT, XAIR_INSRC_VALUES, XAIR_KEYSRC_VALUES,
   XAIR_LR_INSERT_SEL_VALUES, XAIR_MAIN_OUT_SOURCES, XAIR_ROUTING_SOURCE_TOKENS, XAIR_RTN_RTNSRC_VALUES, XAIR_SEND_TAPS, XAIR_SOLO_SOURCES,
   XAIR_TOPOLOGY, XAIR_USB_TAPS,
 } from './xair-constants.js';
@@ -105,11 +105,11 @@ function buildEqParams(prefix: string, label: string, bands: number, typeValues:
   return params;
 }
 
-/** Insert on/off and slot; X-Air has no insert position. */
+/** Insert on/off and slot (`fxslot`, the X32's `sel`); X-Air has no insert position. */
 function buildInsertParams(prefix: string, label: string, slots: readonly string[] = XAIR_INSERT_SEL_VALUES): PM[] {
   return [
     pm(`${prefix}/insert/on`, `${label} insert on/off`, onOff),
-    pm(`${prefix}/insert/sel`, `${label} insert slot`, enumOf(slots)),
+    pm(`${prefix}/${XAIR_INSERT_SLOT}`, `${label} insert slot`, enumOf(slots)),
   ];
 }
 

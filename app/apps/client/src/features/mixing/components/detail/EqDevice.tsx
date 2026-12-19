@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { usePersistedChoice } from '~/hooks/usePersistedChoice'
 import { DevicePanel } from './DevicePanel'
 import { EqCurve } from './EqCurve'
+import { GeqEditor } from './GeqEditor'
 import { ParamKnob } from './ParamKnob'
 import { ParamSelect } from './ParamSelect'
 import type { ParamWrite } from './paramWrite'
@@ -36,7 +37,7 @@ const numberOf = (info: MixParamInfo | undefined, fallback: number) =>
   typeof info?.value === 'number' ? info.value : fallback
 
 /**
- * The EQ: its curve over the live analyser (a spectrum or a spectrogram,
+ * The EQ: in graphic mode (a bus or the main mix) its 31 band faders; else its curve over the live analyser (a spectrum or a spectrogram,
  * switched in its title row and remembered), a handle per band, the bands to
  * pick, and the picked band's type, frequency, gain and width.
  */
@@ -62,6 +63,7 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
   }))
   const mode = findParam(device.params, 'eq/mode')
   const isGraphic = typeof mode?.value === 'string' && mode.value !== 'PEQ'
+  const geqBands = device.params.filter((info) => info.param.startsWith('geq/'))
   // Another block may have fewer bands than the one picked before.
   const shown = Math.min(selected, Math.max(0, bands.length - 1))
   const current = bandParams[shown]
@@ -93,12 +95,18 @@ export function EqDevice({ device, disabled, onWrite }: EqDeviceProps) {
         )
       }
     >
-      <div className="flex w-full flex-col gap-2 sm:w-80">
+      <div
+        className={`flex w-full flex-col gap-2 ${isGraphic && geqBands.length > 0 ? 'sm:w-auto' : 'sm:w-80'}`}
+      >
         {mode && (
           <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
         )}
         {isGraphic ? (
-          <p className="text-sm text-fg-hint">{t('detail.eq.graphic')}</p>
+          geqBands.length > 0 ? (
+            <GeqEditor bands={geqBands} disabled={disabled} onWrite={onWrite} />
+          ) : (
+            <p className="text-sm text-fg-hint">{t('detail.eq.graphic')}</p>
+          )
         ) : (
           <>
             <EqCurve

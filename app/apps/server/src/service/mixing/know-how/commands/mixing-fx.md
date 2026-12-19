@@ -82,7 +82,7 @@ Each repeat should be darker than the dry sound so it sits behind. Ride the voca
 
 ## Insert effects
 
-Inline on one channel or bus: X32 slots 5–8 (or 1–4), X Air any slot. Set the slot's type, then on the strip `insert/sel` `"FX5L"` (the slot and side) and `insert/on` `"ON"`. Examples: `GEQ` on a wedge bus for ringing out, `DES2` on vocals, `LIM` on the main.
+Inline on one channel or bus: X32 slots 5–8 (or 1–4), X Air any slot. Set the slot's type, then on the strip the slot and side (X32 `insert/sel` `"FX5L"`, X Air `insert/fxslot` `"Fx1A"`) and `insert/on` `"ON"`; `mixing_fx` takes either as `insert.sel`. Examples: `GEQ` on a wedge bus for ringing out, `DES2` on vocals, `LIM` on the main.
 
 Effects on the computer (host FX, the person's own plugins) are not in Church Hub yet: see `host-fx` for what they would do; use the console's rack.
 

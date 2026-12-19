@@ -34,6 +34,8 @@ export const mixingChanges = sqliteTable(
     // 'locked' | 'protected' | 'step_too_large' | 'rate_limited'
     skipReason: text('skip_reason'),
     undoOf: integer('undo_of'),
+    // The effect type change whose new effect reset this setting (CH-323); NULL otherwise.
+    resetOf: integer('reset_of'),
     // Kept next to the id so the name survives the user being deleted or renamed.
     userId: integer('user_id'),
     userName: text('user_name'),
@@ -48,6 +50,7 @@ export const mixingChanges = sqliteTable(
   (table) => [
     index('idx_mixing_changes_group').on(table.groupId),
     index('idx_mixing_changes_undo_of').on(table.undoOf),
+    index('idx_mixing_changes_reset_of').on(table.resetOf),
     index('idx_mixing_changes_mixer').on(table.mixerId),
   ],
 )

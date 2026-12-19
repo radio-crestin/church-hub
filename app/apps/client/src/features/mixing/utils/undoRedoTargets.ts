@@ -19,7 +19,10 @@ export function undoRedoTargets(
   log: MixChange[],
   mixerId: string | null,
 ): UndoRedoTargets {
-  const changes = log.filter((change) => isOnMixer(change, mixerId))
+  // A setting a new effect reset goes back with its type change, never alone.
+  const changes = log.filter(
+    (change) => change.resetOf === null && isOnMixer(change, mixerId),
+  )
   const byId = new Map(changes.map((change) => [change.id, change]))
   const isBackward = (change: MixChange) =>
     change.source === 'undo' &&

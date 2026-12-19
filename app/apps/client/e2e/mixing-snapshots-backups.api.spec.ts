@@ -620,7 +620,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     }
     expect(setupOf('/ch/01/config/insrc')).toBe('routing')
     expect(setupOf('/ch/01/preamp/rtnsw')).toBe('routing')
-    expect(setupOf('/lr/insert/sel')).toBe('routing')
+    expect(setupOf('/lr/insert/fxslot')).toBe('routing')
     expect(setupOf('/headamp/01/phantom')).toBe('phantom')
     expect(setupOf('/ch/01/mix/fader')).toBeUndefined()
     for (const scene of [a, b]) {

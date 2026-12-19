@@ -84,12 +84,30 @@ export const inputsBank = (levels: number[]): number[] => [
   ...quietBank(18),
 ]
 
+/**
+ * /meters/5: the outputs, as the X AIR OSC document lists them: aux outs 1-6 (the buses), main L/R, 16 Ultranet
+ * and 18 USB sends (the channels as their default sources, the last two resting), phones L/R (the monitor).
+ */
+export const outputsBank = (levels: number[]): number[] => [
+  ...levels.slice(26, 32),
+  levels[36]!,
+  levels[37]!,
+  ...levels.slice(0, 16),
+  ...levels.slice(0, 16),
+  ...quietBank(2),
+  levels[38]!,
+  levels[39]!,
+]
+
+/** /meters/7: the automixer's gain on channels 1-16: 0 dB, as no automix group runs. */
+export const automixBank = (): number[] => new Array(16).fill(0)
+
+/** /meters/8: DCAs 1-4, here as channels 1-4 read. */
+export const dcaBank = (levels: number[]): number[] => levels.slice(0, 4)
+
 /** How many values the banks the emulator has no model of carry: noise, so an editor's meters rest. */
 export const QUIET_BANK_SIZES: Record<string, number> = {
   '/meters/3': 56,
-  '/meters/5': 44,
-  '/meters/7': 16,
-  '/meters/8': 16,
   '/meters/9': 32,
 }
 

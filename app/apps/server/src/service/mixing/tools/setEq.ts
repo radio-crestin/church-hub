@@ -1,5 +1,5 @@
 import { prefixed } from './prefixed'
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, type MixFields, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import type { StripTarget } from '../types'
@@ -19,7 +19,7 @@ export interface EqBand {
 /** A strip's EQ: on, mode, and each band's type, frequency, gain and Q. AI Mixing: /mixing-eq. */
 export function setEq(
   input: { target: StripTarget; on?: boolean; mode?: string; bands?: EqBand[] },
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   const fields: MixFields = { 'eq/on': input.on, 'eq/mode': input.mode }
   for (const { band, ...values } of input.bands ?? []) {

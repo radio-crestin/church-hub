@@ -83,7 +83,7 @@ export const mixingMomentsPaths = {
             withSetup: {
               type: 'boolean',
               description:
-                "Also put back routing, +48V and the console's settings changed since.",
+                "Also put back routing, +48V and the console's settings changed since: needs `mixing.setup`.",
             },
           },
         }),
@@ -92,6 +92,10 @@ export const mixingMomentsPaths = {
         '200': {
           description: 'Written',
           content: dataOf({ oneOf: [restoreResult, { type: 'null' }] }),
+        },
+        '403': {
+          description: '`withSetup` without `mixing.setup`',
+          content: errorBody,
         },
         '400': { description: 'No `at`', content: errorBody },
         '409': notConnected,

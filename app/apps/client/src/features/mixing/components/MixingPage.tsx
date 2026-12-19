@@ -35,6 +35,7 @@ import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
+import { RoutingFxView } from '../routing-fx/components/RoutingFxView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
 import type {
   LayerRef,
@@ -230,6 +231,7 @@ function MixingWorkspace({
             />
           )}
           {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
+          {view === 'console' && <RoutingFxView />}
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && (

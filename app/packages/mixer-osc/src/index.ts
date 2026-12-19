@@ -37,6 +37,7 @@ export {
 export { X32Driver } from './drivers/x32/x32-driver.js'
 export {
   XAIR_CH_RTNSRC_VALUES,
+  XAIR_INSERT_SLOT,
   XAIR_INSRC_VALUES,
   XAIR_PORT,
   XAIR_RTN_RTNSRC_VALUES,
@@ -47,7 +48,7 @@ export {
   xairUsbSourceLabel,
 } from './drivers/xair/xair-constants.js'
 export { XairDriver } from './drivers/xair/xair-driver.js'
-export { fxFromToken, fxFromWire, fxParam, fxParams, fxToken, fxToWire } from './drivers/xair/xair-fx.js'
+export { type FxParamDef, fxFromToken, fxFromWire, fxParam, fxParams, fxToken, fxToWire } from './drivers/xair/xair-fx.js'
 export { type MixerOscLogger, setMixerOscLogger } from './logger.js'
 export {
   decodeOscMessage,

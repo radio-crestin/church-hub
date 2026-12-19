@@ -90,6 +90,8 @@ export interface MixChange {
   undoOf: number | null
   /** The undo that undid this change since, if one did. */
   undoneBy: number | null
+  /** The effect type change whose new effect reset this setting (its old effect's value → the new one's): shown with it, undone with it. */
+  resetOf: number | null
   /** The person who made it in Church Hub; null for automation and the console. */
   user: { id: number; name: string | null } | null
   /** The agent that made it over MCP ("Claude Code"); null for people, automation and the console. */

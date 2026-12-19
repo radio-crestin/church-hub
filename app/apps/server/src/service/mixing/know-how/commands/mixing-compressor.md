@@ -58,7 +58,7 @@ Compress for a reason: to even out a performance, to shape a transient, or to gl
 
 ## De-essing a vocal
 
-- X32: insert a de-esser: set a free insert slot (`/fx/5/type` `"DES2"`), then on the channel `insert/sel` `"FX5L"`, `insert/on` `"ON"`. X Air: same with one of `/fx/1`…`/fx/4` (that slot is then not available as a send effect). Ask the person to set the de-esser band (5–8 kHz) and range (3–6 dB) on the console if the slot parameters are unclear.
+- X32: insert a de-esser: set a free insert slot (`/fx/5/type` `"DES2"`), then on the channel `insert/sel` `"FX5L"`, `insert/on` `"ON"`. X Air: same with one of `/fx/1`…`/fx/4` and `insert/fxslot` `"Fx1A"` (that slot is then not available as a send effect). Ask the person to set the de-esser band (5–8 kHz) and range (3–6 dB) on the console if the slot parameters are unclear.
 - No free slot: the channel's own compressor keyed on sibilance (`dyn/filter/on` `"ON"`, `dyn/filter/type` `"3.0"`, `dyn/filter/f` 6500, attack 0–1 ms, release 50 ms), at the cost of using it for de-essing only.
 
 ## Verify and roll back

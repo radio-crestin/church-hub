@@ -11,7 +11,7 @@ import { parseScene, scnTokenToHuman } from '../../scene/scn-format.js';
 import { logger } from '../../logger.js';
 import { getXairParameters } from './xair-parameters.js';
 import { getXairNodePaths } from './xair-nodes.js';
-import { getXairMeterBanks, getXairMeterAddresses } from './xair-meters.js';
+import { getXairConsoleMeterBanks, getXairMeterBanks, getXairMeterAddresses } from './xair-meters.js';
 import { XAIR_PORT } from './xair-constants.js';
 import { fxDisplay, fxFromToken, fxFromWire, fxParam, fxToWire, type FxParamDef } from './xair-fx.js';
 
@@ -44,6 +44,10 @@ export class XairDriver extends X32Driver {
 
   protected override getMeterAddresses(): string[] {
     return getXairMeterAddresses();
+  }
+
+  protected override getConsoleMeterBanks(): MeterBankDef[] {
+    return getXairConsoleMeterBanks();
   }
 
   protected override getProtocol(): 'x32' | 'xair' {

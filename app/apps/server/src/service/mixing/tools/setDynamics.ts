@@ -1,5 +1,5 @@
 import { prefixed } from './prefixed'
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import type { StripTarget } from '../types'
@@ -33,7 +33,7 @@ export interface DynamicsInput {
 /** A strip's compressor (dynamics). AI Mixing: /mixing-compressor. */
 export function setDynamics(
   { target, filter, ...values }: DynamicsInput,
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   return writeChanges(
     fieldChanges(target, {

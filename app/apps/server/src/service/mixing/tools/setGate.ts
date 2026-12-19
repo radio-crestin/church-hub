@@ -1,5 +1,5 @@
 import { prefixed } from './prefixed'
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import type { StripTarget } from '../types'
@@ -25,7 +25,7 @@ export interface GateInput {
 /** A channel's gate, expander or ducker. AI Mixing: /mixing-gate. */
 export function setGate(
   { target, filter, ...values }: GateInput,
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   return writeChanges(
     fieldChanges(target, {

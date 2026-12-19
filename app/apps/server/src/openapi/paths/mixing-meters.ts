@@ -70,6 +70,11 @@ export const mixingMetersPaths = {
             properties: {
               levels: { type: 'boolean' },
               rta: { type: 'boolean' },
+              console: {
+                type: 'boolean',
+                description:
+                  "The console's other meters (X Air: sockets, USB, effects, outputs, automix, DCAs), for Routing & FX › Meters",
+              },
             },
           }),
         },

@@ -1,13 +1,23 @@
 import type { TFunction } from 'i18next'
 
+import { consoleParamLabel } from './consoleParamLabel'
+import { geqBandName } from './geqBandName'
+
 const SECTIONS = ['gate', 'dyn', 'preamp', 'insert', 'delay'] as const
 
 /**
  * A parameter's name as the operator reads it: "Fader", "EQ band 2 gain",
- * "Gate threshold", "Effect parameter 3"; the console's own path for one
- * without a name yet.
+ * "Gate threshold", "Effect parameter 3", "Mute group 1" (a console-wide
+ * one, named by its address); the console's own path for one without a
+ * name yet.
  */
 export function paramLabel(param: string, t: TFunction): string {
+  if (param.startsWith('/')) return consoleParamLabel(param, t)
+  if (param.startsWith('geq/')) {
+    return t('mixing:param.geqBand', { band: geqBandName(param) })
+  }
+  // An effect slot's own `insert` (where it is inserted), not the strip's insert section.
+  if (param === 'insert') return t('mixing:param.fxInsert')
   const band = /^eq\/(\d)\/(type|f|g|q)$/.exec(param)
   if (band) {
     return t('mixing:param.eqBand', {

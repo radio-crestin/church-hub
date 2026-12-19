@@ -2,11 +2,11 @@ import { applyPending } from './applyPending'
 import { inProposalTurn } from './proposalTurn'
 import { refuseRecordingRouting } from './refuseRecordingRouting'
 import { requireApplicable } from './requireApplicable'
-import { requireSetupPermission } from './requireSetupPermission'
 import { snapshotBeforeApply } from './snapshotBeforeApply'
 import { listProposals } from './store/listProposals'
 import type { MixProposal } from './types'
 import type { Permission } from '../../users'
+import { requireSetupPermission } from '../console/requireSetupPermission'
 import { emitMixingEvent } from '../mixingEvents'
 
 export interface ApplyAllResult {

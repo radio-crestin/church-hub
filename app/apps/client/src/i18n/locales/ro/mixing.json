@@ -86,6 +86,22 @@
       "fxsends": "Trimiteri FX",
       "matrices": "Matrice",
       "dcas": "DCA-uri"
+    },
+    "muteGroups": {
+      "label": "Grupuri de mute",
+      "button": "Grupul de mute {{number}}",
+      "members": "{{number}}: {{names}}",
+      "none": "Grupul de mute {{number}} nu are canale",
+      "empty": "Niciun canal nu e încă într-un grup de mute"
+    },
+    "clearSolo": "Oprește solo",
+    "clearSoloInfo": "Oprește toate solo-urile de pe consolă",
+    "dca": {
+      "edit": "Editează {{name}}",
+      "title": "{{name}} pe consolă",
+      "name": "Nume",
+      "color": "Culoarea pe consolă",
+      "colorHint": "Culoarea apare doar pe afișajul consolei; în Church Hub canalele rămân gri."
     }
   },
   "setup": {
@@ -164,10 +180,6 @@
       "settings": "Setările aplicației"
     },
     "settingsLink": "Aspect și agenți AI",
-    "descriptions": {
-      "devices": "Mixerul folosit de acest calculator, celelalte pe care le știe și cum adaugi unul.",
-      "safety": "Ce nu au voie automatizarea și agenții să dea mai încet."
-    },
     "soloLoop": {
       "title": "Buclă de solo",
       "description": "Leagă ieșirea de căști a mixerului înapoi în una sau două intrări ale lui și alege-le aici: Ascultă aude apoi tot ce e pe solo. Canalele acestea rămân pe mut și în niciun mix, ca să nu facă microfonie.",
@@ -196,6 +208,10 @@
     "undoLabel": "Anulează modificarea la {{name}}",
     "undoAll": "Anulează toate {{count}}",
     "undoneTag": "Anulată",
+    "settingsReset_one": "{{count}} setare resetată",
+    "settingsReset_few": "{{count}} setări resetate",
+    "settingsReset_other": "{{count}} de setări resetate",
+    "noGroups": "Niciunul",
     "undoAnyway": "Anulează oricum",
     "changedSince": "Nu s-a anulat: între timp a fost modificată din nou.",
     "notUndoable": "Această modificare nu se poate anula.",
@@ -321,6 +337,7 @@
     "shortcut": "{{view}} ({{key}})",
     "service": "Slujbă",
     "mixer": "Mixer",
+    "console": "Rutare și efecte",
     "stream": "Transmisiune",
     "recordings": "Înregistrări",
     "rooms": "Săli",
@@ -434,7 +451,8 @@
     "name": "Nume",
     "color": "Culoare",
     "mix": {
-      "pan": "Pan"
+      "pan": "Pan",
+      "lr": "Spre principal"
     },
     "grp": {
       "dca": "DCA-uri",
@@ -504,19 +522,99 @@
     "insert": {
       "on": "Insert",
       "pos": "Poziție",
-      "sel": "Slot de efect"
+      "sel": "Slot de efect",
+      "fxslot": "Slot de efect"
     },
     "delay": {
       "on": "Întârziere",
       "time": "Timp de întârziere"
+    },
+    "config": {
+      "insrc": "Intrare",
+      "rtnsrc": "Sursa returului USB"
+    },
+    "automix": {
+      "group": "Grupul automix",
+      "weight": "Ponderea automix"
+    },
+    "tap": "Punctul de preluare",
+    "pan": "Pan",
+    "grpon": "Urmează grupurile",
+    "fxInsert": "Folosit ca insert",
+    "geqBand": "EQ grafic {{band}}",
+    "console": {
+      "chlink": "Legătura stereo, canalele {{pair}}",
+      "buslink": "Legătura stereo, busurile {{pair}}"
     }
   },
   "detail": {
+    "setup": {
+      "name": "Nume",
+      "color": "Culoare",
+      "source": "Intrare",
+      "usbReturn": "Retur USB",
+      "plays": "Redă",
+      "playsUsb": "Returul USB",
+      "main": "Mixul principal",
+      "toMain": "Spre principal",
+      "link": "Legătură stereo",
+      "linkWith": {
+        "channel": "Cu canalul {{number}}",
+        "bus": "Cu busul {{number}}"
+      },
+      "dcas": "DCA-uri",
+      "muteGroups": "Grupuri de mute",
+      "member": "{{group}} {{member}}",
+      "automix": "Automix",
+      "weight": "Pondere",
+      "nameHint": "Scrie un nume; Enter îl setează.",
+      "bitsHint": "Apasă un număr ca să-l adaugi sau să-l scoți.",
+      "socket": "Intrarea {{number}}",
+      "usb": "USB {{number}}",
+      "usbPair": "USB {{first}}–{{second}}",
+      "auxInL": "Intrare aux S",
+      "auxInR": "Intrare aux D",
+      "colors": {
+        "OFF": "Fără",
+        "RD": "Roșu",
+        "GN": "Verde",
+        "YE": "Galben",
+        "BL": "Albastru",
+        "MG": "Magenta",
+        "CY": "Turcoaz",
+        "WH": "Alb"
+      },
+      "inverted": "{{color}}, inversat",
+      "params": {
+        "config": {
+          "icon": "Pictogramă",
+          "source": "Sursă"
+        },
+        "mix": {
+          "mono": "Mono",
+          "mlevel": "Nivel mono"
+        }
+      }
+    },
+    "sidechain": {
+      "label": "Cheie (sidechain)",
+      "source": "Cheie",
+      "filter": "Filtrul cheii",
+      "filterType": "Filtru",
+      "frequency": "Frecvență",
+      "lowCut": "Tăiere joase {{slope}} dB/oct",
+      "highCut": "Tăiere înalte {{slope}} dB/oct",
+      "band": "Bandă, Q {{q}}"
+    },
+    "geq": {
+      "label": "EQ grafic"
+    },
     "noSelection": "Alege un canal ca să-i vezi procesarea aici.",
     "loading": "Citesc mixerul…",
     "unavailable": "Mixerul nu răspunde, așa că procesarea nu poate fi afișată.",
     "noProcessing": "{{name}} nu are procesare proprie: mișcă faderele care îi sunt atribuite.",
     "device": {
+      "setup": "Configurare",
       "input": "Intrare",
       "gate": "Poartă",
       "eq": "EQ",
@@ -537,6 +635,10 @@
     "slope": "{{value}} dB/oct",
     "geqBand": "{{frequency}} Hz",
     "choice": {
+      "IN": "Intrare",
+      "PREEQ": "Înainte de EQ",
+      "POSTEQ": "După EQ",
+      "GRP": "Grup",
       "EXP2": "Expander 1:2",
       "EXP3": "Expander 1:3",
       "EXP4": "Expander 1:4",
@@ -3512,6 +3614,240 @@
         "undone": "Anulată",
         "interrupted": "Întreruptă"
       }
+    }
+  },
+  "routingFx": {
+    "label": "Secțiunile de rutare și efecte",
+    "offline": "Conectează o consolă ca să-i vezi rutarea, efectele și instantaneele.",
+    "sections": {
+      "routing": "Intrări/ieșiri",
+      "effects": "Efecte",
+      "snapshots": "Instantanee pe consolă",
+      "meters": "Indicatoare de nivel",
+      "preferences": "Preferințe"
+    },
+    "descriptions": {
+      "routing": "Ce duce fiecare ieșire, canal Ultranet și canal USB al consolei.",
+      "effects": "Cele patru efecte ale consolei: tipul lor și fiecare reglaj.",
+      "snapshots": "Cele 64 de instantanee păstrate chiar pe consolă.",
+      "meters": "Fiecare nivel pe care îl măsoară consola.",
+      "preferences": "Cum leagă consola canalele, cum face solo și cum dă mute."
+    },
+    "routing": {
+      "onlyXair": "Intrări/ieșiri e pentru consolele X Air (XR12, XR16, XR18, X18). Rutarea unui X32 rămâne deocamdată pe consolă.",
+      "main": "Principal și căști",
+      "mainHelp": "Ce redau ieșirile XLR principale și căștile.",
+      "mainOut": "Ieșirea principală",
+      "phones": "Căști",
+      "aux": "Ieșiri aux",
+      "auxHelp": "Ce trimite fiecare mufă aux din spate: de obicei un bus pentru un monitor.",
+      "auxOut": "Aux {{n}}",
+      "ultranet": "Ultranet",
+      "ultranetHelp": "Cele 16 canale pe care mufa Ultranet le trimite mixerelor personale.",
+      "ultranetOut": "Ultranet {{n}}",
+      "usb": "USB spre calculator",
+      "usbHelp": "Cele 18 canale pe care consola le trimite pe USB spre acest calculator, pentru înregistrare sau transmisiune.",
+      "usbOut": "USB {{n}}",
+      "sourceOf": "Sursa pentru {{name}}",
+      "tapOf": "Punctul de preluare pentru {{name}}",
+      "sourceHelp": "Ce duce {{name}}",
+      "tapHelp": "De unde ia semnalul: de la mufă, înainte sau după EQ, înainte sau după fader",
+      "usedBy": "Folosit de {{who}}. Dacă îl schimbi, nu va mai funcționa.",
+      "usedBySpeaker": "boxa „{{name}}” din {{room}}",
+      "group": {
+        "channels": "Canale",
+        "inputs": "Mufe de intrare",
+        "aux": "Aux",
+        "fx": "Efecte",
+        "buses": "Busuri",
+        "fxSends": "Trimiteri efecte",
+        "main": "Principal",
+        "usb": "Retururi USB"
+      },
+      "source": {
+        "channel": "Canal {{n}}",
+        "socket": "Intrare {{n}}",
+        "auxIn": "Intrare aux {{side}}",
+        "auxReturn": "Retur aux {{side}}",
+        "fx": "FX {{n}} {{side}}",
+        "bus": "Bus {{n}}",
+        "fxSend": "Trimitere FX {{n}}",
+        "main": "Principal {{side}}",
+        "usb": "USB {{n}}",
+        "mainLr": "Principal LR",
+        "monitor": "Solo (mixul căștilor)",
+        "usbPair": "USB {{a}}-{{b}}"
+      },
+      "tap": {
+        "AIN": "Mufă",
+        "IN": "Intrare",
+        "PREEQ": "Înainte de EQ",
+        "POSTEQ": "După EQ",
+        "PRE": "Înainte de fader",
+        "POST": "După fader",
+        "muted": "{{tap}}, urmează mute-ul"
+      }
+    },
+    "effects": {
+      "type": "Efect",
+      "slot": "Efectul {{number}}",
+      "groups": {
+        "reverb": "Reverberații",
+        "delay": "Ecouri",
+        "modulation": "Modulație",
+        "combined": "Combinate",
+        "eq": "Egalizatoare",
+        "dynamics": "Dinamică",
+        "character": "Culoare",
+        "other": "Altele"
+      },
+      "insertedOn": "Inserat pe {{strips}}",
+      "returnAt": "Se aude prin {{name}}, la {{level}}",
+      "returnDown": "{{name}} e coborât",
+      "notHeard": "{{name}} e coborât, deci nu se aude",
+      "unknownSettings": "Church Hub nu cunoaște încă reglajele acestui efect: schimbă-le de pe consolă.",
+      "side": "Partea {{side}}",
+      "band": "Banda {{band}}",
+      "bandInfo": "Banda {{band}}: {{value}}. Trage de ea sau dă dublu clic pentru 0 dB."
+    },
+    "snapshots": {
+      "onlyXair": "Instantaneele pe consolă le păstrează o consolă X Air. Consola aceasta își păstrează scenele chiar pe pupitru.",
+      "reading": "Se citesc instantaneele de pe consolă…",
+      "unavailable": "Nu s-au putut citi instantaneele de pe consolă.",
+      "lastLoaded": "Încărcat ultima dată: {{slot}} · {{name}}",
+      "noneLoaded": "Încă nu s-a încărcat niciun instantaneu.",
+      "noneSaved": "Încă nu e salvat niciun instantaneu pe consolă.",
+      "saveMix": "Salvează mixajul…",
+      "saveTitle": "Salvează mixajul pe consolă",
+      "saveMessage": "Mixajul de acum se salvează în locul {{slot}} de pe consolă.",
+      "saveReplaces": "În locul {{slot}} este „{{name}}”. Salvarea îl înlocuiește cu mixajul de acum.",
+      "save": "Salvează",
+      "saveHere": "Salvează mixajul aici",
+      "saveHereHint": "Înlocuiește instantaneul cu mixajul de acum",
+      "saveInto": "Salvează mixajul în locul {{slot}}",
+      "slotLabel": "Locul",
+      "emptySlot": "{{slot}} · gol",
+      "nameLabel": "Nume",
+      "load": "Încarcă",
+      "loading": "Se încarcă…",
+      "loadTitle": "Încarci „{{name}}”?",
+      "loadMessage": "Consola înlocuiește mixajul de acum cu acest instantaneu. Church Hub păstrează o copie de siguranță a mixajului, iar Anulează îl aduce înapoi.",
+      "loaded_one": "S-a încărcat „{{name}}”: o modificare.",
+      "loaded_few": "S-a încărcat „{{name}}”: {{count}} modificări.",
+      "loaded_other": "S-a încărcat „{{name}}”: {{count}} de modificări.",
+      "loadedSame": "S-a încărcat „{{name}}”: mixajul era deja la fel.",
+      "loadedLast": "Încărcat ultima dată",
+      "recallsAll": "Aduce înapoi tot",
+      "keepsSafe_one": "Lasă o secțiune neschimbată",
+      "keepsSafe_few": "Lasă {{count}} secțiuni neschimbate",
+      "keepsSafe_other": "Lasă {{count}} de secțiuni neschimbate",
+      "rename": "Redenumește",
+      "delete": "Șterge",
+      "deleteTitle": "Ștergi „{{name}}”?",
+      "deleteMessage": "Instantaneul se șterge de pe consolă. Nu se poate anula.",
+      "emptySlots_one": "Un loc gol",
+      "emptySlots_few": "{{count}} locuri goale",
+      "emptySlots_other": "{{count}} de locuri goale",
+      "more": "Mai multe pentru {{name}}",
+      "reason": "Încărcat instantaneul {{slot}} de pe consolă: {{name}}"
+    },
+    "meters": {
+      "none": "Consola aceasta nu trimite alte indicatoare în afara celor de pe canale.",
+      "automixInfo": "{{name}}: cât coboară acum automixerul acest canal.",
+      "groups": {
+        "inputs": {
+          "title": "Intrări",
+          "description": "Mufele consolei, înainte să ajungă în canale."
+        },
+        "usbIn": {
+          "title": "De la calculator",
+          "description": "Cele 18 retururi USB."
+        },
+        "effects": {
+          "title": "Efecte",
+          "description": "Ce intră în fiecare efect și ce iese din el."
+        },
+        "outputs": {
+          "title": "Ieșiri",
+          "description": "Ieșirile aux, ieșirea principală și căștile."
+        },
+        "ultranet": {
+          "title": "Ultranet",
+          "description": "Cele 16 canale pentru monitoarele personale."
+        },
+        "usbOut": {
+          "title": "Spre calculator",
+          "description": "Cele 18 trimiteri USB: ce primește o înregistrare."
+        },
+        "dca": {
+          "title": "DCA-uri",
+          "description": "Nivelul fiecărui grup DCA."
+        },
+        "automix": {
+          "title": "Automix",
+          "description": "Cât coboară automixerul fiecare canal."
+        }
+      },
+      "labels": {
+        "aux": "Aux",
+        "fxIn": "FX {{n}} intrare",
+        "fxOut": "FX {{n}} ieșire",
+        "auxOut": "Aux {{n}}",
+        "main": "Principal",
+        "phones": "Căști",
+        "dca": "DCA {{n}}"
+      }
+    },
+    "preferences": {
+      "onlyXair": "Preferințele sunt pentru consolele X Air (XR12, XR16, XR18, X18).",
+      "link": "Canale legate",
+      "linkHelp": "Ce au în comun două canale sau busuri legate.",
+      "linkPreamp": "Preamplificator",
+      "linkEq": "EQ",
+      "linkDyn": "Dinamică",
+      "linkFader": "Fader și mute",
+      "solo": "Solo și căști",
+      "soloHelp": "Ce se aude în căști și pe busul de solo, și cât de tare.",
+      "soloSourceLabel": "În căști se aude",
+      "soloSourceHelp": "Ce se aude în căști și pe ieșirea de monitor când nimic nu e pe solo",
+      "soloSource": {
+        "off": "Nimic",
+        "lr": "Principal LR",
+        "lrPfl": "Principal LR, solo înainte de fader",
+        "lrAfl": "Principal LR, solo după fader",
+        "aux": "Intrarea aux",
+        "usb": "USB 17-18"
+      },
+      "soloLevel": "Nivel",
+      "soloTrim": "Ajustare",
+      "soloChannels": "Solo pe canal",
+      "soloBuses": "Solo pe bus",
+      "dim": "Atenuare",
+      "dimAmount": "Atenuare cu",
+      "dimPfl": "Atenuare la PFL",
+      "mono": "Mono",
+      "soloMute": "Căștile pe mute",
+      "automix": "Automix",
+      "automixHelp": "Canalele dintr-un grup automix își împart un singur nivel: microfoanele în care nu vorbește nimeni coboară singure.",
+      "automixX": "Grupul X",
+      "automixXLock": "Grupul X blocat",
+      "automixY": "Grupul Y",
+      "automixYLock": "Grupul Y blocat",
+      "console": "Consolă",
+      "consoleHelp": "Cum dă consola mute, cum pornește și ce măsoară analizorul ei.",
+      "powerOnMute": "Pe mute la pornire",
+      "hardMute": "Grupurile de mute opresc tot",
+      "dcaMute": "DCA-ul dă mute canalelor lui",
+      "playNext": "Redă fișierul următor",
+      "rtaDetector": "Detectorul analizorului",
+      "audio": "Sunet",
+      "audioHelp": "Doar afișate aici: dacă schimbi oricare, consola pierde sunetul, iar Church Hub pierde înregistrarea pe USB. Schimbă-le pe consolă când nu cântă nimic.",
+      "sampleRate": "Frecvența de eșantionare",
+      "usbChannels": "Canale USB",
+      "network": "Rețea",
+      "networkHelp": "Doar afișată aici: o schimbare ar tăia legătura dintre Church Hub și consolă. Folosește X AIR Edit sau setările consolei.",
+      "mixerName": "Numele mixerului",
+      "address": "Adresa"
     }
   },
   "mixers": {

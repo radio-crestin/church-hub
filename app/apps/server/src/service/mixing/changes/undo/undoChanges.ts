@@ -80,7 +80,9 @@ async function undoConsoleChanges(
   const keyOf = (change: MixChange) =>
     mixValueKey(change.change.target, change.change.param)
   const lastAfter = new Map(undoable.map((c) => [keyOf(c), c.after]))
-  const writable = undoable.filter((change, i) => {
+  const checked = undoable.filter((change, i) => {
+    // A setting a new effect reset goes back with its effect, whatever was done to the new one since.
+    if (change.resetOf !== null) return true
     const now = current[i] as MixParamValue
     const expected = lastAfter.get(keyOf(change)) as MixParamValue
     if (options.force || sameMixValue(now, expected)) {
@@ -89,6 +91,11 @@ async function undoConsoleChanges(
     refused.push({ changeId: change.id, reason: 'changed_since', current: now })
     return false
   })
+  // Only when its effect goes back: the old effect's settings mean nothing in another one.
+  const typesBack = new Set(checked.map((change) => change.id))
+  const writable = checked.filter(
+    (change) => change.resetOf === null || typesBack.has(change.resetOf),
+  )
   if (writable.length === 0) return { undone: [], refused, failed: null }
   // Newest first, so a parameter changed twice ends where it was before both;
   // an effect's type before the parameters set on it.

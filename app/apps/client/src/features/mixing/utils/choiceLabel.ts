@@ -1,12 +1,58 @@
 import type { TFunction } from 'i18next'
 
-/** A choice of an enum parameter as read: "4:1", "Low shelf", "12 dB/oct"; the console's own word when it has no name. */
+import { consoleColorLabel } from './consoleColorLabel'
+import { soloSourceLabel } from './soloSourceLabel'
+import { fxTypeName } from '../routing-fx/effects/fxTypes'
+
+/** A source the console names by its socket, USB channel or strip ("In05", "U0102", "Ch03", "Bus2"), in words; null for any other. */
+function sourceLabel(value: string, t: TFunction): string | null {
+  const socket = /^In(\d{2})$/.exec(value)
+  if (socket)
+    return t('mixing:detail.setup.socket', { number: Number(socket[1]) })
+  const usb = /^U(\d{2})(\d{2})?$/.exec(value)
+  if (usb) {
+    return usb[2]
+      ? t('mixing:detail.setup.usbPair', {
+          first: Number(usb[1]),
+          second: Number(usb[2]),
+        })
+      : t('mixing:detail.setup.usb', { number: Number(usb[1]) })
+  }
+  const strip = /^(Ch|Bus)(\d{1,2})$/.exec(value)
+  if (strip) {
+    return t(`mixing:strip.${strip[1] === 'Ch' ? 'channel' : 'bus'}`, {
+      number: Number(strip[2]),
+    })
+  }
+  return null
+}
+
+/** A choice of an enum parameter as read: "4:1", "Low shelf", "12 dB/oct", "In 5", "USB 1–2", "Hall Reverb"; the console's own word when it has no name. */
 export function choiceLabel(
   param: string,
   value: string,
   t: TFunction,
 ): string {
   if (param === 'dyn/ratio') return `${Number(value)}:1`
+  if (param === 'color') return consoleColorLabel(value, t)
+  if (param.endsWith('filter/type')) {
+    const cut = /^(LC|HC)(\d+)$/.exec(value)
+    if (cut) {
+      return t(
+        `mixing:detail.sidechain.${cut[1] === 'LC' ? 'lowCut' : 'highCut'}`,
+        { slope: cut[2] },
+      )
+    }
+    return t('mixing:detail.sidechain.band', { q: value })
+  }
+  if (param === '/config/solo/source') return soloSourceLabel(value, t)
+  // An effect slot's type (`/fx/N/type`), by the effect's name.
+  if (param === 'type') return fxTypeName(value)
+  if (param === 'config/insrc' && (value === 'L' || value === 'R')) {
+    return t(`mixing:detail.setup.auxIn${value}`)
+  }
+  const source = sourceLabel(value, t)
+  if (source) return source
   if (param === 'preamp/hpslope') return t('mixing:detail.slope', { value })
   if (param === 'eq/mode') {
     return t(`mixing:detail.eqMode.${value}`, { defaultValue: value })

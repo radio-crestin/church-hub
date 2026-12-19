@@ -78,6 +78,11 @@ const strip = {
       items: { type: 'integer' },
       description: 'The DCA groups it belongs to, 1-based.',
     },
+    muteGroups: {
+      type: 'array',
+      items: { type: 'integer' },
+      description: 'The mute groups it belongs to, 1-based; empty on a DCA.',
+    },
   },
 }
 
@@ -238,7 +243,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: 'Change the mix',
       description:
-        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first against the console's parameters: a strip or parameter the console lacks, or a value out of its range, refuses the request (400) and writes nothing. A drag (`gesture`) sends each move with the same id and `end: false`, then `end: true` on release: every move reaches the console at once, and the drag is logged as one change (from the value before it to the last), undone in one step; a drag left 1.5 s ends by itself. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings).",
+        "A person's change: writes typed mix values to the console, in order, each read back, and logs each in Changes (source `operator`) under one group. Each parameter written is then held by the operator: automation and the assistant leave it alone until it is resumed (`/api/mixing/locks/resume`). All are checked first against the console's parameters: a strip or parameter the console lacks, or a value out of its range, refuses the request (400) and writes nothing. A drag (`gesture`) sends each move with the same id and `end: false`, then `end: true` on release: every move reaches the console at once, and the drag is logged as one change (from the value before it to the last), undone in one step; a drag left 1.5 s ends by itself. Needs `mixing.control`, and `mixing.setup` too for the console's setup (routing, +48V, its own settings and preferences `/-prefs/*`; a mute group `/config/mute/N` is mixing).",
       security,
       requestBody: {
         required: true,
@@ -391,7 +396,7 @@ export const mixingPaths = {
       tags: ['Mixing'],
       summary: "A target's parameters",
       description:
-        "Every parameter of a strip (a channel's with its sends and its preamp's gain and phantom power), an effect, a send or a preamp, with its type, range, unit and what the console has now: what the Detail pane's device chain shows (gate, EQ, compressor, insert, sends). Values the console reported are known; the rest are read in one scene read. When some change, pages receive `mixing_changed` (`what: params`, `targets`: their keys) and read again the one they show. Needs `mixing.view`.",
+        "Every parameter of a strip (a channel's with its sends and its preamp's gain and phantom power), an effect, a send or a preamp, with its type, range, unit and what the console has now: what the Detail pane's device chain shows (gate, EQ, compressor, insert, sends). Values the console reported are known; the rest are read in one scene read. When some change, pages receive `mixing_changed` (`what: params`, `targets`: their keys) and read again the one they show. `target=console` reads the console's own parameters instead (routing, links, mute groups, preferences, snapshot slots), by `section`. Needs `mixing.view`.",
       security,
       parameters: [
         {
@@ -399,8 +404,18 @@ export const mixingPaths = {
           in: 'query',
           required: true,
           description:
-            'The target key: `channel:3`, `bus:2`, `main`, `dca:1`, `fx:1`, `send:1:5`, `headamp:0`.',
+            'The target key: `channel:3`, `bus:2`, `main`, `dca:1`, `fx:1`, `send:1:5`, `headamp:0`, or `console` with `section`.',
           schema: { type: 'string' },
+        },
+        {
+          name: 'section',
+          in: 'query',
+          required: false,
+          description:
+            'With `target=console`, one or more address prefixes to read, repeated: `routing`, `config/mute`, `-prefs`, `-snap`. Each parameter comes as a `console` target whose `param` is its address.',
+          schema: { type: 'array', items: { type: 'string' } },
+          style: 'form',
+          explode: true,
         },
       ],
       responses: {

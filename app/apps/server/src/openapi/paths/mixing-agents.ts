@@ -38,7 +38,7 @@ const errors = {
   '400': { description: 'Not a valid input for the tool', content: errorBody },
   '403': {
     description:
-      "The tool's permission is missing, or the input asks for more (an administrator's)",
+      "The tool's permission is missing, or the input asks for more: an administrator's, or `mixing.setup` to write the console's setup (routing, +48V, its own settings and preferences), to undo such a change or to restore with `withSetup`",
     content: errorBody,
   },
   '404': {
