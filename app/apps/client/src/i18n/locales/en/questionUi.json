@@ -114,6 +114,9 @@
     "timeout": "This took too long to show.",
     "gone": "This is no longer available: ask the agent to show it again.",
     "error": "This couldn't be shown.",
-    "details": "Details"
+    "details": "Details",
+    "navigated": "This tried to open a web page, so it was closed.",
+    "held": "Last time this froze the app. Load it only if you need it.",
+    "load": "Load it"
   }
 }

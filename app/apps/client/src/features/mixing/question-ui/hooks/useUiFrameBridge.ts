@@ -22,11 +22,19 @@ const isUiMessage = (data: unknown): data is UiFrameMessage =>
   data !== null &&
   (data as { type?: unknown }).type === 'church-hub-ui'
 
+const failed =
+  (message: string) =>
+  (now: UiFrameState): UiFrameState =>
+    now.status === 'failed' ? now : { status: 'failed', message }
+
 /**
  * Talks to an agent-made component's frame (question-ui/custom/uiBridge.ts
- * on the server): only messages from that frame count. It must say it is
- * ready within CUSTOM_UI_RENDER_MS of loading, or it has failed; an error
- * after that fails it too. Its answers count only while `answering`.
+ * on the server): only messages from that frame's own page count (its srcdoc
+ * has an opaque origin, "null"). It must say it is ready within
+ * CUSTOM_UI_RENDER_MS of loading, or it has failed; an error after that
+ * fails it too, and so does a second page load: a component that navigates
+ * to a web page (CSP can't stop that) is closed. The first failure is kept.
+ * Its answers count only while `answering`. Pass `onLoad` to the iframe.
  */
 export function useUiFrameBridge(
   frame: RefObject<HTMLIFrameElement | null>,
@@ -45,10 +53,16 @@ export function useUiFrameBridge(
   const [height, setHeight] = useState(CUSTOM_UI_FIRST_HEIGHT)
   const latest = useRef({ answering, onAnswer })
   latest.current = { answering, onAnswer }
+  const loads = useRef(0)
+  const onLoad = () => {
+    loads.current += 1
+    if (loads.current > 1) setState(failed('navigated'))
+  }
 
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return
+      if (event.origin !== 'null' || loads.current > 1) return
       if (!isUiMessage(event.data)) return
       const { action } = event.data
       if (action === 'ready') {
@@ -56,10 +70,7 @@ export function useUiFrameBridge(
           now.status === 'loading' ? { status: 'ready' } : now,
         )
       } else if (action === 'error') {
-        setState({
-          status: 'failed',
-          message: String(event.data.message ?? ''),
-        })
+        setState(failed(String(event.data.message ?? '')))
       } else if (action === 'size' && typeof event.data.height === 'number') {
         setHeight(event.data.height)
       } else if (action === 'answer' && latest.current.answering) {
@@ -77,7 +88,7 @@ export function useUiFrameBridge(
   useEffect(() => {
     if (!loaded || state.status !== 'loading') return
     const deadline = window.setTimeout(
-      () => setState({ status: 'failed', message: 'timeout' }),
+      () => setState(failed('timeout')),
       CUSTOM_UI_RENDER_MS,
     )
     return () => window.clearTimeout(deadline)
@@ -91,5 +102,5 @@ export function useUiFrameBridge(
     )
   }, [frame, theme, state.status])
 
-  return { state, height }
+  return { state, height, onLoad }
 }

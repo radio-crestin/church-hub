@@ -1,20 +1,18 @@
 import { useTranslation } from 'react-i18next'
 
+const KNOWN_REASONS = ['timeout', 'gone', 'navigated']
+
 interface CustomUiFallbackProps {
   title: string
-  /** Why it couldn't show: 'timeout', 'gone', or the component's error. */
+  /** Why it couldn't show: 'timeout', 'gone', 'navigated', or the component's error. */
   reason: string
 }
 
 /** What shows instead of an agent-made component that failed: its title, why, and that a typed answer still works. */
 export function CustomUiFallback({ title, reason }: CustomUiFallbackProps) {
   const { t } = useTranslation('questionUi')
-  const why =
-    reason === 'timeout'
-      ? t('custom.timeout')
-      : reason === 'gone'
-        ? t('custom.gone')
-        : t('custom.error')
+  const known = KNOWN_REASONS.includes(reason)
+  const why = known ? t(`custom.${reason}`) : t('custom.error')
   return (
     <div
       role="alert"
@@ -23,7 +21,7 @@ export function CustomUiFallback({ title, reason }: CustomUiFallbackProps) {
     >
       <p className="text-sm font-medium text-fg">{title}</p>
       <p className="text-sm text-fg-label">{why}</p>
-      {reason !== 'timeout' && reason !== 'gone' && reason && (
+      {!known && reason && (
         <details className="text-xs text-fg-hint">
           <summary className="cursor-pointer">{t('custom.details')}</summary>
           <pre className="mt-1 whitespace-pre-wrap break-words font-mono">

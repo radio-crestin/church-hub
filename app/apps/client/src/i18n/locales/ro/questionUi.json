@@ -114,6 +114,9 @@
     "timeout": "A durat prea mult să apară.",
     "gone": "Nu mai e disponibil: roagă agentul să-l arate din nou.",
     "error": "Nu s-a putut afișa.",
-    "details": "Detalii"
+    "details": "Detalii",
+    "navigated": "A încercat să deschidă o pagină web, așa că a fost închis.",
+    "held": "Data trecută a blocat aplicația. Încarcă-l doar dacă ai nevoie de el.",
+    "load": "Încarcă-l"
   }
 }
