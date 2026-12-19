@@ -45,8 +45,8 @@ const PRIMARY = `${TARGET} bg-primary text-white active:bg-primary/90`
 
 /**
  * What is live at the bottom of a phone, in one low row: the way to the
- * control room (a small picture of it, then "Proiecție"), taking the row's
- * free room, and its kind's icon (a tap opens it, its name spoken and shown
+ * control room (a small picture of what is live), taking the row's free
+ * room, and its kind's icon (a tap opens it, its name spoken and shown
  * as a tooltip), then Stop, previous and next under the thumb, previous and
  * next as tall as the row allows. Without the picture, next takes the free
  * room. The same row on every page, its own controls or the live strip.

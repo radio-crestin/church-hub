@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 
 import type { NativeWindowSettings } from '~/features/sidebar-config/types'
-import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { UnreadBadge } from './unread-badge'
 import { UnreadDot } from './unread-dot'
 import { useSidebarLinkHandlers } from './use-sidebar-link-handlers'
@@ -17,7 +16,6 @@ interface SidebarItemProps {
   className?: string
   disabled?: boolean
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void
-  shortcut?: string
   /** Page ID for window management */
   pageId: string
   /** Native window settings for this page */
@@ -43,7 +41,6 @@ export function SidebarItem({
   className = '',
   disabled = false,
   onClick,
-  shortcut,
   pageId,
   nativeWindowSettings,
   iconName,
@@ -111,12 +108,6 @@ export function SidebarItem({
           count={unreadCount}
           label={unreadLabel}
           isCollapsed={isCollapsed}
-        />
-      )}
-      {shortcut && !isCollapsed && (
-        <KeyboardShortcutBadge
-          shortcut={shortcut}
-          className="hidden md:inline-flex ml-auto"
         />
       )}
     </>
