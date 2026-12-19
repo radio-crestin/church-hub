@@ -8,9 +8,21 @@ import type { ConsoleKind, MixParam, MixTarget } from '../types'
 
 const KINDS: ConsoleKind[] = ['x32', 'xair']
 
+/** A mute group (`/config/mute/N`) is pressed while mixing, like a mute, though the console keeps it among its settings. */
+const MUTE_GROUP = /^\/config\/mute\/\d$/
+
+/** The setup an address is for who may write it: mixScope's, with the console's preferences (`/-prefs`) its own settings and a mute group the mix. */
+function setupOfAddress(address: string, kind: ConsoleKind): SceneSetup | null {
+  if (MUTE_GROUP.test(address)) return null
+  if (address.startsWith('/-prefs/')) return 'console'
+  const scope = mixScope(address, sceneFamily(kind))
+  return scope === 'sound' ? null : scope
+}
+
 /**
- * The setup a parameter is (routing, +48V, the console's own settings) by
- * the one rule (mixScope), or null for the mix's sound or a parameter no
+ * The setup a parameter is (routing, +48V, the console's own settings and
+ * preferences), which only `mixing.setup` may write, by the one rule
+ * (mixScope), or null for the mix's sound, a mute group or a parameter no
  * console has: on the connected console, else on the first kind that has
  * it, so a mix saved with no console connected is judged too.
  */
@@ -21,11 +33,7 @@ export function setupOfParam(
   const connected = getMixingStatus().console?.kind
   for (const kind of connected ? [connected] : KINDS) {
     try {
-      const scope = mixScope(
-        mixParamAddress(kind, target, param),
-        sceneFamily(kind),
-      )
-      return scope === 'sound' ? null : scope
+      return setupOfAddress(mixParamAddress(kind, target, param), kind)
     } catch (error) {
       if (!(error instanceof MixingInputError)) throw error
     }

@@ -213,7 +213,7 @@ export const mixingScenesPaths = {
             withSetup: {
               type: 'boolean',
               description:
-                "Writes routing, +48V and the console's own settings too.",
+                "Writes routing, +48V and the console's own settings too: needs `mixing.setup` (not for a `dryRun`).",
             },
           },
         }),
@@ -222,6 +222,10 @@ export const mixingScenesPaths = {
         '200': {
           description: 'Restored, all of it or in part (`partial`)',
           content: dataOf(restoreResult),
+        },
+        '403': {
+          description: '`withSetup` without `mixing.setup`',
+          content: errorBody,
         },
         '404': { description: 'No such scene', content: errorBody },
         '409': notConnected,

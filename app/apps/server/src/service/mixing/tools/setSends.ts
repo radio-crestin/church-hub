@@ -1,4 +1,4 @@
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 
@@ -18,7 +18,7 @@ export interface SendInput {
 /** Monitor and FX sends: each channel's send into a bus. AI Mixing: /mixing-sends. */
 export function setSends(
   sends: SendInput[],
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   return writeChanges(
     sends.flatMap(({ channel, bus, ...values }) =>

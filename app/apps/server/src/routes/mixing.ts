@@ -142,10 +142,10 @@ async function answer(
           () => readJson(req),
           userId,
         )) ??
-        (await answerMixingScenes(req, url, userId)) ??
+        (await answerMixingScenes(req, url, userId, checkPermission)) ??
         (await answerMixingMixers(req, url, userId)) ??
         (await answerMixingLocators(req, url)) ??
-        (await answerMixingMoments(req, url, userId)) ??
+        (await answerMixingMoments(req, url, userId, checkPermission)) ??
         (await answerMixingWatch(req, url)) ??
         (await answerMixingRouting(req, url)) ??
         (await answerMixingMeters(req, url, () => readJson(req))) ??

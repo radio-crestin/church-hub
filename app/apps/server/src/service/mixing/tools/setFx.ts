@@ -1,4 +1,4 @@
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import { connectedSession } from '../console/consoleConnection'
@@ -20,7 +20,7 @@ export interface FxInput {
 /** An effect in the rack, and a strip's insert. AI Mixing: /mixing-fx. */
 export function setFx(
   input: FxInput,
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   const changes: MixValue[] = []
   if (input.number !== undefined) {

@@ -1,4 +1,4 @@
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, type MixFields, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 
@@ -15,7 +15,7 @@ export interface MainInput {
 /** The main mix: level, balance, and its processing. AI Mixing: /mixing-main. */
 export function setMain(
   { pan, values, ...main }: MainInput,
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   return writeChanges(
     fieldChanges({ kind: 'main' }, { ...main, 'mix/pan': pan, ...values }),

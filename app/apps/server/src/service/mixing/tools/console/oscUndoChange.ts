@@ -1,8 +1,11 @@
 import { z } from 'zod'
 
+import { getAppliedGroup } from '../../changes/log/getAppliedGroup'
+import { getChange } from '../../changes/log/getChange'
 import { undoChange } from '../../changes/undo/undoChange'
 import { undoGroup } from '../../changes/undo/undoGroup'
 import { MixingInputError } from '../../console/mixingErrors'
+import { requireSetupPermission } from '../../console/requireSetupPermission'
 import { defineTool } from '../../mcp/defineTool'
 
 export const oscUndoChangeTool = defineTool({
@@ -28,6 +31,15 @@ export const oscUndoChangeTool = defineTool({
     if ((changeId === undefined) === (groupId === undefined)) {
       throw new MixingInputError('Give a `changeId` or a `groupId`')
     }
+    // An undo writes back what the changes replaced: it needs what writing them needs.
+    const changes =
+      changeId === undefined
+        ? getAppliedGroup(groupId as string)
+        : [getChange(Number(changeId))].filter((c) => c !== null)
+    requireSetupPermission(
+      changes.map(({ change }) => change),
+      caller.permissions,
+    )
     const options = { force, userId: caller.userId, agent: caller.agent }
     const result =
       changeId === undefined

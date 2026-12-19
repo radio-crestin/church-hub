@@ -35,7 +35,7 @@ export {
   type MixParamInfo,
   readTargetParams,
 } from './console/readTargetParams'
-export { setupOfParam } from './console/setupOfParam'
+export { writesSetup } from './console/writesSetup'
 export type { SavedConsole } from './consoles/types'
 export type * from './locators/types'
 export { onMixingEvent } from './mixingEvents'

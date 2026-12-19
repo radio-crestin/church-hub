@@ -1,5 +1,7 @@
 import { parseChangeFilter } from './mixing-change-filter'
 import { readBody, timeOf } from './mixing-request'
+import { refuseSetupRestore } from './mixing-setting-access'
+import type { CheckPermission } from '../middleware/route-permissions'
 import { MixingInputError } from '../service/mixing'
 import { withSetupTags } from '../service/mixing/changes/withSetupTags'
 import { getMixingStatus } from '../service/mixing/console/consoleConnection'
@@ -19,6 +21,7 @@ export async function answerMixingMoments(
   req: Request,
   url: URL,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   switch (`${req.method} ${url.pathname}`) {
     case 'GET /api/mixing/changes/diff':
@@ -27,10 +30,13 @@ export async function answerMixingMoments(
       const body = await readBody(req)
       const at = timeOf(body.at, 'at')
       if (at === undefined) throw new MixingInputError('Give an `at`')
+      const withSetup = body.withSetup === true
+      const refused = refuseSetupRestore({ withSetup }, checkPermission)
+      if (refused) return refused
       const result = await restoreMoment(
         at,
         { source: 'operator', reason: null, userId },
-        { withSetup: body.withSetup === true },
+        { withSetup },
       )
       return Response.json({ data: result })
     }

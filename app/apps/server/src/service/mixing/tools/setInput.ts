@@ -1,4 +1,4 @@
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import { channelHeadamp } from '../console/channelHeadamp'
@@ -23,7 +23,7 @@ export interface InputInput {
 /** Gain staging and input conditioning: preamp gain, phantom, HPF, polarity, delay. AI Mixing: /mixing-input. */
 export async function setInput(
   input: InputInput,
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   const target = { kind: 'channel' as const, number: input.channel }
   const changes: MixValue[] = fieldChanges(target, {

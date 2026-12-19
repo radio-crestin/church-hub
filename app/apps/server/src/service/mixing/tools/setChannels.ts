@@ -1,5 +1,5 @@
 import { toBitmap } from './prefixed'
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import type { MixValue, StripTarget } from '../types'
@@ -25,7 +25,7 @@ export interface ChannelInput {
 /** Show layout: names, colours, a balanced static mix, pan, DCA and mute groups, stereo links. AI Mixing: /mixing-channels. */
 export function setChannels(
   channels: ChannelInput[],
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   const changes: MixValue[] = channels.flatMap(
     ({ target, pan, dcas, muteGroups, link, ...values }) => [

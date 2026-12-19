@@ -1,4 +1,4 @@
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import { mixParamOfAddress } from '../console/mixParamOfAddress'
@@ -16,7 +16,7 @@ export type ParameterWrite =
  */
 export function setParameters(
   writes: ParameterWrite[],
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   const changes = writes.map((write) =>
     'address' in write

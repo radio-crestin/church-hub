@@ -1,4 +1,6 @@
 import { IMPORT_BODY_BYTES, optionalName, readBody } from './mixing-request'
+import { refuseSetupRestore } from './mixing-setting-access'
+import type { CheckPermission } from '../middleware/route-permissions'
 import {
   MixingInputError,
   MixingNotFoundError,
@@ -55,6 +57,7 @@ async function answerScene(
   id: number,
   action: string | undefined,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   switch (`${req.method} ${action ?? ''}`) {
     case 'GET ': {
@@ -83,14 +86,19 @@ async function answerScene(
     }
     case 'POST restore': {
       const body = await readBody(req)
+      const setup = {
+        withSetup: body.withSetup === true,
+        dryRun: body.dryRun === true,
+      }
+      const refused = refuseSetupRestore(setup, checkPermission)
+      if (refused) return refused
       // 200 even when the console stopped answering midway (`failed`): what was written is in the group, and Undo takes it back.
       const result = await restoreScene(
         id,
         {
           strips: strings(body.strips, 'strips'),
           categories: strings(body.categories, 'categories'),
-          dryRun: body.dryRun === true,
-          withSetup: body.withSetup === true,
+          ...setup,
         },
         { source: 'operator', reason: null, userId },
       )
@@ -136,13 +144,23 @@ export async function answerMixingScenes(
   req: Request,
   url: URL,
   userId: number | null,
+  checkPermission: CheckPermission,
 ): Promise<Response | null> {
   const route = `${req.method} ${url.pathname}`
   const one =
     /^\w+ \/api\/mixing\/scenes\/(\d+)(?:\/(diff|restore|file|undelete))?$/.exec(
       route,
     )
-  if (one) return answerScene(req, url, Number(one[1]), one[2], userId)
+  if (one) {
+    return answerScene(
+      req,
+      url,
+      Number(one[1]),
+      one[2],
+      userId,
+      checkPermission,
+    )
+  }
   switch (route) {
     case 'GET /api/mixing/scenes':
       return Response.json({

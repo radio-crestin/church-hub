@@ -1,4 +1,4 @@
-import type { MixWriter } from './types'
+import type { ToolWriter } from './types'
 import { fieldChanges, type MixFields, writeChanges } from './writeFields'
 import type { TrackedResult } from '../changes/types'
 import type { MixValue } from '../types'
@@ -20,7 +20,7 @@ export interface BusInput {
 /** Bus structure: names, levels, stereo links, matrix sends. AI Mixing: /mixing-busses. */
 export function setBuses(
   buses: BusInput[],
-  writer: MixWriter,
+  writer: ToolWriter,
 ): Promise<TrackedResult> {
   const changes: MixValue[] = buses.flatMap(
     ({ number, pan, link, values, ...main }) => [
