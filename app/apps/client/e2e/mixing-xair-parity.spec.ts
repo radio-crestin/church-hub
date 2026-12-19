@@ -54,6 +54,17 @@ async function lastGroup(request: APIRequestContext): Promise<string> {
   return (await res.json()).data.changes[0].groupId
 }
 
+/** A console snapshot slot's recall scope, as Church Hub reads it from the console. */
+async function scopeOf(request: APIRequestContext, slot: number) {
+  const res = await request.get('/api/mixing/console-snapshots')
+  expect(res.status()).toBe(200)
+  const slots = (await res.json()).data.slots as {
+    slot: number
+    scope: string
+  }[]
+  return slots.find((s) => s.slot === slot)?.scope
+}
+
 async function openStrip(page: Page, strip: string, target: string) {
   await page.goto('/mixing?view=mixer')
   await page.getByTestId(`mixing-strip-${strip}-select`).click()
@@ -249,5 +260,175 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
     await expect(
       insert.getByRole('slider', { name: 'Mod Speed', exact: true }),
     ).toBeVisible()
+  })
+
+  test("a console snapshot's recall scope, from its menu and by its MCP tools, with Undo", async ({
+    page,
+    request,
+  }) => {
+    const saved = await request.post(
+      '/api/mixing/tools/console_snapshot_save',
+      {
+        data: { slot: 7, name: 'Sunday', confirmed: true },
+      },
+    )
+    expect(saved.status(), await saved.text()).toBe(200)
+
+    await page.goto('/mixing?view=console&part=snapshots')
+    await page.getByTestId('mixing-console-snapshot-7-menu').click()
+    await page.getByTestId('mixing-console-snapshot-7-scope').click()
+    const dialog = page.getByTestId('mixing-console-snapshot-scope-dialog')
+    // Keep the main LR (section 32) and every DCA safe.
+    await dialog.getByTestId('mixing-snapshot-scope-31').click()
+    for (const dca of [32, 33, 34, 35]) {
+      await dialog.getByTestId(`mixing-snapshot-scope-${dca}`).click()
+    }
+    await dialog.getByRole('button', { name: 'Save scope' }).click()
+    const expected = `${'+'.repeat(31)}-----${'+'.repeat(23)}`
+    await expect.poll(() => scopeOf(request, 7)).toBe(expected)
+    await expect(page.getByTestId('mixing-console-snapshot-7')).toContainText(
+      'Keeps 5 sections as they are',
+    )
+
+    // One Undo puts the scope back.
+    const undo = await request.post(
+      `/api/mixing/changes/groups/${await lastGroup(request)}/undo`,
+    )
+    expect(undo.status()).toBe(200)
+    await expect.poll(() => scopeOf(request, 7)).not.toBe(expected)
+
+    // The same by MCP: rename (logged) and scope, then list.
+    const renamed = await request.post(
+      '/api/mixing/tools/console_snapshot_rename',
+      { data: { slot: 7, name: 'Sunday AM' } },
+    )
+    expect(renamed.status()).toBe(200)
+    const scoped = await request.post(
+      '/api/mixing/tools/console_snapshot_scope',
+      { data: { slot: 7, scope: expected } },
+    )
+    expect(scoped.status()).toBe(200)
+    const listed = await request.post(
+      '/api/mixing/tools/console_snapshots_list',
+      {
+        data: {},
+      },
+    )
+    const slots = (await listed.json()).data.slots as {
+      slot: number
+      name: string
+      scope: string
+    }[]
+    expect(slots.find((s) => s.slot === 7)).toMatchObject({
+      name: 'Sunday AM',
+      scope: expected,
+    })
+    const bad = await request.post('/api/mixing/tools/console_snapshot_scope', {
+      data: { slot: 7, scope: '+-+' },
+    })
+    expect(bad.status()).toBe(400)
+  })
+
+  test("Copy and Paste: one strip's chosen sections onto another, as one change", async ({
+    page,
+    request,
+  }) => {
+    const gate = await request.post('/api/mixing/tools/mixing_gate', {
+      data: { target: 'channel:5', thr: -30, on: true },
+    })
+    expect(gate.status()).toBe(200)
+    const eqBefore = await onConsole('/ch/06/eq/1/g')
+
+    const detail = await openStrip(page, 'ch/05', 'channel:5')
+    await detail.getByTestId('mixing-detail-copy').click()
+    // The copy lives in the page, as in X AIR Edit: the next strip is chosen without a reload.
+    await page.getByTestId('mixing-strip-ch/06-select').click()
+    await expect(detail).toHaveAttribute('data-target', 'channel:6')
+    await detail.getByTestId('mixing-detail-paste').click()
+    const dialog = page.getByTestId('mixing-paste-strip-dialog')
+    for (const section of ['config', 'input', 'eq', 'comp', 'sends']) {
+      await dialog.getByTestId(`mixing-paste-section-${section}`).uncheck()
+    }
+    await dialog.getByRole('button', { name: 'Paste' }).click()
+    await expect
+      .poll(async () => Number(await onConsole('/ch/06/gate/thr')))
+      .toBeCloseTo(Number(await onConsole('/ch/05/gate/thr')), 3)
+    // Only the gate: the EQ stays as it was.
+    expect(await onConsole('/ch/06/eq/1/g')).toBe(eqBefore)
+  })
+
+  test("DCA Spill shows only a DCA's strips", async ({ page, request }) => {
+    const res = await request.post('/api/mixing/apply', {
+      data: {
+        changes: [
+          {
+            target: { kind: 'channel', number: 7 },
+            param: 'grp/dca',
+            value: 2,
+          },
+        ],
+      },
+    })
+    expect(res.status()).toBe(200)
+    await page.goto('/mixing?view=mixer')
+    await expect(page.getByTestId('mixing-meter-ch/01')).toBeAttached()
+    await page.getByTestId('mixing-dca-spill-2').click()
+    await expect(page.getByTestId('mixing-meter-ch/07')).toBeAttached()
+    await expect(page.getByTestId('mixing-meter-ch/01')).toHaveCount(0)
+    await page.getByTestId('mixing-dca-spill-2').click()
+    await expect(page.getByTestId('mixing-meter-ch/01')).toBeAttached()
+  })
+
+  test("Initialise asks for the mixer's name and keeps a backup first", async ({
+    page,
+    request,
+  }) => {
+    const wrong = await request.post('/api/mixing/console-initialise', {
+      data: { confirmName: 'Not it' },
+    })
+    expect(wrong.status()).toBe(400)
+
+    await page.goto('/mixing?view=console&part=preferences')
+    await page.getByTestId('mixing-preferences-initialise').click()
+    const dialog = page.getByTestId('mixing-preferences-initialise-dialog')
+    const confirm = dialog.getByRole('button', { name: 'Initialise' })
+    await expect(confirm).toBeDisabled()
+    await dialog
+      .getByTestId('mixing-preferences-initialise-name')
+      .fill('XR18-EMULATOR')
+    await expect(confirm).toBeEnabled()
+    const answered = page.waitForResponse('**/api/mixing/console-initialise')
+    await confirm.click()
+    const body = await (await answered).json()
+    expect(body.data.backupId).toBeGreaterThan(0)
+  })
+
+  test("an XR16's USB recorder: its transport writes the console's state", async ({
+    page,
+    request,
+  }) => {
+    const xr16 = await startXr18Emulator({
+      ip: '127.0.0.1',
+      port: 0,
+      model: 'XR16',
+    })
+    try {
+      const res = await request.post('/api/mixing/connect', {
+        data: { kind: 'xair', host: '127.0.0.1', port: xr16.port },
+      })
+      expect(res.status()).toBe(200)
+      await page.goto('/mixing?view=console&part=preferences')
+      const recorder = page.getByTestId('mixing-usb-recorder')
+      await expect(recorder).toBeVisible({ timeout: 15_000 })
+      await recorder.getByTestId('mixing-usb-recorder-record').click()
+      await expect
+        .poll(() => consoleParam(request, '/-stat/tape/state'))
+        .toBe('REC')
+    } finally {
+      await request.post('/api/mixing/connect', {
+        data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
+      })
+      await xr16.close()
+    }
   })
 })

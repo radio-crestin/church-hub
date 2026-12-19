@@ -1,4 +1,4 @@
-import { Pencil, Save, Trash2 } from 'lucide-react'
+import { ListChecks, Pencil, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,10 +19,12 @@ interface SnapshotSlotRowProps {
   onLoad: () => void
   onSave: () => void
   onRename: (name: string) => void
+  /** Opens what loading it recalls. */
+  onScope: () => void
   onDelete: () => void
 }
 
-/** A saved slot: its number, name and what it recalls; Load, and Save here, Rename and Delete in its menu. */
+/** A saved slot: its number, name and what it recalls; Load, and Save here, Rename, Recall scope and Delete in its menu. */
 export function SnapshotSlotRow({
   slot,
   isLast,
@@ -32,6 +34,7 @@ export function SnapshotSlotRow({
   onLoad,
   onSave,
   onRename,
+  onScope,
   onDelete,
 }: SnapshotSlotRowProps) {
   const { t } = useTranslation('mixing')
@@ -60,6 +63,14 @@ export function SnapshotSlotRow({
       icon: <Pencil className="h-4 w-4" strokeWidth={1.5} />,
       onSelect: () => setDraft(slot.name),
       testId: `${testId}-rename`,
+    },
+    {
+      id: 'scope',
+      label: t('routingFx.snapshots.scope.open'),
+      description: t('routingFx.snapshots.scope.openHint'),
+      icon: <ListChecks className="h-4 w-4" strokeWidth={1.5} />,
+      onSelect: onScope,
+      testId: `${testId}-scope`,
     },
     {
       id: 'delete',

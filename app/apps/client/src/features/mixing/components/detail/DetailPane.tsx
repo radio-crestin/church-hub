@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { StripClipboard } from './copy-strip/StripClipboard'
 import { DeviceChain } from './DeviceChain'
 import type { ParamWrite } from './paramWrite'
 import { StripMemory } from '../../agents/components/memory/StripMemory'
@@ -90,7 +91,10 @@ export function DetailPane({ target, disabled }: DetailPaneProps) {
       data-target={blockKey}
       className="flex h-full min-h-0 flex-col gap-3 p-3 @2xl:flex-row"
     >
-      <div className="flex min-h-0 min-w-0 flex-col @max-2xl:shrink-0 @2xl:flex-1">
+      <div className="flex min-h-0 min-w-0 flex-col gap-2 @max-2xl:shrink-0 @2xl:flex-1">
+        {target.kind !== 'dca' && (
+          <StripClipboard target={target} name={name} disabled={disabled} />
+        )}
         {params.isLoading ? (
           <Message testId="mixing-detail-loading">
             {t('detail.loading')}

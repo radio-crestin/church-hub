@@ -1,6 +1,6 @@
 # X AIR Edit parity: what Church Hub edits on an X Air console
 
-Every screen and parameter of Behringer's X AIR Edit (XR12, XR16, XR18, X18), its OSC address, and where Church Hub's Mixing edits it (CH-323).
+Every screen and parameter of Behringer's X AIR Edit (XR12, XR16, XR18, X18), its OSC address, and where Church Hub's Mixing edits it (CH-323, CH-336).
 The protocol reference is Behringer's "X AIR Mixer OSC Document" (fw 1.11), its `Parameters.txt` for firmware 1.14, and Patrick-Gilles Maillot's X Air tools; the driver's catalogue is `app/packages/mixer-osc/src/drivers/xair/`.
 
 Status:
@@ -29,7 +29,10 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 | Compressor detector, envelope, hold, auto | `dyn/det,env,hold,auto` | Edits | Detail › Compressor (Show every parameter) |
 | Compressor key source and filter | `dyn/keysrc`, `dyn/filter/*` | Edits | Detail › Compressor, Key row |
 | EQ on, 4 bands (type, frequency, gain, Q), RTA under the curve | `eq/on`, `eq/1..4/type,f,g,q` | Edits | Detail › EQ |
-| Insert on, FX slot | `insert/on`, `insert/fxslot` | Edits (the driver wrote the X32's `insert/sel` before; Verify) | Detail › Insert, with the effect's settings |
+| Insert on, FX slot | `insert/on`, `insert/fxslot` | Edits (the driver wrote the X32's `insert/sel` before; Verify) | Detail › Insert, with the slot's full effect editor |
+| Gate and compressor presets (Kick, Snare, Acoustic, Vocal; Kick, Snare, Bass, Vocal) | `gate/*`, `dyn/*` | Edits, one change, one Undo (values captured from X AIR Edit) | Detail, the strip's ⋯ menu |
+| EQ reset | `eq/1..4` (6 on buses and main) | Edits, X AIR Edit's flat bands | Detail, the strip's ⋯ menu |
+| Copy and paste a strip | every section | Edits: config, input, gate, EQ, compressor and sends, as chosen; same kind of strip; one Undo | Detail, Copy / Paste |
 | Sends 1-10: level | `mix/01..10/level` | Edits | Detail › Sends |
 | Sends: tap, pan on linked buses | `mix/NN/tap`, `pan` | Edits | Detail › Sends |
 | Fader, mute, pan | `mix/fader,on,pan` | Edits | Mixer, Detail |
@@ -48,7 +51,7 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 | Bus link | `/config/buslink/1-2,3-4,5-6` | Edits | Detail › Setup |
 | Compressor (with key source) | `dyn/*` | Edits | Detail › Compressor |
 | Insert | `insert/on`, `insert/fxslot` | Edits | Detail › Insert |
-| EQ mode PEQ / GEQ / TEQ, 6 bands | `eq/mode`, `eq/1..6/*` | Edits | Detail › EQ |
+| EQ mode PEQ / GEQ / TEQ, 6 bands, every band type (LCut, LShv, PEQ, VEQ, HShv, HCut) | `eq/mode`, `eq/1..6/*` | Edits | Detail › EQ |
 | 31-band graphic EQ | `geq/20 .. geq/20k` | Edits (31 faders) | Detail › EQ in GEQ/TEQ mode |
 | Fader, mute, pan, to main | `mix/*` | Edits | Mixer, Detail › Setup |
 | DCA and mute groups | `grp/dca,mute` | Edits | Detail › Setup |
@@ -60,6 +63,7 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 | DCA fader, mute | `/dca/N/fader,on` | Edits | Mixer |
 | DCA name, colour | `/dca/N/config/name,color` | Edits | Mixer (DCA strip's edit button), Detail › Setup |
 | DCA level | `/meters/8` | Shown | Mixer (DCA meters) |
+| DCA spill (show only a DCA's strips) | X AIR Edit's view | Edits | Mixer, the DCA buttons |
 | Mute group masters | `/config/mute/1..4` | Edits, with each group's strips | Mixer (mute-group buttons) |
 
 ## Effects `/fx/1..4`
@@ -67,7 +71,9 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 | X AIR Edit | OSC | Church Hub | Where |
 |---|---|---|---|
 | FX type (61) | `/fx/N/type` | Edits, by name and family; Verify the type order | Routing & FX › Effects, Detail (FX return, insert) |
-| Every FX parameter, in its own units | `/fx/N/par/01..` | Edits, each by its name and unit; a choice by its word | Routing & FX › Effects, Detail |
+| Every FX parameter, in its own units | `/fx/N/par/01..` | Edits, each by its name and unit (ms shown in s from 1000, Hz in k); a switch as a toggle, a choice by its word; double-click resets to the type's default; stereo pairs labelled A/B (Mid/Side) | Routing & FX › Effects, Detail |
+| Tap tempo | the delays' Time | Edits | Routing & FX › Effects, beside the type |
+| Changing the type | `/fx/N/type` | Edits; Undo brings back the old type and its settings | Routing & FX › Effects |
 | GEQ/TEQ effects | `/fx/N/par/*` | Edits as band faders | Routing & FX › Effects |
 | Where a slot is heard | inserts, FX return | Shown | Routing & FX › Effects |
 | FX send level and mute | `/fxsend/N/mix/fader,on` | Edits | Mixer |
@@ -89,8 +95,8 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 |---|---|---|---|
 | 64 snapshots: names, last loaded | `/-snap/01..64/name`, `/-snap/index,name` | Shown | Routing & FX › Console snapshots |
 | Load | `/-snap/load` | Edits: a backup scene first, the changes logged as one group, one Undo | Routing & FX › Console snapshots |
-| Save, rename, delete | `/-snap/save,delete`, `/-snap/NN/name` | Edits (save over and delete ask first) | Routing & FX › Console snapshots |
-| Safes (scope) | `/-snap/NN/scope` | Shown: what loading recalls; editing waits for its format (Verify) | Routing & FX › Console snapshots |
+| Save, rename, delete | `/-snap/save,delete`, `/-snap/NN/name` | Edits (save over and delete ask first and can't be undone: the console doesn't show a slot's contents; rename is undoable) | Routing & FX › Console snapshots |
+| Recall scope (safes) | `/-snap/NN/scope` (59 `+`/`-`, decoded from X AIR Edit) | Edits, by strip, FX slot and section | Routing & FX › Console snapshots, a slot's ⋯ › Recall scope |
 | Church Hub's configurations (.scn) | `/node` | Edits (CH-324) | Mixers |
 
 ## Setup and preferences
@@ -103,14 +109,21 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 | Automix enable and lock X, Y | `/config/amixenable/*`, `amixlock/*` | Edits | Routing & FX › Preferences |
 | Power-on mute, hard mute, DCA mute, play next | `/-prefs/ponmute,hardmute,dcamute,playnext` | Edits | Routing & FX › Preferences |
 | RTA detector | `/-prefs/rta/det` | Edits | Routing & FX › Preferences |
-| RTA decay | `/-prefs/rta/decay` | Not yet: its type comes from the live read (Verify) | |
-| Clock rate, USB interface mode | `/-prefs/clockrate`, `usbifcmode` | Shown: changing either drops the console's audio and Church Hub's USB recording; change it on the console when nothing plays | Routing & FX › Preferences |
-| Key solo | `/-stat/keysolo` 0-39 | Typed as the console answers (status only) | |
+| RTA decay | `/-prefs/rta/decay` | Edits (0.25-16 s; Verify its type) | Routing & FX › Preferences |
+| MIDI (DIN and USB: receive, send, X-OSC, pass-through) | `/-prefs/midiconfig` | Edits | Routing & FX › Preferences |
+| Clock rate, USB interface mode | `/-prefs/clockrate`, `usbifcmode` | Edits, after a warning: changing either drops the console's audio and Church Hub's USB recording | Routing & FX › Preferences |
+| Key solo | `/-stat/keysolo` (OFF, channels, DCAs, buses, LR) | Shown by name (status only) | |
 | Model (XR12, XR16, XR18, X18) | `/info` | In/Out shows that model's outs; Detail and Meters keep the XR18's 16 channels, which every model's engine has | |
-| Mixer name, LAN and Wi-Fi settings | `/-prefs/name`, `/-prefs/lan/*`, `ap/*`, `is/*`, `/-action/updnet` | **Left out** (shown): changing the network the app talks over cuts the connection mid-edit | Routing & FX › Preferences |
-| USB recorder transport (XR12 and XR16) | `/-stat/tape/*` | **Left out**: the XR18 has no recorder; Church Hub records over USB | |
-| Initialise (factory reset) | `/-action/initall` | **Left out**: wipes the console; done on the console itself | |
+| Mixer name | `/-prefs/name` | Edits, after a warning (other apps find the console by it) | Routing & FX › Preferences |
+| LAN and Wi-Fi settings | `/-prefs/lan/*`, `ap/*`, `is/*`, `/-action/updnet` | **Left out** (shown): changing the network the app talks over cuts the connection mid-edit | Routing & FX › Preferences |
+| USB recorder transport (XR12 and XR16) | `/-stat/tape/state` | Edits, on an XR12 or XR16 only (the XR18 has none) | Routing & FX › Preferences › Recorder |
+| Initialise (factory reset) | `/-action/initall` | Edits behind the typed mixer name (mixing.setup); a backup scene first, one Undo restores the mix | Routing & FX › Preferences › Reset |
+| X AIR Edit's own settings (Channel ON buttons, layouts, I/O preset files) | `/-localprefs/*`, the app's files | **Left out**: settings of that app, not of the console | |
 | MIDI dump, firmware update | `/-action/mididump`, firmware over USB | **Left out**: not part of mixing | |
+
+## Agent tools
+
+Every edit above is also an MCP tool with its REST twin (`POST /api/mixing/tools/{name}`, in the OpenAPI spec), logged and undoable like the UI's: the strip tools (`mixing_gate`, `mixing_compressor`, `mixing_eq`, `mixing_channels`, `mixing_fx`, …), `mixing_strip_preset`, `mixing_copy_strip`, the `console_snapshot_*` tools, `console_initialise`, Listen and Clear solo, and `osc_set_parameter` for any raw address. Setup values need mixing.setup (`setupOfParam`).
 
 ## Meters `/meters/0..9`
 
@@ -125,7 +138,7 @@ Every write goes through `POST /api/mixing/apply` and the change log (Undo), and
 | Automix gain reduction | 7 | Shown | Routing & FX › Meters |
 | DCAs | 8 | Shown | Mixer (DCA strips), Routing & FX › Meters |
 | Single-channel detail | 0 | Not needed: banks 1 and 6 cover it | |
-| Recorder (XR12, XR16) | 9 | Left out with the recorder | |
+| Recorder (XR12, XR16) | 9 | Not needed: the transport shows its state | |
 
 Meters stream only while a view that draws them is on screen and the window has focus (CH-259): Routing & FX › Meters subscribes to banks 2, 3, 5, 7 and 8 only while it is open, the Mixer view to bank 8 only while it shows. `/xremotenfb` is renewed every 8 s and meter subscriptions every 7 s, on the console's own timer.
 
@@ -135,4 +148,5 @@ A read-only OSC script (queries only: no writes, no `/xremote`, no `/meters`) re
 - which insert address answers, `insert/fxslot` or `insert/sel`;
 - the gate mode and FX type numbers beside their names (the enum order);
 - `/routing/main/01` against `/routing/main/01/src`, and the same for aux and USB outs;
-- `/-prefs/rta/decay`, `/-stat/keysolo`, `/-stat/tape/state` and the snapshot fields' types.
+- `/-prefs/rta/decay`, `/-stat/keysolo`, `/-stat/tape/state` and the snapshot fields' types;
+- that the console takes a snapshot scope string written by Church Hub, and that `/-action/initall` leaves the network settings (a spare console only).
