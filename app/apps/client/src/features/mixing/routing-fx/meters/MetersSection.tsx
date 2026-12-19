@@ -38,7 +38,7 @@ export function MetersSection() {
           >
             <ul
               aria-label={title}
-              className="mt-3 flex flex-wrap gap-x-1 gap-y-3"
+              className="mt-3 flex flex-wrap gap-x-2 gap-y-3"
             >
               {group.meters.map((meter) => (
                 <ConsoleMeter

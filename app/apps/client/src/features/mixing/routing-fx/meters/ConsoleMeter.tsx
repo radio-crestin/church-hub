@@ -25,7 +25,7 @@ export function ConsoleMeter({ meter, name }: ConsoleMeterProps) {
       {...info}
       aria-label={name}
       data-testid={`mixing-console-meter-${meter.id}`}
-      className="flex w-7 shrink-0 flex-col items-center gap-1"
+      className="flex min-w-7 max-w-16 shrink-0 flex-col items-center gap-1"
     >
       {meter.reduction ? (
         <span aria-hidden="true" className="h-1.5 w-full" />
