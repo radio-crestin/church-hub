@@ -188,6 +188,10 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     const source = page.getByTestId('mixing-console-config-solo-source')
     await source.selectOption('LRPFL')
     await expect.poll(() => onConsole('/config/solo/source')).toBe(2)
+    // Logged as the list says it, not as the console's codes (OFF → LRPFL).
+    await expect(page.getByTestId('mixing-pane-changes')).toContainText(
+      'Nothing → Main LR, solo before fader',
+    )
 
     await expect(page.getByTestId('mixing-preferences-address')).toHaveText(
       '127.0.0.1',

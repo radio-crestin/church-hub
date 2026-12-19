@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import { consoleColorLabel } from './consoleColorLabel'
+import { soloSourceLabel } from './soloSourceLabel'
 
 /** A source the console names by its socket, USB channel or strip ("In05", "U0102", "Ch03", "Bus2"), in words; null for any other. */
 function sourceLabel(value: string, t: TFunction): string | null {
@@ -43,6 +44,7 @@ export function choiceLabel(
     }
     return t('mixing:detail.sidechain.band', { q: value })
   }
+  if (param === '/config/solo/source') return soloSourceLabel(value, t)
   if (param === 'config/insrc' && (value === 'L' || value === 'R')) {
     return t(`mixing:detail.setup.auxIn${value}`)
   }

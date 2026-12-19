@@ -7,6 +7,7 @@ import { ParamControl } from '../../components/detail/ParamControl'
 import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import type { MixParamInfo } from '../../types'
+import { soloSourceLabel } from '../../utils/soloSourceLabel'
 import { byAddress, useConsoleSection } from '../hooks/useConsoleSection'
 import { useConsoleSectionWrite } from '../hooks/useConsoleSectionWrite'
 import { ConsoleChoice } from '../routing/ConsoleChoice'
@@ -18,16 +19,6 @@ const SECTIONS = [
   'config/amixlock',
   '-prefs',
 ] as const
-
-/** Solo bus sources (`/config/solo/source`) with a name of their own; the rest are said as the console says them. */
-const SOLO_SOURCE_KEYS: Record<string, string> = {
-  OFF: 'off',
-  LR: 'lr',
-  LRPFL: 'lrPfl',
-  LRAFL: 'lrAfl',
-  AUX: 'aux',
-  U1718: 'usb',
-}
 
 /**
  * Preferences: how the console links channel pairs, solos to the phones,
@@ -109,18 +100,12 @@ export function PreferencesSection() {
         testId="mixing-preferences-solo"
       >
         {soloSource && (
-          <div className="w-44">
+          <div className="w-64 max-w-full">
             <ConsoleChoice
               info={soloSource}
               options={soloSourceValues.map((value) => ({
                 value,
-                label: SOLO_SOURCE_KEYS[value]
-                  ? t(
-                      `routingFx.preferences.soloSource.${SOLO_SOURCE_KEYS[value]}`,
-                    )
-                  : value
-                      .replace(/^Bus(\d)(\d)$/, 'Bus $1-$2')
-                      .replace(/^Bus(\d)$/, 'Bus $1'),
+                label: soloSourceLabel(value, t),
               }))}
               label={t('routingFx.preferences.soloSourceLabel')}
               showLabel
