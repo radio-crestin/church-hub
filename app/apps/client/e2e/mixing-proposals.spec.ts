@@ -14,6 +14,7 @@ import {
   removeFakeAgents,
 } from './helpers/fake-agents'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { signedInUser } from './helpers/signed-in-user'
 
 /**
  * Saved proposals and the Mix review gate (CH-325): a Mix review session
@@ -22,7 +23,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * names its mixer (CH-324), shows that as a grey tag, and a person applies
  * (a console backup first, then one undoable change group), dismisses, or
  * applies them all. The fake Claude Code (helpers/fake-claude-stream.mjs)
- * plays the agent; the real one never runs.
+ * plays the agent; the real one never runs. A change to the console's
+ * setup (routing, +48V) needs `mixing.setup` from the person applying it.
  */
 
 interface Proposal {
@@ -315,6 +317,49 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
       expect(a.snapshotId).toBe(b.snapshotId)
       expect(a.groupId).not.toBe(b.groupId)
     } finally {
+      await agent.dispose()
+    }
+  })
+
+  test("a change to the console's setup needs mixing.setup from the person applying it", async ({
+    request,
+    baseURL,
+  }) => {
+    const agent = await asAgent(request)
+    const token = await signedInUser(request, baseURL as string, [
+      'mixing.view',
+      'mixing.control',
+    ])
+    const operator = await playwrightRequest.newContext({
+      baseURL,
+      extraHTTPHeaders: { Cookie: `user_auth=${token}` },
+    })
+    try {
+      const phantom = await tool<Proposal>(agent, 'proposal_save', {
+        reason: 'Phantom power on the choir condenser',
+        changes: [{ target: 'headamp:6', param: 'phantom', value: true }],
+      })
+      const refused = await operator.post(
+        '/api/mixing/tools/app_proposal_decide',
+        { data: { id: phantom.id, decision: 'apply' } },
+      )
+      expect(refused.status()).toBe(403)
+      expect((await refused.json()).error).toContain('mixing.setup')
+      // Apply all leaves it pending, with why.
+      const all = await tool<{ left: { id: string; reason: string }[] }>(
+        operator,
+        'app_proposals_apply_all',
+        {},
+      )
+      expect(all.left.find((l) => l.id === phantom.id)?.reason).toContain(
+        'mixing.setup',
+      )
+      const after = (await proposals(request)).find(
+        (p) => p.id === phantom.id,
+      ) as Proposal
+      expect(after.status).toBe('pending')
+    } finally {
+      await operator.dispose()
       await agent.dispose()
     }
   })

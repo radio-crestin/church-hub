@@ -8,11 +8,11 @@ export const appProposalsApplyAllTool = defineTool({
   name: 'app_proposals_apply_all',
   description:
     'For the app: the person applies every pending proposal that can be applied now, oldest first. One console backup comes first, then each is its own change group, ' +
-    'undone on its own in Changes. Those for the virtual mixer or another console stay pending, with why (`left`).',
+    'undone on its own in Changes. Those for the virtual mixer or another console, and setup changes (routing, +48V) without `mixing.setup`, stay pending, with why (`left`).',
   input: z.object({}),
   permission: 'mixing.control',
   run: (_input, caller) => {
     requirePerson(caller)
-    return applyAllProposals(caller.userId)
+    return applyAllProposals(caller.userId, caller.permissions)
   },
 })
