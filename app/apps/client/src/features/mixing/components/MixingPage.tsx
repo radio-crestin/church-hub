@@ -36,7 +36,13 @@ import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { RecordingsView } from '../recordings/components/RecordingsView'
 import { RoomsView } from '../rooms/components/RoomsView'
 import { TerminalsView } from '../terminals/components/TerminalsView'
-import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
+import type {
+  LayerRef,
+  MixingPane,
+  MixingView,
+  SetupSection,
+  StreamPlace,
+} from '../types'
 import { allStrips } from '../utils/allStrips'
 import { infoLineSetting } from '../utils/mixingSettings'
 import { mixTargetKey } from '../utils/mixValueKey'
@@ -49,9 +55,11 @@ interface MixingPageProps {
   layer: LayerRef | undefined
   /** Setup's open section. */
   section: SetupSection | undefined
+  /** A place of the view opened full width: Stream's broadcast mix. */
+  place: StreamPlace | undefined
   onNavigate: (
     view: MixingView,
-    options?: { layer?: LayerRef; section?: SetupSection },
+    options?: { layer?: LayerRef; section?: SetupSection; place?: StreamPlace },
   ) => void
 }
 
@@ -123,6 +131,7 @@ function MixingWorkspace({
   view,
   layer,
   section,
+  place,
   onNavigate,
   isWide,
 }: MixingPageProps & { isWide: boolean }) {
@@ -224,7 +233,11 @@ function MixingWorkspace({
           {view === 'recordings' && <RecordingsView />}
           {view === 'rooms' && <RoomsView />}
           {view === 'stream' && (
-            <StreamView onBrowse={() => toggle('browser', true)} />
+            <StreamView
+              place={place}
+              onPlace={(next) => onNavigate('stream', { place: next })}
+              onBrowse={() => toggle('browser', true)}
+            />
           )}
           {view === 'settings' && <SetupView section={section} />}
           {view === 'agents' && (

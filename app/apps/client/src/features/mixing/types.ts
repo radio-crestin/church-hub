@@ -83,7 +83,19 @@ export interface HostFxTarget {
   label: string
 }
 
-/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), or Host FX on the virtual mixer. */
+/**
+ * The broadcast mix on the virtual mixer (CH-299): the whole mix, a channel, group or effects bus by name, or the
+ * master; `insert` one effect of its chain. `label` names it ("Broadcast · Kick").
+ */
+export interface BroadcastTarget {
+  kind: 'broadcast'
+  node: 'mix' | 'channel' | 'group' | 'fx' | 'master'
+  name?: string
+  insert?: string
+  label: string
+}
+
+/** What a value sets: a strip, a channel's send, an effect, a preamp, any other console parameter (`console`, its address in `param`), or Host FX or the broadcast mix on the virtual mixer. */
 export type MixTarget =
   | StripTarget
   | { kind: 'send'; channel: number; bus: number }
@@ -91,6 +103,7 @@ export type MixTarget =
   | { kind: 'headamp'; number: number }
   | { kind: 'console' }
   | HostFxTarget
+  | BroadcastTarget
 
 export type MixParamValue = boolean | number | string
 
@@ -157,6 +170,9 @@ export type MixingView =
   | 'stream'
   | 'settings'
   | 'agents'
+
+/** A place of Stream opened full width (`/mixing?view=stream&place=broadcast`). */
+export type StreamPlace = 'broadcast'
 
 /** Setup's sections, one per entry of SETUP_SECTIONS. */
 export type { SetupSection } from './components/setup/setupSections'

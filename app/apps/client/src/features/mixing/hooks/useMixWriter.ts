@@ -11,6 +11,7 @@ import { applyToMixState } from '../utils/applyToMixState'
 import { createMixWriter } from '../utils/createMixWriter'
 import { mixingErrorKey } from '../utils/mixingErrorKey'
 import { mixTargetKey, mixValueKey } from '../utils/mixValueKey'
+import { newGestureId } from '../utils/newGestureId'
 import {
   holdPendingMixValue,
   releasePendingMixValue,
@@ -68,9 +69,4 @@ export function useMixWriter() {
     },
     [queryClient, send],
   )
-}
-
-/** A drag's id; crypto.randomUUID needs a secure page, which a phone on the church's network isn't. */
-function newGestureId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }

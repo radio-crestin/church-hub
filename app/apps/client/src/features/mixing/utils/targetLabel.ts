@@ -26,7 +26,7 @@ function stripsOf(mix: MixState | undefined, kind: MixStrip['kind']) {
   ].filter((strip) => strip.kind === kind)
 }
 
-/** What a mix value sets, by the console's names: "Lead Vox", "Main", "Lead Vox → Mon Vox", "Effect 1"; a Host FX slot or effect by its own ("Vox Chain · Vocal Plate"). */
+/** What a mix value sets, by the console's names: "Lead Vox", "Main", "Lead Vox → Mon Vox", "Effect 1"; a Host FX slot or effect, or the broadcast mix's, by its own ("Vox Chain · Vocal Plate", "Broadcast · Kick"). */
 export function targetLabel(
   target: MixTarget,
   mix: MixState | undefined,
@@ -47,6 +47,7 @@ export function targetLabel(
     case 'console':
       return t('mixing:strip.console')
     case 'hostfx':
+    case 'broadcast':
       return target.label
     default:
       return stripName(

@@ -22,6 +22,10 @@ interface EffectCardProps {
     change: Omit<EffectChange, 'slotId' | 'effectId'> & { preset?: string },
   ) => void
   onRemove: () => void
+  /** Its test id, when not a Host FX slot's (the broadcast mix's inserts). */
+  testId?: string
+  /** Its gain reduction's key in the levels frame, when not a Host FX slot's. */
+  reductionId?: string
 }
 
 /**
@@ -37,10 +41,11 @@ export function EffectCard({
   canControl,
   onSet,
   onRemove,
+  testId = `hostfx-effect-${slotId}-${effect.id}`,
+  reductionId = meterId(slotId, effect.id),
 }: EffectCardProps) {
   const { t } = useTranslation('mixing')
   const name = info?.name ?? live?.name ?? effect.effect
-  const testId = `hostfx-effect-${slotId}-${effect.id}`
   const knobs = info?.params.filter((p) => !p.meter) ?? []
   const reduces = info?.params.some((p) => p.meter && p.id === 'reduction')
   const items: ActionMenuItem[] = [
@@ -115,7 +120,7 @@ export function EffectCard({
         )}
         {reduces && (
           <GainReductionMeter
-            stripId={meterId(slotId, effect.id)}
+            stripId={reductionId}
             device="comp"
             className="h-[4.5rem] w-1.5 shrink-0 self-center"
             testId={`${testId}-reduction`}

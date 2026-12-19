@@ -4,6 +4,7 @@ import { isConsoleConnected } from './isConsoleConnected'
 import { onConsoleValue } from '../../console/consoleValueListeners'
 import { readConsoleValues } from '../../console/readStripValues'
 import { mixingLogger } from '../../logger'
+import { emitMixingEvent } from '../../mixingEvents'
 import { currentConsole } from '../../recordings/currentConsole'
 import { readRouting } from '../../routing/readRouting'
 import type { RoutingSnapshot } from '../../routing/types'
@@ -93,4 +94,5 @@ export async function sendConsoleStates({
     for (const { source } of changed) sent.delete(source)
     throw error
   })
+  emitMixingEvent({ type: 'broadcast' })
 }

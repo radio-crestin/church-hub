@@ -1,5 +1,5 @@
 /** A meter set a page watches: the strips' levels and gain reduction, the analyser, or Host FX's slots (`hostfx:<slot>:in`, `:out`, gain reduction by `hostfx:<slot>:<effect>`). */
-export type MeterSet = 'levels' | 'rta' | 'hostfx'
+export type MeterSet = 'levels' | 'rta' | 'hostfx' | 'broadcast'
 
 /** A strip's level in dBFS: one number, or left and right (the main LR). */
 export type StripLevel = number | [number, number]

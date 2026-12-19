@@ -76,6 +76,10 @@ export async function applyBroadcastNow(
     countAutomationWrites(keys, input.source === 'ai')
   }
   if (logged.touched && !logged.quiet) emitMixingEvent({ type: 'changes' })
+  // Its pages read the new setup once: after a drag, not on each of its moves.
+  if (allowed.length > 0 && (!input.gesture || input.gesture.end)) {
+    emitMixingEvent({ type: 'broadcast' })
+  }
   return {
     groupId,
     mixer: VIRTUAL_MIXER,
