@@ -3399,7 +3399,7 @@
     "measure": {
       "mic": {
         "title": "Measurement mic",
-        "hint": "The mic plugged into a console input, and that input set up for it.",
+        "hint": "The mic plugged into a console input or an audio interface, and set up for it.",
         "setup": "Mic setup",
         "model": "Mic model",
         "input": "Console input",

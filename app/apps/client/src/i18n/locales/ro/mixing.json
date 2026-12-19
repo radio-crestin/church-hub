@@ -3468,7 +3468,7 @@
     "measure": {
       "mic": {
         "title": "Microfonul de măsurare",
-        "hint": "Microfonul pus într-o intrare a consolei și intrarea pregătită pentru el.",
+        "hint": "Microfonul pus într-o intrare a consolei sau a unei interfețe audio, pregătită pentru el.",
         "setup": "Microfon",
         "model": "Modelul microfonului",
         "input": "Intrarea consolei",
