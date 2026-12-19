@@ -1958,13 +1958,11 @@ function BiblePage() {
               onActiveTabChange={setPhoneTab}
               className="lg:flex-1 lg:min-h-0"
             />
-            {/* A phone's bar is there while something is live (with a small
-                picture of it) or a searched verse waits to be shown. */}
-            {!isLargeScreen && (!isPhone || isLive || showSearchedVerse) && (
+            {/* The bar, with the screen, is always there on a phone. */}
+            {!isLargeScreen && (
               <PhoneSlideControls
                 testId="bible-phone"
                 keepsTabBar
-                showsLive={isPhone && isLive}
                 // A song (or anything but the Bible) on the screens: previous
                 // and next move it, as in the control room.
                 movesLive={isLive && tempContentType !== 'bible'}

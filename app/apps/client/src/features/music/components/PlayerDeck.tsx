@@ -45,7 +45,10 @@ export function PlayerDeck({ player }: { player: ServerAudioPlayer }) {
       )}
       <div className="space-y-3 group-data-[stuck=true]/pinned:flex group-data-[stuck=true]/pinned:items-center group-data-[stuck=true]/pinned:gap-2 group-data-[stuck=true]/pinned:space-y-0">
         <div className="min-w-0 group-data-[stuck=true]/pinned:flex-1">
-          <NowPlaying currentTrack={player.currentTrack} />
+          <NowPlaying
+            currentTrack={player.currentTrack}
+            isPlaying={state.isPlaying}
+          />
         </div>
 
         <div className="group-data-[stuck=true]/pinned:hidden">

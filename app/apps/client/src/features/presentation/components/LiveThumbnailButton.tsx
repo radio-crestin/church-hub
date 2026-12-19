@@ -6,17 +6,21 @@ import { ScreenThumbnail } from './ScreenThumbnail'
 import { usePreviewScreen } from '../hooks/usePreviewScreen'
 
 /**
- * The way to the control room at the start of a phone's live bar: a small
- * picture of what is on the screens, outlined as live, the same at any width
- * (the picture says where it goes; its name is spoken). An account that may
- * not see the screens gets an icon in place of the picture.
+ * The way to the control room at the start of a phone's live bar: the
+ * screen itself, as wide as the row leaves it, its picture as tall as the
+ * row, outlined as live while something is (the picture says where it
+ * goes; its name is spoken). An account that may not see the screens gets
+ * an icon in place of the picture.
  */
 export function LiveThumbnailButton({
   testId,
+  isLive,
   wide = true,
 }: {
   testId: string
-  /** Taking the row's free room; else as wide as the picture. */
+  /** Something is on the screens: outlined in the projector's red. */
+  isLive: boolean
+  /** Taking the row's free room; else small, leaving it to a waiting Show. */
   wide?: boolean
 }) {
   const { t } = useTranslation('presentation')
@@ -30,18 +34,17 @@ export function LiveThumbnailButton({
       aria-label={t('livePreview.openControlRoom')}
       title={t('livePreview.openControlRoom')}
       data-testid={`${testId}-live-thumbnail`}
-      className={`flex h-13 min-w-0 items-center justify-center rounded-lg bg-field px-1.5 text-fg active:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${wide ? 'flex-1' : 'shrink-0'}`}
+      data-live={isLive ? 'true' : 'false'}
+      className={`flex h-14 items-center justify-center overflow-hidden rounded-lg bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${wide ? 'min-w-14 flex-1' : 'w-16 shrink-0'} ${isLive ? 'ring-2 ring-live' : 'ring-1 ring-line'}`}
     >
-      <span className="relative flex h-9 aspect-video shrink-0 items-center justify-center overflow-hidden rounded-md bg-black ring-2 ring-live">
-        {canView ? (
-          // Black while the screen is still on its way, like the screen itself.
-          <span className="pointer-events-none absolute inset-0 flex items-center">
-            {previewScreen && <ScreenThumbnail screenId={previewScreen.id} />}
-          </span>
-        ) : (
-          <MonitorPlay size={20} strokeWidth={1.5} className="text-fg-label" />
-        )}
-      </span>
+      {canView ? (
+        // Black while the screen is still on its way, like the screen itself.
+        <span className="pointer-events-none flex h-full max-w-full aspect-video items-center">
+          {previewScreen && <ScreenThumbnail screenId={previewScreen.id} />}
+        </span>
+      ) : (
+        <MonitorPlay size={22} strokeWidth={1.5} className="text-fg-label" />
+      )}
     </button>
   )
 }

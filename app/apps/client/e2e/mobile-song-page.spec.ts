@@ -159,11 +159,11 @@ test.describe('A song on a phone', () => {
       expect(
         (next?.x ?? 0) - ((prev?.x ?? 0) + (prev?.width ?? 0)),
       ).toBeLessThanOrEqual(8)
-      // Previous and next as tall as the row allows, both compact: the
-      // control room's button takes the row's free room (CH-318).
-      expect(prev?.height ?? 0).toBeGreaterThan(hide?.height ?? 0)
+      // One height for the row; previous and next the widest buttons, the
+      // screen taking the row's free room (CH-318).
+      expect(prev?.height ?? 0).toBe(hide?.height ?? 0)
       expect(next?.height ?? 0).toBe(prev?.height ?? 0)
-      expect(next?.height ?? 0).toBeGreaterThanOrEqual(52)
+      expect(next?.height ?? 0).toBeGreaterThanOrEqual(56)
       expect(prev?.width ?? 0).toBeGreaterThan(hide?.width ?? 0)
       expect(
         Math.abs((next?.width ?? 0) - (prev?.width ?? 0)),
@@ -192,7 +192,7 @@ test.describe('A song on a phone', () => {
       )
       // One low row.
       const bar = await page.getByTestId('song-phone-controls').boundingBox()
-      expect(bar?.height ?? 0).toBeLessThanOrEqual(62)
+      expect(bar?.height ?? 0).toBeLessThanOrEqual(66)
       await expect(page.locator('[data-testid^="workspace-tab-"]')).toHaveCount(
         0,
       )
@@ -245,8 +245,10 @@ test.describe('A song on a phone', () => {
 
       await page.getByTestId('song-phone-hide').click()
       await expect.poll(() => presentedSlideIndex(request)).toBeNull()
-      // Nothing live: no bar at all, the slides reach the tab bar.
-      await expect(page.getByTestId('song-phone-controls')).toHaveCount(0)
+      // Nothing live: the bar stays, its screen empty.
+      await expect(
+        page.getByTestId('song-phone-live-thumbnail'),
+      ).toHaveAttribute('data-live', 'false')
     })
   }
 
