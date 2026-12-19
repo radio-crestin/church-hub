@@ -2549,6 +2549,8 @@
     "recordingError": {
       "deviceLost": "The sound card went away.",
       "processStopped": "The audio process stopped.",
+      "stopTimedOut": "The audio process didn't answer the stop in time: what was recorded until then is kept.",
+      "stopFailed": "The recording didn't stop cleanly: {{detail}}",
       "stopped": "The recording stopped.",
       "appStoppedImport": "Church Hub stopped before the import finished: import it again.",
       "appStoppedRecording": "Church Hub stopped while recording: what was recorded until then is kept.",

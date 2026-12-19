@@ -56,6 +56,8 @@ export interface DeviceDriver {
   getSnapshotScnNodes?(nodes: string[]): Promise<string[]>;
   /** Pushes .scn node lines to the device. Nothing confirms them: read the nodes back to know what took. */
   pushSnapshotScn(lines: string[]): Promise<void>;
+  /** Runs `run`, whose writes may reach the device together, all of them by the time it resolves. */
+  writeBatch<T>(run: () => Promise<T>): Promise<T>;
   startMonitoring(onChange: (param: ParameterValue) => void): () => void;
   stopMonitoring(): void;
 }

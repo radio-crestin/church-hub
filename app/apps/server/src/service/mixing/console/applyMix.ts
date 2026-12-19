@@ -13,7 +13,8 @@ export interface ApplyMixResult {
 }
 
 /**
- * Writes mix values to the connected console, in order, each read back. All
+ * Writes mix values to the connected console, in order, each read back, as
+ * one write batch (the practice mixer saves its scene once, not per value). All
  * are checked against the console first (MixingInputError, nothing written);
  * a value the console doesn't take stops the rest. Each applied value carries
  * its parameter by its one name and what the console had before, for an
@@ -27,24 +28,26 @@ export async function applyMix(changes: MixValue[]): Promise<ApplyMixResult> {
   )
   const applied: AppliedMixValue[] = []
   try {
-    for (const { change, address, meta, wire } of writes) {
-      try {
-        const before = await currentValue(session, address)
-        session.ownWrites.announce([address])
-        const written = await session.driver.setParameter(address, wire)
-        session.ownWrites.confirm(address, written.value)
-        recordValue(session, written)
-        emitConsoleValue({ address, value: written.value, own: true })
-        applied.push({
-          change,
-          before: loggedValue(session, address, meta, before),
-          after: loggedValue(session, address, meta, written.value),
-        })
-      } catch (error) {
-        return { applied, failed: { change, error: String(error) } }
+    return await session.driver.writeBatch(async () => {
+      for (const { change, address, meta, wire } of writes) {
+        try {
+          const before = await currentValue(session, address)
+          session.ownWrites.announce([address])
+          const written = await session.driver.setParameter(address, wire)
+          session.ownWrites.confirm(address, written.value)
+          recordValue(session, written)
+          emitConsoleValue({ address, value: written.value, own: true })
+          applied.push({
+            change,
+            before: loggedValue(session, address, meta, before),
+            after: loggedValue(session, address, meta, written.value),
+          })
+        } catch (error) {
+          return { applied, failed: { change, error: String(error) } }
+        }
       }
-    }
-    return { applied, failed: null }
+      return { applied, failed: null }
+    })
   } finally {
     flushStrips(session)
   }
