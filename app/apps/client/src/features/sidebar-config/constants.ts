@@ -250,7 +250,7 @@ export const BUILTIN_ITEMS: Record<BuiltInMenuItemId, BuiltInItemDefinition> = {
     icon: SlidersHorizontal,
     labelKey: 'sidebar:navigation.mixing',
     to: '/mixing',
-    permission: 'mixing.use',
+    permission: 'mixing.view',
     pcOnly: true,
   },
   kiosk: {

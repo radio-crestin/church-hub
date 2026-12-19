@@ -59,6 +59,8 @@ test('the desktop app is named Church Hub, keeps church-hub where installs find 
     expect(conf.bundle.externalBin).toEqual([
       'bin/church-hub-sidecar',
       'bin/church-hub-ffmpeg',
+      'bin/church-hub-audio',
+      'bin/church-hub-plugin-host',
     ])
   })
 

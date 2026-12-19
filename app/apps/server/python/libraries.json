@@ -1,0 +1,41 @@
+{
+  "python": "3.12",
+  "core": [
+    { "name": "numpy", "use": "arrays, FFTs, dB math" },
+    {
+      "name": "scipy",
+      "use": "scipy.signal: filters, Welch spectra, cross-correlation (delay/polarity), peaks; scipy.stats"
+    },
+    {
+      "name": "pandas",
+      "use": "tables: meters over time, change logs, per-channel stats"
+    },
+    {
+      "name": "soundfile",
+      "use": "read/write WAV, FLAC, W64 (recordings' tracks)"
+    },
+    {
+      "name": "matplotlib",
+      "use": "static plots saved as PNG (spectrograms, waterfalls)"
+    },
+    {
+      "name": "plotly",
+      "use": "interactive charts: fig.write_html(...) then page_show, or church_hub.show_figure(fig)"
+    },
+    {
+      "name": "librosa",
+      "use": "what a channel sounds like: spectral centroid/rolloff/flatness/contrast, mel and MFCC, onsets, tempo, pitch (pyin), chroma; church_hub.mixcheck runs it on a recording"
+    }
+  ],
+  "extras": [
+    {
+      "name": "pyloudnorm",
+      "use": "LUFS integrated loudness and loudness range (ITU-R BS.1770)"
+    },
+    { "name": "seaborn", "use": "quick statistical plots on pandas data" },
+    {
+      "name": "pyroomacoustics",
+      "use": "room simulation, RT60 from impulse responses, beamforming"
+    }
+  ]
+}

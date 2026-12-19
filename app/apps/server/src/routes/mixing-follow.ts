@@ -2,7 +2,7 @@ import {
   MIX_LAYER_PATH,
   MIXING_FOLLOW_PERMISSIONS,
 } from './mixing-follow-permissions'
-import { refuseSettings } from './mixing-setting-access'
+import { refuseSetup } from './mixing-setting-access'
 import {
   type CheckPermission,
   checkRoutePermission,
@@ -10,10 +10,8 @@ import {
 import {
   MixingInputError,
   MixingNotConnectedError,
-  type MixParam,
   type MixValue,
   mixValueKey,
-  parseMixParam,
   parseMixValue,
 } from '../service/mixing'
 import {
@@ -78,6 +76,16 @@ function parseValues(body: Record<string, unknown>) {
   return values.map(parseMixValue)
 }
 
+/** A parameter without a value (`{ target, param }`), checked like a value. */
+function parseMixParam(raw: unknown) {
+  const param = (raw as { param?: unknown } | null)?.param
+  const { target } = parseMixValue({
+    ...(raw as object),
+    value: param === 'on' ? true : 0,
+  })
+  return { target, param: param as 'on' | 'level' }
+}
+
 function parsePatch(body: Record<string, unknown>) {
   const list = (field: 'set' | 'remove') => {
     const items = body[field] ?? []
@@ -102,30 +110,20 @@ function parseParams(body: Record<string, unknown>) {
   return body.params.map(parseMixValue)
 }
 
+type MixParamRef = Pick<MixValue, 'target' | 'param'>
+
 const savedValues = (scope: MixLayerScope, key: string) =>
   readMixLayer(scope, key)?.values ?? []
 
 /** What saving `after` over `before` changes: values set or changed, and parameters dropped. */
-function changedParams(before: MixValue[], after: MixValue[]): MixParam[] {
-  const keyOf = (value: MixParam) => mixValueKey(value.target, value.param)
+function changedParams(before: MixValue[], after: MixValue[]): MixParamRef[] {
+  const keyOf = (value: MixParamRef) => mixValueKey(value.target, value.param)
   const was = new Map(before.map((value) => [keyOf(value), value.value]))
   const kept = new Set(after.map(keyOf))
   return [
     ...after.filter((value) => was.get(keyOf(value)) !== value.value),
     ...before.filter((value) => !kept.has(keyOf(value))),
   ]
-}
-
-/**
- * What a capture writes: every parameter it reads back from the console
- * (whatever value the request gave), plus the saved ones it drops.
- */
-function capturedParams(
-  saved: MixValue[],
-  params: MixValue[] | null,
-): MixParam[] {
-  if (!params) return saved
-  return [...params, ...changedParams(saved, params)]
 }
 
 async function answer(
@@ -135,9 +133,8 @@ async function answer(
 ): Promise<Response | null> {
   const { pathname } = url
   // A mix applies on its own: who may change one is checked like a direct
-  // write. What needs a confirmation is never kept in one (saveMixLayer, 400).
-  const refuse = (params: MixParam[]) =>
-    refuseSettings(params, checkPermission, true)
+  // write (the console's setup needs mixing.setup).
+  const refuse = (params: MixParamRef[]) => refuseSetup(params, checkPermission)
   if (req.method === 'GET' && pathname === '/api/mixing/mixes') {
     return Response.json({ data: readMixLayers() })
   }
@@ -147,7 +144,11 @@ async function answer(
   ) {
     const body = await req.json().catch(() => ({}))
     const params = parseParams(body)
-    const refused = refuse(capturedParams(savedValues('default', ''), params))
+    // It writes every parameter it reads back, plus the saved ones it drops.
+    const saved = savedValues('default', '')
+    const refused = refuse(
+      params ? [...params, ...changedParams(saved, params)] : saved,
+    )
     if (refused) return refused
     return Response.json({ data: await captureDefaultMix(params) })
   }
@@ -167,8 +168,6 @@ async function answer(
   }
   if (req.method === 'DELETE' && MIX_LAYER_PATH.test(pathname)) {
     const { scope, key } = layerOf(pathname, false)
-    const refused = refuse(savedValues(scope, key))
-    if (refused) return refused
     if (!removeMixLayer(scope, key)) throw new NotFoundError('No such mix')
     return Response.json({ data: { removed: true } })
   }

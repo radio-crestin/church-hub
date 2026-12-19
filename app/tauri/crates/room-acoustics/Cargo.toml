@@ -1,0 +1,24 @@
+[package]
+name = "room-acoustics"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+description = "Church Hub's room acoustics maths: predictions from a room's 3D model and analysis of measured impulse responses, JSON in and JSON out"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# preserve_order keeps the results' keys in the order the tools read them; float_roundtrip keeps numbers exact.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+hound = "3"
+realfft = "3"
+# BS.1770 / EBU R128 loudness and true peak for the mix analysis (pure Rust, MIT)
+ebur128 = "0.1"
+rustfft = "6"
+# Mic calibration files: the "freq dB [phase]" rows and the sensitivity/serial lines.
+regex = "1"
+# Room modes of any shape: a sparse finite-difference eigen-solve.
+faer = { version = "0.24", default-features = false, features = ["std", "sparse-linalg", "rayon"] }
+rayon = "1"
+# The room-mode cache's key per geometry.
+sha1_smol = "1"

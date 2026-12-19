@@ -2,40 +2,50 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { MixingPage } from '~/features/mixing'
 import { warmMixingPage } from '~/features/mixing/loaders/warmMixingPage'
-import type { MixingTab } from '~/features/mixing/types'
-import { isMixingTab } from '~/features/mixing/utils/isMixingTab'
+import type { MixingView, SetupSection } from '~/features/mixing/types'
+import { isMixingView } from '~/features/mixing/utils/isMixingView'
+import { isSetupSection } from '~/features/mixing/utils/isSetupSection'
 import {
   layerFromParam,
   layerToParam,
 } from '~/features/mixing/utils/layerParam'
 
 interface MixingSearch {
-  tab?: MixingTab
-  /** The Mixes tab's layer: `default`, `scene:<name>`, `song:<id>`. */
+  view?: MixingView
+  /** The mix open in the Service view: `default`, `scene:<name>`, `song:<id>`. */
   layer?: string
+  /** Setup's open section. */
+  section?: SetupSection
 }
 
 export const Route = createFileRoute('/mixing/')({
+  // Each key is set, to undefined when it isn't valid: a key left out would
+  // keep the raw value the router parsed (an old `view=changes` link).
   validateSearch: (search: Record<string, unknown>): MixingSearch => ({
-    ...(isMixingTab(search.tab) ? { tab: search.tab } : {}),
-    ...(layerFromParam(search.layer) ? { layer: String(search.layer) } : {}),
+    view: isMixingView(search.view) ? search.view : undefined,
+    layer: layerFromParam(search.layer) ? String(search.layer) : undefined,
+    section: isSetupSection(search.section) ? search.section : undefined,
   }),
   component: MixingRoute,
   loader: () => warmMixingPage(),
 })
 
 function MixingRoute() {
-  const { tab = 'service', layer } = Route.useSearch()
+  const { view = 'service', layer, section } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   return (
     <MixingPage
-      tab={tab}
+      view={view}
       layer={layerFromParam(layer)}
-      onNavigate={(next, nextLayer) =>
+      section={section}
+      onNavigate={(next, options = {}) =>
         navigate({
           search: {
-            ...(next === 'service' ? {} : { tab: next }),
-            ...(nextLayer ? { layer: layerToParam(nextLayer) } : {}),
+            ...(next === 'service' ? {} : { view: next }),
+            ...(options.layer ? { layer: layerToParam(options.layer) } : {}),
+            ...(next === 'settings' && options.section
+              ? { section: options.section }
+              : {}),
           },
         })
       }

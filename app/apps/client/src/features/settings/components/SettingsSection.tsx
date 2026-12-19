@@ -5,9 +5,9 @@ import { SectionHeader } from '~/ui/page'
 
 interface SettingsSectionProps {
   title?: string
-  description?: string
+  description?: ReactNode
   icon?: LucideIcon
-  children: ReactNode
+  children?: ReactNode
   /** Buttons on the right of the title. */
   actions?: ReactNode
   testId?: string

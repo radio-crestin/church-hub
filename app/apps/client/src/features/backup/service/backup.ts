@@ -68,6 +68,9 @@ export interface BackupCounts {
   bibleTranslations: number
   users: number
   screens: number
+  mixingSnapshots: number
+  mixingBackups: number
+  mixingChanges: number
 }
 
 export interface BackupSchedule {

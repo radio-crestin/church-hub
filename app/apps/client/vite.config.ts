@@ -9,6 +9,7 @@ import viteTsConfigPaths from 'vite-tsconfig-paths'
 
 import { appChunks } from './appChunks'
 import { serverInBrowser } from './browserServerBuild'
+import { buildStamp } from './buildStamp'
 import { isPhoneAppBuild } from './phoneAppBuild'
 import {
   isPublicAppBuild,
@@ -139,6 +140,7 @@ const config = defineConfig(({ command, mode }) => {
       }),
       tailwindcss(),
       viteReact(),
+      buildStamp(),
       ...(isPublicAppBuild ? publicAppPlugins() : []),
     ],
     ...(isPublicAppBuild && { base: publicAppBase }),

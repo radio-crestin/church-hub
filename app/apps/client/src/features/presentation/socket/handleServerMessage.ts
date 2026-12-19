@@ -8,6 +8,9 @@ import {
   applyLivestreamMessage,
   isLivestreamMessage,
 } from '~/features/livestream/socket/applyLivestreamMessage'
+import { receiveMeterFrame } from '~/features/mixing/meters/service/meterStore'
+import { receiveRecordingLive } from '~/features/mixing/recordings/service/recordingLiveStore'
+import { refreshMixingQueries } from '~/features/mixing/utils/refreshMixingQueries'
 import { NOTIFICATIONS_QUERY_KEY } from '~/features/notifications/service/notificationsApi'
 import { slideTemplatesQueryKey } from '~/features/slide-templates/hooks/useSlideTemplates'
 import { applyTemplatePreview } from '~/features/slide-templates/utils/applyTemplatePreview'
@@ -45,6 +48,17 @@ export function handleServerMessage(
   queryClient: QueryClient,
   message: ServerMessage,
 ): void {
+  // Meter frames come 20 times a second: they go to the meter store,
+  // outside React, and never render the app.
+  const frame = message as ServerMessageData
+  if (frame.type === 'mixing_meters' || frame.type === 'mixing_rta') {
+    receiveMeterFrame(frame)
+    return
+  }
+  if (frame.type === 'mixing_recording_live') {
+    receiveRecordingLive(frame.payload)
+    return
+  }
   updateSocketInfo((info) => ({
     messageCount: info.messageCount + 1,
     lastMessageAt: Date.now(),
@@ -145,9 +159,10 @@ export function handleServerMessage(
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY })
       break
     case 'mixing_changed':
-      // The console's data stays behind /api/mixing: the Mixing page reads
-      // what it shows again from there.
-      void queryClient.invalidateQueries({ queryKey: ['mixing'] })
+      // The mixer changed (its connection, a strip, a block's parameters, a
+      // mix or a change logged): the Mixing page reads again only what
+      // changed, from /api/mixing.
+      refreshMixingQueries(queryClient, data.payload)
       break
     case 'schedule_automation':
       // The presentation runner moved on, started or stopped

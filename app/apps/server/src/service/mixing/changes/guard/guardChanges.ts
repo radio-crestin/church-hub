@@ -16,7 +16,8 @@ export interface GuardedChange {
 
 /**
  * Checks automation's or the assistant's changes against the operator's
- * locks and the safety limits (checkChange). Throws as applyMix does for a
+ * locks and the safety limits (checkChange); a proposal a person applied
+ * isn't held to the agent's pace. Throws as applyMix does for a
  * change the console doesn't have, or when it isn't connected.
  */
 export async function guardChanges(
@@ -26,7 +27,8 @@ export async function guardChanges(
   const keys = input.changes.map((c) => mixValueKey(c.target, c.param))
   const locked = lockedKeys(keys)
   const preacherChannel = getPreacherChannel()
-  const aiTooSoon = input.source === 'ai' && aiSetTooSoon()
+  const paced = input.approved !== true
+  const aiTooSoon = paced && input.source === 'ai' && aiSetTooSoon()
   return input.changes.map((change, i) => {
     const key = keys[i] as string
     const now = current[i] as MixParamValue
@@ -35,7 +37,7 @@ export async function guardChanges(
       source: input.source,
       current: now,
       locked: locked.has(key),
-      tooManyWrites: aiTooSoon || tooManyWrites(key),
+      tooManyWrites: aiTooSoon || (paced && tooManyWrites(key)),
       preacherChannel,
       userRule: input.userRule === true,
     })

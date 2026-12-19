@@ -1,10 +1,5 @@
 {
   "title": "Mixing",
-  "tabs": {
-    "service": "Service",
-    "mixer": "Mixer",
-    "setup": "Setup"
-  },
   "state": {
     "disconnected": "Mixer disconnected",
     "connecting": "Connecting…",
@@ -21,8 +16,33 @@
     "held": "Manual",
     "resume": "Resume",
     "resumeLabel": "Resume automation for {{name}}",
-    "console": "Console",
-    "consoleHint": "DCAs, FX, routing"
+    "select": "Select {{name}}",
+    "preacher": "Preacher’s channel, protected",
+    "auxin": "Aux {{number}}",
+    "fxreturn": "FX ret {{number}}",
+    "fxsend": "FX send {{number}}",
+    "matrix": "Matrix {{number}}",
+    "dca": "DCA {{number}}",
+    "fx": "Effect {{number}}",
+    "headamp": "Input {{number}}",
+    "console": "Mixer",
+    "pan": "Pan",
+    "panLabel": "{{name}} pan",
+    "panInfo": "{{name}} pan: where it sits between left and right",
+    "panCentre": "C",
+    "panLeft": "L{{amount}}",
+    "panRight": "R{{amount}}",
+    "eqCurve": "{{name}} EQ curve",
+    "chainLabel": "{{name}} {{device}}",
+    "chain": {
+      "gate": "Gate",
+      "eq": "EQ",
+      "dyn": "Comp",
+      "insert": "Insert"
+    },
+    "listen": "Listen",
+    "listenLabel": "Listen to {{name}} on the phones",
+    "listenInfo": "Listen: solos this strip alone on the console's phones. Press again to put every solo back."
   },
   "errors": {
     "noPermission": "You don’t have permission to change the mixer.",
@@ -36,25 +56,37 @@
     "notAnsweringTitle": "The mixer isn’t answering",
     "notAnsweringHint": "Check that it’s on and its network cable is in. Church Hub keeps trying.",
     "disconnectedTitle": "No mixer connected",
-    "disconnectedHint": "Connect the church’s mixer in Setup, or try the demo mixer.",
+    "disconnectedHint": "Connect the church’s mixer in Settings, or try the practice mixer.",
     "askToConnect": "Ask whoever looks after the sound to connect the mixer.",
-    "openSetup": "Open Setup"
+    "openSetup": "Open Settings"
   },
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
+    "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
     "setupLocked": "Only someone with the right to set up the mixer can change it here.",
-    "noPreacher": "Choose the preacher’s channel in Setup, so automation never turns it down.",
+    "noPreacher": "Choose the preacher’s channel in Settings, so automation never turns it down.",
     "choosePreacher": "Choose"
   },
   "service": {
     "strips": "Strips"
   },
   "mixer": {
-    "channels": "Channels",
-    "buses": "Buses",
-    "main": "Main",
-    "console": "Console",
-    "viewLabel": "Strips shown"
+    "fold": "Fold {{group}}",
+    "unfold": "Unfold {{group}}",
+    "size": {
+      "compact": "Compact",
+      "standard": "Standard",
+      "tall": "Tall"
+    },
+    "groups": {
+      "channels": "Inputs",
+      "auxins": "Aux in",
+      "fxreturns": "FX returns",
+      "buses": "Buses",
+      "fxsends": "FX sends",
+      "matrices": "Matrices",
+      "dcas": "DCAs"
+    }
   },
   "setup": {
     "connect": "Connect",
@@ -84,24 +116,79 @@
       "x32": "X32 or M32",
       "xair": "X Air (XR12, XR16, XR18, MR18)",
       "host": "IP address",
-      "port": "Port",
-      "needsHost": "Type the IP address to connect."
+      "port": "Port"
     },
-    "demo": {
-      "title": "Demo mixer (X32)",
-      "offer": "No mixer here? Try a simulated X32 with a church’s channels.",
-      "try": "Try the demo mixer",
-      "note": "Simulated: nothing you change here reaches the real sound."
+    "practice": {
+      "title": "Practice mixer",
+      "description": "A pretend X32 with a small band, to learn Mixing without touching the real sound.",
+      "use": "Use the practice mixer",
+      "inUse": "In use"
     },
     "preacher": {
       "title": "Preacher’s channel",
       "description": "Automation never mutes or turns down this channel, or the main mix, so the preacher is always heard.",
       "none": "Not chosen"
+    },
+    "consoles": {
+      "title": "Consoles",
+      "description": "The mixers this computer knows. One is connected at a time.",
+      "none": "None saved yet. Connecting to one saves it here.",
+      "practiceAddress": "On this computer",
+      "kind": {
+        "x32": "X32",
+        "xair": "X Air"
+      },
+      "nameLabel": "Console name",
+      "rename": "Rename {{name}}",
+      "forget": "Forget",
+      "forgetLabel": "Forget {{name}}",
+      "forgetTitle": "Forget {{name}}?",
+      "forgetMessage": "It leaves the list. You can add it again by finding it or typing its address.",
+      "forgetActive": "This is the mixer in use: it is disconnected and leaves the list."
+    },
+    "sections": {
+      "label": "Settings sections",
+      "devices": "Devices",
+      "safety": "Safety",
+      "playbooks": "Playbooks",
+      "stage": "Stage",
+      "people": "People and bands",
+      "equipment": "Equipment",
+      "console-setup": "Console setup"
+    },
+    "title": "Settings",
+    "groups": {
+      "band": "Band and stage",
+      "console": "Console",
+      "agents": "Agents",
+      "settings": "App settings"
+    },
+    "settingsLink": "Layout and AI agents",
+    "descriptions": {
+      "devices": "The mixer this computer uses, the others it knows, and how to add one.",
+      "safety": "What automation and agents may never turn down."
+    },
+    "soloLoop": {
+      "title": "Solo loop",
+      "description": "Cable the console's Phones output back into one or two of its inputs and choose them here: Listen then hears whatever is soloed. These channels stay muted and in no mix, so the phones never feed back.",
+      "left": "Phones left comes back on",
+      "right": "Phones right comes back on",
+      "none": "Not cabled",
+      "connectFirst": "Connect a console first.",
+      "safe": "Safe. Listen hears it on USB {{usb}}.",
+      "deaf": "No USB send carries these channels, so Listen can't hear them. Point a USB send at them.",
+      "fix": "Make it safe",
+      "problem": {
+        "unmuted": "Ch {{channel}} is unmuted: the loop is heard wherever it goes.",
+        "main": "Ch {{channel}} is on the main mix: the phones feed back into themselves.",
+        "send": "Ch {{channel}} sends {{db}} dB to {{what}}: the phones feed back round.",
+        "usbReturn": "Ch {{channel}} plays USB instead of its input: it doesn't hear the phones.",
+        "dca": "Ch {{channel}} is in DCA {{dcas}}: unmuting that DCA unmutes the loop."
+      }
     }
   },
   "changes": {
     "title": "Changes",
-    "close": "Close changes",
     "loading": "Reading the changes…",
     "empty": "No changes yet. Every change to the mixer shows here, with Undo.",
     "older": "Show older",
@@ -114,16 +201,10 @@
     "notUndoable": "This change can’t be undone.",
     "partlyUndone_one": "Undone, except {{count}} change that was made again since.",
     "partlyUndone_other": "Undone, except {{count}} changes that were made again since.",
-    "heldCount_one": "{{count}} held",
-    "heldCount_other": "{{count}} held",
     "send": "{{channel}} → {{bus}}",
     "on": "On",
     "muted": "Muted",
     "unknown": "?",
-    "param": {
-      "level": "Fader",
-      "on": "Mute"
-    },
     "source": {
       "operator": "Someone in Church Hub",
       "automation": "Automation",
@@ -135,7 +216,8 @@
       "locked": "Not made: held by hand",
       "protected": "Not made: protected",
       "step_too_large": "Not made: too big a jump",
-      "rate_limited": "Not made: too many at once"
+      "rate_limited": "Not made: too many at once",
+      "solo_loop": "Not made: would break the solo loop"
     },
     "locks": {
       "hint": "Automation leaves these alone until you resume them.",
@@ -145,188 +227,3241 @@
       "title_other": "{{count}} controls held by hand"
     },
     "showMore_one": "Show {{count}} more",
-    "showMore_other": "Show {{count}} more"
+    "showMore_other": "Show {{count}} more",
+    "off": "Off",
+    "emptyFiltered": "No changes in this span. Turn on more lanes or pick a longer time.",
+    "reason": {
+      "whileAway": "Changed on the mixer while nobody watched",
+      "restore": "Restored {{name}}",
+      "restoreUnnamed": "Restored a snapshot",
+      "moment": "Back to {{time}}",
+      "configuration": "Switched to {{name}}"
+    },
+    "loadFailed": "Couldn't read the changes.",
+    "otherMixer": "Not undone: it was made on another console. Connect that console first."
   },
   "follow": {
+    "following": "Following the service",
+    "paused": "Paused",
+    "disconnected": "Mixer disconnected",
     "pause": "Pause",
-    "resume": "Resume"
+    "resume": "Resume",
+    "review": "Review what this mix sets"
   },
   "mixes": {
-    "default": "Default mix"
+    "default": "Default mix",
+    "capture": "Save the current mixer as default",
+    "overrides": "Overrides",
+    "noOverrides": "No overrides yet.",
+    "now": "Now",
+    "notSet": "Not set",
+    "sceneLabel": "Scene: {{name}}",
+    "songLabel": "Song: {{title}}",
+    "scopeHint": {
+      "default": "What the mixer goes back to when no scene or song changes it.",
+      "scene": "Applies while this scene is on. Leaving it goes back to the default mix.",
+      "song": "Applies while this song is on screen. It wins over the scene and the default mix."
+    },
+    "affectsRoom": "Changes what the room hears too, not only the stream.",
+    "remove": "Remove this override",
+    "levelLabel": "{{name}} level",
+    "removeSetting": "Remove {{name}}",
+    "add": {
+      "title": "Add an override for",
+      "song": "A song",
+      "scene": "A scene",
+      "sceneName": "OBS scene name",
+      "confirm": "Add",
+      "noScenes": "No scenes yet. Make them on the Livestream page."
+    },
+    "order": "Songs override scenes, scenes override the default mix.",
+    "summary": {
+      "mutes_one": "{{count}} mute",
+      "mutes_other": "{{count}} mutes",
+      "faders_one": "{{count}} fader",
+      "faders_other": "{{count}} faders",
+      "sends_one": "{{count}} send",
+      "sends_other": "{{count}} sends",
+      "none": "Nothing yet"
+    },
+    "panel": {
+      "title": "What it overrides",
+      "defaultTitle": "What the default sets",
+      "empty": {
+        "default": "The default mix sets nothing yet. Save the current mixer as default, or add settings.",
+        "scene": "Nothing overridden: this scene uses the default mix.",
+        "song": "Nothing overridden: this song uses the default mix."
+      }
+    },
+    "sendTo": "Send to {{bus}}",
+    "defaultSays": "Default: {{value}}",
+    "notInDefault": "not set",
+    "addMutes": "Add the mutes from the mixer now",
+    "addDifferences": "Add everything that differs from the default",
+    "noDifferences": "Nothing on the mixer differs from the default mix.",
+    "addOne": "Add one setting, as the mixer has it now",
+    "addParamLabel": "Add {{name}}’s {{what}}",
+    "showAll": "Show every strip",
+    "showNamed": "Show named strips only",
+    "needsMixer": "Connect the mixer to add settings from it.",
+    "orphaned": {
+      "scene": "Scene deleted",
+      "song": "Song deleted"
+    },
+    "close": "Close the mix"
   },
-  "inspector": {
-    "open": "Every setting of {{name}}",
-    "close": "Close",
-    "loading": "Reading the mixer…",
-    "failed": "These settings couldn’t be read from the mixer.",
-    "band": "Band {{number}}",
-    "matrix": "Matrix {{number}}",
-    "fx": "FX {{number}}",
-    "direct": "Changes the console now, in every scene",
-    "needsSetup": "Only who may set up the mixer can change this",
-    "confirm": {
-      "title": "Change {{name}} to {{value}}?",
-      "message": "This changes the console now, in every scene and song. It isn’t saved in a mix.",
-      "action": "Change it"
+  "views": {
+    "label": "Mixing views",
+    "shortcut": "{{view}} ({{key}})",
+    "service": "Service",
+    "mixer": "Mixer",
+    "stream": "Stream",
+    "recordings": "Recordings",
+    "rooms": "Rooms",
+    "settings": "Settings",
+    "agents": "Agents"
+  },
+  "bar": {
+    "noConsole": "No mixer",
+    "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
+    "practice": "practice",
+    "protected": "Preacher protected",
+    "notProtected": "Preacher not protected",
+    "protectedInfo": "Automation and agents never mute or lower the preacher’s channel or the main mix. Change it in Settings.",
+    "notProtectedInfo": "No preacher’s channel is chosen, so nothing keeps it from being muted. Choose it in Settings.",
+    "agentMixing": "AI is mixing",
+    "undo": "Undo {{what}} ({{key}})",
+    "redo": "Redo {{what}} ({{key}})",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
+    "pane": "{{pane}} ({{key}})",
+    "backTo": "{{what}}, back to {{value}}"
+  },
+  "panes": {
+    "browser": "Browser",
+    "detail": "Detail",
+    "detailOf": "Detail · {{name}}",
+    "changes": "Changes",
+    "agent": "Agent",
+    "close": "Close {{pane}}"
+  },
+  "info": {
+    "selected": "{{name}} is selected. ← → move the selection; 1–6 switch views.",
+    "idle": "Point at a control to see what it does. Select a strip by its name."
+  },
+  "controls": {
+    "info": "{{info}}. {{value}}. {{hint}}",
+    "hint": "Drag, or type a value. Shift for fine steps, double-click to reset.",
+    "fader": "{{name}}: how loud it is in the mix",
+    "faderHint": "Drag, arrows for 1 dB, Shift for fine steps, double-click for 0 dB.",
+    "typeLabel": "Type a value for {{name}}"
+  },
+  "timeline": {
+    "hint": "Every change to the mixer, whoever made it, with Undo. Tap the track to see what changed since then, or a flag or a diamond to compare with it, and step back from there.",
+    "capture": "Capture",
+    "captureHint": "Keep what you just did: the mix as it is now, as a snapshot",
+    "mark": "Mark",
+    "markHint": "Put a flag at this moment",
+    "lanesLabel": "Who made the changes",
+    "lane": {
+      "people": "People",
+      "desk": "On the mixer",
+      "agents": "Assistant",
+      "automation": "Automatic",
+      "snapshots": "Snapshots"
     },
-    "sections": {
-      "level": "Level, mute and pan",
-      "input": "Input",
-      "eq": "EQ",
-      "gate": "Gate",
-      "compressor": "Compressor",
-      "sends": "Sends",
-      "delay": "Delay",
-      "insert": "Insert",
-      "groups": "DCA and mute groups",
-      "automix": "Automix",
-      "name": "Name & colour",
-      "other": "Other"
+    "onlyStrip": "Only {{name}}",
+    "rangeLabel": "Show",
+    "range": {
+      "15m": "Last 15 minutes",
+      "1h": "Last hour",
+      "3h": "Last 3 hours",
+      "24h": "Last 24 hours"
     },
-    "console": {
+    "trackLabel": "The service on a time ruler",
+    "locatorLabel": "Flag {{name}}",
+    "groupLabel_one": "{{count}} change at {{time}}",
+    "groupLabel_other": "{{count}} changes at {{time}}",
+    "changesCount_one": "{{count}} change",
+    "changesCount_other": "{{count}} changes",
+    "now": "now",
+    "nothingSince": "Nothing changed since then.",
+    "backDone": "Back to {{time}}.",
+    "locatorRemoved": "Removed the flag {{name}}.",
+    "sinceTitle": "Since {{from}}",
+    "betweenTitle": "From {{from}} to {{to}}",
+    "sceneTitle": "{{a}} against {{b}}",
+    "locatorName": "Flag name",
+    "renameLocator": "Rename",
+    "removeLocator": "Remove the flag",
+    "closeCompare": "Close the comparison",
+    "backTo": "Back to {{time}}",
+    "pickEnd": "Compare up to…",
+    "pickingEnd": "Tap the track where it ends",
+    "comparing": "Comparing…",
+    "differences_one": "{{count}} difference",
+    "differences_other": "{{count}} differences",
+    "differencesLabel": "What differs",
+    "compareFailed": "Couldn't compare these.",
+    "backPartly": "Back to {{time}} in part: the mixer stopped answering. Undo what was written?",
+    "backFailed": "The mixer didn't answer. Nothing went back.",
+    "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are.",
+    "backSetup": "Put setup back too…",
+    "backSetupTitle": "Put the setup back too?",
+    "backSetupMessage": "This also puts back the {{kinds}} changed since {{time}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
+    "backSetupConfirm": "Back with setup"
+  },
+  "agent": {
+    "hint": "What an assistant changed on the mixer, each with Undo.",
+    "empty": "No assistant has changed the mixer yet."
+  },
+  "browser": {
+    "search": "Search",
+    "mixes": "Mixes"
+  },
+  "param": {
+    "level": "Fader",
+    "on": "Mute",
+    "name": "Name",
+    "color": "Colour",
+    "mix": {
+      "pan": "Pan"
+    },
+    "grp": {
       "dca": "DCAs",
-      "muteGroups": "Mute groups",
-      "fx": "FX {{number}}",
-      "fxReturns": "FX returns",
-      "fxSends": "FX sends",
-      "auxIn": "Aux inputs",
-      "matrices": "Matrices",
-      "mono": "Mono",
-      "preamps": "Preamps",
-      "outputs": "Outputs",
-      "routing": "Routing",
-      "links": "Links",
-      "monitor": "Monitoring",
-      "automix": "Automix",
-      "item": {
-        "dca": "DCA {{number}}",
-        "muteGroups": "Group {{number}}",
-        "preamps": "Preamp {{number}}",
-        "matrices": "Matrix {{number}}",
-        "fxReturns": "Return {{number}}",
-        "auxIn": "Aux {{number}}",
-        "outputs": "Output {{number}}",
-        "fxSends": "FX send {{number}}"
+      "mute": "Mute groups"
+    },
+    "eqBand": "Band {{band}} {{what}}",
+    "band": {
+      "type": "Type",
+      "f": "Frequency",
+      "g": "Gain",
+      "q": "Width (Q)"
+    },
+    "fxPar": "Parameter {{number}}",
+    "gain": "Gain",
+    "phantom": "Phantom power",
+    "type": "Type",
+    "eq": {
+      "on": "EQ",
+      "mode": "EQ mode"
+    },
+    "gate": {
+      "on": "Gate",
+      "mode": "Gate mode",
+      "thr": "Threshold",
+      "range": "Range",
+      "attack": "Attack",
+      "hold": "Hold",
+      "release": "Release",
+      "keysrc": "Key source",
+      "filter": {
+        "on": "Key filter",
+        "type": "Key filter type",
+        "f": "Key filter frequency"
+      }
+    },
+    "dyn": {
+      "on": "Compressor",
+      "mode": "Mode",
+      "det": "Detection",
+      "env": "Envelope",
+      "thr": "Threshold",
+      "ratio": "Ratio",
+      "knee": "Knee",
+      "mgain": "Make-up",
+      "attack": "Attack",
+      "hold": "Hold",
+      "release": "Release",
+      "pos": "Position",
+      "mix": "Mix",
+      "auto": "Auto",
+      "keysrc": "Key source",
+      "filter": {
+        "on": "Key filter",
+        "type": "Key filter type",
+        "f": "Key filter frequency"
+      }
+    },
+    "preamp": {
+      "trim": "Trim",
+      "invert": "Phase invert",
+      "hpon": "Low cut",
+      "hpslope": "Low cut slope",
+      "hpf": "Low cut",
+      "rtntrim": "USB return trim",
+      "rtnsw": "USB return"
+    },
+    "insert": {
+      "on": "Insert",
+      "pos": "Position",
+      "sel": "Effect slot"
+    },
+    "delay": {
+      "on": "Delay",
+      "time": "Delay time"
+    }
+  },
+  "detail": {
+    "noSelection": "Select a strip to see its processing here.",
+    "loading": "Reading the mixer…",
+    "unavailable": "The mixer isn’t answering, so its processing can’t be shown.",
+    "noProcessing": "{{name}} has no processing of its own: it moves the faders assigned to it.",
+    "device": {
+      "input": "Input",
+      "gate": "Gate",
+      "eq": "EQ",
+      "dyn": "Compressor",
+      "insert": "Insert",
+      "sends": "Sends"
+    },
+    "more": "More for {{name}}",
+    "showAll": "Show every parameter",
+    "showFewer": "Show the main controls",
+    "fold": "Fold {{name}}",
+    "unfold": "Unfold {{name}}",
+    "activator": "{{name}} on",
+    "switchInfo": "{{info}} {{state}}. Click to switch.",
+    "on": "On",
+    "off": "Off",
+    "chooseHint": "Pick from the list.",
+    "slope": "{{value}} dB/oct",
+    "geqBand": "{{frequency}} Hz",
+    "choice": {
+      "EXP2": "Expander 1:2",
+      "EXP3": "Expander 1:3",
+      "EXP4": "Expander 1:4",
+      "GATE": "Gate",
+      "DUCK": "Ducker",
+      "COMP": "Compressor",
+      "EXP": "Expander",
+      "PEAK": "Peak",
+      "RMS": "RMS",
+      "LIN": "Linear",
+      "LOG": "Logarithmic",
+      "LCut": "Low cut",
+      "LShv": "Low shelf",
+      "PEQ": "Bell",
+      "VEQ": "Vintage bell",
+      "HShv": "High shelf",
+      "HCut": "High cut",
+      "PRE": "Pre",
+      "POST": "Post",
+      "OFF": "Off",
+      "SELF": "Itself"
+    },
+    "eqMode": {
+      "PEQ": "Parametric",
+      "GEQ": "Graphic",
+      "TEQ": "True graphic"
+    },
+    "eq": {
+      "curve": "EQ curve",
+      "bands": "EQ bands",
+      "band": "Band {{number}}",
+      "graphic": "This mix uses the graphic EQ. Open “Show every parameter” to set its bands."
+    },
+    "gate": {
+      "curve": "Gate curve: how far quiet sounds are turned down"
+    },
+    "dyn": {
+      "curve": "Compressor curve: how loud sounds are turned down"
+    },
+    "input": {
+      "phantomShort": "48V",
+      "invertShort": "Ø",
+      "lowCutShort": "Low cut"
+    },
+    "insert": {
+      "none": "No effect in this slot.",
+      "effect": "Effect {{number}}"
+    },
+    "sends": {
+      "paramLabel": "{{send}} · {{param}}",
+      "part": {
+        "level": "Level",
+        "on": "On",
+        "pan": "Pan",
+        "type": "Tap point",
+        "tap": "Tap point",
+        "panFollow": "Pan follows",
+        "grpon": "Follows groups"
+      }
+    },
+    "info": {
+      "type": "Effect: which effect runs in this slot.",
+      "input": {
+        "gain": "Gain: how strongly the preamp picks up the microphone. Set it before the fader.",
+        "phantom": "Phantom power (48V): powers condenser microphones.",
+        "trim": "Trim: adjusts the level of a digital or playback source.",
+        "invert": "Phase invert: flips the signal, for two microphones on one source.",
+        "hpon": "Low cut: removes rumble below the chosen frequency.",
+        "hpslope": "Low cut slope: how steeply the rumble is removed.",
+        "hpf": "Low cut: removes rumble below this frequency.",
+        "rtntrim": "USB return trim: the level of the recording played back.",
+        "rtnsw": "USB return: play the recording instead of the input."
+      },
+      "delay": {
+        "on": "Delay: holds the channel back to line it up with the others.",
+        "time": "Delay time: how long the channel is held back."
+      },
+      "gate": {
+        "mode": "Gate mode: a gate closes fully, an expander turns quiet sounds down gently, a ducker turns this channel down while another plays.",
+        "thr": "Gate: closes the channel below this level.",
+        "range": "Range: how far the gate turns the channel down when it closes.",
+        "attack": "Attack: how fast the gate opens.",
+        "hold": "Hold: how long the gate stays open after the sound stops.",
+        "release": "Release: how slowly the gate closes.",
+        "keysrc": "Key source: the channel that opens the gate."
+      },
+      "dyn": {
+        "mode": "Mode: a compressor turns loud sounds down, an expander turns quiet sounds down.",
+        "ratio": "Ratio: how much sound above the threshold is turned down.",
+        "thr": "Compressor: turns the sound down above this level.",
+        "knee": "Knee: how gently it starts to work near the threshold.",
+        "mgain": "Make-up gain: brings the level back up after compressing.",
+        "attack": "Attack: how fast it reacts to a loud sound.",
+        "hold": "Hold: how long it keeps working after the sound drops.",
+        "release": "Release: how slowly it lets go.",
+        "mix": "Mix: blends the compressed sound with the original.",
+        "det": "Detection: peak reacts to every hit, RMS to the average loudness.",
+        "env": "Envelope: how it moves between attack and release.",
+        "auto": "Auto: sets attack and release from the music.",
+        "pos": "Position: before or after the EQ.",
+        "keysrc": "Key source: the channel that drives the compressor."
+      },
+      "eq": {
+        "type": "Band type: a bell, a shelf or a cut.",
+        "f": "Frequency: where this band works.",
+        "g": "Gain: turns this band up or down.",
+        "q": "Width (Q): higher is narrower.",
+        "mode": "EQ mode: parametric bands or a graphic EQ."
+      },
+      "insert": {
+        "sel": "Insert: the effect this channel goes through.",
+        "pos": "Position: before or after the processing."
+      },
+      "send": {
+        "level": "Send: how much of this channel goes to that mix.",
+        "on": "Send on or off.",
+        "pan": "Send pan: where it sits in a stereo mix.",
+        "type": "Tap point: where in the channel the send is taken from.",
+        "tap": "Tap point: where in the channel the send is taken from.",
+        "panFollow": "Pan follows: the send follows the channel’s pan.",
+        "grpon": "Follows groups: the send follows the channel’s mute groups."
+      },
+      "fx": {
+        "par": "Effect parameter: its meaning depends on the effect."
       }
     }
   },
   "scenes": {
-    "onAir": "On air",
-    "selectorLabel": "Mix to edit",
-    "groups": {
-      "default": "Default mix",
-      "scenes": "Scenes",
-      "songs": "Songs"
+    "title": {
+      "snapshot": "Snapshots",
+      "backup": "Backups"
     },
-    "chooseSong": "Choose a song…",
-    "settingsCount_one": "{{count}} setting",
-    "settingsCount_other": "{{count}} settings",
-    "savedCount_one": "{{count}} setting",
-    "savedCount_other": "{{count}} settings",
-    "changesCount_one": "{{count}} change",
-    "changesCount_other": "{{count}} changes",
-    "changedCount_one": "{{count}} changed",
-    "changedCount_other": "{{count}} changed",
-    "deletedScene": "{{name}} (deleted)",
-    "deletedSong": "Song {{id}} (deleted)",
-    "context": {
-      "onAir": "Changes affect the console now.",
-      "sceneLater": "Saved for when {{name}} is on air.",
-      "songLater": "Saved for when {{name}} is on screen.",
-      "default": "Changes apply wherever no scene or song overrides them.",
-      "paused": "Saved. Following is paused."
+    "take": {
+      "snapshot": "Take a snapshot",
+      "backup": "Back up now"
     },
-    "changedIn": "Changed in {{name}}",
-    "fromMixer": "As the mixer has it now: no mix sets it",
-    "revert": "Revert",
-    "revertSetting": "Revert {{name}}",
-    "revertStrip": "Revert channel",
-    "remove": "Remove",
-    "defaultIs": "Default: {{value}}",
-    "changesTitle": "Changes in {{name}}",
-    "savedTitle": "Default mix",
-    "changesEmpty": "No changes: this uses the default mix.",
-    "savedEmpty": "The default mix sets nothing yet. Change something with Default mix chosen, or save the mixer as it is.",
-    "changesRevertAll": "Revert all",
-    "savedRevertAll": "Clear the default mix",
-    "changesRevertAllTitle": "Revert every change in {{name}}?",
-    "savedRevertAllTitle": "Clear the default mix?",
-    "changesRevertAllMessage_one": "{{count}} change goes back to the default mix.",
-    "changesRevertAllMessage_other": "{{count}} changes go back to the default mix.",
-    "savedRevertAllMessage_one": "{{count}} setting stops being kept. The mixer stays as it is.",
-    "savedRevertAllMessage_other": "{{count}} settings stop being kept. The mixer stays as it is.",
-    "capture": "Save the mixer as default"
+    "import": {
+      "snapshot": "Import a snapshot file",
+      "backup": "Import a backup file"
+    },
+    "empty": {
+      "snapshot": "No snapshots yet. Take one to keep the mix as it is now.",
+      "backup": "No backups yet. One is made each time this mixer connects."
+    },
+    "origin": {
+      "manual": "Snapshot · {{when}}",
+      "manualBackup": "Backup · {{when}}",
+      "capture": "Captured · {{when}}",
+      "connect": "On connect · {{when}}",
+      "import": "Imported · {{when}}"
+    },
+    "backupsCount_one": "{{count}} backup",
+    "backupsCount_other": "{{count}} backups",
+    "compareLabel": "Compare {{name}} with now",
+    "compareNow": "Compare with now",
+    "compareWithA": "Compare with A",
+    "setA": "Set as A",
+    "setAHint": "Then pick another to compare with it",
+    "restore": "Restore",
+    "restoreHint": "One change you can undo",
+    "download": "Download",
+    "rename": "Rename",
+    "delete": "Delete",
+    "more": "More for {{name}}",
+    "nameLabel": "Name",
+    "loading": "Loading…",
+    "noMatch": "Nothing matches the search.",
+    "restored_one": "Restored {{name}}: {{count}} change.",
+    "restored_other": "Restored {{name}}: {{count}} changes.",
+    "nothingToRestore": "{{name}} is what the mixer holds now. Nothing to restore.",
+    "deleted": "Deleted {{name}}.",
+    "undoDeleteFailed": "Couldn't bring it back.",
+    "fileType": "Mixer scene",
+    "loadFailed": "Couldn't read the list.",
+    "restoredPartly": "Restored {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
+    "restoreFailed": "The mixer didn't answer at {{address}}. Nothing was restored.",
+    "setupKept": "Left as they are: {{kinds}}.",
+    "onlySetupDiffers": "The sound already matches {{name}}. Only {{kinds}} differ.",
+    "setupKinds": {
+      "routing": "routing",
+      "phantom": "+48V phantom power",
+      "console": "console settings"
+    },
+    "setupRowHint": "Setup: Restore leaves it as it is",
+    "restoreSetup": "Restore setup too…",
+    "restoreSetupTitle": "Restore the setup too?",
+    "restoreSetupMessage": "This also writes the {{kinds}} saved in {{name}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
+    "restoreSetupConfirm": "Restore with setup",
+    "unreadKept_one": "The mixer didn't answer for 1 setting; it stays as it is.",
+    "unreadKept_other": "The mixer didn't answer for {{count}} settings; they stay as they are.",
+    "partial": "Some settings weren't read",
+    "partialHint": "The mixer didn't answer for some of its settings when this was saved. A restore leaves those as they are."
+  },
+  "meters": {
+    "levelInfo": "{{name}}'s level: the bar is how loud it is now, the tick the loudest of the last moment. Channels are measured before the fader, buses and the main after it.",
+    "reductionInfo": "How far the gate and the compressor turn {{name}} down now.",
+    "deviceReductionInfo": "{{device}}: how far it turns the sound down now.",
+    "clipInfo": "{{name}}'s clip light: it lights when the signal reaches full scale and stays on until you click it.",
+    "clippedInfo": "{{name}} clipped: the signal reached full scale. Click to clear the light.",
+    "clearClip": "Clear the clip light on {{name}}",
+    "noClip": "{{name}} has not clipped"
+  },
+  "analyser": {
+    "title": "Analyser",
+    "view": "Analyser view",
+    "spectrum": "Spectrum",
+    "spectrogram": "Spectrogram",
+    "waiting": "Waiting for the mixer's analyser…",
+    "consoleSource": "Measuring the source chosen on the mixer",
+    "source": "Measuring {{name}}",
+    "info": "The live analyser: how loud each frequency is, from the lows on the left to the highs on the right.",
+    "past": "−{{seconds}} s",
+    "now": "now",
+    "spectrogramInfo": "The last {{seconds}} seconds of the analyser, newest at the top, the lows on the left and the highs on the right; the stronger the shade, the louder."
+  },
+  "agents": {
+    "connect": {
+      "title": "Connect an agent",
+      "description": "Connect sets an agent up on this computer for you, or copy its setup by hand.",
+      "clients": {
+        "claude-code": "Claude Code",
+        "claude-desktop": "Claude Desktop",
+        "codex": "Codex"
+      },
+      "where": {
+        "claude-code": "Run this in a terminal on this computer.",
+        "claude-desktop": "In Claude Desktop, open Settings › Developer › Edit Config, and add this to claude_desktop_config.json.",
+        "codex": "Add this to ~/.codex/config.toml."
+      },
+      "copy": "Copy",
+      "copied": "Copied",
+      "rotate": "New token",
+      "tokenHint": "The token works only on this computer, and only in Mixing.",
+      "rotated": "New token made. Set up your agents again with it.",
+      "failed": "Couldn’t load how to connect. Try again.",
+      "temporaryPath": "This copy of Church Hub runs from a different folder at every start, so copy this again after you restart it.",
+      "state": {
+        "installed": "Installed",
+        "notInstalled": "Not installed",
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "active": "Working now",
+        "byHand": "Copy its setup into Claude Desktop"
+      },
+      "connect": "Connect",
+      "connectAgain": "Connect again",
+      "connecting": "Connecting…",
+      "connectFailed": "{{agent}} couldn’t be connected: {{detail}}",
+      "adminOnly": "Only an administrator at the Church Hub computer can connect an agent from here. You can still copy its setup by hand.",
+      "byHand": "Set up by hand"
+    },
+    "map": {
+      "anAgent": "An agent",
+      "status": {
+        "showing": "{{agent}} is about to: {{reason}}",
+        "pending": "{{agent}} proposes: {{reason}}",
+        "applied": "Applied: {{reason}}",
+        "dismissed": "Dismissed: {{reason}}"
+      },
+      "step": "(step {{step}})",
+      "apply": "Apply",
+      "dismiss": "Dismiss",
+      "close": "Close",
+      "skipped_one": "{{count}} value was held back by the safety rules. See Changes.",
+      "skipped_other": "{{count}} values were held back by the safety rules. See Changes."
+    },
+    "pages": {
+      "hint": "Views an agent made for you: charts, tables, a check it ran. They can’t reach the internet.",
+      "empty": "No pages yet. Ask an agent to show you something.",
+      "you": "You",
+      "live": "live",
+      "failing": "has an error",
+      "back": "Back to the pages",
+      "delete": "Delete this page",
+      "loading": "Page",
+      "gone": "This page was deleted."
+    },
+    "analysis": {
+      "title": "Analysis",
+      "description": "Python and Rust that agents run their own analysis with, kept in Church Hub's data folder. Nothing is installed until you allow it.",
+      "allow": "Let agents install Python and Rust",
+      "allowHint": "Only on this computer. Agents can't turn this on themselves.",
+      "allowAdminOnly": "Only an administrator can turn this on. Agents can't turn it on themselves.",
+      "autoInstall": "Install Python by itself",
+      "autoInstallHint": "Now, and again when Church Hub starts if it is missing or its libraries changed.",
+      "python": "Python",
+      "rust": "Rust",
+      "libraries_one": "{{count}} library",
+      "libraries_other": "{{count}} libraries",
+      "install": "Install",
+      "retry": "Try again",
+      "remove": "Remove",
+      "status": {
+        "missing": "Not installed",
+        "installing": "Installing…",
+        "ready": "Ready",
+        "failed": "Didn't install"
+      }
+    },
+    "playbooks": {
+      "title": "Playbooks",
+      "description": "Step-by-step procedures an agent runs with you: it does the work and asks you whenever you must act.",
+      "new": "New playbook",
+      "failed": "Couldn’t load the playbooks. Try again.",
+      "source": {
+        "built-in": "Built-in",
+        "customized": "Customized",
+        "user": "Yours"
+      },
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "builtinChanged": "Built-in changed",
+      "needsFixing": "Needs fixing",
+      "run": {
+        "short": "{{status}} · step {{step}}/{{total}}",
+        "line": "{{who}} · step {{step}} of {{total}} · {{status}}",
+        "none": "Nobody is running it now.",
+        "askInChat": "The agent is asking you in its chat.",
+        "status": {
+          "running": "Running",
+          "waiting-for-user": "Waiting for you",
+          "done": "Done",
+          "failed": "Failed",
+          "stopped": "Stopped"
+        }
+      },
+      "you": "You",
+      "stepsTitle": "Steps",
+      "builtinChangedHint": "The built-in version changed after you customized this playbook. Keep yours, or reset it to the new built-in.",
+      "keep": "Keep my version",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "reset": "Reset to built-in",
+      "delete": "Delete",
+      "confirmReset": {
+        "title": "Reset “{{title}}”?",
+        "message": "Your changes are deleted and the built-in version comes back."
+      },
+      "confirmDelete": {
+        "title": "Delete “{{title}}”?",
+        "message": "This playbook is deleted for good."
+      },
+      "gone": "This playbook was deleted.",
+      "time": "Length",
+      "equipment": "You need",
+      "errors": "This playbook needs fixing before it can run: {{errors}}.",
+      "prompt": "For an agent outside Church Hub, paste this into its chat:",
+      "newTitle": "New playbook",
+      "editTitle": "Edit {{title}}",
+      "editHint": "Markdown: the frontmatter, an intro, then “## Steps” with “### 1. Title” steps, each with an “**Agent:**” line and, when you must act, a “**User:**” line.",
+      "editBuiltinHint": "Saving keeps your own copy in place of the built-in; Reset to built-in brings the original back.",
+      "markdown": "Playbook markdown",
+      "cancel": "Cancel",
+      "save": "Save",
+      "sunday": {
+        "label": "The Sunday’s playbooks, in order",
+        "count": "{{done}} / {{total}}",
+        "others": "Running now"
+      },
+      "state": {
+        "verified": "Seen by Church Hub",
+        "skipped": "Skipped",
+        "recheck": "Check again",
+        "markedBy": "{{who}} · {{time}}"
+      },
+      "mark": {
+        "done": "Mark step {{step}} done",
+        "clear": "Clear the mark of step {{step}}"
+      },
+      "skip": "Skip",
+      "open": "Open {{place}}",
+      "guide": "Guide me",
+      "guideWith": "Guide me with {{agent}}",
+      "openChat": "Open the chat",
+      "noAgent": "Install Claude Code or Codex to be guided (Settings › Mixing › AI agents)."
+    },
+    "memory": {
+      "title": "Memory",
+      "scopesLabel": "Which memory",
+      "scopes": {
+        "device": "Console",
+        "room": "Room",
+        "agent": "Agents"
+      },
+      "hints": {
+        "device": "What agents learned about this console: its quirks, noisy channels, what works and what to avoid. They read it at the start of every session.",
+        "room": "What agents learned about the room: its sound, feedback, speakers and band. They read it at the start of every session.",
+        "agent": "How you like to mix: preferences and rules every agent follows, on every console and in every room. Each row says which agent wrote it."
+      },
+      "noConsole": "Choose a console in Devices to see its memory.",
+      "failed": "Couldn’t load the memory. Try again.",
+      "loading": "Loading the memory…",
+      "sections": {
+        "pinned": "Pinned",
+        "observations": "Observations",
+        "history": "History"
+      },
+      "empty": {
+        "pinned": "Pin a row to keep it on top: agents read it first.",
+        "observations": "Nothing yet.",
+        "history": "Rows that are no longer true end up here."
+      },
+      "you": "You",
+      "anAgent": "An agent",
+      "editedByYou": "edited by you {{date}}",
+      "pinnedMark": "Pinned",
+      "rowText": "Row text",
+      "save": "Save",
+      "edit": "Edit",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "toHistory": "No longer true: move to History",
+      "restore": "Restore",
+      "delete": "Delete",
+      "deleteTitle": "Delete this row?",
+      "deleteMessage": "It’s gone for good, and agents won’t add it again.",
+      "reset": "Reset",
+      "resetTitle": "Reset “{{heading}}”?",
+      "resetMessage": "It goes back to what Church Hub knows. Your notes under it stay.",
+      "summaryEdited": "Edited by you on {{date}}",
+      "summaryStale": "the data has changed since",
+      "topic": "Topic",
+      "addLabel": "What to remember",
+      "addPlaceholder": "Something for the next session…",
+      "add": "Add",
+      "openAll": "Open Memory",
+      "nothingOnStrip": "Nothing about {{name}} in the console’s memory."
+    },
+    "notes": {
+      "title": "Sound notes",
+      "one": "Sound note",
+      "mark_one": "{{count}} sound note",
+      "mark_other": "{{count}} sound notes",
+      "kinds": {
+        "heard": "Heard",
+        "wanted": "Wanted",
+        "changed": "Changed"
+      },
+      "you": "You",
+      "anAgent": "An agent",
+      "edited": "edited",
+      "why": "Why: {{why}}",
+      "text": "Note text",
+      "save": "Save",
+      "edit": "Edit note",
+      "delete": "Delete note",
+      "addLabel": "A sound note on {{name}}",
+      "addPlaceholder": "How does it sound?",
+      "add": "Add",
+      "empty": "No notes yet. Write how it sounds, for you and for agents."
+    },
+    "permissions": {
+      "title": "Permissions",
+      "description": "How much each agent may do without asking you, when Church Hub starts it in Terminals.",
+      "adminOnly": "Only an administrator can change these.",
+      "failed": "Couldn’t save. Try again.",
+      "modes": {
+        "claudeCode": {
+          "bypass": {
+            "label": "Bypass",
+            "description": "Runs every tool and command without asking you."
+          },
+          "accept-edits": {
+            "label": "Accept edits",
+            "description": "Edits files in its folder without asking, and asks before commands and other tools. The default."
+          },
+          "ask": {
+            "label": "Ask every time",
+            "description": "Asks before every edit, command or tool that needs permission."
+          },
+          "plan": {
+            "label": "Plan",
+            "description": "Only reads and plans, and changes nothing until you approve the plan."
+          }
+        },
+        "codex": {
+          "full-access": {
+            "label": "Full access",
+            "description": "Runs every command without asking, outside its sandbox."
+          },
+          "ask": {
+            "label": "Ask for approval",
+            "description": "Works in a sandbox limited to its folder, and asks before anything more. The default."
+          }
+        }
+      }
+    },
+    "pane": {
+      "sections": {
+        "playbooks": "Sunday",
+        "changes": "Agent changes",
+        "pages": "Pages",
+        "proposals": "Proposals"
+      },
+      "menu": "Arrange {{section}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "toBottom": "Move to the bottom half",
+      "toTop": "Move to the top half",
+      "hide": "Hide",
+      "reset": "Default layout",
+      "hidden": "Hidden:",
+      "show": "Show {{section}}"
+    },
+    "proposals": {
+      "hint": "Nothing changes until you apply. A backup is taken first, and you can undo each one in Changes.",
+      "empty": "No proposals yet. When you approve each change, agents propose it here instead of making it.",
+      "from": "From {{agent}}",
+      "applyAll": "Apply all ({{count}})",
+      "applied": "Applied. You can undo it in Changes.",
+      "dismissed": "Dismissed",
+      "earlier": "Earlier",
+      "otherConsole": "For {{name}}. Connect it to apply.",
+      "otherConsoleSlots": "Its effects run on another console. Connect it to apply.",
+      "left_one": "{{count}} wasn’t applied: it’s for another mixer.",
+      "left_other": "{{count}} weren’t applied: they’re for another mixer.",
+      "decided": "This proposal was already decided."
+    },
+    "review": {
+      "title": "Mix review",
+      "description": "An agent listens to the channels and fixes what it hears. You can undo each change in Agent changes.",
+      "descriptionApprove": "An agent listens to the channels and proposes changes here. Nothing changes until you apply it.",
+      "placeholder": "Listen to the worship team and make the vocals blend better",
+      "approveEach": "Approve each change",
+      "agent": "Agent",
+      "start": "Start with {{agent}}"
+    }
   },
   "settings": {
-    "on": "On",
-    "off": "Off",
-    "param": {
-      "send_level": "Send level",
-      "mix_pan": "Pan",
-      "mix_n_pan": "Send pan",
-      "mix_st": "Main LR",
-      "mix_mono": "Mono bus",
-      "mix_mlevel": "Mono level",
-      "mix_n_on": "Send",
-      "mix_n_level": "Send level",
-      "mix_n_type": "Send point",
-      "mix_n_panFollow": "Follows the pan",
-      "eq_on": "EQ",
-      "eq_mode": "Mode",
-      "eq_n_g": "Gain",
-      "eq_n_f": "Frequency",
-      "eq_n_q": "Q",
-      "eq_n_type": "Type",
-      "gate_on": "Gate",
-      "gate_thr": "Threshold",
-      "gate_range": "Range",
-      "gate_attack": "Attack",
-      "gate_hold": "Hold",
-      "gate_release": "Release",
-      "gate_mode": "Mode",
-      "gate_keysrc": "Key source",
-      "gate_filter_on": "Key filter",
-      "gate_filter_f": "Key filter frequency",
-      "gate_filter_type": "Key filter type",
-      "dyn_on": "Compressor",
-      "dyn_thr": "Threshold",
-      "dyn_ratio": "Ratio",
-      "dyn_knee": "Knee",
-      "dyn_attack": "Attack",
-      "dyn_hold": "Hold",
-      "dyn_release": "Release",
-      "dyn_mgain": "Makeup gain",
-      "dyn_mix": "Mix",
-      "dyn_mode": "Mode",
-      "dyn_det": "Detection",
-      "dyn_env": "Envelope",
-      "dyn_auto": "Auto timing",
-      "dyn_pos": "Position",
-      "dyn_keysrc": "Key source",
-      "dyn_filter_on": "Key filter",
-      "dyn_filter_f": "Key filter frequency",
-      "dyn_filter_type": "Key filter type",
-      "preamp_trim": "Trim",
-      "preamp_hpon": "Low cut",
-      "preamp_hpf": "Low cut frequency",
-      "preamp_hpslope": "Low cut slope",
-      "preamp_invert": "Polarity",
-      "delay_on": "Delay",
-      "delay_time": "Delay time",
-      "insert_on": "Insert",
-      "insert_pos": "Insert position",
-      "insert_sel": "Insert effect",
-      "config_name": "Name",
-      "config_color": "Colour",
-      "config_icon": "Icon",
-      "config_source": "Source",
-      "grp_dca": "DCA groups",
-      "grp_mute": "Mute groups",
-      "dca_n_fader": "Fader",
-      "dca_n_on": "On",
-      "config_mute_n": "Mute group",
-      "headamp_n_gain": "Gain",
-      "headamp_n_phantom": "48 V phantom power"
+    "strips": {
+      "title": "Strips",
+      "description": "How much each strip shows on the Mixer view. A phone always shows compact strips."
+    },
+    "infoLine": {
+      "title": "Info line",
+      "label": "Show the info line",
+      "description": "A line under the workspace that explains whatever is under the pointer."
+    },
+    "panes": {
+      "title": "Panes",
+      "description": "Which panes open beside each view on a wide screen; Arrange panels on the Mixing page moves and resizes them. On a phone or a narrow window, the view and the panes are tabs.",
+      "view": "View"
     }
+  },
+  "places": {
+    "holds": "What will be here",
+    "broadcast": {
+      "title": "Broadcast mix",
+      "description": "What the stream and the recording hear, set apart from the hall.",
+      "items": [
+        "The broadcast’s own levels for every channel",
+        "Loudness kept steady for listeners at home",
+        "A meter for what goes out on the stream"
+      ]
+    }
+  },
+  "signal": {
+    "pageTitle": "Test signal",
+    "connecting": "Connecting to the computer…",
+    "unreachable": "Can’t reach the computer. Is this phone on the church Wi‑Fi?",
+    "progress": "{{step}} / {{total}}",
+    "goTo": "Go to",
+    "defaultInstruction": "Hold your phone about 10 cm from the mic, speaker pointing at it, press Play, then tap “I’m at the mic”.",
+    "play": "Play",
+    "stop": "Stop",
+    "kinds": {
+      "pink-noise": "Pink noise",
+      "sweep": "Sweep (low to high)",
+      "tone": "Tone",
+      "voice": "Voice sample",
+      "voice-synthetic": "Voice sample (raw)"
+    },
+    "playsUntil": "{{signal}} · plays until you stop it",
+    "playingTapToStop": "Playing {{what}} · tap to stop",
+    "loading": "Loading the signal…",
+    "cantPlay": "Can’t play: {{error}}",
+    "atMic": "I’m at the mic",
+    "listening": "Listening…",
+    "ownFile": "Play a file from this phone",
+    "anotherFile": "Another file",
+    "useSignal": "Use the test signal",
+    "cantPlayFile": "This phone can’t play that file",
+    "next": "Next: {{label}}",
+    "note": "Turn silent mode off, and the volume up until it is loud but still clean, not distorting. Keep that same volume for every mic, so they can be compared. A phone speaker has little bass, so this checks each mic and its level, not its low end.",
+    "level": "What the sound desk hears",
+    "levelValue": "{{db}} dB",
+    "messageFrom": "From the sound desk",
+    "end": {
+      "done": {
+        "title": "All mics checked. Thank you!",
+        "detail": "You can close this page."
+      },
+      "cancelled": {
+        "title": "The check was stopped.",
+        "detail": "You can close this page."
+      },
+      "expired": {
+        "title": "This test signal link has expired.",
+        "detail": "Ask the sound desk for a new one."
+      }
+    },
+    "messages": {
+      "goTo": "Go to {{label}} and press Play.",
+      "goToAtMic": "Go to {{label}}, press Play, and tap “I’m at the mic” when the phone is at the grille.",
+      "listening": "Listening… hold it still.",
+      "stoppedEarly": "That stopped too early. Press Play again and hold it at the mic.",
+      "noSignal": "Nothing is coming in. Is the phone playing, is the mic switched on, and does it need phantom power?",
+      "unsteady": "The signal came and went. Hold the phone still at the grille, and don’t walk while it plays.",
+      "quiet": "A bit quiet for this mic. Turn the phone up a little.",
+      "weak": "This mic is much quieter than it should be. Check its switches (pad, low cut) and which side it picks up from, then the cable.",
+      "ok": "Good, that is coming in nicely.",
+      "okNext": "Good, that is coming in nicely. You can stop. Next: {{next}}.",
+      "okLast": "Good, that is coming in nicely. You can stop: that was the last one.",
+      "hot": "Loud. Move the phone back a little, or turn it down a step.",
+      "clipping": "Too loud, it distorts. Turn the phone down a step or move it further away.",
+      "patching": "Nothing comes in here, but the channel for {{mic}} hears it: this mic is plugged in somewhere else.",
+      "patchingElsewhere": "Nothing comes in here, but another channel hears it: this mic is plugged in somewhere else.",
+      "outlier": "This mic is about {{db}} dB quieter than the other {{model}} mics. Check the mic, then the cable, then the input.",
+      "listenDone": "Done, thank you.",
+      "listenSkipped": "Skipped.",
+      "listenMissed": "Nobody tapped in time: the sound desk will ask again."
+    },
+    "prompt": {
+      "start": "Start",
+      "skip": "Skip",
+      "countdown_one": "Starting in {{count}}…",
+      "countdown_other": "Starting in {{count}}…",
+      "listening_one": "Listening… {{count}} s left",
+      "listening_other": "Listening… {{count}} s left"
+    }
+  },
+  "lineCheck": {
+    "title": "Phone line check",
+    "description": "Someone walks the stage with a phone that plays a test signal. Church Hub listens to each mic and tells them on the phone how it sounds.",
+    "new": "New line check",
+    "none": "No line check is running.",
+    "connectFirst": "Connect a console first (Settings › Devices).",
+    "pageTitle": "Line check",
+    "mics": "Mics to walk to",
+    "channel": "Channel {{number}}",
+    "signal": "Signal",
+    "start_one": "Start with {{count}} mic",
+    "start_other": "Start with {{count}} mics",
+    "cancel": "Cancel",
+    "at": "Mic {{step}} of {{total}}: {{label}}",
+    "status": {
+      "active": "Running",
+      "done": "Finished",
+      "cancelled": "Stopped"
+    },
+    "link": "Link for the phone",
+    "qr": "QR code: open it on the phone at the mics",
+    "noNetwork": "This computer has no network address, so a phone can’t open the page. Connect it to the church network.",
+    "listen": "Listen to {{label}}",
+    "waiting": "Waiting for the phone at {{label}}…",
+    "next": "Next mic",
+    "end": "Finish",
+    "table": {
+      "mic": "Mic",
+      "channel": "Ch",
+      "level": "Level",
+      "withoutGain": "Without gain",
+      "versusModel": "vs. its model",
+      "verdict": "Verdict"
+    },
+    "verdicts": {
+      "no-signal": "No signal",
+      "too-low": "Far too low",
+      "low": "Low",
+      "ok": "Good",
+      "hot": "Loud",
+      "clipping": "Clipping",
+      "unsteady": "Unsteady"
+    }
+  },
+  "phones": {
+    "title": "Phones and tablets",
+    "description": "Phones mix and play test tones through this computer, on the church Wi‑Fi or from anywhere with remote access.",
+    "mix": {
+      "title": "Mix from a phone while walking the hall",
+      "detail": "Pair it in Settings › Phones, then open Mixing on it: compact strips with big faders, mutes and Undo.",
+      "action": "Pair a phone"
+    },
+    "tones": {
+      "title": "Play test tones from where you stand",
+      "detail": "A line check gives a link for any phone, no pairing needed: it plays the signal and shows what the desk hears.",
+      "action": "Phone line check"
+    },
+    "listen": {
+      "title": "Listen to any mix in your headphones",
+      "detail": "Hear a channel or a monitor mix on the phone.",
+      "later": "Comes later"
+    }
+  },
+  "cameras": {
+    "title": "Cameras",
+    "description": "Line every OBS camera’s picture up with the mixer’s sound. A flash and beep test measures how late each camera is.",
+    "loading": "Reading OBS…",
+    "notConnected": "OBS isn’t connected. Church Hub reaches it at {{address}}.",
+    "connect": "Connect to OBS",
+    "obsSettings": "OBS settings",
+    "mixerAudio": "Mixer audio in OBS: {{name}}, offset {{offset}}",
+    "scene": "Scene",
+    "onAir": "On air",
+    "measure": "Measure",
+    "measureScene": "Measure the cameras in {{scene}}",
+    "measureAll": "Measure all cameras",
+    "undo": "Undo last change",
+    "notInScene": "Not in this scene",
+    "notMeasured": "Not measured",
+    "renderDelay": "Delay {{ms}} ms",
+    "profileNamed": "Saved: {{name}}",
+    "noScenes": "No OBS scene shows a camera yet.",
+    "allCameras": "All cameras",
+    "run": {
+      "waiting": "Waiting for the flash screen",
+      "waitingHint": "Hold a screen where every camera sees it, next to a microphone that feeds the stream. OBS shows the test scene until the test is done.",
+      "flashHere": "Flash on this screen",
+      "phone": "Or open this on a phone on the same network:",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "recording": "Recording in OBS…",
+      "analyzing": "Measuring each camera…",
+      "measured": "Measured",
+      "failed": "The test didn’t work",
+      "cancelled": "The test was cancelled",
+      "cancel": "Cancel test",
+      "leftOut": "Left out: {{list}}",
+      "restoreProblems": "OBS wasn’t put back fully: {{list}}"
+    },
+    "result": {
+      "lastTest": "Last test",
+      "none": "Not measured yet. Press the play button on a scene, or measure all cameras.",
+      "camera": "Camera",
+      "measured": "Picture after sound",
+      "delay": "Delay before → after",
+      "audioOffset": "{{name}} offset: {{from}} → {{to}}",
+      "confidence_high": "High confidence",
+      "confidence_medium": "Medium confidence",
+      "confidence_low": "Low confidence",
+      "apply": "Apply to OBS",
+      "applyAndSave": "Apply and save as “{{name}}”",
+      "applied": "Applied to OBS"
+    },
+    "profile": {
+      "title": "Saved settings",
+      "none": "Nothing saved for this scene.",
+      "summary_one": "Audio offset {{offset}} ms, {{count}} camera",
+      "summary_other": "Audio offset {{offset}} ms, {{count}} cameras",
+      "savedAt": "Saved {{date}}",
+      "apply": "Apply to OBS",
+      "delete": "Delete",
+      "saveCurrent": "Save what OBS has now"
+    },
+    "flash": {
+      "title": "Flash on this screen",
+      "aim": "Turn this screen so every camera sees it, and hold the speaker next to a microphone that feeds the stream (or send this computer’s sound into the mixer).",
+      "count": "It counts down from 3, then flashes white and beeps 8 times. Hold still until it is done.",
+      "start": "Start",
+      "retry": "Try again",
+      "starting": "OBS is starting the recording…",
+      "close": "Close"
+    }
+  },
+  "settingsPages": {
+    "rail": {
+      "layout": "Layout",
+      "agents": "AI agents",
+      "memory": "Agent memory",
+      "python": "Python"
+    },
+    "overview": {
+      "layout": "Strips, the info line and the panes, on this device",
+      "agents": "Connect Claude Code, Codex or Claude Desktop, and what they may do",
+      "memory": "What agents remember about the console, the room and how you mix",
+      "python": "The Python and Rust agents analyse the sound with"
+    },
+    "status": {
+      "active_one": "{{count}} working now",
+      "active_other": "{{count}} working now",
+      "connected_one": "{{count}} connected",
+      "connected_other": "{{count}} connected",
+      "none": "Not connected"
+    }
+  },
+  "recordings": {
+    "title": "Recordings",
+    "record": "Record",
+    "close": "Close {{panel}}",
+    "loading": "Loading…",
+    "empty": "No recordings yet. Record a service, or import one from your audio editor.",
+    "choose": "Choose a recording to play it back through the console.",
+    "listLabel": "Recordings",
+    "noConsole": "Connect a console to record or play back.",
+    "alreadyRecording": "A recording is running.",
+    "disk": {
+      "free": "{{size}} free",
+      "lasts_one": "about {{hours}} h at {{count}} track",
+      "lasts_other": "about {{hours}} h at {{count}} tracks",
+      "lastsMinutes_one": "about {{minutes}} min at {{count}} track",
+      "lastsMinutes_other": "about {{minutes}} min at {{count}} tracks"
+    },
+    "restore": {
+      "earlierRun": "Church Hub closed before putting back the routing it changed for {{labels}}.",
+      "failed": "The routing changed for {{labels}} hasn't been put back.",
+      "putBack": "Put it back",
+      "leave": "Leave it as it is"
+    },
+    "recordPanel": {
+      "title": "Record",
+      "name": "Name",
+      "namePlaceholder": "The date and time",
+      "soundCard": "Sound card",
+      "consoleUsb": "The console's USB interface",
+      "disk": "Disk",
+      "applyAndRecord": "Change the routing and record",
+      "keep": "Record as it is"
+    },
+    "routing": {
+      "title": "USB routing",
+      "usb": "USB {{usb}}",
+      "change": "Change USB {{usb}}",
+      "notRecorded": "Not recorded",
+      "ready": "The routing is ready: every input has its own USB channel.",
+      "fromTo": "{{from}} → {{to}}",
+      "putBack": "Church Hub puts the routing back when the recording stops.",
+      "missing": "Not recorded: {{labels}}. {{why}}"
+    },
+    "live": {
+      "title": "Recording now",
+      "recording": "Recording",
+      "paused": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop",
+      "stopHint": "Stop the recording; what was recorded is kept",
+      "dropped": "{{lost}} of audio lost: the computer fell behind. The recording goes on; close other programs so no more is lost."
+    },
+    "status": {
+      "recording": "Recording",
+      "importing": "Importing {{percent}}%",
+      "importProgress": "Import progress",
+      "interrupted": "Interrupted",
+      "interruptedWhy": "Interrupted. {{why}}",
+      "dropped": "{{lost}} lost",
+      "droppedHint": "{{lost}} of audio lost: the computer fell behind while recording"
+    },
+    "row": {
+      "tracks_one": "{{count}} track",
+      "tracks_other": "{{count}} tracks",
+      "notes_one": "{{count}} note",
+      "notes_other": "{{count}} notes",
+      "actions": "Actions for {{name}}",
+      "rename": "Rename",
+      "export": "Export stems",
+      "exportHint": "Copies each track as a WAV file into Downloads",
+      "exported": "Stems saved in {{folder}}",
+      "reveal": "Show folder",
+      "delete": "Delete",
+      "cancelImport": "Cancel import",
+      "listen": "Listen",
+      "listenHint": "How {{label}} sounded in the phones, heard through the solo loop"
+    },
+    "delete": {
+      "title": "Delete this recording?",
+      "message": "\"{{name}}\", its notes and its audio files are deleted. This can't be undone.",
+      "confirm": "Delete"
+    },
+    "cancelImport": {
+      "title": "Cancel this import?",
+      "message": "The import of \"{{name}}\" stops and what it copied so far is deleted.",
+      "confirm": "Cancel import"
+    },
+    "player": {
+      "title": "Player: {{name}}",
+      "play": "Play",
+      "pause": "Pause",
+      "stop": "Stop",
+      "loop": "Loop",
+      "loopHint": "Drag along the band above the times to choose a loop",
+      "loopBand": "Drag to choose the loop; click to clear it",
+      "ruler": "Playhead: click or drag to move it",
+      "channel": "Ch {{number}}",
+      "channelOf": "Channel {{name}} plays into",
+      "mute": "Mute {{name}}",
+      "solo": "Solo {{name}}",
+      "notFinished": "It can be played once it is finished.",
+      "playKey": "Play (Space)",
+      "pauseKey": "Pause (Space)",
+      "loopSet": "Set a loop of 10 s at the playhead",
+      "loopEdge": {
+        "start": "Loop start",
+        "end": "Loop end"
+      }
+    },
+    "notes": {
+      "title": "Notes",
+      "empty": "No notes yet.",
+      "add": "Add a note",
+      "addButton": "Add",
+      "addPlaceholder": "Add a note at this moment",
+      "edit": "Edit note",
+      "delete": "Delete note",
+      "goTo": "Go to {{time}}",
+      "wholeTake": "Whole take",
+      "allTracks": "All tracks",
+      "byAgent": "AI agent",
+      "by": {
+        "user": "Operator",
+        "agent": "AI agent",
+        "auto": "Automatic"
+      },
+      "goToNote": "Go to the note: {{note}}"
+    },
+    "import": {
+      "open": "Import",
+      "title": "Import a recording",
+      "hint": "Choose a session (Waveform, Reaper, Ableton Live) or a folder of audio files on the computer running Church Hub.",
+      "path": "Folder",
+      "audioHere_one": "{{count}} audio file in this folder",
+      "audioHere_other": "{{count}} audio files in this folder",
+      "useStems": "Import this folder",
+      "emptyFolder": "Nothing to import here.",
+      "reading": "Reading the session…",
+      "summary_one": "{{format}} · {{length}} · {{count}} track · {{rate}} kHz",
+      "summary_other": "{{format}} · {{length}} · {{count}} tracks · {{rate}} kHz",
+      "take": "Take",
+      "include": "Include {{name}}",
+      "noChannel": "No channel",
+      "missing_one": "{{count}} audio file not found",
+      "missing_other": "{{count}} audio files not found",
+      "mediaFolder": "Folder to look in",
+      "mediaFolderPlaceholder": "The folder where the files are now",
+      "addFolder": "Look there",
+      "start_one": "Import {{count}} track",
+      "start_other": "Import {{count}} tracks",
+      "back": "Back"
+    },
+    "settings": {
+      "title": "Recording settings",
+      "soundCard": "Sound card",
+      "soundCardHint": "This console records from it and plays back through it.",
+      "soundCardSaved": "Saved for this console.",
+      "deviceInputs_one": "{{name}} ({{count}} input)",
+      "deviceInputs_other": "{{name}} ({{count}} inputs)",
+      "routingChoice": "Remembered routing choice",
+      "decided": "Chosen {{date}}:",
+      "noChoice": "No choice remembered: the next recording asks.",
+      "askAgain": "Ask again next time",
+      "connectFirst": "Connect a console to choose its sound card.",
+      "backups": "Include the audio in backups",
+      "backupsHint": "Also copy the recordings' audio into local backups (notes and analyses are always backed up).",
+      "approvedCount_one": "{{count}} change made each time,",
+      "approvedCount_other": "{{count}} changes made each time,",
+      "declinedCount_one": "{{count}} skipped.",
+      "declinedCount_other": "{{count}} skipped."
+    },
+    "info": {
+      "ruler": "Timeline: click or drag to move the playhead; the arrow keys step 5 s, with Shift 50 s",
+      "loopBand": "Loop band: drag over the part to repeat; click to clear it",
+      "lane": "{{name}}: click to play from that moment",
+      "mute": "Mute {{name}}: silence this track in the playback",
+      "solo": "Solo {{name}}: hear only the soloed tracks",
+      "channel": "The console channel {{name}} plays into",
+      "play": "Play or pause the recording (Space)",
+      "stop": "Stop the playback",
+      "loop": "Loop is on: the chosen part repeats; click to turn it off",
+      "note": "Note: {{note}}. Click to go to it",
+      "loopEdge": "Loop edge: the arrow keys move it 1 s, with Shift 10 s; Delete clears the loop"
+    },
+    "align": {
+      "open": "Line up two mics",
+      "title": "Line up two mics",
+      "hint": "Two mics on one source (kick in and out, snare top and bottom): loop a part where only that source plays.",
+      "trackA": "Mic A",
+      "trackB": "Mic B",
+      "measure": "Measure",
+      "measuring": "Measuring…",
+      "overLoop": "Over the loop",
+      "overPlayhead": "Over 5 s from the playhead (or loop a part)",
+      "measured": "measured {{from}}–{{to}}",
+      "later": "{{late}} arrives {{ms, number}} ms after {{early}} (about {{cm}} cm)",
+      "together": "They arrive together",
+      "inverted": "Opposite polarity",
+      "samePolarity": "Same polarity",
+      "match": "Match {{percent}}%",
+      "onConsole": "On the console",
+      "nothing": "Nothing to set on the console.",
+      "apply": "Apply",
+      "applied": "Applied as one change.",
+      "undo": "Undo"
+    },
+    "listenName": "Listen: {{label}}"
+  },
+  "hostFx": {
+    "title": "Host FX",
+    "close": "Close",
+    "cancel": "Cancel",
+    "back": "Back",
+    "done": "Done",
+    "reading": "Reading the console…",
+    "connectFirst": "Connect the console to add a slot or change its routing.",
+    "empty": {
+      "title": "No effects on this computer yet",
+      "text": "Add a slot: a bus sends its sound to this computer over USB and the effects come back on a channel, or a channel goes through them. Then add effects to it from the browser."
+    },
+    "kind": {
+      "send": "Send",
+      "insert": "Insert"
+    },
+    "category": {
+      "reverb": "Reverb",
+      "delay": "Delay",
+      "dynamics": "Dynamics",
+      "eq": "EQ",
+      "color": "Colour",
+      "modulation": "Modulation",
+      "voice": "Voice"
+    },
+    "route": {
+      "bus": "Bus {{n}}",
+      "fxSend": "FX send {{n}}",
+      "channel": "Ch {{n}}",
+      "channels": "Ch {{from}}–{{to}}",
+      "aux": "Aux return",
+      "fxReturn": "FX return {{n}}",
+      "anyReturn": "a free return",
+      "usb": "USB {{list}}",
+      "returnsOn": "returns on {{target}}",
+      "passthrough_one": "(1 more of its block passes through)",
+      "passthrough_other": "({{count}} more of its block pass through)"
+    },
+    "engine": {
+      "state": {
+        "stopped": "Engine off",
+        "starting": "Engine starting",
+        "running": "Engine on",
+        "error": "Engine stopped"
+      },
+      "runsWhile": "Runs while a slot has effects",
+      "interface": "Interface",
+      "device": "{{id}} · {{rate}} kHz · {{n}} samples",
+      "cpu": "CPU",
+      "dropouts": "Dropouts",
+      "audioInterface": "Audio interface",
+      "addSlot": "Add slot",
+      "recovery": {
+        "restarting": "The audio process stopped: starting the effects again (try {{attempt}} of {{max}}).",
+        "failed": "The audio process stopped and the effects didn't come back after {{attempt}} tries. Connect the console again to retry."
+      }
+    },
+    "slot": {
+      "measure": "Measure latency",
+      "more": "More for {{name}}",
+      "remove": "Remove slot",
+      "removeHelp": "Puts the console back as it was",
+      "chainDelay": "Effects add {{ms}}"
+    },
+    "chain": {
+      "drop": "Drop effects here",
+      "addTo": "Add an effect to {{name}}",
+      "empty": "No effects yet"
+    },
+    "effect": {
+      "on": "{{name}} on",
+      "more": "More for {{name}}",
+      "remove": "Remove effect",
+      "onInfo": "{{name}}: on. Click to bypass it.",
+      "bypassedInfo": "{{name}}: bypassed, the sound passes through untouched. Click to turn it on."
+    },
+    "plugin": {
+      "idle": "Runs once the slot plays",
+      "openWindow": "Open window",
+      "closeWindow": "Close window",
+      "openWindowOf": "Open {{name}}'s window",
+      "closeWindowOf": "Close {{name}}'s window",
+      "search": "Find a parameter",
+      "searchOf": "Find a parameter of {{name}}",
+      "more_one": "1 more: search for it",
+      "more_other": "{{count}} more: search for them",
+      "states": {
+        "loading": "Plug-in loading…",
+        "running": "Plug-in running",
+        "restarting": "The plug-in crashed: starting it again",
+        "crashed": "The plug-in crashed too often and isn't started again",
+        "failed": "The plug-in didn't load",
+        "notInstalled": "Not found on this computer: scan for plug-ins again"
+      }
+    },
+    "meters": {
+      "in": "{{name}} in",
+      "out": "{{name}} out"
+    },
+    "effectFault_one": "An effect's sound broke (an invalid value): the engine muted it for a moment and restarted it. If it keeps happening, remove that effect.",
+    "effectFault_other": "{{count}} effects' sound broke (an invalid value): the engine muted them for a moment and restarted them. If it keeps happening, remove those effects.",
+    "pluginsOff_one": "Installed plug-ins are off on this computer: 1 effect in this chain doesn't run, the rest do.",
+    "pluginsOff_other": "Installed plug-ins are off on this computer: {{count}} effects in this chain don't run, the rest do.",
+    "lost": {
+      "text": "— the console lost this routing (a scene was loaded, or the console restarted).",
+      "review": "Review and re-apply"
+    },
+    "ping": {
+      "left": "A latency measurement was cut short: its return is still muted and looped back.",
+      "restore": "Put it back",
+      "restored": "The routing is back as it was"
+    },
+    "add": {
+      "title": "Add slot",
+      "description": "What feeds the effects and where they come back. Next you see what changes on the console; nothing changes before you apply.",
+      "kind": "Kind",
+      "kindHelp": {
+        "send": "A bus feeds the effects, which come back on a channel you mix like an FX return: reverbs, delays.",
+        "insert": "The channel's input goes through the effects before its EQ, dynamics and fader: voice clean-up, compression."
+      },
+      "source": "Fed by",
+      "returnTo": "Comes back on",
+      "channel": "Channel",
+      "stereo": "Stereo: comes back on Ch {{from}} and Ch {{to}}",
+      "name": "Name",
+      "namePlaceholder": {
+        "send": "Vocal plate",
+        "insert": "Voice clean-up"
+      },
+      "nameHelp": "An unnamed return channel is named after it on the console.",
+      "nameShort": "The console shows “{{name}}”.",
+      "review": "Show the changes",
+      "apply": "Apply to the console",
+      "needsChoice": "No USB send is free. Which one may the effects take?",
+      "needsReturnChoice": "No USB pair is free for the FX return. Which one may it play?",
+      "carries": "Carries {{what}} now",
+      "loses": "a recording loses {{list}}",
+      "occupied": "It comes back on a channel in use:",
+      "done": "{{name}} is on the console",
+      "partialTitle": "Added, with problems",
+      "partial": "The console didn't take every change. Check it is connected, then use Review and re-apply on the slot."
+    },
+    "changes": {
+      "none": "The console already has this routing: nothing changes.",
+      "count_one": "One value changes on the console. What it was is saved: removing the slot puts it back, and Undo takes it back at once.",
+      "count_other": "{{count}} values change on the console. What they were is saved: removing the slot puts them back, and Undo takes them back at once.",
+      "conflicts": "This would break another slot:"
+    },
+    "reapply": {
+      "title": "Re-apply {{name}}",
+      "apply": "Re-apply",
+      "done": "{{name}} is routed again"
+    },
+    "measure": {
+      "title": "Measure the latency of {{name}}",
+      "description": "A short ping goes out on the effects' USB return and comes straight back: the time it takes is what the slot delays its sound by.",
+      "explain": "For about a second the return is muted, so nobody hears the ping, and these values change. Right after, they are put back, also if the measurement fails.",
+      "run": "Measure",
+      "running": "Measuring…",
+      "result": "Round trip {{roundTrip}} at {{rate}} kHz with a {{buffer}}-sample buffer, effects included.",
+      "chain": "The effects add {{ms}} of that.",
+      "faint": "The ping came back faint: measure again when it is quieter.",
+      "restored": "The routing is back as it was."
+    },
+    "remove": {
+      "title": "Remove {{name}}?",
+      "message_one": "The console goes back to how it was before the slot: names, inputs and USB. Its effect goes too.",
+      "message_other": "The console goes back to how it was before the slot: names, inputs and USB. Its {{count}} effects go too.",
+      "confirm": "Remove",
+      "done": "{{name}} is removed; the console is back as it was",
+      "partial": "The console didn't take every value back: check it is connected and remove the slot again."
+    },
+    "interface": {
+      "title": "Audio interface",
+      "description": "The sound card the effects play through. Automatic picks the console's USB interface.",
+      "now": "In use",
+      "none": "None: the engine runs only while a slot has effects.",
+      "console": "The console's USB",
+      "channels": "{{host}} · {{inputs}} in, {{outputs}} out",
+      "card": "Sound card",
+      "automatic": "Automatic: {{name}}",
+      "automaticNone": "Automatic: the console's USB (not found)",
+      "missing": "{{id}} (not plugged in)",
+      "noConsole": "No console USB interface is plugged in: the effects wait for one.",
+      "rateLabel": "Sample rate",
+      "rateOwn": "The card's own ({{rate}} kHz)",
+      "rateOwnUnknown": "The card's own",
+      "rate": "{{rate}} kHz",
+      "bufferLabel": "Buffer",
+      "buffer": "{{n}} samples ({{ms}} ms)",
+      "bufferDefault": "{{n}} samples ({{ms}} ms, default)",
+      "bufferHelp": "A smaller buffer adds less delay; a larger one is safer if the sound drops out.",
+      "save": "Save",
+      "practiceCard": "Practice mixer USB",
+      "practiceHelp": "The practice mixer's sound card: a band plays on its inputs."
+    },
+    "browser": {
+      "search": "Search effects",
+      "addsTo": "Click to add to {{name}}, or drag onto a slot.",
+      "noSlot": "Add a slot first: effects go into a slot.",
+      "viewOnly": "You can look at the effects; changing them needs mixing control.",
+      "builtIn": "Built-in",
+      "plugins": "Plug-ins on this computer",
+      "noPlugins": "None found yet.",
+      "nothing": "No effect matches.",
+      "scan": "Scan for plug-ins",
+      "scanning": "Scanning…",
+      "scanned": "Scan finished",
+      "allow": "Allow plug-ins on this computer"
+    },
+    "voiceIsolator": {
+      "needsFiles": "The voice isolator needs its model and ONNX Runtime (233 MB, not part of the app). Until they are downloaded, the voice passes through it untouched.",
+      "downloading": "Downloading the voice isolator's files…",
+      "download": "Download its files (233 MB)",
+      "askAdmin": "An administrator downloads them once.",
+      "unavailable": "The voice isolator can't run on this computer (ONNX Runtime has no build for it).",
+      "failed": "The download failed: {{error}}"
+    },
+    "engineSays": {
+      "noDeviceChosen": "No audio interface is chosen for Host FX.",
+      "noDevice": "The audio interface {{device}} isn't plugged in.",
+      "deviceStopped": "The audio interface stopped; waiting for it to come back.",
+      "tooFewChannels": "The slot uses USB {{usb}}, but the audio interface has {{ins}} inputs and {{outs}} outputs.",
+      "asioBusy": "The ASIO driver may be in use by another program (a DAW, OBS) or set to another sample rate: close that program or check the rate, or use the mixer's Windows (WASAPI) device.",
+      "pingLost": "The ping didn't come back: loop the slot's USB return back to its USB send on the console and try again",
+      "measuring": "A measurement is already running.",
+      "pingNoUsb": "The slot needs a USB input and output to be measured.",
+      "pingTooFew": "The audio interface has {{ins}} USB inputs and {{outs}} outputs: too few for this slot.",
+      "pingStalled": "The measurement didn't finish: the engine stopped or stalled.",
+      "pluginLoading": "The plug-in is still loading.",
+      "pluginCrashed": "The plug-in crashed.",
+      "pluginFailed": "The plug-in didn't load.",
+      "pluginNotRunning": "The plug-in isn't running: its settings are read while it plays.",
+      "pluginHostStopped": "The program that runs the plug-ins stopped.",
+      "pluginHung": "The plug-in stopped responding (no answer for {{seconds}} s).",
+      "pluginAudioStalled": "The plug-in's sound stopped (no block finished for {{seconds}} s).",
+      "pluginBrokeSound": "The plug-in's sound broke (an invalid value).",
+      "noAnswer": "The engine didn't answer in time. Try again."
+    },
+    "plugins": {
+      "install": "Install a plug-in…",
+      "installing": "Installing… {{percent}}%",
+      "installed": "Installed: {{names}}",
+      "installedBlocked": "\"{{file}}\" is installed, but it didn't load on this computer: it may be built for another system. Manage plug-ins shows why.",
+      "installedScanning": "\"{{file}}\" is installed: it shows once the scan finishes.",
+      "tooBig": "That file is too big for a plug-in (over 1 GB, or 4 GB unpacked).",
+      "manageOpen": "Manage plug-ins…",
+      "manage": "Plug-ins on this computer",
+      "manageHint": "“Install a plug-in” takes a .vst3 or .clap file, or a .zip of a plug-in folder. A plug-in with its own installer: run it on this computer, then scan for plug-ins.",
+      "ours": "Installed from Church Hub",
+      "noneOurs": "None yet: “Install a plug-in” puts them here.",
+      "remove": "Remove",
+      "removeFiles": "Delete its files",
+      "keep": "Keep",
+      "removed": "{{name}} is removed.",
+      "folders": "Folders searched",
+      "ownFolder": "Church Hub's folder",
+      "standardFolder": "Standard",
+      "missingFolder": "Not on this computer",
+      "addFolder": "Add a folder to search",
+      "folderPlaceholder": "Full path of a plug-in folder",
+      "add": "Add",
+      "done": "Done"
+    },
+    "logged": {
+      "chain": "Effects",
+      "bypass": "Bypass",
+      "pluginParam": "Parameter {{id}}",
+      "noEffects": "No effects",
+      "on": "On",
+      "bypassed": "Bypassed"
+    }
+  },
+  "plan": {
+    "raw": "{{value}}",
+    "label": {
+      "ch": "Ch {{n}}",
+      "channels": "Channels {{list}}",
+      "fxReturn": "FX return {{n}}",
+      "auxReturn": "the aux return",
+      "named": "{{what}} \"{{name}}\"",
+      "usb": "USB {{list}}",
+      "unknown": "unknown",
+      "off": "nothing (OFF)",
+      "mainL": "Main L",
+      "mainR": "Main R",
+      "mainMono": "Main M/C",
+      "bus": "Bus {{n}}",
+      "matrix": "Matrix {{n}}",
+      "aux": "Aux {{n}}",
+      "fxSide": "FX {{n}}{{side}}",
+      "monitor": "Monitor {{side}}",
+      "talkback": "Talkback",
+      "source": "source {{n}}",
+      "output": {
+        "p16": "P16 (Ultranet) output {{n}}",
+        "xlr": "XLR output {{n}}",
+        "aux": "Aux output {{n}}"
+      },
+      "outputs": {
+        "p16": "P16 (Ultranet) outputs {{range}}",
+        "xlr": "XLR outputs {{range}}",
+        "aux": "Aux outputs {{range}}"
+      },
+      "listener": {
+        "p16": "a personal mixer on that Ultranet channel",
+        "plugged": "whatever is plugged into it"
+      },
+      "theBus": "the bus",
+      "slot": "Host FX slot \"{{name}}\"",
+      "usbCarried": "USB {{usb}} carried {{carries}}",
+      "usbCarriedWhy": "USB {{usb}} carried {{carries}} ({{why}})",
+      "linked": "{{strip}} ({{links}})",
+      "preacherChannel": "the preacher's channel",
+      "theSlot": "the slot",
+      "fx": "FX {{n}}",
+      "fxTyped": "FX {{n}} ({{type}})",
+      "fxSend": "FX send {{n}}",
+      "stripPlays": "{{strip}} plays {{usb}}",
+      "writesIt": "{{holder}} writes it",
+      "list": "{{items}}",
+      "free": "free",
+      "effectInsteadOfInput": "the effect, instead of its input",
+      "theEffect": "the effect",
+      "unknownUsbReturn": "an unknown USB return",
+      "noAnswer": "nothing (no answer)",
+      "withUsb": "{{what}}, {{usb}}",
+      "monitorHolder": "the monitor on {{what}}",
+      "mainLR": "Main L/R",
+      "theMonitor": "the monitor",
+      "soloLoop": "the solo loop",
+      "recordingHolder": "the recording \"{{name}}\"",
+      "playbackHolder": "the playback"
+    },
+    "value": {
+      "tap": {
+        "AIN": "Analog in (raw)",
+        "IN": "Input (after the USB switch)",
+        "PREEQ": "Pre-EQ",
+        "POSTEQ": "Post-EQ",
+        "PRE": "Pre-fader",
+        "POST": "Post-fader"
+      },
+      "followsMute": "{{tap}}, follows mute",
+      "usbReturn": "USB return",
+      "itsInput": "Its input",
+      "on": "On",
+      "muted": "Muted",
+      "noName": "no name",
+      "stripInput": "{{what}}, input"
+    },
+    "undo": {
+      "removeSlot": "removing the slot",
+      "releaseMonitor": "releasing it"
+    },
+    "purpose": {
+      "outputCarries": "{{output}} carries {{what}} (to USB {{usb}})",
+      "cardCarries": "Card {{block}} carries {{what}}",
+      "named": "{{what}} is named \"{{name}}\"",
+      "plays": "{{what}} plays {{usb}}",
+      "playsUsbReturn": "{{what}} plays its USB return, {{usb}}",
+      "pingMuted": "Ping: {{what}} muted so the ping isn't heard",
+      "pingCarries": "Ping: USB {{usb}} carries {{what}} (what it plays from USB {{back}})",
+      "pingTap": "Ping: USB {{usb}} taps {{what}} after its USB switch",
+      "pingCard": "Ping: card {{block}} carries the card's own inputs {{back}}",
+      "for": "{{purpose}} ({{what}})",
+      "insertSend": "USB {{usb}} carries In {{input}} (Ch {{channel}}'s input) to the effect",
+      "insertTap": "USB {{usb}} taps In {{input}} itself (before Ch {{channel}}'s USB switch, EQ and fader)",
+      "sendSource": "USB {{usb}} carries {{source}} to the host effect",
+      "sendTap": "USB {{usb}} taps {{source}} post-fader (its master sets the send level)",
+      "cardToComputer": "Card {{block}} carries {{original}} to the computer (for the effect and the passthrough)",
+      "blockPlaysCard": "Channels {{block}} play card {{block}}",
+      "monitorCarries": "{{usb}} carries {{what}} to this computer (monitor)",
+      "monitorTap": "{{usb}} takes {{what}} post-fader, as the listener hears it",
+      "monitorSetAgain": "{{what}} on {{usb}} (monitor, set again)",
+      "usbCarries": "USB {{usb}} carries {{what}}",
+      "usbTaps": "USB {{usb}} taps {{tap}} ({{what}})",
+      "usbTapsInput": "USB {{usb}} taps the channel's input (IN): {{what}}",
+      "usbTapsSocket": "USB {{usb}} taps the input socket (AIN): {{what}}",
+      "cardCarriesInputs": "Card {{block}} carries {{from}} (inputs {{inputs}})"
+    },
+    "note": {
+      "cardBlockMovedUnknown": "Card {{block}} carried an unknown source; the whole block now carries {{outputs}}, so USB {{block}} no longer records it.",
+      "cardBlockMoved": "Card {{block}} carried {{before}}; the whole block now carries {{outputs}}, so USB {{block}} no longer records {{before}}.",
+      "toCardThroughP16": "{{what}} goes to the card through {{output}}: {{listener}} hears it too.",
+      "toCardThroughOutput": "{{what}} goes to the card through {{output}}, which plays it too: leave that output unplugged.",
+      "sendCarried": "{{carried}}.",
+      "fxReturnTaken": "FX return {{n}} stops playing the console's {{effect}} and plays {{usb}} (the host effect). FX {{n}} keeps running but is not heard; removing the slot puts it back.",
+      "backupPlate": "FX {{n}} is the backup plate: if the computer stops, switch /rtn/{{n}}/preamp/rtnsw OFF and the same return plays it again.",
+      "keepsName": "{{what}} keeps its name \"{{before}}\" (rename: true names it \"{{name}}\").",
+      "nameShortened": "Channel names hold {{limit}} characters: the console shows \"{{label}}\".",
+      "pingXair": "USB {{usb}} carries what the engine plays on USB {{back}} ({{what}} plays it; tap IN follows the USB return switch).",
+      "pingCard": "For the ping the whole card block {{block}} carries card inputs {{back}}: the passthrough stops meanwhile; any other slot sent on USB {{block}} pauses too.",
+      "pingCardQuiet": "For the ping the whole card block {{block}} carries card inputs {{back}}: the passthrough stops meanwhile (channels {{list}} go quiet); any other slot sent on USB {{block}} pauses too.",
+      "returnMoved": "{{strip}} played {{played}}; it now plays {{plays}} ({{what}}). Removing the slot puts {{played}} back.",
+      "xairInsert": "USB {{usb}} carries In {{input}} (Ch {{channel}}'s input) to the effect. The effect sits before Ch {{channel}}'s EQ, dynamics and fader; a recording on USB {{usb}} still gets the dry input.",
+      "returnsMix_one": "{{channels}} stops hearing its input: it mixes the effect like an FX return.",
+      "returnsMix_other": "{{channels}} stop hearing their inputs: they mix the effect like an FX return.",
+      "x32Insert": "The effect sits before Ch {{channel}}'s EQ, dynamics and fader; a recording on USB {{channel}} still gets the dry input.",
+      "playRouting": "The console uses its PLAY input routing (routswitch), so that set is changed.",
+      "passthrough": "The X32 moves inputs in blocks of 8: channels {{list}} also come back through the card. The engine copies them through unchanged (passthrough), which adds its latency to them; a recording still gets them raw.",
+      "fxBack": "FX return {{n}} plays the console's FX {{n}} again.",
+      "monitorOnUsb": "{{what}} is already on {{usb}}: nothing changes.",
+      "playbackReturnMoved": "{{strip}} played {{played}}; it plays {{plays}} until playback stops.",
+      "playbackAlsoHears": "{{listener}} also plays {{usb}}: it would get the track for {{strip}} too.",
+      "playbackBlocks_one": "The X32 switches inputs in blocks of 8: channel {{list}} also hears the USB card (silent) until playback stops.",
+      "playbackBlocks_other": "The X32 switches inputs in blocks of 8: channels {{list}} also hear the USB card (silent) until playback stops.",
+      "trackNoChannel": "Track {{track}} ({{input}}) plays into Ch {{channel}}: no channel took {{input}} when it was recorded.",
+      "trackSharedInput": "Track {{track}} ({{input}}) plays into Ch {{channel}}; {{others}} also took {{input}} when it was recorded.",
+      "keptForHolder": "{{what}} stays as it is: {{holder}} uses it."
+    },
+    "warning": {
+      "cardBlockLosesTracks": "{{line}} A multitrack recording loses tracks {{block}} (inputs {{inputs}}) until {{undoBy}} puts the block back.",
+      "outputBorrowed": "{{output}} played {{played}}; it now carries {{what}}: {{listener}} hears {{heard}} instead ({{undoBy}} puts it back).",
+      "patchGuessed": "The console did not report the input patch of Ch {{list}}: taken to be on the factory socket (In N → Ch N) to tell which USB sends are in use.",
+      "sendLosesTrack": "{{carried}}: a multitrack recording loses that track while {{use}} is on. Removing it puts it back.",
+      "sendTaken": "{{carried}}: it carries {{use}}'s audio instead while it is on.",
+      "noSilentSend": "{{carried}}: no free silent send was left. A multitrack recording loses that track while {{use}} is on.",
+      "noFreeUsbSend": "No free USB send: every one carries a named or linked channel, a mix or another slot's audio. Choose which one the slot may take.",
+      "renamed": "{{what}} \"{{before}}\" is renamed \"{{name}}\"; removing the slot names it back.",
+      "alreadyPlays": "{{strip}} already plays {{usb}} (a playback, or another app?): the slot keeps it on USB.",
+      "alsoPlays": "{{strip}} also plays {{usb}}: it would get {{what}} too.",
+      "insertPatchGuessed": "The console did not report its input patch: Ch {{channel}} is taken to be on In {{channel}} (the factory patch).",
+      "noFreeReturnPair": "No free USB pair for FX return {{n}}: every one is played by a strip or written by another slot. Choose which one it may play.",
+      "blockOnCard": "Channels {{block}} already play the USB card (a playback, or a DAW?): the slot keeps them on it and the card carries {{original}}.",
+      "noFreeMonitorSend": "No free USB send for the monitor: every one carries a named or linked channel, a mix or another holder's audio. Choose which one it may take.",
+      "monitorRecorded": "{{usb}} is recorded by {{holder}}: its track records the monitor until you release it.",
+      "monitorPendingRestore": "{{holder}} still has routing to put back that this monitor uses: when it goes back, the monitor leaves USB, so send it to USB again then."
+    },
+    "conflict": {
+      "needsOther": "{{address}}: {{holder}} needs {{theirs}}, this one {{value}}.",
+      "playsInto": "{{holder}} already plays into USB return {{list}}.",
+      "listener": "{{strip}} plays {{usb}} for {{holder}}: the effect would play into it too.",
+      "feedsItself": "FX return {{n}} sends to {{feed}}, which feeds the effect: it would feed itself. Turn that send off first.",
+      "soloLoopChannel": "{{channels}}: the solo loop listens there, so playing it from USB would leave the headphones silent.",
+      "soloLoop": {
+        "usbSend": "USB send {{list}} carries the solo loop: re-routing it leaves Listen deaf.",
+        "inBlock": "{{strip}} is the solo loop: input block {{from}}-{{to}} carries it, and re-patching the block takes the phones loop away.",
+        "solo": "{{strip}} is the solo loop: soloing it feeds the phones into the loop itself, which rings up to full scale.",
+        "main": "{{strip}} is the solo loop: assigning it to the main feeds the phones back into themselves.",
+        "send": "{{strip}} is the solo loop: a send to {{to}} feeds the phones back round (a pre-fader send does it even while the channel is muted).",
+        "sendOn": "{{strip}} is the solo loop: switching on its send to {{to}} feeds the phones back round.",
+        "usbReturn": "{{strip}} is the solo loop: playing its USB return instead of its input leaves nothing listening to the phones.",
+        "input": "{{strip}} is the solo loop: re-patching its input takes the phones loop away.",
+        "dca": "{{strip}} is the solo loop: in a DCA, unmuting that DCA unmutes the loop."
+      }
+    },
+    "why": {
+      "alreadyCarries": "already carries it",
+      "heldBy": "held by {{holder}}",
+      "unknown": "the console did not say what it carries",
+      "mainMix": "the main mix, which a stream or recorder may use",
+      "mix": "a mix",
+      "auxIn": "the aux in",
+      "playsUsb": "Ch {{channel}} plays USB {{usb}}",
+      "named": "Ch {{channel}} is named '{{name}}'",
+      "linked": "Ch {{channel}} is {{link}}",
+      "freeLevelUnread": "unnamed, not linked; its level was not read",
+      "levelUnread": "level not read",
+      "signal": "signal now ({{db}} dBFS)",
+      "free": "unnamed, not linked, silent",
+      "faderUp": "unmuted with its fader up",
+      "sendToFx": "ch {{list}} send to FX {{n}}",
+      "backupPlate": "FX {{n}} is kept there as the backup plate",
+      "namedAs": "named \"{{name}}\""
+    },
+    "occupied": {
+      "fxReturn": "FX return {{n}} is in use ({{why}}): it plays {{effect}} now, and the host effect would replace it.",
+      "returnChannel": "{{what}} is in use ({{why}}): the return would replace it.",
+      "returnPlays": "{{strip}} plays {{usb}} now (a playback, a test signal?): the slot would replace it."
+    },
+    "problem": {
+      "playsOther": "{{strip}} plays {{playing}}, the slot writes {{wanted}}.",
+      "fxPlaysAgain": "FX return {{n}} plays the console's {{effect}} again: rtnsw is {{now}}.",
+      "usbReturnOff": "{{strip}} no longer plays its USB return (the effect).",
+      "value": "{{address}} is {{now}}, the slot needs {{wanted}}.",
+      "soloNotOnUsb_one": "{{channels}} reaches no USB send: route it to one to hear the solo.",
+      "soloNotOnUsb_other": "{{channels}} reach no USB send: route them to one to hear the solo."
+    },
+    "kept": {
+      "held": "held by another use",
+      "main": "the main mix (a stream or recorder may use it): kept as it is",
+      "mix": "a mix: kept as it is",
+      "unknown": "the console did not say what it carries",
+      "duplicate": "carries what another send carries",
+      "notChosen": "carries nothing chosen"
+    },
+    "record": {
+      "askAgainPatch": "the input patch changed since you approved this",
+      "askAgainCarries": "USB {{usb}} carries {{now}} now, not {{then}} as when you approved this",
+      "addChosen": "{{after}} is to be recorded and no USB send carries it.",
+      "addDuplicate": "{{after}} is on no USB send; USB {{usb}} carries {{before}}, which another send carries too.",
+      "reasonPlaysUsb": "Ch {{channel}} plays USB {{usb}} now: at AIN the send carries the socket, not the playback.",
+      "reasonNoSocket": "Ch {{channel}} takes no analog socket, so at AIN USB {{usb}} carries In {{socket}} instead.",
+      "reasonAuxIn": "Ch {{channel}} takes no analog socket (it takes the aux in), so at AIN USB {{usb}} carries In {{socket}} instead.",
+      "reasonPatchUnknown": "The input patch is not known: which channel takes the socket can't be told.",
+      "socket": "Records the socket In {{socket}} itself (tap AIN): the same mic or line as Ch {{channel}}, before its patch and USB return switch.",
+      "socketMoved": "Records the socket In {{socket}} itself (tap AIN): the same mic or line as Ch {{channel}}, before its patch and USB return switch. src moves from {{from}} to {{to}}: at AIN, src {{from}} is In {{fromSocket}}, which Ch {{channel}} doesn't take.",
+      "changesSend": "Changes what USB {{usb}} carries: {{before}} → {{after}}. {{reason}}",
+      "followsReturn": "Sends at a channel tap (IN and later) follow the channel's USB return: a channel playing back while this records gives the playback on its track."
+    },
+    "missing": {
+      "xair": "{{reasons}}. To record them, put them on a USB send in X Air Edit (In/Out → USB Sends) or record fewer inputs.",
+      "mixesKept_one": "USB {{usb}} carries {{labels}}, kept as it is",
+      "mixesKept_other": "USB {{usb}} carry {{labels}}, kept as they are",
+      "allTaken": "every other USB send the computer records already carries an input",
+      "cardRecords_one": "The sound card records {{count}} channel",
+      "cardRecords_other": "The sound card records {{count}} channels",
+      "skipped": "the USB sends suggested for them were skipped"
+    },
+    "card": {
+      "records": "{{card}} records {{carried}} of the console's {{usb}} USB channels",
+      "wasapi": "Windows shows \"{{card}}\" with {{count}} channels: install the console's ASIO driver to record all {{usb}}.",
+      "inputs_one": "\"{{card}}\" has {{count}} input.",
+      "inputs_other": "\"{{card}}\" has {{count}} inputs.",
+      "outputs_one": "\"{{card}}\" has {{count}} output.",
+      "outputs_other": "\"{{card}}\" has {{count}} outputs.",
+      "savedMissing": "The sound card saved for this console, \"{{card}}\", is not on this computer: plug it in, or choose another in Settings.",
+      "none": "No console USB audio interface found on this computer: connect the console by USB."
+    },
+    "busy": {
+      "recording": "\"{{name}}\" is recording. Stop it first.",
+      "playback": "\"{{name}}\" is playing. Stop it first.",
+      "routingHeld": "Playback can't start: {{list}}.",
+      "restorePending": "The routing changed by {{holder}} hasn't been put back yet ({{list}}). Put it back or leave it as it is in Mixing › Recordings first.",
+      "recordingHolds": "Not now: {{holder}} uses {{list}}. Host FX leaves them as they are until it ends.",
+      "pluginPlaying": "{{name}} plays in a Host FX chain now: take it out of the chain first.",
+      "measurement": "A measurement is running in {{room}}. Wait for it to finish first."
+    },
+    "recordingError": {
+      "deviceLost": "The sound card went away.",
+      "processStopped": "The audio process stopped.",
+      "stopped": "The recording stopped.",
+      "appStoppedImport": "Church Hub stopped before the import finished: import it again.",
+      "appStoppedRecording": "Church Hub stopped while recording: what was recorded until then is kept.",
+      "importFailed": "The import failed: {{detail}}",
+      "startFailed": "The sound card didn't start: {{detail}}",
+      "failed": "The recording failed: {{detail}}",
+      "stopTimedOut": "The audio process didn't answer the stop in time: what was recorded until then is kept.",
+      "stopFailed": "The recording didn't stop cleanly: {{detail}}"
+    },
+    "restore": {
+      "failed": "The channels could not be switched back: {{detail}}",
+      "incomplete": "Some channels could not be switched back."
+    },
+    "notConnected": "The mixer isn’t answering.",
+    "format": {
+      "waveform": "Waveform (Tracktion)",
+      "reaper": "Reaper",
+      "ableton": "Ableton Live",
+      "stems": "Stems",
+      "multichannel": "Multichannel WAV"
+    },
+    "import": {
+      "from": "{{track}} ← In {{usb}} = USB {{usb}}: {{what}}",
+      "routingNotRead": "not known (the console's routing wasn't read)",
+      "sendNotSaid": "not known (the console didn't say what it sends there)",
+      "socketUnused": "In {{socket}} (no channel takes it)",
+      "reasonMainMix": "{{from}}: the console's main mix, a reference to listen to, not a channel to play into",
+      "reasonMix": "{{from}}: a mix of the console, a reference to listen to, not a channel to play into",
+      "reasonTaken_one": "{{from}}: {{channels}} already takes another track; choose one",
+      "reasonTaken_other": "{{from}}: {{channels}} already take other tracks; choose one",
+      "reasonUnplayed": "{{from}}: no channel plays it; choose one",
+      "noClip": "No clip in this take",
+      "sameChannel": "Same channel as recorded",
+      "channelNamed": "Channel {{channel}} is \"{{name}}\"",
+      "micOn": "Mic \"{{name}}\" is on channel {{channel}}",
+      "sourceOn": "Source \"{{name}}\" is on channel {{channel}}",
+      "numbered": "Numbered {{n}}",
+      "rightSide": "Right side, next to channel {{channel}}",
+      "noChannelLeft": "No channel left",
+      "nextFree": "Next free channel",
+      "noDevice": "The session doesn't name its audio device: its \"In N\" inputs are taken to be the console's USB N.",
+      "notRecorded_one": "{{channels}} wasn't recorded: the audio editor recorded USB {{usb}} only.",
+      "notRecorded_other": "{{channels}} weren't recorded: the audio editor recorded USB {{usb}} only.",
+      "sameInput": "{{track}} = {{channel}} = In {{socket}}, the same input as {{missing}}, which wasn't recorded: play it into Ch {{n}}?",
+      "mappedSaved": "Mapped with the USB routing saved with \"{{name}}\" ({{date}}).",
+      "mappedNow": "Mapped with the console's USB routing now; it may have been different on {{date}}.",
+      "mappedNowUndated": "Mapped with the console's USB routing now; it may have been different on the day it was recorded.",
+      "routingThen": "\"{{name}}\" ({{date}}), recorded on this console before that, had {{differs}}.",
+      "differs": "USB {{usb}}: {{then}} then, {{now}} now",
+      "noRouting": "The console's USB routing wasn't read (no console connected): tracks are matched by name.",
+      "unsupported": {
+        "studioOne": "Studio One songs can't be read directly: in Studio One use Song › Export Stems (from the song start), then import that folder.",
+        "logic": "Logic projects can't be read directly: in Logic use File › Export › All Tracks as Audio Files, then import that folder.",
+        "proTools": "Pro Tools sessions are a closed format: bounce or export each track (from the session start) to WAV, then import that folder.",
+        "cubase": "Cubase projects can't be read directly: use File › Export › Audio Mixdown with Channel Batch Export, then import that folder."
+      },
+      "warning": {
+        "allTakes": "\"{{name}}\": only the selected take of an item playing all takes is imported.",
+        "noFile": "\"{{name}}\": an item with no file is left out.",
+        "noFileKind": "\"{{name}}\": a {{kind}} item with no file is left out.",
+        "reversedItem": "\"{{name}}\": a reversed item plays forwards.",
+        "rateStretch": "\"{{name}}\": an item at {{rate}}× rate is not time-stretched: its pitch changes too.",
+        "rateVarispeed": "\"{{name}}\": an item at {{rate}}× rate plays as varispeed.",
+        "loopItem": "\"{{name}}\": items set to loop their source play it once.",
+        "monoItem": "\"{{name}}\": a stereo item set to mono is imported as stereo.",
+        "tempo": "The tempo changes during the set: clips are placed at {{bpm}} BPM.",
+        "warped": "\"{{name}}\": a clip warped to {{percent}}% speed changes pitch too.",
+        "transposed": "\"{{name}}\": clip transposition is left out.",
+        "nestedEdit": "\"{{name}}\": a nested edit clip is left out; render it to audio in Waveform to include it.",
+        "containerClip": "\"{{name}}\": a container clip is left out; render it to audio in Waveform to include it.",
+        "loopedClip": "\"{{name}}\": looped clips play once.",
+        "reversedClip": "\"{{name}}\": a reversed clip plays forwards.",
+        "autoTempo": "\"{{name}}\": a clip that follows the tempo plays at its own speed.",
+        "clipSpeed": "\"{{name}}\": a clip at {{speed}}× speed changes pitch too.",
+        "unreadable": "{{file}}: {{detail}}; its clips are left silent.",
+        "rates": "Files at {{rates}}: converted to one rate.",
+        "multiFiles_one": "{{count}} file of {{channels}} channels.",
+        "multiFiles_other": "{{count}} files of {{channels}} channels, played one after the other."
+      },
+      "performerOn": "{{name}} is on channel {{channel}}"
+    },
+    "setup": {
+      "processingReplaced": "The starting points replace the EQ or dynamics set on {{strips}}. Choose “Keep what is set” under Channel EQ and dynamics to keep them.",
+      "processingOn": "{{channel}} ({{sections}})",
+      "section": {
+        "hpf": "low cut",
+        "eq": "EQ",
+        "gate": "gate",
+        "comp": "compressor"
+      },
+      "cutsKept": "Narrow EQ cuts kept on their bands: {{cuts}}.",
+      "cutsOn": "{{channel}} {{cuts}}",
+      "noEqBand": "{{channel}}: no EQ band left for the starting point’s {{gain}} at {{hz}} Hz; the narrow cuts keep their bands.",
+      "noRoomInStageOrder": "The inputs need {{count}} channels in stage order (stereo pairs start on odd channels), so they stay where they are.",
+      "keptInPlace": "The channels stay where they are. In stage order they would be: {{names}}.",
+      "keptInPlaceInUse": "The channels stay where they are. In stage order they would be: {{names}}. On a console in use, re-patch by hand, or plan again with “Put the inputs in stage order” ticked: each input then takes its sends, fader, mute and processing to its new channel.",
+      "notPaired": "{{left}} and {{right}} are not on an odd/even channel pair, so they can’t be linked.",
+      "ambienceOff": "{{channel}} is an ambience mic: its sends to {{buses}} go off. It stays in Main LR and the recording.",
+      "ambienceFeeds": "{{channel}} is an ambience mic and feeds {{buses}}: in the wedges it adds feedback and mud. Better: turn those sends off and keep it in Main LR (the stream) and the recording.",
+      "xairWedgeGeq": "X Air: insert FX{{slot}} (graphic EQ) on the lead singer’s wedge bus by hand (X Air Edit → that bus → Insert → FX{{slot}}). It is set to GEQ here.",
+      "xairNoDeEsser": "X Air: no slot left for a de-esser, because FX{{slot}} is the wedge GEQ (feedback control matters more on wedges). If needed, tame sibilance with −2 dB at 6–8 kHz on the lead vocal.",
+      "xairNoHall": "X Air: no slot left for a hall, because FX4 is the wedge GEQ (feedback control matters more on wedges).",
+      "noFxSlot": "No FX slot left for the {{fx}}: set it up by hand on a slot you can spare.",
+      "usersSlotFx": "FX{{slot}} keeps your {{what}}, so the plan’s {{fx}} is not set up. Set it up by hand on a slot you can spare.",
+      "usersSlotGeq": "FX{{slot}} keeps your {{what}}, so the plan’s {{fx}} is not set up. To ring out the wedge, insert a graphic EQ by hand on a slot you can spare.",
+      "fx": {
+        "vocal-plate": "vocal plate",
+        "drum-room": "drum room",
+        "vocal-delay": "vocal delay",
+        "hall": "hall",
+        "wedge-geq": "wedge GEQ"
+      },
+      "dca": "DCA {{n}}",
+      "noDca": "No DCA left for {{group}}: {{dcas}} keep your names.",
+      "iemMono": "{{name}}’s in-ears get a mono mix: not enough buses for a stereo pair each.",
+      "busNotFree": "Bus {{bus}} for {{name}} is not free on this console.",
+      "noMonitorBus": "No bus left for {{name}}’s monitor mix: they share another mix, or free a bus.",
+      "channelIs": "{{channel}}",
+      "channelBlank": "Ch {{n}} is empty (its input moved to Ch {{to}})",
+      "usbTrackMoved": "USB {{usb}} recorded {{carries}}; now it records {{after}}. A multitrack recording on USB {{usb}} gets that instead.",
+      "move": "{{name}} Ch {{from}} → {{to}}",
+      "repatched": "Re-patched: {{moves}}. The default mix, the scene and song mixes and the recordings that name channels by number still name the old ones: update them in Mixing.",
+      "noSubgroupBus": "No bus left for a {{group}} subgroup: those channels go straight to the main mix (their DCA still groups them).",
+      "subgroupCompKept": "Suggestion: bus {{bus}} (the {{group}} subgroup) already has a compressor on; it stays as it is.",
+      "insertsKept": "The insert slots ({{slots}}) keep your effects, so no de-esser or wedge GEQs are set up.",
+      "deEsserTwoOnly": "Only the first two lead vocals get the de-esser (one dual de-esser slot).",
+      "noGeqSlot": "No insert slot left for a GEQ on {{buses}}.",
+      "loopKept": "{{channel}}: {{why}}, so its main and bus assignments and sends stay as they are (assigning it could feed a mix back into itself).",
+      "loop": {
+        "usbReturn": "it plays a USB return",
+        "soundsLikeOutput": "“{{name}}” sounds like an output of this console coming back"
+      },
+      "xairNoMatrix": "X Air has no matrices: feed fills or a recorder from a bus, or from the main outputs.",
+      "noMatrix": "No matrix left for {{name}}.",
+      "heldKeepsOrder": "The inputs stay on their channels: {{channels}}. Moving an input would take it away from the effect or the monitor set on it. To put the inputs in stage order, take those off these channels first.",
+      "heldChannel": "Ch {{channel}} ({{holder}})",
+      "heldLeft_one": "One setting stays as it is: {{holder}} needs it.",
+      "heldLeft_other": "{{count}} settings stay as they are: {{holder}} needs them."
+    },
+    "measure": {
+      "probeNotHeard": "The {{probe}} dBFS probe sweep wasn't heard over the room (peak {{peak, number}} dBFS, the noise before it peaked at {{noise, number}} dBFS), so the sweep played at {{level, number}} dBFS. If the recording has no sweep in it, check the routing, the amp and the speaker.",
+      "framesLost": "The sound card lost frames during the sweep ({{count}}): the recording has gaps, so measure again if the response looks wrong.",
+      "probeClipped": "The mic clipped ({{peak, number}} dBFS) during the quiet probe sweep ({{probe}} dBFS): turn its gain down with the level check and measure again.",
+      "sweepClipped": "The mic clipped ({{peak, number}} dBFS) during the sweep at {{level, number}} dBFS: turn the mic's gain down and measure again.",
+      "alignment": {
+        "noisyIr": "{{name}} was captured at {{db}} dB peak-to-noise, under the {{min}} dB its direct sound needs",
+        "noisyRecording": "{{name}} was captured at {{db}} dB signal-to-noise, under {{min}} dB",
+        "unclearDirect": "{{name}}'s direct sound isn't clear (confidence {{confidence, number}})",
+        "impossibleArrival": "{{name}} arrives where the room model says it can't"
+      },
+      "band": {
+        "tameTop": "tame the top end above {{freq}} Hz",
+        "liftTop": "lift the top end above {{freq}} Hz",
+        "reduceLow": "reduce the low end below {{freq}} Hz",
+        "liftLow": "lift the low end below {{freq}} Hz",
+        "cutResonance": "cut a room resonance around {{freq}} Hz",
+        "cutExcess": "cut a broad excess around {{freq}} Hz",
+        "liftDip": "gently lift a wide dip around {{freq}} Hz",
+        "withMode": "{{reason}} ({{mode}}, {{modeFreq}} Hz)"
+      }
+    },
+    "align": {
+      "unsure": "Too unsure to set anything: loop a part where only this source plays.",
+      "notConnected": "Connect {{console}} to set it from here.",
+      "otherConsole": "It was recorded on {{console}}, not on the console connected now: set it there.",
+      "oneChannel": "Each track must feed exactly one channel to set it from here: flip and delay the channels by hand.",
+      "noDelay": "This console has no channel delay: move {{early}}'s mic about {{cm}} cm further from the source, or {{late}}'s closer.",
+      "tooShort": "{{ms, number}} ms is under the console's shortest delay ({{min}} ms): leave it.",
+      "invert": "{{name}}: polarity opposite {{other}}",
+      "delayOn": "{{name}}: delay on",
+      "delayTime": "{{name}}: delayed {{ms, number}} ms, to arrive with {{other}}"
+    },
+    "refused": {
+      "conflicts": "Not applied: it would break other routing. Review the changes again to see what.",
+      "needsUsbSend": "Not applied: no USB send is free. Choose which one the slot may take.",
+      "needsUsbReturn": "Not applied: no USB pair is free for the FX return. Choose which one it may play.",
+      "returnOccupied": "Not applied: the return lands on a channel in use. Pick a free channel, or confirm it may go there.",
+      "insertOccupied": "Not applied: the insert goes on a channel in use. Pick another channel, or confirm it may go there.",
+      "noConsole": "No console is chosen: connect one first.",
+      "notSaved": "This slot's routing isn't saved on this console: apply it first.",
+      "pluginsOff": "Installed plug-ins are off on this computer: they run other companies' code. An administrator turns them on.",
+      "chainFull": "\"{{name}}\" already has {{max}} effects, the most a slot holds: remove one first.",
+      "pluginLoading": "{{name}} is still loading. Try again in a moment.",
+      "pluginStopped": "{{name}} isn't running now, so its settings can't be changed.",
+      "pingLoopLeft": "A latency measurement's loop is still on the console for \"{{name}}\": put it back first.",
+      "pingLoopNotSet": "The console didn't take the measurement's loop, so nothing was measured. Try again.",
+      "pingFxReturn": "Latency can't be measured yet for a slot that returns on {{what}}. Measure one that returns on a channel.",
+      "pingReturnOff": "{{what}} doesn't play the slot's USB return now: re-apply the slot before measuring it.",
+      "pingPlaysOther": "{{what}} plays another USB return now: re-apply the slot before measuring it.",
+      "insertPatchUnknown": "The console didn't say which input Ch {{channel}} takes: read it again, or patch it in X Air Edit.",
+      "insertNotAnalog": "Ch {{channel}} isn't on an analog input: an insert needs a channel on In 1-16.",
+      "usbBlockBusy": "USB {{usb}} is in card block {{block}}, which brings inputs back for a return or insert: pick a USB channel in another block.",
+      "usbUnreachable": "No output can reach USB {{usb}}: other slots use them, or the console didn't say what they play. Pick another USB channel.",
+      "noOutputForBus": "No P16, aux or XLR output is free to carry the bus: other slots use them, or the console didn't say what they play.",
+      "noCardBlock": "No card block is free to carry the bus: each brings inputs back for a return, an insert or a playback.",
+      "stereoLast": "A stereo return needs the next channel too: pick one below {{last}}.",
+      "pluginFile": "\"{{name}}\" isn't a plug-in: choose a .vst3 or .clap file, or a .zip of them.",
+      "pluginZip": "\"{{name}}\" can't be opened as a plug-in archive.",
+      "pluginZipEmpty": "\"{{name}}\" has no .vst3 or .clap plug-in in it.",
+      "pluginNotOurs": "{{name}} was installed outside Church Hub: remove it with its own uninstaller.",
+      "pluginFolder": "\"{{path}}\" isn't a folder on this computer: give its full path."
+    },
+    "plugins": {
+      "off": "Installed plug-ins are off on this computer: an administrator turns them on.",
+      "unavailable": "This version of the app can't run installed plug-ins.",
+      "scanning": "Looking for plug-ins ({{done}} of {{of}})…",
+      "notScanned": "Not searched for yet."
+    },
+    "install": {
+      "noBuild": "The download failed: ONNX Runtime has no build for this computer.",
+      "unreachable": "The download failed: the server couldn't be reached. Check the internet connection and try again.",
+      "refused": "The download failed: the server answered {{status}}. Try again later.",
+      "damaged": "The download failed: a file came down damaged (its checksum didn't match). Try again."
+    },
+    "ringout": {
+      "running": "A ring-out of channel {{channel}} into {{into}} is running. Wait for it or stop it.",
+      "measuring": "A room measurement is running. Wait for it to finish.",
+      "stillRunning": "This ring-out is still running. Stop it first.",
+      "otherConsole": "It was done on {{console}}, not on the console connected now. Connect it to undo.",
+      "bus": "bus {{number}}",
+      "main": "the main mix"
+    }
+  },
+  "terminals": {
+    "locked": "Ask someone who may use terminals to give you access.",
+    "empty": "No terminals are running.",
+    "sessions": "Sessions",
+    "watching_one": "{{count}} watching",
+    "watching_other": "{{count}} watching",
+    "status": {
+      "running": "Running",
+      "failed": "Couldn't start",
+      "exited": "Ended"
+    },
+    "close": "Close",
+    "closeNamed": "Close {{label}}",
+    "restart": "Restart",
+    "fit": "Fit to this screen",
+    "refused": "You may not watch this terminal.",
+    "confirmClose": {
+      "title": "Close {{label}}?",
+      "message": "It is still running. Closing it stops what runs in it."
+    },
+    "exit": {
+      "code": "{{label}} stopped with an error (code {{code}}).",
+      "ended": "{{label}} stopped.",
+      "failed": "{{label}} couldn't start: {{error}}"
+    },
+    "agents": {
+      "claude-code": "Claude Code",
+      "codex": "Codex",
+      "shell": "Shell"
+    },
+    "new": {
+      "title": "New session",
+      "description": "An agent or a shell on this computer, already connected to Mixing. It keeps running when you leave, and you can watch it from another screen.",
+      "agent": "Run",
+      "missing": "It isn't installed on this computer. Install it with:",
+      "folder": "Working folder",
+      "folders": {
+        "own": "Its own folder",
+        "choose": "Choose a folder"
+      },
+      "ownFolder": "A new folder with the Mixing connection and the know-how commands. Folders unused for a week are removed.",
+      "folderPath": "Folder path",
+      "folderPlaceholder": "~/Recordings",
+      "permissions": "What it may do without asking",
+      "modeOpen": "Change it in Settings › Mixing › AI agents",
+      "start": "Start",
+      "failed": "Couldn't start it: {{error}}",
+      "cancel": "Cancel"
+    },
+    "keys": {
+      "label": "Terminal keys",
+      "ctrl": "Control: the next key goes with Ctrl",
+      "esc": "Escape",
+      "tab": "Tab",
+      "shiftTab": "Shift Tab",
+      "up": "Up",
+      "down": "Down",
+      "left": "Left",
+      "right": "Right",
+      "enter": "Enter",
+      "paste": "Paste",
+      "smaller": "Smaller text",
+      "larger": "Larger text",
+      "attach": "Attach files"
+    },
+    "search": {
+      "label": "Find in the terminal",
+      "placeholder": "Find",
+      "previous": "Previous match",
+      "next": "Next match",
+      "close": "Close search"
+    },
+    "external": "Use an agent from outside the app",
+    "otherDevices": {
+      "label": "Terminals from other devices",
+      "hint": "Phones and other computers can watch the sessions, and an administrator can start them and type in them. Off, only this computer can.",
+      "adminOnly": "Only an administrator at this computer can change this.",
+      "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
+    },
+    "info": {
+      "session": "{{label}}: {{status}}. Click to show it.",
+      "sessionIn": "{{label}}: {{status}}, in {{folder}}. Click to show it.",
+      "close": "Closes this session. A running one asks first.",
+      "new": "Starts another session.",
+      "search": "Find in the terminal ({{shortcut}}).",
+      "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
+    },
+    "drop": {
+      "hint": "Drop to give the files to the terminal",
+      "uploading_one": "Sending 1 file…",
+      "uploading_other": "Sending {{count}} files…",
+      "failed": "{{name}} could not be sent to the terminal.",
+      "conversationHint": "Drop to attach the files"
+    },
+    "mode": {
+      "label": "How the session shows",
+      "conversation": "Conversation",
+      "terminal": "Terminal",
+      "busy": "The agent is working: stop it first, then switch."
+    },
+    "conversation": {
+      "label": "Conversation with {{agent}}",
+      "mixingTool": "Mixing · {{tool}}",
+      "toolStatus": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed"
+      },
+      "noOutput": "No output",
+      "seeChanges": "See what it changed",
+      "ask": "Allow {{tool}}?",
+      "allow": "Allow",
+      "allowAlways": "Allow always",
+      "deny": "Deny",
+      "askStatus": {
+        "pending": "Waiting for an answer",
+        "allowed": "Allowed",
+        "denied": "Denied",
+        "cancelled": "No longer asked"
+      },
+      "answer": "Answer",
+      "thinking": "Thinking",
+      "done_zero": "Done",
+      "done_one": "Done in {{count}} second",
+      "done_other": "Done in {{count}} seconds",
+      "endErrors": {
+        "maxTurns": "It reached its turn limit",
+        "maxBudget": "It reached its budget",
+        "stopped": "Stopped",
+        "notStarted": "It couldn't start this turn"
+      },
+      "notices": {
+        "terminalWork": "What was done in the terminal shows there.",
+        "codexRefused": "Codex refused the message.",
+        "codexNoThread": "Codex couldn't start. Is it signed in on this computer?",
+        "codexFailed": "Codex ran into an error."
+      },
+      "emptyTitle": "Write to {{agent}}",
+      "emptyHint": "It works on this computer, connected to Mixing. Drop or paste files to give them to it.",
+      "working": "{{agent}} is working…",
+      "placeholder": "Write to {{agent}}…",
+      "messageLabel": "Message to {{agent}}",
+      "watching": "You can watch this session; an administrator writes in it.",
+      "removeFile": "Remove {{name}}",
+      "send": "Send",
+      "stop": "Stop",
+      "playbook": {
+        "stepDone": "Step {{step}} done · {{title}}",
+        "skipped": "Step {{step}} skipped · {{title}}",
+        "done": "{{playbook}} finished",
+        "failed": "{{playbook}} failed at step {{step}}",
+        "stopped": "{{playbook}} stopped at step {{step}}"
+      },
+      "context": "{{playbook}} · step {{step}}: {{title}}",
+      "ownAnswer": "Or write your answer…",
+      "ownAnswerLabel": "Your own answer"
+    },
+    "waiting": {
+      "question": "{{agent}} is asking you",
+      "ask": "{{agent}} asks to use {{tool}}",
+      "answer": "Answer",
+      "later": "Later"
+    },
+    "review": "Proposes only"
+  },
+  "stage": {
+    "description": "What is plugged into each console input, who stands at it and what to watch out for. Nothing here changes the console.",
+    "loading": "Reading the stage…",
+    "failed": "The stage couldn’t be read. Try again.",
+    "addMic": "Add mic",
+    "addSource": "Add source",
+    "inputs": "Console inputs",
+    "editor": "Edit",
+    "reading": "Reading the console’s inputs…",
+    "liveFrom": "Names, gain and 48V as the {{console}} has them now",
+    "notLive": "The console isn’t connected: channels are listed by number.",
+    "showEmpty": "Show every input",
+    "refresh": "Read the console’s inputs again",
+    "columns": {
+      "in": "In",
+      "channel": "Channel",
+      "plugged": "Mic or source",
+      "who": "Who",
+      "phantom": "48V"
+    },
+    "channel": "Ch {{n}}",
+    "unplugged": "Not plugged in",
+    "nothingPlugged": "Nothing on the stage here",
+    "di": "{{name}} (DI)",
+    "via": "{{name}} via {{mic}}",
+    "phantom": "48V",
+    "off": "off",
+    "phantomOff": "48V off",
+    "empty": "Nothing on the stage yet. Add the mics and the instruments, then say which input each one is plugged into.",
+    "nothing": "Nothing",
+    "nobody": "Nobody",
+    "notes": "Notes",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "save": "Save",
+    "undo": "Undo",
+    "removed": "{{name}} was taken off the stage.",
+    "picker": {
+      "none": "Not plugged in",
+      "gain": "{{db}} dB"
+    },
+    "mic": {
+      "new": "New mic",
+      "name": "Name",
+      "namePlaceholder": "Vocal Ana, Kick in, Pulpit",
+      "model": "Model",
+      "noModel": "Not in the mic library",
+      "input": "Plugged into",
+      "source": "Points at",
+      "singer": "Usual singer",
+      "singerHint": "Someone else sings into it for one song or one service? Ask an agent.",
+      "notesPlaceholder": "Where it stands, what was set on its channel"
+    },
+    "source": {
+      "new": "New source",
+      "name": "Name",
+      "namePlaceholder": "Keys, Bass amp, Vocal Ana",
+      "kind": "What it is",
+      "kit": "Part of the kit",
+      "inputs": "DI or line into",
+      "inputsHint": "Only what reaches the console without a mic. A mic says itself what it points at.",
+      "singer": "Who sings",
+      "player": "Who plays it",
+      "unplug": "Take it off Ch {{n}}"
+    },
+    "kinds": {
+      "vocalist": "Singer or speaker",
+      "guitar-amp": "Guitar amp",
+      "bass-amp": "Bass amp",
+      "acoustic-guitar": "Acoustic guitar",
+      "piano": "Piano",
+      "keys": "Keyboard",
+      "drum-kit": "Drum kit",
+      "drum": "Drum or cymbal",
+      "di-box": "DI box",
+      "playback": "Playback",
+      "other": "Other"
+    },
+    "micTypes": {
+      "dynamic": "Dynamic",
+      "condenser": "Condenser",
+      "ribbon": "Ribbon",
+      "boundary": "Boundary",
+      "other": "Other"
+    },
+    "warnings": {
+      "condenserNoPhantom": "{{mic}} is a condenser and 48V is off here: it will be silent or thin.",
+      "ribbonPhantom": "{{mic}} is a ribbon mic and 48V is on here: switch it off before plugging it in.",
+      "sharedInput": "Shares its input with Ch {{channels}}: gain and 48V change on all of them.",
+      "twoOnOne": "Two things are wired to this input. Check the channel numbers."
+    },
+    "consoles": {
+      "x32": "X32",
+      "xair": "X Air",
+      "practice": "practice mixer"
+    }
+  },
+  "people": {
+    "description": "Who sings, plays and preaches, how their voice behaves and what they want to hear; the bands with the sound they aim for and their songs. Agents read it before they touch a voice.",
+    "loading": "Reading…",
+    "failed": "People and bands couldn’t be read. Try again.",
+    "tabs": {
+      "label": "People or bands",
+      "people": "People",
+      "bands": "Bands"
+    },
+    "add": "Add a person",
+    "search": "Search people",
+    "empty": "No one yet. Add the singers, players and preachers.",
+    "noMatch": "Nothing matches “{{query}}”.",
+    "back": "Back to the list",
+    "new": "New person",
+    "name": "Name",
+    "namePlaceholder": "Ana, Pastor Daniel",
+    "role": "Role",
+    "user": "Church Hub user",
+    "userHint": "Optional: the account this person signs in with.",
+    "noUser": "Not linked",
+    "notSet": "Not set",
+    "notesPlaceholder": "Anything else worth knowing about their sound",
+    "saved": "Saved.",
+    "onMic": "{{mic}} (Ch {{n}})",
+    "removeTitle": "Remove {{name}}?",
+    "removePerformer": "Their saved sounds and the sound notes only about them go too, for good. They leave the stage and their bands.",
+    "removeBand": "Its songs and the sound notes about it and its songs go too, for good. Its members stay, and the library’s songs.",
+    "noteKind": "What kind of note",
+    "notesLocked": "Only people who may control the mixer write sound notes.",
+    "roles": {
+      "lead-vocal": "Lead vocal",
+      "backing-vocal": "Backing vocal",
+      "rapper": "Rapper",
+      "choir": "Choir",
+      "speaker": "Preacher or speaker",
+      "instrumentalist": "Instrumentalist"
+    },
+    "voice": {
+      "title": "Voice",
+      "type": "Range",
+      "level": "How loud they sing",
+      "distance": "Distance from the mic",
+      "problems": "Watch out for",
+      "problemNotes": "In words",
+      "problemNotesPlaceholder": "Gets harsh around 3k when she pushes the chorus",
+      "technique": "How they hold the mic",
+      "techniquePlaceholder": "Cups the mic, pulls it away on high notes",
+      "movesAround": "Walks around or turns away from the mic"
+    },
+    "voiceTypes": {
+      "bass": "Bass",
+      "baritone": "Baritone",
+      "tenor": "Tenor",
+      "alto": "Alto",
+      "mezzo-soprano": "Mezzo-soprano",
+      "soprano": "Soprano",
+      "spoken": "Speaking voice"
+    },
+    "levels": {
+      "quiet": "Quiet",
+      "medium": "Medium",
+      "loud": "Loud"
+    },
+    "distances": {
+      "on-the-grille": "Lips on the grille",
+      "close": "Close",
+      "arm-length": "At arm’s length",
+      "varies": "It varies"
+    },
+    "problems": {
+      "boomy-low-mids": "Boomy low mids",
+      "muddy": "Muddy",
+      "nasal": "Nasal",
+      "harsh-2-4k": "Harsh at 2–4 kHz",
+      "thin": "Thin",
+      "sibilance": "Sharp S sounds",
+      "plosives": "Pops on P and B",
+      "breathy": "Breathy",
+      "too-quiet": "Too quiet",
+      "too-loud": "Too loud",
+      "wide-dynamics": "Very soft, then very loud"
+    },
+    "monitor": {
+      "title": "Monitor",
+      "kind": "What they hear on",
+      "bus": "Bus",
+      "wants": "What they want to hear",
+      "wantsPlaceholder": "Own voice loud, keys, a little kick, no guitar"
+    },
+    "monitors": {
+      "wedge": "Wedge",
+      "iem": "In-ears",
+      "none": "Nothing"
+    },
+    "sounds": {
+      "title": "Saved sounds",
+      "description": "Their channel as it was when it sounded right: the next service starts from it.",
+      "save": "Save their channel as it sounds now",
+      "song": "For a song",
+      "anySong": "Every song",
+      "usual": "Usual",
+      "empty": "Nothing saved yet. When they sound right, save their channel.",
+      "needsSetup": "Only people who may set up the mixer save sounds.",
+      "needsConsole": "Connect the console first: the sound is read from it."
+    },
+    "band": {
+      "add": "Add a band",
+      "search": "Search bands",
+      "empty": "No bands yet. Add the worship team or the choir.",
+      "new": "New band",
+      "name": "Name",
+      "namePlaceholder": "Sunday team, Youth band",
+      "summary": "{{people}} · {{songs}}",
+      "peopleCount_one": "{{count}} person",
+      "peopleCount_other": "{{count}} people",
+      "songCount_one": "{{count}} song",
+      "songCount_other": "{{count}} songs",
+      "genre": "Style",
+      "genrePlaceholder": "Modern worship, hymns",
+      "vocalPlace": "Where the vocals sit",
+      "vocalPlacePlaceholder": "On top, dry and upfront",
+      "leadVsBacking": "Lead over backing",
+      "leadVsBackingPlaceholder": "Lead 4–6 dB over the backing",
+      "references": "Recordings it should sound like",
+      "referencesHint": "One per line: an artist and a song, or a link.",
+      "members": "Members",
+      "membersHint": "Tap someone to add them to the band or take them out.",
+      "noPeople": "Add people first, then put them in the band."
+    },
+    "songs": {
+      "title": "Songs",
+      "addLibrary": "Add from the song library",
+      "addSoundOnly": "Add a sound-only song",
+      "song": "Song",
+      "from": "From",
+      "key": "Key",
+      "tempo": "Tempo",
+      "fromLibrary": "Song library",
+      "soundOnly": "Sound only",
+      "bpm": "{{n}} bpm",
+      "name": "Song name",
+      "keyPlaceholder": "Key",
+      "tempoPlaceholder": "bpm",
+      "edit": "Change {{name}}",
+      "remove": "Take {{name}} off the band",
+      "removed": "{{name}} was taken off the band.",
+      "empty": "No songs yet.",
+      "undoExpired": "It’s too late to bring that song back: add it again.",
+      "undoTaken": "The band has that song again, so it wasn’t brought back.",
+      "hint": "A library song’s key and tempo come from the song library; change them there. Only the sound is kept here."
+    }
+  },
+  "equipment": {
+    "description": "The mics on the stage and the measurement mics: how each one colours the sound, its pickup pattern and the EQ that evens it out, with where each value comes from.",
+    "loading": "Reading…",
+    "failed": "The equipment couldn’t be read. Try again.",
+    "list": "Mics",
+    "open": "Mic",
+    "search": "Search mics",
+    "builtIn": "From the library",
+    "yours": "Added here",
+    "noCurve": "no curve yet",
+    "needsSetup": "Only people who may set up the mixer import files.",
+    "removeMessage": "Its imported curve or calibration goes with it. A library model goes back to its library values.",
+    "filters": {
+      "label": "Which mics",
+      "all": "All",
+      "stage": "Stage",
+      "measurement": "Measurement",
+      "mine": "Mine"
+    },
+    "empty": {
+      "all": "No mics.",
+      "stage": "No stage mics.",
+      "measurement": "No measurement mics.",
+      "mine": "None added yet. Add a mic the library doesn’t have."
+    },
+    "purposes": {
+      "stage": "Stage mic",
+      "measurement": "Measurement mic"
+    },
+    "patterns": {
+      "cardioid": "Cardioid",
+      "supercardioid": "Supercardioid",
+      "hypercardioid": "Hypercardioid",
+      "omni": "Omni",
+      "wide-cardioid": "Wide cardioid",
+      "figure-8": "Figure 8",
+      "shotgun": "Shotgun"
+    },
+    "calibrationTypes": {
+      "generic": "generic",
+      "per-unit": "for this unit",
+      "unknown": "type not stated"
+    },
+    "chart": {
+      "label": "Frequency response of {{name}}: {{facts}}",
+      "point": "Point at the curve to read it",
+      "none": "No published curve for this mic yet. Import one from its datasheet or a measurement.",
+      "lowCut": "Rolls off below {{hz}}",
+      "highCut": "Rolls off above {{hz}}",
+      "presence": "Presence peak {{db}} at {{hz}}"
+    },
+    "polar": {
+      "label": "Pickup pattern: {{pattern}}",
+      "pattern": "Pattern",
+      "rearSide": "Behind: {{rear}} · at the side: {{side}}",
+      "nulls": "Hears least at {{angles}}: put the wedges there."
+    },
+    "eq": {
+      "title": "EQ that evens it out",
+      "band": "Band",
+      "freq": "Frequency",
+      "gain": "Gain",
+      "flat": "Nothing to even out: the curve stays within 3 dB.",
+      "hint": "Half of each bump and dip, never more than 6 dB. A starting point, not a rule.",
+      "types": {
+        "peq": "Bell",
+        "low-shelf": "Low shelf",
+        "high-shelf": "High shelf",
+        "hpf": "Low cut"
+      }
+    },
+    "sources": {
+      "title": "Where it comes from",
+      "curve": "Curve: {{source}}",
+      "datasheet": "Datasheet: {{source}}",
+      "calibration": "Calibration: {{file}}, {{type}}, {{points}} points",
+      "serial": "serial {{serial}}",
+      "none": "No sources given."
+    },
+    "add": {
+      "button": "Add a mic",
+      "title": "Add a mic",
+      "name": "Model",
+      "namePlaceholder": "Behringer ECM8000, Shure SM86",
+      "nameHint": "Then import its response curve or its calibration file.",
+      "purpose": "Used for",
+      "type": "Type",
+      "pattern": "Pattern"
+    },
+    "import": {
+      "way": "Where the file comes from",
+      "ways": {
+        "file": "File",
+        "text": "Paste",
+        "url": "Link"
+      },
+      "calibrationTitle": "Import a calibration",
+      "calibrationHint": "The mic’s calibration file: per unit (with its serial) if you have one, else the maker’s generic one.",
+      "responseTitle": "Import a response curve",
+      "responseHint": "Frequency and dB rows, from the datasheet’s chart or a published measurement.",
+      "textPlaceholder": "20 -1.1\n100 0\n1000 0\n10000 1.4",
+      "limits": ".txt, .cal, .frd, .csv, .rtf, .ods, .xlsx or .zip, up to 20 MB. Links must be https.",
+      "submit": "Import",
+      "importing": "Importing…",
+      "calibrationDone": "Calibration imported. Measurements with this mic are corrected by it.",
+      "responseDone": "Curve imported."
+    }
+  },
+  "consoleSetup": {
+    "description": "Plan the whole console from the stage: names, colours, monitor mixes, effects and groups. Review every change, then apply it in one step you can undo.",
+    "plan": "Plan from the stage",
+    "planAgain": "Plan again",
+    "planning": "Planning…",
+    "options": {
+      "title": "Plan options",
+      "reorder": "Put the inputs in stage order (changes channel sources)",
+      "subgroups": "Drum and vocal subgroups",
+      "processing": "Channel EQ and dynamics",
+      "tempo": "Tempo for the vocal delay (BPM)"
+    },
+    "processing": {
+      "keep": "Keep what is set",
+      "fill-empty": "Fill in only what is off",
+      "replace": "Start over"
+    },
+    "offline": "Connect a console (or the practice mixer) to plan its setup.",
+    "failed": "The console setup could not be read.",
+    "review": "Review",
+    "warnings": "Before you apply",
+    "manualSteps": "By hand on the console",
+    "changes_one": "{{count}} change",
+    "changes_other": "{{count}} changes",
+    "layout": "Layout",
+    "fields_one": "{{count}} field",
+    "fields_other": "{{count}} fields",
+    "noChanges": "The console already matches this setup.",
+    "columns": {
+      "channel": "Ch",
+      "name": "Name",
+      "who": "Who",
+      "starts": "Starts with"
+    },
+    "from": "was {{channel}}",
+    "kept": "kept as it is",
+    "buses": "Mixes",
+    "bus": "Bus {{number}}",
+    "effects": "Effects",
+    "dcas": "DCA groups",
+    "busKinds": {
+      "monitor": "Monitor mix",
+      "subgroup": "Subgroup",
+      "fx-send": "Effect send"
+    },
+    "monitors": {
+      "wedge": "Wedge",
+      "iem": "In-ears"
+    },
+    "wired": "already wired",
+    "status": {
+      "proposed": "Planned by {{who}} at {{time}}. Nothing on the console has changed yet.",
+      "awaiting": "{{agent}} asks to apply this setup. Review it, then apply it or plan again.",
+      "applied_one": "Applied at {{time}}: {{count}} parameter written.",
+      "applied_other": "Applied at {{time}}: {{count}} parameters written.",
+      "undone": "Undone at {{time}}: the console is back as it was.",
+      "superseded": "A newer plan replaced this one."
+    },
+    "apply_one": "Apply {{count}} change",
+    "apply_other": "Apply {{count}} changes",
+    "undo": "Undo setup",
+    "applying": "Applying…",
+    "undoing": "Undoing…",
+    "pending": {
+      "apply_one": "Writing {{count}} change to the console and reading it back…",
+      "apply_other": "Writing {{count}} changes to the console and reading each one back…",
+      "undo": "Putting the console back as it was…"
+    },
+    "roles": {
+      "kick": "Kick",
+      "snare": "Snare",
+      "tom": "Tom",
+      "hihat": "Hi-hat",
+      "overhead": "Overhead",
+      "drum-room": "Drum room",
+      "percussion": "Percussion",
+      "bass": "Bass",
+      "electric-guitar": "Electric guitar",
+      "acoustic-guitar": "Acoustic guitar",
+      "keys": "Keys",
+      "piano": "Piano",
+      "playback": "Playback",
+      "click": "Click",
+      "lead-vocal": "Lead vocal",
+      "backing-vocal": "Backing vocal",
+      "speech": "Speech",
+      "other": "Other"
+    },
+    "risks": {
+      "muted": "muted",
+      "unmuted": "unmuted",
+      "off-lr": "off the main mix",
+      "to-lr": "to the main mix",
+      "bus-assignment": "bus assignment",
+      "send-to-oo": "send turned off",
+      "fader-to-oo": "fader down",
+      "output-dynamics": "output dynamics",
+      "routing": "routing",
+      "outside-the-inputs": "not on the input list",
+      "outside-the-inputs-freed": "freed, not on the input list"
+    },
+    "needsLook": "Needs a look before applying",
+    "errors": {
+      "plan": "The stage can’t be laid out yet: check that each mic and DI is on its own channel in Stage.",
+      "apply": "The console or this plan changed since it was made, so nothing was applied. Plan again.",
+      "undo": "The console didn’t take every value back. Undo again once it answers."
+    },
+    "scene": {
+      "mainMono": "Main mono",
+      "auxReturn": "Aux return",
+      "routing": "Routing",
+      "category": {
+        "config": "Name and colour",
+        "input": "Input",
+        "gate": "Gate",
+        "dynamics": "Compressor",
+        "eq": "EQ",
+        "insert": "Insert",
+        "mix": "Fader and pan",
+        "sends": "Sends",
+        "groups": "Groups",
+        "automix": "Automix",
+        "fx": "Effect",
+        "geq": "Graphic EQ",
+        "console": "Mixer",
+        "routing": "Routing"
+      },
+      "field": {
+        "channelOn": "On (not muted)",
+        "st": "In Main LR",
+        "mono": "In the mono bus",
+        "mlevel": "Mono level",
+        "icon": "Icon",
+        "source": "Input source",
+        "send": "{{target}} send {{what}}",
+        "sendPart": {
+          "on": "on",
+          "level": "level",
+          "pan": "pan",
+          "type": "tap",
+          "panFollow": "pan follows",
+          "grpon": "group"
+        }
+      }
+    },
+    "processingShort": {
+      "lowCut": "Low cut {{hz}} Hz",
+      "comp": "Compressor {{ratio}}:1"
+    }
+  },
+  "listen": {
+    "refused": "Not soloed: it would feed the phones back into the solo loop.",
+    "noSoloSwitch": "This strip has no solo switch on this console.",
+    "restoreFailed_one": "{{count}} solo didn't come back on the console, so the listen stays on. Stop it again to retry.",
+    "restoreFailed_other": "{{count}} solos didn't come back on the console, so the listen stays on. Stop it again to retry."
+  },
+  "monitor": {
+    "title": "Monitor audio",
+    "open": "Monitor audio: hear a mix on this device",
+    "intro": "Hear a mix from the console on this phone or computer, in headphones.",
+    "back": "Back to Mixing",
+    "idle": "Pick a mix below to hear it here.",
+    "connecting": "Connecting…",
+    "listening": "Listening",
+    "listen": "Listen",
+    "listenLabel": "Hear {{name}} on this device",
+    "stop": "Stop",
+    "stopLabel": "Stop hearing {{name}}",
+    "volume": "Volume",
+    "level": "Level",
+    "clipLabel": "Reached full scale. Tap to clear.",
+    "delay": "Delay {{ms}} ms",
+    "dropouts_zero": "no dropouts",
+    "dropouts_one": "{{count}} dropout",
+    "dropouts_other": "{{count}} dropouts",
+    "mixes": "Mixes",
+    "usb": "USB {{channels}}",
+    "notOnUsb": "Not on USB",
+    "listeners_one": "{{count}} listening",
+    "listeners_other": "{{count}} listening",
+    "soloHint": "Whatever the console solos",
+    "route": "Route to USB",
+    "routeLabel": "Put {{name}} on the console's USB",
+    "routeTitle": "What changes on the console",
+    "routeNothing": "Nothing changes: it is on USB already.",
+    "routeChange": "{{from}} → {{to}}",
+    "routeNeedsChoice": "No USB send is free. Ask the sound team which one this mix may take.",
+    "routeConflicts": "This would break other routing:",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "release": "Release",
+    "releaseLabel": "Take {{name}} off USB and put the console back",
+    "connectFirst": "Connect a console first (Settings › Devices).",
+    "lost": "The console lost this routing (a scene load?). Route it again.",
+    "player": {
+      "reconnecting": "Reconnecting…",
+      "tapToResume": "Tap to resume",
+      "resumeHint": "The phone paused the sound.",
+      "noServer": "No server to listen to: connect this app to Church Hub first.",
+      "stopped": "The stream stopped.",
+      "cantPlay": "This device couldn't play the stream.",
+      "refused": "You don't have access to Mixing here. Ask whoever runs Church Hub.",
+      "noConsole": "No console is connected.",
+      "noSoloLoop": "No solo loop is set up (Settings › Devices).",
+      "soloNotOnUsb": "The solo loop reaches no USB send: route it to one to hear the solo.",
+      "noMix": "The console has no such mix.",
+      "notOnUsb": "This mix isn't on USB any more. Route it again.",
+      "noAudioDevice": "The console's USB audio isn't reaching this computer.",
+      "audioProcess": "The audio process stopped.",
+      "usbLost": "The console's USB audio dropped out.",
+      "released": "Someone took this mix off USB.",
+      "lost": "The console lost this routing (a scene load?). Route it again.",
+      "socketRefused": "The server refused this device's stream. Update the app, or ask whoever runs Church Hub."
+    },
+    "routeConflicted": "Not applied: it would break other routing. Plan it again to see why.",
+    "routeAlready": "This mix is on USB already. Release it first."
+  },
+  "rooms": {
+    "list": {
+      "label": "Rooms",
+      "new": "New room",
+      "active": "This console's room",
+      "counts": "Speakers {{speakers}} · Mic positions {{mics}}"
+    },
+    "empty": {
+      "title": "No rooms yet",
+      "hint": "Add the rooms you mix in: their size, speakers and where the measurement mic stands."
+    },
+    "form": {
+      "createTitle": "New room",
+      "editTitle": "Edit room",
+      "message": "Its size draws the plan; measurements and agents use it too.",
+      "name": "Name",
+      "namePlaceholder": "Main hall",
+      "size": "Size",
+      "length": "Length",
+      "width": "Width",
+      "height": "Height",
+      "sizeHint": "In metres: length from the front wall to the back, width from left to right.",
+      "sizeFromModel": "The size comes from the room's 3D model.",
+      "materials": "Materials",
+      "materialsPlaceholder": "Wood floor, plaster walls, carpet on the stage",
+      "create": "Add room",
+      "save": "Save"
+    },
+    "actions": {
+      "edit": "Edit",
+      "addSpeaker": "Add speaker",
+      "addMic": "Add mic position",
+      "more": "More",
+      "use": "Use with this console",
+      "useHint": "Agents and measurements work in this room.",
+      "delete": "Delete room",
+      "deleteLast": "The last room stays; rename it instead.",
+      "remove": "Remove"
+    },
+    "confirmDelete": {
+      "title": "Delete this room?",
+      "message": "{{room}} is deleted with its pictures, measurements and memory.",
+      "confirm": "Delete"
+    },
+    "tabs": {
+      "label": "Room",
+      "plan": "Plan",
+      "view3d": "3D",
+      "pictures": "Pictures",
+      "acoustics": "Acoustics",
+      "measurement": "Measurement",
+      "ringout": "Ring-out"
+    },
+    "plan": {
+      "label": "Plan of {{room}}",
+      "speaker": "Speaker {{name}}",
+      "mic": "Mic position {{name}}",
+      "hint": "Drag a speaker or a mic to move it; arrow keys nudge 10 cm, Shift 1 cm.",
+      "noSize": "No size yet",
+      "noSizeHint": "Give the room its length, width and height to draw its plan.",
+      "setSize": "Set the size",
+      "front": "Front"
+    },
+    "detail": {
+      "label": "Details",
+      "empty": "Select a speaker or a mic position on the plan.",
+      "position": "Position",
+      "axis": {
+        "x": "Across",
+        "y": "Depth",
+        "z": "Height"
+      },
+      "axisHint": "x across, y from the front wall back, z up; metres from the front-left floor corner."
+    },
+    "units": {
+      "metres": "m"
+    },
+    "speaker": {
+      "title": "Speaker",
+      "name": "Name",
+      "role": "Role",
+      "model": "Model",
+      "aim": "Aim",
+      "tilt": "Tilt",
+      "group": "Group",
+      "fedBy": "Fed by",
+      "noOutput": "Not set yet",
+      "remove": "Remove speaker",
+      "removeQuestion": "Remove {{name}} from this room?",
+      "newName": "Speaker {{n}}",
+      "outputsOffline": "No console connected: these are the console's usual outputs."
+    },
+    "roles": {
+      "main-left": "Main left",
+      "main-right": "Main right",
+      "center": "Center",
+      "sub": "Subwoofer",
+      "fill": "Fill",
+      "monitor": "Monitor",
+      "surround-left": "Surround left",
+      "surround-right": "Surround right",
+      "other": "Other"
+    },
+    "mic": {
+      "title": "Mic position",
+      "name": "Name",
+      "primary": "Main listening spot",
+      "primaryHint": "Measurements and predictions start from here.",
+      "notes": "Notes",
+      "remove": "Remove mic position",
+      "removeQuestion": "Remove {{name}} from this room?",
+      "newName": "Mic position {{n}}"
+    },
+    "outputs": {
+      "kind": {
+        "main-l": "Main L",
+        "main-r": "Main R",
+        "main-c": "Main C",
+        "main-lr": "Main LR",
+        "bus": "Bus {{n}}",
+        "matrix": "Matrix {{n}}",
+        "output": "Output {{n}}",
+        "usb-interface": "USB {{n}}"
+      },
+      "port": {
+        "local": "Local out {{n}}",
+        "aux": "Aux out {{n}}",
+        "p16": "P16 {{n}}",
+        "main": "Main out {{n}}"
+      }
+    },
+    "pictures": {
+      "hint": "Photos of the room help agents describe it and suggest where the mic should stand.",
+      "add": "Add pictures",
+      "adding": "Adding…",
+      "empty": "No pictures yet.",
+      "caption": "Caption",
+      "remove": "Remove picture",
+      "removeQuestion": "Remove this picture from the room?"
+    },
+    "view3d": {
+      "label": "{{room}} in 3D",
+      "fromModel": "Drawn from the room's 3D model. Drag to turn it, scroll or pinch to zoom.",
+      "fromSize": "A box of the room's size until an agent models its shape. Drag to turn it, scroll or pinch to zoom.",
+      "unavailable": "The 3D view can't open here",
+      "noGraphics": "It needs graphics acceleration, which this computer doesn't offer. The plan shows the same room.",
+      "notLoaded": "Its part of the app didn't load. Reload the app to try again; the plan shows the same room.",
+      "showPlan": "Show the plan"
+    },
+    "acoustics": {
+      "measurement": "Measurement",
+      "speaker": "Speaker",
+      "chart": "Frequency response",
+      "point": "EQ point {{n}}: {{freq}}, {{gain}} dB",
+      "type": "Shape",
+      "types": {
+        "PEQ": "Bell",
+        "LShv": "Low shelf",
+        "HShv": "High shelf"
+      },
+      "freq": "Frequency",
+      "gain": "Gain",
+      "legend": {
+        "measured": "Measured",
+        "target": "Target",
+        "correction": "Correction",
+        "after": "After"
+      },
+      "rt60": "Reverb time (RT60)",
+      "seconds": "{{n}} s",
+      "rt60Hint": "How long a sound takes to fade away in each octave.",
+      "rt60Target": "About {{n}} s suits a room this size.",
+      "modes": "Peaks and dips",
+      "mode": {
+        "peak": "{{freq}} peak, {{gain}} dB",
+        "dip": "{{freq}} dip, {{gain}} dB"
+      },
+      "alignment": "Speaker alignment",
+      "delay": "{{ms}} ms",
+      "unreliable": "Not reliable yet: {{why}}",
+      "apply": "Apply to the console",
+      "undo": "Undo corrections",
+      "reset": "Back to the suggestions",
+      "appliedAt": "Corrections from this measurement are on the console since {{time}}.",
+      "undone": "The console has its earlier values back.",
+      "skipped_one": "1 value was not written: the operator holds it or a safety limit stopped it.",
+      "skipped_other": "{{count}} values were not written: the operator holds them or a safety limit stopped them.",
+      "manual": "Set the delay and polarity by hand, in the speaker, amp or processor: this console's output can't.",
+      "extra": {
+        "label": "Apply also sets: {{list}}.",
+        "gain": "level {{db}} dB",
+        "delay": "delay {{ms}} ms",
+        "polarity": "polarity inverted"
+      },
+      "noMeasurement": "No measurement yet. Measure the room in the Measurement tab and the results show here.",
+      "notAnalysed": "This measurement hasn't been analysed yet.",
+      "noBands": "No EQ suggested for this speaker.",
+      "moreModes_one": "1 more on the chart.",
+      "moreModes_other": "{{count}} more on the chart."
+    },
+    "measure": {
+      "mic": {
+        "title": "Measurement mic",
+        "hint": "The mic plugged into a console input, and that input set up for it.",
+        "setup": "Mic setup",
+        "model": "Mic model",
+        "input": "Console input",
+        "device": "Computer's recording device",
+        "needsPhantom": "Needs phantom power (48 V)",
+        "save": "Save the mic",
+        "cancel": "Cancel",
+        "edit": "Change",
+        "setupName": "{{mic}} on input {{input}}",
+        "none": "No measurement mic is set up yet. Someone allowed to set up the mixer adds one here.",
+        "summary": "{{mic}} on input {{input}}, gain {{gain}} dB",
+        "phantomOn": "phantom on",
+        "phantomOff": "phantom off",
+        "configured": "The console is set up for it. Put the input back when you're done measuring.",
+        "notConfigured": "Input {{input}} isn't set up for the mic yet.",
+        "configure": "Set up input {{input}}",
+        "restore": "Put the input back",
+        "phantomWarning": "This turns on phantom power on input {{input}}: check that nothing else is plugged into it."
+      },
+      "level": {
+        "title": "Level check",
+        "hint": "Talk or clap at the mic from about 1 m while it listens.",
+        "first": "Set up the console input first.",
+        "listen": "Listen for {{n}} seconds",
+        "listening": "Listening…",
+        "peak": "peak {{db}} dBFS",
+        "setGain": "Set the gain to {{db}} dB"
+      },
+      "speakers": {
+        "title": "Speakers",
+        "hint": "Each speaker plays a sweep in turn while the mic records it. The console is put back afterwards.",
+        "noSetup": "Set up the measurement mic first.",
+        "noPositions": "Add a mic position on the Plan tab first.",
+        "noSpeakers": "Give the speakers their console outputs on the Plan tab first.",
+        "position": "Mic position",
+        "which": "Speakers to measure",
+        "channel": "Test signal channel",
+        "playback": "Computer output",
+        "channelHint": "A free console channel that plays the computer's test signal, and the computer output it comes from (X Air reads that from the console).",
+        "quiet": "Quiet sweeps, for when people are in the building: softer and longer",
+        "warning": "Loud sweeps will play through the speakers. Wear hearing protection and keep everyone away from them. While a speaker plays, whatever else feeds it is muted; it all comes back after.",
+        "agree": "Everyone nearby has been warned",
+        "measure_one": "Measure 1 speaker",
+        "measure_other": "Measure {{count}} speakers",
+        "measuring": "Measuring…",
+        "analyse": "Analyse and open",
+        "analysing": "Analysing…",
+        "startNew": "Start a new measurement",
+        "shared": "Measured together with {{name}}",
+        "positions_one": "1 mic position measured. 3–5 around the seats help the bass; move the mic and measure again.",
+        "positions_other": "{{count}} mic positions measured. 3–5 around the seats help the bass."
+      },
+      "state": {
+        "running": "A measurement has been running on this console since {{time}}. Measure once it's done.",
+        "leftRouting": "A measurement stopped at {{time}} left its test routing on the console. It's put back the next time the console connects or a measurement starts."
+      },
+      "history": {
+        "title": "Measurements",
+        "hint": "Each one opens in Acoustics, with its corrections.",
+        "empty": "No measurements in this room yet.",
+        "open": "Open in Acoustics"
+      },
+      "kinds": {
+        "sweep": "Sweep",
+        "level-check": "Level check",
+        "verification": "Verification",
+        "other": "Other"
+      }
+    },
+    "ringout": {
+      "route": "{{mic}} → {{into}}",
+      "db": "{{db, number(signDisplay: exceptZero; maximumFractionDigits: 1)}} dB",
+      "dbfs": "{{db, number(maximumFractionDigits: 1)}} dBFS",
+      "q": "{{q, number(maximumFractionDigits: 1)}}",
+      "setup": {
+        "title": "Mic and speaker",
+        "hint": "The gain goes up in small steps until the mic rings in that mix, then a narrow cut goes on the mix's EQ at the frequency that rang.",
+        "mic": "Mic",
+        "into": "Rung out into",
+        "raise": "What goes up",
+        "max": "Never above",
+        "maxOption": "{{n, number(signDisplay: exceptZero)}} dB",
+        "finish": "When it ends",
+        "firstRing": "Stop at the first ring",
+        "more": "More limits",
+        "notches": "Most notches",
+        "notchesOption_one": "{{count}} notch",
+        "notchesOption_other": "{{count}} notches",
+        "safety": "Safety stop",
+        "safetyOption": "Mic above {{n, number}} dBFS",
+        "safetyHint": "If the mic's meter goes above this, the gain goes straight back to where it started.",
+        "start": "Ring out",
+        "running": "Ringing out…",
+        "connectFirst": "Connect a console first.",
+        "noControl": "Ringing out needs the right to control the mixer.",
+        "noChannels": "The console has no input channels to ring out."
+      },
+      "raise": {
+        "send": "The mic's send",
+        "channel": "The mic's fader",
+        "output": "The mix's fader"
+      },
+      "finish": {
+        "safe": "3 dB below the peak",
+        "start": "Where it started"
+      },
+      "finishHint": {
+        "safe": "Leaves the gain 3 dB under the most it held without ringing.",
+        "start": "Puts the gain back where it started; the notches stay."
+      },
+      "confirm": {
+        "title": "Ring out {{route}}?",
+        "message": "The gain goes up until the speaker howls, so it gets loud for a moment.",
+        "empty": "The room is empty.",
+        "protection": "Anyone still in it wears hearing protection.",
+        "stop": "Stop or Escape puts the gain back at once.",
+        "go": "Ring out"
+      },
+      "listening": {
+        "title": "Listening",
+        "hint": "What the mic hears, under the notches put in so far. Each ring is named by its frequency.",
+        "idle": "Starts when you ring out a mic.",
+        "spectrum": "{{route}}: what the mic hears, and the notches",
+        "from": "From {{db}}",
+        "limit": "Limit {{db}}",
+        "micPeak": "Mic peak",
+        "stop": "Stop"
+      },
+      "events": {
+        "nothing": "Nothing has rung yet.",
+        "ring": "Rang at {{hz}} at {{db}} → notch {{depth}}",
+        "deepened": "Rang again at {{hz}} at {{db}} → notch deepened to {{depth}}",
+        "safety": "Too loud at {{db}}: the mic reached {{level, number(maximumFractionDigits: 1)}} dBFS, so the gain went back to the start",
+        "notRing": "{{hz}}: not the loop ({{why}})",
+        "why": {
+          "hum": "mains hum",
+          "alreadyThere": "there before the first raise",
+          "notTheLoop": "it didn't follow the gain"
+        }
+      },
+      "outcome": {
+        "reached-max": "Reached the limit.",
+        "max-notches": "Ran out of notches.",
+        "first-ring": "Stopped at the first ring, as asked.",
+        "safety": "Safety stop: the mic got too loud, so the gain went back.",
+        "stopped": "Stopped. The gain went back to where it started.",
+        "live": "Stopped because a service went live.",
+        "timeout": "Timed out after 3 minutes.",
+        "meters-stale": "Stopped because the console's meters stopped coming.",
+        "error": "Stopped by an error.",
+        "interrupted": "Church Hub stopped in the middle of it. Undo it to be sure the gain is back.",
+        "gained": "Gain before feedback",
+        "nothingRang": "Nothing rang",
+        "firstRing": "First ring",
+        "at": "at {{db}}",
+        "leftAt": "left at {{db}}"
+      },
+      "notches": {
+        "none": "No notches.",
+        "frequency": "Frequency",
+        "depth": "Depth",
+        "q": "Q",
+        "band": "EQ band"
+      },
+      "undo": {
+        "label": "Undo",
+        "undoing": "Undoing…",
+        "done": "Undone: the gain and the EQ are back as they were.",
+        "restored_one": "Put back 1 value.",
+        "restored_other": "Put back {{count}} values.",
+        "refused_one": "1 value was moved since, so it was kept.",
+        "refused_other": "{{count}} values were moved since, so they were kept.",
+        "failed": "The console didn't take one back. Try again."
+      },
+      "history": {
+        "title": "Earlier ring-outs",
+        "hint": "Their notches stay on the mix's EQ until you undo them.",
+        "empty": "No ring-outs in this room yet.",
+        "notches_one": "1 notch",
+        "notches_other": "{{count}} notches",
+        "gained": "{{db}} gained",
+        "interrupted": "Cut short: undo it to be sure the gain is back."
+      },
+      "state": {
+        "running": "Running",
+        "done": "Done",
+        "undone": "Undone",
+        "interrupted": "Cut short"
+      }
+    }
+  },
+  "mixers": {
+    "console": "Console",
+    "virtual": "Virtual mixer",
+    "onConsole": "On the console",
+    "onConsoleNamed": "On the console {{name}}",
+    "inVirtual": "In Church Hub's virtual mixer",
+    "roomHears": "Room hears it",
+    "streamOnly": "Stream only",
+    "noConsole": "No console is chosen. Connect one first.",
+    "notConnected": "That console isn’t connected. Pick it first.",
+    "pickerLabel": "Mixers and configurations",
+    "consoles": "Consoles",
+    "addConsole": "Add console",
+    "virtualFedBy": "From {{name}} over USB, processed for the stream",
+    "virtualNoConsole": "Fed by a console over USB: connect one first",
+    "connected": "Connected",
+    "chosen": "Not answering",
+    "connect": "Connect",
+    "connectLabel": "Connect {{name}}",
+    "noConfigs": "No saved configurations yet.",
+    "saveNew": "Save as a new configuration",
+    "namePlaceholder": "Sunday service",
+    "nameLabel": "Configuration name",
+    "saveLabel": "Save configuration",
+    "edited": "edited",
+    "editedCount_one": "edited · {{count}} change",
+    "editedCount_other": "edited · {{count}} changes",
+    "save": "Save",
+    "backToIt": "Back to it",
+    "rename": "Rename",
+    "delete": "Delete",
+    "configMenu": "More for {{name}}",
+    "previewTitle": "Switch to {{name}}?",
+    "previewConsole_one": "{{count}} setting changes on the console {{name}}. One Undo takes it back.",
+    "previewConsole_other": "{{count}} settings change on the console {{name}}. One Undo takes them all back.",
+    "previewVirtual": "In the virtual mixer: {{sections}}.",
+    "previewSame": "Nothing differs: the mixer is already like this.",
+    "previewMore_one": "and {{count}} more",
+    "previewMore_other": "and {{count}} more",
+    "applyConsole": "Apply on the console",
+    "applyVirtual": "Apply in the virtual mixer",
+    "sections": {
+      "hostFx": "Host FX",
+      "broadcast": "Broadcast mix"
+    },
+    "switched_one": "Switched to {{name}}: {{count}} change.",
+    "switched_other": "Switched to {{name}}: {{count}} changes.",
+    "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
+    "switchedSame": "Already on {{name}}: nothing differs.",
+    "filterLabel": "Mixer",
+    "filterAll": "All mixers"
   }
 }

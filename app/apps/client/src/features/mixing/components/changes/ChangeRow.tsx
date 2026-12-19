@@ -1,52 +1,81 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { useHostFxChangeText } from '../../hostfx/hooks/useHostFxChangeText'
 import type { MixChange, MixState } from '../../types'
 import { isUndoable } from '../../utils/isUndoable'
 import { mixValueText } from '../../utils/mixValueText'
-import { settingLabel } from '../../utils/settingLabel'
+import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface ChangeRowProps {
   change: MixChange
   mix: MixState | undefined
   canUndo: boolean
+  /** It sets the selected strip: shown with the selection's grey fill. */
+  selected?: boolean
+  /** Selects the change's strip (the Changes view); the row is plain text without it. */
+  onSelect?: () => void
   onUndo: () => void
 }
 
 /** One change: what it set, before → after, and Undo, or why it wasn't made. */
-export function ChangeRow({ change, mix, canUndo, onUndo }: ChangeRowProps) {
+export function ChangeRow({
+  change,
+  mix,
+  canUndo,
+  selected,
+  onSelect,
+  onUndo,
+}: ChangeRowProps) {
   const { t } = useTranslation('mixing')
   const { target, param } = change.change
   const asked = change.status === 'skipped' ? change.change.value : change.after
+  // Host FX on the virtual mixer: named by its effects and their parameters.
+  const hostFx = useHostFxChangeText(change, asked)
+  const details = (
+    <>
+      <p className="truncate text-sm text-fg">
+        {targetLabel(target, mix, t)}
+        <span className="text-fg-hint">
+          {' '}
+          · {hostFx?.param ?? paramLabel(param, t)}
+        </span>
+      </p>
+      <p className="truncate text-xs tabular-nums text-fg-label">
+        {hostFx?.before ?? mixValueText(param, change.before, t)} →{' '}
+        {hostFx?.after ?? mixValueText(param, asked, t)}
+        {change.skipReason && (
+          <span className="text-fg-hint">
+            {' · '}
+            {t(`changes.skipped.${change.skipReason}`)}
+          </span>
+        )}
+        {change.undoneBy !== null && (
+          <span className="text-fg-hint"> · {t('changes.undoneTag')}</span>
+        )}
+      </p>
+    </>
+  )
 
   return (
     <li
       data-testid={`mixing-change-${change.id}`}
-      className="flex min-h-10 items-center gap-2 py-1"
+      data-selected={selected || undefined}
+      className={`-mx-1 flex min-h-10 items-center gap-2 rounded-md px-1 py-1 max-md:min-h-11 ${selected ? 'bg-selected' : ''}`}
     >
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-fg">
-          {targetLabel(target, mix, t)}
-          <span className="text-fg-hint">
-            {' · '}
-            {settingLabel(change.change, undefined, t)}
-          </span>
-        </p>
-        <p className="text-xs tabular-nums text-fg-label">
-          {mixValueText(param, change.before, t)} →{' '}
-          {mixValueText(param, asked, t)}
-          {change.skipReason && (
-            <span className="text-fg-hint">
-              {' · '}
-              {t(`changes.skipped.${change.skipReason}`)}
-            </span>
-          )}
-          {change.undoneBy !== null && (
-            <span className="text-fg-hint"> · {t('changes.undoneTag')}</span>
-          )}
-        </p>
-      </div>
+      {onSelect ? (
+        <button
+          type="button"
+          onClick={onSelect}
+          data-testid={`mixing-change-${change.id}-select`}
+          className="-my-1 min-w-0 flex-1 self-stretch rounded-md py-1 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+        >
+          {details}
+        </button>
+      ) : (
+        <div className="min-w-0 flex-1">{details}</div>
+      )}
       {canUndo && isUndoable(change) && (
         <Button
           variant="ghost"
@@ -56,6 +85,7 @@ export function ChangeRow({ change, mix, canUndo, onUndo }: ChangeRowProps) {
             name: targetLabel(target, mix, t),
           })}
           data-testid={`mixing-change-${change.id}-undo`}
+          className="max-md:h-11"
         >
           {t('changes.undo')}
         </Button>

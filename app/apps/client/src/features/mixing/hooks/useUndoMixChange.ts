@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { useToast } from '~/ui/toast'
-import { MIXING_QUERY_KEY } from '../constants'
+import { MIX_CHANGES_QUERY_KEY } from '../constants'
 import { MixingRequestError } from '../service/MixingRequestError'
 import { undoMixChange } from '../service/undoMixChange'
 import type { UndoResult } from '../types'
@@ -44,11 +44,17 @@ export function useUndoMixChange() {
         showToast(t(mixingErrorKey(error)), 'error')
         return
       }
-      const movedSince = refused.refused.some(
-        (refusal) => refusal.reason === 'changed_since',
-      )
+      const reasons = refused.refused.map((refusal) => refusal.reason)
+      const movedSince = reasons.includes('changed_since')
+      const otherMixer = reasons.includes('other_mixer')
       showToast(
-        t(movedSince ? 'changes.changedSince' : 'changes.notUndoable'),
+        t(
+          movedSince
+            ? 'changes.changedSince'
+            : otherMixer
+              ? 'changes.otherMixer'
+              : 'changes.notUndoable',
+        ),
         'error',
         movedSince
           ? {
@@ -60,8 +66,9 @@ export function useUndoMixChange() {
           : undefined,
       )
     },
+    // The console's values come back over /ws; only the log decides what Undo takes next.
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: MIXING_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: MIX_CHANGES_QUERY_KEY }),
   })
   return undo
 }

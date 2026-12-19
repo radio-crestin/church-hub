@@ -358,6 +358,11 @@
     },
     "steps": {
       "title": "Configurează OBS o singură dată"
+    },
+    "cameraSync": {
+      "title": "Sincronizarea camerelor",
+      "description": "Potrivește imaginea camerelor cu sunetul de la mixer: un test cu blitz și bip din Mixaj măsoară fiecare cameră și setează OBS în locul tău.",
+      "open": "Deschide sincronizarea camerelor în Mixaj"
     }
   },
   "sourceSettings": {

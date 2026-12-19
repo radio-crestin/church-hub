@@ -1,7 +1,8 @@
 import { connectedSession } from './consoleConnection'
+import { parameterMeta } from './consoleParameters'
 import { currentValue } from './currentValue'
-import { fromConsoleValue } from './fromConsoleValue'
-import { mixValueAddress } from './mixValueAddress'
+import { mixParamAddress } from './mixValueAddress'
+import { fromConsoleValue } from './paramValue'
 import type { MixParamValue, MixValue } from '../types'
 
 /**
@@ -9,16 +10,17 @@ import type { MixParamValue, MixValue } from '../types'
  * first, as applyMix does (MixingInputError, MixingNotConnectedError).
  */
 export async function readMixValues(
-  changes: MixValue[],
+  changes: Pick<MixValue, 'target' | 'param'>[],
 ): Promise<MixParamValue[]> {
   const session = connectedSession()
+  const kind = session.address.kind
   const addresses = changes.map((change) =>
-    mixValueAddress(session.address.kind, change),
+    mixParamAddress(kind, change.target, change.param),
   )
   const values: MixParamValue[] = []
-  for (const [i, change] of changes.entries()) {
-    const raw = await currentValue(session, addresses[i] as string)
-    values.push(fromConsoleValue(change.param, raw))
+  for (const address of addresses) {
+    const raw = await currentValue(session, address)
+    values.push(fromConsoleValue(parameterMeta(kind, address), raw))
   }
   return values
 }

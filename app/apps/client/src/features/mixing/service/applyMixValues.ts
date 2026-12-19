@@ -1,13 +1,11 @@
 import { mixingRequest } from './mixingRequest'
 import type { MixValue } from '../types'
+import type { MixGesture } from '../utils/createMixWriter'
 
-/** Writes the values to the console in order (needs mixing.use; `confirmed` for routing, preamp gain and 48 V). */
+/** Writes the values to the console in order (needs mixing.control); a drag's moves carry its gesture, so it is logged as one change. */
 export function applyMixValues(
   changes: MixValue[],
-  confirmed = false,
+  gesture?: MixGesture,
 ): Promise<unknown> {
-  return mixingRequest(
-    'apply',
-    confirmed ? { changes, confirm: true } : { changes },
-  )
+  return mixingRequest('apply', gesture ? { changes, gesture } : { changes })
 }

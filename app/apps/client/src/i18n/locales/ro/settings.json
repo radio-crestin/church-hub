@@ -7,7 +7,8 @@
       "content": "Conținut",
       "presentation": "Prezentare",
       "controls": "Comenzi",
-      "advanced": "Avansat"
+      "advanced": "Avansat",
+      "sound": "Sunet"
     },
     "items": {
       "profile": "Profil",
@@ -22,7 +23,8 @@
       "logs": "Jurnale",
       "shortcuts": "Scurtături",
       "privacy": "Confidențialitate",
-      "webhooks": "Webhook-uri"
+      "webhooks": "Webhook-uri",
+      "mixing": "Mixaj"
     },
     "subpages": {
       "label": "Setări pentru {{page}}",
@@ -428,8 +430,11 @@
         "logs.clear": "Ștergerea jurnalelor aplicației",
         "chat.use": "Citirea și trimiterea mesajelor",
         "chat.manage": "Administrarea mesajelor",
-        "mixing.use": "Deschiderea mixerului și modificarea sunetului",
+        "mixing.view": "Vizualizarea mixerului",
+        "mixing.control": "Modificarea sunetului din mixer",
         "mixing.setup": "Alegerea și conectarea mixerului",
+        "mixing.terminals_watch": "Urmărirea terminalelor agenților",
+        "mixing.terminals_run": "Pornirea terminalelor agenților și scrierea în ele (doar administratorii)",
         "music.use": "Redarea muzicii de pe calculatorul bisericii: pornire, pauză, volum, liste de redare",
         "livestream.use": "Controlul transmisiunii live: pornire, oprire, scene",
         "live_translation.use": "Pornirea și oprirea traducerii live"
@@ -1118,7 +1123,10 @@
           "musicFiles": "Fișiere audio",
           "bibleTranslations": "Traduceri ale Bibliei",
           "users": "Utilizatori",
-          "screens": "Ecrane"
+          "screens": "Ecrane",
+          "mixingSnapshots": "Instantanee mixer",
+          "mixingBackups": "Copii de siguranță mixer",
+          "mixingChanges": "Modificări mixer"
         }
       },
       "cloud": {
@@ -1922,11 +1930,22 @@
       "description": "Conținut preluat din alte surse.",
       "bibleTopics": {
         "title": "Versete biblice pe teme",
-        "attribution": "Temele și versetele provin din <source>Biblia pe teme de la OpenBible.info</source>, sub licența <licence>CC BY 4.0</licence>. Noi am tradus titlurile temelor în română. Textul versetelor vine din traducerile Bibliei pe care le-ai instalat."
+        "attribution": "Temele și versetele provin din <site>Biblia pe teme de la OpenBible.info</site>, sub licența <licence>CC BY 4.0</licence>. Noi am tradus titlurile temelor în română. Textul versetelor vine din traducerile Bibliei pe care le-ai instalat."
       },
       "ffmpeg": {
         "title": "FFmpeg",
-        "attribution": "Church Hub folosește <source>FFmpeg</source> pentru transmisiuni live. FFmpeg este un program liber sub licența <licence>GNU GPL v3</licence> și este instalat alături de Church Hub, ca program separat."
+        "attribution": "Church Hub folosește <site>FFmpeg</site> pentru transmisiuni live. FFmpeg este un program liber sub licența <licence>GNU GPL v3</licence> și este instalat alături de Church Hub, ca program separat."
+      },
+      "audioProcess": {
+        "title": "Procesul audio și ASIO",
+        "attribution": "Procesul audio al Church Hub (înregistrare, ascultare și analiză audio) este un program liber sub licența <licence>GNU GPL v3</licence>, cu <site>codul sursă</site> public. Pe Windows folosește kitul ASIO de la Steinberg, sub aceeași licență, ca să poată înregistra toate canalele mixerului. ASIO este marcă înregistrată a Steinberg Media Technologies GmbH."
+      },
+      "opus": {
+        "title": "Opus",
+        "attribution": "Church Hub trimite sunetul de la mixer pe telefoane și calculatoare (Monitor în căști) cu codecul audio <site>Opus</site>: libopus, sub licența BSD cu 3 clauze, al cărei text este mai jos. Telefoanele și browserele îl decodează cu <decoder>opus-decoder</decoder> de Ethan Halsall, sub licența MIT.",
+        "license": "Textul licenței",
+        "arrayref": "Encoderul Opus din procesul audio folosește <site>arrayref</site> de David Roundy, sub licența BSD cu 2 clauze, al cărei text este mai jos.",
+        "arrayrefLicense": "Textul licenței arrayref"
       }
     },
     "cloudDevices": {

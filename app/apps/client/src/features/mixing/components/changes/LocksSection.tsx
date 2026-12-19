@@ -5,16 +5,17 @@ import { Button } from '~/ui/button'
 import { useResumeMixLocks } from '../../hooks/useResumeMixLocks'
 import type { MixLock, MixState } from '../../types'
 import { formatClock } from '../../utils/formatClock'
-import { settingLabel } from '../../utils/settingLabel'
+import { paramLabel } from '../../utils/paramLabel'
 import { targetLabel } from '../../utils/targetLabel'
 
 interface LocksSectionProps {
   locks: MixLock[]
   mix: MixState | undefined
+  canResume: boolean
 }
 
 /** What the operator holds by hand: automation leaves it alone until Resume. */
-export function LocksSection({ locks, mix }: LocksSectionProps) {
+export function LocksSection({ locks, mix, canResume }: LocksSectionProps) {
   const { t, i18n } = useTranslation('mixing')
   const resume = useResumeMixLocks()
   if (locks.length === 0) return null
@@ -33,7 +34,7 @@ export function LocksSection({ locks, mix }: LocksSectionProps) {
         >
           {t('changes.locks.title', { count: locks.length })}
         </h3>
-        {locks.length > 1 && (
+        {canResume && locks.length > 1 && (
           <Button
             variant="ghost"
             size="sm"
@@ -59,22 +60,24 @@ export function LocksSection({ locks, mix }: LocksSectionProps) {
               {targetLabel(lock.target, mix, t)}
               <span className="text-fg-hint">
                 {' · '}
-                {settingLabel(lock, undefined, t)}
+                {paramLabel(lock.param, t)}
                 {' · '}
                 <span className="tabular-nums">
                   {formatClock(lock.since, i18n.language)}
                 </span>
               </span>
             </p>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={resume.isPending}
-              onClick={() => resume.mutate([lock.key])}
-              data-testid={`mixing-lock-${lock.key}-resume`}
-            >
-              {t('changes.locks.resume')}
-            </Button>
+            {canResume && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={resume.isPending}
+                onClick={() => resume.mutate([lock.key])}
+                data-testid={`mixing-lock-${lock.key}-resume`}
+              >
+                {t('changes.locks.resume')}
+              </Button>
+            )}
           </li>
         ))}
       </ul>

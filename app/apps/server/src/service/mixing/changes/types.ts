@@ -1,4 +1,5 @@
-import type { MixParamValue, MixTarget, MixValue } from '../types'
+import type { MixerRef, MixerTag } from '../mixers/types'
+import type { MixParam, MixParamValue, MixTarget, MixValue } from '../types'
 
 /**
  * Who writes through applyTracked: a person in Church Hub (`operator`), the
@@ -12,14 +13,16 @@ export type ChangeSource = TrackedSource | 'console'
 /**
  * Why a change was not written: the operator holds the parameter (`locked`),
  * it would mute or pull down the main or the preacher's channel (`protected`),
- * it moves a level too far at once (`step_too_large`), or automation wrote it
- * too often (`rate_limited`).
+ * it moves a level too far at once (`step_too_large`), automation wrote it
+ * too often (`rate_limited`), or it would feed the console's solo loop back
+ * round or leave Listen deaf (`solo_loop`, whoever wrote it, unless confirmed).
  */
 export type SkipReason =
   | 'locked'
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'
+  | 'solo_loop'
 
 export interface TrackedApply {
   changes: MixValue[]
@@ -30,6 +33,8 @@ export interface TrackedApply {
   groupId?: string
   /** The person who asked, for `operator`, `undo` and an applied `ai` proposal. */
   userId?: number | null
+  /** The agent that wrote it over MCP ("Claude Code", "Codex"), for `ai` and an agent's `undo`. */
+  agent?: string | null
   /**
    * The user's saved settings (the default mix, scene and song overrides,
    * the mute rules moved from the livestream mixer): their intent, so the
@@ -38,6 +43,36 @@ export interface TrackedApply {
    * Locks and the rate limit still do.
    */
   userRule?: boolean
+  /**
+   * A person applied the agent's proposal: their decision, so the agent's
+   * pace (the rate limit) doesn't hold it back. Locks, protected strips and
+   * the step limit still apply.
+   */
+  approved?: boolean
+  /**
+   * One drag of a control (a fader, a knob): each of its writes rewrites the
+   * same logged change, so the drag is one change and one undo. `end` when it
+   * was released; one left idle 1.5 s ends by itself.
+   */
+  gesture?: { id: string; end: boolean }
+  /** The person said the solo loop may change: what would break it is written all the same (and said). */
+  confirmSoloLoop?: boolean
+  /**
+   * false: an operator's write that doesn't lock what it wrote from
+   * automation (a whole-console setup and its undo lay the console out; they
+   * aren't a move to hold).
+   */
+  lock?: false
+  /** The mixer it is for (list_mixers): the chosen console when omitted; another console or the virtual mixer is refused. */
+  mixer?: MixerRef
+}
+
+/** What a change set does to the console's solo loop, in words: what was refused, what is worth saying. */
+export interface SoloLoopNotes {
+  refused: string[]
+  warnings: string[]
+  /** The refused ones were written because the call confirmed it. */
+  confirmed: boolean
 }
 
 /** One logged change. `before` is null when the console's value wasn't known; `after` is null unless it was applied. */
@@ -57,16 +92,24 @@ export interface MixChange {
   undoneBy: number | null
   /** The person who made it in Church Hub; null for automation and the console. */
   user: { id: number; name: string | null } | null
+  /** The agent that made it over MCP ("Claude Code"); null for people, automation and the console. */
+  agent: string | null
+  /** The mixer it went to: the console (by its saved id) or the virtual mixer; null when no console was chosen. */
+  mixer: MixerTag | null
   /** Unix time in ms. */
   at: number
 }
 
 export interface TrackedResult {
   groupId: string
+  /** The mixer it went to: the chosen console. */
+  mixer: MixerTag | null
   applied: MixChange[]
   skipped: MixChange[]
   /** The value the console didn't take; the ones after it were not written. */
   failed: { change: MixValue; error: string } | null
+  /** Only when the changes touched the solo loop. */
+  soloLoop?: SoloLoopNotes
 }
 
 /** A parameter the operator moved: automation and the assistant leave it alone until it is resumed. */
@@ -74,7 +117,7 @@ export interface MixLock {
   /** `channel:3:level`, `send:1:5:on`, `main:on` (mixValueKey). */
   key: string
   target: MixTarget
-  param: MixValue['param']
+  param: MixParam
   /** Unix time in ms. */
   since: number
 }

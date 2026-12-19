@@ -1,0 +1,139 @@
+import { expect, test } from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { removeFakeAgents } from './helpers/fake-agents'
+import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+
+/**
+ * Settings › Mixing (CH-270): Mixing's settings in Church Hub's Settings, as
+ * Live Stream's are: an overview of its pages (Layout, AI agents, Agent
+ * memory, Python), each found by the settings search; the layout this device
+ * keeps; and the AI agents page with Claude Code, Codex and Claude Desktop,
+ * and the permission mode of the two Church Hub starts.
+ *
+ * The default `page` is the super admin (auth.setup.ts).
+ */
+
+const DEFAULT_MODES = { claudeCode: 'accept-edits', codex: 'ask' }
+
+test.describe('Settings › Mixing', () => {
+  test.beforeEach(async ({ page }) => {
+    removeFakeAgents()
+    await setAppLanguage(page, 'en')
+  })
+
+  test.afterAll(async ({ request }) => {
+    await request.put('/api/mixing/agents/permissions', { data: DEFAULT_MODES })
+  })
+
+  test('its pages are in the rail and on its overview, and the search finds them', async ({
+    page,
+  }) => {
+    await page.goto('/settings/mixing')
+    await expect(page.getByTestId('settings-overview')).toContainText('Mixing')
+    for (const id of ['layout', 'agents', 'memory', 'python']) {
+      await expect(page.getByTestId(`settings-overview-${id}`)).toBeVisible()
+      await expect(page.getByTestId(`settings-subpage-${id}`)).toBeVisible()
+    }
+
+    await page.getByTestId('settings-overview-agents').click()
+    await expect(page).toHaveURL(/\/settings\/mixing\/agents$/)
+    await expect(page.getByTestId('mixing-settings-agents')).toBeVisible()
+    await page.getByTestId('settings-subpage-memory').click()
+    await expect(page.getByTestId('mixing-memory')).toBeVisible()
+    await page.getByTestId('settings-subpage-python').click()
+    await expect(page.getByTestId('mixing-analysis-python')).toBeVisible()
+    await page.getByTestId('settings-back').click()
+    await expect(page).toHaveURL(/\/settings\/mixing$/)
+
+    // The search finds a page and a setting on it, and opens it.
+    const search = page.getByTestId('settings-search')
+    await search.fill('codex')
+    const results = page.getByTestId('settings-search-results')
+    await expect(results).toContainText('Sound › Mixing › AI agents')
+    await results.getByRole('button', { name: /^Codex/ }).click()
+    await expect(page).toHaveURL(/\/settings\/mixing\/agents$/)
+    await search.fill('strips')
+    await results.getByRole('button', { name: /^Strips/ }).click()
+    await expect(page).toHaveURL(/\/settings\/mixing\/layout$/)
+    await expect(page.locator('[data-search-highlight]')).toHaveText('Strips')
+  })
+
+  test('the layout is kept on this device and the Mixer view follows it', async ({
+    page,
+    request,
+  }) => {
+    await connectFreshPracticeMixer(request)
+    await page.goto('/settings/mixing/layout')
+    await page
+      .getByTestId('mixing-strip-size')
+      .getByRole('button', { name: 'Tall' })
+      .click()
+    await page.reload()
+    await expect(page.getByTestId('mixing-strip-size')).toHaveAttribute(
+      'data-strip-size',
+      'tall',
+    )
+    await page.goto('/mixing?view=mixer')
+    await expect(page.getByTestId('mixing-desk')).toHaveAttribute(
+      'data-strip-size',
+      'tall',
+    )
+    await page.goto('/settings/mixing/layout')
+    await page
+      .getByTestId('mixing-strip-size')
+      .getByRole('button', { name: 'Standard' })
+      .click()
+    await expect(page.getByTestId('mixing-strip-size')).toHaveAttribute(
+      'data-strip-size',
+      'standard',
+    )
+    await request.post('/api/mixing/disconnect')
+  })
+
+  test('AI agents: Claude Code, Codex and Claude Desktop, and the permission modes an administrator sets', async ({
+    page,
+    request,
+  }) => {
+    await request.put('/api/mixing/agents/permissions', { data: DEFAULT_MODES })
+    await page.goto('/settings/mixing/agents')
+    for (const agent of ['claude-code', 'codex', 'claude-desktop']) {
+      await expect(page.getByTestId(`mixing-agent-${agent}`)).toBeVisible()
+    }
+    // Nothing installed on this test server: Connect waits for the program.
+    await expect(
+      page.getByTestId('mixing-agent-codex-installed'),
+    ).toHaveAttribute('data-on', 'false')
+    await expect(page.getByTestId('mixing-agent-codex-connect')).toBeDisabled()
+
+    const claude = page.getByTestId('mixing-permission-claudeCode')
+    const codex = page.getByTestId('mixing-permission-codex')
+    await expect(claude).toHaveValue('accept-edits')
+    await expect(codex).toHaveValue('ask')
+    await expect(
+      page.getByTestId('mixing-permission-codex-description'),
+    ).toContainText('sandbox')
+
+    await codex.selectOption('full-access')
+    await expect(
+      page.getByTestId('mixing-permission-codex-description'),
+    ).toContainText('without asking')
+    await expect
+      .poll(
+        async () =>
+          (await (await request.get('/api/mixing/agents/permissions')).json())
+            .data.codex,
+      )
+      .toBe('full-access')
+    await page.reload()
+    await expect(codex).toHaveValue('full-access')
+    await claude.selectOption('plan')
+    await expect
+      .poll(
+        async () =>
+          (await (await request.get('/api/mixing/agents/permissions')).json())
+            .data.claudeCode,
+      )
+      .toBe('plan')
+  })
+})

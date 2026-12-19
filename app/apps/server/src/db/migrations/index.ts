@@ -15,11 +15,36 @@ import { addLastPresentedAt } from './add-last-presented-at'
 import { addLivestreamHls } from './add-livestream-hls'
 import { addLogsPermissions } from './add-logs-permissions'
 import { addMixLayers } from './add-mix-layers'
+import { addMixingCaptureSetups } from './add-mixing-capture-setups'
+import { addMixingChangeAgent } from './add-mixing-change-agent'
+import { addMixingChangeMixer } from './add-mixing-change-mixer'
 import { addMixingChanges } from './add-mixing-changes'
+import { addMixingConsoleSetups } from './add-mixing-console-setups'
+import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
+import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
+import { addMixingListens } from './add-mixing-listens'
+import { addMixingMemory } from './add-mixing-memory'
+import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
+import { addMixingObsSync } from './add-mixing-obs-sync'
+import { addMixingPages } from './add-mixing-pages'
+import { addMixingPerformers } from './add-mixing-performers'
+import { addMixingPlaybookMarks } from './add-mixing-playbook-marks'
+import { addMixingPlaybooks } from './add-mixing-playbooks'
+import { addMixingProposals } from './add-mixing-proposals'
+import { addMixingRecordings } from './add-mixing-recordings'
+import { addMixingRingouts } from './add-mixing-ringouts'
+import { addMixingRooms } from './add-mixing-rooms'
+import { addMixingScenes } from './add-mixing-scenes'
+import { addMixingSongHostFx } from './add-mixing-song-hostfx'
+import { addMixingSoundNotes } from './add-mixing-sound-notes'
+import { addMixingStage } from './add-mixing-stage'
+import { addMixingVirtualConfigs } from './add-mixing-virtual-configs'
 import { addNotifications } from './add-notifications'
 import { addPreviewScreen } from './add-preview-screen'
 import { addProgramProposals } from './add-program-proposals'
 import { addProposals } from './add-proposals'
+import { addRecordingDroppedFrames } from './add-recording-dropped-frames'
+import { addRecordingListen } from './add-recording-listen'
 import { addScheduleAutomation } from './add-schedule-automation'
 import { addScheduleItemConfig } from './add-schedule-item-config'
 import { addScheduleItemMidi } from './add-schedule-item-midi'
@@ -52,6 +77,7 @@ import { enableScreensAlwaysOnTop } from './enable-screens-always-on-top'
 import { extractKeylinesFromSlides } from './extract-keylines-from-slides'
 import { grantChatToPresenters } from './grant-chat-to-presenters'
 import { grantDefaultAccountPermissions } from './grant-default-account-permissions'
+import { keyRoutingRestoresByOwner } from './key-routing-restores-by-owner'
 import { mergeBiblePassagesIntoVerseteTineri } from './merge-bible-passages-into-versete-tineri'
 import { migrateMidiDeviceByName } from './migrate-midi-device-by-name'
 import { migrateShortcuts } from './migrate-shortcuts'
@@ -60,6 +86,7 @@ import { moveSceneMutesIntoMixing } from './move-scene-mutes-into-mixing'
 import { moveScreenLayoutsIntoTemplates } from './move-screen-layouts-into-templates'
 import { openShippedWhatsAppInApp } from './open-shipped-whatsapp-in-app'
 import { rebuildFtsForSingleCharFix } from './rebuild-fts-single-char-fix'
+import { recordingErrorsAsPlanText } from './recording-errors-as-plan-text'
 import { removeSeededSecrets } from './remove-seeded-secrets'
 import { removeSeededTestSong } from './remove-seeded-test-song'
 import { revokeDefaultAccountPermissions } from './revoke-default-account-permissions'
@@ -563,6 +590,143 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Moving the OBS scene mixer rules into Mixing',
     () => moveSceneMutesIntoMixing(rawDb),
   )
+  // The agent behind a mixing change made over MCP (CH-281).
+  runStep('add_mixing_change_agent', 'Adding the agent to mixing changes', () =>
+    addMixingChangeAgent(rawDb),
+  )
+  // Which mixer each change went to: the console or the virtual mixer (CH-324).
+  runStep('add_mixing_change_mixer', 'Adding the mixer to mixing changes', () =>
+    addMixingChangeMixer(rawDb),
+  )
+  // The virtual mixer's saved configurations (CH-324).
+  runStep(
+    'add_mixing_virtual_configs',
+    'Running add mixing virtual configs migration',
+    () => addMixingVirtualConfigs(rawDb),
+  )
+  // Agents' proposals, each for one mixer, applied or dismissed by a person (CH-325).
+  runStep(
+    'add_mixing_proposals',
+    'Running add mixing proposals migration',
+    () => addMixingProposals(rawDb),
+  )
+  // Agents' pages: HTML views an agent made (CH-281).
+  runStep('add_mixing_pages', 'Running add mixing pages migration', () =>
+    addMixingPages(rawDb),
+  )
+  runStep(
+    'add_mixing_playbooks',
+    'Running add mixing playbooks migration',
+    () => addMixingPlaybooks(rawDb),
+  )
+  // A Sunday's step marks, and the agent session behind each run (CH-312).
+  runStep(
+    'add_mixing_playbook_marks',
+    'Running add mixing playbook marks migration',
+    () => addMixingPlaybookMarks(rawDb),
+  )
+  runStep('add_mixing_memory', 'Running add mixing memory migration', () =>
+    addMixingMemory(rawDb),
+  )
+  runStep(
+    'add_mixing_sound_notes',
+    'Running add mixing sound notes migration',
+    () => addMixingSoundNotes(rawDb),
+  )
+  // Rooms, the first one "main" (CH-294).
+  runStep('add_mixing_rooms', 'Running add mixing rooms migration', () =>
+    addMixingRooms(rawDb),
+  )
+  // Measurement mics' capture setups (CH-294).
+  runStep(
+    'add_mixing_capture_setups',
+    'Running add mixing capture setups migration',
+    () => addMixingCaptureSetups(rawDb),
+  )
+  // Mics and speakers from their datasheets, and mic calibrations (CH-291).
+  runStep(
+    'add_mixing_equipment_profiles',
+    'Running add mixing equipment profiles migration',
+    () => addMixingEquipmentProfiles(rawDb),
+  )
+  // Performers, bands and their songs, and a room's stage (CH-291).
+  runStep(
+    'add_mixing_performers',
+    'Running add mixing performers migration',
+    () => addMixingPerformers(rawDb),
+  )
+  runStep('add_mixing_stage', 'Running add mixing stage migration', () =>
+    addMixingStage(rawDb),
+  )
+  // Console setups: each proposed layout of the whole console, applied and undone (CH-291).
+  runStep(
+    'add_mixing_console_setups',
+    'Running add mixing console setups migration',
+    () => addMixingConsoleSetups(rawDb),
+  )
+  // Host FX saved with a song, set again when it comes back (CH-295).
+  runStep(
+    'add_mixing_song_hostfx',
+    'Running add mixing song Host FX migration',
+    () => addMixingSongHostFx(rawDb),
+  )
+  // Multitrack recordings, their imports and analysis (CH-292).
+  runStep(
+    'add_mixing_recordings',
+    'Running add mixing recordings migration',
+    () => addMixingRecordings(rawDb),
+  )
+  // A restore point per console and owner, not one shared (CH-292's review).
+  runStep(
+    'key_routing_restores_by_owner',
+    'Keying the routing restore points by owner',
+    () => keyRoutingRestoresByOwner(rawDb),
+  )
+  // A recording's error said in the person's language (CH-292's review).
+  runStep(
+    'recording_errors_as_plan_text',
+    'Saving recording errors as plan texts',
+    () => recordingErrorsAsPlanText(rawDb),
+  )
+  // A listen's take kept as a recording, with what it soloed and the loop it heard (CH-307).
+  runStep('add_recording_listen', 'Adding the listen take to recordings', () =>
+    addRecordingListen(rawDb),
+  )
+  // The frames a recording lost, shown as a warning on it (CH-332).
+  runStep(
+    'add_recording_dropped_frames',
+    'Adding the frames a recording dropped',
+    () => addRecordingDroppedFrames(rawDb),
+  )
+  // Mixes put on USB for monitor audio, and what that overwrote (CH-293).
+  runStep(
+    'add_mixing_monitor_routings',
+    'Running add mixing monitor routings migration',
+    () => addMixingMonitorRoutings(rawDb),
+  )
+  // The Listen on now, kept across a reconnect or a restart (CH-303).
+  runStep('add_mixing_listens', 'Running add mixing listens migration', () =>
+    addMixingListens(rawDb),
+  )
+  // Ring-outs: a mic's gain raised into a mix until it rang, and the notches that held it (CH-298).
+  runStep('add_mixing_ringouts', 'Running add mixing ring-outs migration', () =>
+    addMixingRingouts(rawDb),
+  )
+  // OBS camera sync profiles (CH-296).
+  runStep('add_mixing_obs_sync', 'Running add mixing OBS sync migration', () =>
+    addMixingObsSync(rawDb),
+  )
+  // Host FX slots and the console routing each needs (CH-295).
+  runStep(
+    'add_mixing_hostfx_slots',
+    'Running add mixing Host FX slots migration',
+    () => addMixingHostFxSlots(rawDb),
+  )
+
+  // Mixing's snapshots, console backups and the Changes view's locators.
+  runStep('add_mixing_scenes', 'Running add mixing scenes migration', () =>
+    addMixingScenes(rawDb),
+  )
 
   // Google Drive library sync: uuid identity columns, sync engine tables and
   // change-tracking triggers. Must run LAST so seeded rows get their uuid
@@ -597,13 +761,17 @@ export function runMigrations(rawDb: Database): MigrationResult {
     grantChatToPresenters(rawDb),
   )
 
-  // Permissions as this version names them: the mixing ones merged, and
-  // Music, Livestream and Live translation out of settings.view.
-  runStep('upgrade_permissions', 'Upgrading permission names', () =>
+  // Permissions as this version names them: Music, Livestream and Live
+  // translation out of settings.view (v1), and `mixing.use`, which v0.1.110
+  // to v0.1.113 merged Mixing's view and control into, split again (v2).
+  runStep('upgrade_permissions', 'Upgrading permission names', () => {
     runOnce(rawDb, 'upgrade_permissions_v1', () =>
       upgradeStoredPermissions(rawDb),
-    ),
-  )
+    )
+    runOnce(rawDb, 'upgrade_permissions_v2', () =>
+      upgradeStoredPermissions(rawDb),
+    )
+  })
 
   // Strip <i>, <b> and similar formatting tags from every song. After
   // add_sync on purpose: the cleaned songs are queued for the library sync,

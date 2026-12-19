@@ -1,9 +1,12 @@
 import type { Permission } from './types'
 
-/** Permissions merged into one: holding any old one holds the new one. */
-const MERGED: Record<string, Permission> = {
-  'mixing.view': 'mixing.use',
-  'mixing.control': 'mixing.use',
+/**
+ * Permissions split in two: holding the old one holds both. v0.1.110 to
+ * v0.1.113 merged Mixing's view and control into `mixing.use`; the Mixing
+ * workspace keeps them apart again (a view never changes the computer).
+ */
+const SPLIT: Record<string, readonly Permission[]> = {
+  'mixing.use': ['mixing.view', 'mixing.control'],
 }
 
 /**
@@ -20,7 +23,7 @@ const PAGES_LEFT_SETTINGS: readonly Permission[] = [
 
 /**
  * A role's or user's permissions as this version names them:
- * - the merged mixing permissions become `mixing.use`;
+ * - `mixing.use` becomes `mixing.view` and `mixing.control` again;
  * - one that could open the pages `settings.view` used to open (it holds
  *   `settings.view` and was last edited before they left it) gets their
  *   permissions. One edited since may have had them taken away on purpose.
@@ -33,8 +36,8 @@ export function upgradePermissions(
   permissions: readonly string[],
   updatedAt: number,
 ): string[] {
-  const upgraded = new Set(
-    permissions.map((permission) => MERGED[permission] ?? permission),
+  const upgraded = new Set<string>(
+    permissions.flatMap((permission) => SPLIT[permission] ?? permission),
   )
   if (upgraded.has('settings.view') && updatedAt < PAGE_PERMISSIONS_SINCE) {
     for (const permission of PAGES_LEFT_SETTINGS) upgraded.add(permission)

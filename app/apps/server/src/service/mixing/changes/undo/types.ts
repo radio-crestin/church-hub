@@ -3,13 +3,21 @@ import type { MixChange } from '../types'
 
 /**
  * Why a change wasn't undone: the parameter moved since (`changed_since`,
- * with what the console has now), it was undone already, or it can't be
- * (skipped, or its value before wasn't known).
+ * with what the console has now), it was undone already, it can't be
+ * (skipped, or its value before wasn't known), or it was made on another
+ * console than the one connected now (`other_mixer`: pick that one first).
  */
 export interface UndoRefusal {
   changeId: number
-  reason: 'changed_since' | 'already_undone' | 'not_undoable'
+  reason: 'changed_since' | 'already_undone' | 'not_undoable' | 'other_mixer'
   current?: MixParamValue
+}
+
+/** Who undoes: the person, and the agent when it is one over MCP. */
+export interface UndoOptions {
+  force: boolean
+  userId: number | null
+  agent?: string | null
 }
 
 export interface UndoResult {

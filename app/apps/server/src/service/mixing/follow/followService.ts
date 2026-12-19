@@ -9,22 +9,26 @@ import type { EffectiveMixValue } from './types'
 import { mixValueKey } from '../changes/mixValueKey'
 import { getMixingStatus } from '../console/consoleConnection'
 import { MixingInputError } from '../console/mixingErrors'
-import { mixValueAddress } from '../console/mixValueAddress'
-import { settingAccess } from '../console/settingAccess'
+import { mixScope } from '../console/mixScope'
+import { mixParamAddress } from '../console/mixValueAddress'
 import { mixingLogger } from '../logger'
+import { sceneFamily } from '../scenes/sceneFamily'
 import type { ConsoleKind } from '../types'
 
 let running: Promise<void> | null = null
 let nextReason: string | null = null
 
-/** A value the console takes and a mix may apply on its own (never one that needs a person's confirmation). */
+/** A value the console takes and a mix may apply on its own: never the console's setup (routing, +48V), which a person sets. */
 function fitsConsole(kind: ConsoleKind, { value }: EffectiveMixValue) {
-  if (settingAccess(value) === 'confirm') {
-    mixingLogger.warn('Skipping a value that needs a confirmation', { value })
-    return false
-  }
   try {
-    mixValueAddress(kind, value)
+    const scope = mixScope(
+      mixParamAddress(kind, value.target, value.param),
+      sceneFamily(kind),
+    )
+    if (scope === 'routing' || scope === 'phantom') {
+      mixingLogger.warn('Skipping a setup value a mix holds', { value })
+      return false
+    }
     return true
   } catch (error) {
     if (!(error instanceof MixingInputError)) throw error

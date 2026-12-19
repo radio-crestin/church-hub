@@ -1,6 +1,6 @@
-import type { UndoResult } from './types'
-import { undoChanges } from './undoChanges'
-import { getAppliedGroup } from '../log/getAppliedGroup'
+import type { UndoOptions, UndoResult } from './types'
+import { undoGroupNow } from './undoGroupNow'
+import { inConsoleTurn } from '../consoleTurn'
 
 /**
  * Undoes a group's applied changes (one override switch, one AI proposal),
@@ -8,12 +8,7 @@ import { getAppliedGroup } from '../log/getAppliedGroup'
  */
 export async function undoGroup(
   groupId: string,
-  options: { force: boolean; userId: number | null },
+  options: UndoOptions,
 ): Promise<UndoResult | null> {
-  const applied = getAppliedGroup(groupId)
-  if (applied.length === 0) return null
-  return undoChanges(
-    applied.filter((change) => change.undoneBy === null),
-    options,
-  )
+  return inConsoleTurn(() => undoGroupNow(groupId, options))
 }

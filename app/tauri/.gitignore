@@ -9,6 +9,8 @@
 /bin/**/*
 !/bin/.gitkeep
 data
+# The room-acoustics golden data: generated numbers the crate's tests compare against
+!/crates/room-acoustics/tests/golden/data/
 gen
 
 # Worktree-specific config (copy from sample)

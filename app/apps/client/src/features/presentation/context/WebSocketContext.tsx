@@ -2,10 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useState } from 'react'
 
 import { updateLivestreamSocketState } from '~/features/livestream/socket/livestreamSocketState'
+import { setMeterSocket } from '~/features/mixing/meters/service/meterWatch'
 import { handleServerMessage } from '../socket/handleServerMessage'
 import { refreshAfterSocketGap } from '../socket/refreshAfterSocketGap'
 import { ServerConnection } from '../socket/ServerConnection'
 import { useSocketStatus, type WebSocketStatus } from '../socket/socketStore'
+import { refreshMixingAfterConnect } from '../utils/refreshMixingAfterConnect'
 import { reloadMissedBeforeListening } from '../utils/reloadMissedBeforeListening'
 
 type Send = (message: Record<string, unknown>) => Promise<boolean>
@@ -37,6 +39,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           reloadMissedBeforeListening(queryClient)
           updateLivestreamSocketState({ livestreamStatus: null })
           if (afterGap) refreshAfterSocketGap(queryClient)
+          else refreshMixingAfterConnect(queryClient)
         },
       }),
   )
@@ -49,6 +52,15 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     connection.start()
     return () => connection.stop()
   }, [connection])
+
+  // Each socket must show a new ticket to watch meters: hand the meter
+  // watcher a fresh sender per connection, and none while it is down.
+  const status = useSocketStatus()
+  useEffect(() => {
+    setMeterSocket(
+      status === 'connected' ? (message) => connection.send(message) : null,
+    )
+  }, [status, connection])
 
   return (
     <SocketActionsContext.Provider value={actions}>

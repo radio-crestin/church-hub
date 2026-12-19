@@ -1,74 +1,294 @@
+import { type ReactNode, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { usePersistedBoolean } from '~/hooks/usePersistedBoolean'
+import {
+  Workspace,
+  type WorkspaceColumn,
+  type WorkspaceLayout,
+  type WorkspacePanel,
+} from '~/features/workspace'
+import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { PagePermissionGuard } from '~/ui/PagePermissionGuard'
-import { Page, PageHeader } from '~/ui/page'
-import { ChangesButton } from './changes/ChangesButton'
-import { ChangesDrawer } from './changes/ChangesDrawer'
-import { MixingTabs } from './MixingTabs'
-import { MixerTab } from './mixer/MixerTab'
-import { ServiceTab } from './service/ServiceTab'
-import { SetupTab } from './setup/SetupTab'
-import type { LayerRef, MixingTab } from '../types'
+import { Page } from '~/ui/page'
+import { AgentPane } from './agent/AgentPane'
+import { BrowserPane } from './browser/BrowserPane'
+import { ChangesPane } from './changes/ChangesPane'
+import { DetailPane } from './detail/DetailPane'
+import { MixerView } from './mixer/MixerView'
+import { StreamView } from './places/StreamView'
+import { ServiceView } from './service/ServiceView'
+import { SetupView } from './setup/SetupView'
+import { ControlBar } from './workspace/ControlBar'
+import { InfoLine } from './workspace/InfoLine'
+import { useWorkspaceShortcuts } from './workspace/useWorkspaceShortcuts'
+import { WorkspacePane } from './workspace/WorkspacePane'
+import { MapBar } from '../agents/components/map/MapBar'
+import { InfoLineProvider } from '../hooks/useInfoLine'
+import { MixComparisonProvider } from '../hooks/useMixComparison'
+import { useMixingConsole } from '../hooks/useMixingConsole'
+import { MixingPanesProvider, useMixingPanes } from '../hooks/useMixingPanes'
+import { useMixingSubscription } from '../hooks/useMixingSubscription'
+import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
+import type { PaneTab } from '../hooks/usePaneLayout'
+import { usePersistedStore } from '../hooks/usePersistedStore'
+import { useUndoRedo } from '../hooks/useUndoRedo'
+import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
+import { RecordingsView } from '../recordings/components/RecordingsView'
+import { RoomsView } from '../rooms/components/RoomsView'
+import { TerminalsView } from '../terminals/components/TerminalsView'
+import type { LayerRef, MixingPane, MixingView, SetupSection } from '../types'
+import { allStrips } from '../utils/allStrips'
+import { infoLineSetting } from '../utils/mixingSettings'
+import { mixTargetKey } from '../utils/mixValueKey'
+import { stripTarget } from '../utils/stripTarget'
+import { targetLabel } from '../utils/targetLabel'
 
 interface MixingPageProps {
-  tab: MixingTab
-  /** The Mixer tab's scene, song or default mix. */
+  view: MixingView
+  /** The mix opened from the browser, shown in the Service view. */
   layer: LayerRef | undefined
-  onNavigate: (tab: MixingTab, layer?: LayerRef) => void
+  /** Setup's open section. */
+  section: SetupSection | undefined
+  onNavigate: (
+    view: MixingView,
+    options?: { layer?: LayerRef; section?: SetupSection },
+  ) => void
 }
 
-/** Mixing: the sound console, with the service's strips first and the mixer's setup last. */
+const WIDE = '(min-width: 1024px)'
+
+/**
+ * Where the panes sit until the operator moves them (Edit layout): the
+ * browser on the left, the view with Detail under it, Changes and the agent
+ * on the right.
+ */
+const MIXING_LAYOUT: WorkspaceLayout = {
+  columns: [
+    { id: 'col-browser', panelIds: ['browser'] },
+    { id: 'col-view', panelIds: ['view', 'detail'] },
+    { id: 'col-side', panelIds: ['changes', 'agent'] },
+  ],
+}
+
+/** Detail opens this tall under the view; the page's minimum height below counts it. */
+const DETAIL_HEIGHT = '22rem'
+
+/** Each panel's share of the width: a column takes its widest panel's. */
+const PANEL_SHARES: Record<string, number> = {
+  browser: 18,
+  view: 52,
+  detail: 52,
+  changes: 30,
+  agent: 30,
+}
+
+/**
+ * The columns' widths as they are arranged now, with the panes open now: a
+ * closed browser gives its share to the others, and Changes moved into the
+ * view's column adds none.
+ */
+function columnSizes(columns: WorkspaceColumn[]): string[] {
+  const shares = columns.map((column) =>
+    Math.max(...column.panelIds.map((id) => PANEL_SHARES[id] ?? 30)),
+  )
+  const total = shares.reduce((sum, share) => sum + share, 0)
+  return shares.map((share) => `${(share / total) * 100}%`)
+}
+
+/**
+ * Mixing: one workspace (docs/design/mixing.md). The control bar on top; the
+ * view and the browser, Detail, Changes and agent panes as a Workspace, which
+ * the operator rearranges and resizes like the Bible's and the songs' (Edit
+ * layout), each pane shown or hidden per view; the info line at the bottom.
+ * On a phone the view and the panes are tabs.
+ */
 export function MixingPage(props: MixingPageProps) {
+  const isWide = useMediaQuery(WIDE)
   return (
-    <PagePermissionGuard permission="mixing.use">
-      <MixingPageContent {...props} />
+    <PagePermissionGuard permission="mixing.view">
+      <InfoLineProvider>
+        <MixSelectionProvider>
+          <MixComparisonProvider>
+            <MixingPanesProvider view={props.view} isWide={isWide}>
+              <MixingWorkspace {...props} isWide={isWide} />
+            </MixingPanesProvider>
+          </MixComparisonProvider>
+        </MixSelectionProvider>
+      </InfoLineProvider>
     </PagePermissionGuard>
   )
 }
 
-function MixingPageContent({ tab, layer, onNavigate }: MixingPageProps) {
-  const onTabChange = (next: MixingTab) => onNavigate(next)
+function MixingWorkspace({
+  view,
+  layer,
+  section,
+  onNavigate,
+  isWide,
+}: MixingPageProps & { isWide: boolean }) {
   const { t } = useTranslation('mixing')
-  const openSetup = () => onTabChange('setup')
-  const [showChanges, setShowChanges] = usePersistedBoolean(
-    'mixing-changes-open',
-    false,
+  const {
+    layout,
+    open,
+    toggle,
+    tab,
+    setTab,
+    onHiddenPanelsChange,
+    workspaceRef,
+  } = useMixingPanes()
+  const [infoLine] = usePersistedStore(infoLineSetting)
+  const history = useUndoRedo(true)
+  const { mix, isConnected, canControl } = useMixingConsole()
+  const { selected, selectedKey, select } = useMixSelection()
+  useMixingSubscription()
+  const openSetup = (next: SetupSection = 'devices') =>
+    onNavigate('settings', { section: next })
+  const onView = useCallback(
+    (next: MixingView) => {
+      // On a phone, picking a view shows it, not the pane tab open before.
+      setTab('view')
+      onNavigate(next)
+    },
+    [onNavigate, setTab],
   )
 
-  return (
-    <Page testId="mixing-page">
-      <PageHeader
-        title={t('title')}
-        actions={
-          <ChangesButton
-            isOpen={showChanges}
-            onToggle={() => setShowChanges(!showChanges)}
-          />
-        }
-      />
-      <div className="shrink-0">
-        <MixingTabs value={tab} onChange={onTabChange} />
-      </div>
-      <div className="flex min-h-0 flex-1 gap-3">
+  const moveSelection = useCallback(
+    (step: number) => {
+      if (!mix) return
+      const strips = allStrips(mix)
+      const index = strips.findIndex(
+        (strip) => mixTargetKey(stripTarget(strip)) === selectedKey,
+      )
+      const next =
+        strips[Math.min(strips.length - 1, Math.max(0, index + step))]
+      if (next) select(stripTarget(next))
+    },
+    [mix, selectedKey, select],
+  )
+
+  useWorkspaceShortcuts({
+    view,
+    onView,
+    onTogglePane: toggle,
+    onUndo: canControl ? history.runUndo : undefined,
+    onRedo: canControl ? history.runRedo : undefined,
+    onMoveSelection: moveSelection,
+  })
+
+  const openLayer = (next: LayerRef | undefined) =>
+    onNavigate('service', { layer: next })
+
+  const pane = (
+    id: MixingPane,
+    title: string,
+    body: ReactNode,
+    defaultSize?: string,
+  ): WorkspacePanel => ({
+    id,
+    title,
+    defaultSize,
+    // Wide, a pane shows when it is open in this view; on a phone every
+    // pane is a tab.
+    available: !isWide || open[id],
+    render: () => (
+      <WorkspacePane
+        pane={id}
+        title={title}
+        onClose={isWide ? () => toggle(id, false) : undefined}
+      >
+        {body}
+      </WorkspacePane>
+    ),
+  })
+
+  const panels: WorkspacePanel[] = [
+    {
+      id: 'view',
+      title: t(`views.${view}`),
+      render: () => (
         <div
-          id="mixing-tabpanel"
+          id="mixing-view-panel"
           role="tabpanel"
-          aria-labelledby={`mixing-tab-${tab}`}
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          aria-labelledby={`mixing-view-${view}`}
+          data-testid={`mixing-view-panel-${view}`}
+          className="flex h-full min-h-0 min-w-0 flex-col gap-3"
         >
-          {tab === 'service' && <ServiceTab onOpenSetup={openSetup} />}
-          {tab === 'mixer' && (
-            <MixerTab
+          {view === 'service' && (
+            <ServiceView
               layer={layer}
-              onLayerChange={(next) => onNavigate('mixer', next)}
+              onOpenLayer={openLayer}
               onOpenSetup={openSetup}
             />
           )}
-          {tab === 'setup' && <SetupTab />}
+          {view === 'mixer' && <MixerView onOpenSetup={() => openSetup()} />}
+          {view === 'recordings' && <RecordingsView />}
+          {view === 'rooms' && <RoomsView />}
+          {view === 'stream' && (
+            <StreamView onBrowse={() => toggle('browser', true)} />
+          )}
+          {view === 'settings' && <SetupView section={section} />}
+          {view === 'agents' && (
+            <TerminalsView onOpenChanges={() => toggle('changes', true)} />
+          )}
         </div>
-        {showChanges && <ChangesDrawer onClose={() => setShowChanges(false)} />}
+      ),
+    },
+    pane(
+      'browser',
+      t('panes.browser'),
+      view === 'stream' ? (
+        <EffectsBrowser />
+      ) : (
+        <BrowserPane open={layer ?? null} onOpen={openLayer} />
+      ),
+    ),
+    pane(
+      'detail',
+      selected
+        ? t('panes.detailOf', { name: targetLabel(selected, mix, t) })
+        : t('panes.detail'),
+      <DetailPane target={selected} disabled={!isConnected || !canControl} />,
+      DETAIL_HEIGHT,
+    ),
+    pane('changes', t('panes.changes'), <ChangesPane />),
+    pane('agent', t('panes.agent'), <AgentPane />),
+  ]
+  return (
+    <Page testId="mixing-page">
+      <h1 className="sr-only">{t('title')}</h1>
+      <ControlBar
+        view={view}
+        onView={onView}
+        layout={layout}
+        onTogglePane={toggle}
+        onOpenSetup={openSetup}
+        history={history}
+        isWide={isWide}
+      />
+      <MapBar isConnected={isConnected} canControl={canControl} />
+      {/* Never shorter than the strips (tall ones need more) and the open Detail pane: a short window scrolls instead. */}
+      <div
+        className={`flex min-h-0 flex-1 flex-col ${
+          layout.detail
+            ? 'lg:min-h-[calc(31.75rem+22rem)] lg:has-[[data-strip-size=tall]]:min-h-[calc(43.75rem+22rem)]'
+            : 'lg:min-h-[31rem] lg:has-[[data-strip-size=tall]]:min-h-[43rem]'
+        }`}
+      >
+        <Workspace
+          id="mixing"
+          panels={panels}
+          defaultLayout={MIXING_LAYOUT}
+          defaultColumnSizes={columnSizes}
+          stacked={!isWide}
+          stackedAsTabs
+          activeTab={tab}
+          onActiveTabChange={(id) => setTab(id as PaneTab)}
+          onHiddenPanelsChange={onHiddenPanelsChange}
+          controlRef={workspaceRef}
+          className="min-h-0 flex-1"
+        />
       </div>
+      {infoLine && <InfoLine />}
     </Page>
   )
 }

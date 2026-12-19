@@ -2,13 +2,13 @@
  * Requests whose answer legitimately waits on long work the user is
  * waiting for (a backup, a restore, a database import or export, a cloud
  * sync, a big import or download, revoking devices: the sync service
- * rewrites the whole library under a new path): Bun closes a connection
- * that sends nothing for its `idleTimeout` (10 s), so these get no idle
- * limit. Cut off, a revoke failed twice over: the browser sends a DELETE
- * again when its connection closes unanswered, and the second one found
- * the device already revoked. Work that can finish on its own (publishing
- * a share or a category) runs in the background instead and answers at
- * once (createJobRunner).
+ * rewrites the whole library under a new path, an agent's tool that waits
+ * for a person): Bun closes a connection that sends nothing for its
+ * `idleTimeout` (10 s), so these get no idle limit. Cut off, a revoke failed
+ * twice over: the browser sends a DELETE again when its connection closes
+ * unanswered, and the second one found the device already revoked. Work
+ * that can finish on its own (publishing a share or a category) runs in the
+ * background instead and answers at once (createJobRunner).
  */
 const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['POST', /^\/api\/sync\/now$/],
@@ -28,6 +28,14 @@ const LONG_RUNNING: Array<[method: string, path: RegExp]> = [
   ['GET', /^\/api\/song-sources\/export$/],
   ['GET', /^\/api\/song-sources\/[\w-]+\/archive$/],
   ['DELETE', /^\/api\/song-sources\/(shares|publications)\/\d+$/],
+  // The phone line check waits for the person at the mic, then listens (minutes).
+  ['POST', /^\/api\/mixing\/tools\/signal_phone_check$/],
+  // A measurement sweeps each speaker in turn (seconds to a minute each), and
+  // its analysis deconvolves every recording.
+  ['POST', /^\/api\/mixing\/tools\/measure_(speakers|analyze)$/],
+  ['POST', /^\/api\/mixing\/mcp$/],
+  // An open phone test-signal page's live stream.
+  ['GET', /^\/api\/mixing\/signal\/[0-9a-f]{24}\/events$/],
 ]
 
 export function isLongRunningRequest(req: Request): boolean {

@@ -6,6 +6,35 @@ import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
 import type { BackendStatus } from '../service/backend-status'
 import type { HlsUploadStatus } from '../service/livestream/hls/upload/types'
+import {
+  countTimelinesWith,
+  timelinesChanged,
+} from '../service/mixing/changes/watch/watchers'
+import { syncHostFxMeters } from '../service/mixing/hostfx/meters/syncHostFxMeters'
+import { syncConsoleMeters } from '../service/mixing/meters/consoleMeters'
+import { isMeterStrip } from '../service/mixing/meters/meterStrip'
+import { redeemMeterTicket } from '../service/mixing/meters/meterTickets'
+import {
+  clearMeterWatch,
+  isWatchingMeters,
+  setMeterWatch,
+} from '../service/mixing/meters/meterWatches'
+import type {
+  LevelsFrame,
+  MeterSet,
+  RtaFrame,
+} from '../service/mixing/meters/types'
+import {
+  closeMonitorSocket,
+  openMonitorSocket,
+} from '../service/mixing/monitor/stream/monitorSockets'
+import type { RecordingLiveFrame } from '../service/mixing/recordings/live/recordingLive'
+import {
+  closeTerminalSocket,
+  openTerminalSocket,
+  type TerminalSocketData,
+  terminalSocketMessage,
+} from '../service/mixing/terminals'
 import type { MixingEvent } from '../service/mixing/types'
 import {
   getPresentationState,
@@ -35,6 +64,12 @@ export interface WebSocketData extends SocketCredentials {
   screenShare?: 'ingest' | 'viewer'
   /** The sharer's ingest socket sends H.264 (else JPEG only: MJPEG screens). */
   screenShareVideo?: boolean
+  /** A Monitor audio socket (routes/mixing-monitor.ts): the mix it hears, not a client. */
+  monitor?: { mixKey: string }
+  /** A terminal's viewer socket (/ws/terminal, opened with a ticket), not a client. */
+  terminal?: TerminalSocketData
+  /** Opened by the app's own windows or someone with `mixing.view`: it may follow the mixer and watch it (`mixing_subscribe`, `mixing_watch`), like /api/mixing. */
+  mixingView?: boolean
 }
 
 export type PresentationMessage = {
@@ -120,8 +155,17 @@ export type BackendStatusMessage = {
 interface ClientConnection {
   ws: ServerWebSocket<WebSocketData>
   lastActivity: number
+  /** A Mixing page on screen asked for every console parameter move (`mixing_subscribe`). */
+  mixing?: boolean
+  /** It has the Changes view open (`mixing_watch`): the console's own moves are logged while one does. */
+  timeline?: boolean
+  /** Showed a meter ticket (issued behind `mixing.view`): it may watch meters. */
+  meters?: boolean
 }
 const clients = new Map<string, ClientConnection>()
+countTimelinesWith(
+  () => [...clients.values()].filter((client) => client.timeline).length,
+)
 
 /**
  * Sends a message only to the sockets opened from this machine, for what a
@@ -184,6 +228,7 @@ function cleanupStaleConnections() {
       cleanedCount++
     }
   }
+  if (cleanedCount > 0) timelinesChanged()
 
   if (cleanedCount > 0) {
     wsLogger.info(
@@ -258,6 +303,8 @@ function generateClientId(): string {
  */
 export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return openScreenShareSocket(ws)
+  if (ws.data.monitor) return openMonitorSocket(ws)
+  if (ws.data.terminal) return openTerminalSocket(ws)
   const clientId = ws.data.clientId || generateClientId()
   ws.data.clientId = clientId
   clients.set(clientId, { ws, lastActivity: Date.now() })
@@ -378,6 +425,9 @@ export function handleWebSocketMessage(
   message: string | Buffer,
 ) {
   if (ws.data.screenShare) return screenShareSocketMessage(ws, message)
+  if (ws.data.monitor) return
+  // Before any logging: a terminal's messages are what someone types.
+  if (ws.data.terminal) return terminalSocketMessage(ws, message)
   try {
     const data = JSON.parse(message.toString())
     const clientId = ws.data.clientId
@@ -391,6 +441,32 @@ export function handleWebSocketMessage(
     // Handle ping/pong for keepalive
     if (data.type === 'ping') {
       sendToClient(ws, JSON.stringify({ type: 'pong' }))
+      return
+    }
+
+    // Mixing's own commands, gated by the socket's mixing.view (or this
+    // machine's windows) as its upgrade found it.
+    // A Mixing page came on screen (or left it): only it gets every console move.
+    if (data.type === 'mixing_subscribe') {
+      if (client)
+        client.mixing = ws.data.mixingView === true && data.payload?.on === true
+      return
+    }
+
+    // The Changes view came on screen (or left it): the console's own moves are logged while one is.
+    // Watching needs mixing.view, as POST /api/mixing/watch does.
+    if (data.type === 'mixing_watch') {
+      if (client) {
+        client.timeline =
+          ws.data.mixingView === true && data.payload?.on === true
+      }
+      timelinesChanged()
+      return
+    }
+
+    // The meters on screen now (CH-259: only while visible); none stops them.
+    if (data.type === 'mixing_meters') {
+      if (client) watchMeters(clientId, client, data.payload)
       return
     }
 
@@ -475,9 +551,15 @@ function runCommand(
  */
 export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.screenShare) return closeScreenShareSocket(ws)
+  if (ws.data.monitor) return closeMonitorSocket(ws)
+  if (ws.data.terminal) return closeTerminalSocket(ws)
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)
+    timelinesChanged()
+    clearMeterWatch(clientId)
+    void syncConsoleMeters()
+    void syncHostFxMeters()
     wsLogger.info(`Client disconnected: ${clientId} (total: ${clients.size})`)
   }
 }
@@ -1639,23 +1721,143 @@ export function broadcastChatKeysChanged() {
 }
 
 /**
- * The mixer changed: its connection (`status`), a strip (`strips`), or the
- * default mix, an override, the following switch or the active layers
- * (`mixes`). The console's data stays behind /api/mixing (mixing.use): a
- * page that may see mixing reads it again from there.
+ * The mixer changed: its connection (`status`), a strip (`strips`), other
+ * parameters of some targets (`params`, with their keys: `channel:3`, `fx:1`),
+ * the saved consoles (`consoles`), agents' data (`playbooks`, `memory`,
+ * `notes`, `analysis`, `map`, `proposals`, `obs_sync`, `agent_pane`, and `pages` with the pages' ids),
+ * the Host FX slots (`hostfx`), the rooms (`rooms`), or the default mix, an
+ * override, the following switch or the active layers (`mixes`). The console's data stays
+ * behind /api/mixing (mixing.view): a page that may see mixing reads it again
+ * from there, only what it shows.
  */
 export type MixingChangedMessage = {
   type: 'mixing_changed'
-  payload: { what: MixingEvent['type']; updatedAt: number }
+  payload: { what: MixingEvent['type']; targets?: string[]; updatedAt: number }
 }
 
-/** Tells every page the mixer changed (service/mixing); see MixingChangedMessage. */
+/** What only the Mixing pages on screen hear: knob turns, snapshots and backups, locators, recordings. */
+const MIXING_ONLY = new Set<MixingEvent['type']>([
+  'params',
+  'scenes',
+  'locators',
+  'pages',
+  'hostfx',
+  'signal',
+  'recordings',
+  'rooms',
+  'obs_sync',
+  'ringout',
+  'mixers',
+  'agent_pane',
+  'proposals',
+])
+
+/**
+ * Tells the pages the mixer changed (service/mixing); see
+ * MixingChangedMessage. A console knob turn (`params`), a snapshot or a
+ * locator, a recording, an agent page, a phone line check's progress, the
+ * OBS camera sync, a room and a mixer configuration go only to the Mixing pages on screen, never to projector
+ * screens (CH-259).
+ */
 export function broadcastMixingChanged(event: MixingEvent) {
+  const onlyMixing = MIXING_ONLY.has(event.type)
   const message = JSON.stringify({
     type: 'mixing_changed',
-    payload: { what: event.type, updatedAt: Date.now() },
+    payload: {
+      what: event.type,
+      ...((event.type === 'params' || event.type === 'pages') && {
+        targets: event.targets,
+      }),
+      updatedAt: Date.now(),
+    },
   } satisfies MixingChangedMessage)
   for (const [clientId, conn] of clients) {
+    if (onlyMixing && !conn.mixing) continue
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+export interface MixingRecordingLiveMessage {
+  type: 'mixing_recording_live'
+  payload: RecordingLiveFrame
+}
+
+/**
+ * A recording's input levels and time, or a playback's position, about ten
+ * times a second: only to the Mixing pages on screen (`mixing_subscribe`).
+ */
+export function broadcastRecordingLive(frame: RecordingLiveFrame) {
+  const message = JSON.stringify({
+    type: 'mixing_recording_live',
+    payload: frame,
+  } satisfies MixingRecordingLiveMessage)
+  for (const [clientId, conn] of clients) {
+    if (!conn.mixing) continue
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+const METER_SETS: MeterSet[] = ['levels', 'rta', 'hostfx']
+
+/**
+ * A page's meters on screen: `{ sets, rtaSource?, ticket? }`. The first
+ * watch shows a ticket from `POST /api/mixing/meters/ticket` (the socket has
+ * no user of its own); `sets: []` stops watching.
+ */
+function watchMeters(
+  clientId: string,
+  client: ClientConnection,
+  payload: unknown,
+): void {
+  const { sets, rtaSource, ticket } = (payload ?? {}) as {
+    sets?: unknown
+    rtaSource?: unknown
+    ticket?: unknown
+  }
+  if (!client.meters && redeemMeterTicket(ticket)) client.meters = true
+  const wanted = Array.isArray(sets)
+    ? METER_SETS.filter((set) => sets.includes(set))
+    : []
+  if (!client.meters && wanted.length > 0) {
+    wsLogger.debug(`Meters refused to ${clientId}: no ticket`)
+    return
+  }
+  const source = isMeterStrip(rtaSource) ? rtaSource : null
+  setMeterWatch(clientId, wanted, source)
+  void syncConsoleMeters()
+  void syncHostFxMeters()
+}
+
+export type MixingMetersMessage =
+  | { type: 'mixing_meters'; payload: LevelsFrame }
+  | { type: 'mixing_rta'; payload: RtaFrame }
+
+/** A meter frame to the sockets watching that set, and no other (CH-259); Host FX's are levels frames too. */
+export function broadcastMixingMeters(
+  event:
+    | { set: 'levels' | 'hostfx'; frame: LevelsFrame }
+    | { set: 'rta'; frame: RtaFrame },
+) {
+  const message = JSON.stringify(
+    (event.set !== 'rta'
+      ? { type: 'mixing_meters', payload: event.frame }
+      : {
+          type: 'mixing_rta',
+          payload: event.frame,
+        }) satisfies MixingMetersMessage,
+  )
+  for (const [clientId, conn] of clients) {
+    if (!conn.meters || !isWatchingMeters(clientId, event.set)) continue
     try {
       sendToClient(conn.ws, message)
     } catch (error) {

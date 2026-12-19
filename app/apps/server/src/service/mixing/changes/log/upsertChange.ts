@@ -2,11 +2,19 @@ import { pruneChanges } from './pruneChanges'
 import { toMixChange } from './toMixChange'
 import { getDatabase } from '../../../../db'
 import { mixingChanges } from '../../../../db/schema'
+import { activeMixer } from '../../mixers/activeMixer'
+import { mixerNamer } from '../../mixers/consoleTag'
+import type { MixerRef } from '../../mixers/types'
 import type { MixParamValue } from '../../types'
 import { mixValueKey } from '../mixValueKey'
 import type { MixChange } from '../types'
 
-export type ChangeEntry = Omit<MixChange, 'id' | 'undoneBy' | 'at'> & {
+export type ChangeEntry = Omit<
+  MixChange,
+  'id' | 'undoneBy' | 'at' | 'mixer'
+> & {
+  /** The mixer it went to; the chosen console when omitted. */
+  mixer?: MixerRef | null
   /** Rewrites this entry (a console knob still moving); a new one when omitted. */
   id?: number
   at?: number
@@ -17,6 +25,7 @@ const json = (value: MixParamValue | null) =>
 
 /** Logs one change, or rewrites it under its id; returns it as logged. */
 export function upsertChange(entry: ChangeEntry): MixChange {
+  const mixer = entry.mixer === undefined ? activeMixer() : entry.mixer
   const row = {
     groupId: entry.groupId,
     source: entry.source,
@@ -30,6 +39,9 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     undoOf: entry.undoOf,
     userId: entry.user?.id ?? null,
     userName: entry.user?.name ?? null,
+    agentName: entry.agent,
+    mixerKind: mixer?.kind ?? 'console',
+    mixerId: mixer?.id ?? null,
     createdAt: new Date(entry.at ?? Date.now()),
   }
   const saved = getDatabase()
@@ -39,5 +51,5 @@ export function upsertChange(entry: ChangeEntry): MixChange {
     .returning()
     .get()
   if (entry.id === undefined) pruneChanges(saved.id)
-  return toMixChange(saved, null)
+  return toMixChange(saved, null, mixerNamer())
 }

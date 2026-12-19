@@ -65,9 +65,13 @@ export const ALL_PERMISSIONS = [
   // Messages: the chat between the worship team and the control room
   'chat.use',
   'chat.manage',
-  // Mixing (the sound console): open it and change its sound; choose which
-  'mixing.use',
+  // Mixing (the sound console): read it, change its sound, choose which one
+  'mixing.view',
+  'mixing.control',
   'mixing.setup',
+  // Terminals in Mixing: watch one read-only, or start agents and type
+  'mixing.terminals_watch',
+  'mixing.terminals_run',
   // Pages with one permission each: opening the page and using its controls
   'music.use',
   'livestream.use',

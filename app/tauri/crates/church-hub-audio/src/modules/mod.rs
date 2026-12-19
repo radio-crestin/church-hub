@@ -1,0 +1,26 @@
+//! Every module this build serves, one namespace each.
+
+mod acoustics;
+mod devices;
+mod fx;
+mod listen;
+mod measure;
+mod mix_files;
+mod monitor;
+mod play;
+mod record;
+
+use crate::registry::Module;
+
+pub fn all() -> Vec<Box<dyn Module>> {
+    vec![
+        Box::new(devices::Devices),
+        Box::<fx::Fx>::default(),
+        Box::<record::Record>::default(),
+        Box::<play::Play>::default(),
+        Box::new(acoustics::Acoustics),
+        Box::new(measure::Measure::default()),
+        Box::new(listen::Listen::default()),
+        Box::new(monitor::Monitor::default()),
+    ]
+}

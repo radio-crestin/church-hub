@@ -27,6 +27,7 @@ import {
   KioskScreenDimManager,
   KioskWakeLockManager,
 } from '~/features/kiosk'
+import { isSignalPage } from '~/features/mixing/signal/isSignalPage'
 import { OnboardingGate } from '~/features/onboarding'
 import { SocketFollowsSignIn } from '~/features/presentation/components'
 import { WebSocketProvider } from '~/features/presentation/context'
@@ -230,6 +231,12 @@ function RootComponent() {
   // A monitor badge is a plate with a number on it, up for three seconds.
   // It reads nothing and talks to nobody, so it gets no providers at all.
   if (location.pathname.startsWith('/monitor-badge/')) {
+    return <Outlet />
+  }
+
+  // The phone test-signal page: whoever holds the phone at the mics opens
+  // its link with no sign-in; it talks only to its own session.
+  if (isSignalPage(location.pathname)) {
     return <Outlet />
   }
 

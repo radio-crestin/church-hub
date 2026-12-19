@@ -9,7 +9,8 @@ export interface TunnelResponse {
 
 export interface TunnelSocketEvents {
   onOpen: () => void
-  onMessage: (data: string) => void
+  /** A text frame, or a binary one's bytes. */
+  onMessage: (data: string | ArrayBuffer) => void
   onClose: () => void
 }
 
@@ -73,7 +74,11 @@ export function createTunnel(channel: TunnelChannel): Tunnel {
         sockets.get(message.id)?.onOpen()
         break
       case 'ws-message':
-        sockets.get(message.id)?.onMessage(message.data)
+        sockets
+          .get(message.id)
+          ?.onMessage(
+            message.binary ? toBytes(message.data).buffer : message.data,
+          )
         break
       case 'ws-close':
         sockets.get(message.id)?.onClose()

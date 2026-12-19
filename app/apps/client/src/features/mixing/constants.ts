@@ -26,3 +26,28 @@ export const FOLLOW_STATUS_QUERY_KEY = ['mixing', 'following'] as const
 export const DEFAULT_LAYER: LayerRef = { scope: 'default', key: '' }
 
 export const MIXING_SAFETY_QUERY_KEY = ['mixing', 'safety'] as const
+
+/** A console block's parameters: `['mixing', 'params', <target key>]`. */
+export const MIX_PARAMS_QUERY_KEY = ['mixing', 'params'] as const
+
+export const SAVED_CONSOLES_QUERY_KEY = ['mixing', 'consoles'] as const
+
+/** The consoles and the virtual mixer with their configurations (the mixer picker), kept fresh by the `mixers`, `changes` and `consoles` pings. */
+export const MIXERS_QUERY_KEY = ['mixing', 'mixers'] as const
+
+/** The strip soloed alone on the phones (Listen), kept fresh by the `mixing_changed` ping. */
+export const LISTEN_QUERY_KEY = ['mixing', 'listen'] as const
+
+/** The chosen console's solo loop and whether it is safe (Settings › Devices). */
+export const SOLO_LOOP_QUERY_KEY = ['mixing', 'solo-loop'] as const
+
+/** Monitor audio's mixes (where each is on USB, the solo loop) and who listens. */
+export const MONITOR_QUERY_KEY = ['mixing', 'monitor'] as const
+
+/** Snapshots and console backups: `['mixing', 'scenes', <filter>]`. */
+export const MIX_SCENES_QUERY_KEY = ['mixing', 'scenes'] as const
+
+export const MIX_LOCATORS_QUERY_KEY = ['mixing', 'locators'] as const
+
+/** A diff of the log or of scenes: read again when either changes. */
+export const MIX_DIFF_QUERY_KEY = ['mixing', 'diff'] as const

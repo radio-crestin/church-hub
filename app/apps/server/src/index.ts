@@ -3,6 +3,9 @@
 // loads. A dedicated flag, because Bun's compiled binary ignores Node flags
 // like `-e` and would re-run the whole server (the v0.1.60 regression).
 import './service/midi/coreMidiWarmUpEntry'
+// Also first: as the stdio MCP bridge (`--mcp`, service/mixing/mcp/stdio)
+// it serves an agent and never starts the server.
+import './service/mixing/mcp/stdio/mcpBridgeEntry'
 
 import { exitWithParent } from './utils/exitWithParent'
 // PostHog client (errors + events) — initialised on import.
@@ -68,6 +71,9 @@ import {
 } from './service/midi'
 import { handleMIDIShortcut, loadMIDIShortcuts } from './service/midi/shortcuts'
 import { startMixing } from './service/mixing'
+import { startAnalysis } from './service/mixing/analysis'
+import { onRecordingLive } from './service/mixing/recordings/live/recordingLive'
+import { killAllTerminals, startTerminals } from './service/mixing/terminals'
 import {
   initializeMusicPlayer,
   shutdownMusicPlayer,
@@ -123,6 +129,7 @@ import {
   broadcastMIDIConnectionStatus,
   broadcastMIDIDevices,
   broadcastMIDIMessage,
+  broadcastRecordingLive,
   handleWebSocketClose,
   handleWebSocketMessage,
   handleWebSocketOpen,
@@ -561,8 +568,12 @@ async function startRealServer(): Promise<void> {
   void initializeMIDI()
   logTiming('init_midi', t)
 
-  // Mixing (not awaited: the console may not answer yet).
+  // Mixing: a recording's levels reach the pages watching them; this
+  // computer's console connects again (not awaited: it may not answer yet).
+  onRecordingLive(broadcastRecordingLive)
   void startMixing()
+  startAnalysis()
+  startTerminals()
 
   // Load MIDI shortcuts configuration from database
   t = performance.now()
@@ -668,6 +679,7 @@ async function shutdown() {
     endEngineStreamBeforeExit(STREAM_STOP_ON_EXIT_MS),
     stopLiveSync(),
     closeRemoteAccess(),
+    killAllTerminals(),
   ])
   try {
     clearHistory()

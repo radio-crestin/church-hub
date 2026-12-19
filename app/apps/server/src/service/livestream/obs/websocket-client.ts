@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 
+import { ObsRequestError } from './ObsRequestError'
 import type {
   OBSConnectionStatus,
   OBSStreamingStatus,
@@ -128,11 +129,15 @@ export class OBSWebSocketClient {
     | null = null
   private currentSceneCallback: ((sceneName: string) => void) | null = null
   private scenesListCallback: (() => void) | null = null
+  private eventListeners = new Set<
+    (eventType: string, eventData: Record<string, unknown>) => void
+  >()
 
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private reconnectAttempts = 0
   private lastAttemptAt = 0
   private autoReconnectEnabled = false
+  private sceneHeld: (sceneName: string) => boolean = () => false
 
   enableAutoReconnect(enabled = true) {
     this.autoReconnectEnabled = enabled
@@ -221,6 +226,14 @@ export class OBSWebSocketClient {
 
   setScenesListCallback(callback: () => void) {
     this.scenesListCallback = callback
+  }
+
+  /** Every OBS event, as it comes (a camera sync test waits for its recording); returns the unsubscribe. */
+  onEvent(
+    listener: (eventType: string, eventData: Record<string, unknown>) => void,
+  ): () => void {
+    this.eventListeners.add(listener)
+    return () => this.eventListeners.delete(listener)
   }
 
   private notifyConnectionStatus() {
@@ -398,16 +411,17 @@ export class OBSWebSocketClient {
         const pending = this.pendingRequests.get(requestId)
         if (pending) {
           this.pendingRequests.delete(requestId)
-          if (
-            message.d.requestStatus &&
-            (message.d.requestStatus as { result: boolean }).result
-          ) {
+          const status = message.d.requestStatus as
+            | { result: boolean; code?: number; comment?: string }
+            | undefined
+          if (status?.result) {
             pending.resolve(message.d.responseData)
           } else {
             pending.reject(
-              new Error(
-                (message.d.requestStatus as { comment?: string })?.comment ||
-                  'Request failed',
+              new ObsRequestError(
+                String(message.d.requestType ?? 'request'),
+                status?.code ?? 0,
+                status?.comment,
               ),
             )
           }
@@ -455,9 +469,17 @@ export class OBSWebSocketClient {
     const eventData = data.eventData as Record<string, unknown> | undefined
 
     log('debug', `Event: ${eventType}`)
+    for (const listener of this.eventListeners) {
+      try {
+        listener(eventType, eventData ?? {})
+      } catch (error) {
+        log('error', `An OBS event listener failed: ${String(error)}`)
+      }
+    }
 
     switch (eventType) {
       case 'CurrentProgramSceneChanged':
+        if (this.sceneHeld(eventData?.sceneName as string)) break
         this.currentScene = eventData?.sceneName as string
         if (this.currentSceneCallback) {
           this.currentSceneCallback(this.currentScene)
@@ -666,6 +688,14 @@ export class OBSWebSocketClient {
       isRecording: this.isRecording,
       updatedAt: Date.now(),
     }
+  }
+
+  /**
+   * OBS program changes `held` says no to (a camera sync test's) are not
+   * Church Hub's scene: it keeps the one it had.
+   */
+  holdScenes(held: (sceneName: string) => boolean): void {
+    this.sceneHeld = held
   }
 
   getCurrentScene(): string | null {

@@ -1,5 +1,7 @@
 import type { BackendStatus } from '~/features/backend-status/service/backendStatus'
 import type { LivestreamMessage } from '~/features/livestream/socket/types'
+import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
+import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
 import type { TemplateDesign } from '~/features/slide-templates/utils/applyTemplatePreview'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
 import type { PresentationState } from '../types'
@@ -193,7 +195,13 @@ export type ServerMessageData =
   | LibraryLoadingMessage
   | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
-  | { type: 'mixing_changed'; payload: { what: string; updatedAt: number } }
+  | {
+      type: 'mixing_changed'
+      payload: { what: string; targets?: string[]; updatedAt: number }
+    }
+  | { type: 'mixing_meters'; payload: LevelsFrame }
+  | { type: 'mixing_rta'; payload: RtaFrame }
+  | { type: 'mixing_recording_live'; payload: RecordingLiveFrame }
   | { type: 'schedule_picks'; payload: { scheduleId: number } }
   | { type: 'verse_loop_timer'; payload: Record<string, unknown> | null }
   | { type: 'translation_state'; payload: Record<string, unknown> }

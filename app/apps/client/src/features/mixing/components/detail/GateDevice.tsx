@@ -1,0 +1,74 @@
+import { useTranslation } from 'react-i18next'
+
+import { DevicePanel } from './DevicePanel'
+import { ParamKnob } from './ParamKnob'
+import { ParamSelect } from './ParamSelect'
+import type { ParamWrite } from './paramWrite'
+import { TransferCurve } from './TransferCurve'
+import { DeviceReductionMeter } from '../../meters/components/DeviceReductionMeter'
+import { type Device, findParam } from '../../utils/deviceChain'
+import { gateOutput } from '../../utils/dynamicsCurve'
+
+interface GateDeviceProps {
+  device: Device
+  disabled?: boolean
+  onWrite: ParamWrite
+}
+
+const KNOBS = [
+  'gate/thr',
+  'gate/range',
+  'gate/attack',
+  'gate/hold',
+  'gate/release',
+]
+
+/** The gate: its curve (how far it turns quiet sounds down), its mode, threshold, range and timing. */
+export function GateDevice({ device, disabled, onWrite }: GateDeviceProps) {
+  const { t } = useTranslation('mixing')
+  const at = (param: string) => findParam(device.params, param)
+  const mode = at('gate/mode')
+  const threshold = Number(at('gate/thr')?.value ?? -80)
+  const range = Number(at('gate/range')?.value ?? 60)
+  const modeValue = typeof mode?.value === 'string' ? mode.value : 'GATE'
+
+  return (
+    <DevicePanel device={device} disabled={disabled} onWrite={onWrite}>
+      <div className="flex flex-wrap gap-3 sm:flex-nowrap">
+        <div className="flex shrink-0 flex-col gap-2">
+          <div className="flex gap-1.5">
+            <TransferCurve
+              output={(input) =>
+                gateOutput(input, { threshold, range, mode: modeValue })
+              }
+              floor={-80}
+              threshold={threshold}
+              label={t('detail.gate.curve')}
+              testId="mixing-gate-curve"
+            />
+            <DeviceReductionMeter
+              device="gate"
+              name={t('detail.device.gate')}
+            />
+          </div>
+          {mode && (
+            <ParamSelect info={mode} disabled={disabled} onWrite={onWrite} />
+          )}
+        </div>
+        <div className="grid grid-cols-3 content-start gap-x-1 gap-y-2">
+          {KNOBS.map((param) => {
+            const info = at(param)
+            return info ? (
+              <ParamKnob
+                key={param}
+                info={info}
+                disabled={disabled}
+                onWrite={onWrite}
+              />
+            ) : null
+          })}
+        </div>
+      </div>
+    </DevicePanel>
+  )
+}

@@ -10,8 +10,8 @@
  * with its space (macOS: inside `Church Hub.app/Contents/MacOS/` with
  * resources in `Contents/Resources/`; Windows: in a `Church Hub` folder with
  * the resources next to it; Linux, as the .deb and AppImage: `usr/bin/` with
- * resources in `usr/lib/Church Hub/`; FFmpeg next to the binary on every OS,
- * as `externalBin`), it gets the resources
+ * resources in `usr/lib/Church Hub/`; FFmpeg, the audio process and its
+ * plug-in host next to the binary on every OS, as `externalBin`), it gets the resources
  * folder as the desktop shell passes it, and its database lives in a temp
  * folder, never in real app data.
  *
@@ -44,6 +44,8 @@ import { type Subprocess, spawn } from 'bun'
 import { MIDI_NATIVE_RESOURCE, midiPrebuildFile } from './midiPrebuildFile'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
+import { smokeMcpBridge } from './smokeMcpBridge'
+import { smokeTerminal } from './smokeTerminal'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -55,6 +57,14 @@ import {
   ffmpegBinFile,
 } from '../src/service/livestream/stream-engine/ffmpeg/ffmpegBinFile'
 import { hostTargetTriple } from '../src/service/livestream/stream-engine/ffmpeg/hostTargetTriple'
+import {
+  AUDIO_PROCESS_BINARY,
+  audioProcessFile,
+} from '../src/service/mixing/audio/audioProcessFile'
+import {
+  PLUGIN_HOST_BINARY,
+  pluginHostFile,
+} from '../src/service/mixing/audio/pluginHostFile'
 import {
   OS_STORE_SERVICE,
   osEntryName,
@@ -79,6 +89,18 @@ const FETCHED_FFMPEG = resolve(
   '../../../tauri/bin',
   ffmpegBinFile(hostTargetTriple()),
 )
+/** Where `bun install` built this OS's audio process (scripts/build-audio.ts). */
+const BUILT_AUDIO = resolve(
+  import.meta.dir,
+  '../../../tauri/bin',
+  audioProcessFile(hostTargetTriple()),
+)
+/** And the Host FX plug-in host next to it. */
+const BUILT_PLUGIN_HOST = resolve(
+  import.meta.dir,
+  '../../../tauri/bin',
+  pluginHostFile(hostTargetTriple()),
+)
 // 127.0.0.1, not "localhost": Bun on Linux resolves localhost to ::1 first
 // while the server binds IPv4 only, so a fetch would hang.
 const BASE_URL = `http://127.0.0.1:${PORT}`
@@ -89,6 +111,8 @@ const PRODUCT_NAME: string = JSON.parse(
     'utf8',
   ),
 ).productName
+/** Mixing's Python package for agents, a `python` resource in tauri.conf.json. */
+const PYTHON_PACKAGE_DIR = resolve(import.meta.dir, '../python')
 const BUNDLED_BACKGROUNDS_DIR = resolve(
   import.meta.dir,
   '../../../tauri/resources',
@@ -333,6 +357,7 @@ function layOutForCompile(workDir: string) {
     join(resourcesDir, DEFAULT_BACKGROUND_MEDIA_RESOURCE_DIR),
     { recursive: true },
   )
+  cpSync(PYTHON_PACKAGE_DIR, join(resourcesDir, 'python'), { recursive: true })
   // The MIDI module, as compile.ts copies it into the bundle's resources.
   const midiModule = join(resourcesDir, MIDI_NATIVE_RESOURCE)
   mkdirSync(dirname(midiModule), { recursive: true })
@@ -343,6 +368,12 @@ function layOutForCompile(workDir: string) {
   // FFmpeg next to the sidecar, as Tauri's externalBin installs it.
   const exe = process.platform === 'win32' ? '.exe' : ''
   copyFileSync(FETCHED_FFMPEG, join(binDir, `${FFMPEG_BINARY}${exe}`))
+  if (!existsSync(BUILT_AUDIO))
+    fail(`no audio process at ${BUILT_AUDIO}: run \`bun run build:audio\``)
+  copyFileSync(BUILT_AUDIO, join(binDir, `${AUDIO_PROCESS_BINARY}${exe}`))
+  if (!existsSync(BUILT_PLUGIN_HOST))
+    fail(`no plug-in host at ${BUILT_PLUGIN_HOST}: run \`bun run build:audio\``)
+  copyFileSync(BUILT_PLUGIN_HOST, join(binDir, `${PLUGIN_HOST_BINARY}${exe}`))
   return { binaryPath: join(binDir, `sidecar${exe}`), resourcesDir }
 }
 
@@ -591,6 +622,135 @@ async function main() {
         .split(/\s+/)
       return ['srt', 'rtmps'].every((p) => protocols.includes(p))
     })
+    await check(
+      'a shell runs in a terminal and its output comes back over /ws/terminal (Bun.Terminal, no native module)',
+      async () =>
+        (await smokeTerminal(BASE_URL, await adminCookie())).includes(
+          'smoke-42',
+        ),
+    )
+    await check(
+      'the bundled audio process runs next to the sidecar and lists the sound cards',
+      async () => {
+        const res = await fetch(
+          `${BASE_URL}/api/mixing/tools/osc_list_audio_devices`,
+          {
+            method: 'POST',
+            headers: {
+              cookie: await adminCookie(),
+              'content-type': 'application/json',
+            },
+            body: '{}',
+          },
+        )
+        const body = (await res.json()) as {
+          data?: { devices: { id: string }[] }
+        }
+        const ids = body.data?.devices.map((device) => device.id) ?? []
+        process.stdout.write(`  sound cards: ${ids.join(', ')}\n`)
+        return res.status === 200 && ids.at(-1) === 'null'
+      },
+    )
+    await check(
+      'the bundled audio process finds the Host FX plug-in host next to itself',
+      () => {
+        const exe = process.platform === 'win32' ? '.exe' : ''
+        const audio = join(dirname(binaryPath), `${AUDIO_PROCESS_BINARY}${exe}`)
+        const { stdout } = Bun.spawnSync([audio], {
+          stdin: Buffer.from('{"id":1,"action":"fx.plugins"}\n'),
+          timeout: 30_000,
+        })
+        const reply = stdout
+          .toString()
+          .split('\n')
+          .filter((line) => line.startsWith('{"id":1,'))
+          .map(
+            (line) => JSON.parse(line) as { result?: { available?: boolean } },
+          )[0]
+        return reply?.result?.available === true
+      },
+    )
+    await check(
+      'an agent mixes over `--mcp`: the bridge answers initialize, lists the know-how and the built-in playbooks, finds the bundled Python package, and ends with stdin',
+      async () => {
+        const res = await fetch(`${BASE_URL}/api/mixing/agents/connection`, {
+          headers: { cookie: await adminCookie() },
+        })
+        const { data } = (await res.json()) as {
+          data: { stdio: { env: Record<string, string> } }
+        }
+        const { replies, exitCode } = await smokeMcpBridge(
+          binaryPath,
+          data.stdio.env,
+          [
+            { method: 'prompts/list' },
+            {
+              method: 'tools/call',
+              params: { name: 'list_playbooks', arguments: {} },
+            },
+            {
+              method: 'tools/call',
+              params: { name: 'data_paths', arguments: {} },
+            },
+          ],
+        )
+        const [initialize, prompts, playbooks, paths] = replies
+        const text = (reply: typeof paths) =>
+          (reply?.result?.content as { text: string }[] | undefined)?.[0]
+            ?.text ?? ''
+        const pythonPackage = (
+          JSON.parse(text(paths) || '{}') as { pythonPackage?: string }
+        ).pythonPackage
+        process.stdout.write(
+          `  prompts: ${(prompts?.result?.prompts as unknown[] | undefined)?.length}, python package: ${pythonPackage}\n`,
+        )
+        return (
+          exitCode === 0 &&
+          !!initialize?.result?.serverInfo &&
+          ((prompts?.result?.prompts as unknown[] | undefined)?.length ?? 0) >
+            0 &&
+          text(playbooks).includes('line-check') &&
+          pythonPackage === join(resourcesDir, 'python') &&
+          existsSync(join(pythonPackage, 'church_hub', '__init__.py')) &&
+          existsSync(join(pythonPackage, 'libraries.json'))
+        )
+      },
+    )
+    await check(
+      '`--mcp` with Church Hub not answering says so (JSON-RPC -32000) and binds no port',
+      async () => {
+        const { replies, exitCode } = await smokeMcpBridge(
+          binaryPath,
+          { CHURCH_HUB_URL: 'http://127.0.0.1:9/api/mixing/mcp' },
+          [],
+        )
+        return exitCode === 0 && replies[0]?.error?.code === -32000
+      },
+    )
+    await check(
+      "an agent's page renders with the bundled Preact runtime",
+      async () => {
+        const cookie = await adminCookie()
+        const call = (name: string, input: unknown) =>
+          fetch(`${BASE_URL}/api/mixing/tools/${name}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', cookie },
+            body: JSON.stringify(input),
+          }).then((r) => r.json() as Promise<{ data: Record<string, unknown> }>)
+        const page = await call('page_show', {
+          title: 'Smoke',
+          jsx: 'export default function App() { return <p>smoke-page</p> }',
+        })
+        const html = await call('app_page_html', { id: page.data.id })
+        await call('app_page_delete', { id: page.data.id })
+        return (
+          typeof html.data.html === 'string' &&
+          html.data.html.includes('Content-Security-Policy') &&
+          html.data.html.includes('smoke-page') &&
+          html.data.html.length > 10_000
+        )
+      },
+    )
     await check(
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),

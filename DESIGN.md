@@ -8,15 +8,16 @@ Open this before building or restyling any UI. The reference screens are on the 
 This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, built for an operator running a live service, often in a dim room.
 
 - **Restyle only.** The layout and features stay as they are: songs on the left, the preview in the middle, Bookmarks / History / Programs on the right, and the Bible search flow. A new screen follows the same structure.
-- **Colour has a job, or it isn't there.** There are only seven hues:
+- **Colour has a job, or it isn't there.** There are only eight hues:
   - blue for the primary action and focus
   - red for what is on the projector now
   - gold for the musical key (gamă)
   - yellow for a bookmark
   - green for a healthy connection
-  - orange for a warning: something needs the operator's attention before it works as expected (a song missing from a presentation, a reference that matches no verse, unsaved changes, a source that failed, a conflict). An icon, a short line of text or an outline, with the details in body text; a warning box is `bg-warning-tint` with a `border-warning/40` outline. Never for what is live (red), the key (gold), a bookmark (yellow) or an error that stopped an action (that says so in plain text)
+  - orange for a warning: something needs the operator's attention before it works as expected (a song missing from a presentation, a reference that matches no verse, unsaved changes, a source that failed, a conflict, a recording that dropped audio). An icon, a short line of text or an outline, with the details in body text; a warning box is `bg-warning-tint` with a `border-warning/40` outline. Never for what is live (red), the key (gold), a bookmark (yellow) or an error that stopped an action (that says so in plain text)
 
   - rose for danger: an action that deletes, clears, stops or signs out and can't be undone. A delete or stop icon button rests in grey and turns `danger` on hover (with a `bg-danger-tint` fill where it has a background); a menu item or text button that destroys is `danger` text; the button that confirms it in a dialog is `danger-fill` with white text. An error that stops the work is `danger` too: a field error, a failed load or save (`danger` text, in a `bg-danger-tint` box where it needs one), and the error toast (`danger-fill`, white text). Rose, not the projector's red, so a delete button never reads as "on screen". Never for what is live (red), nor a warning that lets the operator go ahead (orange)
+  - on the Mixing page only, meter colours like a console's: green for the signal, amber in its top 6 dB, red for a meter that clipped and for gain reduction (the projector's red never shows there)
 
   Everything else is grey.
 - **No decoration:**
@@ -59,12 +60,17 @@ Both themes use the same names. The light values are darker so that every text r
 | `danger-tint` | `rgba(251,113,133,0.10)` | `rgba(190,18,60,0.07)` | Hover fill behind a destructive icon button or menu item; the box behind an error message |
 | `danger-fill` | `#be123c` | `#be123c` | Solid fill of the button that confirms a destructive action, and of the error toast, with white text (6.3:1) |
 | `ok` | `#30d158` | `#1f9d55` | Connected or active status dot |
+| `meter` | `#3ccf6e` | `#1a8a45` | A meter's signal, the analyser and the spectrogram's ramp (Mixing); 3.9:1 on `bg-field` in light, 7.7:1 in dark |
+| `meter-hot` | `#f2b233` | `#a86d00` | A meter's top 6 dB, up to full scale (Mixing); 3.8:1 on `bg-field` in light, 8.4:1 in dark |
+| `clip` | `#ff3b3b` | `#e01e25` | A meter that reached full scale, held until clicked, and the gate's and compressor's gain reduction (Mixing only, where nothing shows the projector's `live` red); 4.2:1 on `bg-field` in light, 4.5:1 in dark |
 | `keycap-bg` | `rgba(255,255,255,0.06)` | `rgba(0,0,0,0.05)` | Shortcut keycaps |
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |
 | `slide` | `#000000` | `#000000` | Projector preview, the same in both themes |
+| `flash` | `#ffffff` | `#ffffff` | The camera sync's flash (Mixing › Stream › Cameras), lit on `slide` black; the same in both themes |
 | `mark-from`, `mark-via`, `mark-to` | `#feb361`, `#ec5a5a`, `#c81f69` | the same | The app mark's ember gradient, from top-left to bottom-right. Only the mark uses it |
 | `apple`, `on-apple` | `#ffffff`, `#000000` | `#000000`, `#ffffff` | The Sign in with Apple button's fill and its logo and title (Apple's black or white button). Only that button uses them |
+| `term-*` (black, red, green, yellow, blue, magenta, cyan, white, their `bright-` twins, `selection`) | `#f07a72` red, `#7cc88a` green, … | `#b4232b` red, `#2a7a3b` green, … | A terminal's ANSI colours in Mixing › Agents, what a program prints: each 4.5:1 or more on `bg-panel` (black is a background). Only the terminal uses them; its text, cursor and background are `text-body`, `text` and `bg-panel` |
 | `shadow-popover` | `0 12px 32px rgba(0,0,0,0.55)` | `0 12px 32px rgba(0,0,0,0.12)` | Popovers, menus, modals, tooltips |
 
 Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a component. Add or reuse a token instead.
@@ -140,6 +146,10 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Wide screens:** on screens 1360px and wider, the window never scrolls. Panels fill the height, and their lists scroll inside.
 - **Narrower screens:** panels wrap.
 - **Phones:** bottom tabs (Songs, Bible, Schedule, Live), a live mini-player above them, and the side panels in a bottom sheet. The page title row stays at the top and the bars at the bottom; only the content between them scrolls, never the page itself. The window is the screen the browser shows (`dvh`), ends above the on-screen keyboard, keeps clear of the status bar, and the bottom bars paint behind the home indicator.
+
+## Mixing
+
+The Mixing page has its own workspace rules, Ableton's interaction ideas in this system's look: `docs/design/mixing.md`.
 
 ## Light and dark
 
