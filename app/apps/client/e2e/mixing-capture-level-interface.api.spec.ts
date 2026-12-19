@@ -144,11 +144,15 @@ test.describe('Mixing: the level of a measurement mic on an audio interface', ()
     expect(quiet.suggestedGainDb).toBeUndefined()
     expect(quiet.advice).toContain('up about 22 dB')
     expect(quiet.advice).toContain('on the interface')
-    const hot = await tool<Checked>(request, 'capture_level_check', {
-      setupId,
-      simulate: { levelDbfs: -5 },
-    })
+    // AI Mixing's pauseEngine: nothing to pause here, and the result says so.
+    const hot = await tool<Checked & { pauseEngine?: string }>(
+      request,
+      'capture_level_check',
+      { setupId, simulate: { levelDbfs: -5 }, pauseEngine: true },
+    )
     expect(hot).toMatchObject({ verdict: 'hot', gainChangeDb: -13 })
+    expect(hot.pauseEngine).toContain('nothing was paused')
+    expect(quiet).not.toHaveProperty('pauseEngine')
     expect(hot.advice).toContain('down about 13 dB')
   })
 

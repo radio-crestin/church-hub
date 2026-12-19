@@ -7,6 +7,10 @@ import { allowWhileLiveInput, measurementIdInput } from '../../measure/schemas'
 import { simulationOverridesInput } from '../../measure/simulate/schemas'
 import { measureSpeakers } from '../../measure/sweep/measureSpeakers'
 import { roomIdInput } from '../../rooms/schemas'
+import {
+  pauseEngineInput,
+  withPauseEngineNote,
+} from '../capture/pauseEngineInput'
 import { reasonArg } from '../console/schemas'
 
 export const measureSpeakersTool = defineTool({
@@ -126,13 +130,17 @@ export const measureSpeakersTool = defineTool({
         'Must be true: the user was warned that loud sweeps will play and agreed',
       ),
     allowWhileLive: allowWhileLiveInput,
+    pauseEngine: pauseEngineInput,
     reason: reasonArg,
   }),
   permission: 'mixing.control',
-  run: ({ reason, simulate, ...input }, caller) =>
-    measureSpeakers(
-      { ...input, simulate: simulate === true ? {} : simulate },
-      writerOf(caller, reason ?? null),
-      caller.signal,
+  run: async ({ reason, simulate, pauseEngine, ...input }, caller) =>
+    withPauseEngineNote(
+      await measureSpeakers(
+        { ...input, simulate: simulate === true ? {} : simulate },
+        writerOf(caller, reason ?? null),
+        caller.signal,
+      ),
+      pauseEngine,
     ),
 })

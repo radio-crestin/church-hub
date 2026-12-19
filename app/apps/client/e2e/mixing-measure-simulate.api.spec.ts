@@ -33,6 +33,7 @@ interface Measured {
   measurementId: string
   folder: string
   simulated: boolean
+  pauseEngine?: string
   level: { repeats: number }
   device?: string
   results: Outcome[]
@@ -162,7 +163,9 @@ test.describe('Mixing: a simulated room measurement', () => {
       repeats: 2,
       simulate: { noiseDbfs: -80 },
       simulateOverrides: { 'main-r': { extraDelayMs: 6, polarity: -1 } },
+      pauseEngine: true,
     })
+    expect(measured.pauseEngine).toContain('nothing was paused')
     expect(measured).toMatchObject({
       measurementId: MEASUREMENT,
       simulated: true,

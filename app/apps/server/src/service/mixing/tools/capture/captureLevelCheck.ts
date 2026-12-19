@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { pauseEngineInput, withPauseEngineNote } from './pauseEngineInput'
 import { checkCaptureLevel } from '../../capture/level/checkCaptureLevel'
 import { setupIdInput } from '../../capture/schemas'
 import { defineTool } from '../../mcp/defineTool'
@@ -34,12 +35,16 @@ export const captureLevelCheckTool = defineTool({
       .describe(
         'Dry run: the mic reads this level (no console or sound card needed)',
       ),
+    pauseEngine: pauseEngineInput,
   }),
   permission: 'mixing.control',
-  run: ({ setupId, startOn, ...options }, caller) =>
-    checkCaptureLevel(setupId, {
-      ...options,
-      ...(startOn && { startOn: toTapStart(startOn) }),
-      abort: caller.signal,
-    }),
+  run: async ({ setupId, startOn, pauseEngine, ...options }, caller) =>
+    withPauseEngineNote(
+      await checkCaptureLevel(setupId, {
+        ...options,
+        ...(startOn && { startOn: toTapStart(startOn) }),
+        abort: caller.signal,
+      }),
+      pauseEngine,
+    ),
 })
