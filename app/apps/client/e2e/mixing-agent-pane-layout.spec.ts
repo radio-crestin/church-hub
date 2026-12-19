@@ -10,7 +10,7 @@ import { setAppLanguage } from './helpers/app-language'
 
 /**
  * The agent pane, laid out for what matters now (CH-312): its sections (the
- * Sunday's playbooks, what agents changed, the pages they made) fold shut,
+ * agents' proposals, the Sunday's playbooks, what agents changed, the pages they made) fold shut,
  * move up or down, to the bottom half or the top one, hide and come back,
  * by the user's hand or an agent's call (agent_pane_set_layout), which the
  * page on screen follows at once; the layout stays after a reload.
@@ -66,9 +66,15 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
       await toggle.click()
     }
 
-    // By default: the Sunday on top, the agents' changes below it in a half
-    // of their own, the pages collapsed under them.
-    await expect(sectionsIn(page, 'top')).toHaveAttribute(
+    // By default: the agents' proposals (what waits on the person) and the
+    // Sunday on top, the agents' changes below them in a half of their own,
+    // the pages collapsed under them.
+    await expect(sectionsIn(page, 'top')).toHaveCount(2)
+    await expect(sectionsIn(page, 'top').nth(0)).toHaveAttribute(
+      'data-testid',
+      'mixing-agent-section-proposals',
+    )
+    await expect(sectionsIn(page, 'top').nth(1)).toHaveAttribute(
       'data-testid',
       'mixing-agent-section-playbooks',
     )
@@ -90,9 +96,10 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
       /\d+ \/ \d+/,
     )
 
-    // The changes move up into the top half, then above the Sunday.
+    // The changes move up into the top half, then to its top.
     await arrange(page, 'changes', 'toTop')
-    await expect(sectionsIn(page, 'top')).toHaveCount(2)
+    await expect(sectionsIn(page, 'top')).toHaveCount(3)
+    await arrange(page, 'changes', 'moveUp')
     await arrange(page, 'changes', 'moveUp')
     await expect(sectionsIn(page, 'top').nth(0)).toHaveAttribute(
       'data-testid',
@@ -127,7 +134,7 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
 
     // Default layout puts it all back.
     await arrange(page, 'pages', 'reset')
-    await expect(sectionsIn(page, 'top')).toHaveCount(1)
+    await expect(sectionsIn(page, 'top')).toHaveCount(2)
     await expect(page.getByTestId('mixing-sunday')).toBeVisible()
   })
 
@@ -146,6 +153,7 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
     try {
       const read = await tool(agent, 'agent_pane_layout', {})
       expect(read.sections.map((s: { id: string }) => s.id)).toEqual([
+        'proposals',
         'playbooks',
         'changes',
         'pages',
@@ -164,11 +172,12 @@ test.describe('Mixing: the agent pane laid out by the user or an agent', () => {
       expect(set.sections).toEqual([
         { id: 'changes', place: 'top', open: true, shown: true },
         { id: 'playbooks', place: 'bottom', open: false, shown: true },
+        { id: 'proposals', place: 'top', open: true, shown: true },
         { id: 'pages', place: 'bottom', open: false, shown: false },
       ])
 
       // No reload: the mixing_changed ping brings it.
-      await expect(sectionsIn(page, 'top')).toHaveAttribute(
+      await expect(sectionsIn(page, 'top').nth(0)).toHaveAttribute(
         'data-testid',
         'mixing-agent-section-changes',
       )

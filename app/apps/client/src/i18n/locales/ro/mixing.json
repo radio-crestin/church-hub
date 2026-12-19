@@ -807,9 +807,25 @@
       "skipped_few": "{{count}} valori au fost oprite de regulile de siguranță. Vezi Modificări.",
       "skipped_other": "{{count}} de valori au fost oprite de regulile de siguranță. Vezi Modificări."
     },
+    "proposals": {
+      "hint": "Nimic nu se schimbă până nu aplici. Întâi se face o copie de siguranță, iar fiecare se poate anula din Modificări.",
+      "empty": "Nicio propunere încă. Într-o revizie a mixului, agenții propun aici schimbările în loc să le facă.",
+      "from": "De la {{agent}}",
+      "applyAll": "Aplică tot ({{count}})",
+      "applied": "Aplicată. O poți anula din Modificări.",
+      "dismissed": "Respinsă",
+      "earlier": "Mai devreme",
+      "virtualNotYet": "Mixerul virtual nu poate aplica încă propuneri. Fă schimbarea manual sau respinge propunerea.",
+      "otherConsole": "Pentru {{name}}. Conectează consola ca să o aplici.",
+      "left_one": "O propunere nu s-a aplicat: e pentru alt mixer.",
+      "left_few": "{{count}} propuneri nu s-au aplicat: sunt pentru alt mixer.",
+      "left_other": "{{count}} de propuneri nu s-au aplicat: sunt pentru alt mixer.",
+      "decided": "Propunerea aceasta a fost deja decisă."
+    },
     "pane": {
       "sections": {
         "playbooks": "Duminică",
+        "proposals": "Propuneri",
         "changes": "Modificările agenților",
         "pages": "Pagini"
       },

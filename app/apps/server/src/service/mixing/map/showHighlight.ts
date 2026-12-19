@@ -1,16 +1,18 @@
 import { randomUUID } from 'node:crypto'
 
 import { mapState } from './mapState'
+import { readHighlight } from './readHighlight'
 import type { MapHighlight, MappedControl } from './types'
 import { mixTargetKey } from '../changes/mixValueKey'
 import { MixingInputError } from '../console/mixingErrors'
+import type { ToolCaller } from '../mcp/types'
 import { consoleMixer } from '../mixers/consoleMixer'
 import type { MixerRef } from '../mixers/types'
 import { emitMixingEvent } from '../mixingEvents'
+import { saveProposal } from '../proposals/saveProposal'
 import type { MixValue } from '../types'
 
 interface ShowInput {
-  agent: string | null
   reason: string
   controls: Omit<MappedControl, 'key'>[]
   changes: MixValue[]
@@ -20,8 +22,15 @@ interface ShowInput {
   mixer?: MixerRef
 }
 
-/** Outlines the controls an agent is about to touch (and the values it proposes) for the person to see. */
-export function showHighlight(input: ShowInput): MapHighlight {
+/**
+ * Outlines the controls an agent is about to touch for the person to see;
+ * values it proposes are saved as a proposal, which the person applies or
+ * dismisses like any other.
+ */
+export function showHighlight(
+  input: ShowInput,
+  caller: Pick<ToolCaller, 'agent' | 'sessionId'>,
+): MapHighlight {
   const fromChanges = input.changes.map(({ target, param }) => ({
     target,
     param,
@@ -33,21 +42,31 @@ export function showHighlight(input: ShowInput): MapHighlight {
   if (controls.length === 0) {
     throw new MixingInputError('Give the controls, or the changes, to show')
   }
-  const highlight: MapHighlight = {
+  const target = consoleMixer(input.mixer)
+  const proposal =
+    input.changes.length > 0
+      ? saveProposal(
+          {
+            reason: input.reason,
+            changes: input.changes,
+            mixer: target ? { kind: target.kind, id: target.id } : undefined,
+            playbookId: input.playbookId,
+            step: input.step,
+          },
+          caller,
+        )
+      : null
+  mapState.current = {
     id: randomUUID(),
-    agent: input.agent,
+    agent: caller.agent,
     reason: input.reason,
-    target: consoleMixer(input.mixer),
+    target,
     controls,
-    changes: input.changes,
+    proposalId: proposal?.id ?? null,
     playbookId: input.playbookId ?? null,
     step: input.step ?? null,
-    status: input.changes.length > 0 ? 'pending' : 'showing',
-    groupId: null,
-    skipped: 0,
     at: Date.now(),
   }
-  mapState.current = highlight
   emitMixingEvent({ type: 'map' })
-  return highlight
+  return readHighlight() as MapHighlight
 }

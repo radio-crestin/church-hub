@@ -177,11 +177,11 @@ test.describe('Mixing: AI agents over MCP', () => {
             ],
           },
         }),
-      ) as { id: string }
+      ) as { proposalId: string }
 
       const decided = await client.callTool({
-        name: 'app_map_decide',
-        arguments: { id: proposal.id, decision: 'apply' },
+        name: 'app_proposal_decide',
+        arguments: { id: proposal.proposalId, decision: 'apply' },
       })
       expect(decided.isError).toBe(true)
       expect(JSON.stringify(decided.content)).toContain(

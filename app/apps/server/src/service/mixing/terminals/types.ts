@@ -24,6 +24,8 @@ export interface TerminalRequest {
   rows: number
   /** A conversation's first message, said as the agent starts (Start on a playbook). */
   prompt?: string
+  /** A Mix review: the agent listens and proposes, and is refused every write to a mixer. */
+  review?: boolean
 }
 
 /** A terminal as the list shows it (AI Mixing's TerminalInfo). */
@@ -49,6 +51,8 @@ export interface TerminalInfo {
   busy: boolean
   /** What its agent waits on the person for (a question, a permission); null when nothing. */
   waiting: WaitingPrompt | null
+  /** A Mix review: its agent proposes, and writes to no mixer. */
+  review: boolean
 }
 
 /** A question or permission prompt a session waits on, for the app's notice. */

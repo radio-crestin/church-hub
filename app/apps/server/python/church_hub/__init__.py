@@ -70,13 +70,20 @@ def _server_command() -> tuple[list[str], dict[str, str]]:
     return command, env
 
 
+def _session_token() -> dict[str, str]:
+    """A Church Hub session's own token (chs_), when the script runs in one: its calls stay that session's, so a Mix
+    review's script is refused mixer writes as its agent is. Elsewhere, server.json's agent token."""
+    token = os.environ.get("CHURCH_HUB_AGENT_TOKEN", "")
+    return {"CHURCH_HUB_AGENT_TOKEN": token} if token.startswith("chs_") else {}
+
+
 class Mixing:
     """A connection to Church Hub's MCP server of its own (started over stdio, as a coding agent starts it)."""
 
     def __init__(self, command: list[str] | None = None, env: dict[str, str] | None = None, timeout: float = DEFAULT_TIMEOUT):
         self.timeout = timeout
         saved_command, saved_env = _server_command() if command is None else (command, {})
-        child_env = {**os.environ, **saved_env, **(env or {})}
+        child_env = {**os.environ, **saved_env, **_session_token(), **(env or {})}
         self._process = subprocess.Popen(
             saved_command,
             stdin=subprocess.PIPE,
