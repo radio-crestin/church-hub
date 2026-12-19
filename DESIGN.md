@@ -14,7 +14,7 @@ This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, bui
   - gold for the musical key (gamă)
   - yellow for a bookmark
   - green for a healthy connection
-  - on the Mixing page only, meter colours like a console's: green for the signal, amber in its top 6 dB, red for a meter that clipped and for gain reduction (the projector's red never shows there)
+  - on the Mixing page only, meter colours like a console's: green for the signal, amber in its top 6 dB, red for a meter that clipped and for gain reduction (the projector's red never shows there), and amber text for a warning that something was lost (a recording that dropped audio)
 
   Everything else is grey.
 - **No decoration:**
@@ -54,6 +54,7 @@ Both themes use the same names. The light values are darker so that every text r
 | `meter` | `#3ccf6e` | `#1a8a45` | A meter's signal, the analyser and the spectrogram's ramp (Mixing); 3.9:1 on `bg-field` in light, 7.7:1 in dark |
 | `meter-hot` | `#f2b233` | `#a86d00` | A meter's top 6 dB, up to full scale (Mixing); 3.8:1 on `bg-field` in light, 8.4:1 in dark |
 | `clip` | `#ff3b3b` | `#e01e25` | A meter that reached full scale, held until clicked, and the gate's and compressor's gain reduction (Mixing only, where nothing shows the projector's `live` red); 4.2:1 on `bg-field` in light, 4.5:1 in dark |
+| `warning` | `#f2b233` | `#845c00` | Text of a warning that something was lost, never silent (a recording that dropped audio; Mixing); 4.8:1 on `bg-selected` in light, 7.5:1 in dark |
 | `keycap-bg` | `rgba(255,255,255,0.06)` | `rgba(0,0,0,0.05)` | Shortcut keycaps |
 | `keycap-ring` | `rgba(255,255,255,0.08)` | `rgba(0,0,0,0.12)` | Keycap outline (inset 1px) |
 | `scrollbar` | `#333333`, hover `#4a4a4a` | `#c4c4c4`, hover `#a8a8a8` | Thin scrollbar thumb |

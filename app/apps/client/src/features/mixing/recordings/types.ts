@@ -50,6 +50,8 @@ export interface Recording {
   pausedAt: string | null
   createdAt: string
   notes: RecordingNote[]
+  /** Audio frames lost because the computer fell behind: 0 when every frame was written. */
+  droppedFrames: number
 }
 
 export interface LoopRegion {
@@ -202,6 +204,7 @@ export type RecordingLiveFrame =
       levels: number[]
       positionMs: number
       paused: boolean
+      droppedFrames: number
     }
   | {
       kind: 'playback'
