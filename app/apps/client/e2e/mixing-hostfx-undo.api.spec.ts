@@ -8,7 +8,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  * makes is logged on the virtual mixer with the value it replaced, and
  * Undo puts it back exactly: a built-in parameter, a bypass, an effect taken
  * out (the whole chain), a virtual mixer configuration's switch as one
- * group. A value moved since is refused unless forced.
+ * group. A value moved since is refused unless forced. "Back to here" puts
+ * the console and Host FX back together, as one group.
  *
  * The default `request` fixture is the super admin (auth.setup.ts).
  */
@@ -84,6 +85,27 @@ async function undo(
   })
   expect(res.status(), await res.text()).toBe(status)
   return (await res.json()).data as UndoResult
+}
+
+async function setLevel(
+  request: APIRequestContext,
+  number: number,
+  value: number,
+) {
+  const res = await request.post('/api/mixing/apply', {
+    data: {
+      changes: [{ target: { kind: 'channel', number }, param: 'level', value }],
+    },
+  })
+  expect(res.ok(), await res.text()).toBe(true)
+}
+
+async function levelOf(request: APIRequestContext, number: number) {
+  const res = await request.get('/api/mixing/state')
+  const { channels } = (await res.json()).data as {
+    channels: { level: number }[]
+  }
+  return channels[number - 1]?.level as number
 }
 
 async function removeRouting(request: APIRequestContext): Promise<void> {
@@ -258,5 +280,52 @@ test.describe('Mixing: Host FX changes are logged and undone', () => {
     } finally {
       await request.delete(`${base}/${configId}`)
     }
+  })
+
+  test('Back to here puts a console change and a Host FX change back, as one group', async ({
+    request,
+  }) => {
+    await setLevel(request, 6, -20)
+    const chain = await chainOf(request)
+    const decay = chain[0]?.params.decay as number
+    // A moment, then a change on each mixer.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const at = Date.now()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await setLevel(request, 6, -5)
+    await tool(request, 'host_fx_set', {
+      slotId: SLOT_ID,
+      effectId: 'plate',
+      params: { decay: 4.4 },
+    })
+    await tool(request, 'host_fx_add', { slotId: SLOT_ID, effect: 'room' })
+
+    const res = await request.post('/api/mixing/changes/moment', {
+      data: { at },
+    })
+    expect(res.status(), await res.text()).toBe(200)
+    const back = (await res.json()).data as {
+      groupId: string
+      applied: number
+      failed: unknown
+    }
+    expect(back.failed).toBeNull()
+    expect(await levelOf(request, 6)).toBeCloseTo(-20, 0)
+    expect(await chainOf(request)).toEqual(chain)
+    expect((await chainOf(request))[0]?.params.decay).toBe(decay)
+
+    // One group: its Undo puts both mixers where they were before going back.
+    const res2 = await request.get(
+      `/api/mixing/changes?limit=50&group=${back.groupId}`,
+    )
+    const grouped = (await res2.json()).data.changes as Change[]
+    expect(new Set(grouped.map((c) => c.mixer?.kind))).toEqual(
+      new Set(['console', 'virtual']),
+    )
+    await undo(request, `groups/${back.groupId}`)
+    expect(await levelOf(request, 6)).toBeCloseTo(-5, 0)
+    const again = await chainOf(request)
+    expect(again.map((e) => e.id)).toEqual([...chain.map((e) => e.id), 'room'])
+    expect(again[0]?.params.decay).toBe(4.4)
   })
 })

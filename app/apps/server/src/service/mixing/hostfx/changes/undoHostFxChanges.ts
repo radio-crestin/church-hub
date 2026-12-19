@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto'
+
 import { applyHostFxTracked } from './applyHostFxTracked'
 import { sameChain } from './chainValue'
 import { readHostFxValue } from './readHostFxValue'
 import type { HostFxValue } from './types'
-import { mixValueKey } from '../../changes/mixValueKey'
 import type { MixChange } from '../../changes/types'
 import { sameMixValue } from '../../changes/undo/sameMixValue'
 import type {
@@ -43,8 +44,9 @@ function same(
 /**
  * undoChanges for the virtual mixer's Host FX: writes back what each change
  * replaced (a chain exactly, a parameter or a bypass), newest first, as one
- * undo group; refused, per change, when the value moved since (a plug-in's
- * own state aside), unless forced.
+ * undo group. Each is checked when its turn comes, once the newer ones are
+ * back (a chain holds its effects' parameters): refused when its value moved
+ * since (a plug-in's own state aside), unless forced.
  */
 export async function undoHostFxChanges(
   changes: MixChange[],
@@ -56,37 +58,34 @@ export async function undoHostFxChanges(
     if (refusal) refused.push(refusal)
     return !refusal
   })
-  const keyOf = (change: MixChange) =>
-    mixValueKey(change.change.target, change.change.param)
-  const lastAfter = new Map(undoable.map((c) => [keyOf(c), c.after]))
-  const writable: MixChange[] = []
-  for (const change of undoable) {
+  const groupId = randomUUID()
+  const undone: MixChange[] = []
+  for (const change of [...undoable].reverse()) {
     const now = await readHostFxValue(valueOf(change))
-    const expected = lastAfter.get(keyOf(change)) as MixParamValue
-    if (options.force || same(change.change.param, now, expected)) {
-      writable.push(change)
-    } else {
+    const expected = change.after as MixParamValue
+    if (!options.force && !same(change.change.param, now, expected)) {
       refused.push({
         changeId: change.id,
         reason: 'changed_since',
         ...(now !== null && { current: now }),
       })
+      continue
     }
+    const result = await applyHostFxTracked(
+      {
+        changes: [
+          { ...valueOf(change), value: change.before as MixParamValue },
+        ],
+        groupId,
+        source: 'undo',
+        reason: null,
+        userId: options.userId,
+        agent: options.agent ?? null,
+      },
+      [change.id],
+    )
+    undone.push(...result.applied)
+    if (result.failed) return { undone, refused, failed: result.failed }
   }
-  if (writable.length === 0) return { undone: [], refused, failed: null }
-  const newestFirst = [...writable].reverse()
-  const result = await applyHostFxTracked(
-    {
-      changes: newestFirst.map((change) => ({
-        ...valueOf(change),
-        value: change.before as MixParamValue,
-      })),
-      source: 'undo',
-      reason: null,
-      userId: options.userId,
-      agent: options.agent ?? null,
-    },
-    newestFirst.map((change) => change.id),
-  )
-  return { undone: result.applied, refused, failed: result.failed }
+  return { undone, refused, failed: null }
 }
