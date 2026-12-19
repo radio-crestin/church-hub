@@ -25,7 +25,7 @@ export const PhoneMenuContext = createContext<PhoneMenu | null>(null)
 export function PhoneMenuButton({
   standalone = false,
 }: {
-  /** The layout's own, for a page with no header: it isn't counted. */
+  /** The layout's own, above a page with no title row: it isn't counted. */
   standalone?: boolean
 }) {
   const { t } = useTranslation('sidebar')

@@ -14,6 +14,9 @@ import { contrastRatio } from './helpers/contrast'
  * page's actions, in both themes, at 390 and 360 px. Back goes where the user
  * came from (the list, a search, another page), and with nothing before it
  * (a link opened from outside) to the page's parent: the songs list, the book.
+ * A page with no header of its own keeps the menu button clear of its title:
+ * the editors draw it at their title row's start, any other page gets it on a
+ * row of its own.
  */
 
 const PHONES = [
@@ -247,4 +250,116 @@ test.describe('The title line on a phone', () => {
       await expect(page.getByTestId('page-title')).toHaveText('Geneza')
     })
   })
+})
+
+/** Whether two elements' boxes share any pixel. */
+async function overlaps(page: Page, a: string, b: string) {
+  const [boxA, boxB] = await Promise.all([
+    page.getByTestId(a).first().boundingBox(),
+    page.getByTestId(b).first().boundingBox(),
+  ])
+  if (!boxA || !boxB) throw new Error(`${a} or ${b} is not on screen`)
+  return (
+    boxA.x < boxB.x + boxB.width &&
+    boxB.x < boxA.x + boxA.width &&
+    boxA.y < boxB.y + boxB.height &&
+    boxB.y < boxA.y + boxA.height
+  )
+}
+
+/** The one menu button, beside the title on its line, never over it. */
+async function expectMenuBesideTitle(page: Page, title: string) {
+  const menu = page.locator('[data-testid=phone-menu-button]:visible')
+  await expect(menu).toHaveCount(1)
+  const box = await menu.boundingBox()
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+  expect(await overlaps(page, 'phone-menu-button', title)).toBe(false)
+  const titleBox = await page.getByTestId(title).boundingBox()
+  expect(titleBox?.x ?? 0).toBeGreaterThanOrEqual(
+    (box?.x ?? 0) + (box?.width ?? 0),
+  )
+  expect(
+    Math.abs(
+      (await middleOf(page, 'phone-menu-button')) -
+        (await middleOf(page, title)),
+    ),
+  ).toBeLessThan(12)
+}
+
+test.describe('Pages without a header, on a phone', () => {
+  for (const theme of THEMES) {
+    test(`${theme}: the menu button never covers the editors' titles or a bare page`, async ({
+      page,
+      request,
+    }) => {
+      await inTheme(page, theme)
+      await page.setViewportSize(PHONES[0])
+      const songId = await createSong(request, `${LONG_TITLE} ${Date.now()}`)
+      const schedule = await request.post('/api/schedules', {
+        data: { title: `E2E Phone deck ${Date.now()}` },
+      })
+      const scheduleId = (await schedule.json()).data.id as number
+      const item = await request.post(`/api/schedules/${scheduleId}/items`, {
+        data: {
+          slides: {
+            slides: [
+              {
+                id: 'first',
+                kind: 'title',
+                elements: [
+                  {
+                    id: 'title',
+                    type: 'text',
+                    x: 160,
+                    y: 390,
+                    w: 1600,
+                    h: 300,
+                    html: '<p>Bun venit</p>',
+                    fontSize: 88,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      })
+      expect(item.status()).toBe(201)
+      const itemId = (await item.json()).data.id as number
+      try {
+        await test.step('the song editor, new and editing', async () => {
+          await page.goto('/songs/new')
+          await expect(page.getByTestId('song-editor-title')).toBeVisible({
+            timeout: 15000,
+          })
+          await expectMenuBesideTitle(page, 'song-editor-title')
+          await page.goto(`/songs/${songId}?edit=text`)
+          await expect(page.getByTestId('song-editor-title')).toContainText(
+            'Cât de mare',
+          )
+          await expectMenuBesideTitle(page, 'song-editor-title')
+        })
+        await test.step('the slides editor', async () => {
+          await page.goto(`/schedules/${scheduleId}/slides/${itemId}`)
+          await expect(page.getByTestId('deck-editor-back')).toBeVisible({
+            timeout: 15000,
+          })
+          await expectMenuBesideTitle(page, 'deck-editor-back')
+        })
+        await test.step('a page with no title row: the button above it', async () => {
+          await page.goto('/no-such-page')
+          await expect(page.getByTestId('page-not-found')).toBeVisible()
+          await expect(
+            page.locator('[data-testid=phone-menu-button]:visible'),
+          ).toHaveCount(1)
+          expect(
+            await overlaps(page, 'phone-menu-button', 'page-not-found'),
+          ).toBe(false)
+        })
+      } finally {
+        await request.delete(`/api/songs/${songId}`).catch(() => {})
+        await request.delete(`/api/schedules/${scheduleId}`).catch(() => {})
+      }
+    })
+  }
 })
