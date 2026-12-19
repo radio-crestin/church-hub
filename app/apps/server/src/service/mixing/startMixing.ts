@@ -3,6 +3,7 @@ import { connectConsole } from './console/consoleConnection'
 import { startFollowing } from './follow'
 import { mixingLogger } from './logger'
 import { restoreRoutingOnConnect } from './measure/routing/restoreRoutingOnConnect'
+import { onMeterFrame } from './meters/consoleMeters'
 import { followConnection } from './meters/followConnection'
 import { onMixingEvent } from './mixingEvents'
 import { watchPlaybookChecks } from './playbooks/checks/watchPlaybookChecks'
@@ -12,21 +13,23 @@ import { watchPlaybackEvents } from './recordings/playback/watchPlaybackEvents'
 import { watchRecordingEvents } from './recordings/recorder/watchRecordingEvents'
 import { getSavedConsole } from './savedConsole'
 import { backupOnConnect } from './scenes/backupOnConnect'
-import { broadcastMixingChanged } from '../../websocket'
+import { broadcastMixingChanged, broadcastMixingMeters } from '../../websocket'
 
 /**
- * At start-up: pages hear that the mixer changed and read it again through
- * the permission-checked API; the mix follows the service (default mix and
- * overrides); watches for the operator's moves on the console, streams the
- * watched meters across reconnects, follows the recordings and playback the
- * audio process runs (marking those left running interrupted), ticks the
- * playbook steps the app's state shows done, backs up each
- * saved console and puts back the test routing an interrupted measurement
- * left on it as it connects, and connects this computer's console again, if
- * one was chosen.
+ * At start-up, on the church computer and in the demo's browser server
+ * alike: pages hear that the mixer changed and read it again through the
+ * permission-checked API, and get the meters they watch; the mix follows
+ * the service (default mix and overrides); watches for the operator's moves
+ * on the console, streams the watched meters across reconnects, follows the
+ * recordings and playback the audio process runs (marking those left
+ * running interrupted), ticks the playbook steps the app's state shows
+ * done, backs up each saved console and puts back the test routing an
+ * interrupted measurement left on it as it connects, and connects this
+ * computer's console again, if one was chosen.
  */
 export async function startMixing(): Promise<void> {
   onMixingEvent(broadcastMixingChanged)
+  onMeterFrame(broadcastMixingMeters)
   startFollowing()
   watchOperator()
   followConnection()
