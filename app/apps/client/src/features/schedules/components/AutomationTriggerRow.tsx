@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useOBSScenes } from '~/features/livestream/hooks'
-import { NativeSelect } from '~/ui/select'
+import { Select } from '~/ui/select'
 import type { AutomationTrigger, AutomationTriggerEvent } from '../types'
 
 const EVENTS: AutomationTriggerEvent[] = [
@@ -65,7 +65,7 @@ export function AutomationTriggerRow({
         </label>
         <p className="mt-0.5 text-xs text-fg-hint">{description}</p>
       </div>
-      <NativeSelect<Choice>
+      <Select<Choice>
         id={id}
         value={trigger?.event ?? 'never'}
         options={[
@@ -79,7 +79,7 @@ export function AutomationTriggerRow({
         testId={testId}
       />
       {trigger?.event === 'scene_selected' && (
-        <NativeSelect
+        <Select
           id={`${id}-scene`}
           value={trigger.sceneName ?? ''}
           options={sceneNames.map((name) => ({

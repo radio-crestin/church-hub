@@ -1,0 +1,57 @@
+{
+  "propose": "Propose",
+  "proposeSong": "Propose this song to the control room",
+  "proposeVerse": "Propose this verse to the control room",
+  "proposeSlide": "Propose this slide",
+  "proposed": "Proposed",
+  "proposedWaiting": "Proposed: waiting for the control room",
+  "sending": "Sending…",
+  "pickVerse": "Select a verse to propose it",
+  "dialog": {
+    "title": "Propose to the control room",
+    "untilVerse": "Up to verse",
+    "note": "Note (optional)",
+    "notePlaceholder": "For after the sermon",
+    "send": "Propose"
+  },
+  "sent": "Sent to the control room",
+  "tooMany": "Too many proposals. Try again in a few minutes.",
+  "failed": "Couldn’t send the proposal",
+  "panel": {
+    "title": "Proposals",
+    "empty": "No proposals yet.",
+    "emptyHint": "Songs and verses the worship team proposes appear here.",
+    "mineEmptyHint": "Propose a song or a verse from its page.",
+    "expand": "Expand",
+    "collapse": "Collapse"
+  },
+  "card": {
+    "label": "Proposal"
+  },
+  "waitingCount_one": "{{count}} waiting",
+  "waitingCount_other": "{{count}} waiting",
+  "state": {
+    "waiting": "Waiting",
+    "presented": "Shown on screen",
+    "queued": "Added for later",
+    "dismissed": "Dismissed",
+    "withdrawn": "Withdrawn"
+  },
+  "actions": {
+    "presentNow": "Present now",
+    "addToQueue": "Add to the queue",
+    "addToPresentation": "Add to the presentation",
+    "dismiss": "Dismiss",
+    "withdraw": "Withdraw",
+    "open": "Open",
+    "openSong": "Open the song, without presenting it",
+    "openPassage": "Open the passage, without presenting it"
+  },
+  "outcome": {
+    "presented": "“{{title}}” is on screen",
+    "queued": "“{{title}}” was added for later",
+    "dismissed": "“{{title}}” was dismissed"
+  },
+  "actionFailed": "That didn’t work. Try again.",
+  "slide": "slide {{number}}"
+}

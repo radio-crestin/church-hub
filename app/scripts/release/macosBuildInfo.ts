@@ -1,6 +1,6 @@
 /**
  * Where a signed macOS build leaves its files, outside every checkout
- * (~/Library/Caches/church-hub/macos-release/v<version>/), and the record of
+ * (~/Library/Caches/church-hub-dev/macos-release/v<version>/), and the record of
  * what it was built from, which the publish step checks against the tag.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,8 +17,10 @@ export type MacosBuildInfo = {
   builtAt: string
 }
 
-export function macosOutDir(version: string): string {
-  return join(userCacheDir(), 'macos-release', `v${version}`)
+/** A build signed but not notarized (--no-notarize) goes apart, never published. */
+export function macosOutDir(version: string, notarized = true): string {
+  const name = notarized ? `v${version}` : `v${version}-unnotarized`
+  return join(userCacheDir(), 'macos-release', name)
 }
 
 export function writeMacosBuildInfo(info: MacosBuildInfo): void {

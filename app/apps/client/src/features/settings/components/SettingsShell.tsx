@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react'
 
+import { PageHeader } from '~/ui/page'
+
 interface SettingsShellProps {
   title: string
-  /** `h1` for a page of its own (Settings); `h2` inside one (Mixing's Setup). */
+  /**
+   * `h1` for a page of its own (Settings), whose title on a phone is the
+   * app's top bar (PageHeader); `h2` inside one (Mixing's Setup).
+   */
   titleAs?: 'h1' | 'h2'
   /** The rail under the title: the search, the groups. */
   rail: ReactNode
@@ -34,10 +39,13 @@ export function SettingsShell({
   contentTestId,
   testId,
 }: SettingsShellProps) {
+  // A page of its own scrolls as a whole on a phone, under its top bar.
+  const ownPage = Title === 'h1'
+  const scrolls = ownPage ? 'md:overflow-y-auto' : 'overflow-y-auto'
   return (
     <div
       data-testid={testId}
-      className={`flex flex-col overflow-hidden md:flex-row md:rounded-xl md:border md:border-line md:bg-panel ${className}`}
+      className={`flex flex-col ${ownPage ? 'md:overflow-hidden' : 'overflow-hidden'} md:flex-row md:rounded-xl md:border md:border-line md:bg-panel ${className}`}
     >
       <aside
         aria-label={railLabel}
@@ -45,10 +53,19 @@ export function SettingsShell({
           showsRail ? 'flex' : 'hidden'
         } min-h-0 w-full shrink-0 flex-col md:flex md:w-56 md:border-r md:border-line md:bg-panel lg:w-60`}
       >
-        <div className="shrink-0 pb-3 md:px-4 md:pt-4">
+        {ownPage && (
+          <div className="contents md:hidden">
+            <PageHeader title={title} />
+          </div>
+        )}
+        <div
+          className={`shrink-0 pb-3 md:px-4 md:pt-4 ${ownPage ? 'max-md:hidden' : ''}`}
+        >
           <Title className="text-base font-semibold text-fg">{title}</Title>
         </div>
-        <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto pb-4 md:px-3">
+        <div
+          className={`scrollbar-thin min-h-0 flex-1 pb-4 md:px-3 ${scrolls} ${ownPage ? 'pt-4 md:pt-0' : ''}`}
+        >
           {rail}
         </div>
       </aside>
@@ -57,7 +74,7 @@ export function SettingsShell({
           showsRail ? 'hidden' : 'flex'
         } min-h-0 min-w-0 flex-1 flex-col md:flex md:bg-app`}
       >
-        <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+        <div className={`scrollbar-thin min-h-0 flex-1 ${scrolls}`}>
           <div
             className="flex min-h-full w-full flex-col md:p-6"
             data-testid={contentTestId}

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { isTauri } from '~/utils/isTauri'
 import { createLogger } from '~/utils/logger'
+import { markUnreadCountingPage } from '../service/unreadCountingPages'
 import { pageIdFromWebviewLabel } from '../utils/pageIdFromWebviewLabel'
 import { unreadCountFromTitle } from '../utils/unreadCountFromTitle'
 
@@ -26,6 +27,7 @@ function setPageTitle({ label, title }: PageTitle): void {
   const pageId = pageIdFromWebviewLabel(label)
   if (!pageId) return
   const count = unreadCountFromTitle(title)
+  if (count) markUnreadCountingPage(pageId)
   if ((counts[pageId] ?? null) === count) return
 
   const { [pageId]: _previous, ...others } = counts

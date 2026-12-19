@@ -45,6 +45,32 @@ the per-user data directory (`%APPDATA%\church-hub` on Windows,
    vX". If it is not, the update did not land and the operator is told so,
    with a pointer to the logs. Either way the marker is removed.
 
+## An Intel build on an Apple Silicon Mac
+
+A Mac with Apple Silicon can run the Intel (x64) DMG through Rosetta, but
+Apple's support article 102527 says macOS 28 keeps Rosetta only for certain
+older games: Intel apps stop opening there. The plugin picks its manifest
+entry from the architecture the app was compiled for, so on its own such a
+Mac would ask for `darwin-x86_64` forever.
+
+`app/tauri/src/updater_plugin.rs` sets the plugin up instead. When the Intel
+build runs translated (`sysctlbyname("sysctl.proc_translated")` is 1; it is
+0 natively, and missing on Macs without Rosetta), it:
+
+- asks `latest.json` for `darwin-aarch64` (the plugin's `target`), so the
+  Apple Silicon `.app.tar.gz` is downloaded, verified and unpacked over the
+  running bundle like any other update;
+- takes the same version as an update too, not only a newer one: the move
+  must not wait for a release to come out before macOS 28 does. Once the
+  Apple Silicon build runs, it is native and only newer versions count
+  again, so nothing repeats;
+- logs `[updater] Intel build running under Rosetta: updates come from
+  darwin-aarch64` in the Tauri log at startup.
+
+The operator sees the usual "Version X is available" (with X the version
+they already run, the first time) and installs it the same way.
+Intel Macs and the Apple Silicon build are unchanged.
+
 ## The rename to Church Hub
 
 Up to v0.1.109 the desktop app's `productName` was `church-hub`; it is
@@ -171,5 +197,11 @@ bunx tauri signer generate -w ~/.tauri/church-hub-updater.key
 
 The plugin can only replace a packaged app, so the flow is exercised on a
 release build, never with `tauri dev`. Point a development build at a test
-manifest by editing `plugins.updater.endpoints`, or run the e2e spec
-`app/apps/client/e2e/app-update.spec.ts` (the updates page in a browser).
+manifest by editing `plugins.updater.endpoints` in `app/tauri/tauri.conf.json`
+for that build only (`TAURI_CONFIG` set around `release:macos:build` does
+not reach the bundle). A plain-http test server also needs
+`"dangerousInsecureTransportProtocol": true` there. With `{{target}}` in
+the URL, e.g.
+`http://127.0.0.1:20020/{{target}}/{{arch}}/{{current_version}}/latest.json`,
+the local server's log shows which entry the app asks for: an Intel build
+run through Rosetta asks for `/darwin-aarch64/x86_64/<version>/latest.json`.

@@ -10,7 +10,6 @@ import {
   QrCode,
   Trash2,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ScreenSceneTemplates } from '~/features/slide-templates/components/ScreenSceneTemplates'
@@ -22,12 +21,10 @@ import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { useToast } from '~/ui/toast/useToast'
 import { PreviewScreenRadio } from './PreviewScreenRadio'
+import { ScreenIdleSettings } from './ScreenIdleSettings'
 import { ScreenMonitorPicker } from './ScreenMonitorPicker'
-import {
-  useScreen,
-  useUpdateScreenContentConfig,
-  useUpsertScreen,
-} from '../../hooks'
+import { SettingsGroup } from './SettingsGroup'
+import { useScreen, useUpsertScreen } from '../../hooks'
 import type { ContentType, Screen } from '../../types'
 import {
   closeDisplayWindow,
@@ -66,28 +63,11 @@ interface ScreenCardProps {
   isShownInPreviews: boolean
 }
 
-function SettingsGroup({
-  title,
-  testId,
-  children,
-}: {
-  title: string
-  testId: string
-  children: ReactNode
-}) {
-  return (
-    <section data-testid={testId} className="min-w-0">
-      <h4 className="text-sm font-medium text-fg-label">{title}</h4>
-      <div className="divide-y divide-line/60">{children}</div>
-    </section>
-  )
-}
-
 /**
  * The chosen screen in Settings → Screens, in the order an operator asks:
- * how it looks (a large preview and every template to pick from), what it
- * shows when nothing is live, and where it appears. The rarely changed
- * options wait under "More options".
+ * what it shows when nothing is live (first, beside its window), how it
+ * looks (its slides and every template to pick from), and where it appears.
+ * The rarely changed options wait under "More options".
  */
 export function ScreenCard({
   screen,
@@ -104,10 +84,8 @@ export function ScreenCard({
   const { t } = useTranslation(['settings', 'presentation'])
   const { showToast } = useToast()
   const upsertScreen = useUpsertScreen()
-  const updateContentConfig = useUpdateScreenContentConfig()
   const { data: screenWithConfigs } = useScreen(screen.id)
   const { data: template } = useSlideTemplate(screen.templateId)
-  const emptySlide = screenWithConfigs?.contentConfigs.empty
 
   const save = async (key: ScreenSwitch, value: boolean) => {
     const keyPrefix = `sections.screens.${SWITCH_MESSAGES[key]}`
@@ -147,20 +125,6 @@ export function ScreenCard({
       )
     } catch {
       showToast(t('sections.screens.toast.toggleError'), 'error')
-    }
-  }
-
-  const toggleIdleClock = async (clockEnabled: boolean) => {
-    if (!emptySlide) return
-    try {
-      await updateContentConfig.mutateAsync({
-        screenId: screen.id,
-        contentType: 'empty',
-        config: { ...emptySlide, clockEnabled },
-      })
-      showToast(t('sections.screens.toast.saved'), 'success')
-    } catch {
-      showToast(t('sections.screens.toast.saveError'), 'error')
     }
   }
 
@@ -265,6 +229,14 @@ export function ScreenCard({
         </div>
       </div>
 
+      <div className="mt-4">
+        <ScreenIdleSettings
+          screen={screen}
+          onCloseOnEscapeChange={(value) => save('closeOnEscape', value)}
+          busy={busy}
+        />
+      </div>
+
       {/* Its theme as a presentation: every kind of slide, as it shows it */}
       <section data-testid="screen-theme-slides" className="mt-4">
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
@@ -313,28 +285,6 @@ export function ScreenCard({
         </SettingsGroup>
 
         <div className="space-y-5 min-w-0">
-          <SettingsGroup
-            title={t('sections.screens.groups.idle')}
-            testId="screen-group-idle"
-          >
-            <SwitchRow
-              label={t('sections.screens.idle.clock.label')}
-              description={t('sections.screens.idle.clock.description')}
-              checked={emptySlide?.clockEnabled ?? false}
-              onCheckedChange={toggleIdleClock}
-              disabled={!emptySlide || updateContentConfig.isPending}
-              testId="screen-idle-clock"
-            />
-            <SwitchRow
-              label={t('sections.screens.closeOnEscape.label')}
-              description={t('sections.screens.closeOnEscape.description')}
-              checked={screen.closeOnEscape}
-              onCheckedChange={(value) => save('closeOnEscape', value)}
-              disabled={busy}
-              testId="screen-close-on-escape"
-            />
-          </SettingsGroup>
-
           <SettingsGroup
             title={t('sections.screens.groups.where')}
             testId="screen-group-window"

@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 
-import { getWsUrl } from '~/config'
+import { buildWsUrl } from '~/service/api-url/buildWsUrl'
 import { createLogger } from '~/utils/logger'
 import { serverFetch } from '~/utils/serverFetch'
 import {
@@ -147,7 +147,8 @@ export function MIDIProvider({
       return
     }
 
-    const wsUrl = `${getWsUrl()}/ws`
+    const wsUrl = buildWsUrl()
+    if (!wsUrl) return
 
     try {
       const ws = new WebSocket(wsUrl)

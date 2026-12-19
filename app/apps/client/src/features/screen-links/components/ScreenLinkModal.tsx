@@ -2,6 +2,7 @@ import { Copy, Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LanLinkGate } from '~/features/lan-access'
 import { useQRCode } from '~/features/users/hooks'
 import { Button } from '~/ui/button/Button'
 import { useToast } from '~/ui/toast'
@@ -141,29 +142,34 @@ export function ScreenLinkModal({
                 {t('sections.screens.link.internetOff')}
               </p>
             )}
-            {url && qrDataUrl && (
-              <img
-                src={qrDataUrl}
-                alt={t('sections.screens.link.qrAlt')}
-                className="self-center w-48 h-48 rounded-lg bg-white"
-              />
-            )}
-            {url && (
-              <div className="flex gap-2">
-                <input
-                  readOnly
-                  value={url}
-                  aria-label={t('sections.screens.link.urlLabel')}
-                  data-testid="screen-link-url"
-                  onFocus={(event) => event.currentTarget.select()}
-                  className="flex-1 min-w-0 h-9 px-3 rounded-lg bg-field text-sm text-fg border border-line"
+            <LanLinkGate
+              active={way === 'network'}
+              anywhere={link.internet !== null}
+            >
+              {url && qrDataUrl && (
+                <img
+                  src={qrDataUrl}
+                  alt={t('sections.screens.link.qrAlt')}
+                  className="self-center w-48 h-48 rounded-lg bg-white"
                 />
-                <Button variant="secondary" onClick={copy}>
-                  <Copy size={16} strokeWidth={1.5} />
-                  {t('sections.screens.link.copy')}
-                </Button>
-              </div>
-            )}
+              )}
+              {url && (
+                <div className="flex gap-2">
+                  <input
+                    readOnly
+                    value={url}
+                    aria-label={t('sections.screens.link.urlLabel')}
+                    data-testid="screen-link-url"
+                    onFocus={(event) => event.currentTarget.select()}
+                    className="flex-1 min-w-0 h-9 px-3 rounded-lg bg-field text-sm text-fg border border-line"
+                  />
+                  <Button variant="secondary" onClick={copy}>
+                    <Copy size={16} strokeWidth={1.5} />
+                    {t('sections.screens.link.copy')}
+                  </Button>
+                </div>
+              )}
+            </LanLinkGate>
             <p className="text-xs text-fg-hint">
               {t('sections.screens.link.until', { time: until })}
             </p>

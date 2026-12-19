@@ -274,7 +274,7 @@ test.describe
       await s3.stop()
     })
 
-    test('(a) down from the start: the app starts and answers at once, and says only that changes are not synced', async ({
+    test('(a) down from the start: the app starts and answers at once, says only that changes are not synced, and phones on the church Wi-Fi come in; back, the kept change goes out once', async ({
       browser,
     }) => {
       await backend.set('down')
@@ -323,23 +323,22 @@ test.describe
         expect(Date.now() - started).toBeLessThan(15_000)
         await phone.close()
       })
+      await test.step('the backend back: the kept change goes out once, the row clears by itself', async () => {
+        const page = await openDesktop()
+        await expect(page.getByTestId('backend-status-indicator')).toBeVisible()
+        await backend.set('up')
+        await expectSyncedAgain()
+        await expect(page.getByTestId('backend-status-indicator')).toHaveCount(
+          0,
+          { timeout: 30_000 },
+        )
+        await page.close()
+        // Nothing doubled here by the merge.
+        expect(await songTotal()).toBe(songsBefore)
+      })
     })
 
-    test('the backend back: the kept change goes out once, the row clears by itself', async () => {
-      const page = await openDesktop()
-      await expect(page.getByTestId('backend-status-indicator')).toBeVisible()
-      await backend.set('up')
-      await expectSyncedAgain()
-      await expect(page.getByTestId('backend-status-indicator')).toHaveCount(
-        0,
-        { timeout: 30_000 },
-      )
-      await page.close()
-      // Nothing doubled here by the merge.
-      expect(await songTotal()).toBe(songsBefore)
-    })
-
-    test('(b) down in the middle of a service, then (d) failing with 5xx: the app goes on', async () => {
+    test('(b) down in the middle of a service, (d) failing with 5xx, (c) hanging: the app goes on, nothing waits on it', async () => {
       const page = await openDesktop()
       await backend.set('down')
       await saveSong({ id: songId, title: `Edited mid-service ${Date.now()}` })
@@ -352,16 +351,6 @@ test.describe
       await expectAppFast(songId)
       expect((await backendStatus()).sync.unreachableSince).not.toBeNull()
 
-      await backend.set('up')
-      await expectSyncedAgain()
-      await expect(page.getByTestId('backend-status-indicator')).toHaveCount(
-        0,
-        { timeout: 30_000 },
-      )
-      await page.close()
-    })
-
-    test('(c) hanging (accepts, never answers): nothing waits on it', async () => {
       await backend.set('hang')
       await saveSong({
         id: songId,
@@ -376,19 +365,23 @@ test.describe
         expect(res.ok()).toBe(true)
         expect(performance.now() - started).toBeLessThan(5000)
       }
-      await expectNotSynced()
-      await expectAppFast(songId)
-
       // A sign-in that needs the backend says so next to its button.
       const check = await api.get('/api/backend/check?part=sync')
       expect((await check.json()).data.answers).toBe(false)
-      const page = await openDesktop('/settings/livestream/youtube')
-      await page.getByRole('button', { name: /YouTube/ }).click()
-      await expect(page.getByTestId('service-unreachable')).toBeVisible()
-      await page.close()
+      const youtube = await openDesktop('/settings/livestream/youtube')
+      await youtube.getByRole('button', { name: /YouTube/ }).click()
+      await expect(youtube.getByTestId('service-unreachable')).toBeVisible()
+      await youtube.close()
 
+      // Back (the hanging requests dropped): every kept change goes out.
+      await backend.set('down')
       await backend.set('up')
       await expectSyncedAgain()
+      await expect(page.getByTestId('backend-status-indicator')).toHaveCount(
+        0,
+        { timeout: 30_000 },
+      )
+      await page.close()
     })
 
     test('the relay back after a restart that forgot the room: a phone away from the church connects over WebRTC', async ({

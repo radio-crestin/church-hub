@@ -8,8 +8,8 @@ export const PhoneBottomBarSlotContext = createContext<HTMLElement | null>(null)
  * A page's own controls at the bottom of a phone screen, under the thumb, in
  * place of the live strip (the page's previous, hide and next), on screens
  * narrower than Tailwind's `lg`, where pages take their phone layout. A page
- * the tab bar leads to (the Bible) keeps the tab bar under its controls; one
- * opened from a page (a song) takes the tab bar's place too.
+ * that keeps the tab bar (the Bible, a song) has it under its controls; one
+ * without takes the tab bar's place too.
  */
 export function PhoneBottomBar({
   children,

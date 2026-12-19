@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm'
 
+import { noteCloudTargetChange } from './cloudTargetChanges'
 import { clearSyncVersions } from './syncVersionsStore'
 import { getDatabase, getRawDatabase } from '../../../db'
 import { cloudSync } from '../../../db/schema'
+import { wakeChatCloudBridge } from '../../chat-cloud/wakeChatCloudBridge'
 import { openSecret, sealSecret, secretPlaces } from '../../secret-store'
 
 export type CloudIdentity = typeof cloudSync.$inferSelect
@@ -56,6 +58,9 @@ export async function saveCloudIdentity(
     ...identity,
     ...sealSecrets(identity),
   })
+  noteCloudTargetChange()
+  // Linked: the chat starts on the church's cloud log now, not at its next check.
+  wakeChatCloudBridge()
 }
 
 /**
@@ -84,6 +89,7 @@ export async function updateCloudIdentity(
     .update(cloudSync)
     .set({ ...patch, ...sealSecrets(patch), updatedAt: new Date() })
     .where(eq(cloudSync.id, 1))
+  if (patch.serverToken !== undefined) noteCloudTargetChange()
 }
 
 /**
@@ -103,4 +109,6 @@ export function saveReadCursor(seq: number, headEtag: string | null): void {
 export async function clearCloudIdentity(): Promise<void> {
   await getDatabase().delete(cloudSync)
   clearSyncVersions()
+  noteCloudTargetChange()
+  wakeChatCloudBridge()
 }

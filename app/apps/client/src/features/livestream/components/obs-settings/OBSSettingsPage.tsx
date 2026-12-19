@@ -11,11 +11,7 @@ export function OBSSettingsPage() {
   const { t } = useTranslation('livestream')
 
   return (
-    <SettingsSubpage
-      title={t('obsSettings.title')}
-      description={t('obsSettings.subtitle')}
-      testId="obs-settings-page"
-    >
+    <SettingsSubpage title={t('obsSettings.title')} testId="obs-settings-page">
       <OBSConnectionSection />
       <OBSAccessSection />
       <OBSSetupStepsSection />

@@ -5,7 +5,7 @@
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
-function isDebugEnabled(namespace: string): boolean {
+export function isDebugEnabled(namespace: string): boolean {
   if (typeof window === 'undefined') return false
   const debug = import.meta.env.VITE_DEBUG || ''
   if (!debug) return false

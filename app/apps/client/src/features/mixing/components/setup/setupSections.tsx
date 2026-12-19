@@ -28,13 +28,13 @@ interface SetupSectionEntry {
   icon: LucideIcon
   /** Its group in the rail, named `mixing:setup.groups.<group>`. */
   group: (typeof SETUP_GROUPS)[number]
-  /** The line under its title (`mixing` namespace). */
+  /** The line atop its page (`mixing` namespace). */
   descriptionKey: string
   /** What the section shows; it reads what it needs itself. */
   Panel: ComponentType
   /** It changes the mixer's setup: who may not gets the "ask someone who may" notice above it. */
   needsSetup?: boolean
-  /** Its add buttons (SetupToolbar) sit on its description's line. */
+  /** Its add buttons (SetupToolbar) sit in its header, right of its title. */
   headerActions?: boolean
 }
 

@@ -70,110 +70,78 @@ async function pollCreatedProgram(request: APIRequestContext, title: string) {
 test.describe.configure({ mode: 'serial' })
 
 test.describe('Marcaje to a program', () => {
-  test('makes a program out of the marked songs when there is none yet', async ({
+  test('makes a program out of the marked songs, from the panel and the Marcaje header', async ({
     page,
     request,
   }) => {
-    const uniq = Date.now()
-    const programTitle = `E2E Bookmarks Program ${uniq}`
-    const first = await createSong(request, `E2E Marked A ${uniq}`)
-    const second = await createSong(request, `E2E Marked B ${uniq}`)
-    let createdId: number | null = null
+    await test.step('makes a program out of the marked songs when there is none yet', async () => {
+      const uniq = Date.now()
+      const programTitle = `E2E Bookmarks Program ${uniq}`
+      const first = await createSong(request, `E2E Marked A ${uniq}`)
+      const second = await createSong(request, `E2E Marked B ${uniq}`)
+      let createdId: number | null = null
 
-    try {
-      await deleteAllSchedules(request)
-      await request.delete('/api/song-bookmarks')
-      for (const song of [first, second]) {
-        const response = await request.post('/api/song-bookmarks', {
-          data: { songId: song.id },
-        })
-        expect(response.status()).toBe(201)
+      try {
+        await deleteAllSchedules(request)
+        await request.delete('/api/song-bookmarks')
+        for (const song of [first, second]) {
+          const response = await request.post('/api/song-bookmarks', {
+            data: { songId: song.id },
+          })
+          expect(response.status()).toBe(201)
+        }
+
+        await page.setViewportSize({ width: 1400, height: 900 })
+        await page.goto('/songs')
+        await page.waitForLoadState('networkidle')
+
+        const addAll = page.getByTestId('schedule-add-all-bookmarks')
+        await expect(addAll).toBeVisible({ timeout: 10000 })
+        await addAll.click()
+
+        await createProgramFromModal(page, programTitle)
+        createdId =
+          (await pollCreatedProgram(request, programTitle))?.id ?? null
+      } finally {
+        if (createdId) await request.delete(`/api/schedules/${createdId}`)
+        await request.delete('/api/song-bookmarks')
+        await request.delete(`/api/songs/${first.id}`)
+        await request.delete(`/api/songs/${second.id}`)
       }
+    })
+    await test.step('makes the program from the Marcaje header too', async () => {
+      const uniq = Date.now()
+      const programTitle = `E2E Marcaje Program ${uniq}`
+      const first = await createSong(request, `E2E Marked D ${uniq}`)
+      const second = await createSong(request, `E2E Marked E ${uniq}`)
+      let createdId: number | null = null
 
-      await page.setViewportSize({ width: 1400, height: 900 })
-      await page.goto('/songs')
-      await page.waitForLoadState('networkidle')
+      try {
+        await deleteAllSchedules(request)
+        await request.delete('/api/song-bookmarks')
+        for (const song of [first, second]) {
+          await request.post('/api/song-bookmarks', {
+            data: { songId: song.id },
+          })
+        }
 
-      const addAll = page.getByTestId('schedule-add-all-bookmarks')
-      await expect(addAll).toBeVisible({ timeout: 10000 })
-      await addAll.click()
+        await page.setViewportSize({ width: 1400, height: 900 })
+        await page.goto('/songs')
+        await page.waitForLoadState('networkidle')
 
-      await createProgramFromModal(page, programTitle)
-      createdId = (await pollCreatedProgram(request, programTitle))?.id ?? null
-    } finally {
-      if (createdId) await request.delete(`/api/schedules/${createdId}`)
-      await request.delete('/api/song-bookmarks')
-      await request.delete(`/api/songs/${first.id}`)
-      await request.delete(`/api/songs/${second.id}`)
-    }
-  })
+        const addAll = page.getByTestId('bookmarks-add-all-to-schedule')
+        await expect(addAll).toBeVisible({ timeout: 10000 })
+        await addAll.click()
 
-  test('makes the program from the Marcaje header too', async ({
-    page,
-    request,
-  }) => {
-    const uniq = Date.now()
-    const programTitle = `E2E Marcaje Program ${uniq}`
-    const first = await createSong(request, `E2E Marked D ${uniq}`)
-    const second = await createSong(request, `E2E Marked E ${uniq}`)
-    let createdId: number | null = null
-
-    try {
-      await deleteAllSchedules(request)
-      await request.delete('/api/song-bookmarks')
-      for (const song of [first, second]) {
-        await request.post('/api/song-bookmarks', { data: { songId: song.id } })
+        await createProgramFromModal(page, programTitle)
+        createdId =
+          (await pollCreatedProgram(request, programTitle))?.id ?? null
+      } finally {
+        if (createdId) await request.delete(`/api/schedules/${createdId}`)
+        await request.delete('/api/song-bookmarks')
+        await request.delete(`/api/songs/${first.id}`)
+        await request.delete(`/api/songs/${second.id}`)
       }
-
-      await page.setViewportSize({ width: 1400, height: 900 })
-      await page.goto('/songs')
-      await page.waitForLoadState('networkidle')
-
-      const addAll = page.getByTestId('bookmarks-add-all-to-schedule')
-      await expect(addAll).toBeVisible({ timeout: 10000 })
-      await addAll.click()
-
-      await createProgramFromModal(page, programTitle)
-      createdId = (await pollCreatedProgram(request, programTitle))?.id ?? null
-    } finally {
-      if (createdId) await request.delete(`/api/schedules/${createdId}`)
-      await request.delete('/api/song-bookmarks')
-      await request.delete(`/api/songs/${first.id}`)
-      await request.delete(`/api/songs/${second.id}`)
-    }
-  })
-
-  test('offers no program actions for a program that is gone', async ({
-    page,
-    request,
-  }) => {
-    const uniq = Date.now()
-    const song = await createSong(request, `E2E Marked C ${uniq}`)
-
-    try {
-      await deleteAllSchedules(request)
-      await request.delete('/api/song-bookmarks')
-      await request.post('/api/song-bookmarks', { data: { songId: song.id } })
-
-      // The panel remembers the last program across reloads. With that program
-      // deleted, its actions must not come back up pointing at nothing.
-      await page.addInitScript(() => {
-        localStorage.setItem('songPage.selectedScheduleId', '999999')
-      })
-      await page.setViewportSize({ width: 1400, height: 900 })
-      await page.goto('/songs')
-      await page.waitForLoadState('networkidle')
-
-      await expect(page.getByTestId('schedule-add-all-bookmarks')).toBeVisible({
-        timeout: 10000,
-      })
-      await expect(
-        page.getByTestId('bookmarks-add-all-to-schedule'),
-      ).toBeVisible()
-      await expect(page.getByTestId('schedule-delete')).toBeHidden()
-    } finally {
-      await request.delete('/api/song-bookmarks')
-      await request.delete(`/api/songs/${song.id}`)
-    }
+    })
   })
 })

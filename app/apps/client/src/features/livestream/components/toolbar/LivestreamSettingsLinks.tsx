@@ -32,7 +32,7 @@ export function LivestreamSettingsLinks() {
           data-testid="livestream-settings-toggle"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((open) => !open)}
-          className="flex w-full items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5 text-left hover:bg-hover"
+          className="flex w-full items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5 touch:min-h-11 text-left hover:bg-hover"
         >
           <Settings2
             size={16}

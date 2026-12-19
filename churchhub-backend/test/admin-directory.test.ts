@@ -5,6 +5,7 @@ import { registerChurch } from '../src/sync/registerChurch'
 import { createSyncStore } from '../src/sync/state/createSyncStore'
 import type { Bindings } from '../src/types'
 import { BackupHarness, backupEnv } from './support/backupHarness'
+import { memoryKv } from './support/memoryKv'
 
 /**
  * The admin panel's directory (read only): every church and shared
@@ -22,6 +23,7 @@ beforeEach(() => {
     backupEnv({
       ADMIN_EMAILS: ADMIN.email,
       SYNC_SECRET: 'test-sync-secret',
+      SIGNALING_KV: memoryKv() as unknown as KVNamespace,
       S3_ENDPOINT: 'https://s3.test',
       S3_BUCKET: 'sync',
       S3_STATE_BUCKET: 'sync-states',

@@ -24,11 +24,12 @@ export function CategoryCard({
 
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-hover ${
+      data-testid={`category-card-${category.id}`}
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 rounded-lg hover:bg-hover ${
         isHidden ? 'opacity-60' : ''
       }`}
     >
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 basis-40 min-w-0">
         <span className="flex items-center gap-2">
           <span className="text-sm font-medium text-fg truncate">
             {category.name}
@@ -46,12 +47,12 @@ export function CategoryCard({
         </span>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1">
         {onSubmitToLibrary && (
           <button
             type="button"
             onClick={onSubmitToLibrary}
-            className="p-2 text-fg-hint hover:text-fg transition-colors"
+            className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-fg transition-colors"
             title={t('songLibrary:submit.categoryAction')}
             aria-label={t('songLibrary:submit.categoryAction')}
             data-testid={`category-submit-to-library-${category.id}`}
@@ -62,7 +63,7 @@ export function CategoryCard({
         <button
           type="button"
           onClick={onToggleHidden}
-          className="p-2 text-fg-hint hover:text-fg transition-colors"
+          className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-fg transition-colors"
           title={
             isHidden
               ? t('sections.categories.actions.show')
@@ -74,7 +75,7 @@ export function CategoryCard({
         <button
           type="button"
           onClick={onEdit}
-          className="p-2 text-fg-hint hover:text-fg transition-colors"
+          className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-fg transition-colors"
           title={t('sections.categories.actions.edit')}
         >
           <Pencil size={16} />
@@ -82,7 +83,7 @@ export function CategoryCard({
         <button
           type="button"
           onClick={onDelete}
-          className="p-2 text-fg-hint hover:text-red-600 dark:hover:text-red-400 transition-colors"
+          className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-danger transition-colors"
           title={t('sections.categories.actions.delete')}
         >
           <Trash2 size={16} />

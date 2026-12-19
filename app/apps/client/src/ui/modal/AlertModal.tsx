@@ -32,15 +32,15 @@ export function AlertModal({
   }, [isOpen])
 
   const iconColor = {
-    error: 'text-red-600 dark:text-red-400',
-    warning: 'text-amber-600 dark:text-amber-400',
+    error: 'text-danger',
+    warning: 'text-warning',
     info: 'text-fg-label',
   }[variant]
 
   const buttonClass = {
-    error: 'bg-red-600 hover:bg-red-700',
-    warning: 'bg-primary hover:bg-indigo-700',
-    info: 'bg-primary hover:bg-indigo-700',
+    error: 'bg-danger-fill hover:bg-danger-fill/90',
+    warning: 'bg-primary hover:bg-primary/90',
+    info: 'bg-primary hover:bg-primary/90',
   }[variant]
 
   const handleBackdropMouseDown = (e: React.MouseEvent<HTMLDialogElement>) => {

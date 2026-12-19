@@ -27,6 +27,8 @@ export interface MemberChurch {
   userCount: number
   /** Phones, browsers and other PCs with a live token (not the church server). */
   deviceCount: number
+  /** The church's encrypted chat log on the backend is on (routes/chat.ts). */
+  chatLog: boolean
   /** Unix seconds. */
   createdAt: number
   /** Unix seconds of the last accepted write. */
@@ -56,6 +58,7 @@ export function describeChurch(
     userName: user?.name ?? null,
     userCount: state.users.filter((candidate) => candidate.isActive).length,
     deviceCount: live.filter((device) => !device.isServer).length,
+    chatLog: state.chatLog === true,
     createdAt: state.createdAt,
     updatedAt: state.updatedAt,
   }

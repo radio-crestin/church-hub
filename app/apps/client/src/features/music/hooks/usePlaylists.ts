@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   addToPlaylist,
@@ -10,11 +15,14 @@ import {
 } from '../service'
 import type { MusicPlaylist, MusicPlaylistWithItems } from '../types'
 
-export function usePlaylists() {
-  return useQuery<MusicPlaylist[]>({
+export const playlistsQuery = () =>
+  queryOptions<MusicPlaylist[]>({
     queryKey: ['music', 'playlists'],
     queryFn: getPlaylists,
   })
+
+export function usePlaylists() {
+  return useQuery(playlistsQuery())
 }
 
 export function usePlaylist(id: number | null) {

@@ -1,3 +1,4 @@
+import { parseGuestChatUrl } from '~/features/chat/guest/service/chatLinkUrl'
 import { APP_ROUTE_SEGMENTS } from '~/features/public-app/service/appRouteSegments'
 import { safeAppPath } from '~/features/public-app/service/churchAddress'
 import { churchSlugOfPath } from '~/features/public-app/service/churchPage'
@@ -71,5 +72,7 @@ export function appAddressOfHubLink(link: string): string | null {
   if (song) return song
   const screen = parseScreenLinkUrl(url)
   if (screen) return `/screen/${screen.screenId}`
+  // A chat room's guest link: the phone's own account has the Messages.
+  if (parseGuestChatUrl(url)) return '/chat/'
   return joinAddress(url) ?? appPageAddress(url)
 }

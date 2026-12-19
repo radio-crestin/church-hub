@@ -57,14 +57,17 @@ export function developerIdIdentity(): string {
   return identity
 }
 
-export function macosSigningEnv(identity: string, notary: NotaryKey) {
+/** Without a notary key, Tauri signs and skips notarization. */
+export function macosSigningEnv(identity: string, notary: NotaryKey | null) {
   if (!existsSync(UPDATER_KEY))
     throw new Error(`No updater signing key at ${UPDATER_KEY}.`)
   return {
     APPLE_SIGNING_IDENTITY: identity,
-    APPLE_API_KEY: notary.keyId,
-    APPLE_API_ISSUER: notary.issuer,
-    APPLE_API_KEY_PATH: notary.keyPath,
+    ...(notary && {
+      APPLE_API_KEY: notary.keyId,
+      APPLE_API_ISSUER: notary.issuer,
+      APPLE_API_KEY_PATH: notary.keyPath,
+    }),
     TAURI_SIGNING_PRIVATE_KEY: UPDATER_KEY,
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: readFileSync(
       `${UPDATER_KEY}.password`,

@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 
+import { useHasPermission } from '~/provider/permissions-provider'
 import { getSetting, upsertSetting } from '~/service/settings'
 import type { AISearchConfig, AISearchConfigKey } from '../types'
 
 export function useAISearchSettings(configKey: AISearchConfigKey) {
+  const canViewSettings = useHasPermission('settings.view')
   const queryClient = useQueryClient()
 
   const query = useQuery({
@@ -18,6 +20,7 @@ export function useAISearchSettings(configKey: AISearchConfigKey) {
         return null
       }
     },
+    enabled: canViewSettings,
   })
 
   const mutation = useMutation({

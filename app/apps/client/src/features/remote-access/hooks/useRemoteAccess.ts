@@ -21,6 +21,7 @@ export function useRemoteAccess() {
   return {
     remoteAccess: query.data,
     setEnabled: toggle.mutate,
+    turnOn: () => toggle.mutateAsync(true),
     isSaving: toggle.isPending,
   }
 }

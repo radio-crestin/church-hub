@@ -1,7 +1,7 @@
 import type { SharedScreenHub } from '../sharedScreens/types'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { SyncError } from '../sync/SyncError'
-import { LIVE_LEASE_TTL_MS, LIVE_SAVE_INTERVAL_MS } from './constants'
+import { LIVE_IDLE_MS, LIVE_LEASE_TTL_MS, LIVE_SAVE_INTERVAL_MS } from './constants'
 import { createLiveSaver, type LiveSaver } from './createLiveSaver'
 import { createLiveStreams } from './createLiveStreams'
 import { decodeLiveMessage } from './decodeLiveMessage'
@@ -16,6 +16,8 @@ interface LiveChurch {
   lease: LiveLease | null
   leaseTimer?: ReturnType<typeof setTimeout>
   saver: LiveSaver
+  /** When a caller last asked for it (epoch ms). */
+  usedAt: number
 }
 
 const NOTHING_YET: LiveRecord = { seq: 0, id: null, state: null, writer: null, updatedAt: null }
@@ -42,17 +44,21 @@ const snapshotOf = (church: LiveChurch, now: number): LiveSnapshot => ({
  * states bucket as it changes (createLiveSaver), and the church PC's lease,
  * in memory only, and the mesh peers (streams opened with `?mesh=1`).
  * Changes, leases, peers, signals and /sync writes are fanned out through
- * `hub` on `live:<churchId>`. One replica only: several need a shared seq,
- * lease and peer list.
+ * `hub` on `live:<churchId>`. A church idle for `idleMs` (no stream, peer
+ * or lease here, its state saved) is let go from memory. One replica
+ * only: several need a shared seq, lease and peer list.
  */
 export function createLiveRegistry(
   hub: SharedScreenHub,
   {
     leaseTtlMs = LIVE_LEASE_TTL_MS,
     saveIntervalMs = LIVE_SAVE_INTERVAL_MS,
-  }: { leaseTtlMs?: number; saveIntervalMs?: number } = {}
+    idleMs = LIVE_IDLE_MS,
+  }: { leaseTtlMs?: number; saveIntervalMs?: number; idleMs?: number } = {}
 ): LiveRegistry {
   const churches = new Map<string, Promise<LiveChurch>>()
+  /** The churches loaded, for the sweep that lets the idle ones go. */
+  const loaded = new Map<string, LiveChurch>()
   const openStreams = createLiveStreams()
   const peers = createMeshPeers()
 
@@ -64,6 +70,7 @@ export function createLiveRegistry(
     const church: LiveChurch = {
       record: stored?.record ?? NOTHING_YET,
       lease: null,
+      usedAt: Date.now(),
       saver: createLiveSaver({
         etag: stored?.etag ?? null,
         latest: () => church.record,
@@ -75,12 +82,34 @@ export function createLiveRegistry(
         intervalMs: saveIntervalMs,
       }),
     }
+    loaded.set(churchId, church)
     return church
   }
+
+  /** Lets go of the churches nobody used for `idleMs` that hold nothing unsaved. */
+  function sweep(): void {
+    const now = Date.now()
+    for (const [churchId, church] of loaded) {
+      const idle =
+        now - church.usedAt >= idleMs &&
+        !activeLease(church, now) &&
+        church.saver.idle() &&
+        !openStreams.any(churchId) &&
+        !peers.any(churchId)
+      if (!idle) continue
+      stopLeaseTimer(church)
+      loaded.delete(churchId)
+      churches.delete(churchId)
+    }
+  }
+  const sweeping = setInterval(sweep, idleMs) as { unref?: () => void }
+  sweeping.unref?.()
 
   /** The church, loaded once (absent from the bucket: seq 0). */
   function churchOf(store: SyncStore, churchId: string): Promise<LiveChurch> {
     const found = churches.get(churchId)
+    const church = loaded.get(churchId)
+    if (church) church.usedAt = Date.now()
     if (found) return found
     const loading = load(store, churchId)
     churches.set(churchId, loading)

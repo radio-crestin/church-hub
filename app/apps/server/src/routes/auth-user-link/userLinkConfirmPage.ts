@@ -4,12 +4,12 @@ import { t } from '../../utils/signInText'
 /**
  * The page a user sign-in link shows when another site's page opened it:
  * the user confirms with a button, which posts the link back from this
- * server's own page. In both app languages, in the app's colours.
+ * server's own page. The form names no action, so it posts to the page's
+ * own address with its fragment, which the redirect after it keeps: a
+ * pairing link's chat keys (`#ck=`) reach the app this way and never this
+ * server. In both app languages, in the app's colours.
  */
-export function userLinkConfirmPage(
-  userName: string,
-  action: string,
-): Response {
+export function userLinkConfirmPage(userName: string): Response {
   return new Response(
     `<!DOCTYPE html>
 <html lang="en">
@@ -36,7 +36,7 @@ export function userLinkConfirmPage(
   <p class="hint">${escapeHtml(t('en', 'hint'))}</p>
   <p lang="ro">${escapeHtml(t('ro', 'confirm', { name: userName }))}</p>
   <p lang="ro" class="hint">${escapeHtml(t('ro', 'hint'))}</p>
-  <form method="post" action="${escapeHtml(action)}">
+  <form method="post">
     <button type="submit">${escapeHtml(t('en', 'signIn'))} · <span lang="ro">${escapeHtml(t('ro', 'signIn'))}</span></button>
   </form>
 </main>

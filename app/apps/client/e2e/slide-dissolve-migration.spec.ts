@@ -129,13 +129,11 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-test('a screen on the old factory crossfade gets its screen type’s dissolve', async () => {
+test('a screen on the old factory crossfade gets its screen type’s dissolve; a chosen transition and the stage’s cuts stay', async () => {
   expect(server.log).toContain('The slide dissolve on 2 template(s)')
   expect(await slideTransitions('Main')).toEqual([DISSOLVE.primary])
   expect(await slideTransitions('Live Stream')).toEqual([DISSOLVE.livestream])
-})
-
-test('a chosen transition and the stage’s cuts stay', async () => {
+  // A chosen transition and the stage's cuts stay.
   expect(await slideTransitions('Kiosk')).toEqual([
     { slideTransitionIn: CHOSEN, slideTransitionOut: CHOSEN },
   ])

@@ -3,6 +3,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Select } from '~/ui/select'
 import { NumberField } from './NumberField'
 import {
   DECK_ANIMATION_EFFECTS,
@@ -15,9 +16,6 @@ import {
   ANIMATION_DEFAULT_DIRECTIONS,
   animationDirection,
 } from '../../utils/animationDirection'
-
-const SELECT =
-  'h-8 w-full rounded-[10px] border-0 bg-field px-2 text-base md:text-sm text-fg focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus'
 
 interface AnimationRowProps {
   animation: DeckAnimation
@@ -52,32 +50,27 @@ export function AnimationRow({
     label: (value: T) => string,
     value = animation[field] as T,
   ) => (
-    <select
-      data-testid={`deck-editor-animation-${field}`}
+    <Select<T>
+      size="sm"
+      testId={`deck-editor-animation-${field}`}
       value={value}
-      onChange={(e) =>
+      onChange={(picked) =>
         update(
           field === 'effect'
             ? {
                 // A side of its own from the start: what it plays is what shows.
-                effect: e.target.value as DeckAnimation['effect'],
+                effect: picked as DeckAnimation['effect'],
                 direction: animationDirection(
-                  e.target.value as DeckAnimation['effect'],
+                  picked as DeckAnimation['effect'],
                   direction,
                 ),
               }
-            : { [field]: e.target.value },
+            : { [field]: picked },
         )
       }
-      className={SELECT}
       aria-label={t(`deckEditor.animations.${field}`)}
-    >
-      {values.map((value) => (
-        <option key={value} value={value}>
-          {label(value)}
-        </option>
-      ))}
-    </select>
+      options={values.map((value) => ({ value, label: label(value) }))}
+    />
   )
   return (
     <li
@@ -114,7 +107,7 @@ export function AnimationRow({
           title={t('deckEditor.animations.remove')}
           aria-label={t('deckEditor.animations.remove')}
           onClick={onRemove}
-          className="rounded-lg p-1 text-fg-label hover:bg-hover hover:text-red-600"
+          className="rounded-lg p-1 text-fg-label hover:bg-hover hover:text-danger"
         >
           <Trash2 size={14} strokeWidth={1.75} />
         </button>

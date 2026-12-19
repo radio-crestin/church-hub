@@ -12,12 +12,14 @@ import adminListenerApp from '../admin/adminListenerApp'
 import app from '../index'
 import cdn from '../routes/cdn'
 import { runBackupMaintenance } from '../backup/runBackupMaintenance'
+import { runChatRetention } from '../chat/runChatRetention'
 import { runAdminDeviceSweep } from '../sync/members/runAdminDeviceSweep'
 import { buildNodeBindings } from './buildNodeBindings'
 import { connectRedis } from './connectRedis'
 import { createApiApp } from './createApiApp'
 import { createCidrMatcher } from './createCidrMatcher'
 import { createRedisHub } from './createRedisHub'
+import { createRedisOfferBell } from './createRedisOfferBell'
 import { createHubFetch } from './createHubFetch'
 import { assertProductionSettings } from './assertProductionSettings'
 import { createSyncGuard } from './createSyncGuard'
@@ -34,7 +36,8 @@ if (!redis) {
   console.warn('[server] REDIS_URL is not set: signaling and rate limits live in memory (one replica only)')
 }
 const hub = redis ? createRedisHub(redis) : undefined
-const bindings = buildNodeBindings(settings, redis, hub)
+const offerBell = redis ? createRedisOfferBell(redis) : undefined
+const bindings = buildNodeBindings(settings, redis, hub, offerBell)
 const bindingsFor = createSyncGuard(bindings)
 const isTrustedProxy = createCidrMatcher(settings.TRUSTED_PROXY_CIDRS ?? '')
 const port = Number(settings.PORT ?? 8787)
@@ -84,6 +87,8 @@ const maintenance = [
   setInterval(() => void runBackupMaintenance(bindingsFor(), { reconcile: true }), 24 * HOUR_MS),
   // Super admins' devices past their expiry or allowlist lose the read path too.
   setInterval(() => void runAdminDeviceSweep(bindingsFor()), HOUR_MS / 4),
+  // Chat messages are kept 90 days.
+  setInterval(() => void runChatRetention(bindingsFor()), HOUR_MS),
 ]
 for (const timer of maintenance) timer.unref()
 

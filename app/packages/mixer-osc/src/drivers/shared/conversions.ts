@@ -84,7 +84,7 @@ export function enumToInt(value: string, values: string[]): number {
 }
 
 export function intToEnum(i: number, values: string[]): string {
-  if (i < 0 || i >= values.length) {
+  if (!Number.isInteger(i) || i < 0 || i >= values.length) {
     throw new Error(`Enum index ${i} out of range [0, ${values.length - 1}]`);
   }
   return values[i]!;
@@ -115,7 +115,7 @@ export function validateValue(value: string | number, type: ParameterType): stri
 
     case 'linf': {
       const n = Number(value);
-      if (n < type.min || n > type.max) {
+      if (!Number.isFinite(n) || n < type.min || n > type.max) {
         throw new Error(`Value ${value} out of range [${type.min}, ${type.max}]`);
       }
       return n;
@@ -125,7 +125,7 @@ export function validateValue(value: string | number, type: ParameterType): stri
       const n = Number(value);
       const lo = Math.min(type.min, type.max);
       const hi = Math.max(type.min, type.max);
-      if (n < lo || n > hi) {
+      if (!Number.isFinite(n) || n < lo || n > hi) {
         throw new Error(`Value ${value} out of range [${lo}, ${hi}]`);
       }
       return n;
@@ -133,7 +133,7 @@ export function validateValue(value: string | number, type: ParameterType): stri
 
     case 'level': {
       const n = Number(value);
-      if (n < type.minDb || n > type.maxDb) {
+      if (!Number.isFinite(n) || n < type.minDb || n > type.maxDb) {
         throw new Error(`Value ${value} out of range [${type.minDb}, ${type.maxDb}] dB`);
       }
       return n;

@@ -34,7 +34,7 @@ interface BibleTopicPassagesProps {
 
 /**
  * A topic's passages in the current translation, best first. A passage
- * presents its first verse (the Bible's next verse continues it);
+ * presents its first verse (Next walks its verses, then the next passage's);
  * Previous / Next present the topic's passages one by one, and the bar above
  * plays them all as a slideshow timed to each passage's length. A passage
  * may have its own template over the topic's, by hand and in the slideshow.
@@ -175,6 +175,7 @@ export function BibleTopicPassages({
                     className="min-w-0 flex-1 px-2.5 py-2 text-left rounded-l-lg"
                   >
                     <span
+                      data-testid="bible-topic-passage-reference"
                       className={`block text-xs font-semibold ${
                         isActive ? 'text-live' : 'text-fg-label'
                       }`}

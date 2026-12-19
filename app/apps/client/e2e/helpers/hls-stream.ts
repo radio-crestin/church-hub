@@ -124,18 +124,6 @@ export class HlsRig {
     return this.status()
   }
 
-  /**
-   * Stops the server (a running stream ends with it, like a crash), runs
-   * `meanwhile`, and starts it again on the same data.
-   */
-  async restartServer(meanwhile: () => void): Promise<void> {
-    await this.api.dispose()
-    await this.server.stop()
-    meanwhile()
-    await this.server.start(this.env)
-    this.api = await this.server.adminRequest()
-  }
-
   /** The stream's object at `path` in the bucket, as text. */
   object(folder: string, path: string): string | undefined {
     return this.s3.text(`/${BUCKET}/${PREFIX}/${folder}/${path}`)

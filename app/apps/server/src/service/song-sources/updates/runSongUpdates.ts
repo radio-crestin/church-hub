@@ -36,10 +36,14 @@ function failedCheck(
 /**
  * Checks every song source, one at a time. As soon as each is known, it
  * saves the result and records what it synced in the notifications (so a
- * cancelled run still tells); what waits for approval is recorded at the
- * end. Returns how many songs it added or updated.
+ * cancelled run still tells), then calls `afterEachSource`; what waits for
+ * approval is recorded at the end. Returns how many songs it added or
+ * updated.
  */
-export async function runSongUpdates(run: SongUpdatesRun): Promise<number> {
+export async function runSongUpdates(
+  run: SongUpdatesRun,
+  afterEachSource: () => void,
+): Promise<number> {
   const started = performance.now()
   const all = listSongSources()
   const updates = new Map(
@@ -65,6 +69,7 @@ export async function runSongUpdates(run: SongUpdatesRun): Promise<number> {
     }
     saveSourceUpdates([...updates.values()])
     recordSyncedNotification(notificationId, synced)
+    afterEachSource()
     logger.info(
       `${source.name}: ${(performance.now() - sourceStarted).toFixed(0)} ms`,
     )

@@ -33,7 +33,7 @@ const NEW_TABLES: Record<string, string> = {
   music_playlists: 'music_playlist',
 }
 
-test.describe.configure({ mode: 'serial', timeout: 600_000 })
+test.describe.configure({ timeout: 600_000 })
 
 let server: ExtraServer
 
@@ -71,7 +71,7 @@ function readDatabase<T>(read: (db: DatabaseSync) => T): T {
   }
 }
 
-test('the released database upgrades: identities, triggers, the rows queued once', async () => {
+test('the released database upgrades: identities, triggers, the rows queued once; the next start changes nothing', async () => {
   await server.start()
   const api = await server.adminRequest()
 
@@ -175,33 +175,32 @@ test('the released database upgrades: identities, triggers, the rows queued once
 
     db.exec('DELETE FROM sync_pending')
   })
-})
-
-test('the next start changes nothing', async () => {
-  const before = readDatabase((db) =>
-    db
-      .prepare(
-        "SELECT name, sql FROM sqlite_master WHERE name LIKE 'sync_%' OR name LIKE 'idx_%_uuid' ORDER BY name",
-      )
-      .all(),
-  )
-
-  await server.start()
-  await server.stop()
-
-  readDatabase((db) => {
-    const { n } = db
-      .prepare('SELECT COUNT(*) AS n FROM sync_pending')
-      .get() as {
-      n: number
-    }
-    expect(n, 'nothing queued again').toBe(0)
-    expect(
+  await test.step('the next start changes nothing', async () => {
+    const before = readDatabase((db) =>
       db
         .prepare(
           "SELECT name, sql FROM sqlite_master WHERE name LIKE 'sync_%' OR name LIKE 'idx_%_uuid' ORDER BY name",
         )
         .all(),
-    ).toEqual(before)
+    )
+
+    await server.start()
+    await server.stop()
+
+    readDatabase((db) => {
+      const { n } = db
+        .prepare('SELECT COUNT(*) AS n FROM sync_pending')
+        .get() as {
+        n: number
+      }
+      expect(n, 'nothing queued again').toBe(0)
+      expect(
+        db
+          .prepare(
+            "SELECT name, sql FROM sqlite_master WHERE name LIKE 'sync_%' OR name LIKE 'idx_%_uuid' ORDER BY name",
+          )
+          .all(),
+      ).toEqual(before)
+    })
   })
 })

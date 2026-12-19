@@ -1,204 +1,288 @@
 [
   {
-    "version": "0.1.109",
-    "date": "2026-12-13T20:41:21+02:00",
+    "version": "0.1.112",
+    "date": "2026-12-18T22:37:47+02:00",
     "features": [
       {
-        "scope": "accounts",
-        "message": "Google on the callbacks registered today; email codes past the allowance answered as sent"
+        "scope": "mixing",
+        "message": "a Mixing page with a default mix, scene and song overrides, Changes with Undo, and the X32/X Air console core"
       },
       {
-        "scope": "accounts",
-        "message": "cloud backups stay Google accounts in this release"
+        "scope": "navigation",
+        "message": "Songs and Bible reopen the page last open on them; a button opens what's on screen"
       },
       {
-        "scope": "accounts",
-        "message": "a web app still cached from before better-auth keeps signing in"
+        "scope": "sidebar",
+        "message": "right-click a page to open it in a new window, or always"
       },
       {
-        "scope": "accounts",
-        "message": "sign-in runs on today's production settings: no BETTER_AUTH_SECRET, Google at its registered callback"
+        "scope": "phone",
+        "message": "the first screen says to install Church Hub on the church computer first"
       },
       {
-        "scope": "accounts",
-        "message": "code tries counted before they are checked; per-IP limits; a share of the day kept for known addresses"
+        "scope": "web-app",
+        "message": "Install offers the desktop app first, the web app second"
       },
       {
-        "scope": "web",
-        "message": "the account page, /account, signs in and deletes the account"
+        "scope": "users",
+        "message": "every desktop app has a Public and a Worship team account"
       },
       {
-        "scope": "accounts",
-        "message": "the web session and the admin panel sign in through better-auth"
-      },
+        "scope": "users",
+        "message": "\"Add user\" wherever a user is picked"
+      }
+    ],
+    "bugFixes": [
       {
-        "scope": "accounts",
-        "message": "sign in with a code sent by email"
+        "scope": "backend",
+        "message": "a cloud backup whose completion answer is lost finishes instead of failing"
       },
       {
         "scope": "backend",
-        "message": "every sign-in goes through better-auth, stateless"
-      },
-      {
-        "scope": "desktop",
-        "message": "sign in to Church Hub Cloud with Apple on the PC"
-      },
-      {
-        "scope": "web",
-        "message": "delete the account from Settings › Church Hub Cloud"
+        "message": "a conditional write whose answer is lost isn't a false conflict; every bucket call has a deadline"
       },
       {
         "scope": "backend",
-        "message": "delete an account, revoke Apple's grant, act on Apple's notifications"
+        "message": "the startup bucket check can't hang: a deadline per attempt, no hidden retries, sync degrades instead"
       },
       {
-        "scope": "web",
-        "message": "Sign in with Apple beside Google"
-      },
-      {
-        "scope": "backend",
-        "message": "Sign in with Apple, beside Google"
-      },
-      {
-        "scope": "phone-start",
-        "message": "without a church computer, the phone browses songs and the Bible, read only"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the phone's guest and demo get the hub's sample songs"
-      },
-      {
-        "scope": "song-sources",
-        "message": "publish-library writes a library's files with --out, no token"
-      },
-      {
-        "scope": "phone-start",
-        "message": "a phone guest downloads songs from Church Hub's library"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the phone app ships no lyrics or Bible; its demo reads them online"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the phone app reads its built-in backgrounds from the hub"
-      },
-      {
-        "scope": "phone-join",
-        "message": "Settings › Server connection names the invite, not the tunnel"
-      },
-      {
-        "scope": "songs",
-        "message": "say more songs are still loading on a guest's start"
-      },
-      {
-        "scope": "server",
-        "message": "seed default songs in slices, and say the song library loads"
-      },
-      {
-        "scope": "landing",
-        "message": "prove the search, tighten the day's words"
-      },
-      {
-        "scope": "privacy",
-        "message": "each device asks before it shares usage data"
-      },
-      {
-        "scope": "landing",
-        "message": "song keys on a phone, live translation up close"
-      },
-      {
-        "scope": "app-links",
-        "message": "invites open the phone app"
-      },
-      {
-        "scope": "phone-join",
-        "message": "an invite connects the phone app to its church"
-      },
-      {
-        "scope": "landing",
-        "message": "list what the day leaves out as a spec sheet"
-      },
-      {
-        "scope": "landing",
-        "message": "tell the whole church day, each chapter on a real screen"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the guest goes on in the first screen's look; calmer first screen"
-      },
-      {
-        "scope": "share",
-        "message": "\"Add user\" under the users to invite into the app"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the phone app opens without a church computer"
-      },
-      {
-        "scope": "app-links",
-        "message": "the web app's Android banner opens the app by churchhub://"
+        "scope": "deploy",
+        "message": "the web app's image copies the landing's release helpers the Install dialog uses"
       },
       {
         "scope": "web-app",
-        "message": "the Android banner opens the app by its churchhub scheme"
+        "message": "/mixing is an app route, not a church's address"
+      },
+      {
+        "scope": "gallery",
+        "message": "a cloud media copy keeps its one-writer claim until the file is checked and in place"
       },
       {
         "scope": "web-app",
-        "message": "invites, shared songs and the admin panel stay in the browser"
+        "message": "writes during an in-memory first sync or guest fill reach storage before they are answered; the guest fill is in memory again"
       },
       {
-        "scope": "web-app",
-        "message": "assetlinks.json lists Google Play's app-signing key"
+        "scope": "e2e",
+        "message": "a shared screen's slide counts as changed only when the old one leaves"
       },
       {
-        "scope": "web",
-        "message": "the hub tells iOS which links the phone app opens"
+        "scope": "presentation",
+        "message": "the preview counts as drawn only with the live slide in it; the demo's ready no longer races it"
       },
       {
-        "scope": "app-links",
-        "message": "the phone app opens a hub link on the web app's page"
+        "scope": "e2e",
+        "message": "the release check runs in 4 balanced shards per OS; obs-relay, song-link, slide-style and live-mesh fixed"
       },
       {
-        "scope": "tauri",
-        "message": "the phone apps take the hub's links as app links"
-      },
-      {
-        "scope": "web-app",
-        "message": "iPhones get the Smart App Banner (App Store id 6846588018)"
-      },
-      {
-        "scope": "web-app",
-        "message": "pages keep the app banner's height clear at their top"
-      },
-      {
-        "scope": "web-app",
-        "message": "offer the store app on phones"
-      },
-      {
-        "scope": "web-app",
-        "message": "serve the app-link files iOS and Android verify"
+        "scope": "sync",
+        "message": "one malformed change can't stop a church's sync"
       },
       {
         "scope": "screens",
-        "message": "the clock shows with songs, verses and announcements by default"
+        "message": "an account without screen access asks for no screens and gets no endless preview"
       },
       {
-        "scope": "share",
-        "message": "Copy turns into a check that says \"Copied\", then comes back"
+        "scope": "web-app",
+        "message": "the installed web app keeps one identity: id \"/\", start_url \"/present\", scope \"/\""
       },
       {
-        "scope": "share",
-        "message": "review pass on the steps and the Shared links page"
+        "scope": "modals",
+        "message": "Escape closes a question only through its own state; live-mesh times the slide moves"
       },
       {
-        "scope": "share",
-        "message": "\"Share\" step by step, and Settings › Shared links"
+        "scope": null,
+        "message": "settings pages no longer scroll the window; specs read the reworded texts and the new preview toggle"
       },
       {
-        "scope": "access-links",
-        "message": "links that sign someone in as one of the users"
+        "scope": "web-app",
+        "message": "the Android app banner keeps its space from the first paint; the slide style spec selects a real word"
       },
+      {
+        "scope": "ci",
+        "message": "e2e waits for a phone's first sync as long as it keeps arriving; Windows cloud backups delete their temp copy"
+      },
+      {
+        "scope": "web-app",
+        "message": "every page fits the screen; the preview starts hidden"
+      },
+      {
+        "scope": "phone",
+        "message": "the demo works on the phone; songs and the Bible browsing are removed"
+      },
+      {
+        "scope": "shared-screens",
+        "message": "a closed room isn't a failed direct connection"
+      },
+      {
+        "scope": "mobile",
+        "message": "the phone apps get the Church Hub icon and name"
+      },
+      {
+        "scope": "public-app",
+        "message": "the song search field has an edge in light and dark"
+      },
+      {
+        "scope": "backend",
+        "message": "the image copies the client's whole locales folder"
+      }
+    ],
+    "changes": [
+      {
+        "scope": null,
+        "message": "T-311 Mac: the Intel (x64) app opens again (dyld: libswiftCoreMedia.dylib, no LC_RPATH)"
+      },
+      {
+        "scope": null,
+        "message": "T-309 Mac: the Intel build running under Rosetta updates to the Apple Silicon build"
+      },
+      {
+        "scope": null,
+        "message": "the app asks for macOS 13, which its sidecar needs; TestFlight upload with altool --upload-package"
+      },
+      {
+        "scope": null,
+        "message": "the local-backup test gets the time its four checked backups take"
+      },
+      {
+        "scope": null,
+        "message": "database export: answer an Error's message only, never the thrown value"
+      },
+      {
+        "scope": null,
+        "message": "release notes: v0.1.112 carries the notes written for v0.1.110, which was never tagged"
+      },
+      {
+        "scope": null,
+        "message": "T-226 Rebuild and install the Mac and phone apps from the final release"
+      },
+      {
+        "scope": null,
+        "message": "T-257 Release v0.1.110"
+      },
+      {
+        "scope": null,
+        "message": "T-301 Prompt audit of CLAUDE.md, .claude rules, agents, skills and hooks: apply the plain fixes by PR; six wait for the owner"
+      },
+      {
+        "scope": null,
+        "message": "T-273 Release v0.1.111"
+      },
+      {
+        "scope": null,
+        "message": "T-259 Every Church Hub app is light on CPU, RAM and network"
+      },
+      {
+        "scope": null,
+        "message": "T-237 Chat without the church PC, end-to-end encrypted"
+      },
+      {
+        "scope": "desktop",
+        "message": "the desktop app is named Church Hub, and church-hub installs update in place"
+      },
+      {
+        "scope": "web-app",
+        "message": "the guest's library fills on storage again, not in memory"
+      },
+      {
+        "scope": "web-app",
+        "message": "a guest's library fills in memory and saves once: 17 s to 8.5 s"
+      },
+      {
+        "scope": "sync",
+        "message": "a phone's first sync applies in memory and saves once: 14 s to 6 s for 26,000 songs"
+      },
+      {
+        "scope": "users",
+        "message": "the cloud page card is \"Church page\", not a second \"Public\""
+      },
+      {
+        "scope": null,
+        "message": "an extra server stops the way the desktop shell stops it, so Windows runs its shutdown"
+      },
+      {
+        "scope": "search",
+        "message": "a first sync's search vocabulary updates in one pass"
+      },
+      {
+        "scope": null,
+        "message": "every remaining English error, dialog and server page reads in the app's language"
+      },
+      {
+        "scope": null,
+        "message": "the program picker spec waits for the programs before it picks"
+      },
+      {
+        "scope": "screen-link-from-phone",
+        "message": "escape the expected link's addresses"
+      }
+    ],
+    "written": {
+      "en": {
+        "features": [
+          "Worship team: every desktop app has two worship team accounts. The Worship team lead makes presentations, fills them in and approves changes; the Worship team follows the screens on their own phones, opens any screen full screen and proposes changes to a presentation for a lead or an administrator to approve.",
+          "Messages between the worship team and the control room: groups shown as tabs, unread counts, notifications on the computer and on phones, clearing a group, and secret guest links. Where the church turns its chat on in Church Hub Cloud, messages keep going while the church computer is off, encrypted end to end.",
+          "The worship team proposes songs, slides and verses to the control room; each proposal is a card in Messages, answered from there, and Proposals is a side panel with a count, like Bookmarks.",
+          "A Mixing page for Behringer X32 and X Air consoles: a default mix, scene and song overrides, every console setting, and Changes with Undo, on a computer or a phone. A demo mixer lets you try it without a console.",
+          "Music plays from the sidebar and the page header: play or pause, stop and the volume. The queue can repeat, and starting the music at volume 0 is an option.",
+          "Music, Live Stream and Live Translation each have their own permission. An account that can't see the screens or present (like Public) gets songs and the Bible without the current screen, Previous and Next or clickable slides, and a link or QR code that signs someone in as an administrator asks first.",
+          "On a phone: one live bar at the bottom of every page shows what is live, with hide, previous and a bigger next; a menu button opens the pages; a song's versions open from its ⋯ menu; every button, slider and tab is big enough for a finger.",
+          "The phone app opens the camera on the computer's QR code at once, an invite link pasted on the Connect screen joins its church, and making an invite turns on Access from anywhere so the link also works from outside.",
+          "Songs and Bible reopen the page last open on them, and a button opens what is on screen. Right-click a page in the sidebar to open it in a new window.",
+          "Setting up a new computer: a large Continue with Google, then a page of its own for the church's name, city and country, chosen from a list you can search.",
+          "Church Hub is lighter on CPU, memory and network on every device and stays quiet when idle; pages and the chat open with their content straight away, lists glide to the next verse, slide or result, and a phone's first sync is more than twice as fast.",
+          "Gallery files keep the name they were uploaded with, a Bible reading in a program no longer needs a reader's name, and \"Add user\" is there wherever you pick a user."
+        ],
+        "bugFixes": [
+          "Church Hub opens again on Macs with an Intel processor, and a Mac with an Apple chip that has the Intel version installed moves to its own version at the next update, so it keeps opening on later versions of macOS.",
+          "Joining a church from a phone with an invite no longer hangs on \"Connecting…\"; if the computer can't be reached, it stops after 45 seconds and says so.",
+          "A song's Amen, key and title now fade out together with its lyrics.",
+          "A gallery file deleted while it is shown comes off every screen and the preview, and deleted files no longer come back.",
+          "Bible: \"Psalmul 23\" opens Psalms 23, reloading keeps the chapter you were on, Back stays on the books, and Next and Previous on a topic's verse walk that topic's passages.",
+          "Backups are sturdier: each one is a consistent, checked copy, even while songs update, and never holds chat messages; a cloud backup no longer fails when its last answer is lost, one bad change can't stop a church's sync, and starting up no longer hangs on the cloud check.",
+          "Each device keeps its own language and theme and opens in the current light or dark from the first moment, and every remaining English error, dialog and server page now reads in the app's language.",
+          "A deleted song disappears from every connected app, and a device joining the church keeps showing what is live while it loads the church.",
+          "On a phone, tabs keep their whole names (scrolling sideways when needed), the Versions sheet shows its whole title, and the invite's checkbox stays visible after you tick it.",
+          "After a restart, Play plays the track shown, and the volume stays where you last set it.",
+          "Delete, clear, stop and sign-out buttons share one clear colour, distinct from the red of what is on the projector.",
+          "The computer asks to find devices on the local network only when you make the first invite link, not at start-up, and opening a presentation's templates no longer freezes the app."
+        ]
+      },
+      "ro": {
+        "features": [
+          "Echipa de laudă: fiecare aplicație de pe calculator are două conturi pentru echipă. Liderul echipei de laudă face prezentări, le completează și aprobă modificările; Echipa de laudă urmărește ecranele pe telefon, deschide orice ecran pe tot ecranul și propune modificări la o prezentare, pe care le aprobă un lider sau un administrator.",
+          "Mesaje între echipa de laudă și Proiecție: grupuri afișate ca file, numărul mesajelor necitite, notificări pe calculator și pe telefon, golirea unui grup și linkuri secrete pentru invitați. Unde biserica pornește chatul în Church Hub Cloud, mesajele merg și când calculatorul bisericii e oprit, criptate integral.",
+          "Echipa de laudă propune cântări, slide-uri și versete la Proiecție. Fiecare propunere apare în Mesaje și primește răspuns de acolo, iar Propuneri e un panou lateral cu un contor, ca Marcaje.",
+          "Pagina Mixaj pentru mixerele Behringer X32 și X Air: un mixaj implicit, ajustări pe scenă și pe cântare, toate setările mixerului și Modificări cu Anulare, de pe calculator sau de pe telefon. Cu mixerul demo îl poți încerca și fără mixer.",
+          "Muzica se controlează din bara laterală și din antetul paginii: pornești, oprești și reglezi volumul. Lista se poate repeta, iar pornirea muzicii cu volumul la 0 e o opțiune.",
+          "Muzica, Transmisiunea live și Traducerea live au fiecare permisiunea lor. Un cont care nu vede ecranele sau nu poate proiecta (ca Public) are cântările și Biblia fără ecranul curent, fără Înainte și Înapoi și fără slide-uri pe care să dai clic, iar un link sau un cod QR care conectează pe cineva ca administrator cere întâi confirmare.",
+          "Pe telefon: o singură bară live, jos pe fiecare pagină, arată ce e pe ecran, cu ascunde, înapoi și un buton mai mare pentru înainte; un buton de meniu deschide paginile; versiunile unei cântări se deschid din meniul ⋯; toate butoanele, glisoarele și filele se apasă ușor cu degetul.",
+          "Aplicația de telefon deschide camera direct pe codul QR de pe calculator, un link de invitație lipit în ecranul Conectare te alătură bisericii, iar crearea unei invitații pornește Acces de oriunde, ca linkul să meargă și din afara bisericii.",
+          "Cântări și Biblia redeschid pagina la care ai rămas, iar un buton deschide ce e acum pe ecran. Clic dreapta pe o pagină din bara laterală o deschide într-o fereastră nouă.",
+          "La configurarea unui calculator nou: un buton mare Continuă cu Google, apoi o pagină separată pentru numele bisericii, oraș și țară, aleasă dintr-o listă în care poți căuta.",
+          "Church Hub folosește mai puțin procesorul, memoria și rețeaua pe fiecare dispozitiv și stă liniștit când nu e folosit; paginile și chatul se deschid imediat cu conținutul lor, listele alunecă lin la următorul verset, slide sau rezultat, iar prima sincronizare pe telefon e de peste două ori mai rapidă.",
+          "Fișierele din galerie își păstrează numele cu care au fost încărcate, o citire din Biblie într-un program nu mai cere numele cititorului, iar „Adaugă utilizator” apare oriunde alegi un utilizator."
+        ],
+        "bugFixes": [
+          "Church Hub se deschide din nou pe Mac-urile cu procesor Intel, iar un Mac cu cip Apple pe care e instalată versiunea pentru Intel trece la versiunea lui la următoarea actualizare, ca să se deschidă și pe versiunile viitoare de macOS.",
+          "Conectarea la biserică de pe telefon printr-o invitație nu mai rămâne blocată la „Se conectează…”; dacă nu ajunge la calculator, se oprește după 45 de secunde și îți spune.",
+          "„Amin”, tonalitatea și titlul unei cântări dispar acum odată cu versurile.",
+          "Un fișier din galerie șters cât timp e pe ecran dispare de pe toate ecranele și din previzualizare, iar fișierele șterse nu mai reapar.",
+          "Biblia: „Psalmul 23” deschide Psalmii 23, la reîncărcare rămâi la capitolul deschis, Înapoi rămâne la cărți, iar Înainte și Înapoi pe un verset dintr-o temă merg prin pasajele temei.",
+          "Copiile de siguranță sunt mai sigure: fiecare e o copie întreagă și verificată, chiar și cât se actualizează cântările, și nu conține niciodată mesaje din chat; o copie în cloud nu mai eșuează când se pierde ultimul răspuns, o modificare greșită nu mai oprește sincronizarea bisericii, iar pornirea nu se mai blochează la verificarea cloudului.",
+          "Fiecare dispozitiv își păstrează limba și tema și se deschide din prima clipă în modul luminos sau întunecat ales, iar toate erorile, dialogurile și paginile de server rămase în engleză apar acum în limba aplicației.",
+          "O cântare ștearsă dispare din toate aplicațiile conectate, iar un dispozitiv care se alătură bisericii arată în continuare ce e pe ecran cât timp încarcă datele bisericii.",
+          "Pe telefon, filele își păstrează numele întreg (derulând lateral când e nevoie), panoul Versiuni își arată titlul întreg, iar bifa din invitație rămâne vizibilă după ce o bifezi.",
+          "După o repornire, butonul de pornire redă piesa afișată, iar volumul rămâne cel setat ultima dată.",
+          "Butoanele de ștergere, golire, oprire și deconectare au aceeași culoare, diferită de roșul a ceea ce e pe proiector.",
+          "Calculatorul cere permisiunea de a găsi dispozitive în rețeaua locală abia când faci primul link de invitație, nu la pornire, iar deschiderea șabloanelor unei prezentări nu mai blochează aplicația."
+        ]
+      }
+    }
+  },
+  {
+    "version": "0.1.109",
+    "date": "2026-12-13T20:45:11+02:00",
+    "features": [
       {
         "scope": "sidebar",
         "message": "open page windows at 80% of the screen, centred"
@@ -213,306 +297,6 @@
       }
     ],
     "bugFixes": [
-      {
-        "scope": "phone-start",
-        "message": "the first screen takes the phone's light or dark appearance"
-      },
-      {
-        "scope": "bible",
-        "message": "a Romanian Bible from Radio Crestin gets Romanian book names and ș ț"
-      },
-      {
-        "scope": "live-translation",
-        "message": "settings from before the engine choice keep Gemini and its voice"
-      },
-      {
-        "scope": "accounts",
-        "message": "the church PC's sign-in leaves its browser no session; a session names the login just used"
-      },
-      {
-        "scope": "accounts",
-        "message": "the email ledger forgets deleted accounts, counts IPv6 by /64, caps the reserve per address"
-      },
-      {
-        "scope": "accounts",
-        "message": "a code request answered without a code counts the address as a sent one does"
-      },
-      {
-        "scope": "backend",
-        "message": "package-lock.json carries better-auth and its dependencies"
-      },
-      {
-        "scope": "public-app",
-        "message": "why a deletion failed stays shown when its page mounts again"
-      },
-      {
-        "scope": "app-links",
-        "message": "the demo starts on its own first page, not the app's launch link"
-      },
-      {
-        "scope": "phone-start",
-        "message": "a hub link tapped in the demo leaves it for the app"
-      },
-      {
-        "scope": "deploy",
-        "message": "the public image's /assets/ answers other origins and their preflight"
-      },
-      {
-        "scope": "song-sources",
-        "message": "publish-library --out writes only inside its folder"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the demo offers no Bible download and no gallery upload"
-      },
-      {
-        "scope": "phone-browse",
-        "message": "the Bible with the computer's own parser, guarded; the song's id in history"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the demo's dead ends lead back, Back works, and real failures are reported"
-      },
-      {
-        "scope": "public-app",
-        "message": "a library read tells the network's failure from a bad file"
-      },
-      {
-        "scope": "demo",
-        "message": "the landing's framed demo no longer takes the keyboard at start"
-      },
-      {
-        "scope": "songs",
-        "message": "the \"Add a version\" dialog puts the keyboard in its search when it opens"
-      },
-      {
-        "scope": "privacy",
-        "message": "scrub escaped JSON, quoted values, headers and random runs"
-      },
-      {
-        "scope": "privacy",
-        "message": "request failures reach PostHog as their type only"
-      },
-      {
-        "scope": "privacy",
-        "message": "addresses in recorded styles are scrubbed"
-      },
-      {
-        "scope": "privacy",
-        "message": "pages without a WebSocket re-check the usage-data answer"
-      },
-      {
-        "scope": "privacy",
-        "message": "nothing goes to PostHog after a no, not even a flags request"
-      },
-      {
-        "scope": "privacy",
-        "message": "PostHog starts with only the recorder and error capture"
-      },
-      {
-        "scope": "bible",
-        "message": "a verse picked in the next chapter after a search is the one presented"
-      },
-      {
-        "scope": "bible",
-        "message": "the page's own verses coming back no longer step it back"
-      },
-      {
-        "scope": "presentation",
-        "message": "a present's late answer no longer overwrites a newer state"
-      },
-      {
-        "scope": "privacy",
-        "message": "scrub names of any length, any spacing, before the cut"
-      },
-      {
-        "scope": "web-image",
-        "message": "the public image copies the built-in gallery video its build reads"
-      },
-      {
-        "scope": "screenshots",
-        "message": "a shot's device is any of the script's devices, the desktop by default"
-      },
-      {
-        "scope": "live-translation",
-        "message": "a first setup gets a voice its engine has"
-      },
-      {
-        "scope": "web-app",
-        "message": "a removed device sees the notice at its church's address"
-      },
-      {
-        "scope": "screenshots",
-        "message": "a real edit for the song-history shot"
-      },
-      {
-        "scope": "fixtures",
-        "message": "the bundled songs carry nothing of the PC they came from"
-      },
-      {
-        "scope": "fixtures",
-        "message": "Romanian songs write ă, not the ã of an old encoding"
-      },
-      {
-        "scope": "privacy",
-        "message": "no network or console event in a recording, whatever PostHog asks"
-      },
-      {
-        "scope": "demo",
-        "message": "the demo never calls the backend's member routes"
-      },
-      {
-        "scope": "bible",
-        "message": "rebuild the verse search index after the letters migration"
-      },
-      {
-        "scope": "privacy",
-        "message": "a no in another window stops this one even offline"
-      },
-      {
-        "scope": "privacy",
-        "message": "scrub secrets under any name, link secrets and real paths"
-      },
-      {
-        "scope": "privacy",
-        "message": "screen recordings mask attributes, links and addresses"
-      },
-      {
-        "scope": "privacy",
-        "message": "every open window follows a usage-data change at once"
-      },
-      {
-        "scope": "privacy",
-        "message": "a no deletes the computer's device id"
-      },
-      {
-        "scope": "browser-server",
-        "message": "a start with nowhere to save no longer says it saves"
-      },
-      {
-        "scope": "app",
-        "message": "the loading page stays until the live preview drew its slide"
-      },
-      {
-        "scope": "song-sources",
-        "message": "songs from a source get Romanian's comma-below letters"
-      },
-      {
-        "scope": "bible",
-        "message": "installed Romanian Bibles get the comma-below letters"
-      },
-      {
-        "scope": "fixtures",
-        "message": "bundled Bible and songs with Romanian's comma-below letters"
-      },
-      {
-        "scope": "privacy",
-        "message": "client errors stay in the local log"
-      },
-      {
-        "scope": "listener",
-        "message": "drop the language code beside each language"
-      },
-      {
-        "scope": "live-translation",
-        "message": "name languages in the app's language"
-      },
-      {
-        "scope": "deploy",
-        "message": "the public image builds with the built-in gallery files"
-      },
-      {
-        "scope": "privacy",
-        "message": "analytics.json is written whole, and a panic report can't abort"
-      },
-      {
-        "scope": "demo",
-        "message": "say it is ready once its song is on screen"
-      },
-      {
-        "scope": "app",
-        "message": "the loading page stays over a song page's and a live preview's own wait"
-      },
-      {
-        "scope": "landing",
-        "message": "every story title starts at the rail; screens for readers"
-      },
-      {
-        "scope": "privacy",
-        "message": "the computer keeps its device id after a no"
-      },
-      {
-        "scope": "landing",
-        "message": "the story's titles keep their width on tablets"
-      },
-      {
-        "scope": "privacy",
-        "message": "the computer's server and shell report only once it accepted"
-      },
-      {
-        "scope": "phone-start",
-        "message": "a guest start that fails tries again from the first screen"
-      },
-      {
-        "scope": "worktree-setup",
-        "message": "copy every external binary tauri-build needs"
-      },
-      {
-        "scope": "fixtures",
-        "message": "a dump keeps which screen is the preview and closes on Escape"
-      },
-      {
-        "scope": "tauri",
-        "message": "the shell reports only while usage data is shared"
-      },
-      {
-        "scope": "sidebar-config",
-        "message": "a phone used without an account says what needs the computer"
-      },
-      {
-        "scope": "app-links",
-        "message": "a link leads the phone to Church Hub's backends only"
-      },
-      {
-        "scope": null,
-        "message": "Stop cancels a start, and every stop or quit ends the stream properly"
-      },
-      {
-        "scope": null,
-        "message": "OBS is known by its key, needs OBS 28+, and keeps its own settings"
-      },
-      {
-        "scope": null,
-        "message": "cameras and microphones are opened by their unique id"
-      },
-      {
-        "scope": null,
-        "message": "YouTube gets the stream over RTMPS only, its certificate checked"
-      },
-      {
-        "scope": "shared-screens",
-        "message": "the viewer reads the relay through relayFetch"
-      },
-      {
-        "scope": "web-app",
-        "message": "the app banner comes first in reading and tab order"
-      },
-      {
-        "scope": null,
-        "message": "the stream engine's restarts and first-frame waits end cleanly"
-      },
-      {
-        "scope": null,
-        "message": "an orphaned FFmpeg is recognised by its executable, not its command line"
-      },
-      {
-        "scope": "screens",
-        "message": "a saved design keeps its clock whatever the factory default"
-      },
-      {
-        "scope": "fixtures",
-        "message": "a fresh install's screens always start from the factory design"
-      },
       {
         "scope": "web",
         "message": "a song's link shows the song at once, on every device"
@@ -569,675 +353,7 @@
     "changes": [
       {
         "scope": null,
-        "message": "release notes: v0.1.109 lists the Bible names and the phone's theme"
-      },
-      {
-        "scope": null,
-        "message": "the shots on made-up songs, a public-domain Bible, and the phone with no computer"
-      },
-      {
-        "scope": null,
-        "message": "the program seed takes its songs and words; the usage prompt is answered"
-      },
-      {
-        "scope": null,
-        "message": "release notes: v0.1.109"
-      },
-      {
-        "scope": null,
-        "message": "the early-tab spec waits for Hope's server, not the guest's"
-      },
-      {
-        "scope": null,
-        "message": "the browser server has no church computer's answer"
-      },
-      {
-        "scope": null,
-        "message": "the realistic church's songs carry what a PC sends for them"
-      },
-      {
-        "scope": null,
-        "message": "decoded value ends become stand-ins, restored to their escapes"
-      },
-      {
-        "scope": null,
-        "message": "the store forms' privacy fix is in the release"
-      },
-      {
-        "scope": null,
-        "message": "percent-decoding keeps escapes that end a value"
-      },
-      {
-        "scope": null,
-        "message": "recording stars data-*-id attributes, scrubs in-page links, routes matchedUrl"
-      },
-      {
-        "scope": null,
-        "message": "a no in Settings stops this window before the server answers"
-      },
-      {
-        "scope": null,
-        "message": "a no drops what PostHog had queued, and stops the recorder opted out"
-      },
-      {
-        "scope": "backend",
-        "message": "the visitor's address read in one place, requestIp"
-      },
-      {
-        "scope": null,
-        "message": "scrub decodes percent-encoding; more secret names and token shapes"
-      },
-      {
-        "scope": "admin",
-        "message": "group the accounts imports with the others"
-      },
-      {
-        "scope": "backend",
-        "message": "a church is owned by an account, a verified email"
-      },
-      {
-        "scope": "accounts",
-        "message": "the privacy policy's account part; sign-in codes and the email ledger kept only as long as needed"
-      },
-      {
-        "scope": "backend",
-        "message": "an account is a subject, not a Google sub"
-      },
-      {
-        "scope": "mobile-apps",
-        "message": "the phone build leaves out the first songs carried in the worker too"
-      },
-      {
-        "scope": null,
-        "message": "the signed app carries the camera and microphone again"
-      },
-      {
-        "scope": null,
-        "message": "the Bible specs open the book and chapter by their exact names"
-      },
-      {
-        "scope": null,
-        "message": "Merge branch 'feat/demo-screen-new-tab' into release/2026-12-13"
-      },
-      {
-        "scope": null,
-        "message": "the hero's church screen opens in a new tab, in step with the app"
-      },
-      {
-        "scope": null,
-        "message": "its screen joins the landing tab's demo session from a tab of its own"
-      },
-      {
-        "scope": null,
-        "message": "browser-server: a page can follow another tab's server without ever running one"
-      },
-      {
-        "scope": null,
-        "message": "the deletion notes give the web app's Delete account path"
-      },
-      {
-        "scope": null,
-        "message": "the store notes name the browse button and both Bibles"
-      },
-      {
-        "scope": null,
-        "message": "Play's deletion link is hub.radiocrestin.ro/account"
-      },
-      {
-        "scope": "phone-start",
-        "message": "Church Hub on your phone; the Bible versions named"
-      },
-      {
-        "scope": null,
-        "message": "the store texts say the phone app works with the desktop app"
-      },
-      {
-        "scope": null,
-        "message": "the store texts and review notes state today's content"
-      },
-      {
-        "scope": null,
-        "message": "the store listing describes the app plainly again"
-      },
-      {
-        "scope": null,
-        "message": "the WebRTC spec no longer counts the gallery as a PC-only page"
-      },
-      {
-        "scope": null,
-        "message": "the library and cloud owner specs read the reworded buttons"
-      },
-      {
-        "scope": null,
-        "message": "the audify prebuild spec passes in a fresh checkout too"
-      },
-      {
-        "scope": null,
-        "message": "the every-table cloud sync spec leaves no bookmarks behind"
-      },
-      {
-        "scope": null,
-        "message": "specs read the release's reworded copy"
-      },
-      {
-        "scope": null,
-        "message": "the start countdown reads \"Starts in 3 s\" in the page's language, no longer the server's English"
-      },
-      {
-        "scope": null,
-        "message": "the camera and relay specs read the release's reworded Start, Stop and countdown texts, and wait for the camera settings to save"
-      },
-      {
-        "scope": "client",
-        "message": "the desktop build ships no song or Bible fixtures either"
-      },
-      {
-        "scope": null,
-        "message": "the live translation shots name each language, without codes"
-      },
-      {
-        "scope": null,
-        "message": "a first live translation setup is Romanian to English only"
-      },
-      {
-        "scope": "demo",
-        "message": "the demo only sets its songs' keys, no longer rewrites their text"
-      },
-      {
-        "scope": null,
-        "message": "the listener-link notice spec reads the current copy"
-      },
-      {
-        "scope": null,
-        "message": "the video tour clicks like a person, and moves faster"
-      },
-      {
-        "scope": "privacy",
-        "message": "bound the scrub's repetitions and cap its texts"
-      },
-      {
-        "scope": null,
-        "message": "the store listing presents the phone app as a remote control"
-      },
-      {
-        "scope": "phone-start",
-        "message": "no Church Hub library search on the phone for now"
-      },
-      {
-        "scope": null,
-        "message": "the fingertip on the remote's Next uses the room's own white"
-      },
-      {
-        "scope": null,
-        "message": "the church day's phones read close up, and the rooms work without the script"
-      },
-      {
-        "scope": "privacy",
-        "message": "ids deleted on a no, live changes, masked recordings"
-      },
-      {
-        "scope": null,
-        "message": "each chapter of the church day on the devices it happens on"
-      },
-      {
-        "scope": null,
-        "message": "the church day's computer in a 1024 x 640 window, and a guest's listener page"
-      },
-      {
-        "scope": null,
-        "message": "the framed demo's ready without a fade, and its start's new numbers"
-      },
-      {
-        "scope": "browser-server",
-        "message": "the first songs come inside the worker's script"
-      },
-      {
-        "scope": "browser-server",
-        "message": "sqlite-wasm downloads beside the server worker's script"
-      },
-      {
-        "scope": "demo",
-        "message": "framed in a landing page, its loading page leaves without a fade"
-      },
-      {
-        "scope": "phone-start",
-        "message": "the guest keeps songs and presentations, not programs"
-      },
-      {
-        "scope": null,
-        "message": "without Rosetta, the signed build skips only the Intel smoke run"
-      },
-      {
-        "scope": null,
-        "message": "the store answers follow the user's decisions"
-      },
-      {
-        "scope": null,
-        "message": "a small, quiet video demo button and a shorter hint beside it"
-      },
-      {
-        "scope": null,
-        "message": "the planned store lines use the first screen's own buttons"
-      },
-      {
-        "scope": "privacy",
-        "message": "the switch being on by default never skips a device's question"
-      },
-      {
-        "scope": null,
-        "message": "the demo is ready once its song is on screen, the library after it"
-      },
-      {
-        "scope": "browser-server",
-        "message": "a guest's and the demo's library downloads once the page shows"
-      },
-      {
-        "scope": null,
-        "message": "the demo and a guest open on their first songs, the library after"
-      },
-      {
-        "scope": "server",
-        "message": "the sliced songs seed gives time-ordered sync identities"
-      },
-      {
-        "scope": "browser-server",
-        "message": "log how long the song library took to fill in"
-      },
-      {
-        "scope": "browser-server",
-        "message": "a guest or the demo opens on its first songs"
-      },
-      {
-        "scope": "browser-server",
-        "message": "background work waits out a page's request chains"
-      },
-      {
-        "scope": null,
-        "message": "the FAQ says Church Hub Cloud works without an account too"
-      },
-      {
-        "scope": "landing",
-        "message": "the church day's chapters and the shots behind them"
-      },
-      {
-        "scope": "phone-join",
-        "message": "the unreachable-computer hint names the setting as the app does"
-      },
-      {
-        "scope": null,
-        "message": "store forms and phone privacy for opt-in, anonymous analytics"
-      },
-      {
-        "scope": null,
-        "message": "the reviewer account gets the Presenter role, the one that exists"
-      },
-      {
-        "scope": null,
-        "message": "store listings for the phone app"
-      },
-      {
-        "scope": null,
-        "message": "the privacy policy covers the phone apps"
-      },
-      {
-        "scope": null,
-        "message": "a wider hero app, the video demo top left, the scene held while scrolling"
-      },
-      {
-        "scope": "public-app",
-        "message": "the join steps the phone app reuses, on their own"
-      },
-      {
-        "scope": null,
-        "message": "no Terminal step under the macOS downloads"
-      },
-      {
-        "scope": "screenshots",
-        "message": "take the landing's church-day scenes"
-      },
-      {
-        "scope": null,
-        "message": "render the phone app's store graphics from the real client"
-      },
-      {
-        "scope": null,
-        "message": "the signed build checks for Rosetta before it starts"
-      },
-      {
-        "scope": null,
-        "message": "--app proves the bundle's signature lets the JIT run"
-      },
-      {
-        "scope": null,
-        "message": "a missing MIDI prebuild stops the sidecar build"
-      },
-      {
-        "scope": "mobile-apps",
-        "message": "the phone app without a church computer"
-      },
-      {
-        "scope": null,
-        "message": "no xattr step for the signed macOS app"
-      },
-      {
-        "scope": null,
-        "message": "the sidecar follows tauri build's target; CI's Intel Mac gets x64 code"
-      },
-      {
-        "scope": null,
-        "message": "the hero is the real app, preloaded, in a window that fits the screen"
-      },
-      {
-        "scope": null,
-        "message": "a bigger mark and name in the header"
-      },
-      {
-        "scope": null,
-        "message": "web app: the service worker leaves the landing and its demo to the network when their address has a query"
-      },
-      {
-        "scope": null,
-        "message": "how long the signed macOS build takes"
-      },
-      {
-        "scope": null,
-        "message": "signed macOS builds, and where they fit in a release"
-      },
-      {
-        "scope": null,
-        "message": "put the signed macOS build on a release, with --dry-run"
-      },
-      {
-        "scope": null,
-        "message": "build the macOS app signed and notarized on the release Mac"
-      },
-      {
-        "scope": null,
-        "message": "the stand-in YouTube receiver starts no listener once closed, so none outlives its spec"
-      },
-      {
-        "scope": "privacy",
-        "message": "the policy lists what the desktop app itself sends"
-      },
-      {
-        "scope": null,
-        "message": "the six settings links sit in even rows (3 by 2 on wide screens)"
-      },
-      {
-        "scope": null,
-        "message": "web app: the Android banner's effect cleanup returns nothing"
-      },
-      {
-        "scope": null,
-        "message": "share the screenshot demo between the README and store scripts"
-      },
-      {
-        "scope": null,
-        "message": "the livestream hub end to end: one camera stream to YouTube and HLS with subtitles, and the webhook and events.jsonl carry the same events"
-      },
-      {
-        "scope": null,
-        "message": "the sidecar's entitlements cover Bun's needs under a hardened runtime"
-      },
-      {
-        "scope": "app-links",
-        "message": "the hub's app-link files come from the web app's build"
-      },
-      {
-        "scope": null,
-        "message": "entitlements narrowed to camera, microphone and JIT"
-      },
-      {
-        "scope": null,
-        "message": "--app checks the sidecar a built bundle ships"
-      },
-      {
-        "scope": null,
-        "message": "compile.ts builds the sidecar for any target triple"
-      },
-      {
-        "scope": null,
-        "message": "the stream engine's rules, the keys on FFmpeg's argv, macOS signing"
-      },
-      {
-        "scope": null,
-        "message": "what the hub serves for app links, and where the store ids go"
-      },
-      {
-        "scope": null,
-        "message": "the iOS release script finds church-hub.ipa; Info.plist answers Apple's document and encryption questions"
-      },
-      {
-        "scope": null,
-        "message": "store builds as ro.radiocrestin.churchhub, signed on the release Mac"
-      },
-      {
-        "scope": null,
-        "message": "check the FFmpeg executable's own sha256 on every copy"
-      },
-      {
-        "scope": null,
-        "message": "the share dialog invites in Romanian (Invită)"
-      },
-      {
-        "scope": null,
-        "message": "each binary signed with its own entitlements: the sidecar Bun's JIT, FFmpeg the camera and microphone"
-      },
-      {
-        "scope": null,
-        "message": "the release's specs read the new wording; \"Now playing\" stays"
-      },
-      {
-        "scope": null,
-        "message": "the licence note lists each build's version, download and sha256"
-      },
-      {
-        "scope": null,
-        "message": "FFmpeg gets its own entitlements, camera and microphone only"
-      },
-      {
-        "scope": null,
-        "message": "the ingest key and OBS's saved stream settings name their feature, and have canaries"
-      },
-      {
-        "scope": null,
-        "message": "the OBS ingest is SRT with the key as passphrase, so a caller without it gets nothing in"
-      },
-      {
-        "scope": null,
-        "message": "plain texts for the rest of the app; specs follow the new wording"
-      },
-      {
-        "scope": null,
-        "message": "the share dialog keeps its title Share/Distribuie; specs read the reworded strings"
-      },
-      {
-        "scope": null,
-        "message": "a link in a new form waits for the backend that reads it; deploy the web app first"
-      },
-      {
-        "scope": null,
-        "message": "shared screens: a new link is short only once its relay takes short channels"
-      },
-      {
-        "scope": null,
-        "message": "shared screens: a v1 link keeps its relay and the PC's room (#c=v1…&r=…&p=…)"
-      },
-      {
-        "scope": null,
-        "message": "plain, native English and Romanian for the strings the livestream, sharing, sign-in and S3 branches added"
-      },
-      {
-        "scope": null,
-        "message": "stream source: the lock, OBS still streaming to Church Hub, and wrong values said plainly"
-      },
-      {
-        "scope": null,
-        "message": "a new ingest key or port reaches an OBS set to stream to Church Hub"
-      },
-      {
-        "scope": "webhooks",
-        "message": "time bound per attempt, address order, retries follow the saved webhook, refusing replays"
-      },
-      {
-        "scope": null,
-        "message": "the HLS panels import CopyValue from its new place (stream-engine moved it)"
-      },
-      {
-        "scope": null,
-        "message": "\"Off: set up again\" for a webhook without a URL; the form follows what was saved"
-      },
-      {
-        "scope": null,
-        "message": "IPv4 first, the other family after a timeout, 10 s per attempt"
-      },
-      {
-        "scope": null,
-        "message": "each retry uses the webhook as saved then; no URL, no delivery; the secret as typed"
-      },
-      {
-        "scope": null,
-        "message": "the HLS upload never loses a segment at Stop, follows an engine restart, takes corrected keys and finishes after a crash"
-      },
-      {
-        "scope": null,
-        "message": "the copied-link toast says who can open it"
-      },
-      {
-        "scope": null,
-        "message": "links to songs and presentations name them by uuid, the same on every device"
-      },
-      {
-        "scope": null,
-        "message": "programs carry their uuid; GET /api/schedules/by-uuid/:uuid finds this device's copy"
-      },
-      {
-        "scope": null,
-        "message": "the stream's FFmpeg stops with the sidecar, and an update never meets it locked"
-      },
-      {
-        "scope": null,
-        "message": "a page opened during a relay or camera stream shows it live"
-      },
-      {
-        "scope": null,
-        "message": "screen share: Windows previews find each window by its own handle, not windows-capture's list"
-      },
-      {
-        "scope": null,
-        "message": "screen share: the picker lists every screen and window at once; small previews follow one by one"
-      },
-      {
-        "scope": null,
-        "message": "each delivery connects to the address it checked, so the name can't be rebound in between"
-      },
-      {
-        "scope": null,
-        "message": "the compiled sidecar runs the bundled FFmpeg laid out next to it"
-      },
-      {
-        "scope": null,
-        "message": "the camera and OBS relay sources stream to a stand-in YouTube and the local HLS"
-      },
-      {
-        "scope": null,
-        "message": "a Stream source settings page, and the stream's source on the Live Stream page"
-      },
-      {
-        "scope": null,
-        "message": "Payload format opens the webhook's section of the API docs (Scalar's anchor)"
-      },
-      {
-        "scope": null,
-        "message": "Church Hub's webhook format, field by field: events, delivery, signature, examples, versioning"
-      },
-      {
-        "scope": null,
-        "message": "the URL is a secret like the signing secret; link-local addresses refused; failures as categories"
-      },
-      {
-        "scope": null,
-        "message": "s3 storage: the bucket form shows once the saved one has loaded, so a late load never replaces what was typed"
-      },
-      {
-        "scope": null,
-        "message": "every stream-session listener hears \"started\" before a change one of them makes"
-      },
-      {
-        "scope": null,
-        "message": "Church Hub's FFmpeg runs the relay (OBS → Church Hub) and camera sources"
-      },
-      {
-        "scope": null,
-        "message": "one OBS client; the live events and shared screens read the connected one's scene"
-      },
-      {
-        "scope": null,
-        "message": "bundle FFmpeg 9.1 (GPL) as church-hub-ffmpeg, pinned per OS with sha256"
-      },
-      {
-        "scope": null,
-        "message": "the HLS bucket's key never leaves this computer; without it HLS & S3 turns off, and no bucket URL holds credentials"
-      },
-      {
-        "scope": null,
-        "message": "Webhooks, where each webhook picks the live events it receives, with Send test and its recent deliveries"
-      },
-      {
-        "scope": null,
-        "message": "a timed-out delivery says \"Timed out after 5 s\""
-      },
-      {
-        "scope": null,
-        "message": "live events carry their format's version (1)"
-      },
-      {
-        "scope": null,
-        "message": "HLS & S3 page: Save shows unsaved changes, Test asks for the missing fields first; the Live Stream page links to it"
-      },
-      {
-        "scope": null,
-        "message": "Settings › Live Stream › HLS & S3, and the stream's HLS URL and upload health on the Live Stream page"
-      },
-      {
-        "scope": null,
-        "message": "s3 storage: one S3 form for every bucket (song sources now, livestreams next), keeping the saved secret the same way"
-      },
-      {
-        "scope": null,
-        "message": "HLS & S3 uploads each stream's folder as it runs: video, WebVTT subtitles of the text on screen, events.jsonl"
-      },
-      {
-        "scope": null,
-        "message": "the in-app logo and the start-up screen show Ember Arch"
-      },
-      {
-        "scope": null,
-        "message": "Ember Arch is the app icon on every platform"
-      },
-      {
-        "scope": null,
-        "message": "s3 storage: one shared bucket service (song sources and livestreams); a write sends its Content-Type and Cache-Control"
-      },
-      {
-        "scope": null,
-        "message": "each webhook gets the live events it picks, as a signed JSON POST, in order, with retries"
-      },
-      {
-        "scope": null,
-        "message": "each test server keeps its streams' files in its own folder (CHURCH_HUB_STREAMS_DIR)"
-      },
-      {
-        "scope": null,
-        "message": "plain, native English and Romanian texts for the main screens"
-      },
-      {
-        "scope": null,
-        "message": "one live-events source (what the screens show, stream start/stop, OBS scene) and a stream session per Start…Stop"
-      },
-      {
-        "scope": null,
-        "message": "work without Superfactory: branches by scope, no task files"
+        "message": "v0.1.109"
       },
       {
         "scope": null,
@@ -1245,107 +361,7 @@
       },
       {
         "scope": null,
-        "message": "WIP boot scenarios"
-      },
-      {
-        "scope": null,
-        "message": "a server that stops closes its remote-access room, so phones don't wait for it"
-      },
-      {
-        "scope": null,
-        "message": "a member's app code downloads while the phone connects, and a closed PC room isn't waited out"
-      },
-      {
-        "scope": null,
-        "message": "web app: a member's phone asks the relay whether the PC is there, beside connecting to it"
-      },
-      {
-        "scope": null,
-        "message": "web app: a member's app code downloads while the phone connects to the PC, not after"
-      },
-      {
-        "scope": null,
-        "message": "short watch links, links made before them, the hub as the default relay, and a church's address in its link"
-      },
-      {
-        "scope": null,
-        "message": "shared screens: a short watch link, /<slug>/watch#c=v2…; the viewer reads the PC's room from the first snapshot"
-      },
-      {
-        "scope": null,
-        "message": "shared screens take short (v2, 128-bit) channel ids beside v1; pc-room answers the church's address"
-      },
-      {
-        "scope": null,
         "message": "a closed PC reads offline within two minutes; opening new hosted rooms is rate-limited"
-      },
-      {
-        "scope": null,
-        "message": "short links are read before the sign-in return; e2e: a removed device at its church's app address still sees the notice"
-      },
-      {
-        "scope": null,
-        "message": "the join/add dialog's tabs size to their labels, so \"Adaugă o nouă biserică\" stays on one line on a phone"
-      },
-      {
-        "scope": null,
-        "message": "the RO menu label is checked while signed in, on the desktop popover"
-      },
-      {
-        "scope": "ro",
-        "message": "\"adaugă o nouă biserică\" instead of \"pornește o biserică\""
-      },
-      {
-        "scope": null,
-        "message": "the leave confirmation names the church"
-      },
-      {
-        "scope": null,
-        "message": "the church menu, leaving in Settings, the home link, and church addresses by account"
-      },
-      {
-        "scope": null,
-        "message": "the church menu names the current church with where it is; super admins see \"All churches\"; no stray divider; no-access links to the church's page plainly"
-      },
-      {
-        "scope": null,
-        "message": "the address picks the church; a simpler church menu; leaving in Settings"
-      },
-      {
-        "scope": null,
-        "message": "a song opened while the church's library still arrives waits for it"
-      },
-      {
-        "scope": null,
-        "message": "the control room's Escape-in-a-menu check uses the church menu; a pasted join link is checked by its notice, not by the address the join flow clears"
-      },
-      {
-        "scope": null,
-        "message": "web app: the admin lists end with the panel, no line under the last row"
-      },
-      {
-        "scope": null,
-        "message": "web app: polish the church menu and admin page from the review: empty and error lines line up with the labels, the admin lists sit on one panel (fields visible in light), shorter Romanian tabs in the join dialog"
-      },
-      {
-        "scope": null,
-        "message": "every spec that signed in on /login signs in through ?signin and the church menu; docs: no sign-in page, the church menu, /admin"
-      },
-      {
-        "scope": null,
-        "message": "the super admin's Admin page in the app, from the sidebar; a member gets no Admin, the page says admins' only, the backend answers 403"
-      },
-      {
-        "scope": null,
-        "message": "the church menu: a guest signs in from the bottom left, switching, a phone's sheet, no church, a pasted join link, old /login addresses"
-      },
-      {
-        "scope": null,
-        "message": "web app: ?signin goes straight to Google when signed out, carrying what it was for; the sidebar's Admin needs no call as a church starts"
-      },
-      {
-        "scope": null,
-        "message": "web app: sign in and choose the church in the app's church menu, bottom left; /login draws nothing; the admin page is an app route"
       },
       {
         "scope": null,
@@ -1354,90 +370,6 @@
       {
         "scope": null,
         "message": "code scanning: stricter input handling, safer randomness, linear-time patterns"
-      },
-      {
-        "scope": null,
-        "message": "the legacy publish route takes a hash's first size and type in a batch"
-      },
-      {
-        "scope": null,
-        "message": "a gallery file is copied at its reader's pace, one writer per file"
-      },
-      {
-        "scope": null,
-        "message": "the built-in video ships with the web app; the phone reads the bucket for the page"
-      },
-      {
-        "scope": null,
-        "message": "the hub ships the built-in gallery video, like the themes' backgrounds"
-      },
-      {
-        "scope": null,
-        "message": "the built-in gallery video is never uploaded to the church's storage"
-      },
-      {
-        "scope": null,
-        "message": "built-in gallery files ship with every app, never uploaded"
-      },
-      {
-        "scope": null,
-        "message": "a media hash is one file: another size or type for it is refused"
-      },
-      {
-        "scope": null,
-        "message": "no page, viewer or PC answer names the church's secret path"
-      },
-      {
-        "scope": null,
-        "message": "web app: uploads say they need the church PC while the backend keeps no uploads"
-      },
-      {
-        "scope": null,
-        "message": "a gallery file the server has no copy of is passed on, never redirected"
-      },
-      {
-        "scope": null,
-        "message": "a path move deletes everything under the old path, resuming until done"
-      },
-      {
-        "scope": null,
-        "message": "uploads handed out count against the church's storage until listed"
-      },
-      {
-        "scope": null,
-        "message": "web app: the gallery works with the church PC off again"
-      },
-      {
-        "scope": null,
-        "message": "the media helper's type names where a file is kept"
-      },
-      {
-        "scope": null,
-        "message": "screen readers hear why a file is only on this computer"
-      },
-      {
-        "scope": null,
-        "message": "the gallery's cloud upload route, its redirect to the bucket and where each file is kept"
-      },
-      {
-        "scope": null,
-        "message": "gallery uploads kept in the church's storage, from the PC and the web app"
-      },
-      {
-        "scope": null,
-        "message": "web app: gallery uploads go straight to the church's storage with the PC off"
-      },
-      {
-        "scope": null,
-        "message": "every gallery file is kept in the church's storage; the PC keeps a copy"
-      },
-      {
-        "scope": null,
-        "message": "a path move copies the church's media to the new path"
-      },
-      {
-        "scope": null,
-        "message": "any device allowed to edit the gallery puts files in the church's media"
       },
       {
         "scope": null,
@@ -1450,26 +382,6 @@
       {
         "scope": null,
         "message": "the hub ships the built-in themes' photos and videos, so screens look the same without the church PC"
-      },
-      {
-        "scope": null,
-        "message": "on phones the download's note stays with it, above the web app"
-      },
-      {
-        "scope": null,
-        "message": "Sign in opens the web app at its entry, its church menu on Sign in with Google (/present?signin)"
-      },
-      {
-        "scope": null,
-        "message": "one blue per screen; the hero's web app reads as a button; on phones it comes before the download's note"
-      },
-      {
-        "scope": null,
-        "message": "the landing bar's one account button and the hero's two actions, on a computer and a phone"
-      },
-      {
-        "scope": null,
-        "message": "the web app beside the download; the header keeps one account button, Sign in or Open the app"
       },
       {
         "scope": null,

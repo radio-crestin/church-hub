@@ -10,6 +10,7 @@ import {
 import { searchPublicChurches } from '../churchProfile/searchPublicChurches'
 import { setChurchProfile } from '../churchProfile/setChurchProfile'
 import { authenticate } from '../sync/authenticate'
+import { readBearerToken } from '../sync/readBearerToken'
 import { adminDeviceCheck } from '../sync/adminDeviceCheck'
 import { checkInstallation } from '../sync/checkInstallation'
 import { handleSyncError } from '../sync/handleSyncError'
@@ -54,6 +55,7 @@ churchProfile.put('/sync/owner/churches/:churchId/profile', async (c) => {
  * (its own song libraries, its programs). An empty body takes it all down.
  */
 churchProfile.put('/sync/churches/:churchId/public-page', async (c) => {
+  readBearerToken(c.req.header('Authorization'))
   const store = createSyncStore(c.env)
   const found = await readChurch(store, c.req.param('churchId'))
   const who = await authenticate(

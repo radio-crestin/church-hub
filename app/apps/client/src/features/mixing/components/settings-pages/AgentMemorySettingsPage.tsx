@@ -9,7 +9,6 @@ export function AgentMemorySettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsPages.rail.memory')}
-      description={t('settingsPages.memory.description')}
       testId="mixing-settings-memory"
     >
       <MemorySection />

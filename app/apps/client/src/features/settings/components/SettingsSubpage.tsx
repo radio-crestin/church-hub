@@ -5,11 +5,8 @@ import { useActiveSection } from '../hooks/useActiveSection'
 
 interface SettingsSubpageProps {
   title: string
-  description?: string
   /** Buttons on the right of the title. */
   actions?: ReactNode
-  /** Buttons on the description's line, which is cut to leave them room. */
-  descriptionActions?: ReactNode
   /** A bar kept at the bottom of the pane (e.g. Save). */
   footer?: ReactNode
   /** Its sections; the one in view is highlighted. */
@@ -24,9 +21,7 @@ interface SettingsSubpageProps {
  */
 export function SettingsSubpage({
   title,
-  description,
   actions,
-  descriptionActions,
   footer,
   children,
   testId,
@@ -36,12 +31,7 @@ export function SettingsSubpage({
 
   return (
     <div data-testid={testId} className="flex flex-1 flex-col gap-4">
-      <PageHeader
-        title={title}
-        description={description}
-        actions={actions}
-        descriptionActions={descriptionActions}
-      />
+      <PageHeader title={title} actions={actions} />
       <div ref={content} className="flex flex-col gap-4">
         {children}
       </div>

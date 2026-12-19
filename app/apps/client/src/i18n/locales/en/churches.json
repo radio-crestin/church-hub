@@ -51,7 +51,6 @@
   },
   "admin": {
     "title": "Church Hub administration",
-    "description": "You can open any church as its super administrator for 12 hours. Each session appears in the audit log and in the church’s device list.",
     "panel": "Open admin panel",
     "tabs": {
       "churches": "Churches",

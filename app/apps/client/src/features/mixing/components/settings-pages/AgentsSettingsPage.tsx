@@ -10,7 +10,6 @@ export function AgentsSettingsPage() {
   return (
     <SettingsSubpage
       title={t('settingsPages.rail.agents')}
-      description={t('settingsPages.agents.description')}
       testId="mixing-settings-agents"
     >
       <ConnectAgentsSection />

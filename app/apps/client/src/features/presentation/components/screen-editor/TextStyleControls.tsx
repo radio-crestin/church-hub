@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
 import { Checkbox } from '~/ui/checkbox/Checkbox'
-import { Combobox } from '~/ui/combobox/Combobox'
 import { Input } from '~/ui/input/Input'
 import { Label } from '~/ui/label/Label'
+import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
 import { SegmentedControl } from './SegmentedControl'
 import type { TextStyle } from '../../types'
@@ -16,15 +16,10 @@ const VERTICAL = ['top', 'middle', 'bottom'] as const
 interface TextStyleControlsProps {
   style: TextStyle
   onChange: (updates: Partial<TextStyle>) => void
-  portalContainer?: HTMLElement | null
 }
 
 /** Font, size, colour, alignment and line options of one text element. */
-export function TextStyleControls({
-  style,
-  onChange,
-  portalContainer,
-}: TextStyleControlsProps) {
+export function TextStyleControls({ style, onChange }: TextStyleControlsProps) {
   const { t } = useTranslation('presentation')
   const fontFamilyOptions = FONT_FAMILY_OPTIONS.map((option) =>
     option.value === 'system-ui'
@@ -40,14 +35,13 @@ export function TextStyleControls({
         <Label className={labelClass}>
           {t('screens.textStyle.fontFamily')}
         </Label>
-        <Combobox
+        <Select
           value={style.fontFamily}
           onChange={(value) =>
             onChange({ fontFamily: value ? String(value) : undefined })
           }
           options={fontFamilyOptions}
           className="w-full"
-          portalContainer={portalContainer}
         />
       </div>
       <div className="space-y-2">
@@ -188,7 +182,7 @@ export function TextStyleControls({
             <Label className={labelClass}>
               {t('screens.textStyle.lineSeparator')}
             </Label>
-            <Combobox
+            <Select
               value={style.lineSeparator ?? 'space'}
               onChange={(value) =>
                 onChange({ lineSeparator: value as TextStyle['lineSeparator'] })
@@ -198,7 +192,6 @@ export function TextStyleControls({
                 label: t(`screens.textStyle.separators.${separator}`),
               }))}
               className="w-full"
-              portalContainer={portalContainer}
             />
           </div>
         )}

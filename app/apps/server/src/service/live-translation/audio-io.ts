@@ -1,4 +1,5 @@
 import { log } from '../../utils/fileLogger'
+import { isCompiledSidecar } from '../../utils/isCompiledSidecar'
 
 const logger = {
   debug: (msg: string, data?: unknown) => log('audio-io', 'debug', msg, data),
@@ -34,9 +35,13 @@ let RtAudioFormat: AudifyRuntime['RtAudioFormat'] | null = null
 async function loadAudify() {
   if (RtAudio) return
   try {
-    // Use require() instead of dynamic import to avoid module cache issues
-    // when the native binary becomes available after initial failure
-    const audify = require('audify') as AudifyRuntime
+    // The app ships no copy of audify's native module, and the compiled
+    // sidecar must not look for one in the folder it was built in: from
+    // source only, found when needed (never bundled by package name).
+    if (isCompiledSidecar()) throw new Error('not bundled with the app')
+    const audify = require(
+      Bun.resolveSync('audify', import.meta.dir),
+    ) as AudifyRuntime
     RtAudio = audify.RtAudio
     RtAudioFormat = audify.RtAudioFormat
     logger.info('Audio library (audify) loaded successfully')

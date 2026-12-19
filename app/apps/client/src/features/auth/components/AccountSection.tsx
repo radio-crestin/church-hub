@@ -60,7 +60,7 @@ export function AccountSection() {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-red-600 transition-colors hover:bg-hover dark:text-red-400"
+          className="inline-flex h-8 touch:h-11 shrink-0 items-center gap-2 rounded-lg bg-field px-3 text-sm font-medium text-danger transition-colors hover:bg-hover"
         >
           <LogOut strokeWidth={1.5} className="h-4 w-4" />
           <span className="hidden sm:inline">{t('logout')}</span>

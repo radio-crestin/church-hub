@@ -47,6 +47,8 @@ const SERVER_SECRET_FEATURES: Record<string, SecretFeature> = {
   livestream_ingest_key: 'stream-source',
   livestream_obs_previous_service: 'stream-source',
   livestream_ingest_past_keys: 'stream-source',
+  // chat_keys (service/chat-keys) has none: a new generation is made on
+  // next use, and paired devices give the old ones back when they connect.
 }
 
 const deleteRow = (table: string) => (db: Database, rowid: number) =>

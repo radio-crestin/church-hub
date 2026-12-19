@@ -1987,23 +1987,10 @@
       "python": "Python"
     },
     "overview": {
-      "description": "Cum arată mixajul pe acest dispozitiv și agenții AI care mixează cu tine.",
       "layout": "Canalele, linia de ajutor și panourile, pe acest dispozitiv",
       "agents": "Conectează Claude Code, Codex sau Claude Desktop și alege ce au voie să facă",
       "memory": "Ce rețin agenții despre mixer, sală și felul în care mixezi",
       "python": "Python și Rust, cu care agenții analizează sunetul"
-    },
-    "layout": {
-      "description": "Fiecare calculator, telefon și tabletă le păstrează pe ale lui."
-    },
-    "agents": {
-      "description": "Agenții mixează cu tine prin Church Hub. Tot ce schimbă apare în Modificări și poate fi anulat."
-    },
-    "memory": {
-      "description": "Agenții o citesc la începutul fiecărei sesiuni și o completează pe măsură ce învață."
-    },
-    "python": {
-      "description": "Se păstrează în dosarul de date Church Hub și se instalează doar după ce un administrator permite."
     },
     "status": {
       "active_one": "{{count}} lucrează acum",

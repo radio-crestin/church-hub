@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { Combobox } from '~/ui/combobox/Combobox'
 import { Label } from '~/ui/label/Label'
+import { Select } from '~/ui/select'
 import { Slider } from '~/ui/slider/Slider'
 import type { AnimationConfig } from '../../types'
 import { FACTORY_TRANSITIONS } from '../../utils/factoryTransitions'
@@ -36,8 +36,9 @@ export type AnimationKey = (typeof ANIMATION_KEYS)[number]['key']
 
 interface AnimationControlsProps {
   config: Partial<Record<AnimationKey, AnimationConfig>>
+  /** Only how the element comes in: it leaves with another one */
+  entriesOnly?: boolean
   onChange: (key: AnimationKey, animation: AnimationConfig) => void
-  portalContainer?: HTMLElement | null
 }
 
 /**
@@ -66,9 +67,12 @@ function withType(
  */
 export function AnimationControls({
   config,
+  entriesOnly = false,
   onChange,
-  portalContainer,
 }: AnimationControlsProps) {
+  const keys = entriesOnly
+    ? ANIMATION_KEYS.filter(({ enters }) => enters)
+    : ANIMATION_KEYS
   const { t } = useTranslation('presentation')
   const optionsFor = (enters: boolean) =>
     [...ANIMATION_TYPES, ...(enters ? [TYPEWRITER_TYPE] : [])].map(
@@ -77,7 +81,7 @@ export function AnimationControls({
 
   return (
     <div className="space-y-4">
-      {ANIMATION_KEYS.map(({ key, described, enters }, index) => {
+      {keys.map(({ key, described, enters }, index) => {
         const animation = config[key] ?? FACTORY_TRANSITIONS[key]
         const types = animation.type === 'typewriter'
         return (
@@ -93,7 +97,7 @@ export function AnimationControls({
                 {t(`screens.animation.${key}Description`)}
               </p>
             )}
-            <Combobox
+            <Select
               value={animation.type}
               onChange={(value) =>
                 onChange(
@@ -103,7 +107,6 @@ export function AnimationControls({
               }
               options={optionsFor(enters)}
               className="w-full mb-2"
-              portalContainer={portalContainer}
             />
             <Label className="text-xs text-fg-label">
               {t(

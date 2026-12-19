@@ -8,6 +8,12 @@ import type {
 } from '../types'
 
 const DEBUG = process.env.DEBUG === 'true'
+// OBS that isn't there is looked for after 3 s, then twice as long each time,
+// up to 5 min (a sidecar with no OBS stays quiet); a drop from a live
+// connection starts over at 3 s, and Connect or OBS's settings try at once.
+const RECONNECT_FIRST_MS = 3000
+const RECONNECT_MAX_MS = 5 * 60_000
+const RETRY_NOW_MIN_MS = 10_000
 const OBS_LOG = process.env.OBS_LOG !== 'false' // Always log OBS messages unless explicitly disabled
 
 function log(level: 'debug' | 'info' | 'warning' | 'error', message: string) {
@@ -129,8 +135,7 @@ export class OBSWebSocketClient {
 
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private reconnectAttempts = 0
-  private maxReconnectAttempts = 10
-  private reconnectDelay = 3000
+  private lastAttemptAt = 0
   private autoReconnectEnabled = false
   private sceneHeld: (sceneName: string) => boolean = () => false
 
@@ -161,46 +166,50 @@ export class OBSWebSocketClient {
       return
     }
 
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      log(
-        'info',
-        `Max reconnect attempts (${this.maxReconnectAttempts}) reached, waiting 30s before retrying...`,
-      )
-      this.reconnectAttempts = 0
-      // Reset after a longer delay to try again (keep trying forever)
-      this.reconnectTimer = setTimeout(() => {
-        this.reconnectTimer = null
-        log('info', 'Resetting reconnect attempts and trying again...')
-        this.scheduleReconnect()
-      }, 30000)
-      return
-    }
-
+    const delay = Math.min(
+      RECONNECT_FIRST_MS * 2 ** this.reconnectAttempts,
+      RECONNECT_MAX_MS,
+    )
     this.reconnectAttempts++
-    const delay = this.reconnectDelay * Math.min(this.reconnectAttempts, 5)
     log(
-      'info',
-      `Scheduling reconnect attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${delay}ms`,
+      'debug',
+      `Scheduling reconnect attempt ${this.reconnectAttempts} in ${delay}ms`,
     )
 
-    this.reconnectTimer = setTimeout(async () => {
+    this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null
-      try {
-        await this.connect()
-      } catch (error) {
-        // Connection failures during reconnect are expected when OBS is not running
-        const errMsg = String(error)
-        if (errMsg.includes('Failed to connect')) {
-          log(
-            'debug',
-            `OBS not reachable, will retry (attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts})`,
-          )
-        } else {
-          log('error', `Reconnect attempt failed: ${error}`)
-        }
-        // Error handlers will schedule another reconnect
-      }
+      this.connect().catch((error) => this.logFailedAttempt(error))
     }, delay)
+  }
+
+  private logFailedAttempt(error: unknown) {
+    // Connection failures are expected when OBS is not running; the error
+    // handlers schedule the next attempt
+    const errMsg = String(error)
+    if (errMsg.includes('Failed to connect')) {
+      log(
+        'debug',
+        `OBS not reachable, will retry (attempt ${this.reconnectAttempts})`,
+      )
+    } else {
+      log('error', `Reconnect attempt failed: ${error}`)
+    }
+  }
+
+  /**
+   * Tries OBS now rather than at the next attempt, which may be minutes
+   * away: someone opened OBS's settings or status (at most every
+   * RETRY_NOW_MIN_MS).
+   */
+  retryNow(): void {
+    if (!this.autoReconnectEnabled || this.connected || this.connecting) return
+    if (Date.now() - this.lastAttemptAt < RETRY_NOW_MIN_MS) return
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    this.reconnectAttempts = 0
+    this.connect().catch((error) => this.logFailedAttempt(error))
   }
 
   setConnectionStatusCallback(callback: (status: OBSConnectionStatus) => void) {
@@ -254,12 +263,13 @@ export class OBSWebSocketClient {
     if (password !== undefined) this.password = password
 
     this.connecting = true
+    this.lastAttemptAt = Date.now()
     this.notifyConnectionStatus()
 
     return new Promise((resolve, reject) => {
       const url = `ws://${this.host}:${this.port}`
       log(
-        'info',
+        'debug',
         `Connecting to OBS at ${url} with password: ${this.password ? 'yes' : 'no'}`,
       )
 
@@ -274,10 +284,10 @@ export class OBSWebSocketClient {
       const cleanup = () => clearTimeout(timeout)
 
       try {
-        log('info', 'Creating WebSocket connection...')
+        log('debug', 'Creating WebSocket connection...')
         this.ws = new WebSocket(url, ['obswebsocket.json'])
         log(
-          'info',
+          'debug',
           `WebSocket created, readyState: ${this.ws.readyState} (0=CONNECTING, 1=OPEN)`,
         )
 
@@ -292,7 +302,7 @@ export class OBSWebSocketClient {
         this.ws.onmessage = async (event) => {
           try {
             log(
-              'info',
+              'debug',
               `Received message: ${(event.data as string).substring(0, 100)}...`,
             )
             const message = JSON.parse(event.data as string) as OBSMessage
@@ -339,7 +349,7 @@ export class OBSWebSocketClient {
 
         this.ws.onclose = (event) => {
           log(
-            'info',
+            this.connected ? 'info' : 'debug',
             `WebSocket connection closed (code: ${event.code}, reason: ${event.reason || 'none'})`,
           )
           cleanup()
@@ -624,7 +634,7 @@ export class OBSWebSocketClient {
       throw new Error('Not connected to OBS')
     }
     const payload = JSON.stringify(message)
-    log('info', `Sending message: ${payload.substring(0, 100)}...`)
+    log('debug', `Sending message: ${payload.substring(0, 100)}...`)
     this.ws.send(payload)
   }
 

@@ -66,33 +66,35 @@ test.afterAll(async () => {
   await server?.dispose()
 })
 
-test('a new install keeps its key in a file, out of the Keychain and Time Machine', async () => {
-  const keyFile = readKeyFile()
-  expect(keyFile.store).toBe('file')
-  expect(inKeychain(keyFile.id)).toBe(false)
-  await expect
-    .poll(() => excludedFromTimeMachine(keyFilePath()), { timeout: 15_000 })
-    .toBe(true)
-  expect(await secretStoreStatus()).toEqual({
-    keptIn: 'file',
-    locked: false,
-    resetFeatures: [],
+test('the data key stays in a file, out of the Keychain and Time Machine; a key an older version kept in the Keychain is never read', async () => {
+  await test.step('a new install keeps its key in a file, out of the Keychain and Time Machine', async () => {
+    const keyFile = readKeyFile()
+    expect(keyFile.store).toBe('file')
+    expect(inKeychain(keyFile.id)).toBe(false)
+    await expect
+      .poll(() => excludedFromTimeMachine(keyFilePath()), { timeout: 15_000 })
+      .toBe(true)
+    expect(await secretStoreStatus()).toEqual({
+      keptIn: 'file',
+      locked: false,
+      resetFeatures: [],
+    })
   })
-})
 
-test('a key an older version kept in the Keychain is never read: a new key, and what to set up again', async () => {
-  await server.stop()
-  const old = readKeyFile()
-  writeFileSync(keyFilePath(), JSON.stringify({ id: old.id, store: 'os' }))
+  await test.step('a key an older version kept in the Keychain is never read: a new key, and what to set up again', async () => {
+    await server.stop()
+    const old = readKeyFile()
+    writeFileSync(keyFilePath(), JSON.stringify({ id: old.id, store: 'os' }))
 
-  await server.start({ CHURCH_HUB_SECRET_STORE: 'os' })
+    await server.start({ CHURCH_HUB_SECRET_STORE: 'os' })
 
-  expect(server.log).toContain('which Church Hub no longer reads')
-  const renewed = readKeyFile()
-  expect(renewed).toMatchObject({ store: 'file' })
-  expect(renewed.id).not.toBe(old.id)
-  expect(inKeychain(renewed.id)).toBe(false)
-  const status = await secretStoreStatus()
-  expect(status).toMatchObject({ keptIn: 'file', locked: false })
-  expect(status.resetFeatures).toContain('users')
+    expect(server.log).toContain('which Church Hub no longer reads')
+    const renewed = readKeyFile()
+    expect(renewed).toMatchObject({ store: 'file' })
+    expect(renewed.id).not.toBe(old.id)
+    expect(inKeychain(renewed.id)).toBe(false)
+    const status = await secretStoreStatus()
+    expect(status).toMatchObject({ keptIn: 'file', locked: false })
+    expect(status.resetFeatures).toContain('users')
+  })
 })

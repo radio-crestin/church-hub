@@ -197,15 +197,15 @@ export function CustomPageFormModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('sections.sidebar.fields.titlePlaceholder')}
               className={`
-                block w-full h-9 px-3 bg-field
+                block w-full h-9 touch:h-11 px-3 bg-field
                 border text-fg text-sm rounded-[10px]
                 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                 placeholder:text-fg-hint
-                ${errors.title ? 'border-red-500' : 'border-transparent'}
+                ${errors.title ? 'border-danger' : 'border-transparent'}
               `}
             />
             {errors.title && (
-              <p className="text-sm text-red-500">{errors.title}</p>
+              <p className="text-sm text-danger">{errors.title}</p>
             )}
           </div>
 
@@ -224,14 +224,14 @@ export function CustomPageFormModal({
               onChange={(e) => setUrl(e.target.value)}
               placeholder={t('sections.sidebar.fields.urlPlaceholder')}
               className={`
-                block w-full h-9 px-3 bg-field
+                block w-full h-9 touch:h-11 px-3 bg-field
                 border text-fg text-sm rounded-[10px]
                 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-focus
                 placeholder:text-fg-hint
-                ${errors.url ? 'border-red-500' : 'border-transparent'}
+                ${errors.url ? 'border-danger' : 'border-transparent'}
               `}
             />
-            {errors.url && <p className="text-sm text-red-500">{errors.url}</p>}
+            {errors.url && <p className="text-sm text-danger">{errors.url}</p>}
             <p className="text-xs text-fg-hint">
               {t('sections.sidebar.fields.urlHint')}
             </p>
@@ -378,13 +378,13 @@ export function CustomPageFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-3.5 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
+            className="h-9 touch:h-11 px-3.5 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors"
           >
             {t('common:buttons.cancel', { defaultValue: 'Cancel' })}
           </button>
           <button
             type="submit"
-            className="h-9 px-3.5 text-sm bg-primary hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors"
+            className="h-9 touch:h-11 px-3.5 text-sm bg-primary hover:bg-primary/90 text-white rounded-lg font-medium transition-colors"
           >
             {isEditing
               ? t('sections.sidebar.modals.edit.submit')

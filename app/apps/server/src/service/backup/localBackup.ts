@@ -4,8 +4,8 @@ import { isAbsolute, join } from 'node:path'
 import { getBackupConfig, upsertBackupConfig } from './backupConfig'
 import { buildBackupFileName, isBackupFile } from './constants'
 import { parseAppVersion } from './parseAppVersion'
+import { saveBackupCopy } from './saveBackupCopy'
 import { createLogger } from '../../utils/logger'
-import { checkpointAndExport } from '../database/database'
 import { getBackupAudio } from '../mixing/recordings/backup/backupAudioSetting'
 import { backupRecordingAudio } from '../mixing/recordings/backup/backupRecordingAudio'
 
@@ -119,10 +119,10 @@ export async function pruneLocalBackups(): Promise<void> {
 /**
  * Writes a backup to the configured local folder.
  *
- * Uses the same `checkpointAndExport` the Drive upload does — a WAL checkpoint
- * followed by a plain file copy — so a local backup is byte-for-byte the same
- * artefact and restores through the same path. Independent of Drive: this works
- * with no Google account connected at all.
+ * A copy of the database without the chat (saveBackupCopy), the only backup
+ * that keeps the saved sign-ins and keys, sealed with this computer's key. It
+ * restores through the same path a Drive backup does. Independent of Drive:
+ * this works with no Google account connected at all.
  */
 export async function runLocalBackup(): Promise<LocalBackupResult> {
   const dir = await getLocalBackupDir()
@@ -137,7 +137,7 @@ export async function runLocalBackup(): Promise<LocalBackupResult> {
     // Creates the folder tree if the operator picked one that doesn't exist
     // yet; a no-op when it does.
     await mkdir(dir, { recursive: true })
-    await checkpointAndExport(destination)
+    await saveBackupCopy(destination)
     await upsertBackupConfig({ lastLocalBackupAt: Date.now() })
     await pruneLocalBackups()
     logger.info(`Local backup written: ${destination}`)

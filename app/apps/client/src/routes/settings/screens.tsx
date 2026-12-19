@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
-import { ScreenSettingsPanel } from '~/features/presentation/components/ScreenSettingsPanel'
+import { ScreenManager } from '~/features/presentation/components/screen-manager/ScreenManager'
 import { SettingsLeafGuard } from '~/features/settings'
 
 interface ScreensSearch {
@@ -22,7 +22,7 @@ function ScreenSettings() {
 
   return (
     <SettingsLeafGuard itemId="screens">
-      <ScreenSettingsPanel
+      <ScreenManager
         selectedId={screen}
         onSelect={(id) => navigate({ search: { screen: id }, replace: true })}
       />

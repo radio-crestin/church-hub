@@ -20,12 +20,18 @@ interface ApiUrlSetupProps {
   onComplete: () => void
   /** Back to the phone's first screen (features/phone-start). */
   onBack?: () => void
+  /** Opens the camera on the computer's code at once (the phone's Connect). */
+  scanAtStart?: boolean
 }
 
 /**
  * First-run setup screen for configuring the API URL on mobile
  */
-export function ApiUrlSetup({ onComplete, onBack }: ApiUrlSetupProps) {
+export function ApiUrlSetup({
+  onComplete,
+  onBack,
+  scanAtStart = false,
+}: ApiUrlSetupProps) {
   const { t } = useTranslation('settings')
 
   const [url, setUrlState] = useState('')
@@ -99,6 +105,7 @@ export function ApiUrlSetup({ onComplete, onBack }: ApiUrlSetupProps) {
               onScanned={handleScanned}
               onError={setErrorMessage}
               disabled={isLoading}
+              scanAtStart={scanAtStart}
             />
           )}
 
@@ -130,9 +137,7 @@ export function ApiUrlSetup({ onComplete, onBack }: ApiUrlSetupProps) {
           </div>
 
           {errorMessage && (
-            <p className="text-sm text-red-600 dark:text-red-400">
-              {errorMessage}
-            </p>
+            <p className="text-sm text-danger">{errorMessage}</p>
           )}
 
           {connectionStatus === 'success' && (

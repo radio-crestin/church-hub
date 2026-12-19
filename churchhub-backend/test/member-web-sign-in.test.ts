@@ -9,6 +9,7 @@ import type { SyncStore } from '../src/sync/state/ChurchState'
 import { readChurch } from '../src/sync/state/readChurch'
 import type { Bindings } from '../src/types'
 import { backupEnv, BackupHarness } from './support/backupHarness'
+import { memoryKv } from './support/memoryKv'
 
 /**
  * A church's users on the web app: they sign in with Google (a web page
@@ -25,6 +26,7 @@ const WEB = 'https://hub.test'
 
 const env = backupEnv({
   SYNC_SECRET,
+  SIGNALING_KV: memoryKv() as unknown as KVNamespace,
   ALLOWED_ORIGINS: WEB,
   S3_ENDPOINT: 'https://s3.test',
   S3_BUCKET: 'sync',

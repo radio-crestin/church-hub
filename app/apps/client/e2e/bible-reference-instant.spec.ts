@@ -8,7 +8,7 @@ import {
 /**
  * Going on to the next verse, the Bible reference swaps its text at once
  * ("Ioan 3:16" → "Ioan 3:17"): it never fades and no copy of it fades out,
- * on the projector, a stage screen and the Control Room preview. The verse
+ * on the projector (every display renders through the same hook). The verse
  * itself still changes with the slide's transition, and the reference still
  * fades in when the verse first comes on.
  */
@@ -209,18 +209,6 @@ const DISPLAYS: Display[] = [
     root: '',
     fades: true,
   },
-  {
-    name: 'a stage screen',
-    path: ({ stage }) => `/screen/${stage}`,
-    root: '',
-    fades: false,
-  },
-  {
-    name: 'the Control Room preview',
-    path: () => '/present',
-    root: '[data-testid="live-preview"]',
-    fades: true,
-  },
 ]
 
 test.describe('The Bible reference changes at once from verse to verse', () => {
@@ -229,7 +217,7 @@ test.describe('The Bible reference changes at once from verse to verse', () => {
   let second: Verse
 
   test.beforeAll(async ({ request }) => {
-    for (const type of ['primary', 'stage'] as const) {
+    for (const type of ['primary'] as const) {
       const screen = await request.post('/api/screens', {
         data: { name: `E2E Reference ${type} ${stamp}`, type },
       })

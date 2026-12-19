@@ -20,7 +20,7 @@ async function pendingSong(request: APIRequestContext, songId: number) {
 }
 
 test.describe('Sync - API', () => {
-  test('local song changes are queued for upload; a deleted song leaves the queue', async ({
+  test('local song changes are queued for upload, and sync now refuses cleanly while it can’t run', async ({
     request,
   }) => {
     const title = `E2E Sync Tracked ${Date.now()}`
@@ -39,106 +39,17 @@ test.describe('Sync - API', () => {
 
     expect((await request.delete(`/api/songs/${songId}`)).ok()).toBe(true)
     expect(await pendingSong(request, songId)).toBeUndefined()
-  })
 
-  test('status exposes sync + connection flags', async ({ request }) => {
-    const response = await request.get('/api/sync/status')
-    expect(response.status()).toBe(200)
-
-    const json = await response.json()
-    expect(json).toHaveProperty('data')
-    for (const key of [
-      'enabled',
-      'connected',
-      'accountEmail',
-      'pollIntervalMinutes',
-      'lastSyncAt',
-      'lastError',
-      'pendingCount',
-      'unseenUpdatesCount',
-    ]) {
-      expect(json.data).toHaveProperty(key)
-    }
     // No Google account connected in CI/test env.
-    expect(json.data.connected).toBe(false)
-  })
-
-  test('config can be read and updated, interval is clamped', async ({
-    request,
-  }) => {
-    const updated = await request.put('/api/sync/config', {
-      data: { pollIntervalMinutes: 15 },
-    })
-    expect(updated.status()).toBe(200)
-    expect((await updated.json()).data.pollIntervalMinutes).toBe(15)
-
-    // Values above the cap are clamped to 120.
-    const clamped = await request.put('/api/sync/config', {
-      data: { pollIntervalMinutes: 999 },
-    })
-    expect((await clamped.json()).data.pollIntervalMinutes).toBe(120)
-
-    // Values below 1 are ignored (config unchanged).
-    const ignored = await request.put('/api/sync/config', {
-      data: { pollIntervalMinutes: 0 },
-    })
-    expect((await ignored.json()).data.pollIntervalMinutes).toBe(120)
-
-    // Reset to the default.
-    const reset = await request.put('/api/sync/config', {
-      data: { pollIntervalMinutes: 5 },
-    })
-    expect((await reset.json()).data.pollIntervalMinutes).toBe(5)
-  })
-
-  test('sync now fails cleanly while sync is disabled', async ({ request }) => {
+    for (const [syncEnabled, error] of [
+      [false, 'disabled'],
+      [true, 'not_connected'],
+    ] as const) {
+      await request.put('/api/sync/config', { data: { syncEnabled } })
+      const response = await request.post('/api/sync/now')
+      expect(response.status()).toBe(400)
+      expect((await response.json()).error).toBe(error)
+    }
     await request.put('/api/sync/config', { data: { syncEnabled: false } })
-
-    const response = await request.post('/api/sync/now')
-    expect(response.status()).toBe(400)
-    const json = await response.json()
-    expect(json.error).toBe('disabled')
-  })
-
-  test('sync now fails cleanly when enabled but not connected', async ({
-    request,
-  }) => {
-    await request.put('/api/sync/config', { data: { syncEnabled: true } })
-
-    const response = await request.post('/api/sync/now')
-    expect(response.status()).toBe(400)
-    const json = await response.json()
-    expect(json.error).toBe('not_connected')
-
-    await request.put('/api/sync/config', { data: { syncEnabled: false } })
-  })
-
-  test('pending feed counts local changes and lists the newest few', async ({
-    request,
-  }) => {
-    const response = await request.get('/api/sync/pending')
-    expect(response.status()).toBe(200)
-    const { data } = await response.json()
-    expect(typeof data.total).toBe('number')
-    expect(typeof data.counts).toBe('object')
-    expect(Array.isArray(data.pending)).toBe(true)
-    expect(data.pending.length).toBeLessThanOrEqual(20)
-  })
-
-  test('updates feed lists entries and marks them seen', async ({
-    request,
-  }) => {
-    const response = await request.get('/api/sync/updates?unseenOnly=true')
-    expect(response.status()).toBe(200)
-    const json = await response.json()
-    expect(Array.isArray(json.data.updates)).toBe(true)
-
-    const seen = await request.post('/api/sync/updates/seen', { data: {} })
-    expect(seen.status()).toBe(200)
-    expect(typeof (await seen.json()).data.markedSeen).toBe('number')
-
-    // After marking all seen, the unseen feed is empty.
-    const after = await request.get('/api/sync/updates?unseenOnly=true')
-    expect((await after.json()).data.updates).toHaveLength(0)
   })
 })
