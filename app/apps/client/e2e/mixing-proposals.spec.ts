@@ -17,7 +17,7 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { signedInUser } from './helpers/signed-in-user'
 
 /**
- * Saved proposals and the Mix review gate (CH-325): a Mix review session
+ * Saved proposals and the proposals-only gate (CH-325): a proposals-only session
  * connects with its own token, so Church Hub knows it is calling; its
  * writes to a mixer are refused and it proposes instead. Each proposal
  * names its mixer (CH-324), shows that as a grey tag, and a person applies
@@ -133,7 +133,7 @@ async function closeTerminals(request: APIRequestContext) {
   }
 }
 
-test.describe('Mixing: saved proposals and the Mix review gate', () => {
+test.describe('Mixing: saved proposals and the proposals-only gate', () => {
   test.describe.configure({ mode: 'serial' })
 
   test.beforeAll(async ({ request }) => {
@@ -154,7 +154,7 @@ test.describe('Mixing: saved proposals and the Mix review gate', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test("a Mix review session's write is refused, and it proposes instead", async ({
+  test("a proposals-only session's write is refused, and it proposes instead", async ({
     request,
   }) => {
     await closeTerminals(request)
