@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
+  ArrowLeftRight,
   ChevronsUpDown,
   Eye,
   EyeOff,
@@ -13,7 +14,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import { isMobile } from '~/config'
 import { DeviceAppearanceChoices } from '~/features/device-appearance'
+import { leavePhoneAccount } from '~/features/phone-accounts/service/leavePhoneAccount'
 import { NewUserDialog } from '~/features/users/components/NewUserDialog'
 import { UserEmail } from '~/features/users/components/UserEmail'
 import {
@@ -425,6 +428,19 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
             <DeviceAppearanceChoices />
             {(isApp || (accounts && accounts.length > 0)) && (
               <div className="-mx-1 my-1 h-px bg-line" />
+            )}
+
+            {/* The phone's other accounts, on its start screen. */}
+            {isMobile() && (
+              <button
+                type="button"
+                onClick={() => leavePhoneAccount()}
+                data-testid="account-menu-change-account"
+                className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-sm font-medium text-fg-body hover:bg-hover touch:min-h-11"
+              >
+                <ArrowLeftRight strokeWidth={1.5} className="h-4 w-4" />
+                {t('settings:sections.apiUrl.accounts.change')}
+              </button>
             )}
 
             {/* Log out */}

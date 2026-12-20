@@ -866,6 +866,17 @@
       "camera": {
         "hint": "Point the camera at the QR code in Church Hub on the church computer, under Settings › Phones.",
         "typeAddress": "Type the address"
+      },
+      "accounts": {
+        "title": "Choose an account",
+        "description": "Open an account you signed into on this phone, or add another.",
+        "add": "Add another account",
+        "signOut": "Sign out of {{name}}",
+        "viaCode": "QR code",
+        "viaInvite": "Invite",
+        "connecting": "Connecting",
+        "change": "Change account",
+        "cancel": "Cancel"
       }
     },
     "kiosk": {

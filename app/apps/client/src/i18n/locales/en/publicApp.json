@@ -28,7 +28,7 @@
     "switch": {
       "title": "Connect to {{church}}?",
       "titleUnnamed": "Connect to this church?",
-      "body": "This phone will stop using the church computer it's connected to now.",
+      "body": "The account you use now stays on this phone, so you can switch back to it anytime.",
       "confirm": "Connect",
       "cancel": "Not now"
     }

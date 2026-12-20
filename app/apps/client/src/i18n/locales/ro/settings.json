@@ -872,6 +872,17 @@
       "camera": {
         "hint": "Îndreaptă camera spre codul QR din Church Hub de pe calculatorul bisericii, din Setări › Telefoane.",
         "typeAddress": "Scrie adresa"
+      },
+      "accounts": {
+        "title": "Alege un cont",
+        "description": "Deschide un cont cu care te-ai conectat pe acest telefon sau adaugă altul.",
+        "add": "Adaugă alt cont",
+        "signOut": "Deconectează-te din {{name}}",
+        "viaCode": "Cod QR",
+        "viaInvite": "Invitație",
+        "connecting": "Se conectează",
+        "change": "Schimbă contul",
+        "cancel": "Anulează"
       }
     },
     "kiosk": {
