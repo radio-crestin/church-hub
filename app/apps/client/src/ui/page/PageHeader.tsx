@@ -24,6 +24,13 @@ interface PageHeaderProps {
    * content then starts right under one compact bar.
    */
   oneLineOnPhone?: boolean
+  /** A line under the title saying what the page holds. */
+  description?: string
+  /**
+   * Buttons on the description's line, right: the description is cut to that
+   * line to leave them room (whole, above them, on a phone).
+   */
+  descriptionActions?: ReactNode
 }
 
 /**
@@ -50,6 +57,8 @@ export function PageHeader({
   meta,
   actions,
   oneLineOnPhone,
+  description,
+  descriptionActions,
 }: PageHeaderProps) {
   const ref = useStuckHeaderHeight<HTMLElement>()
   const shell = useContext(PageShellContext)
@@ -110,6 +119,23 @@ export function PageHeader({
           {actions}
         </div>
       </div>
+      {descriptionActions ? (
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+          {description && (
+            <p
+              title={description}
+              className="min-w-0 basis-full text-sm text-fg-hint md:flex-1 md:basis-auto md:truncate"
+            >
+              {description}
+            </p>
+          )}
+          <div className="ml-auto flex shrink-0 flex-wrap gap-2">
+            {descriptionActions}
+          </div>
+        </div>
+      ) : (
+        description && <p className="text-sm text-fg-hint">{description}</p>
+      )}
     </header>
   )
 }

@@ -51,10 +51,12 @@ export function SetupView({ section }: { section: SetupSection | undefined }) {
       </div>
       <SettingsSubpage
         title={t(`setup.sections.${entry.key}`)}
-        actions={headerActions && <div ref={setSlot} className="contents" />}
+        description={t(entry.descriptionKey)}
+        descriptionActions={
+          headerActions && <div ref={setSlot} className="contents" />
+        }
         testId={`mixing-setup-${entry.key}`}
       >
-        <p className="text-sm text-fg-hint">{t(entry.descriptionKey)}</p>
         {!canSetup && 'needsSetup' in entry && entry.needsSetup && (
           <MixingNotice testId="mixing-setup-locked">
             {t('notice.setupLocked')}

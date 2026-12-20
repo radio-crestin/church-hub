@@ -1,4 +1,4 @@
-import { ALL_PERMISSIONS } from '@church-hub/permissions'
+import { ALL_PERMISSIONS, ROLE_TEMPLATES } from '@church-hub/permissions'
 import {
   type APIRequestContext,
   expect,
@@ -100,14 +100,16 @@ test('adding an administrator asks first, with a danger button', async ({
     )
   })
 
-  await test.step('confirming adds them with every permission', async () => {
+  await test.step('confirming adds them with every permission but the terminal ones', async () => {
     await form.getByRole('button', { name: 'Create user' }).click()
     await confirm(page)
       .getByRole('button', { name: 'Give administrator access' })
       .click()
     await expect(form).toBeHidden()
     const added = (await users(request)).find((user) => user.name === name)
-    expect(sorted(added?.permissions ?? [])).toEqual(sorted(ALL_PERMISSIONS))
+    expect(sorted(added?.permissions ?? [])).toEqual(
+      sorted(ROLE_TEMPLATES.admin),
+    )
   })
 })
 
@@ -144,7 +146,7 @@ test('making an account an administrator asks; other roles and an administrator 
             ?.permissions ?? [],
         ),
       )
-      .toEqual(sorted(ALL_PERMISSIONS))
+      .toEqual(sorted(ROLE_TEMPLATES.admin))
   })
 
   await test.step('an administrator edited again saves at once', async () => {

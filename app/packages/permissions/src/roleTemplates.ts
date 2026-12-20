@@ -3,7 +3,8 @@ import {
   WORSHIP_TEAM_ACCOUNT,
   WORSHIP_TEAM_LEAD_ACCOUNT,
 } from './defaultAccounts'
-import { ALL_PERMISSIONS, type BuiltInPermission } from './permissions'
+import { ADMINISTRATOR_PERMISSIONS } from './administratorPermissions'
+import type { BuiltInPermission } from './permissions'
 
 /**
  * The roles every install has in its roles table (the server's
@@ -24,15 +25,6 @@ export type RoleTemplate =
   | (typeof WORSHIP_TEAM_LEAD_ACCOUNT)['key']
 
 /**
- * A terminal runs a shell on this computer, so its permissions are granted on
- * purpose, one account at a time, and no role template includes them.
- */
-const TERMINAL_PERMISSIONS: readonly BuiltInPermission[] = [
-  'mixing.terminals_watch',
-  'mixing.terminals_run',
-]
-
-/**
  * The permission sets Settings › Users offers when adding or editing an
  * account: the system roles', and the default accounts' exactly.
  */
@@ -40,9 +32,7 @@ export const ROLE_TEMPLATES: Record<
   RoleTemplate,
   readonly BuiltInPermission[]
 > = {
-  admin: ALL_PERMISSIONS.filter(
-    (permission) => !TERMINAL_PERMISSIONS.includes(permission),
-  ),
+  admin: ADMINISTRATOR_PERMISSIONS,
   presenter: [
     'control_room.view',
     'control_room.control',

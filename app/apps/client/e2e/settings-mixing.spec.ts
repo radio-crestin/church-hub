@@ -51,7 +51,7 @@ test.describe('Settings › Mixing', () => {
     await search.fill('codex')
     const results = page.getByTestId('settings-search-results')
     await expect(results).toContainText('Sound › Mixing › AI agents')
-    await results.getByRole('button', { name: /^Codex/ }).click()
+    await results.getByRole('button', { name: /^Codex.*AI agents/ }).click()
     await expect(page).toHaveURL(/\/settings\/mixing\/agents$/)
     await search.fill('strips')
     await results.getByRole('button', { name: /^Strips/ }).click()

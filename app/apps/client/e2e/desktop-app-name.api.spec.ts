@@ -108,6 +108,8 @@ test('the desktop app is named Church Hub, keeps church-hub where installs find 
     )
     expect(names.assets).toEqual({
       versionedDmg: 'church-hub-macos-arm64-v-1.2.3.dmg',
+      // The README and Homebrew link the newest release by this name.
+      latestDmg: 'church-hub-macos-arm64.dmg',
       dmg: 'Church.Hub_1.2.3_aarch64.dmg',
       updater: 'Church.Hub_1.2.3_aarch64.app.tar.gz',
       updaterSignature: 'Church.Hub_1.2.3_aarch64.app.tar.gz.sig',
