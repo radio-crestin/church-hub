@@ -1,6 +1,12 @@
-/** An element's text, its child tags dropped. The XML passed requireSafeXml,
- * so a `<` only opens a tag: any left over after the tags go is dropped too,
- * so no markup survives in the text. */
+/** An element's text, its child tags dropped: only what lies outside `<…>`
+ * is kept, so no markup survives, even from a tag left unclosed. */
 export function xmlText(inner: string): string {
-  return inner.replace(/<[^>]*>/g, '').replace(/</g, '')
+  let text = ''
+  let inTag = false
+  for (const char of inner) {
+    if (char === '<') inTag = true
+    else if (inTag) inTag = char !== '>'
+    else text += char
+  }
+  return text
 }
