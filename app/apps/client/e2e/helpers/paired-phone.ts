@@ -21,6 +21,8 @@ export interface PhoneApp {
   pairing?: PhonePairing
   /** The hub link the phone opened the app with (`getCurrent`). */
   openedWith?: string
+  /** A folder to film the phone's screen into (a task's demo video). */
+  videoDir?: string
 }
 
 /** A hub link tapped while the app runs (`onOpenUrl`), as the phone hands it over. */
@@ -51,11 +53,12 @@ export function openPairedPhone(
  */
 export async function openPhoneApp(
   browser: Browser,
-  { pairing, openedWith }: PhoneApp,
+  { pairing, openedWith, videoDir }: PhoneApp,
   baseURL?: string,
 ) {
   const phone = await browser.newContext({
     ...(baseURL && { baseURL }),
+    ...(videoDir && { recordVideo: { dir: videoDir, size: PHONE } }),
     storageState: { cookies: [], origins: [] },
     viewport: PHONE,
     userAgent: IPHONE_UA,
@@ -64,8 +67,10 @@ export async function openPhoneApp(
   await recordIceServers(app)
   await app.addInitScript(
     ({ pairing, openedWith }) => {
-      // Paired once: what the app stores since (an invite's pairing) stays.
-      if (pairing && !localStorage.getItem('church-hub-api-url')) {
+      // Paired once: what the app stores since (an invite's pairing, or
+      // no computer after Cancel or a sign-out) stays.
+      if (pairing && !localStorage.getItem('e2e-phone-paired')) {
+        localStorage.setItem('e2e-phone-paired', '1')
         localStorage.setItem('church-hub-api-url', pairing.computer)
         localStorage.setItem('church-hub-user-auth', pairing.token)
         localStorage.setItem(

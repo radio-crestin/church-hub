@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AppExitButton } from '~/features/app-links/components/AppExitButton'
 import { leaveToApp } from '~/features/app-links/service/leaveToApp'
 import { startAppOn } from '~/features/app-links/service/startAppOn'
+import { ConnectingActions } from '~/features/phone-accounts'
 import { SessionNotice } from '~/features/public-app/components/SessionNotice'
 import { timeJoinStep } from '~/utils/timeJoinStep'
 import { SwitchChurchQuestion } from './SwitchChurchQuestion'
@@ -64,9 +65,12 @@ export function AppJoinPage({ slug }: { slug: string | null }) {
       </header>
       <main className="mx-auto w-full max-w-2xl px-4" data-testid="app-join">
         {state.step === 'working' && (
-          <div className="flex flex-col items-center gap-3 py-16">
-            <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-fg-label" />
-            <p className="text-sm text-fg-label">{t('appJoin.connecting')}</p>
+          <div className="mx-auto flex max-w-sm flex-col gap-8 py-16">
+            <div className="flex flex-col items-center gap-3">
+              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-fg-label" />
+              <p className="text-sm text-fg-label">{t('appJoin.connecting')}</p>
+            </div>
+            <ConnectingActions />
           </div>
         )}
         {state.step === 'asking' && (

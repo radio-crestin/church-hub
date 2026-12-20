@@ -44,6 +44,11 @@ import {
 } from './config'
 import { trackPageView } from './features/analytics'
 import { withPostHog } from './features/analytics/services/postHogClient'
+import {
+  hideConnectingActions,
+  rememberPhoneAccount,
+  showConnectingActions,
+} from './features/phone-accounts'
 import { joinedDevice } from './features/phone-join/service/joinedDevice'
 import { signInJoinedPhone } from './features/phone-join/service/signInJoinedPhone'
 import { PhoneStart } from './features/phone-start'
@@ -247,6 +252,7 @@ function firstPageCode(): (Promise<void> | undefined)[] {
  */
 async function showApp(pageCode = Promise.allSettled(firstPageCode())) {
   await Promise.all([i18nReady, pageCode])
+  hideConnectingActions()
   hideLoadingScreen()
   mountReact()
 }
@@ -363,6 +369,10 @@ async function runMobileStartup(): Promise<void> {
   }
 
   updateLoadingMessage(startupText('connecting'))
+  // Remembered among the phone's accounts, with a way out from the start:
+  // Cancel, or another account (features/phone-accounts).
+  rememberPhoneAccount()
+  showConnectingActions()
   // Away from the church Wi-Fi, over the WebRTC tunnel (Settings > Phones).
   const joinedByInvite = joinedDevice(apiUrl) !== null
   await timeJoinStep('start: computer reached', () =>
