@@ -5,7 +5,9 @@ import { lanLookup } from './lan-address'
 /**
  * A request with full control of its headers (Host, Origin, Sec-Fetch-*),
  * which browser-style clients refuse to set. Reaches the LAN stand-in's name
- * too (lanLookup).
+ * too (lanLookup). Each on a socket of its own (agent: false): Node 24.22's
+ * keep-alive agent hands a request that says `connection: close` a pooled
+ * socket the server already closed, so every second one hangs up unanswered.
  */
 
 export interface RawResponse {
@@ -27,6 +29,7 @@ export function rawRequest(
   return new Promise((resolve, reject) => {
     const req = httpRequest(
       {
+        agent: false,
         host: url.hostname,
         port: url.port,
         lookup: lanLookup,
