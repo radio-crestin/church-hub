@@ -37,7 +37,10 @@ import { scenesTools } from '../tools/scenes'
 import { signalTools } from '../tools/signal'
 import { stageTools } from '../tools/stage'
 
-/** Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}). */
+/**
+ * Every mixing tool, for MCP and its REST twin (POST /api/mixing/tools/{name}).
+ * Import it only through loadMixingTools, so it loads on first use.
+ */
 export const MIXING_TOOLS: readonly MixingTool[] = [
   ...consoleTools,
   ...mixersTools,
@@ -77,8 +80,3 @@ export const MIXING_TOOLS: readonly MixingTool[] = [
   ...signalTools,
   ...ringoutTools,
 ]
-
-/** A tool by its name, or undefined. */
-export function findMixingTool(name: string): MixingTool | undefined {
-  return MIXING_TOOLS.find((tool) => tool.name === name)
-}

@@ -13,15 +13,15 @@ import type { Permission } from '../../users'
  * know-how's instructions. Every tool is the same function the app's REST
  * twin calls, so there is one set of safety rules and one change log.
  */
-export function createMixingMcpServer(
+export async function createMixingMcpServer(
   caller: ToolCaller,
   permissions: readonly Permission[],
-): McpServer {
+): Promise<McpServer> {
   const server = new McpServer(
     { name: 'church-hub-mixing', version: process.env.APP_VERSION ?? 'dev' },
     { instructions: KNOW_HOW_INSTRUCTIONS },
   )
-  for (const tool of toolsFor(caller, permissions)) {
+  for (const tool of await toolsFor(caller, permissions)) {
     server.registerTool(
       tool.name,
       {
