@@ -8,6 +8,9 @@
  * own, and tells the server the songs it saved, so the server's stays up to
  * date (see songUpdatesRunner.ts for the server's side).
  */
+// First: its imports reach werift (see reflectMetadata.ts).
+import '../../../reflectMetadata'
+
 import { runSongUpdates } from './runSongUpdates'
 import type { SongUpdatesRun } from './types'
 import { closeDatabase, connectDatabase } from '../../../db'

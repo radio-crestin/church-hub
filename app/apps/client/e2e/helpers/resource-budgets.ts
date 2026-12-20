@@ -38,6 +38,11 @@
  * with 3 lease renewals; slides changing 6 writes (2.9 KB) a minute; the
  * same state re-sent 0 writes and no PC request; phones calling 0 state
  * writes, the state's size flat. The PC opens one live stream (was two).
+ *
+ * T-345 (Linux, settled sidecar, no windows): AI Mixing (CH-268) took it
+ * from 334-345 MB to 421-435 MB, past SIDECAR_RSS_MB; its tool catalogue
+ * (6,500 Zod schemas) and the MCP SDK loaded at boot. Loaded on first use,
+ * it is back at 340-349 MB.
  */
 
 /** The phases the resource budgets spec measures, in order. */
