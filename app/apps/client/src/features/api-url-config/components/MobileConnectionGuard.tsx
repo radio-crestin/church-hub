@@ -1,6 +1,10 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 
 import { isMobile } from '~/config'
+import {
+  ConnectingActions,
+  rememberPhoneAccount,
+} from '~/features/phone-accounts'
 import { usePermissions } from '~/provider/permissions-provider'
 import { ApiUrlSetup } from './ApiUrlSetup'
 
@@ -18,18 +22,29 @@ interface MobileConnectionGuardProps {
 export function MobileConnectionGuard({
   children,
 }: MobileConnectionGuardProps) {
-  const { isLoading, isConnectionError, isAuthenticated } = usePermissions()
+  const { isLoading, isConnectionError, isAuthenticated, userName } =
+    usePermissions()
+
+  // The phone's account chooser names it after its user.
+  useEffect(() => {
+    if (isMobile() && userName) rememberPhoneAccount({ userName })
+  }, [userName])
 
   // Only apply this guard on mobile
   if (!isMobile()) {
     return <>{children}</>
   }
 
-  // Wait for initial auth check
+  // Wait for initial auth check, with the ways out of it
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-app">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fg-label" />
+      <div className="min-h-dvh flex items-center justify-center bg-app px-4">
+        <div className="flex w-full max-w-sm flex-col items-center gap-6">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-fg-label" />
+          <div className="w-full">
+            <ConnectingActions />
+          </div>
+        </div>
       </div>
     )
   }

@@ -13,7 +13,7 @@
     "dev:apps": "concurrently -k -n server,client -c blue,green \"cd apps/server && node ../../scripts/run-bun.js --watch ./src/index.ts\" \"cd apps/client && vite dev\"",
     "dev:server": "cd apps/server && node scripts/run-bun.js --watch ./src/index.ts",
     "dev:client": "cd apps/client && vite dev",
-    "lint": "biome check ./apps",
+    "lint": "bun scripts/check-case-collisions.ts && biome check ./apps",
     "lint:fix": "biome check ./apps --write",
     "test": "bun run test:affected",
     "test:affected": "bun apps/client/scripts/test-affected.ts",
@@ -46,7 +46,8 @@
     "mobile:ios:release": "bun scripts/mobile/releaseIos.ts",
     "mobile:ios:upload": "bun scripts/mobile/releaseIos.ts --upload",
     "release:macos:build": "bun scripts/release/buildMacosSigned.ts",
-    "release:macos:publish": "bun scripts/release/publishMacosAssets.ts"
+    "release:macos:publish": "bun scripts/release/publishMacosAssets.ts",
+    "release:homebrew": "bun scripts/release/updateHomebrewCask.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.10",

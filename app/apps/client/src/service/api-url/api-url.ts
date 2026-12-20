@@ -8,6 +8,9 @@ import { stashChatKeysOfLink } from '~/features/chat-keys/service/stashChatKeysO
 import { forgetJoinedDevice } from '~/features/phone-join/service/joinedDevice'
 import {
   forgetRemotePairing,
+  getRemotePairing,
+  keepRemotePairing,
+  type RemotePairing,
   storeRemotePairing,
 } from '~/features/remote-access/service/remotePairing'
 import { apiFetch } from '~/utils/apiFetch'
@@ -106,6 +109,38 @@ export function forgetComputer(): void {
   forgetRemotePairing()
   forgetJoinedDevice()
   document.cookie = 'user_auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+}
+
+/** A computer the phone connects to, as `setApiUrl` stores it. */
+export interface StoredComputer {
+  apiUrl: string
+  token: string | null
+  pairing: RemotePairing | null
+}
+
+/** The computer this phone connects to now, or null when it has none. */
+export function getStoredComputer(): StoredComputer | null {
+  const apiUrl = getStoredApiUrl()
+  if (!apiUrl) return null
+  return {
+    apiUrl,
+    token: localStorage.getItem(USER_AUTH_STORAGE_KEY),
+    pairing: getRemotePairing(),
+  }
+}
+
+/**
+ * Makes a remembered computer the one the phone connects to (an account
+ * switched to, features/phone-accounts): its address, token and pairing
+ * replace the current ones, as a scanned code's would.
+ */
+export function storeComputer({ apiUrl, token, pairing }: StoredComputer) {
+  forgetComputer()
+  localStorage.setItem(API_URL_STORAGE_KEY, apiUrl)
+  if (pairing) keepRemotePairing(pairing)
+  if (!token) return
+  localStorage.setItem(USER_AUTH_STORAGE_KEY, token)
+  document.cookie = `user_auth=${token}; path=/; SameSite=Lax`
 }
 
 /**

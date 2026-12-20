@@ -2,6 +2,7 @@ import { Play, QrCode } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AccountChooser, usePhoneAccounts } from '~/features/phone-accounts'
 import { AppMark } from '~/ui/brand/AppMark'
 import { Button } from '~/ui/button'
 import { InstallOnComputerNote } from './InstallOnComputerNote'
@@ -14,8 +15,9 @@ interface PhoneStartChoicesProps {
 
 /**
  * The phone's first screen: connecting to the church computer comes
- * first, with where to get Church Hub for it; without one, trying the demo
- * church (online only).
+ * first, with where to get Church Hub for it; once the phone signed into
+ * accounts, choosing one of them (or adding another) instead. Without a
+ * computer, trying the demo church (online only).
  */
 export function PhoneStartChoices({
   onConnect,
@@ -23,6 +25,8 @@ export function PhoneStartChoices({
 }: PhoneStartChoicesProps) {
   const { t } = useTranslation('settings')
   const [demoOffline, setDemoOffline] = useState(false)
+  const chooser = usePhoneAccounts(onConnect)
+  const choosing = chooser.accounts.length > 0
 
   const tryDemo = () => {
     setDemoOffline(!navigator.onLine)
@@ -39,31 +43,43 @@ export function PhoneStartChoices({
           </div>
           <div className="space-y-1">
             <h1 className="text-lg font-semibold text-fg">
-              {t('sections.apiUrl.start.title')}
+              {t(
+                choosing
+                  ? 'sections.apiUrl.accounts.title'
+                  : 'sections.apiUrl.start.title',
+              )}
             </h1>
             <p className="text-sm text-fg-label">
-              {t('sections.apiUrl.start.description')}
+              {t(
+                choosing
+                  ? 'sections.apiUrl.accounts.description'
+                  : 'sections.apiUrl.start.description',
+              )}
             </p>
           </div>
         </div>
 
-        {/* The ways into a church. "Sign in" (Google, Apple) joins the
-            computer's QR code here, opening the user's churches. */}
-        <div className="space-y-2">
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={onConnect}
-            data-testid="phone-start-connect"
-          >
-            <QrCode strokeWidth={1.5} className="h-4 w-4" />
-            {t('sections.apiUrl.start.connect.title')}
-          </Button>
-          <p className="text-center text-xs text-fg-hint">
-            {t('sections.apiUrl.start.connect.hint')}
-          </p>
-          <InstallOnComputerNote />
-        </div>
+        {choosing ? (
+          <AccountChooser {...chooser} />
+        ) : (
+          // The ways into a church. "Sign in" (Google, Apple) joins the
+          // computer's QR code here, opening the user's churches.
+          <div className="space-y-2">
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={onConnect}
+              data-testid="phone-start-connect"
+            >
+              <QrCode strokeWidth={1.5} className="h-4 w-4" />
+              {t('sections.apiUrl.start.connect.title')}
+            </Button>
+            <p className="text-center text-xs text-fg-hint">
+              {t('sections.apiUrl.start.connect.hint')}
+            </p>
+            <InstallOnComputerNote />
+          </div>
+        )}
 
         <div className="space-y-3">
           <p className="text-sm text-fg-label">
