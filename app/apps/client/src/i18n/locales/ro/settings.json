@@ -877,12 +877,15 @@
         "title": "Alege un cont",
         "description": "Deschide un cont cu care te-ai conectat pe acest telefon sau adaugă altul.",
         "add": "Adaugă alt cont",
-        "signOut": "Deconectează-te din {{name}}",
+        "signOut": "Ieși din contul {{name}}",
         "viaCode": "Cod QR",
         "viaInvite": "Invitație",
         "connecting": "Se conectează",
         "change": "Schimbă contul",
-        "cancel": "Anulează"
+        "cancel": "Anulează",
+        "signOutAsk": "Ieși din contul {{name}}?",
+        "signOutConfirm": "Ieși",
+        "keep": "Păstrează"
       }
     },
     "kiosk": {

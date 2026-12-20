@@ -876,7 +876,10 @@
         "viaInvite": "Invite",
         "connecting": "Connecting",
         "change": "Change account",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "signOutAsk": "Sign out of {{name}}?",
+        "signOutConfirm": "Sign out",
+        "keep": "Keep"
       }
     },
     "kiosk": {

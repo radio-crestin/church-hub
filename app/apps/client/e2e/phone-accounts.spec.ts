@@ -66,7 +66,10 @@ test('stuck connecting: Change account opens the chooser, and Cancel goes back t
   await test.step('the connecting card has both ways out from its first moment', async () => {
     await expect(card.getByTestId('connecting-cancel')).toBeVisible()
     await expect(card.getByTestId('connecting-change-account')).toBeVisible()
-    // One account: the chooser waits for Change account.
+    // One account: the card names it; the chooser waits for Change account.
+    await expect(card.getByTestId('connecting-account')).toContainText(
+      'church-pc.invalid:3000',
+    )
     await expect(card.getByTestId('phone-accounts')).toHaveCount(0)
   })
 
@@ -165,7 +168,12 @@ test('two accounts: the chooser lists both, one tap opens the other without sign
   await test.step('signing out of one keeps the other', async () => {
     await changeAccountFromMenu(app)
     await expect(app.getByTestId('phone-account-row')).toHaveCount(2)
+    // It asks first: Keep leaves it there.
     await row(app, ben.name).getByTestId('phone-account-sign-out').click()
+    await app.getByTestId('phone-account-keep').click()
+    await expect(row(app, ben.name)).toBeVisible()
+    await row(app, ben.name).getByTestId('phone-account-sign-out').click()
+    await app.getByTestId('phone-account-sign-out-confirm').click()
     await expect(app.getByTestId('phone-account-row')).toHaveCount(1)
     await row(app, anna.name).getByRole('button').first().click()
     await expect.poll(() => signedInAs(app, computer)).toBe(anna.name)
