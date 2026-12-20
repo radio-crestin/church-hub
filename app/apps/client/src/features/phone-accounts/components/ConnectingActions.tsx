@@ -5,6 +5,7 @@ import { Button } from '~/ui/button'
 import { AccountChooser } from './AccountChooser'
 import { usePhoneAccounts } from '../hooks/usePhoneAccounts'
 import { leavePhoneAccount } from '../service/leavePhoneAccount'
+import { accountLabels } from '../utils/accountLabels'
 
 /**
  * The ways out of a phone's connecting screen, shown from its first
@@ -16,9 +17,19 @@ export function ConnectingActions() {
   const { t } = useTranslation('settings')
   const chooser = usePhoneAccounts()
   const [choosing, setChoosing] = useState(chooser.accounts.length > 1)
+  const current = chooser.accounts.find((a) => a.id === chooser.currentId)
+  const label = current && accountLabels(current)
 
   return (
     <div data-testid="connecting-actions" className="flex flex-col gap-3">
+      {!choosing && label && (
+        <p
+          className="truncate text-center text-xs text-fg-hint"
+          data-testid="connecting-account"
+        >
+          {[label.title, label.place].filter(Boolean).join(' · ')}
+        </p>
+      )}
       {choosing && (
         <div className="max-h-[50dvh] overflow-y-auto">
           <AccountChooser {...chooser} />
@@ -29,6 +40,7 @@ export function ConnectingActions() {
           variant="secondary"
           size="sm"
           aria-expanded={choosing}
+          className="aria-expanded:bg-selected"
           onClick={() => setChoosing(!choosing)}
           data-testid="connecting-change-account"
         >

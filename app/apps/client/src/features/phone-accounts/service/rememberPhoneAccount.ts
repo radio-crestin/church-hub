@@ -24,7 +24,7 @@ export function rememberPhoneAccount(details: { userName?: string } = {}) {
     ...kept,
     ...live,
     ...details,
-    id: kept?.id ?? crypto.randomUUID(),
+    id: kept?.id ?? newAccountId(),
     usedAt: Date.now(),
   }
   keepPhoneAccounts([
@@ -33,4 +33,15 @@ export function rememberPhoneAccount(details: { userName?: string } = {}) {
       (other) => other.id !== account.id && !isRepaired(other, account),
     ),
   ])
+}
+
+/**
+ * A local id for a new account. Not crypto.randomUUID(): a phone page
+ * served over plain http on the church Wi-Fi is no secure context, where
+ * it doesn't exist; getRandomValues does.
+ */
+function newAccountId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('')
 }
