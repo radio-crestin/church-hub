@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "dev": "vite dev",
-    "build": "echo TEMPORARY CH-346: no client build in this CI round && exit 1",
+    "build": "vite build",
     "build:public": "cross-env VITE_PUBLIC_APP=1 vite build",
     "build:phone": "cross-env VITE_PHONE_APP=1 vite build",
     "deploy:public": "bun run build:public && bunx wrangler pages deploy dist-public --project-name church-hub",
