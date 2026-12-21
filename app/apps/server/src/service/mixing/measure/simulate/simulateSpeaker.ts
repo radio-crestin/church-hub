@@ -53,7 +53,8 @@ export function simulateSpeaker(run: {
     return room.map((v, i) => v + (noise[i] ?? 0) * noiseRms)
   })
   const ir = averageSamples(takes)
-  const file = join('captures', `${run.speaker.id}__${run.mic.id}-ir.wav`)
+  // Stored with `/` on every OS, as captureSpeaker's.
+  const file = `captures/${run.speaker.id}__${run.mic.id}-ir.wav`
   mkdirSync(join(run.dir, 'captures'), { recursive: true })
   writeFileSync(join(run.dir, file), encodeWavFloat32(ir, run.sampleRate))
   const peak = ir.reduce((max, v) => Math.max(max, Math.abs(v)), 0)

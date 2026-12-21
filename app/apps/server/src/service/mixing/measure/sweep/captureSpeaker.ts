@@ -61,7 +61,8 @@ export async function captureSpeaker(
     )
   }
   const played = sweepLevel(probe, PROBE_DBFS, level)
-  const recording = join('captures', `${name}.wav`)
+  // Stored and shown with `/` on every OS, so a measurement reads the same anywhere.
+  const recording = `captures/${name}.wav`
   const takes = sweepTakes(level.repeats, dir, name, recording)
   const answers: SweepAnswer[] = []
   try {
