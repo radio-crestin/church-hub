@@ -716,7 +716,10 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     )
     await setLevels(request, { 7: start > -20 ? -30 : -10 })
     // The practice mixer can't keep what it is sent: like a desk unplugged.
+    // Its folder read-only stops the write on macOS and Linux; Windows
+    // ignores that on a folder, but won't replace a read-only file.
     const mock = join(practiceDir(), 'mock')
+    chmodSync(practiceScene(), 0o444)
     chmodSync(mock, 0o555)
     try {
       const result = await data<RestoreResult>(
@@ -729,6 +732,7 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       expect(result.groupId).toBeNull()
     } finally {
       chmodSync(mock, 0o755)
+      chmodSync(practiceScene(), 0o644)
     }
     const again = await data<RestoreResult>(
       request.post(`/api/mixing/scenes/${scene.id}/restore`),
