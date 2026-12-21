@@ -1,6 +1,5 @@
 import { installBackendDependencies } from './helpers/backend-dependencies'
 import { buildAudioProcess } from './helpers/build-audio-process'
-import { startCpuSampler } from './helpers/cpu-sampler'
 import { reapStaleRunDirs } from './helpers/reap-stale-run-dirs'
 import { requireBuiltClient } from './helpers/require-built-client'
 
@@ -14,7 +13,6 @@ import { requireBuiltClient } from './helpers/require-built-client'
  * already.
  */
 export default function globalSetup() {
-  startCpuSampler()
   requireBuiltClient()
   reapStaleRunDirs()
   installBackendDependencies()
