@@ -395,6 +395,12 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
         .getByTestId(`mixing-change-${written.id}-undo`)
         .click()
       await expect.poll(() => plateDecay(request)).toBe(1.8)
+
+      // The insert's routing on the console, named as In/Out names it, never by its address.
+      await page.goto('/mixing?view=console&part=routing')
+      const changes = page.getByTestId('mixing-pane-changes')
+      await expect(changes).toContainText('Inputs 1-8 source')
+      await expect(changes).not.toContainText('/config/routing/')
     } finally {
       await agent.dispose()
       await removeHostFxRouting(request)

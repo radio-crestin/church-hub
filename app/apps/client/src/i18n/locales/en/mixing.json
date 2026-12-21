@@ -3627,6 +3627,8 @@
       "usbOut": "USB {{n}}",
       "sourceOf": "{{name}} source",
       "tapOf": "{{name}} tap point",
+      "inputBlock": "Inputs {{block}}",
+      "cardBlock": "Card outs {{block}}",
       "sourceHelp": "What {{name}} carries",
       "tapHelp": "Where it takes the signal: at the socket, before or after the EQ, before or after the fader",
       "usedBy": "Used by {{who}}. Changing it breaks that.",

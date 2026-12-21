@@ -3702,6 +3702,8 @@
       "usbOut": "USB {{n}}",
       "sourceOf": "Sursa pentru {{name}}",
       "tapOf": "Punctul de preluare pentru {{name}}",
+      "inputBlock": "Intrările {{block}}",
+      "cardBlock": "Ieșirile cardului {{block}}",
       "sourceHelp": "Ce duce {{name}}",
       "tapHelp": "De unde ia semnalul: de la mufă, înainte sau după EQ, înainte sau după fader",
       "usedBy": "Folosit de {{who}}. Dacă îl schimbi, nu va mai funcționa.",
