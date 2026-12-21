@@ -16,6 +16,8 @@ import { connectFreshPracticeMixer } from './helpers/practice-mixer'
  */
 
 const LEAD_VOX = { kind: 'channel', number: 13 } as const
+/** The shortcut's modifier as the app shows it on this computer. */
+const MOD = process.platform === 'darwin' ? 'Cmd' : 'Ctrl'
 
 interface LoggedChange {
   id: number
@@ -418,7 +420,7 @@ test.describe('Mixing workspace', () => {
       await expect.poll(() => leadVoxLevel(request)).toBe(-10)
       const redo = page.getByTestId('mixing-redo')
       await expect(redo).toHaveAccessibleName(
-        `Redo Lead Vox · Fader, back to ${dragged.toFixed(1)} dB (Ctrl+Shift+Z)`,
+        `Redo Lead Vox · Fader, back to ${dragged.toFixed(1)} dB (${MOD}+Shift+Z)`,
       )
       await expect(redo).toBeEnabled()
       await blur(page)
@@ -481,7 +483,7 @@ test.describe('Mixing workspace', () => {
       await page.getByTestId('mixing-undo').click()
       await expect.poll(() => leadVoxLevel(request)).toBe(-10)
       await expect(page.getByTestId('mixing-redo')).toHaveAccessibleName(
-        `Redo Lead Vox · Fader, back to ${shown.toFixed(1)} dB (Ctrl+Shift+Z)`,
+        `Redo Lead Vox · Fader, back to ${shown.toFixed(1)} dB (${MOD}+Shift+Z)`,
       )
     } finally {
       await setLevel(request, -10)

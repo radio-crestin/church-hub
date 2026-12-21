@@ -20,6 +20,20 @@ const PICTURE = fileURLToPath(
   new URL('./fixtures/background-still.jpg', import.meta.url),
 )
 
+// WebGL drawn in software (SwiftShader), so the 3D view's canvas is there
+// without a GPU; only here, since it puts every page's drawing on the CPU.
+// Best effort: the tests ask the page, and expect the canvas or the no-WebGL
+// notice.
+test.use({
+  launchOptions: {
+    args: [
+      `--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`,
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+    ],
+  },
+})
+
 /** Whether this browser gives the page WebGL 2, which three.js draws with. */
 function hasWebGl2(page: Page): Promise<boolean> {
   return page.evaluate(

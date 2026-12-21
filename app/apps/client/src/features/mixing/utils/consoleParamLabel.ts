@@ -21,7 +21,7 @@ const OUT_NAMES: Record<string, string> = {
  * A console-wide parameter (target console, `param` its OSC address) as the
  * operator reads it, in the words of the page that edits it: "Mute group 1",
  * "Aux 2 source", "USB 3 tap point", "Solo and phones: Mono",
- * "Ch 1-2 stereo link"; the address itself for one with no name yet.
+ * "Ch 1-2 stereo link", "Inputs 1-8 source"; the address itself for one with no name yet.
  */
 export function consoleParamLabel(address: string, t: TFunction): string {
   const mute = /^\/config\/mute\/(\d)$/.exec(address)
@@ -45,6 +45,16 @@ export function consoleParamLabel(address: string, t: TFunction): string {
     })
     const what = out[3] === 'pos' ? 'tapOf' : 'sourceOf'
     return t(`mixing:routingFx.routing.${what}`, { name })
+  }
+
+  // An X32's routing blocks: what feeds inputs 1-8, what the card's outs 1-8 carry.
+  const block = /^\/config\/routing\/(IN|CARD)\/(\d+-\d+)$/.exec(address)
+  if (block) {
+    const name = t(
+      `mixing:routingFx.routing.${block[1] === 'IN' ? 'inputBlock' : 'cardBlock'}`,
+      { block: block[2] },
+    )
+    return t('mixing:routingFx.routing.sourceOf', { name })
   }
 
   const pref = PREF_LABEL_KEYS[address]

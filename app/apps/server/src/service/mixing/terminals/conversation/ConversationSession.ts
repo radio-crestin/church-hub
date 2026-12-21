@@ -120,8 +120,12 @@ export class ConversationSession {
         stdin: 'pipe',
         stdout: 'pipe',
         stderr: 'pipe',
-        // Its own process group, ended whole as a terminal's is.
-        detached: true,
+        // Its own process group on macOS and Linux, ended whole as a
+        // terminal's is; never on Windows, where a detached child has no
+        // console and a `.cmd` agent's output never reaches the pipe
+        // (endProcessTree ends its tree with taskkill there).
+        detached: process.platform !== 'win32',
+        windowsHide: true,
       })
     } catch (error) {
       this.error = error instanceof Error ? error.message : String(error)

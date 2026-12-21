@@ -151,7 +151,12 @@ test.describe('Mixing: scene watch, change filters and older spectrograms', () =
     try {
       const viewer = await attach(baseURL as string, request, terminalId)
       await ready(viewer)
-      viewer.type('echo "tok[$CHURCH_HUB_AGENT_TOKEN]"\r')
+      // The shell is PowerShell on Windows.
+      viewer.type(
+        process.platform === 'win32'
+          ? '"tok[$env:CHURCH_HUB_AGENT_TOKEN]"\r'
+          : 'echo "tok[$CHURCH_HUB_AGENT_TOKEN]"\r',
+      )
       await expect.poll(() => viewer.output).toMatch(/tok\[chs_[\w-]+\]/)
       const token = viewer.output.match(/tok\[(chs_[\w-]+)\]/)?.[1]
       viewer.socket.close()

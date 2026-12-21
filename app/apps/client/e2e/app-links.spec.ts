@@ -130,6 +130,9 @@ test.describe('Hub links open in the phone app', () => {
     // The hub's other pages are not the app's: it stays where it is.
     for (const other of [
       `${HUB}/api/listen/room-1`,
+      // On the hub, /signal/… is the backend's; the app's test-signal page is the church computer's.
+      `${HUB}/signal/${'a'.repeat(24)}`,
+      `${CHURCH}/signal/${'a'.repeat(24)}`,
       `${HUB}/en`,
       `${CHURCH}/s/library-1`,
       'https://example.com/biserica-test/songs/1',

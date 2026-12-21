@@ -39,6 +39,9 @@ test('a no stops this window at once, queued data included; the switch turned of
   context,
   browser,
 }) => {
+  // Four quiet spells of SETTLE_MS (16 s) by design, plus two devices' six
+  // app loads, each 3 to 7 s to the prompt on Windows CI: more than 30 s.
+  test.slow()
   await setUsageData(page, true)
   const traffic = await interceptPostHog(page, { recording: true })
   await forgetAnswer(page)

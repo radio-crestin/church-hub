@@ -1138,6 +1138,19 @@ function BiblePage() {
       // Clamp the index to valid range
       const clampedIndex = Math.min(presentedIndex, verses.length - 1)
       const verse = verses[clampedIndex]
+      // Already on the screen: the page followed it here. The guard above
+      // can't tell: two server steps across chapters (John 3:16, then
+      // Galatians 5:13) can both land before the first chapter's verses
+      // do, and the first chapter took the guard. Sent again, the verse
+      // would undo a step taken since and drop the topic it was shown from.
+      if (
+        verse &&
+        verseOnScreen?.bookId === verse.bookId &&
+        verseOnScreen.chapter === verse.chapter &&
+        verseOnScreen.verseIndex === verse.verse - 1
+      ) {
+        return
+      }
       if (verse) {
         // Update the index if it was clamped
         if (clampedIndex !== presentedIndex) {
@@ -1146,7 +1159,7 @@ function BiblePage() {
         presentCursorVerse(verse, clampedIndex)
       }
     }
-  }, [navigation, verses, presentCursorVerse])
+  }, [navigation, verses, presentCursorVerse, verseOnScreen])
 
   /** The header's way to the verse on the screen; the page follows it from there. */
   const handleOpenVerseOnScreen = useCallback(() => {

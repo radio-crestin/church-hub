@@ -221,8 +221,13 @@ export async function startXr18Emulator(
 
   let tick = 0;
   const started = performance.now();
-  const timer = setInterval(() => {
-    tick++;
+  // Each tick is due at its place on the console's clock, not 50 ms after the last one ran: Windows' timers wake every
+  // ~15 ms, so an interval of 50 ms came out near 60 (17 banks a second, not the console's 20). A tick woken late by
+  // more than a tick skips the ones missed, as the console would, rather than sending them in a burst.
+  const nextTick = () => setTimeout(meterTick, started + (tick + 1) * METER_TICK_MS - performance.now());
+  const meterTick = () => {
+    tick = Math.max(tick + 1, Math.floor((performance.now() - started) / METER_TICK_MS));
+    timer = nextTick();
     const now = Date.now();
     const t = (performance.now() - started) / 1000;
     let levels: number[] | null = null;
@@ -245,7 +250,8 @@ export async function startXr18Emulator(
       send(sub, sub.alias, [meterBlob(values)]);
       sent.set(sub.bank, (sent.get(sub.bank) ?? 0) + 1);
     }
-  }, METER_TICK_MS);
+  };
+  let timer = nextTick();
 
   await new Promise<void>((resolve, reject) => {
     socket.once('error', reject);
@@ -256,7 +262,7 @@ export async function startXr18Emulator(
   async function close(): Promise<void> {
     if (closed) return;
     closed = true;
-    clearInterval(timer);
+    clearTimeout(timer);
     await new Promise<void>((resolve) => socket.close(() => resolve()));
   }
 

@@ -275,7 +275,7 @@ test.describe('Mixing: agents hear clips (audio_hear)', () => {
     const sessionId = await startChat(request, 'codex', `hear ${captureId}`)
 
     const saved = await proposalOf(request, sessionId)
-    expect(fakeCodexOverrides().at(-1)).toContain('model="gpt-6.3-astra"')
+    expect(fakeCodexOverrides().at(-1)).toContain("model='gpt-6.3-astra'")
     expect(saved.evidence).toMatch(/^Heard myself \(hear-1-\d+\.wav\)$/)
     const steered = fakeCodexSteers().at(-1)
     const audio = steered?.input.find((part) => part.type === 'localAudio')

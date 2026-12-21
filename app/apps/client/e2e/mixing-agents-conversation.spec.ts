@@ -360,16 +360,26 @@ test.describe('Mixing › Agents: a conversation', () => {
     }
     await expect.poll(() => fakeAgentCalls('claude').length).toBe(before + 1)
 
-    // Closed while it restarts: the new program never starts. A live
-    // conversation's restart waits out its grace (about 2 s) for the old
-    // program, and the close comes in that time.
+    // Closed while it restarts: the new program never starts. A restart
+    // lists its new session (a new createdAt) at once, then waits for the old
+    // program to end: its grace, about 2 s, on macOS and Linux, only
+    // taskkill's time on Windows. The close comes as soon as it is listed.
     const live = await request.post('/api/mixing/terminals', {
       data: { agent: 'claude-code' },
     })
     const other = (await live.json()).data.id as string
     await expect.poll(() => fakeAgentCalls('claude').length).toBe(before + 2)
+    const createdAt = async () => {
+      const res = await request.get('/api/mixing/terminals')
+      const terminals = (await res.json()).data.terminals as {
+        id: string
+        createdAt: number
+      }[]
+      return terminals.find((t) => t.id === other)?.createdAt
+    }
+    const first = await createdAt()
     const restart = request.post(`/api/mixing/terminals/${other}/restart`)
-    await page.waitForTimeout(500)
+    await expect.poll(createdAt, { intervals: [10] }).not.toBe(first)
     const close = await request.delete(`/api/mixing/terminals/${other}`)
     expect(close.status()).toBe(204)
     expect((await restart).status()).toBe(409)

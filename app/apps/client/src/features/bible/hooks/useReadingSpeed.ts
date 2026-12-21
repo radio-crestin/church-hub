@@ -29,7 +29,13 @@ export function useReadingSpeed() {
       })
       if (!saved) throw new Error('Failed to save the reading speed')
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    // The speed holds from the moment it is chosen: a re-read answered late,
+    // after the slider has moved on, would set it back to the older speed.
+    onMutate: async (wordsPerMinute) => {
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, wordsPerMinute)
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey }),
   })
 
   return {

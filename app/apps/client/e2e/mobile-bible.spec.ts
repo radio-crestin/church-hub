@@ -120,7 +120,12 @@ test.describe('The Bible on a phone', () => {
       await openGenesisOne(page)
       await verses(page).getByText('La început, Dumnezeu').click()
       await expect.poll(() => presentedReference(request)).toBe('Geneza 1:1')
-      await expect(page.getByTestId('bible-phone-live-thumbnail')).toBeVisible()
+      // The page hears it went live after the server says so: measured
+      // before, the thumbnail still has the content button's room.
+      await expect(
+        page.getByTestId('bible-phone-live-thumbnail'),
+      ).toHaveAttribute('data-live', 'true')
+      await expect(page.getByTestId('bible-phone-content')).toBeVisible()
 
       // Every target fits the screen, in order, none under 44 px.
       const boxes: Record<
