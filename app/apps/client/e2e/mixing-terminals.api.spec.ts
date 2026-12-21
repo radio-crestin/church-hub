@@ -26,7 +26,7 @@ const PRINT_SIZE = ON_WINDOWS
   ? '"$($Host.UI.RawUI.WindowSize.Height) $($Host.UI.RawUI.WindowSize.Width)"'
   : 'stty size'
 const PRINT_ENV = ON_WINDOWS
-  ? `"env[$env:PORT|$env:CHURCH_HUB_TEST_LAN_PORT|$env:NODE_ENV|$env:DATABASE_PATH]" "home[$(if ($env:USERPROFILE) { 'set' })]"`
+  ? `"env[$env:PORT|$env:CHURCH_HUB_TEST_LAN_PORT|$env:NODE_ENV|$env:DATABASE_PATH]"; "home[$(if ($env:USERPROFILE) { 'set' })]"`
   : 'echo "env[${PORT-}|${CHURCH_HUB_TEST_LAN_PORT-}|${NODE_ENV-}|${DATABASE_PATH-}]" "home[${HOME:+set}]"'
 const PRINT_TOKEN = ON_WINDOWS
   ? '$t = $env:CHURCH_HUB_AGENT_TOKEN; "token[$($t.Substring(0, 4))$($t.Substring($t.Length - 8))]"'
