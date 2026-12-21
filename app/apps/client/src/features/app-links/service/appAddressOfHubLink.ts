@@ -17,7 +17,14 @@ import { trustedBackendUrl } from './trustedBackendUrl'
  * which only the church's computer serves (on the hub, `/signal/…` is the
  * backend's API).
  */
-const NOT_FROM_HUB_LINKS = new Set(['join', 'login', 's', 'song', 'watch', 'signal'])
+const NOT_FROM_HUB_LINKS = new Set([
+  'join',
+  'login',
+  's',
+  'song',
+  'watch',
+  'signal',
+])
 
 /**
  * A song's link as the app's page of it, naming the sync service it
@@ -55,7 +62,8 @@ function appPageAddress({ pathname, search }: URL): string | null {
   const route = slug ? pathname.slice(slug.length + 1) || '/' : pathname
   if (route === '/') return slug ? '/' : null
   const first = route.split('/')[1] ?? ''
-  if (!APP_ROUTE_SEGMENTS.has(first) || NOT_FROM_HUB_LINKS.has(first)) return null
+  if (!APP_ROUTE_SEGMENTS.has(first) || NOT_FROM_HUB_LINKS.has(first))
+    return null
   return safeAppPath(route, search)
 }
 
