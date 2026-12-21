@@ -1,4 +1,3 @@
-import { printCpuSamples } from './helpers/cpu-sampler'
 import { reapLeftoverProcesses } from './helpers/reap-leftover-processes'
 import { e2eRunDir } from './helpers/run-dir'
 import { removeTempDir } from './helpers/temp-dir'
@@ -11,7 +10,6 @@ import { removeTempDir } from './helpers/temp-dir'
  * next run's globalSetup reaps it.
  */
 export default function globalTeardown() {
-  printCpuSamples()
   const dir = e2eRunDir()
   reapLeftoverProcesses(dir)
   try {
