@@ -10,9 +10,8 @@ import { rotateAgentToken } from '../service/mixing/agents/rotateAgentToken'
 import { mixingErrorBody } from '../service/mixing/console/mixingErrorBody'
 import { MixingInputError } from '../service/mixing/console/mixingErrors'
 import { mixingLogger } from '../service/mixing/logger'
-import { findMixingTool } from '../service/mixing/mcp/mixingTools'
+import { findMixingTool } from '../service/mixing/mcp/findMixingTool'
 import { requireAllowedInSession } from '../service/mixing/mcp/requireAllowedInSession'
-import { serveMixingMcp } from '../service/mixing/mcp/serveMixingMcp'
 import { toolsFor } from '../service/mixing/mcp/toolsFor'
 import { ToolImage } from '../service/mixing/mcp/types'
 
@@ -37,7 +36,7 @@ async function callToolOverRest(
   context: RequestContext | null,
   checkPermission: CheckPermission,
 ): Promise<Response> {
-  const tool = findMixingTool(name)
+  const tool = await findMixingTool(name)
   if (!tool) return Response.json({ error: 'No such tool' }, { status: 404 })
   const refused = checkPermission(tool.permission)
   if (refused) return refused
@@ -65,6 +64,10 @@ async function answer(
   if (url.pathname === '/api/mixing/mcp') {
     const refused = checkPermission('mixing.view')
     if (refused) return refused
+    // The MCP SDK and the server built on it load with the first agent.
+    const { serveMixingMcp } = await import(
+      '../service/mixing/mcp/serveMixingMcp'
+    )
     return serveMixingMcp(req, {
       caller: callerOf(req, context, true),
       permissions: permissionsOf(context),
@@ -81,7 +84,7 @@ async function answer(
       if (refused) return refused
       const caller = callerOf(req, context, false)
       return Response.json({
-        data: toolsFor(caller, permissionsOf(context)).map((tool) => ({
+        data: (await toolsFor(caller, permissionsOf(context))).map((tool) => ({
           name: tool.name,
           description: tool.description,
           permission: tool.permission,

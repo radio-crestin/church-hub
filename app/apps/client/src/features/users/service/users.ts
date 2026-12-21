@@ -1,4 +1,6 @@
 import { getApiUrl, getServerPort, isMobile, isTauri } from '~/config'
+import { currentPhoneAccount } from '~/features/phone-accounts/service/currentPhoneAccount'
+import { signOutPhoneAccount } from '~/features/phone-accounts/service/signOutPhoneAccount'
 import {
   clearStoredUserToken,
   forgetComputer,
@@ -284,10 +286,12 @@ export async function performLogout(): Promise<void> {
   if (isDesktopTauri()) {
     clearStoredUserToken()
   }
-  // The phone app sends its stored token with every request and signs in
-  // again at every start, and has no account picker: it leaves its computer,
-  // starting over on the Connect screen.
+  // The phone app sends its stored token with every request: it forgets
+  // this account alone (features/phone-accounts) and its computer, starting
+  // over on its start screen with the other accounts it keeps.
   if (isMobile()) {
+    const current = currentPhoneAccount()
+    if (current) signOutPhoneAccount(current)
     forgetComputer()
     window.location.reload()
   }

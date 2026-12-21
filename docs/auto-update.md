@@ -155,7 +155,9 @@ get it only once it is promoted.
 4. Download the installers from the release page and try them.
 5. `scripts/release.sh promote`: marks it Latest and checks that
    `releases/latest/download/latest.json` now reports its version. Installed
-   apps offer the update from then on.
+   apps offer the update from then on. It then points the Homebrew cask at it
+   ([macos-signing.md](macos-signing.md#homebrew)), and refuses to promote
+   while the macOS DMGs are still CI's unsigned ones.
 
 A release never promoted stays a pre-release, and churches keep the previous
 Latest: that is what happened to v0.1.103 (CH-078). A tag pushed without

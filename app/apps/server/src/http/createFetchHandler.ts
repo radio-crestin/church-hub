@@ -589,7 +589,7 @@ export function createFetchHandler(): (
     }
     if (url.pathname === '/api/openapi.json') {
       const host = req.headers.get('host') ?? undefined
-      return handleCors(req, getOpenApiSpec(host))
+      return handleCors(req, await getOpenApiSpec(host))
     }
 
     // ============================================================

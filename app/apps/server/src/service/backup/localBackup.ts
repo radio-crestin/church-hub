@@ -150,8 +150,11 @@ export async function runLocalBackup(): Promise<LocalBackupResult> {
       try {
         await backupRecordingAudio(dir)
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        logger.error(`Recordings audio not backed up: ${message}`)
+        logger.error(`Recordings audio not backed up: ${String(error)}`)
+        // Only an Error's message goes back to the operator: never the
+        // thrown value itself, which may carry a stack.
+        const message =
+          error instanceof Error ? error.message : 'audio_backup_failed'
         return {
           success: true,
           fileName,

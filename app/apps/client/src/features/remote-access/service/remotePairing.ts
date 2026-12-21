@@ -56,10 +56,14 @@ export function getRemotePairing(): RemotePairing | null {
   }
 }
 
+export function keepRemotePairing(pairing: RemotePairing) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(pairing))
+}
+
 /** Keeps the scanned link's pairing; a link without one forgets the old. */
 export function storeRemotePairing(link: string) {
   const pairing = parseRemotePairing(link)
-  if (pairing) localStorage.setItem(STORAGE_KEY, JSON.stringify(pairing))
+  if (pairing) keepRemotePairing(pairing)
   else localStorage.removeItem(STORAGE_KEY)
 }
 

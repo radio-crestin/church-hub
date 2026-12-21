@@ -177,6 +177,7 @@
         "posthog-node": "^4.5.0",
         "ppt-to-text": "^1.0.1",
         "preact": "^10.29.1",
+        "reflect-metadata": "^0.2.2",
         "spessasynth_core": "^4.4.12",
         "tailwindcss": "^4.2.2",
         "werift": "^0.22.9",

@@ -85,6 +85,15 @@ test.describe('test:affected', () => {
     ).toEqual([])
   })
 
+  test("a doc named like a feature, such as the README's screenshots, needs no tests", () => {
+    expect(
+      affectedSpecs([
+        'docs/screenshots/bible.png',
+        'docs/screenshots/backup.png',
+      ]),
+    ).toEqual([])
+  })
+
   test('a change no spec maps to runs the @smoke set', () => {
     const specs = affectedSpecs(['app/apps/client/src/main.tsx'])
     expect(specs).toContain(`${E2E}smoke.spec.ts`)

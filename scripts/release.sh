@@ -12,7 +12,12 @@
 #      files with signed, notarized ones (`bun run release:macos:build`, then
 #      `bun run release:macos:publish -- vX.Y.Z`, docs/macos-signing.md).
 #   4. `promote`: once the pre-release's installers were tested by hand, marks
-#      it Latest, which is what the in-app updater offers (docs/auto-update.md).
+#      it Latest, which is what the in-app updater offers (docs/auto-update.md),
+#      then points the Homebrew cask at it (`brew install --cask
+#      radio-crestin/tap/church-hub`): version and the signed DMGs' sha256,
+#      committed to radio-crestin/homebrew-tap with your gh login, which needs
+#      push access there (`bun run release:homebrew`, docs/macos-signing.md).
+#      It refuses while the release's macOS DMGs are still CI's unsigned ones.
 #
 # Before the bump it runs scripts/security-check.sh (gitleaks since the last
 # tag, CodeQL locally on Linux only); any finding stops the release.
@@ -33,7 +38,7 @@
 #   ./scripts/release.sh major       # 0.1.71 -> 1.0.0
 #   ./scripts/release.sh 0.1.72      # explicit version
 #   ./scripts/release.sh tag         # after the merge: tag origin/main, as a pre-release
-#   ./scripts/release.sh promote     # after testing it: make it Latest for churches
+#   ./scripts/release.sh promote     # after testing it: make it Latest for churches, update the brew cask
 #
 # Why this exists: previously the version drift between
 # `tauri.conf.json` and the tags meant local builds shipped with an
@@ -107,25 +112,33 @@ if [[ "$ARG" == "tag" ]]; then
   echo "Test its installers: https://github.com/$REPO/releases/tag/v$VERSION"
   echo "On the release Mac, sign the macOS build (docs/macos-signing.md):"
   echo "  cd app && bun run release:macos:build && bun run release:macos:publish -- v$VERSION"
-  echo "Then ship it to churches: ./scripts/release.sh promote"
+  echo "Then ship it to churches, and to Homebrew (radio-crestin/tap/church-hub): ./scripts/release.sh promote"
   exit 0
 fi
 
 # Step 3: ship the tested pre-release. Latest is what releases/latest (and so
-# the in-app updater's latest.json) points at.
+# the in-app updater's latest.json) points at. The Homebrew cask follows it.
 if [[ "$ARG" == "promote" ]]; then
   VERSION=$(main_version)
+  HOMEBREW_CASK="$REPO_ROOT/app/scripts/release/updateHomebrewCask.ts"
   STATE=$(gh release view "v$VERSION" --repo "$REPO" \
     --json isDraft,isPrerelease,assets \
     -q '"\(.isDraft) \(.isPrerelease) \([.assets[].name] | index("latest.json") != null)"')
   case "$STATE" in
     "false true true") ;;
-    "false false true") echo "v$VERSION is already Latest."; exit 0 ;;
+    "false false true")
+      echo "v$VERSION is already Latest."
+      bun "$HOMEBREW_CASK" "v$VERSION"
+      exit 0
+      ;;
     *)
       echo "error: v$VERSION is not a published pre-release with latest.json yet (draft, pre-release, latest.json: $STATE)" >&2
       exit 1
       ;;
   esac
+  # The cask takes only the signed, notarized DMGs: refuse before shipping
+  # CI's unsigned macOS files to churches.
+  bun "$HOMEBREW_CASK" "v$VERSION" --check
   confirm "Make v$VERSION Latest, so the in-app updater offers it to every church?"
   gh release edit "v$VERSION" --repo "$REPO" --prerelease=false --latest
   SERVED=$(curl -fsSL "https://github.com/$REPO/releases/latest/download/latest.json" \
@@ -134,6 +147,8 @@ if [[ "$ARG" == "promote" ]]; then
   echo
   echo "v$VERSION is Latest; the updater's latest.json reports $SERVED."
   [[ "$SERVED" == "$VERSION" ]] || { echo "error: latest.json should report $VERSION" >&2; exit 1; }
+  # Run promote again if this fails: it only updates the cask then.
+  bun "$HOMEBREW_CASK" "v$VERSION"
   exit 0
 fi
 

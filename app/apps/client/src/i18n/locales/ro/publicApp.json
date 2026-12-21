@@ -28,7 +28,7 @@
     "switch": {
       "title": "Te conectezi la {{church}}?",
       "titleUnnamed": "Te conectezi la această biserică?",
-      "body": "Telefonul nu va mai folosi calculatorul bisericii la care e conectat acum.",
+      "body": "Contul pe care îl folosești acum rămâne pe telefon și poți reveni oricând la el.",
       "confirm": "Conectează-te",
       "cancel": "Nu acum"
     }

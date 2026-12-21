@@ -88,7 +88,11 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
       {running && saved.data && status.data && (
         <>
           <OnAirBar saved={saved.data} status={status.data} />
-          <LoudnessPanel target={status.data.targetLufs} />
+          {/* On a phone the channels come first, on screen: the selected
+              strip's chain follows the desk, then the loudness readout. */}
+          <div className="max-md:order-2">
+            <LoudnessPanel target={status.data.targetLufs} />
+          </div>
           <SoloBar solo={status.data.solo} />
           <PlaybackBar playback={status.data.playback} />
         </>
@@ -101,7 +105,9 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
             selected={node}
             onSelect={setNode}
           />
-          <DeviceChain config={config} status={status.data} node={node} />
+          <div className="max-md:order-1">
+            <DeviceChain config={config} status={status.data} node={node} />
+          </div>
         </>
       )}
       {dialog === 'output' && config && (

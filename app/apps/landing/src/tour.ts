@@ -23,27 +23,27 @@ export interface TourStep {
  * the live stream's (its current scene) was read off the shot.
  */
 export const TOUR_STEPS: TourStep[] = [
-  { screen: 'app-songs', cursor: { x: 0.0782, y: 0.22 }, slide: null },
-  { screen: 'app-search', cursor: { x: 0.3655, y: 0.11 }, slide: null },
-  { screen: 'app-slide-0', cursor: { x: 0.3032, y: 0.1924 }, slide: 'verse1' },
-  { screen: 'app-slide-1', cursor: { x: 0.6223, y: 0.5888 }, slide: 'chorus' },
-  { screen: 'app-slide-2', cursor: { x: 0.6223, y: 0.5888 }, slide: 'verse2' },
+  { screen: 'app-songs', cursor: { x: 0.0776, y: 0.6067 }, slide: null },
+  { screen: 'app-search', cursor: { x: 0.3649, y: 0.11 }, slide: null },
+  { screen: 'app-slide-0', cursor: { x: 0.3023, y: 0.2013 }, slide: 'verse1' },
+  { screen: 'app-slide-1', cursor: { x: 0.6172, y: 0.5922 }, slide: 'chorus' },
+  { screen: 'app-slide-2', cursor: { x: 0.6172, y: 0.5922 }, slide: 'verse2' },
   {
     screen: 'app-slide-3',
     slide: 'chorus',
     phone: 'remote',
   },
-  { screen: 'app-bible', cursor: { x: 0.2782, y: 0.11 }, slide: 'bible' },
+  { screen: 'app-bible', cursor: { x: 0.2773, y: 0.11 }, slide: 'bible' },
   {
     screen: 'app-live',
-    cursor: { x: 0.785, y: 0.18 },
+    cursor: { x: 0.877, y: 0.278 },
     slide: 'bible',
     phone: 'youtube',
   },
 ]
 
 /** Where the phone's Next is, on its screenshot (phone-songs). */
-export const PHONE_CURSOR = { x: 0.7808, y: 0.9621 }
+export const PHONE_CURSOR = { x: 0.8974, y: 0.8957 }
 
 /** Where the tour's pointer waits before its first click: the middle of the app. */
 export const POINTER_REST = { x: 0.62, y: 0.64 }

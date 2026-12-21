@@ -122,9 +122,11 @@ export function selectAffected(
     if (feature) {
       claim(specsNamedAfter(feature, specFiles, true), `feature ${feature}`)
     }
+    // A doc's name, like its path, is only text (docs/screenshots/bible.png).
     const stem = fileStem(file)
     if (
       !ruled &&
+      !NO_TESTS_NEEDED.test(file) &&
       stem.length > 3 &&
       !/^(index|types?|utils?|constants?)$/.test(stem)
     ) {

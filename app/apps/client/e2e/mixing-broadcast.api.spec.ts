@@ -125,6 +125,11 @@ function bandSetup(base: Config): Config {
 }
 
 test.describe('Mixing: the broadcast mix on the practice mixer', () => {
+  // The mix as it was before "Band setup": the broadcast mix is kept on the
+  // server, so another spec on this worker (the OBS output's) may have left
+  // its own setup there.
+  let beforeBand: Config
+
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect(res.ok(), await res.text()).toBe(true)
@@ -169,10 +174,11 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
   test('applies a setup as one change on the virtual mixer and runs it', async ({
     request,
   }) => {
+    beforeBand = await config(request)
     const applied = await tool<Write & { config: Config }>(
       request,
       'broadcast_apply',
-      { config: bandSetup(await config(request)), label: 'Band setup' },
+      { config: bandSetup(beforeBand), label: 'Band setup' },
     )
     expect(applied.mixer).toMatchObject({ kind: 'virtual', id: 'virtual' })
     expect(applied.changed).toBe(1)
@@ -374,8 +380,8 @@ test.describe('Mixing: the broadcast mix on the practice mixer', () => {
       { version: band?.version },
     )
     expect(restored.restored).toBe(true)
-    expect(restored.config.channels).toEqual([])
-    expect(restored.config.profiles).toEqual([])
+    expect(restored.config.channels).toEqual(beforeBand.channels)
+    expect(restored.config.profiles).toEqual(beforeBand.profiles)
   })
 
   test('a viewer reads the broadcast mix but changes nothing', async ({

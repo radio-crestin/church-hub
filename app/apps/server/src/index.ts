@@ -6,6 +6,8 @@ import './service/midi/coreMidiWarmUpEntry'
 // Also first: as the stdio MCP bridge (`--mcp`, service/mixing/mcp/stdio)
 // it serves an agent and never starts the server.
 import './service/mixing/mcp/stdio/mcpBridgeEntry'
+// Before anything that may load werift: see reflectMetadata.ts.
+import './reflectMetadata'
 
 import { exitWithParent } from './utils/exitWithParent'
 // PostHog client (errors + events) — initialised on import.
