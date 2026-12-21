@@ -39,14 +39,20 @@ export async function attach(
   baseURL: string,
   request: APIRequestContext,
   id: string,
-  query: Record<string, string> = {},
+  /** Overrides the URL's own values; undefined leaves one out. */
+  query: Record<string, string | undefined> = {},
 ) {
-  const params = new URLSearchParams({
+  const values = {
     ticket: await ticket(request, id),
     cols: '100',
     rows: '30',
     ...query,
-  })
+  }
+  const params = new URLSearchParams(
+    Object.entries(values).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined,
+    ),
+  )
   const socket = new WebSocket(
     `${baseURL.replace(/^http/, 'ws')}/ws/terminal?${params}`,
   )

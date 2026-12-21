@@ -36,7 +36,12 @@ export function closeRemoteViewers(): void {
   remoteSockets.clear()
 }
 
+/**
+ * A size within bounds; a missing or blank one (`Number(null)` is 0) is
+ * the fallback, never the 2-column minimum.
+ */
 const clampSize = (value: unknown, fallback: number) => {
+  if (value === null || value === undefined || value === '') return fallback
   const number = Math.round(Number(value))
   if (!Number.isFinite(number)) return fallback
   return Math.min(MAX_SIZE, Math.max(MIN_SIZE, number))

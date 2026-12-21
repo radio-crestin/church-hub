@@ -100,6 +100,22 @@ test.describe('Mixing terminals', () => {
     viewer.socket.close()
   })
 
+  test('a viewer that gives no size gets the default one, never the 2-column minimum', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request, { cols: 80, rows: 24 })
+    started.push(id)
+    const viewer = await attach(baseURL as string, request, id, {
+      cols: undefined,
+      rows: undefined,
+    })
+    await ready(viewer)
+    viewer.type('stty size\r')
+    await expect.poll(() => viewer.output).toContain('30 100')
+    viewer.socket.close()
+  })
+
   test('a second viewer sees the same output and types into the same shell', async ({
     request,
     baseURL,
