@@ -24,6 +24,7 @@ export const APP_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'screen',
   'settings',
   'share-screen',
+  'signal',
   'song-key',
   'songs',
   // The web app's own pages.
