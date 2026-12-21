@@ -22,6 +22,11 @@ test('the Administrator template grants everything but the terminals', async ({
       .getByRole('button', { name: 'Administrator', exact: true })
       .click()
     await form.getByRole('button', { name: 'Create user' }).click()
+    // An administrator controls everything, so making one asks first.
+    await page
+      .getByTestId('user-administrator-confirm')
+      .getByRole('button', { name: 'Give administrator access' })
+      .click()
     await expect(form).toBeHidden()
 
     const users = (await (await page.request.get('/api/users')).json())
