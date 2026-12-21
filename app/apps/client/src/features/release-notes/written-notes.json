@@ -1,4 +1,26 @@
 {
+  "0.1.116": {
+    "en": {
+      "features": [],
+      "bugFixes": [
+        "On Windows, the AI helpers for the sound (Claude Code and Codex) start again, and their terminal shows what they write.",
+        "When the Bible page follows the screen into a new chapter, it no longer sends the verse on screen again, so a step you just took and the topic it came from stay put.",
+        "The Bible reading speed you pick stays where you set it, instead of jumping back a moment later.",
+        "Changes names an X32's input and card routing blocks instead of showing their console address.",
+        "A room measurement made on Windows lists its recordings the same way as on a Mac or Linux."
+      ]
+    },
+    "ro": {
+      "features": [],
+      "bugFixes": [
+        "Pe Windows, ajutorul AI pentru sunet (Claude Code și Codex) pornește din nou, iar terminalul lui arată ce scrie.",
+        "Când pagina Bibliei urmărește ecranul într-un capitol nou, nu mai trimite din nou versetul de pe ecran, așa că pasul tocmai făcut și tema din care vine rămân neschimbate.",
+        "Viteza de citire aleasă la Biblie rămâne cea setată, nu mai sare înapoi după o clipă.",
+        "În Modificări, blocurile de rutare ale intrărilor și ale cardului de la X32 apar cu numele lor, nu cu adresa din mixer.",
+        "O măsurătoare a sălii făcută pe Windows își arată înregistrările la fel ca pe Mac sau Linux."
+      ]
+    }
+  },
   "0.1.115": {
     "en": {
       "features": [

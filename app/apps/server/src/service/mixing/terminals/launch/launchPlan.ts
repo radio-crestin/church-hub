@@ -1,9 +1,9 @@
 import { join } from 'node:path'
 
-import { checkBatchArgs } from './checkBatchArgs'
 import { defaultShell } from './defaultShell'
 import { terminalEnv } from './terminalEnv'
 import { AGENT_PROGRAMS } from '../../agents/cli/agentIds'
+import { checkBatchArgs } from '../../agents/cli/checkBatchArgs'
 import { findAgentProgram } from '../../agents/cli/findAgentProgram'
 import { agentPermissionArgs } from '../../agents/permissions/agentPermissionArgs'
 import type { AgentPermissionModes } from '../../agents/permissions/agentPermissionModes'
@@ -68,14 +68,20 @@ function codexArgs(ctx: LaunchContext, modeArgs: string[]): string[] {
   return [...resume, ...modeArgs, ...codexConfig(ctx)]
 }
 
-const toml = (text: string) => JSON.stringify(text)
+/**
+ * A TOML string: a literal one ('…') unless it holds a quote or a line
+ * break, so a `.cmd` Codex on Windows gets no `"`, which cmd.exe can't take
+ * (checkBatchArgs). A Windows path stays as it is: no escapes in a literal.
+ */
+const toml = (text: string) =>
+  /['\r\n]/.test(text) ? JSON.stringify(text) : `'${text}'`
 
 /** Church Hub over HTTP, the session's token from the environment: one MCP server's TOML keys. */
 function codexServer(ctx: LaunchContext): string[] {
   return [
     `url=${toml(ctx.mcpUrl)}`,
     `bearer_token_env_var=${toml(TOKEN_ENV)}`,
-    'http_headers={ "X-Church-Hub-Agent" = "Codex" }',
+    "http_headers={ X-Church-Hub-Agent = 'Codex' }",
     `tool_timeout_sec=${TOOL_TIMEOUT_SEC}`,
   ]
 }
@@ -89,14 +95,14 @@ function codexServer(ctx: LaunchContext): string[] {
 function codexConfig(ctx: LaunchContext): string[] {
   const servers = ctx.review
     ? [
-        `mcp_servers={ ${toml(MCP_SERVER_NAME)} = { ${codexServer(ctx).join(', ')} } }`,
+        `mcp_servers={ ${MCP_SERVER_NAME} = { ${codexServer(ctx).join(', ')} } }`,
       ]
     : codexServer(ctx).map((entry) => `mcp_servers.${MCP_SERVER_NAME}.${entry}`)
   return [
     ...servers,
     ...(ctx.codexModel ? [`model=${toml(ctx.codexModel)}`] : []),
     ...(ctx.cwd === ctx.sessionDir
-      ? [`projects={ ${toml(ctx.cwd)} = { trust_level = "trusted" } }`]
+      ? [`projects={ ${toml(ctx.cwd)} = { trust_level = 'trusted' } }`]
       : []),
   ].flatMap((value) => ['-c', value])
 }

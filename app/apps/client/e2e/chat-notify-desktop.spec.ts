@@ -40,9 +40,23 @@ import { lanBaseUrl } from './helpers/lan-address'
  * settings say where to allow them.
  */
 
-/** The desktop app's WebKit on a Mac, as `getCurrentPlatform` reads it. */
-const MAC_USER_AGENT =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+/**
+ * The desktop app's WebView on each OS, as `getCurrentPlatform` reads it
+ * (`navigator.platform` first): pinned, so the spec takes the same path on
+ * whichever OS runs it.
+ */
+const DESKTOP_OS = {
+  macos: {
+    platform: 'MacIntel',
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)',
+  },
+  windows: {
+    platform: 'Win32',
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0',
+  },
+} as const
 
 const createdUsers: number[] = []
 const rooms: ChatRoom[] = []
@@ -56,9 +70,17 @@ test.afterAll(async ({ request }) => {
 async function desktopWindow(
   browser: Browser,
   answers: Record<string, string>,
-  userAgent?: string,
+  os: keyof typeof DESKTOP_OS = 'windows',
 ): Promise<Page> {
-  const context = await browser.newContext({ userAgent })
+  const context = await browser.newContext()
+  await context.addInitScript(({ platform, userAgent }) => {
+    Object.defineProperty(Navigator.prototype, 'platform', {
+      get: () => platform,
+    })
+    Object.defineProperty(Navigator.prototype, 'userAgent', {
+      get: () => userAgent,
+    })
+  }, DESKTOP_OS[os])
   await recordNotices(context)
   const page = await context.newPage()
   await fakeDesktopShell(page, { answers })
@@ -162,7 +184,7 @@ test('chat-notify-desktop: on macOS the shell shows it, and a click on it opens 
   const page = await desktopWindow(
     browser,
     { notification_permission: 'granted' },
-    MAC_USER_AGENT,
+    'macos',
   )
   try {
     const room = await ownRoom(request, 'E2E Desktop Mac')

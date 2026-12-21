@@ -50,6 +50,20 @@ async function printed(
   })
 }
 
+/** What the page types into its terminal: the input it sends over /ws/terminal. */
+function typedBy(page: Page): () => string {
+  const typed: string[] = []
+  page.on('websocket', (ws) => {
+    if (!ws.url().includes('/ws/terminal')) return
+    ws.on('framesent', ({ payload }) => {
+      if (typeof payload !== 'string') return
+      const message = JSON.parse(payload) as { t: string; data?: string }
+      if (message.t === 'input' && message.data) typed.push(message.data)
+    })
+  })
+  return () => typed.join('')
+}
+
 async function startShell(page: Page): Promise<string> {
   await page.goto('/mixing?view=agents')
   const card = page.getByTestId('mixing-terminal-new-card')
@@ -142,6 +156,7 @@ test.describe('Mixing › Agents', () => {
     request,
     baseURL,
   }) => {
+    const typed = typedBy(page)
     const id = await startShell(page)
     await expect
       .poll(async () => printed(request, baseURL as string, id), {
@@ -163,10 +178,16 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminal-drop')).toBeVisible()
     await screen.dispatchEvent('drop', { dataTransfer: drop })
     await expect(page.getByTestId('mixing-terminal-drop')).toHaveCount(0)
-    // The path arrives quoted (it has a space and a quote), then runs.
+    // The path is typed quoted for this computer's shell (it has a space and
+    // a quote): PowerShell doubles the quote, POSIX closes and reopens. Read
+    // from what the page sent, as a shell may wrap its echo of a long line.
     await expect
-      .poll(async () => printed(request, baseURL as string, id))
-      .toContain("Psalm'\\''s notes.txt")
+      .poll(typed)
+      .toMatch(
+        process.platform === 'win32'
+          ? /'[^']*\\files\\Psalm''s notes\.txt' $/
+          : /'[^']*\/files\/Psalm'\\''s notes\.txt' $/,
+      )
     await page.keyboard.press('Enter')
     await expect
       .poll(async () => printed(request, baseURL as string, id))
@@ -213,15 +234,21 @@ test.describe('Mixing › Agents', () => {
       .grantPermissions(['clipboard-read', 'clipboard-write'], {
         origin: baseURL,
       })
+    const typed = typedBy(page)
     const id = await startShell(page)
     await expect
       .poll(async () => printed(request, baseURL as string, id), {
         timeout: 15_000,
       })
       .toMatch(/\$|#|%|>/)
+    // Each command in this computer's shell: PowerShell on Windows.
+    const windows = process.platform === 'win32'
+    const [esc, bel] = ['$([char]27)', '$([char]7)']
     // OSC 52 write: what the program copies lands on the clipboard.
     await page.keyboard.type(
-      `printf '\\e]52;c;%s\\a' "$(printf hymn-412 | base64)"`,
+      windows
+        ? `[Console]::Write("${esc}]52;c;$([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('hymn-412')))${bel}")`
+        : `printf '\\e]52;c;%s\\a' "$(printf hymn-412 | base64)"`,
     )
     await page.keyboard.press('Enter')
     await expect
@@ -229,7 +256,9 @@ test.describe('Mixing › Agents', () => {
       .toBe('hymn-412')
     // OSC 52 read: no answer reaches the shell (it would read the clipboard back).
     await page.keyboard.type(
-      `printf '\\e]52;c;?\\a'; read -rs -t3 -d $'\\a' r; echo "osc[\${#r}]"`,
+      windows
+        ? `[Console]::Write("${esc}]52;c;?${bel}"); Start-Sleep 3; $n=0; while ([Console]::KeyAvailable) { $null=[Console]::ReadKey($true); $n++ }; "osc[$n]"`
+        : `printf '\\e]52;c;?\\a'; read -rs -t3 -d $'\\a' r; echo "osc[\${#r}]"`,
     )
     await page.keyboard.press('Enter')
     await expect
@@ -237,6 +266,8 @@ test.describe('Mixing › Agents', () => {
         timeout: 15_000,
       })
       .toContain('osc[0]')
+    // Nor did the page type an answer (ESC ] 52 ; …) itself.
+    expect(typed()).not.toContain('\u001b]52;')
   })
 
   test.describe('on a phone', () => {
@@ -267,15 +298,20 @@ test.describe('Mixing › Agents', () => {
         timeout: 15_000,
       })
 
-      // Ctrl, then c: the shell drops the line being typed.
-      await page.keyboard.type('sleep 30')
-      await keys.getByRole('button', { name: 'Ctrl' }).tap()
-      await expect(keys.getByRole('button', { name: 'Ctrl' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      )
+      // Ctrl, then c: the shell drops the line being typed (whether it echoes
+      // ^C is the shell's own: macOS's bash 3.2 doesn't).
+      const ctrl = keys.getByRole('button', { name: 'Ctrl' })
+      await page.keyboard.type('echo kept-$((1+1))')
+      await ctrl.tap()
+      await expect(ctrl).toHaveAttribute('aria-pressed', 'true')
       await page.keyboard.type('c')
-      await expect(screen.locator('.xterm-rows')).toContainText('^C')
+      await expect(ctrl).toHaveAttribute('aria-pressed', 'false')
+      await page.keyboard.type('echo dropped-$((2*20))')
+      await keys.getByRole('button', { name: 'Enter' }).tap()
+      const rows = screen.locator('.xterm-rows')
+      await expect(rows).toContainText('dropped-40', { timeout: 15_000 })
+      // Kept, the line would have run as "echo kept-2cecho dropped-40".
+      await expect(rows).not.toContainText('kept-2')
 
       // Away and back through the views' row: the scrollback is still on screen.
       await page.getByTestId('mixing-view-mixer').tap()

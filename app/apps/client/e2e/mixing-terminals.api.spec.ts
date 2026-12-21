@@ -17,6 +17,21 @@ import { attach, ready, startShell, ticket } from './helpers/terminal-shell'
  * account that isn't one watches read-only, and the agent token gets nothing.
  */
 
+/**
+ * What each test types, in the shell the server starts: PowerShell on
+ * Windows, the person's POSIX shell elsewhere.
+ */
+const ON_WINDOWS = process.platform === 'win32'
+const PRINT_SIZE = ON_WINDOWS
+  ? '"$($Host.UI.RawUI.WindowSize.Height) $($Host.UI.RawUI.WindowSize.Width)"'
+  : 'stty size'
+const PRINT_ENV = ON_WINDOWS
+  ? `"env[$env:PORT|$env:CHURCH_HUB_TEST_LAN_PORT|$env:NODE_ENV|$env:DATABASE_PATH]"; "home[$(if ($env:USERPROFILE) { 'set' })]"`
+  : 'echo "env[${PORT-}|${CHURCH_HUB_TEST_LAN_PORT-}|${NODE_ENV-}|${DATABASE_PATH-}]" "home[${HOME:+set}]"'
+const PRINT_TOKEN = ON_WINDOWS
+  ? '$t = $env:CHURCH_HUB_AGENT_TOKEN; "token[$($t.Substring(0, 4))$($t.Substring($t.Length - 8))]"'
+  : 'echo "token[${CHURCH_HUB_AGENT_TOKEN:0:4}${CHURCH_HUB_AGENT_TOKEN: -8}]"'
+
 async function viewersOf(request: APIRequestContext, id: string) {
   const list = (await (await request.get('/api/mixing/terminals')).json()).data
     .terminals as { id: string; viewers: number }[]
@@ -95,8 +110,24 @@ test.describe('Mixing terminals', () => {
     await expect
       .poll(() => viewer.controls.some((c) => c.t === 'size' && c.cols === 50))
       .toBe(true)
-    viewer.type('stty size\r')
+    viewer.type(`${PRINT_SIZE}\r`)
     await expect.poll(() => viewer.output).toContain('10 50')
+    viewer.socket.close()
+  })
+
+  test('a viewer that gives no size gets the default one, never the 2-column minimum', async ({
+    request,
+    baseURL,
+  }) => {
+    const id = await startShell(request, { cols: 80, rows: 24 })
+    started.push(id)
+    const viewer = await attach(baseURL as string, request, id, {
+      cols: undefined,
+      rows: undefined,
+    })
+    await ready(viewer)
+    viewer.type(`${PRINT_SIZE}\r`)
+    await expect.poll(() => viewer.output).toContain('30 100')
     viewer.socket.close()
   })
 
@@ -357,9 +388,7 @@ test.describe('Mixing terminals', () => {
     const viewer = await attach(baseURL as string, request, id)
     await ready(viewer)
     // The test server runs with PORT and CHURCH_HUB_TEST_LAN_PORT set.
-    viewer.type(
-      'echo "env[${PORT-}|${CHURCH_HUB_TEST_LAN_PORT-}|${NODE_ENV-}|${DATABASE_PATH-}]" "home[${HOME:+set}]"\r',
-    )
+    viewer.type(`${PRINT_ENV}\r`)
     await expect.poll(() => viewer.output).toContain('env[|||]')
     expect(viewer.output).toContain('home[set]')
   })
@@ -372,9 +401,7 @@ test.describe('Mixing terminals', () => {
     started.push(id)
     const first = await attach(baseURL as string, request, id)
     await ready(first)
-    first.type(
-      'echo "token[${CHURCH_HUB_AGENT_TOKEN:0:4}${CHURCH_HUB_AGENT_TOKEN: -8}]"\r',
-    )
+    first.type(`${PRINT_TOKEN}\r`)
     await expect.poll(() => first.output).toMatch(/token\[chs_[\w-]{8}\]/)
     const own = first.output.match(/token\[(chs_[\w-]{8})\]/)?.[1]
     first.socket.close()
@@ -385,9 +412,7 @@ test.describe('Mixing terminals', () => {
     expect(restarted.status()).toBe(200)
     const viewer = await attach(baseURL as string, request, id)
     await ready(viewer)
-    viewer.type(
-      'echo "token[${CHURCH_HUB_AGENT_TOKEN:0:4}${CHURCH_HUB_AGENT_TOKEN: -8}]"\r',
-    )
+    viewer.type(`${PRINT_TOKEN}\r`)
     await expect.poll(() => viewer.output).toContain(`token[${own}]`)
     expect(viewer.output).not.toContain(shared.slice(-8))
   })

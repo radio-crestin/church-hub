@@ -262,9 +262,13 @@ test.describe('Mixing: the Mix review mode', () => {
     }
     expect(terminal.review).toBe(true)
     // The whole mcp_servers table: the person's own servers are not loaded.
-    const call = fakeAgentCalls('codex').at(-1) ?? ''
-    expect(call).toContain('mcp_servers={ "church-hub" = {')
-    expect(call).not.toContain('mcp_servers.church-hub.url')
+    // The program writes its call when it starts: soon after the 201.
+    await expect
+      .poll(() => fakeAgentCalls('codex').at(-1) ?? '')
+      .toContain('mcp_servers={ church-hub = {')
+    expect(fakeAgentCalls('codex').at(-1)).not.toContain(
+      'mcp_servers.church-hub.url',
+    )
 
     const saved = await proposalOf(request, terminal.id)
     expect(saved.evidence).toBe('mixing_channels answered 403; strict: true')
