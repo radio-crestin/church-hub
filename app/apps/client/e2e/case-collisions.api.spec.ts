@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,18 +14,31 @@ const SCRIPT = join(
   'check-case-collisions.ts',
 )
 
-/** Runs the guard in a new git repo holding these (empty) files. */
+/**
+ * Runs the guard in a new git repo tracking these (empty) files. They go
+ * straight into git's index: a case-insensitive disk (macOS, Windows) would
+ * keep only one of `README.md` and `readme.md`.
+ */
 function checkRepo(files: string[]) {
   const repo = mkdtempSync(join(tmpdir(), 'church-hub-case-'))
   try {
-    for (const file of files) {
-      mkdirSync(dirname(join(repo, file)), { recursive: true })
-      writeFileSync(join(repo, file), '')
-    }
     const git = (...args: string[]) =>
-      execFileSync('git', args, { cwd: repo, stdio: 'pipe', timeout: 10_000 })
+      execFileSync('git', args, {
+        cwd: repo,
+        stdio: 'pipe',
+        timeout: 10_000,
+        encoding: 'utf8',
+      }).trim()
     git('init', '-q')
-    git('add', '.')
+    const empty = execFileSync('git', ['hash-object', '-w', '--stdin'], {
+      cwd: repo,
+      input: '',
+      encoding: 'utf8',
+      timeout: 10_000,
+    }).trim()
+    for (const file of files) {
+      git('update-index', '--add', '--cacheinfo', `100644,${empty},${file}`)
+    }
     return spawnSync('bun', [SCRIPT], {
       cwd: repo,
       encoding: 'utf8',
