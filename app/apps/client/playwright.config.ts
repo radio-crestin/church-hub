@@ -207,16 +207,13 @@ export default defineConfig({
         storageState: SERVER.storageState,
         // The server's LAN stand-in, by a name the app doesn't take for
         // localhost (e2e/helpers/lan-address.ts).
-        // WebGL drawn in software (SwiftShader), so the Rooms 3D view's
-        // canvas is there without a GPU. Best effort: the rooms spec asks the
-        // page and expects the canvas or the no-WebGL notice.
+        // Only the Rooms spec draws in WebGL with SwiftShader
+        // (mixing-rooms-ui.spec.ts): set here, every page was composited in
+        // software, and on Windows CI the GPU process took cores from the
+        // app and the server.
         launchOptions: {
           env: HEADLESS_BROWSER_ENV,
-          args: [
-            `--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`,
-            '--use-angle=swiftshader',
-            '--enable-unsafe-swiftshader',
-          ],
+          args: [`--host-resolver-rules=MAP church-hub-lan.test 127.0.0.1`],
         },
       },
       dependencies: ['setup'],
