@@ -179,7 +179,10 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
     }
     expect(terminal.review).toBe(true)
     // Only the session's own MCP server: never one registered with the shared token.
-    expect(fakeAgentCalls('claude').at(-1)).toContain('--strict-mcp-config')
+    // The program writes its call when it starts: soon after the 201.
+    await expect
+      .poll(() => fakeAgentCalls('claude').at(-1) ?? '')
+      .toContain('--strict-mcp-config')
 
     // The agent hears back a refusal (403), its tool list has no mixer
     // writes, and the proposal it saves instead is its session's.

@@ -52,8 +52,9 @@ const nextSteer = () => new Promise((resolve) => (steered = resolve))
 const church = () => {
   const strict = overrides.find((o) => o.startsWith('mcp_servers='))
   const text = strict ?? overrides.join('\n')
-  const url = /url\s*=\s*"([^"]+)"/.exec(text)?.[1]
-  const tokenVar = /bearer_token_env_var\s*=\s*"([^"]+)"/.exec(text)?.[1]
+  // TOML strings, literal ('…') or basic ("…").
+  const url = /url\s*=\s*['"]([^'"]+)['"]/.exec(text)?.[1]
+  const tokenVar = /bearer_token_env_var\s*=\s*['"]([^'"]+)['"]/.exec(text)?.[1]
   return {
     strict: strict !== undefined,
     url,

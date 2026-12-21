@@ -108,11 +108,16 @@ export function installFakeAgent(program: Program, { fails = false } = {}) {
   writeFileSync(path, script, { mode: 0o755 })
 }
 
-/** What the stand-in for `program` was run with, one call per line. */
+/**
+ * What the stand-in for `program` was run with, one call per line. On
+ * Windows `echo %*` logs the quotes cmd.exe's command line put around an
+ * argument with a space: dropped, as an agent's arguments hold none.
+ */
 export function fakeAgentCalls(program: Program): string[] {
   const log = join(BIN, `${program}.log`)
   if (!existsSync(log)) return []
-  return readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean)
+  const calls = readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean)
+  return isWindows ? calls.map((call) => call.replaceAll('"', '')) : calls
 }
 
 /** The params of each thread the stand-in Codex app server was asked to start. */
