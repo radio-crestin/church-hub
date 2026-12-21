@@ -106,6 +106,12 @@ test.describe("A Bible topic's template on screen", () => {
 
   test.beforeEach(async ({ page, context, request }) => {
     await request.post('/api/presentation/clear-temporary')
+    // The slideshow moves on only when told: one word a minute, so a slow
+    // machine never sees it advance by itself mid-check.
+    const slow = await request.post('/api/settings/app_settings', {
+      data: { key: 'bible_reading_speed', value: '1' },
+    })
+    expect(slow.ok()).toBe(true)
     const name = `E2E Topic Theme ${Date.now()}`
     red = await colourTemplate(request, `${name} red`, '#ff0000')
     blue = await colourTemplate(request, `${name} blue`, '#0000ff')
@@ -130,6 +136,7 @@ test.describe("A Bible topic's template on screen", () => {
 
   test.afterEach(async ({ request }) => {
     await request.post('/api/presentation/clear-temporary')
+    await request.delete('/api/settings/app_settings/bible_reading_speed')
     await request.delete(`/api/screens/${projector}`)
     await request.delete(`/api/slide-templates/${red}`)
     await request.delete(`/api/slide-templates/${blue}`)
@@ -178,6 +185,9 @@ test.describe("A Bible topic's template on screen", () => {
     await panel.getByTestId('bible-topic-loop').click()
     await expect.poll(() => drawsColour(display, RED)).toBe(true)
     await panel.getByTestId('bible-topic-next').click()
+    await expect
+      .poll(() => onScreen(request))
+      .toMatchObject({ reference: 'Romani 5:8', loop: true })
     await expect.poll(() => drawsColour(display, BLUE)).toBe(true)
     await expect.poll(() => drawsColour(display, RED)).toBe(false)
 
