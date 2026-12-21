@@ -14,7 +14,7 @@
     "compile": "node ../../scripts/run-bun.js ./scripts/compile.ts",
     "bundle:song-libraries": "node ../../scripts/run-bun.js ./scripts/bundle-song-libraries.ts",
     "publish:library": "node ../../scripts/run-bun.js ./scripts/publish-library.ts",
-    "smoke:sidecar": "bun scripts/diagPty.ts && bun scripts/smoke-compiled-sidecar.ts",
+    "smoke:sidecar": "bun scripts/smoke-compiled-sidecar.ts",
     "fetch:ffmpeg": "bun scripts/fetch-ffmpeg.ts",
     "build:audio": "bun scripts/build-audio.ts",
     "test": "bun test src/service/sync src/service/cloud-media"
