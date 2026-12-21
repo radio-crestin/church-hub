@@ -28,6 +28,8 @@ export async function smokeTerminal(
       `${baseUrl.replace(/^http/, 'ws')}/ws/terminal?ticket=${data.ticket}`,
     )
   } finally {
+    const list = await fetch(`${baseUrl}/api/mixing/terminals`, { headers }) // TEMPORARY CH-346
+    console.log(`[diag] terminals: ${(await list.text()).slice(0, 1500)}`)
     await fetch(`${baseUrl}/api/mixing/terminals/${id}`, {
       method: 'DELETE',
       headers,
@@ -48,10 +50,14 @@ function printed(url: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       socket.close()
+      console.log(`[diag] terminal output: ${JSON.stringify(output).slice(0, 3000)}`) // TEMPORARY CH-346
       resolve(output)
     }, 15_000)
     socket.onmessage = (event) => {
-      if (typeof event.data === 'string') return
+      if (typeof event.data === 'string') {
+        console.log(`[diag] terminal control: ${event.data.slice(0, 500)}`) // TEMPORARY CH-346
+        return
+      }
       output += decoder.decode(new Uint8Array(event.data), { stream: true })
       if (output.includes('smoke-42')) {
         clearTimeout(timer)
