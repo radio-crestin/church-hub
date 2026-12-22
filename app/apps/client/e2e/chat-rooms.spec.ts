@@ -20,6 +20,7 @@ import {
   roomTab,
 } from './helpers/chat-api'
 import { lanBaseUrl } from './helpers/lan-address'
+import { setRemoteAccess } from './helpers/set-remote-access'
 
 /**
  * The Messages page's rooms: a manager makes, switches, renames and deletes
@@ -269,6 +270,7 @@ test('a guest opens the secret link, writes as a guest, and is refused once it i
   browser,
   request,
 }) => {
+  await setRemoteAccess(request, false)
   // A manager of its own: the super admin's 5 messages in 10 seconds are
   // shared with the other tests.
   const manager = await addUser(request, ['chat.use', 'chat.manage'])

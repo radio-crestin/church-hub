@@ -1,8 +1,9 @@
-import { type APIRequestContext, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 import { addRoom, type ChatRoom, deleteRooms } from './helpers/chat-api'
 import { pcRoomOpen } from './helpers/pc-room-open'
 import { PublicAppServer } from './helpers/public-app'
+import { setRemoteAccess } from './helpers/set-remote-access'
 import { startSignalingRelay } from './helpers/signaling-relay'
 import {
   PUBLIC_APP_URL,
@@ -26,12 +27,6 @@ test.use({
 const publicApp = new PublicAppServer()
 let stopRelay: () => Promise<void> = async () => {}
 const rooms: ChatRoom[] = []
-
-async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
-  const res = await request.put('/api/remote-access', { data: { enabled } })
-  expect(res.ok()).toBe(true)
-  return (await res.json()).data as { secret: string; relay: string }
-}
 
 test.describe
   .serial('A guest link over the internet', () => {

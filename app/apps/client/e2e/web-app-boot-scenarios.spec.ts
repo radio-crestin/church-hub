@@ -13,6 +13,7 @@ import { FakeS3 } from './helpers/fake-s3'
 import { pcRoomOpen } from './helpers/pc-room-open'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
+import { setRemoteAccess } from './helpers/set-remote-access'
 import { SlowNetwork } from './helpers/slow-network'
 import { SyncService } from './helpers/sync-service'
 import { waitForApp, waitForLibrary } from './helpers/web-app'
@@ -107,11 +108,6 @@ async function publishAll(request: APIRequestContext) {
       { timeout: 300_000, intervals: [500, 1000, 2000] },
     )
     .toBe(0)
-}
-
-async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
-  const res = await request.put('/api/remote-access', { data: { enabled } })
-  expect(res.ok()).toBe(true)
 }
 
 /** A phone; `cold`: no service worker. Its requests all go over the link. */

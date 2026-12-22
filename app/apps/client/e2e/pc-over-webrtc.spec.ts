@@ -3,6 +3,7 @@ import { type APIRequestContext, devices, expect, test } from '@playwright/test'
 import { FakeS3 } from './helpers/fake-s3'
 import { PublicAppServer } from './helpers/public-app'
 import { relayToService } from './helpers/relay-to-service'
+import { setRemoteAccess } from './helpers/set-remote-access'
 import { SyncService } from './helpers/sync-service'
 import { findSong, onThePc, pageApi, waitForApp } from './helpers/web-app'
 import { SIGNALING_RELAY_URL } from '../playwright.config'
@@ -27,11 +28,6 @@ test.use({
 const s3 = new FakeS3()
 const service = new SyncService()
 const publicApp = new PublicAppServer()
-
-async function setRemoteAccess(request: APIRequestContext, enabled: boolean) {
-  const res = await request.put('/api/remote-access', { data: { enabled } })
-  expect(res.ok()).toBe(true)
-}
 
 /** Runs sync cycles until the PC has published everything it queued. */
 async function publishAll(request: APIRequestContext) {
