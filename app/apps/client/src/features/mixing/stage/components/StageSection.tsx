@@ -124,7 +124,7 @@ export function StageSection() {
       <div className="@container flex flex-1 flex-col">
         <div className={`flex gap-3 ${rows.length === 0 ? 'flex-1' : ''}`}>
           <section
-            className={`min-w-0 flex-1 flex-col rounded-xl border border-line bg-panel p-2 ${selection ? 'hidden @2xl:flex' : 'flex'}`}
+            className={`@container min-w-0 flex-1 flex-col rounded-xl border border-line bg-panel p-2 ${selection ? 'hidden @2xl:flex' : 'flex'}`}
             aria-label={t('stage.inputs')}
           >
             <div className="flex items-center gap-2 px-2 pb-2 pt-1">
@@ -164,7 +164,7 @@ export function StageSection() {
               </Button>
             </div>
             {rows.length > 0 && (
-              <div className="hidden grid-cols-[2.5rem_7rem_1fr_9rem_3rem] gap-x-3 border-b border-line px-2 pb-1.5 text-xs text-fg-hint md:grid">
+              <div className="hidden grid-cols-[2.5rem_7rem_1fr_9rem_3rem] gap-x-3 border-b border-line px-2 pb-1.5 text-xs text-fg-hint @xl:grid">
                 <span>{t('stage.columns.in')}</span>
                 <span>{t('stage.columns.channel')}</span>
                 <span>{t('stage.columns.plugged')}</span>

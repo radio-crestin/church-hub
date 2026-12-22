@@ -171,8 +171,9 @@ export function SyncSettingsSection() {
         </button>
       </div>
 
-      {/* Changes lists: local queue + history received from other devices */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* Changes lists: local queue + history received from other devices, one
+          under the other: side by side, a short one leaves a hole beside a long one. */}
+      <div className="flex flex-col gap-4">
         <SyncPendingList />
         <SyncChangesList />
       </div>

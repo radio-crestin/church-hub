@@ -99,7 +99,7 @@ export function ScheduleList({
           hint={isSearching ? undefined : t('noSchedulesDescription')}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {isSearching && (
             <p className="text-sm text-fg-hint">
               {t('search.resultsCount', { count: displaySchedules.length })}

@@ -12,7 +12,7 @@ This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, bui
   - blue for the primary action and focus
   - red for what is on the projector now
   - gold for the musical key (gamă)
-  - yellow for a bookmark
+  - yellow for a bookmark, and for the words a search found (`bg-bookmark/35` behind them)
   - green for a healthy connection
   - orange for a warning: something needs the operator's attention before it works as expected (a song missing from a presentation, a reference that matches no verse, unsaved changes, a source that failed, a conflict, a recording that dropped audio). An icon, a short line of text or an outline, with the details in body text; a warning box is `bg-warning-tint` with a `border-warning/40` outline. Never for what is live (red), the key (gold), a bookmark (yellow) or an error that stopped an action (that says so in plain text)
 

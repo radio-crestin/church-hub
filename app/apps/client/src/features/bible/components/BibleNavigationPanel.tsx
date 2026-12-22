@@ -816,7 +816,7 @@ function SearchResults({
                   </span>
                 )}
               </div>
-              <div className="text-sm text-fg-body [&_mark]:bg-yellow-300 [&_mark]:dark:bg-yellow-400/60 [&_mark]:rounded-sm [&_mark]:px-0.5">
+              <div className="text-sm text-fg-body">
                 <HighlightedText
                   text={
                     isSearchResult ? searchResult.highlightedText : verse.text

@@ -114,7 +114,7 @@ export function PageHeader({
         </div>
         <div
           data-testid="page-header-actions"
-          className={`ml-auto flex shrink-0 flex-wrap items-center gap-2 empty:hidden ${oneLineOnPhone ? PHONE_ONE_LINE_ACTIONS : ''}`}
+          className={`ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden ${oneLineOnPhone ? PHONE_ONE_LINE_ACTIONS : ''}`}
         >
           {actions}
         </div>
