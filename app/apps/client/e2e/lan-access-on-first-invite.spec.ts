@@ -36,13 +36,16 @@ const reachableOnLan = () =>
 const lanAccessOnRecord = () =>
   (JSON.parse(readFileSync(server.lanAccessFile, 'utf8')) as { on: boolean }).on
 
-async function openDesktop(browser: Browser): Promise<Page> {
+async function openDesktop(
+  browser: Browser,
+  language: 'en' | 'ro' = 'en',
+): Promise<Page> {
   const context = await browser.newContext({
     baseURL: server.baseURL,
     storageState: await api.storageState(),
   })
   const page = await context.newPage()
-  await setAppLanguage(page, 'en')
+  await setAppLanguage(page, language)
   return page
 }
 
@@ -154,4 +157,87 @@ test.describe
       })
       await desktop.context().close()
     })
+
+    /** What the page says of phones getting in, in each language. */
+    const SAID = {
+      en: {
+        blocked: {
+          title: "Phones on the Wi-Fi can't reach this computer",
+          windows: 'Allow an app through firewall',
+          oldName: 'look for “Bun”',
+        },
+        unknown: {
+          win32: "can't tell whether Windows Firewall lets phones in",
+          darwin: "can't tell yet whether this Mac lets phones in",
+        },
+      },
+      ro: {
+        blocked: {
+          title:
+            'Telefoanele din rețeaua Wi-Fi nu pot ajunge la acest calculator',
+          windows: 'Permiteți o aplicație prin paravanul de protecție',
+          oldName: 'caută „Bun”',
+        },
+        unknown: {
+          win32:
+            'nu poate afla dacă paravanul de protecție Windows lasă telefoanele',
+          darwin: 'nu știe încă dacă acest Mac lasă telefoanele',
+        },
+      },
+    }
+
+    for (const language of ['en', 'ro'] as const) {
+      test(`the page tells blocked, not blocked and "can't tell" apart, on Windows and on a Mac (${language})`, async ({
+        browser,
+      }) => {
+        const said = SAID[language]
+        const desktop = await openDesktop(browser, language)
+        const code = desktop.getByTestId('pairing-qr')
+        const blocked = desktop.getByTestId('lan-access-blocked')
+        const unknown = desktop.getByTestId('lan-access-unknown')
+        // What the server reads on that OS (simulated).
+        let status: object = {}
+        await desktop.route('**/api/network/lan-access', (route) =>
+          route.fulfill({ json: { data: status } }),
+        )
+
+        await test.step('Allow, while Windows is still asking: the code, and what to check, never that phones get in', async () => {
+          status = { on: false, blocked: false, platform: 'win32' }
+          await desktop.goto('/settings/phones')
+          await expect(desktop.getByTestId('lan-access-off')).toBeVisible()
+          status = { on: true, blocked: null, platform: 'win32' }
+          await desktop.getByTestId('lan-access-allow').click()
+          await expect(code).toBeVisible()
+          await expect(unknown).toContainText(said.unknown.win32)
+          await expect(blocked).toHaveCount(0)
+        })
+
+        await test.step('Windows’ question refused: read again on coming back, it says so and how to allow it', async () => {
+          status = { on: true, blocked: true, platform: 'win32' }
+          await desktop.evaluate(() => window.dispatchEvent(new Event('focus')))
+          await expect(blocked).toContainText(said.blocked.title)
+          await expect(blocked).toContainText(said.blocked.windows)
+          await expect(blocked).toContainText(said.blocked.oldName)
+          await expect(unknown).toHaveCount(0)
+          await expect(code).toBeVisible()
+        })
+
+        await test.step('allowed since: the code alone', async () => {
+          status = { on: true, blocked: false, platform: 'win32' }
+          await desktop.evaluate(() => window.dispatchEvent(new Event('focus')))
+          await expect(blocked).toHaveCount(0)
+          await expect(unknown).toHaveCount(0)
+          await expect(code).toBeVisible()
+        })
+
+        await test.step('on a Mac that can’t tell: its own settings, not Windows’', async () => {
+          status = { on: true, blocked: null, platform: 'darwin' }
+          await desktop.reload()
+          await expect(unknown).toContainText(said.unknown.darwin)
+          await expect(unknown).not.toContainText('Windows')
+          await expect(code).toBeVisible()
+        })
+        await desktop.context().close()
+      })
+    }
   })
