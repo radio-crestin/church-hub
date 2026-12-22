@@ -29,7 +29,10 @@ interface DetailPaneProps {
 
 function Message({ children, testId }: { children: string; testId: string }) {
   return (
-    <p data-testid={testId} className="p-4 text-sm text-fg-hint">
+    <p
+      data-testid={testId}
+      className="flex flex-1 items-center justify-center text-balance p-4 text-center text-sm text-fg-hint"
+    >
       {children}
     </p>
   )

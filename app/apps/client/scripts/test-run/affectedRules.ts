@@ -103,6 +103,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  {
+    files:
+      /^app\/apps\/client\/src\/(ui\/page\/|features\/settings\/components\/Settings(Shell|Subpage)|features\/workspace\/components\/WorkspaceTabs)/,
+    specs: /sections-fill-space/,
+  },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {
     files: /^churchhub-backend\/src\/(signal|live)\//,

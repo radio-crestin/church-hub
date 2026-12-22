@@ -1,6 +1,8 @@
+import { Disc3 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { EmptyState } from '~/ui/page'
 import { ImportDialog } from './ImportDialog'
 import { LiveRecordingStrip } from './LiveRecordingStrip'
 import { PendingRestoreNotice } from './PendingRestoreNotice'
@@ -90,45 +92,52 @@ export function RecordingsView() {
       {running && (
         <LiveRecordingStrip recording={running} canControl={canControl} />
       )}
-      <div
-        className={`flex min-h-0 flex-col gap-3 lg:flex-row ${recordings.length > 0 ? 'lg:min-h-[28rem] lg:flex-1' : ''}`}
-      >
-        <section
-          aria-label={t('recordings.listLabel')}
-          className="flex min-h-0 flex-col rounded-xl border border-line bg-panel p-1.5 lg:w-80 lg:shrink-0 lg:overflow-y-auto scrollbar-thin"
-        >
-          {list.isLoading ? (
-            <p className="px-3 py-6 text-sm text-fg-hint">
-              {t('recordings.loading')}
-            </p>
-          ) : (
-            <RecordingList
-              recordings={recordings}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
+      {list.data && recordings.length === 0 ? (
+        <EmptyState
+          icon={Disc3}
+          title={t('recordings.empty')}
+          panel
+          testId="mixing-recordings-empty"
+        />
+      ) : (
+        <div className="flex min-h-0 flex-col gap-3 lg:min-h-[28rem] lg:flex-1 lg:flex-row">
+          <section
+            aria-label={t('recordings.listLabel')}
+            className="flex min-h-0 flex-col rounded-xl border border-line bg-panel p-1.5 lg:w-80 lg:shrink-0 lg:overflow-y-auto scrollbar-thin"
+          >
+            {list.isLoading ? (
+              <p className="px-3 py-6 text-sm text-fg-hint">
+                {t('recordings.loading')}
+              </p>
+            ) : (
+              <RecordingList
+                recordings={recordings}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                canControl={canControl}
+              />
+            )}
+          </section>
+          {selected ? (
+            <PlayerPanel
+              key={selected.id}
+              recording={selected}
+              playing={list.data?.playing ?? null}
+              channels={channelOptions(mix, selected.channelNames, (number) =>
+                t('recordings.player.channel', { number }),
+              )}
+              playBlocked={consoleBlocked}
               canControl={canControl}
             />
+          ) : (
+            recordings.length > 0 && (
+              <p className="flex flex-1 items-center justify-center rounded-xl border border-line bg-panel p-6 text-sm text-fg-hint max-lg:hidden">
+                {t('recordings.choose')}
+              </p>
+            )
           )}
-        </section>
-        {selected ? (
-          <PlayerPanel
-            key={selected.id}
-            recording={selected}
-            playing={list.data?.playing ?? null}
-            channels={channelOptions(mix, selected.channelNames, (number) =>
-              t('recordings.player.channel', { number }),
-            )}
-            playBlocked={consoleBlocked}
-            canControl={canControl}
-          />
-        ) : (
-          recordings.length > 0 && (
-            <p className="flex flex-1 items-center justify-center rounded-xl border border-line bg-panel p-6 text-sm text-fg-hint max-lg:hidden">
-              {t('recordings.choose')}
-            </p>
-          )
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

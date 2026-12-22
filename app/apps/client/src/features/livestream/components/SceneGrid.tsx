@@ -12,37 +12,31 @@ export function SceneGrid() {
 
   const visibleScenes = scenes.filter((s) => s.isVisible)
 
-  if (isLoading) {
+  if (!isLoading && visibleScenes.length === 0) {
     return (
-      <div
-        aria-busy="true"
-        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
-      >
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-24 rounded-lg bg-field" />
-        ))}
-      </div>
+      <EmptyState
+        icon={Clapperboard}
+        title={t('scenes.noScenes')}
+        action={<LivestreamGuideButton variant="primary" />}
+        panel
+        testId="livestream-scenes"
+      />
     )
   }
 
   return (
-    <div className="space-y-4" data-testid="livestream-scenes">
-      {/*<h2 className="text-lg font-semibold text-fg">*/}
-      {/*  {t('scenes.title')}*/}
-      {/*</h2>*/}
-      {visibleScenes.length === 0 ? (
-        <EmptyState
-          icon={Clapperboard}
-          title={t('scenes.noScenes')}
-          action={<LivestreamGuideButton variant="primary" />}
-        />
-      ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {visibleScenes.map((scene) => (
+    <div
+      aria-busy={isLoading}
+      className="grid grid-cols-2 gap-4 rounded-xl border border-line bg-panel p-4 md:grid-cols-3 lg:grid-cols-4"
+      data-testid={isLoading ? undefined : 'livestream-scenes'}
+    >
+      {isLoading
+        ? [1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 rounded-lg bg-field" />
+          ))
+        : visibleScenes.map((scene) => (
             <SceneCard key={scene.id} scene={scene} onSwitch={switchScene} />
           ))}
-        </div>
-      )}
     </div>
   )
 }

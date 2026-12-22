@@ -67,7 +67,7 @@ export function BroadcastDesk({
   return (
     <section
       aria-label={t('broadcast.desk')}
-      className="@container flex min-w-0 gap-2 overflow-x-auto rounded-xl border border-line bg-app p-2 scrollbar-thin"
+      className="@container flex min-w-0 flex-[1_0_auto] gap-2 overflow-x-auto rounded-xl border border-line bg-app p-2 scrollbar-thin"
     >
       {/* A wide desk scrolls its channels beside the groups and Master; a narrow one (a phone) scrolls as one row. */}
       <div className="flex shrink-0 gap-1.5 scrollbar-thin @3xl:min-w-0 @3xl:flex-1 @3xl:shrink @3xl:overflow-x-auto">
@@ -93,7 +93,7 @@ export function BroadcastDesk({
           />
         ))}
         {config.channels.length === 0 && (
-          <p className="self-center px-3 text-sm text-fg-hint">
+          <p className="m-auto max-w-64 text-balance px-3 text-center text-sm text-fg-hint">
             {t('broadcast.noChannels')}
           </p>
         )}

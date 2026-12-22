@@ -1,7 +1,7 @@
+import { AudioLines } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
 import { AddMicForm } from './AddMicForm'
 import { MicDetail } from './MicDetail'
@@ -11,7 +11,7 @@ import { MixingNotice } from '../../components/MixingNotice'
 import { SetupAddButton } from '../../components/setup/SetupAddButton'
 import { SetupToolbar } from '../../components/setup/SetupToolbar'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
-import { SubjectList } from '../../people/components/SubjectList'
+import { SubjectColumns } from '../../people/components/SubjectColumns'
 import { useEquipmentMics } from '../hooks/useEquipmentMics'
 import { type EquipmentMic, MIC_FILTERS, type MicFilter } from '../types'
 import { filterMics } from '../utils/filterMics'
@@ -44,7 +44,11 @@ export function EquipmentSection() {
   const close = () => setOpen(null)
 
   return (
-    <div className="flex flex-col gap-3" data-testid="mixing-equipment">
+    <div
+      className="flex flex-1 flex-col gap-3"
+      data-fills-page
+      data-testid="mixing-equipment"
+    >
       <SetupToolbar
         actions={
           <SetupAddButton
@@ -70,51 +74,37 @@ export function EquipmentSection() {
           {remove.error.message}
         </MixingNotice>
       )}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-        <section
-          aria-label={t('equipment.list')}
-          className={`rounded-xl border border-line bg-panel p-2 lg:w-72 lg:shrink-0 ${open ? 'hidden lg:block' : ''}`}
-        >
-          <SubjectList
-            key={filter}
-            rows={shown.map((mic) => ({
-              id: mic.id,
-              name: mic.name,
-              meta: micMeta(mic, t),
-            }))}
-            selectedId={open}
-            onOpen={setOpen}
-            searchLabel={t('equipment.search')}
-            empty={t(`equipment.empty.${filter}`)}
-            testId="mixing-equipment-list"
-          />
-        </section>
-        {open && (
-          <div
-            className="min-w-0 flex-1"
-            role="region"
-            aria-label={t('equipment.open')}
-          >
-            <Button
-              variant="ghost"
-              className="mb-2 h-11 lg:hidden"
-              onClick={close}
-            >
-              {t('people.back')}
-            </Button>
-            {open === 'new' ? (
-              <AddMicForm onAdded={setOpen} onClose={close} />
-            ) : selected ? (
+      <SubjectColumns
+        listKey={filter}
+        label={t('equipment.list')}
+        editorLabel={t('equipment.open')}
+        icon={AudioLines}
+        rows={shown.map((mic) => ({
+          id: mic.id,
+          name: mic.name,
+          meta: micMeta(mic, t),
+        }))}
+        selectedId={open}
+        onOpen={setOpen}
+        onBack={close}
+        searchLabel={t('equipment.search')}
+        empty={t(`equipment.empty.${filter}`)}
+        testId="mixing-equipment-list"
+        editor={
+          open === 'new' ? (
+            <AddMicForm onAdded={setOpen} onClose={close} />
+          ) : (
+            selected && (
               <MicDetail
                 key={selected.id}
                 mic={selected}
                 canSetup={canSetup}
                 onRemove={() => setRemoving(selected)}
               />
-            ) : null}
-          </div>
-        )}
-      </div>
+            )
+          )
+        }
+      />
       <ConfirmModal
         isOpen={removing !== null}
         title={t('people.removeTitle', { name: removing?.name ?? '' })}

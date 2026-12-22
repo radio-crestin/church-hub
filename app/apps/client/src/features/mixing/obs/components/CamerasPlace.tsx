@@ -88,7 +88,7 @@ export function CamerasPlace() {
       )}
       {data && !connected && <ObsConnectPrompt connection={data.connection} />}
       {data && connected && (
-        <div className="flex flex-col gap-3">
+        <div className="@container flex flex-col gap-3">
           {mixer && (
             <p className="text-sm text-fg-label tabular-nums">
               {t('cameras.mixerAudio', {
@@ -105,7 +105,7 @@ export function CamerasPlace() {
               {warning}
             </p>
           ))}
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start">
+          <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
             <SceneSyncGrid
               scenes={scenes}
               programScene={data.programScene}

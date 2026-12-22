@@ -1051,43 +1051,40 @@ export function SongList({
           ))}
         </div>
       ) : displaySongs.length === 0 && libraryLoading.church ? (
-        <div className="flex-1 mt-4" data-testid="songs-library-loading">
-          <EmptyState
-            icon={Music}
-            title={t('libraryLoading.title')}
-            hint={t('libraryLoading.hint')}
-          />
-        </div>
+        <EmptyState
+          icon={Music}
+          title={t('libraryLoading.title')}
+          hint={t('libraryLoading.hint')}
+          testId="songs-library-loading"
+        />
       ) : displaySongs.length === 0 ? (
-        <div className="flex-1 mt-4">
-          <EmptyState
-            icon={Music}
-            title={
-              isSearching
-                ? t('search.noResults', { query: localQuery })
-                : t('noSongs')
-            }
-            hint={
-              isSearching
-                ? songsArriving
-                  ? t('libraryLoading.searchHint')
-                  : undefined
-                : t('noSongsDescription')
-            }
-            action={
-              hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleClearAllFilters}
-                  className="mt-2 py-2 px-4 text-sm text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors inline-flex items-center gap-2"
-                >
-                  <X className="w-4 h-4" />
-                  {t('search.clearFiltersForMore')}
-                </button>
-              )
-            }
-          />
-        </div>
+        <EmptyState
+          icon={Music}
+          title={
+            isSearching
+              ? t('search.noResults', { query: localQuery })
+              : t('noSongs')
+          }
+          hint={
+            isSearching
+              ? songsArriving
+                ? t('libraryLoading.searchHint')
+                : undefined
+              : t('noSongsDescription')
+          }
+          action={
+            hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearAllFilters}
+                className="mt-2 py-2 px-4 text-sm text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors inline-flex items-center gap-2"
+              >
+                <X className="w-4 h-4" />
+                {t('search.clearFiltersForMore')}
+              </button>
+            )
+          }
+        />
       ) : (
         <div className="flex-1 flex flex-col min-h-0 mt-4">
           <p className="flex-shrink-0 text-sm text-fg-hint truncate mb-3 flex items-center gap-1.5">

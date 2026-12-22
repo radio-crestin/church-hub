@@ -134,14 +134,15 @@ export function AppLayout({ children }: AppLayoutProps) {
               scrolling inside itself rather than the whole area. */}
           <div
             data-page-area
-            className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0"
+            className="p-3 pt-3 sm:p-4 sm:pt-3 md:p-6 md:pt-3 flex-1 lg:min-h-0 has-[[data-fits-page]]:min-h-0 has-[>[data-phone-menu-row]]:[--phone-menu-row:3.25rem]"
           >
             <PhoneMenuContext.Provider value={phoneMenu}>
               {isPhone && menuButtons === 0 && (
                 // A row of its own above the page, so it never covers what
                 // the page draws there; a page with a title row of its own
                 // draws its PhoneMenuButton in it instead.
-                <div className="mb-2">
+                // `Page` leaves its height out of its own (--phone-menu-row).
+                <div className="mb-2 h-11" data-phone-menu-row>
                   <PhoneMenuButton standalone />
                 </div>
               )}

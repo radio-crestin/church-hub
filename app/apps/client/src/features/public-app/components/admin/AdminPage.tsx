@@ -54,13 +54,13 @@ export function AdminPage() {
     return (
       <Page testId="admin-page">
         <PageHeader title={t('admin.title')} />
-        <div data-testid="admin-only">
-          <EmptyState
-            icon={ShieldCheck}
-            title={t('admin.only')}
-            hint={t('admin.onlyHint')}
-          />
-        </div>
+        <EmptyState
+          icon={ShieldCheck}
+          title={t('admin.only')}
+          hint={t('admin.onlyHint')}
+          panel
+          testId="admin-only"
+        />
       </Page>
     )
   }

@@ -1,10 +1,10 @@
+import { Users } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
 import { BandEditor } from './BandEditor'
 import { PerformerEditor } from './PerformerEditor'
-import { SubjectList } from './SubjectList'
+import { SubjectColumns } from './SubjectColumns'
 import { SegmentedTabs } from '../../agents/components/SegmentedTabs'
 import { MixingNotice } from '../../components/MixingNotice'
 import { SetupAddButton } from '../../components/setup/SetupAddButton'
@@ -51,7 +51,11 @@ export function PeopleSection() {
         }))
 
   return (
-    <div className="flex flex-col gap-3" data-testid="mixing-people">
+    <div
+      className="flex flex-1 flex-col gap-3"
+      data-fills-page
+      data-testid="mixing-people"
+    >
       <SetupToolbar
         actions={
           <SetupAddButton
@@ -75,59 +79,40 @@ export function PeopleSection() {
           testId="mixing-people-tab"
         />
       </SetupToolbar>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-        <section
-          aria-label={t(`people.tabs.${tab}`)}
-          className={`rounded-xl border border-line bg-panel p-2 lg:w-72 lg:shrink-0 ${open !== undefined ? 'hidden lg:block' : ''}`}
-        >
-          <SubjectList
-            key={tab}
-            rows={rows}
-            selectedId={open ?? null}
-            onOpen={setOpen}
-            searchLabel={
-              tab === 'people' ? t('people.search') : t('people.band.search')
-            }
-            empty={
-              tab === 'people' ? t('people.empty') : t('people.band.empty')
-            }
-            testId={
-              tab === 'people' ? 'mixing-people-list' : 'mixing-band-list'
-            }
-          />
-        </section>
-        {open !== undefined && (
-          <div
-            className="min-w-0 flex-1"
-            aria-label={t('stage.editor')}
-            role="region"
-          >
-            <Button
-              variant="ghost"
-              className="mb-2 h-11 lg:hidden"
-              onClick={close}
-            >
-              {t('people.back')}
-            </Button>
-            {tab === 'people' ? (
-              <PerformerEditor
-                key={open ?? 'new'}
-                performerId={open}
-                onOpen={setOpen}
-                onClose={close}
-              />
-            ) : (
-              <BandEditor
-                key={open ?? 'new'}
-                band={bandList.find((b) => b.id === open) ?? null}
-                bands={bandList}
-                onOpen={setOpen}
-                onClose={close}
-              />
-            )}
-          </div>
-        )}
-      </div>
+      <SubjectColumns
+        listKey={tab}
+        label={t(`people.tabs.${tab}`)}
+        editorLabel={t('stage.editor')}
+        icon={Users}
+        rows={rows}
+        selectedId={open ?? null}
+        onOpen={setOpen}
+        onBack={close}
+        searchLabel={
+          tab === 'people' ? t('people.search') : t('people.band.search')
+        }
+        empty={tab === 'people' ? t('people.empty') : t('people.band.empty')}
+        testId={tab === 'people' ? 'mixing-people-list' : 'mixing-band-list'}
+        editor={
+          open !== undefined &&
+          (tab === 'people' ? (
+            <PerformerEditor
+              key={open ?? 'new'}
+              performerId={open}
+              onOpen={setOpen}
+              onClose={close}
+            />
+          ) : (
+            <BandEditor
+              key={open ?? 'new'}
+              band={bandList.find((b) => b.id === open) ?? null}
+              bands={bandList}
+              onOpen={setOpen}
+              onClose={close}
+            />
+          ))
+        }
+      />
     </div>
   )
 }

@@ -36,7 +36,7 @@ export function QueueList({
   }
 
   return (
-    <div className="space-y-1 overflow-hidden">
+    <div className="shrink-0 space-y-1 overflow-hidden">
       {queue.map((item, index) => (
         <div
           key={item.id}

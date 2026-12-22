@@ -15,10 +15,8 @@ export function DevicesSection() {
       <CurrentConsoleCard status={status} canSetup={canSetup} />
       <SavedConsolesCard canSetup={canSetup} />
       <SoloLoopCard canSetup={canSetup} />
-      <div className="grid items-start gap-3 xl:grid-cols-2">
-        <FindConsolesCard current={status?.console} canSetup={canSetup} />
-        <ConnectByAddressCard canSetup={canSetup} />
-      </div>
+      <FindConsolesCard current={status?.console} canSetup={canSetup} />
+      <ConnectByAddressCard canSetup={canSetup} />
       <PracticeMixerCard
         isInUse={status?.console?.kind === 'practice'}
         canSetup={canSetup}

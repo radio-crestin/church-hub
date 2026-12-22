@@ -74,9 +74,11 @@ export function SettingsShell({
           showsRail ? 'hidden' : 'flex'
         } min-h-0 min-w-0 flex-1 flex-col md:flex md:bg-app`}
       >
-        <div className={`scrollbar-thin min-h-0 flex-1 ${scrolls}`}>
+        <div
+          className={`scrollbar-thin flex min-h-0 flex-1 flex-col ${scrolls}`}
+        >
           <div
-            className="flex min-h-full w-full flex-col md:p-6"
+            className="flex w-full flex-[1_0_auto] flex-col md:p-6"
             data-testid={contentTestId}
           >
             {children}

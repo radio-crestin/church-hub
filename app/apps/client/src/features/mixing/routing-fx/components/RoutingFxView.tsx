@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Unplug } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -8,8 +9,8 @@ import {
 } from '~/features/settings'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { BackButton } from '~/ui/button'
+import { EmptyState } from '~/ui/page'
 import { ROUTING_FX_SECTIONS } from './routingFxSections'
-import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { MixerTag } from '../../mixers/components/MixerTag'
 
@@ -76,9 +77,12 @@ export function RoutingFxView() {
         {isConnected ? (
           <Panel />
         ) : (
-          <MixingNotice testId="mixing-routing-fx-offline">
-            {t('routingFx.offline')}
-          </MixingNotice>
+          <EmptyState
+            icon={Unplug}
+            title={t('routingFx.offline')}
+            panel
+            testId="mixing-routing-fx-offline"
+          />
         )}
       </SettingsSubpage>
     </SettingsShell>

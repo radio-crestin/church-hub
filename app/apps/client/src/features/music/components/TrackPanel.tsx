@@ -141,7 +141,9 @@ export function TrackPanel({
         className="lg:flex-1 lg:min-h-0"
         testId="music-view"
       >
-        <Scrollable enabled={scrollable}>{results}</Scrollable>
+        <Scrollable enabled={scrollable && tracks.length > 0}>
+          {results}
+        </Scrollable>
       </MusicSection>
       <PlaylistPickerModal
         track={pickingFor}

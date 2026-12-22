@@ -91,7 +91,7 @@ export function HostFxPlace({ onBrowse }: HostFxPlaceProps) {
           data-testid="hostfx-empty"
         >
           <p className="font-medium text-fg">{t('hostFx.empty.title')}</p>
-          <p className="mt-1">{t('hostFx.empty.text')}</p>
+          <p className="mt-1 max-w-3xl">{t('hostFx.empty.text')}</p>
         </div>
       )}
       {slots.map((slot) => (
