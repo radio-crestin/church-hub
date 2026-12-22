@@ -8,8 +8,8 @@ import { stopMusic } from './helpers/stop-music'
 /**
  * Mixing's views in the sidebar: a submenu under Mixing, in the views' order,
  * the current view selected, open on Mixing and closed on every other page,
- * shown beside the row on hover (and always while the sidebar is collapsed),
- * the arrow keys, the same tree in the phone's menu, and a calm expand that
+ * unfolded under the row on hover (a sidebar collapsed to icons widens for
+ * it), the arrow keys, the same tree in the phone's menu, and a calm expand that
  * reduced motion turns off.
  */
 
@@ -26,6 +26,9 @@ const VIEWS = [
 
 const toggleOf = (page: Page) =>
   page.getByTestId('main-sidebar').getByRole('button', { name: 'Mixing views' })
+
+const expectOpen = (page: Page, open: boolean) =>
+  expect(toggleOf(page)).toHaveAttribute('aria-expanded', String(open))
 
 const rowOf = (page: Page, view: string) =>
   page.getByTestId(`sidebar-mixing-view-${view}`)
@@ -137,7 +140,6 @@ test.describe('Sidebar: Mixing views', () => {
       await expect(page).toHaveURL(url)
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
       await expect(rowOf(page, 'mixer')).toBeHidden()
-      await expect(page.getByTestId('sidebar-flyout')).toHaveCount(0)
     }
 
     await page.goto('/songs')
@@ -205,78 +207,103 @@ test.describe('Sidebar: Mixing views', () => {
     await page.setViewportSize({ width: 1280, height: 620 })
     await page.goto('/songs')
     const mixing = page.getByTestId('sidebar-link-mixing')
-    const flyout = page.getByTestId('sidebar-flyout')
     await mixing.scrollIntoViewIfNeeded()
     await mixing.click()
-    await expect(toggleOf(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(page).toHaveURL(/\/mixing/)
+    await expectOpen(page, true)
     // Another page without the mouse, as a shortcut does: Mixing folds and
     // slides back under the pointer, and nothing hovered it.
     await page.goBack()
     await expect(page).toHaveURL(/\/songs/)
-    await expect(toggleOf(page)).toHaveAttribute('aria-expanded', 'false')
+    await expectOpen(page, false)
     await expect
       .poll(() => mixing.evaluate((el) => el.matches(':hover')))
       .toBe(true)
     // Longer than the fold and the hover delay together.
     await page.waitForTimeout(600)
-    await expect(flyout).toHaveCount(0)
+    await expectOpen(page, false)
 
     // A pointer that moves again, still on the row, is hovering it.
     const row = (await mixing.boundingBox())!
     await page.mouse.move(row.x + 40, row.y + row.height / 2, { steps: 4 })
-    await expect(flyout).toBeVisible()
+    await expectOpen(page, true)
 
     // Moved onto it again, the views show; the focus is already elsewhere.
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
     await page.mouse.move(900, 300)
+    await expectOpen(page, false)
     await mixing.hover()
-    await expect(flyout).toBeVisible()
+    await expectOpen(page, true)
     await page.keyboard.press('Escape')
-    await expect(flyout).toHaveCount(0)
+    await expectOpen(page, false)
   })
 
-  test('hovering Mixing from another page shows its views beside it, and no other row moves', async ({
+  test('hovering Mixing from another page unfolds its views under it, inside the sidebar, and leaving folds them', async ({
     page,
   }) => {
     await page.goto('/songs')
+    const sidebar = page.getByTestId('main-sidebar')
     const mixing = page.getByTestId('sidebar-link-mixing')
-    const flyout = page.getByTestId('sidebar-flyout')
-    const rows = page
-      .getByTestId('main-sidebar')
-      .locator('nav [data-testid^="sidebar-link-"]')
-    const places = () =>
-      rows.evaluateAll((all) =>
-        all.map((el) => {
-          const { top, height } = el.getBoundingClientRect()
-          return `${el.getAttribute('data-testid')} ${top} ${height}`
-        }),
-      )
-    // Scrolled to already, so hovering scrolls nothing.
     await mixing.scrollIntoViewIfNeeded()
-    const before = await places()
-    expect(before.length).toBeGreaterThan(5)
+    await expectOpen(page, false)
 
     await mixing.hover()
-    await expect(flyout).toBeVisible()
-    expect(await places()).toEqual(before)
-    await expect(flyout.locator('[data-submenu-row]')).toHaveCount(VIEWS.length)
+    await expectOpen(page, true)
+    for (const view of VIEWS) await expect(rowOf(page, view)).toBeVisible()
+    await expect(rowOf(page, 'agents')).toBeInViewport({ ratio: 1 })
+    // Each view under Mixing and within the sidebar's edges, nothing beside it.
+    await expect(page.locator('[data-submenu-row]')).toHaveCount(VIEWS.length)
+    const side = (await sidebar.boundingBox())!
+    let above = (await mixing.boundingBox())!
+    for (const view of VIEWS) {
+      const box = (await rowOf(page, view).boundingBox())!
+      expect(box.y).toBeGreaterThanOrEqual(above.y + above.height)
+      expect(box.x).toBeGreaterThanOrEqual(side.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(side.x + side.width)
+      above = box
+    }
+    await expect(page).toHaveURL(/\/songs/)
 
-    // Away from both, it goes.
+    // Down the list it stays; away from both, it folds.
+    await rowOf(page, 'agents').hover()
+    await page.waitForTimeout(600)
+    await expectOpen(page, true)
     await page.mouse.move(900, 300)
-    await expect(flyout).toHaveCount(0)
+    await expectOpen(page, false)
+    await expect(rowOf(page, 'mixer')).toBeHidden()
 
     await mixing.hover()
-    await flyout.getByTestId('sidebar-mixing-view-recordings').click()
+    await expectOpen(page, true)
+    await rowOf(page, 'recordings').click()
     await expect(page).toHaveURL(/view=recordings/)
-    await expect(flyout).toHaveCount(0)
-    await expect(toggleOf(page)).toHaveAttribute('aria-expanded', 'true')
+    await page.mouse.move(900, 300)
+    await page.waitForTimeout(600)
+    await expectOpen(page, true)
     await expect(rowOf(page, 'recordings')).toHaveAttribute(
       'aria-current',
       'page',
     )
   })
 
-  test('crossing Mixing quickly shows nothing, and a diagonal way to the list keeps it, in a short window too', async ({
+  test('a click on the chevron while hovering keeps the views open, the next one folds them', async ({
+    page,
+  }) => {
+    await page.goto('/songs')
+    const toggle = toggleOf(page)
+    await toggle.scrollIntoViewIfNeeded()
+    await toggle.hover()
+    await expectOpen(page, true)
+    await page.waitForTimeout(600)
+    await toggle.click()
+    await page.mouse.move(900, 300)
+    await page.waitForTimeout(600)
+    await expectOpen(page, true)
+    await toggle.click()
+    await expectOpen(page, false)
+    await expect(page).toHaveURL(/\/songs/)
+  })
+
+  test('in a short window, crossing Mixing unfolds nothing, and a click aimed at Mixing opens Mixing', async ({
     page,
   }) => {
     // Nothing under Mixing that comes and goes, which would move it up: the
@@ -289,58 +316,50 @@ test.describe('Sidebar: Mixing views', () => {
     await page.setViewportSize({ width: 1280, height: 560 })
     await page.goto('/songs')
     const mixing = page.getByTestId('sidebar-link-mixing')
-    const flyout = page.getByTestId('sidebar-flyout')
     await mixing.scrollIntoViewIfNeeded()
     const row = (await mixing.boundingBox())!
     const middle = { x: row.x + 60, y: row.y + row.height / 2 }
 
-    // Every flyout that ever shows is counted, however short.
+    // Every time the views unfold is counted, however short.
     await page.evaluate(() => {
-      const seen = window as unknown as { flyouts: number }
-      seen.flyouts = 0
-      new MutationObserver((changes) => {
-        for (const { addedNodes } of changes)
-          for (const node of addedNodes)
-            if (
-              node instanceof Element &&
-              node.matches('[data-testid="sidebar-flyout"]')
-            )
-              seen.flyouts += 1
-      }).observe(document.body, { childList: true })
+      const seen = window as unknown as { unfolded: number }
+      seen.unfolded = 0
+      new MutationObserver(() => {
+        seen.unfolded += 1
+      }).observe(document.querySelector('[data-testid="main-sidebar"]')!, {
+        subtree: true,
+        attributeFilter: ['aria-expanded'],
+      })
     })
     await page.mouse.move(middle.x, middle.y - 80)
     await page.mouse.move(middle.x, middle.y, { steps: 3 })
     await page.mouse.move(middle.x + 500, middle.y - 80, { steps: 3 })
     // The time a rest on the row would have taken, and more.
-    await page.evaluate(() => new Promise((done) => setTimeout(done, 400)))
+    await page.waitForTimeout(400)
     expect(
       await page.evaluate(
-        () => (window as unknown as { flyouts: number }).flyouts,
+        () => (window as unknown as { unfolded: number }).unfolded,
       ),
     ).toBe(0)
 
+    // Resting on it, the views slide under the pointer; a click then was
+    // aimed at Mixing.
     await page.mouse.move(middle.x, middle.y)
-    await expect(flyout).toBeVisible()
-    const list = (await flyout.boundingBox())!
-    expect(list.y).toBeGreaterThanOrEqual(0)
-    expect(list.y + list.height).toBeLessThanOrEqual(560)
-
-    // Up over the rows above Mixing, to the list's first view.
-    const first = flyout.getByTestId('sidebar-mixing-view-mixer')
-    const target = (await first.boundingBox())!
-    expect(target.y + target.height).toBeLessThan(row.y)
-    const to = { x: target.x + 20, y: target.y + target.height / 2 }
-    for (let step = 1; step <= 12; step++) {
-      await page.mouse.move(
-        middle.x + ((to.x - middle.x) * step) / 12,
-        middle.y + ((to.y - middle.y) * step) / 12,
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            ([x, y]) =>
+              !!document.elementFromPoint(x, y)?.closest('[data-submenu-row]'),
+            [middle.x, middle.y] as const,
+          ),
+        { intervals: [20] },
       )
-      await page.evaluate(() => new Promise((done) => setTimeout(done, 40)))
-    }
-    await expect(flyout).toBeVisible()
+      .toBe(true)
     await page.mouse.down()
     await page.mouse.up()
-    await expect(page).toHaveURL(/\/mixing/)
+    await expect(page).toHaveURL(/\/mixing$/)
+    await expect(rowOf(page, 'mixer')).toHaveAttribute('aria-current', 'page')
   })
 
   for (const theme of ['light', 'dark'] as const) {
@@ -418,44 +437,51 @@ test.describe('Sidebar: Mixing views', () => {
     expect((await submenuTransition(page)).property).toBe('none')
   })
 
-  test('collapsed to icons, Mixing opens its views beside it', async ({
+  test('collapsed to icons, the sidebar widens for the views while Mixing is hovered', async ({
     page,
   }) => {
-    await page.goto('/mixing')
+    await page.goto('/songs')
     await page.getByTestId('sidebar-collapse-toggle').click()
-    const mixing = page.getByTestId('sidebar-link-mixing')
-    const flyout = page.getByTestId('sidebar-flyout')
-
-    await mixing.hover()
-    await expect(flyout).toBeVisible()
-    await flyout.getByTestId('sidebar-mixing-view-stream').click()
-    await expect(page).toHaveURL(/view=stream/)
-    await expect(flyout).toHaveCount(0)
-
-    // From another page too: a click goes there, and leaving hides the list.
-    await page.getByTestId('sidebar-link-songs').click()
-    await expect(page).toHaveURL(/\/songs/)
-    await mixing.hover()
-    await expect(flyout).toBeVisible()
     await page.mouse.move(900, 500)
-    await expect(flyout).toHaveCount(0)
-    await mixing.click()
-    await expect(page).toHaveURL(/\/mixing/)
-    await page.getByTestId('sidebar-link-songs').click()
-    await expect(page).toHaveURL(/\/songs/)
-    await expect(flyout).toHaveCount(0)
-    await page.goto('/mixing?view=stream')
+    const list = page.getByTestId('main-sidebar').locator('nav')
+    const main = page.locator('main')
+    const mixing = page.getByTestId('sidebar-link-mixing')
+    const width = async () => (await list.boundingBox())!.width
+    await expect.poll(width).toBeLessThan(100)
+    await mixing.scrollIntoViewIfNeeded()
+    const pageWas = await main.boundingBox()
+    const rowWas = (await mixing.boundingBox())!
+
+    // Inside it, under Mixing, with the page on screen left where it was.
+    await mixing.hover()
+    await expect(rowOf(page, 'agents')).toBeInViewport({ ratio: 1 })
+    expect(await width()).toBeGreaterThanOrEqual(224)
+    await expect(mixing).toContainText('Mixing')
+    const side = (await list.boundingBox())!
+    const agents = (await rowOf(page, 'agents').boundingBox())!
+    expect(agents.x + agents.width).toBeLessThanOrEqual(side.x + side.width)
+    expect(await main.boundingBox()).toEqual(pageWas)
+    expect((await mixing.boundingBox())!.y).toBeLessThanOrEqual(rowWas.y)
+
+    await page.mouse.move(900, 500)
+    await expect(rowOf(page, 'mixer')).toBeHidden()
+    await expect.poll(width).toBeLessThan(100)
+
+    // A view followed, it is icons again.
+    await mixing.hover()
+    await rowOf(page, 'stream').click()
+    await expect(page).toHaveURL(/view=stream/)
+    await expect(rowOf(page, 'stream')).toBeHidden()
+    await expect.poll(width).toBeLessThan(100)
 
     // From the keyboard: the right arrow opens it on its first view; Escape goes back.
     await page.mouse.move(900, 500)
     await mixing.focus()
     await page.keyboard.press('ArrowRight')
-    await expect(flyout.getByTestId('sidebar-mixing-view-mixer')).toBeFocused()
-    await expect(
-      flyout.getByTestId('sidebar-mixing-view-stream'),
-    ).toHaveAttribute('aria-current', 'page')
+    await expect(rowOf(page, 'mixer')).toBeFocused()
+    await expect(rowOf(page, 'stream')).toHaveAttribute('aria-current', 'page')
     await page.keyboard.press('Escape')
-    await expect(flyout).toHaveCount(0)
+    await expect(rowOf(page, 'mixer')).toBeHidden()
     await expect(mixing).toBeFocused()
   })
 
@@ -494,7 +520,6 @@ test.describe('Sidebar: Mixing views', () => {
       await expect(toggle).toHaveAttribute('aria-expanded', 'true')
       await expect(rowOf(page, 'agents')).toBeInViewport({ ratio: 1 })
       await expect(page).toHaveURL(/\/songs/)
-      await expect(page.getByTestId('sidebar-flyout')).toHaveCount(0)
 
       await page.getByTestId('sidebar-link-mixing').tap()
       await expect(page).toHaveURL(/\/mixing/)
