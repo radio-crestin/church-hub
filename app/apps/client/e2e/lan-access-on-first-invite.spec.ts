@@ -164,9 +164,12 @@ test.describe
         blocked: {
           title: "Phones on the Wi-Fi can't reach this computer",
           windows: 'Allow an app through firewall',
+          publicToo:
+            'tick Private, then come back here. If this message stays, tick Public too',
           oldName: 'look for “Bun”',
         },
         unknown: {
+          publicToo: "tick Private, and if it still can't, Public too",
           win32: "can't tell whether Windows Firewall lets phones in",
           darwin: "can't tell yet whether this Mac lets phones in",
         },
@@ -176,9 +179,12 @@ test.describe
           title:
             'Telefoanele din rețeaua Wi-Fi nu pot ajunge la acest calculator',
           windows: 'Permiteți o aplicație prin paravanul de protecție',
+          publicToo:
+            'bifează Privat, apoi revino aici. Dacă mesajul rămâne, bifează și Public',
           oldName: 'caută „Bun”',
         },
         unknown: {
+          publicToo: 'bifează Privat, iar dacă tot nu merge, și Public',
           win32:
             'nu poate afla dacă paravanul de protecție Windows lasă telefoanele',
           darwin: 'nu știe încă dacă acest Mac lasă telefoanele',
@@ -209,6 +215,7 @@ test.describe
           await desktop.getByTestId('lan-access-allow').click()
           await expect(code).toBeVisible()
           await expect(unknown).toContainText(said.unknown.win32)
+          await expect(unknown).toContainText(said.unknown.publicToo)
           await expect(blocked).toHaveCount(0)
         })
 
@@ -217,6 +224,8 @@ test.describe
           await desktop.evaluate(() => window.dispatchEvent(new Event('focus')))
           await expect(blocked).toContainText(said.blocked.title)
           await expect(blocked).toContainText(said.blocked.windows)
+          // Allowed on private networks only, a public one stays blocked.
+          await expect(blocked).toContainText(said.blocked.publicToo)
           await expect(blocked).toContainText(said.blocked.oldName)
           await expect(unknown).toHaveCount(0)
           await expect(code).toBeVisible()
