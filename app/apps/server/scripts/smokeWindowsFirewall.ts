@@ -97,12 +97,32 @@ const describeProfiles = (profiles: FirewallProfile[]) =>
     )
     .join('; ')
 
-/** An inbound rule on the program, for every kind of network. */
-const addRule = (name: string, action: 'Allow' | 'Block', program: string) =>
+/** An inbound rule on the program, for every kind of network unless told which. */
+const addRule = (
+  name: string,
+  action: 'Allow' | 'Block',
+  program: string,
+  profiles = 'Any',
+) =>
   runWindowsPowerShell(
-    `$null = New-NetFirewallRule -Name $env:SMOKE_RULE -DisplayName $env:SMOKE_RULE -Direction Inbound -Action $env:SMOKE_ACTION -Program $env:SMOKE_PROGRAM -Profile Any -Enabled True`,
-    { SMOKE_RULE: name, SMOKE_ACTION: action, SMOKE_PROGRAM: program },
+    `$null = New-NetFirewallRule -Name $env:SMOKE_RULE -DisplayName $env:SMOKE_RULE -Direction Inbound -Action $env:SMOKE_ACTION -Program $env:SMOKE_PROGRAM -Profile ($env:SMOKE_PROFILES -split ',') -Enabled True`,
+    {
+      SMOKE_RULE: name,
+      SMOKE_ACTION: action,
+      SMOKE_PROGRAM: program,
+      SMOKE_PROFILES: profiles,
+    },
   )
+
+/** The kinds of network this machine is on now, and those it isn't. */
+const networkKinds = () =>
+  JSON.parse(
+    runWindowsPowerShell(
+      `$here = @(Get-NetConnectionProfile | ForEach-Object { "$($_.NetworkCategory)" -replace 'DomainAuthenticated', 'Domain' } | Select-Object -Unique)
+$others = @('Domain', 'Private', 'Public' | Where-Object { $here -notcontains $_ })
+@{ here = $here -join ','; others = $others -join ',' } | ConvertTo-Json`,
+    ),
+  ) as { here: string; others: string }
 
 /** Removes every rule on the program, Windows' own too; throws if one is left. */
 const removeRules = (program: string) =>
@@ -323,6 +343,17 @@ export async function smokeWindowsFirewall({
     await expectBlocked('an Allow rule alone', 'false')
     removeRules(program)
     await expectBlocked('no rule', 'null (unknown)')
+    // Allowed on private networks only, say, while the network is public.
+    const { here, others } = networkKinds()
+    say(`this machine's network is ${here}; the others: ${others}`)
+    addRule(`${user.name}-allow`, 'Allow', program, others)
+    await expectBlocked('allowed on other networks only', 'null (unknown)')
+    addRule(`${user.name}-block`, 'Block', program, here)
+    await expectBlocked('and blocked on this one', 'true')
+    removeRules(program)
+    addRule(`${user.name}-allow`, 'Allow', program, here)
+    addRule(`${user.name}-block`, 'Block', program, others)
+    await expectBlocked('allowed here, blocked on other networks', 'false')
     if (wrong.length > 0)
       throw new Error(
         `Church Hub misreads Windows' firewall when an ordinary user runs it:\n  ${wrong.join('\n  ')}`,
