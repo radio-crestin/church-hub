@@ -220,6 +220,11 @@ test.describe('Sidebar: Mixing views', () => {
     await page.waitForTimeout(600)
     await expect(flyout).toHaveCount(0)
 
+    // A pointer that moves again, still on the row, is hovering it.
+    const row = (await mixing.boundingBox())!
+    await page.mouse.move(row.x + 40, row.y + row.height / 2, { steps: 4 })
+    await expect(flyout).toBeVisible()
+
     // Moved onto it again, the views show; the focus is already elsewhere.
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
     await page.mouse.move(900, 300)
