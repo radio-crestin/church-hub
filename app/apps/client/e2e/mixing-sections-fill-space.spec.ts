@@ -249,6 +249,13 @@ test.describe('panes and lists', () => {
         await request.delete(`${api}/${id}`)
       await page.goto(path)
       const list = page.getByTestId(panel)
+      // The Bible starts with its bookmarks folded.
+      if (path === '/bible')
+        await page
+          .getByTestId('bible-bookmarks-panel')
+          .locator('button[aria-expanded="false"]')
+          .first()
+          .click()
       await expectFills(list.locator('[data-fills-page]'), list)
     })
   }
@@ -301,6 +308,18 @@ test.describe('panes and lists', () => {
   })
 })
 
+test('the stream mix with no channels shows every fader, Master too, beside its message', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/mixing?view=stream&place=broadcast')
+  const desk = page.getByRole('region', { name: 'Pupitrul transmisiunii' })
+  await expect(desk).toBeVisible()
+  expect(
+    await desk.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1)
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
@@ -310,14 +329,17 @@ test.describe('on a phone', () => {
     for (const section of ['stage', 'people', 'equipment', 'devices']) {
       await page.goto(`/mixing?view=settings&section=${section}`)
       const tabs = page.getByTestId('workspace-pinned')
-      const header = page
-        .getByTestId('workspace-panel-browser')
-        .getByTestId('page-header')
+      const way = page
+        .getByRole('tabpanel')
+        .getByText('Setări', { exact: true })
+        .first()
       await expect(async () => {
         const above = await boxOf(page.getByTestId('mixing-control-bar'))
-        const [bar, title] = [await boxOf(tabs), await boxOf(header)]
+        const [bar, back] = [await boxOf(tabs), await boxOf(way)]
         expect(bar.y - bottom(above), section).toBeLessThanOrEqual(24)
-        expect(title.y - bottom(bar), section).toBeLessThanOrEqual(24)
+        // The way back is the first thing under them, not behind them.
+        expect(back.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
+        expect(back.y - bottom(bar), section).toBeLessThanOrEqual(24)
       }).toPass({ timeout: 10_000 })
     }
   })
