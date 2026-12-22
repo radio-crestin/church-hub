@@ -294,6 +294,8 @@ test.describe('Mixing: AI agents in the app', () => {
   }) => {
     const agent = await asAgent(request)
     try {
+      // A try that failed leaves its highlight on the server.
+      await tool(request, 'map_clear', {})
       await tool(request, 'osc_set_parameter', {
         changes: [{ target: 'channel:13', param: 'level', value: -10 }],
       })

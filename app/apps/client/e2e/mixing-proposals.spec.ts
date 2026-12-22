@@ -8,6 +8,7 @@ import {
 import { openAgentSection } from './helpers/agent-pane'
 import { waitForAgentWriteWindow } from './helpers/agent-write-window'
 import { setAppLanguage } from './helpers/app-language'
+import { changeRowsSince, lastChangeId } from './helpers/change-rows'
 import {
   fakeAgentCalls,
   installFakeAgent,
@@ -300,6 +301,7 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
     request,
   }) => {
     await removeHostFxRouting(request)
+    const before = await lastChangeId(request)
     await tool(request, 'host_fx_routing_apply', {
       kind: 'insert',
       channel: 2,
@@ -403,7 +405,9 @@ test.describe('Mixing: saved proposals and the proposals-only gate', () => {
       await page.goto('/mixing?view=console&part=routing')
       const changes = page.getByTestId('mixing-pane-changes')
       await expect(changes).toContainText('Inputs 1-8 source')
-      await expect(changes).not.toContainText('/config/routing/')
+      const own = await changeRowsSince(changes, before)
+      expect(own.some((row) => row.includes('Inputs 1-8 source'))).toBe(true)
+      expect(own.filter((row) => row.includes('/config/routing/'))).toEqual([])
     } finally {
       await agent.dispose()
       await removeHostFxRouting(request)
