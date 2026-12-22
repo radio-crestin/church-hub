@@ -99,7 +99,6 @@ const BLANKED_COLUMNS: Record<
 
 /** Settings that name an account, a device or a destination, or hold a key. */
 const REMOVED_SETTINGS = [
-  'remote_access_enabled',
   'public_access',
   'public_page_share_id',
   'screen_links',
@@ -127,9 +126,11 @@ const REMOVED_SETTINGS = [
   'mixing_recordings_backup_audio',
 ]
 
-/** On when missing, so set to off. */
+/** On when missing, or turned on by a page then, so set to off. */
 const SWITCHED_OFF_SETTINGS: Record<string, string> = {
   song_sources_auto_update: 'false',
+  // Missing, opening Settings > Phones turns it on.
+  remote_access_enabled: 'false',
   mixing_following: '{"following":false}',
 }
 

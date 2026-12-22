@@ -20,6 +20,8 @@ export function useRemoteAccess() {
   })
   return {
     remoteAccess: query.data,
+    /** Read from the computer since this opened, not only from the cache. */
+    isFresh: query.isSuccess && query.isFetchedAfterMount,
     setEnabled: toggle.mutate,
     turnOn: () => toggle.mutateAsync(true),
     isSaving: toggle.isPending,

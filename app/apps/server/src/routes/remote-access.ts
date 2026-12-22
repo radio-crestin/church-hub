@@ -10,7 +10,7 @@ import type { Permission } from '../service/users/types'
 /**
  * Remote access (Settings > Phones): whether paired phones reach this
  * computer from anywhere over WebRTC, and the room secret in their QR code.
- * GET    /api/remote-access        → { enabled, secret, relay } (users.view)
+ * GET    /api/remote-access        → { enabled, chosen, secret, relay } (users.view)
  * PUT    /api/remote-access        { enabled } → settings   (users.edit)
  * POST   /api/remote-access/reset  → settings with a new secret (users.edit)
  */
@@ -53,8 +53,8 @@ export async function handleRemoteAccessRoutes(
 
 /** The settings, and the relay a phone looks for this computer on. */
 function settingsResponse() {
-  const { enabled, secret } = getRemoteAccessSettings()
+  const { enabled, chosen, secret } = getRemoteAccessSettings()
   return Response.json({
-    data: { enabled, secret, relay: getSignalingBaseUrl() },
+    data: { enabled, chosen, secret, relay: getSignalingBaseUrl() },
   })
 }

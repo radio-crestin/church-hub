@@ -13,6 +13,11 @@ const settingsResponse = {
                 description:
                   'Whether paired phones reach this computer from anywhere over WebRTC',
               },
+              chosen: {
+                type: 'boolean',
+                description:
+                  'Whether someone turned it on or off; until then it is off, and opening Settings > Phones turns it on',
+              },
               secret: {
                 type: 'string',
                 description:
