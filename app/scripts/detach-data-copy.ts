@@ -20,7 +20,10 @@
 
 import { randomUUID } from 'node:crypto'
 import {
+  constants,
   existsSync,
+  lstatSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -32,6 +35,10 @@ import { join, relative, resolve } from 'node:path'
 import { Database } from 'bun:sqlite'
 import { withoutTriggers } from '../apps/server/src/service/backup/cloud/resources/withoutTriggers'
 import { removeSecrets } from '../apps/server/src/service/backup/withoutSecrets'
+import {
+  parseSettingObject,
+  SECRET_SETTINGS,
+} from '../apps/server/src/service/secret-store/secretSettingFields'
 import { isServerSecretKey } from '../apps/server/src/service/settings/isServerSecretKey'
 
 /** Emptied: identities, destinations and what waits to be sent to them. */
@@ -54,6 +61,12 @@ const EMPTIED_TABLES = [
   'chat_links',
   'chat_cloud_state',
   'chat_cloud_key_proofs',
+  'sync_updates',
+  // Past YouTube broadcasts: their ids and links.
+  'broadcast_history',
+  // The livestream's old mixer: left, a migration would make it Mixing's
+  // console, connected at the first start.
+  'mixer_config',
 ]
 
 /** Switched off or blanked; a table or column an older version lacks is skipped. */
@@ -80,9 +93,6 @@ const BLANKED_COLUMNS: Record<
   obs_config: { auto_connect: 0, password: '', host: '127.0.0.1', port: 9 },
   obs_scenes: { shortcuts: '[]' },
   scene_automation_state: { is_enabled: 0 },
-  // The livestream's old mixer: on, a migration would make it Mixing's
-  // console, connected at the first start.
-  mixer_config: { is_enabled: 0 },
   schedules: { start_on_app_start: 0 },
   screens: { open_on_startup: 0, always_on_top: 0, close_on_escape: 1 },
 }
@@ -93,6 +103,7 @@ const REMOVED_SETTINGS = [
   'public_access',
   'public_page_share_id',
   'screen_links',
+  'trusted_origins',
   'cloud_backup_schedule',
   'live_translation_link_changed',
   'live_translation_settings',
@@ -127,7 +138,8 @@ const IDENTIFIERS: Record<string, string[]> = {
   cloud_sync: ['church_id', 'device_id', 'server_token', 'read_url'],
   google_drive_auth: ['access_token', 'refresh_token'],
   youtube_auth: ['access_token', 'refresh_token', 'channel_id'],
-  youtube_config: ['stream_key_id', 'playlist_id'],
+  youtube_config: ['stream_key_id', 'playlist_id', 'selected_broadcast_id'],
+  broadcast_history: ['broadcast_id'],
   broadcast_templates: ['stream_key_id', 'playlist_id'],
   server_secrets: ['value'],
   webhooks: ['url', 'secret'],
@@ -140,8 +152,12 @@ const IDENTIFIERS: Record<string, string[]> = {
   app_sessions: ['session_token', 'session_token_hash'],
   obs_config: ['password'],
 }
-/** Shorter values say nothing: they turn up in ordinary text. */
-const SHORTEST_IDENTIFIER = 12
+/** A YouTube video's id. Shorter values turn up in ordinary text. */
+const SHORTEST_IDENTIFIER = 11
+
+/** What an app of any version leaves beside its database. */
+const USED_BY_AN_APP =
+  /^(secret-key\.json|installation-id|app-version\.json|logs|media|mixing|stream-engine\.pid|app-v.*\.db|app\.db[.-].+)$/
 
 const SEALED = 'enc:v1:'
 const quoted = (name: string) => `"${name.replace(/"/g, '""')}"`
@@ -175,12 +191,19 @@ function checkedDataDir(arg: string | undefined): string {
   if (existsSync(installed) && isInside(dir, realpathSync(installed))) {
     throw new Error(`${dir} is the installed app's own data: copy it first`)
   }
-  for (const used of ['secret-key.json', 'app.db-wal', 'app.db-shm']) {
-    if (existsSync(join(dir, used))) {
-      throw new Error(
-        `${dir} has ${used}: an app uses or used this folder. Give a fresh snapshot (scripts/snapshot-db.ts)`,
-      )
-    }
+  const { nlink, mode } = lstatSync(join(dir, 'app.db'))
+  if (nlink > 1 || (mode & constants.S_IFMT) === constants.S_IFLNK) {
+    throw new Error(
+      `${dir}/app.db is a link to another database: copy it first`,
+    )
+  }
+  // Whatever account runs this, a folder an app has run in is recognised by
+  // what the app leaves there; its version backups hold the secrets too.
+  const used = readdirSync(dir).filter((name) => USED_BY_AN_APP.test(name))
+  if (used.length > 0) {
+    throw new Error(
+      `${dir} has ${used.join(', ')}: an app uses or used this folder. Give a fresh snapshot alone in its folder (scripts/snapshot-db.ts)`,
+    )
   }
   return dir
 }
@@ -223,6 +246,16 @@ function collectIdentifiers(db: Database): Set<string> {
       }
     }
   }
+  for (const { key, value } of settingsOf(db)) {
+    const fields = SECRET_SETTINGS[key]?.secrets ?? []
+    const setting = fields.length > 0 ? parseSettingObject(value) : null
+    for (const field of fields) {
+      const secret = setting?.[field]
+      if (typeof secret === 'string' && secret.length >= SHORTEST_IDENTIFIER) {
+        found.add(secret)
+      }
+    }
+  }
   // Older versions kept the server's secrets among the settings.
   for (const { key, value } of settingsOf(db)) {
     if (isServerSecretKey(key) && value.length >= SHORTEST_IDENTIFIER) {
@@ -254,6 +287,20 @@ function detach(db: Database): string[] {
         ...columns.map((c) => values[c]),
       )
     }
+    // Without a row the app makes one for the live OBS.
+    if (tables.includes('obs_config')) {
+      clear(
+        'added an obs_config out of reach',
+        `INSERT INTO obs_config (host, port, password, auto_connect)
+         SELECT '127.0.0.1', 9, '', 0 WHERE NOT EXISTS (SELECT 1 FROM obs_config)`,
+      )
+    }
+    // Pages set to open in a window of their own at start stay shut.
+    clear(
+      'sidebar pages no longer open at start',
+      `UPDATE app_settings SET value = replace(replace(value, '"autoOpenOnStartup":true', '"autoOpenOnStartup":false'), '"autoOpenOnStartup": true', '"autoOpenOnStartup": false')
+       WHERE key = 'sidebar_configuration' AND value LIKE '%"autoOpenOnStartup"%true%'`,
+    )
     const serverSecrets = settingsOf(db)
       .map(({ key }) => key)
       .filter(isServerSecretKey)
