@@ -13,9 +13,11 @@ const logger = createLogger('remote-access')
  */
 export function useRemoteAccessByDefault() {
   const { hasPermission } = usePermissions()
-  const { remoteAccess, turnOn } = useRemoteAccess()
+  const { remoteAccess, isFresh, turnOn } = useRemoteAccess()
   const asked = useRef(false)
-  const turnsOn = remoteAccess?.chosen === false && hasPermission('users.edit')
+  // Fresh only: another window may have turned it off since the cached answer.
+  const turnsOn =
+    isFresh && remoteAccess?.chosen === false && hasPermission('users.edit')
 
   useEffect(() => {
     if (!turnsOn || asked.current) return
