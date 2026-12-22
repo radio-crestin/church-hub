@@ -33,6 +33,14 @@ const expectOpen = (page: Page, open: boolean) =>
 const rowOf = (page: Page, view: string) =>
   page.getByTestId(`sidebar-mixing-view-${view}`)
 
+/** The views showing under Mixing, also where the sidebar has no chevron. */
+const expectOpenViews = (page: Page, open: boolean) =>
+  expect(
+    page
+      .getByRole('group', { name: 'Mixing views', includeHidden: true })
+      .locator('..'),
+  ).toHaveAttribute('data-open', String(open))
+
 async function submenuTransition(page: Page) {
   const id = await toggleOf(page).getAttribute('aria-controls')
   return page.evaluate((submenuId) => {
@@ -483,6 +491,94 @@ test.describe('Sidebar: Mixing views', () => {
     await page.keyboard.press('Escape')
     await expect(rowOf(page, 'mixer')).toBeHidden()
     await expect(mixing).toBeFocused()
+  })
+
+  for (const collapsed of [false, true]) {
+    const sidebarIs = collapsed ? 'collapsed to icons' : 'open'
+
+    test(`with the sidebar ${sidebarIs}, a click on Mixing that the views unfold under still opens Mixing`, async ({
+      page,
+    }) => {
+      // Short enough that unfolding slides Mixing away from the pointer.
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await page.goto('/songs')
+      if (collapsed) await page.getByTestId('sidebar-collapse-toggle').click()
+      await page.mouse.move(900, 500)
+      await page.getByTestId('sidebar-link-mixing').hover()
+      // Pressed on Mixing, let go once the views are where it was.
+      await page.mouse.down()
+      await expectOpenViews(page, true)
+      await page.waitForTimeout(250)
+      await page.mouse.up()
+      await expect(page).toHaveURL(/\/mixing$/)
+      await expectOpenViews(page, true)
+    })
+
+    test(`with the sidebar ${sidebarIs}, a click on another page after hovering Mixing opens that page`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      for (const target of ['livestream', 'song-key']) {
+        await page.goto('/songs')
+        const main = page.getByTestId('main-sidebar')
+        if (collapsed && (await main.getAttribute('data-collapsed')) !== 'true')
+          await page.getByTestId('sidebar-collapse-toggle').click()
+        await page.mouse.move(900, 500)
+        await page.getByTestId('sidebar-link-mixing').hover()
+        await expect(rowOf(page, 'agents')).toBeInViewport({ ratio: 1 })
+        // Onto its name, and only then, past the time the views take to fold, a click.
+        const row = (await page
+          .getByTestId(`sidebar-link-${target}`)
+          .boundingBox())!
+        await page.mouse.move(row.x + 100, row.y + row.height / 2, { steps: 4 })
+        await page.waitForTimeout(700)
+        await page.mouse.down()
+        await page.mouse.up()
+        await expect(page).toHaveURL(new RegExp(`/${target}`))
+      }
+    })
+
+    test(`with the sidebar ${sidebarIs}, another page opened without the mouse folds the hovered views`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 1080 })
+      await page.goto('/bible')
+      if (collapsed) await page.getByTestId('sidebar-collapse-toggle').click()
+      await page.getByTestId('sidebar-link-songs').click()
+      await expect(page).toHaveURL(/\/songs/)
+      await page.getByTestId('sidebar-link-mixing').hover()
+      await expectOpenViews(page, true)
+      await page.goBack()
+      await expect(page).toHaveURL(/\/bible/)
+      await expectOpenViews(page, false)
+      // The mouse still rests on Mixing: nothing brings them back.
+      await page.waitForTimeout(600)
+      await expectOpenViews(page, false)
+    })
+  }
+
+  test("resting on the edge of a Mixing row the window cuts, the views don't fold by themselves", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 640 })
+    await page.goto('/songs')
+    const mixing = page.getByTestId('sidebar-link-mixing')
+    const list = page.getByTestId('main-sidebar').locator('nav')
+    // Half of Mixing's row shows at the list's bottom edge.
+    await mixing.scrollIntoViewIfNeeded()
+    await list.evaluate((nav) => {
+      const row = nav.querySelector('[data-testid="sidebar-link-mixing"]')!
+      const { top, height } = row.getBoundingClientRect()
+      nav.scrollTop -= nav.getBoundingClientRect().bottom - (top + height / 2)
+    })
+    const edge = (await list.boundingBox())!
+    const row = (await mixing.boundingBox())!
+    expect(row.y + row.height).toBeGreaterThan(edge.y + edge.height)
+    await page.mouse.move(row.x + 60, edge.y + edge.height - 6)
+    await page.mouse.move(row.x + 60, edge.y + edge.height - 4)
+    await expectOpenViews(page, true)
+    await page.waitForTimeout(900)
+    await expectOpenViews(page, true)
   })
 
   test.describe('on a phone', () => {
