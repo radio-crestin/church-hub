@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { setAppLanguage } from './helpers/app-language'
 import { contrastRatio } from './helpers/contrast'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
+import { stopMusic } from './helpers/stop-music'
 
 /**
  * Mixing's views in the sidebar: a submenu under Mixing, in the views' order,
@@ -278,6 +279,13 @@ test.describe('Sidebar: Mixing views', () => {
   test('crossing Mixing quickly shows nothing, and a diagonal way to the list keeps it, in a short window too', async ({
     page,
   }) => {
+    // Nothing under Mixing that comes and goes, which would move it up: the
+    // music another spec left loaded, the row for an online service that
+    // doesn't answer.
+    await stopMusic(page)
+    await page.route('**/api/backend/status', (route) =>
+      route.fulfill({ json: { data: null } }),
+    )
     await page.setViewportSize({ width: 1280, height: 560 })
     await page.goto('/songs')
     const mixing = page.getByTestId('sidebar-link-mixing')

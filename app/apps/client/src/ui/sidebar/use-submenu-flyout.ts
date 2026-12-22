@@ -21,8 +21,7 @@ interface SubmenuFlyoutOptions {
  * list, or `showFromKeys` was called. It closes once the pointer has left both
  * (a pointer still on its way to the list, even over other rows, keeps it),
  * or as soon as the focus leaves both, or on Escape. A row that moves under a
- * pointer at rest (another list folded) isn't hovered: only a pointer that
- * moved onto it is.
+ * pointer at rest (another list folded) isn't hovered until the pointer moves.
  */
 export function useSubmenuFlyout({
   hoverDelayMs,
@@ -33,6 +32,8 @@ export function useSubmenuFlyout({
   const [asked, setAsked] = useState<'hover' | 'keys' | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const lastMove = useRef<{ x: number; y: number }>(undefined)
+  /** The pointer is on the row without having asked: its next move does. */
+  const asksOnMove = useRef(false)
   const shown = enabled ? asked : null
 
   const after = (ms: number, then: () => void) => {
@@ -40,6 +41,7 @@ export function useSubmenuFlyout({
     timer.current = setTimeout(then, ms)
   }
   const close = () => {
+    asksOnMove.current = false
     clearTimeout(timer.current)
     setAsked(null)
   }
@@ -66,6 +68,9 @@ export function useSubmenuFlyout({
   }, [shown])
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
+    if (!enabled) asksOnMove.current = true
+  }, [enabled])
+  useEffect(() => {
     const onMove = ({ clientX, clientY }: globalThis.PointerEvent) => {
       lastMove.current = { x: clientX, y: clientY }
     }
@@ -84,6 +89,17 @@ export function useSubmenuFlyout({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [isShown])
 
+  const isStill = (event: PointerEvent) =>
+    event.clientX === lastMove.current?.x &&
+    event.clientY === lastMove.current.y
+  const askByHover = () => {
+    asksOnMove.current = false
+    clearTimeout(timer.current)
+    if (asked) return
+    if (hoverDelayMs === 0) setAsked('hover')
+    else after(hoverDelayMs, () => setAsked('hover'))
+  }
+
   return {
     rowRef,
     panelRef,
@@ -97,12 +113,12 @@ export function useSubmenuFlyout({
     handlers: {
       onPointerEnter: (event: PointerEvent) => {
         if (event.pointerType !== 'mouse' || !enabled) return
-        const at = lastMove.current
-        if (event.clientX === at?.x && event.clientY === at.y) return
-        clearTimeout(timer.current)
-        if (asked) return
-        if (hoverDelayMs === 0) setAsked('hover')
-        else after(hoverDelayMs, () => setAsked('hover'))
+        if (isStill(event)) asksOnMove.current = true
+        else askByHover()
+      },
+      onPointerMove: (event: PointerEvent) => {
+        if (event.pointerType !== 'mouse' || !enabled) return
+        if (asksOnMove.current && !isStill(event)) askByHover()
       },
       onPointerLeave: (event: PointerEvent) => {
         if (event.pointerType !== 'mouse' || inside(event.relatedTarget)) return
