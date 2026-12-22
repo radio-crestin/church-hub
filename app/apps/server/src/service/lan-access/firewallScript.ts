@@ -1,7 +1,7 @@
 /**
  * What Windows' firewall does with phones that connect to a program, as
- * 'blocked', 'allowed' or 'unknown' (no rule yet: its question is unanswered,
- * or was never asked).
+ * 'blocked', 'allowed' or 'unknown' (no rule: it never asked). While its
+ * question is open it says 'blocked': Windows makes the Block rules as it asks.
  *
  * It is read through the firewall's COM interface, open to every user:
  * Get-NetFirewallRule refuses one who isn't an administrator. Its values are
