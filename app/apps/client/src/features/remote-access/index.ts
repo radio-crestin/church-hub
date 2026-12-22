@@ -1,6 +1,7 @@
 export { RemoteAccessSwitch } from './components/RemoteAccessSwitch'
 export { RemoteAccessTurnsOnNote } from './components/RemoteAccessTurnsOnNote'
 export { useRemoteAccess } from './hooks/useRemoteAccess'
+export { useRemoteAccessByDefault } from './hooks/useRemoteAccessByDefault'
 export { useRemoteAccessForLinks } from './hooks/useRemoteAccessForLinks'
 export { reachComputer } from './service/reachComputer'
 export { remotePairingFragment } from './service/remoteAccessApi'

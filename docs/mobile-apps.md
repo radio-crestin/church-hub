@@ -40,6 +40,8 @@ What the hub must guarantee for this, since an installed phone app is usually ol
 
 When **Acces de oriunde** is on, the computer keeps a room open on the church's signaling relay. The relay is the `/signal` routes of `churchhub-backend`, the Cloudflare Worker that live translation also uses.
 
+It is on by default for phones: opening **Setări › Telefoane** turns it on, as making an invite does, unless someone turned it off there. It is never turned on at launch.
+
 At start-up, the app first tries the computer's address. When that doesn't answer and the phone was paired with remote access on, the app does this instead:
 
 1. It leaves a WebRTC offer in the computer's room. The relay hands it to the computer at once (its request for offers is held until one comes; every 2 s on the legacy relay), which answers with `werift` (`app/apps/server/src/service/remote-access/`).
