@@ -518,7 +518,10 @@ test.describe('Sidebar: Mixing views', () => {
       page,
     }) => {
       await page.setViewportSize({ width: 1280, height: 720 })
-      for (const target of ['livestream', 'song-key']) {
+      for (const [id, path] of [
+        ['livestream', '/livestream'],
+        ['song_key', '/song-key'],
+      ]) {
         await page.goto('/songs')
         const main = page.getByTestId('main-sidebar')
         if (collapsed && (await main.getAttribute('data-collapsed')) !== 'true')
@@ -528,13 +531,13 @@ test.describe('Sidebar: Mixing views', () => {
         await expect(rowOf(page, 'agents')).toBeInViewport({ ratio: 1 })
         // Onto its name, and only then, past the time the views take to fold, a click.
         const row = (await page
-          .getByTestId(`sidebar-link-${target}`)
+          .getByTestId(`sidebar-link-${id}`)
           .boundingBox())!
         await page.mouse.move(row.x + 100, row.y + row.height / 2, { steps: 4 })
         await page.waitForTimeout(700)
         await page.mouse.down()
         await page.mouse.up()
-        await expect(page).toHaveURL(new RegExp(`/${target}`))
+        await expect(page).toHaveURL(new RegExp(path))
       }
     })
 
