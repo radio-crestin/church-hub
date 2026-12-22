@@ -66,7 +66,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   {
     files:
-      /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke-compiled-sidecar|windowsMetadata)|src\/utils\/(port|process))/,
+      /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
     specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
   },
   // Named by their path, never imported: a spec runs them in another process.
