@@ -1,7 +1,8 @@
-import { Loader2 } from 'lucide-react'
+import { BookOpen, Loader2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { EmptyState } from '~/ui/page'
 import { useLocalizedBookNames } from '../hooks'
 import type { BibleBook } from '../types'
 
@@ -45,8 +46,8 @@ export function BooksList({ books, isLoading, onSelectBook }: BooksListProps) {
 
   if (booksWithTranslations.length === 0) {
     return (
-      <div className="text-center py-8 text-fg-hint">
-        {t('navigation.noBooks')}
+      <div className="flex min-h-full flex-col">
+        <EmptyState icon={BookOpen} title={t('navigation.noBooks')} />
       </div>
     )
   }

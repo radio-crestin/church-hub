@@ -236,6 +236,23 @@ for (const { name, ...viewport } of SIZE_NAMES) {
 test.describe('panes and lists', () => {
   test.use({ viewport: { width: 1600, height: 1000 } })
 
+  for (const [path, api, panel] of [
+    ['/songs', '/api/song-bookmarks', 'bookmarks-list'],
+    ['/bible', '/api/bible-bookmarks', 'bible-bookmarks-list'],
+  ]) {
+    test(`${path}: bookmarks with none say so over their whole panel`, async ({
+      page,
+      request,
+    }) => {
+      const { data } = await (await request.get(api)).json()
+      for (const { id } of data as { id: number }[])
+        await request.delete(`${api}/${id}`)
+      await page.goto(path)
+      const list = page.getByTestId(panel)
+      await expectFills(list.locator('[data-fills-page]'), list)
+    })
+  }
+
   test('the no-mixer message follows its view when a pane is dragged wider and narrower', async ({
     page,
   }) => {
@@ -281,5 +298,27 @@ test.describe('panes and lists', () => {
       expect(Math.abs(bottom(left) - bottom(right))).toBeLessThanOrEqual(2)
       expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(2)
     }).toPass({ timeout: 10_000 })
+  })
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('a Mixing settings page starts right under the tabs, whatever its header holds', async ({
+    page,
+  }) => {
+    for (const section of ['stage', 'people', 'equipment', 'devices']) {
+      await page.goto(`/mixing?view=settings&section=${section}`)
+      const tabs = page.getByTestId('workspace-pinned')
+      const header = page
+        .getByTestId('workspace-panel-browser')
+        .getByTestId('page-header')
+      await expect(async () => {
+        const above = await boxOf(page.getByTestId('mixing-control-bar'))
+        const [bar, title] = [await boxOf(tabs), await boxOf(header)]
+        expect(bar.y - bottom(above), section).toBeLessThanOrEqual(24)
+        expect(title.y - bottom(bar), section).toBeLessThanOrEqual(24)
+      }).toPass({ timeout: 10_000 })
+    }
   })
 })

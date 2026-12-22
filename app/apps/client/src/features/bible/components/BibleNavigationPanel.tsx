@@ -1,4 +1,4 @@
-import { BookOpen, Loader2, Search, Sparkles } from 'lucide-react'
+import { BookOpen, Loader2, Search, SearchX, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,6 +7,7 @@ import { useDebouncedValue } from '~/hooks/useDebouncedValue'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { revealSearchField } from '~/ui/layout/revealSearchField'
 import { type ContextMenuItem, useContextMenu } from '~/ui/menu'
+import { EmptyState } from '~/ui/page'
 import { smoothScrollIntoView } from '~/ui/scroll/smoothScrollIntoView'
 import { ClearSearchButton, HighlightedText } from '~/ui/search'
 import { isTouchScreen } from '~/utils/isTouchScreen'
@@ -739,8 +740,8 @@ function SearchResults({
 
   if (results.length === 0) {
     return (
-      <div className="text-center py-8 text-fg-hint">
-        {t('search.noResults')}
+      <div className="flex min-h-full flex-col">
+        <EmptyState icon={SearchX} title={t('search.noResults')} />
       </div>
     )
   }

@@ -88,8 +88,12 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
           void submit()
         }}
       >
-        <div className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
-          <Field label={t('terminals.new.agent')}>
+        {/* In two columns, the folder and the permissions stack beside the agent. */}
+        <div className="grid gap-4 @2xl:grid-cols-2 @2xl:grid-rows-[auto_1fr] @5xl:grid-cols-3 @5xl:grid-rows-none">
+          <Field
+            label={t('terminals.new.agent')}
+            className="@2xl:row-span-2 @5xl:row-span-1"
+          >
             <SegmentedTabs
               label={t('terminals.new.agent')}
               options={TERMINAL_AGENTS}
@@ -177,13 +181,15 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
 
 function Field({
   label,
+  className = '',
   children,
 }: {
   label: string
+  className?: string
   children: React.ReactNode
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className={`flex min-w-0 flex-col gap-2 ${className}`}>
       <span className="text-sm font-medium text-fg">{label}</span>
       {children}
     </div>

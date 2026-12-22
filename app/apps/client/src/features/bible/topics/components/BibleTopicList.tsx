@@ -1,7 +1,8 @@
-import { ChevronRight, Search } from 'lucide-react'
+import { BookOpen, ChevronRight, Search, SearchX } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import type { BibleTopic } from '../types'
 import { filterBibleTopics } from '../utils/filterBibleTopics'
@@ -63,13 +64,15 @@ export function BibleTopicList({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto scrollbar-thin min-h-0">
+      <div className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0">
         {isLoading ? (
           <div className="px-4 py-6 text-center text-sm text-fg-hint">...</div>
         ) : visible.length === 0 ? (
-          <div className="px-4 py-6 text-center text-sm text-fg-hint">
-            {topics.length === 0 ? t('topics.empty') : t('topics.noResults')}
-          </div>
+          topics.length === 0 ? (
+            <EmptyState icon={BookOpen} title={t('topics.empty')} />
+          ) : (
+            <EmptyState icon={SearchX} title={t('topics.noResults')} />
+          )
         ) : (
           <ul className="p-1.5 flex flex-col gap-0.5">
             {visible.map((topic) => (

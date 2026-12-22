@@ -1,7 +1,8 @@
-import { ChevronDown, History, Search, Trash2 } from 'lucide-react'
+import { ChevronDown, History, Search, SearchX, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { EmptyState } from '~/ui/page'
 import { smoothScrollTo } from '~/ui/scroll/smoothScrollTo'
 import { ClearSearchButton } from '~/ui/search'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
@@ -302,20 +303,16 @@ export function BibleHistoryPanel({
           {/* Content */}
           <div
             ref={scrollContainerRef}
-            className="flex-1 overflow-y-auto scrollbar-thin min-h-0"
+            className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
           >
             {isLoading ? (
               <div className="px-4 py-6 text-center text-sm text-fg-hint">
                 ...
               </div>
             ) : historyItems.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                {t('history.empty')}
-              </div>
+              <EmptyState icon={History} title={t('history.empty')} />
             ) : filteredItems.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                {t('history.noResults')}
-              </div>
+              <EmptyState icon={SearchX} title={t('history.noResults')} />
             ) : (
               <div className="p-1.5 flex flex-col gap-2">
                 {visibleGroupedHistory.map((group) => (

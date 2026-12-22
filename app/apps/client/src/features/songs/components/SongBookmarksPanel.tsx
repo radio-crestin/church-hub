@@ -28,6 +28,7 @@ import {
   Pencil,
   Plus,
   Search,
+  SearchX,
   StickyNote,
   Trash2,
   X as XIcon,
@@ -44,6 +45,7 @@ import {
   OverflowActions,
   PanelHeaderButton,
 } from '~/ui/menu'
+import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import { normalizeForSearch } from '~/utils/normalizeForSearch'
 import { saveTextFile } from '~/utils/saveTextFile'
@@ -990,27 +992,20 @@ export function SongBookmarksPanel({
           <div
             ref={listRef}
             data-testid="bookmarks-list"
-            className="flex-1 overflow-y-auto scrollbar-thin min-h-0"
+            className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
           >
             {isLoading ? (
               <div className="px-4 py-6 text-center text-sm text-fg-hint">
                 ...
               </div>
             ) : totalCount === 0 ? (
-              <div className="px-4 py-6 text-center">
-                <Bookmark
-                  className="w-6 h-6 mx-auto mb-2 text-fg-hint"
-                  strokeWidth={1.5}
-                />
-                <p className="text-sm text-fg-label">{t('bookmarks.empty')}</p>
-                <p className="text-xs text-fg-hint mt-1">
-                  {t('bookmarks.emptyDescription')}
-                </p>
-              </div>
+              <EmptyState
+                icon={Bookmark}
+                title={t('bookmarks.empty')}
+                hint={t('bookmarks.emptyDescription')}
+              />
             ) : filteredItems.length === 0 ? (
-              <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                {t('bookmarks.noResults')}
-              </div>
+              <EmptyState icon={SearchX} title={t('bookmarks.noResults')} />
             ) : (
               <DndContext
                 sensors={sensors}

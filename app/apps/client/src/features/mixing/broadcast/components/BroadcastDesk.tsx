@@ -93,7 +93,7 @@ export function BroadcastDesk({
           />
         ))}
         {config.channels.length === 0 && (
-          <p className="m-auto max-w-64 text-balance px-3 text-center text-sm text-fg-hint">
+          <p className="m-auto w-64 text-balance px-3 @3xl:w-auto @3xl:max-w-64 text-center text-sm text-fg-hint">
             {t('broadcast.noChannels')}
           </p>
         )}
