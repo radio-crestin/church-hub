@@ -197,6 +197,38 @@ test.describe('Sidebar: Mixing views', () => {
     await expect(page).toHaveURL(/view=recordings/)
   })
 
+  test('a still pointer never brings the views back, and Escape hides them wherever the focus is', async ({
+    page,
+  }) => {
+    // Short enough that opening the views scrolls Mixing away from the pointer.
+    await page.setViewportSize({ width: 1280, height: 620 })
+    await page.goto('/songs')
+    const mixing = page.getByTestId('sidebar-link-mixing')
+    const flyout = page.getByTestId('sidebar-flyout')
+    await mixing.scrollIntoViewIfNeeded()
+    await mixing.click()
+    await expect(toggleOf(page)).toHaveAttribute('aria-expanded', 'true')
+    // Another page without the mouse, as a shortcut does: Mixing folds and
+    // slides back under the pointer, and nothing hovered it.
+    await page.goBack()
+    await expect(page).toHaveURL(/\/songs/)
+    await expect(toggleOf(page)).toHaveAttribute('aria-expanded', 'false')
+    await expect
+      .poll(() => mixing.evaluate((el) => el.matches(':hover')))
+      .toBe(true)
+    // Longer than the fold and the hover delay together.
+    await page.waitForTimeout(600)
+    await expect(flyout).toHaveCount(0)
+
+    // Moved onto it again, the views show; the focus is elsewhere.
+    await page.mouse.move(900, 300)
+    await mixing.hover()
+    await expect(flyout).toBeVisible()
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
+    await page.keyboard.press('Escape')
+    await expect(flyout).toHaveCount(0)
+  })
+
   test('hovering Mixing from another page shows its views beside it, and no other row moves', async ({
     page,
   }) => {

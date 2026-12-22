@@ -20,7 +20,9 @@ interface SubmenuFlyoutOptions {
  * A sidebar row's submenu shown beside it while a mouse hovers the row or the
  * list, or `showFromKeys` was called. It closes once the pointer has left both
  * (a pointer still on its way to the list, even over other rows, keeps it),
- * or as soon as the focus leaves both.
+ * or as soon as the focus leaves both, or on Escape. A row that moves under a
+ * pointer at rest (another list folded) isn't hovered: only a pointer that
+ * moved onto it is.
  */
 export function useSubmenuFlyout({
   hoverDelayMs,
@@ -30,6 +32,7 @@ export function useSubmenuFlyout({
   const panelRef = useRef<HTMLDivElement>(null)
   const [asked, setAsked] = useState<'hover' | 'keys' | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const lastMove = useRef<{ x: number; y: number }>(undefined)
   const shown = enabled ? asked : null
 
   const after = (ms: number, then: () => void) => {
@@ -62,6 +65,24 @@ export function useSubmenuFlyout({
     return () => document.removeEventListener('pointermove', onMove)
   }, [shown])
   useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    const onMove = ({ clientX, clientY }: globalThis.PointerEvent) => {
+      lastMove.current = { x: clientX, y: clientY }
+    }
+    document.addEventListener('pointermove', onMove)
+    return () => document.removeEventListener('pointermove', onMove)
+  }, [])
+
+  // Wherever the focus is; the key goes on to the page's own Escape too.
+  const isShown = shown !== null
+  useEffect(() => {
+    if (!isShown) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [isShown])
 
   return {
     rowRef,
@@ -76,6 +97,8 @@ export function useSubmenuFlyout({
     handlers: {
       onPointerEnter: (event: PointerEvent) => {
         if (event.pointerType !== 'mouse' || !enabled) return
+        const at = lastMove.current
+        if (event.clientX === at?.x && event.clientY === at.y) return
         clearTimeout(timer.current)
         if (asked) return
         if (hoverDelayMs === 0) setAsked('hover')
