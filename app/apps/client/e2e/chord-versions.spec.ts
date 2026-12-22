@@ -149,8 +149,8 @@ test.describe('Chord versions', () => {
       .getByTestId('chord-version-name-dialog')
       .getByRole('button', { name: 'Create' })
       .click()
-    await expect(page.getByTestId('chord-version-picker')).toContainText(
-      'Capo 2',
+    await expect(page.getByTestId('chord-version-picker')).toHaveAccessibleName(
+      'Chords: Capo 2',
     )
     const { data } = await (
       await request.get(`/api/songs/${songId}/chord-versions`)
@@ -183,7 +183,7 @@ test.describe('Chord versions', () => {
     await openSong(musician.page, request)
     await expect(
       musician.page.getByTestId('chord-version-picker'),
-    ).toContainText('Simple')
+    ).toHaveAccessibleName('Chords: Simple')
 
     await present(request)
     // Each preview shows the chords its viewer picked.
@@ -205,7 +205,7 @@ test.describe('Chord versions', () => {
     await musician.page.reload()
     await expect(
       musician.page.getByTestId('chord-version-picker'),
-    ).toContainText('Default chords', { timeout: 15000 })
+    ).toHaveAccessibleName('Chords: Default chords', { timeout: 15000 })
     await expect(shownChord(musician.page, 'live-preview')).toHaveText(
       DEFAULT_CHORD,
       { timeout: 15000 },
@@ -301,8 +301,8 @@ test.describe('Chord versions', () => {
       .getByTestId('chord-version-name-dialog')
       .getByRole('button', { name: 'Save' })
       .click()
-    await expect(page.getByTestId('chord-version-picker')).toContainText(
-      'Capo 3',
+    await expect(page.getByTestId('chord-version-picker')).toHaveAccessibleName(
+      'Chords: Capo 3',
     )
 
     await page.getByTestId('chord-version-picker').click()
@@ -330,8 +330,8 @@ test.describe('Chord versions', () => {
       .getByTestId('chord-version-delete-dialog')
       .getByRole('button', { name: 'Delete' })
       .click()
-    await expect(page.getByTestId('chord-version-picker')).toContainText(
-      'Default chords',
+    await expect(page.getByTestId('chord-version-picker')).toHaveAccessibleName(
+      'Chords: Default chords',
     )
     const { data: left } = await (
       await request.get(`/api/songs/${songId}/chord-versions`)
@@ -339,6 +339,38 @@ test.describe('Chord versions', () => {
     expect(left.versions.map((v: { name: string }) => v.name)).toEqual([
       'Simple',
     ])
+  })
+
+  test("the chords' menu is never cut off, even over a short preview", async ({
+    page,
+    request,
+  }) => {
+    // Too short for the menu to fit on either side of its button.
+    await page.setViewportSize({ width: 1024, height: 480 })
+    await openSong(page, request)
+    const picker = page.getByTestId('chord-version-picker')
+    // An icon: the name it says is not written on it.
+    await expect(picker).toHaveText('')
+    await picker.click()
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeInViewport({ ratio: 1 })
+    // Each corner is the menu itself: no panel clips it or draws over it.
+    const cornersShown = await menu.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const inset = 8
+      return [box.left + inset, box.right - inset].flatMap((x) =>
+        [box.top + inset, box.bottom - inset].map((y) =>
+          element.contains(document.elementFromPoint(x, y)),
+        ),
+      )
+    })
+    expect(cornersShown).toEqual([true, true, true, true])
+    // Its last row is reached by scrolling inside it.
+    await page.keyboard.press('End')
+    await expect(menu.getByRole('menuitem').last()).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(picker).toBeFocused()
   })
 
   test('making a version the default shows in song history', async ({

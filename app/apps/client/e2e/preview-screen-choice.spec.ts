@@ -74,6 +74,11 @@ async function expectEveryPreviewMirrors(page: Page, screen: ScreenSummary) {
       String(screen.id),
       { timeout: 15000 },
     )
+    // The icon's tooltip says what it does and the screen shown now.
+    await expect(page.getByTestId('preview-screen-picker')).toHaveAttribute(
+      'title',
+      new RegExp(`: ${screen.name}$`),
+    )
     await expect
       .poll(() => previewRatio(page), { message: `preview on ${path}` })
       .toBeCloseTo(screen.width / screen.height, 1)

@@ -18,10 +18,8 @@ interface PhoneStageProps {
   /** What this page shows is on the screens: the LIVE chip lights up. */
   isLive: boolean
   testId: string
-  /** The page's own switches beside the LIVE chip (the song's Preview mode). */
+  /** The page's own switches between the LIVE chip and the screen button (the song's Preview mode and chords). */
   headerActions?: ReactNode
-  /** A row above the preview, hidden once it shrinks (the song's chords). */
-  toolbar?: ReactNode
   /** Staged content shown in the preview while not yet projected. */
   previewContent?: TemporaryContent | null
   hideBackground?: boolean
@@ -37,7 +35,6 @@ export function PhoneStage({
   isLive,
   testId,
   headerActions,
-  toolbar,
   previewContent,
   hideBackground,
 }: PhoneStageProps) {
@@ -77,11 +74,6 @@ export function PhoneStage({
         {headerActions}
         <PreviewScreenPicker placement="down" />
       </div>
-      {toolbar && (
-        <div className="flex px-2 pt-2 group-data-[stuck=true]/pinned:hidden">
-          {toolbar}
-        </div>
-      )}
       <div className="flex items-center gap-3 p-2">
         <div className="w-full shrink-0 transition-[width] duration-200 group-data-[stuck=true]/pinned:w-2/5">
           <LivePreview
