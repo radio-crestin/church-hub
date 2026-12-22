@@ -5,6 +5,7 @@ import {
   saveSidebarConfiguration,
 } from '../service/sidebarConfig'
 import type { SidebarConfiguration } from '../types'
+import { withMixingPlaced } from '../utils/mixingPlace'
 
 export const SIDEBAR_CONFIG_QUERY_KEY = ['settings', 'sidebar_configuration']
 
@@ -36,7 +37,10 @@ export function useSidebarConfig() {
       )
 
       // Optimistically update
-      queryClient.setQueryData(SIDEBAR_CONFIG_QUERY_KEY, newConfig)
+      queryClient.setQueryData(
+        SIDEBAR_CONFIG_QUERY_KEY,
+        withMixingPlaced(newConfig),
+      )
 
       return { previousConfig }
     },

@@ -40,8 +40,10 @@ The control bar is the top row, always visible. It holds, left to right:
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
 - **The submenu** lists the views in their order (Mixer, Service, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
-- **Open or closed** from the chevron at the right of the Mixing row, remembered per person on the device. It unfolds on its height with a light fade, 180 ms ease-out, and not at all with reduced motion. The arrow keys move through it (right opens it or steps in, left steps out or closes it, up and down along the views).
-- **The sidebar collapsed to icons:** the views open beside the Mixing icon, on hover or with the right arrow, at once.
+- **Its place:** Mixing is the sidebar's last page, at the end of Tools, after the church's own pages too, unless someone moves it.
+- **Open** on Mixing, under its row, and closed on every other page: a click on the row opens it, and leaving, by any way, closes it. The chevron at the right of the row folds or opens it until the next page; nothing is remembered. As it opens, the sidebar scrolls so all its views show. It unfolds on its height with a light fade, 180 ms ease-out, and not at all with reduced motion. The arrow keys move through it (right opens it or steps in, left steps out or closes it, up and down along the views).
+- **On hover from another page** (a mouse resting 150 ms on the row) the views show beside the row in a popover, so no other row moves. It goes 300 ms after the pointer left both, and stays while the pointer is still on its way to it. With touch there is no hover: a tap on Mixing goes there, the chevron opens the views.
+- **The sidebar collapsed to icons:** the views show in the same popover beside the Mixing icon, on hover or with the right arrow, at once.
 - **Without a sidebar beside the page** (a phone, Mixing in a window of its own), the control bar has the views as a row of tabs instead. On a phone it is a row of its own under the control bar that scrolls sideways, each view one tap away; the phone's menu has the same submenu as the sidebar.
 
 | View | Like Ableton's | Holds |

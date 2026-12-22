@@ -1,5 +1,5 @@
 {
-  "title": "Mixaj",
+  "title": "Mixer",
   "state": {
     "disconnected": "Mixer deconectat",
     "connecting": "Se conectează…",
@@ -899,7 +899,7 @@
       "copy": "Copiază",
       "copied": "Copiat",
       "rotate": "Token nou",
-      "tokenHint": "Tokenul merge doar pe acest calculator și doar în Mixaj.",
+      "tokenHint": "Tokenul merge doar pe acest calculator și doar în pagina Mixer.",
       "rotated": "Am făcut un token nou. Configurează din nou agenții cu el.",
       "failed": "Nu am putut încărca datele de conectare. Încearcă din nou.",
       "temporaryPath": "Această copie Church Hub pornește din alt dosar la fiecare deschidere, așa că copiază din nou textul după ce o repornești.",
@@ -1045,7 +1045,7 @@
       "guide": "Ghidează-mă",
       "guideWith": "Ghidează-mă cu {{agent}}",
       "openChat": "Deschide conversația",
-      "noAgent": "Instalează Claude Code sau Codex ca să fii ghidat (Setări › Mixaj › Agenți AI)."
+      "noAgent": "Instalează Claude Code sau Codex ca să fii ghidat (Setări › Mixer › Agenți AI)."
     },
     "memory": {
       "title": "Memorie",
@@ -1244,7 +1244,7 @@
     },
     "panes": {
       "title": "Panouri",
-      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat; „Aranjează panourile” din pagina Mixaj le mută și le redimensionează. Pe telefon sau într-o fereastră îngustă, vederea și panourile sunt file.",
+      "description": "Ce panouri se deschid lângă fiecare vedere pe un ecran lat; „Aranjează panourile” din pagina Mixer le mută și le redimensionează. Pe telefon sau într-o fereastră îngustă, vederea și panourile sunt file.",
       "view": "Vedere"
     }
   },
@@ -1375,7 +1375,7 @@
     "description": "Telefoanele mixează și redau semnale de test prin acest calculator, pe Wi‑Fi-ul bisericii sau de oriunde, cu accesul de la distanță.",
     "mix": {
       "title": "Mixează de pe telefon în timp ce te plimbi prin sală",
-      "detail": "Conectează-l din Setări › Telefoane, apoi deschide Mixaj pe el: canale compacte, cu fadere mari, butoane Mut și Anulează.",
+      "detail": "Conectează-l din Setări › Telefoane, apoi deschide pagina Mixer pe el: canale compacte, cu fadere mari, butoane Mut și Anulează.",
       "action": "Conectează un telefon"
     },
     "tones": {
@@ -2247,7 +2247,7 @@
       "recording": "„{{name}}” se înregistrează. Oprește întâi înregistrarea.",
       "playback": "„{{name}}” se redă. Oprește întâi redarea.",
       "routingHeld": "Redarea nu poate porni: {{list}}.",
-      "restorePending": "Refă întâi rutarea sau las-o așa, din Mixaj › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă.",
+      "restorePending": "Refă întâi rutarea sau las-o așa, din Mixer › Înregistrări: {{holder}} a schimbat {{list}} și n-a refăcut-o încă.",
       "recordingHolds": "Nu acum: {{holder}} folosește {{list}}. Host FX le lasă cum sunt până se termină.",
       "pluginPlaying": "{{name}} rulează acum într-un lanț Host FX: scoate-l întâi din lanț.",
       "measurement": "Rulează o măsurătoare în {{room}}. Așteaptă întâi să se termine.",
@@ -2381,7 +2381,7 @@
       "channelBlank": "Can. {{n}} e gol (intrarea lui s-a mutat pe Can. {{to}})",
       "usbTrackMoved": "USB {{usb}} înregistra {{carries}}; acum înregistrează {{after}}. O înregistrare multitrack pe USB {{usb}} primește asta în loc.",
       "move": "{{name}} Can. {{from}} → {{to}}",
-      "repatched": "Intrări mutate: {{moves}}. Mixul implicit, mixurile de scenă și de cântare și înregistrările care numesc canalele după număr numesc încă vechile canale: actualizează-le în Mixaj.",
+      "repatched": "Intrări mutate: {{moves}}. Mixul implicit, mixurile de scenă și de cântare și înregistrările care numesc canalele după număr numesc încă vechile canale: actualizează-le în pagina Mixer.",
       "noSubgroupBus": "Nu mai e niciun bus liber pentru un subgrup {{group}}: acele canale merg direct în mixul principal (DCA-ul lor le grupează în continuare).",
       "subgroupCompKept": "Sugestie: busul {{bus}} (subgrupul {{group}}) are deja un compresor pornit; rămâne cum este.",
       "insertsKept": "Sloturile de insert ({{slots}}) își păstrează efectele tale, deci nu se setează niciun de-esser și niciun GEQ de monitor.",
@@ -2539,7 +2539,7 @@
     },
     "new": {
       "title": "Sesiune nouă",
-      "description": "Un agent sau un shell pe acest calculator, deja conectat la Mixaj. Rulează și după ce plecați, iar îl puteți urmări și de pe alt ecran.",
+      "description": "Un agent sau un shell pe acest calculator, deja conectat la pagina Mixer. Rulează și după ce plecați, iar îl puteți urmări și de pe alt ecran.",
       "agent": "Ce rulează",
       "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
       "folder": "Dosarul de lucru",
@@ -2547,11 +2547,11 @@
         "own": "Un dosar nou",
         "choose": "Alegeți un dosar"
       },
-      "ownFolder": "Un dosar nou, cu legătura la Mixaj și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
+      "ownFolder": "Un dosar nou, cu legătura la pagina Mixer și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
       "folderPath": "Calea dosarului",
       "folderPlaceholder": "~/Înregistrări",
       "permissions": "Ce poate face fără să întrebe",
-      "modeOpen": "Se schimbă din Setări › Mixaj › Agenți AI",
+      "modeOpen": "Se schimbă din Setări › Mixer › Agenți AI",
       "start": "Pornește",
       "failed": "Nu a pornit: {{error}}",
       "cancel": "Renunță"
@@ -2584,7 +2584,7 @@
       "label": "Terminale de pe alte dispozitive",
       "hint": "Telefoanele și alte calculatoare pot urmări sesiunile, iar un administrator le poate porni și poate scrie în ele. Oprit, doar acest calculator poate.",
       "adminOnly": "Doar un administrator, de la acest calculator, poate schimba asta.",
-      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixaj › Agenți."
+      "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixer › Agenți."
     },
     "info": {
       "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",
@@ -2610,7 +2610,7 @@
     },
     "conversation": {
       "label": "Conversația cu {{agent}}",
-      "mixingTool": "Mixaj · {{tool}}",
+      "mixingTool": "Mixer · {{tool}}",
       "toolStatus": {
         "running": "Rulează",
         "done": "Gata",
@@ -2648,7 +2648,7 @@
         "audioSent": "{{seconds}} s din {{label}} au fost trimise la {{to}} spre ascultare: sunetul a ieșit de pe calculator."
       },
       "emptyTitle": "Scrieți-i lui {{agent}}",
-      "emptyHint": "Lucrează pe acest calculator, conectat la Mixaj. Trageți sau lipiți fișiere ca să i le dați.",
+      "emptyHint": "Lucrează pe acest calculator, conectat la pagina Mixer. Trageți sau lipiți fișiere ca să i le dați.",
       "working": "{{agent}} lucrează…",
       "placeholder": "Scrieți-i lui {{agent}}…",
       "messageLabel": "Mesaj pentru {{agent}}",
@@ -3203,7 +3203,7 @@
     "title": "Monitor în căști",
     "open": "Monitor în căști: ascultă un mix pe acest dispozitiv",
     "intro": "Ascultă în căști, pe acest telefon sau calculator, un mix de la mixer.",
-    "back": "Înapoi la Mixaj",
+    "back": "Înapoi la pagina Mixer",
     "idle": "Alege mai jos un mix ca să-l asculți aici.",
     "connecting": "Se conectează…",
     "listening": "Asculți",
@@ -3246,7 +3246,7 @@
       "noServer": "Nu ai un server de ascultat: conectează mai întâi aplicația la Church Hub.",
       "stopped": "Transmisia s-a oprit.",
       "cantPlay": "Acest dispozitiv nu a putut reda transmisia.",
-      "refused": "Nu ai acces la Mixaj aici. Cere acces celui care se ocupă de Church Hub.",
+      "refused": "Nu ai acces la pagina Mixer aici. Cere acces celui care se ocupă de Church Hub.",
       "noConsole": "Niciun mixer nu e conectat.",
       "noSoloLoop": "Bucla de solo nu e configurată (Setări › Dispozitive).",
       "soloNotOnUsb": "Bucla de solo nu ajunge pe niciun canal USB: trimite-o pe unul ca să auzi solo-ul.",

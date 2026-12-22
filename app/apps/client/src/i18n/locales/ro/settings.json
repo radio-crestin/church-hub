@@ -24,7 +24,10 @@
       "shortcuts": "Scurtături",
       "privacy": "Confidențialitate",
       "webhooks": "Webhook-uri",
-      "mixing": "Mixaj"
+      "mixing": "Mixer"
+    },
+    "searchWords": {
+      "mixing": "mixaj"
     },
     "subpages": {
       "label": "Setări pentru {{page}}",
@@ -377,7 +380,7 @@
         "song_key": "Gamele cântărilor",
         "logs": "Jurnale",
         "chat": "Mesaje",
-        "mixing": "Mixaj",
+        "mixing": "Mixer",
         "music": "Muzică",
         "livestream": "Transmisiune live",
         "live_translation": "Traducere live"

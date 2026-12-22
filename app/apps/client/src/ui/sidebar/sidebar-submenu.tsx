@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { moveInSubmenu } from './moveInSubmenu'
+import { useScrollToOpenedSubmenu } from './use-scroll-to-opened-submenu'
 
 interface SidebarSubmenuProps {
   id: string
@@ -24,8 +25,11 @@ export function SidebarSubmenu({
   onBack,
   children,
 }: SidebarSubmenuProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  useScrollToOpenedSubmenu(ref, open)
   return (
     <div
+      ref={ref}
       id={id}
       data-open={open}
       inert={!open}

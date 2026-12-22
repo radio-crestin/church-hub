@@ -26,6 +26,9 @@
       "webhooks": "Webhooks",
       "mixing": "Mixing"
     },
+    "searchWords": {
+      "mixing": "mixing"
+    },
     "subpages": {
       "label": "{{page}} settings",
       "show": "Show the pages in {{page}}",

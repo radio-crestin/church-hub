@@ -86,19 +86,19 @@ test.describe('Mixing page', () => {
     await request.post('/api/mixing/disconnect')
   })
 
-  test('the menu has Mixing in Live only for who may see the mixer', async ({
+  test('the menu has Mixing in Tools only for who may see the mixer', async ({
     browser,
     page,
     request,
   }) => {
     await page.goto('/songs')
-    const live = page
+    const tools = page
       .getByTestId('main-sidebar')
-      .getByRole('region', { name: 'Live' })
-    await expect(live.getByTestId('sidebar-link-mixing')).toBeVisible({
+      .getByRole('region', { name: 'Tools' })
+    await expect(tools.getByTestId('sidebar-link-mixing')).toBeVisible({
       timeout: 15_000,
     })
-    await live.getByTestId('sidebar-link-mixing').click()
+    await tools.getByTestId('sidebar-link-mixing').click()
     await expect(page).toHaveURL(/\/mixing/)
     await expect(page.getByTestId('mixing-page')).toBeVisible()
 

@@ -10,7 +10,7 @@
     "livestream": "Transmisiune live",
     "music": "Muzică",
     "songKey": "Gamele cântărilor",
-    "mixing": "Mixaj",
+    "mixing": "Mixer",
     "liveTranslation": "Traducere live",
     "kiosk": "Kiosk",
     "settings": "Setări",
@@ -137,7 +137,7 @@
     }
   },
   "mixingViews": {
-    "label": "Vederile de mixaj",
+    "label": "Vederile paginii Mixer",
     "shortcut": "{{view}} ({{key}})",
     "service": "Slujbă",
     "mixer": "Mixer",
