@@ -60,6 +60,14 @@ process.env.CHURCH_HUB_SECRET_STORE = 'file'
 // globalTeardown removes (e2e/helpers/run-dir.ts).
 nameE2eRunDir()
 
+/**
+ * No sound cards for a server on Linux: listing them loaded PipeWire's ALSA
+ * plug-in, which can hang the process for good (server-opens-no-sound-card).
+ */
+export const NO_SOUND_CARDS_ENV = {
+  ALSA_CONFIG_PATH: join(ROOT_DIR, 'e2e/fixtures/alsa-no-devices.conf'),
+}
+
 /** Everything one worker's test server is reached by. */
 function testServer(index: number) {
   const port = BASE_PORT + index * PORTS_PER_SERVER
@@ -244,6 +252,7 @@ export default defineConfig({
         : serveBuiltClient,
     cwd: join(ROOT_DIR, '../..'),
     env: {
+      ...NO_SOUND_CARDS_ENV,
       NODE_ENV: 'production',
       CLIENT_DIST_PATH: 'apps/client/dist',
       DATABASE_PATH: server.databasePath,

@@ -13,7 +13,11 @@ import { killAndWait } from './kill-and-wait'
 import { spawnTracked } from './spawn-tracked'
 import { makeTempDir, removeTempDir } from './temp-dir'
 import { answeredNo } from './usage-data'
-import { SERVER_PORT, SERVER_READY_LINE } from '../../playwright.config'
+import {
+  NO_SOUND_CARDS_ENV,
+  SERVER_PORT,
+  SERVER_READY_LINE,
+} from '../../playwright.config'
 
 const APP_DIR = fileURLToPath(new URL('../../../..', import.meta.url))
 const BOOT_TIMEOUT_MS = 240_000
@@ -101,6 +105,7 @@ export class ExtraServer {
         cwd: APP_DIR,
         env: {
           ...process.env,
+          ...NO_SOUND_CARDS_ENV,
           CHURCH_HUB_LISTEN_HOST: '127.0.0.1',
           NODE_ENV: 'production',
           CLIENT_DIST_PATH: 'apps/client/dist',
