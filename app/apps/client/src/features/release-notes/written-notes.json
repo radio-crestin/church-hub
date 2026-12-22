@@ -1,4 +1,26 @@
 {
+  "0.1.117": {
+    "en": {
+      "features": [
+        "The phone code in Settings › Phones works from anywhere, not only on the church Wi-Fi: \"Access from anywhere\" is on when you open the page, and once you turn it off it stays off."
+      ],
+      "bugFixes": [
+        "On a computer that also has a VPN, the phone code, the links and the stream address use the church network's address, so phones reach the computer.",
+        "When Windows Firewall blocks phones, Church Hub says so and shows how to allow them; when it can't tell, it says what to check.",
+        "Windows' firewall question names Church Hub instead of \"Bun\", so you know what you are allowing."
+      ]
+    },
+    "ro": {
+      "features": [
+        "Codul pentru telefoane din Setări › Telefoane merge de oriunde, nu doar pe Wi-Fi-ul bisericii: „Acces de oriunde” este pornit când deschizi pagina, iar dacă îl oprești, rămâne oprit."
+      ],
+      "bugFixes": [
+        "Pe un calculator care are și VPN, codul pentru telefoane, linkurile și adresa transmisiunii folosesc adresa din rețeaua bisericii, așa că telefoanele ajung la calculator.",
+        "Când paravanul de protecție Windows blochează telefoanele, Church Hub îți spune și îți arată cum să le permiți accesul; când nu poate afla, îți spune ce să verifici.",
+        "Întrebarea paravanului de protecție Windows arată numele Church Hub în loc de „Bun”, ca să știi ce permiți."
+      ]
+    }
+  },
   "0.1.116": {
     "en": {
       "features": [],
