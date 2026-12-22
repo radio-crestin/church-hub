@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import {
   RemoteAccessSwitch,
   remotePairingFragment,
-  useRemoteAccess,
+  useRemoteAccessByDefault,
 } from '~/features/remote-access'
 import {
   AddUserButton,
@@ -21,6 +21,7 @@ import { Select } from '~/ui/select'
 /**
  * Settings > Phones on the computer: pick the account a phone signs in with,
  * and show the QR code it scans (camera, or "Scan the QR code" in the app).
+ * The code works from anywhere, as an invite does, unless that was turned off.
  * Picking another administrator's account asks first: whoever scans its
  * code controls everything.
  */
@@ -28,7 +29,7 @@ export function ConnectPhone() {
   const { t } = useTranslation('settings')
   const { userId } = usePermissions()
   const { data: users = [], isLoading } = useUsers()
-  const { remoteAccess } = useRemoteAccess()
+  const { remoteAccess } = useRemoteAccessByDefault()
   const accounts = users.filter((user) => user.isActive)
   const [chosenId, setChosenId] = useState<number | null>(null)
   const [askingFor, setAskingFor] = useState<UserWithPermissions>()

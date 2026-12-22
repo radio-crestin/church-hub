@@ -15,8 +15,9 @@ const statusResponse = {
               },
               blocked: {
                 type: 'boolean',
+                nullable: true,
                 description:
-                  "Whether the OS keeps devices on the network out: macOS's Local Network permission denied, or a Windows firewall rule blocking Church Hub",
+                  "Whether the OS keeps devices on the network out: macOS's Local Network permission denied, or a Windows firewall rule blocking Church Hub. Null when it can't be told: the firewall's rules can't be read, or the OS's question isn't answered yet",
               },
               platform: {
                 type: 'string',

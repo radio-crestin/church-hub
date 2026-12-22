@@ -8,6 +8,7 @@ import {
 import { escapeRegExp } from './helpers/escape-reg-exp'
 import { ExtraServer } from './helpers/extra-server'
 import { openPairedPhone } from './helpers/paired-phone'
+import { setRemoteAccess } from './helpers/set-remote-access'
 import { startSignalingRelay } from './helpers/signaling-relay'
 import { TURN_ENV, turnServersOf } from './helpers/turn-relay'
 import { SERVER_PORT, SIGNALING_RELAY_URL } from '../playwright.config'
@@ -38,14 +39,6 @@ test.beforeAll(async () => {
 })
 test.afterAll(() => stopRelay())
 
-async function setRemoteAccess(page: Page, enabled: boolean) {
-  const res = await page.request.put('/api/remote-access', {
-    data: { enabled },
-  })
-  expect(res.ok()).toBe(true)
-  return (await res.json()).data as { secret: string; relay: string }
-}
-
 /**
  * The account the phone's requests reach the computer as, through the
  * tunnel; null: they don't reach it.
@@ -64,7 +57,7 @@ async function expectTunnelAs(app: Page, name: string | null) {
 
 test.describe('Remote access', () => {
   test.afterEach(async ({ page }) => {
-    await setRemoteAccess(page, false)
+    await setRemoteAccess(page.request, false)
   })
 
   test('the switch puts the computer’s room in the pairing code; a phone away from the church Wi-Fi reaches the computer over WebRTC', async ({
@@ -72,7 +65,7 @@ test.describe('Remote access', () => {
     browser,
   }) => {
     test.setTimeout(60_000)
-    await setRemoteAccess(page, false)
+    await setRemoteAccess(page.request, false)
     await page.goto('/settings/phones')
     const qr = page.getByTestId('pairing-qr')
     await expect(qr).toBeVisible()
@@ -85,7 +78,7 @@ test.describe('Remote access', () => {
       ),
     )
 
-    const room = await setRemoteAccess(page, true)
+    const room = await setRemoteAccess(page.request, true)
     const name = `Remote phone ${Date.now()}`
     const created = await page.request.post('/api/users', {
       data: { name, permissions: ['songs.view', 'control_room.view'] },
