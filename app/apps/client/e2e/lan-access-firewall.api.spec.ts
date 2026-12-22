@@ -21,8 +21,9 @@ const READING = fileURLToPath(
 )
 
 const ANSWERS: { name: string; script: string | null; reading: string }[] = [
-  { name: 'a Block rule', script: 'echo blocked', reading: 'true' },
-  { name: 'no Block rule', script: 'echo allowed', reading: 'false' },
+  { name: 'blocked', script: 'echo blocked', reading: 'true' },
+  { name: 'allowed', script: 'echo allowed', reading: 'false' },
+  { name: 'no rule yet', script: 'echo unknown', reading: 'null' },
   {
     name: 'access denied',
     script: 'echo "Access is denied." >&2; exit 1',
