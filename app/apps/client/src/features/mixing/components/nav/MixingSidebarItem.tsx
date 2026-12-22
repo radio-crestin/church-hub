@@ -19,8 +19,8 @@ export function MixingSidebarItem(props: MixingSidebarItemProps) {
       {...props}
       submenuLabel={t('mixingViews.label')}
       hasCurrentRow={current !== null}
-      renderRows={(variant, onNavigate) => (
-        <MixingSidebarViews variant={variant} onNavigate={onNavigate} />
+      renderRows={(onNavigate) => (
+        <MixingSidebarViews onNavigate={onNavigate} />
       )}
     />
   )

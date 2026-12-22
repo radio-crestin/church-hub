@@ -34,8 +34,6 @@ interface SidebarItemProps {
   isParentOfCurrent?: boolean
   /** Leaves room on the right for a button over the row (a submenu's toggle). */
   hasTrailingAction?: boolean
-  /** No tooltip when collapsed: a flyout names it instead. */
-  hideTooltip?: boolean
 }
 
 export function SidebarItem({
@@ -56,7 +54,6 @@ export function SidebarItem({
   unreadCount,
   isParentOfCurrent = false,
   hasTrailingAction = false,
-  hideTooltip = false,
 }: SidebarItemProps) {
   const unreadLabel = useUnreadLabel(unreadCount)
   const linkHandlers = useSidebarLinkHandlers(
@@ -143,7 +140,7 @@ export function SidebarItem({
       data-testid={`sidebar-link-${pageId}`}
       className={`${baseClasses} ${enabledClasses} [-webkit-touch-callout:none]`}
       title={
-        isCollapsed && !hideTooltip
+        isCollapsed
           ? [label, unreadLabel].filter(Boolean).join(' · ')
           : undefined
       }
