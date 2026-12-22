@@ -468,6 +468,7 @@
   },
   "previewScreenPicker": {
     "label": "Ecran în previzualizare",
+    "change": "Schimbă ecranul din previzualizare: {{name}}",
     "changed": "În previzualizări apare acum {{name}}",
     "error": "Nu s-a putut schimba ecranul din previzualizare. Încearcă din nou."
   },

@@ -1,10 +1,10 @@
-import { Check, MonitorPlay } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
+import { IconMenu } from '~/ui/menu'
 import { useHasPermission } from '~/ui/PermissionGate'
 import { useToast } from '~/ui/toast/useToast'
+import { MonitorSwap } from './MonitorSwap'
 import { usePreviewScreen } from '../hooks/usePreviewScreen'
 import { useScreens } from '../hooks/useScreens'
 import { useSetPreviewScreen } from '../hooks/useSetPreviewScreen'
@@ -31,25 +31,12 @@ export function PreviewScreenPicker({
   const { previewScreen } = usePreviewScreen()
   const { setPreviewScreen, isPending } = useSetPreviewScreen()
   const canEdit = useHasPermission('displays.edit')
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const closeOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', closeOutside)
-    return () => document.removeEventListener('pointerdown', closeOutside)
-  }, [open])
-  useCloseOnEscape(open, () => setOpen(false))
 
   if (!canEdit || !screens || screens.length < 2 || !previewScreen) return null
 
   const choose = async (screenId: number) => {
-    setOpen(false)
     const screen = screens.find((s) => s.id === screenId)
-    if (!screen || screen.id === previewScreen.id) return
+    if (!screen || screen.id === previewScreen.id || isPending) return
     try {
       await setPreviewScreen(screen)
       showToast(
@@ -63,34 +50,19 @@ export function PreviewScreenPicker({
     }
   }
 
-  const label = `${t('previewScreenPicker.label')}: ${previewScreen.name}`
-
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        data-testid="preview-screen-picker"
-        data-value={previewScreen.id}
-        aria-label={label}
-        title={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        disabled={isPending}
-        onClick={() => setOpen((value) => !value)}
-        className={`flex h-9 w-9 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50 ${
-          open ? 'bg-selected text-fg' : 'bg-field'
-        }`}
-      >
-        <MonitorPlay size={18} strokeWidth={1.5} aria-hidden />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          aria-label={t('previewScreenPicker.label')}
-          className={`absolute z-30 min-w-52 ${align === 'start' ? 'left-0' : 'right-0'} rounded-[10px] border border-line bg-panel p-1 shadow-popover ${
-            placement === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'
-          }`}
-        >
+    <IconMenu
+      icon={MonitorSwap}
+      label={t('previewScreenPicker.change', { name: previewScreen.name })}
+      menuLabel={t('previewScreenPicker.label')}
+      testId="preview-screen-picker"
+      value={previewScreen.id}
+      prefer={placement}
+      align={align}
+      widthClass="min-w-52 max-w-80"
+    >
+      {(close) => (
+        <>
           <p className="px-2 pt-1 pb-1.5 text-xs text-fg-hint">
             {t('previewScreenPicker.label')}
           </p>
@@ -103,8 +75,11 @@ export function PreviewScreenPicker({
                 role="menuitemradio"
                 aria-checked={isCurrent}
                 data-testid={`preview-screen-option-${screen.id}`}
-                onClick={() => choose(screen.id)}
-                className={`flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors hover:bg-hover ${
+                onClick={() => {
+                  close()
+                  void choose(screen.id)
+                }}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none md:min-h-8 ${
                   isCurrent ? 'text-fg' : 'text-fg-body'
                 }`}
               >
@@ -119,8 +94,8 @@ export function PreviewScreenPicker({
               </button>
             )
           })}
-        </div>
+        </>
       )}
-    </div>
+    </IconMenu>
   )
 }

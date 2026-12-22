@@ -175,7 +175,7 @@ export function SongControlPanel({
                     data-testid="song-project-staged"
                     onClick={onProject}
                     disabled={isProjecting}
-                    className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium text-white bg-primary hover:bg-indigo-700 rounded-lg disabled:opacity-50 transition-colors shrink-0"
+                    className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg disabled:opacity-50 transition-colors shrink-0"
                     title={t('preview.projectHint')}
                   >
                     {isProjecting ? (
@@ -206,11 +206,6 @@ export function SongControlPanel({
         )}
       </div>
 
-      {/* The chords this user sees (their own version, or the song's). */}
-      <div className="flex px-2 pt-2 lg:px-3 lg:pt-3">
-        <ChordVersionPicker songId={songId} />
-      </div>
-
       <PreviewStage
         className="p-2 lg:p-3"
         controls={
@@ -221,6 +216,13 @@ export function SongControlPanel({
             canNext={canNavigateNext && !isHiding}
             isBusy={isNavigating}
             testIdPrefix="song-control"
+            extraChoice={
+              <ChordVersionPicker
+                songId={songId}
+                placement="up"
+                align="start"
+              />
+            }
           />
         }
       >

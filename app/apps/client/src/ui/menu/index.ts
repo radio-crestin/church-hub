@@ -1,6 +1,7 @@
 export type { ActionMenuItem } from './ActionMenu'
 export { ActionMenu } from './ActionMenu'
 export type { ContextMenuItem } from './contextMenuTypes'
+export { IconMenu } from './IconMenu'
 export { isContextMenuKey } from './isContextMenuKey'
 export type { OverflowAction } from './OverflowActions'
 export { OverflowActions } from './OverflowActions'
