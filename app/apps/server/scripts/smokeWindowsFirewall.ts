@@ -53,6 +53,17 @@ export const canSmokeWindowsFirewall = (): boolean =>
   process.env.GITHUB_ACTIONS === 'true' &&
   process.env.RUNNER_ENVIRONMENT === 'github-hosted'
 
+/**
+ * Refuses Get-NetFirewallRule as the church's PC does to an ordinary user;
+ * GitHub's Windows Server lets that user read the rules. A PowerShell module
+ * that stands before Windows' own.
+ */
+const REFUSING_MODULE = `function Get-NetFirewallRule {
+  [CmdletBinding()] param($Direction, $Action, $Enabled, $Name)
+  Write-Error 'Access is denied.' -Category PermissionDenied
+}
+`
+
 const say = (line: string) => process.stdout.write(`  ${line}\n`)
 const textOf = (file: string) =>
   existsSync(file) ? readFileSync(file, 'utf8').trim() : ''
@@ -150,7 +161,7 @@ const allowFirewallRules = (sid: string) =>
  * Whether Church Hub, run by an ordinary Windows user, sees that the
  * firewall blocks it (CH-352: reading the rules as an administrator only,
  * it took "Access is denied" for "not blocked"). The compiled sidecar runs
- * as a user made for this, and its API is asked with a Block rule on it,
+ * as a user made for this, Get-NetFirewallRule refused to it, and its API is asked with a Block rule on it,
  * with the rules unreadable, with an Allow rule and with none. The firewall
  * is on meanwhile, as on a person's PC. At the end, whatever failed, its
  * settings are put back and the user, its profile, the rules and the folder
@@ -175,6 +186,7 @@ export async function smokeWindowsFirewall({
   const program = join(installDir, basename(binaryPath))
   const groupsFile = join(folder, 'groups.csv')
   const rulesFile = join(folder, 'get-netfirewallrule.txt')
+  const refusedFile = join(folder, 'get-netfirewallrule-refused.txt')
   const networksFile = join(folder, 'get-netconnectionprofile.txt')
   const logFile = join(folder, 'sidecar.log')
 
@@ -202,14 +214,23 @@ export async function smokeWindowsFirewall({
     writeFileSync(join(folder, 'data', 'lan-access.json'), '{"on":true}\n')
     addRule(`${user.name}-block`, 'Block', program)
 
+    const modules = join(folder, 'modules')
+    mkdirSync(join(modules, 'NetSecurity'), { recursive: true })
+    writeFileSync(
+      join(modules, 'NetSecurity', 'NetSecurity.psm1'),
+      REFUSING_MODULE,
+    )
+    const readRules = `powershell.exe -NoProfile -NonInteractive -Command "try { 'readable: ' + @(Get-NetFirewallRule -ErrorAction Stop).Count } catch { 'refused: ' + $_ }"`
     const commandFile = join(folder, 'start.cmd')
     writeFileSync(
       commandFile,
       [
         '@echo off',
         `whoami /groups /fo csv /nh > "${groupsFile}" 2>&1`,
-        `powershell.exe -NoProfile -NonInteractive -Command "try { 'readable: ' + @(Get-NetFirewallRule -ErrorAction Stop).Count } catch { 'refused: ' + $_ }" > "${rulesFile}" 2>&1`,
+        `${readRules} > "${rulesFile}" 2>&1`,
         `powershell.exe -NoProfile -NonInteractive -Command "try { Get-NetConnectionProfile -ErrorAction Stop | ForEach-Object { 'readable: ' + $_.InterfaceAlias + ' is ' + $_.NetworkCategory } } catch { 'refused: ' + $_ }" > "${networksFile}" 2>&1`,
+        `set "PSModulePath=${modules};%PSModulePath%"`,
+        `${readRules} > "${refusedFile}" 2>&1`,
         `set "PORT=${port}"`,
         'set "TAURI_MODE=true"',
         `set "CHURCH_HUB_RESOURCES_DIR=\\\\?\\${installDir}"`,
@@ -237,6 +258,10 @@ export async function smokeWindowsFirewall({
       throw new Error(`the test user isn't an ordinary one:\n${groups}`)
     say(`the sidecar runs as ${user.name}, not an administrator`)
     say(`Get-NetFirewallRule for that user: ${textOf(rulesFile)}`)
+    const refused = textOf(refusedFile)
+    if (!refused.startsWith('refused:'))
+      throw new Error(`Get-NetFirewallRule isn't refused: ${refused}`)
+    say(`and for its sidecar, as on the church's PC: ${refused}`)
     say(`Get-NetConnectionProfile for that user: ${textOf(networksFile)}`)
 
     const cookie = await adminCookie(baseUrl)
