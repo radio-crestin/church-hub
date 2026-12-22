@@ -1027,6 +1027,11 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
   // The slides fill their slot and scroll inside it, following what is live,
   // on a computer and on a phone; on a tablet they grow and the page scrolls.
   const slidesFillSlot = isLargeScreen || isPhone
+  // A phone has no preview on this page, so the chords this user sees in the
+  // control room's (a tap on the live picture opens it) are chosen here.
+  const phoneChords = isPhone && canSeeScreen && (
+    <ChordVersionPicker songId={numericId} />
+  )
   const slidesPanel: WorkspacePanel = {
     id: 'slides',
     title: isLargeScreen ? t('preview.slides') : t('layout.versesTab'),
@@ -1038,9 +1043,13 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
       >
         <div className={`p-3 ${slidesFillSlot ? 'absolute inset-0' : ''}`}>
           {showsLiveProgramItem ? (
-            <ScheduleLiveItemPanel nav={scheduleNav} />
+            <ScheduleLiveItemPanel
+              nav={scheduleNav}
+              headerAction={phoneChords}
+            />
           ) : (
             <SongSlidesPanel
+              toolbarAction={phoneChords}
               song={song}
               presentedSlideIndex={isThisSongLive ? presentedSlideIndex : null}
               selectedSlideIndex={selectedSlideIndex}
@@ -1109,14 +1118,16 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 testId="song-phone-stage"
                 isLive={isThisSongLive}
                 headerActions={
-                  canPresent && (
-                    <PreviewModeToggle
-                      previewMode={previewMode}
-                      onTogglePreviewMode={togglePreviewMode}
-                    />
-                  )
+                  <>
+                    {canPresent && (
+                      <PreviewModeToggle
+                        previewMode={previewMode}
+                        onTogglePreviewMode={togglePreviewMode}
+                      />
+                    )}
+                    <ChordVersionPicker songId={numericId} />
+                  </>
                 }
-                toolbar={<ChordVersionPicker songId={numericId} />}
                 previewContent={stagedPreviewContent}
                 hideBackground={hidePreviewBackground}
               />
@@ -1392,13 +1403,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
           data-testid="song-phone-slides"
           className="flex-1 min-h-0 overflow-y-auto"
         >
-          {/* The chords this user sees in their previews (the control room
-              a tap on the live picture opens). */}
-          {canSeeScreen && (
-            <div className="flex pb-2">
-              <ChordVersionPicker songId={numericId} />
-            </div>
-          )}
           {slidesPanel.render()}
         </div>
       ) : (

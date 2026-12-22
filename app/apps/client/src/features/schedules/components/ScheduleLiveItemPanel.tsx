@@ -1,5 +1,5 @@
 import { Book, Camera, Loader2, Megaphone, Music, User, X } from 'lucide-react'
-import { useRef } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useClearTemporaryContent } from '~/features/presentation'
@@ -11,6 +11,8 @@ import type { ScheduleItem } from '../types'
 interface ScheduleLiveItemPanelProps {
   /** The program walk this panel follows. */
   nav: ScheduleFlatNavigation
+  /** The page's own button in the header, before the stop button. */
+  headerAction?: ReactNode
   className?: string
 }
 
@@ -61,6 +63,7 @@ function describeItem(
  */
 export function ScheduleLiveItemPanel({
   nav,
+  headerAction,
   className = '',
 }: ScheduleLiveItemPanelProps) {
   const { t } = useTranslation('schedules')
@@ -89,6 +92,7 @@ export function ScheduleLiveItemPanel({
         >
           {title}
         </span>
+        {headerAction}
         {/* Leaving the program lives here, beside the thing it dismisses,
             rather than in the preview: this rail is what took the column, so
             this is where the operator looks to get it back. */}

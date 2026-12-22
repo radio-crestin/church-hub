@@ -77,3 +77,38 @@ export function placeSubmenu(
     maxHeight,
   }
 }
+
+/** Kept clear between a menu and the button that opens it. */
+const GAP = 8
+
+export interface AnchoredMenuPlacement {
+  left: number
+  maxHeight: number
+  top?: number
+  bottom?: number
+}
+
+/**
+ * A menu against the button that opens it: on the `prefer` side when all of
+ * it fits there, else on the side with more room, scrolling inside if even
+ * that is too short. Lined up with the button's `align` edge and always
+ * inside the window.
+ */
+export function placeMenuAtButton(
+  button: { left: number; right: number; top: number; bottom: number },
+  size: Size,
+  viewport: Viewport,
+  { prefer, align }: { prefer: 'up' | 'down'; align: 'start' | 'end' },
+): AnchoredMenuPlacement {
+  const above = button.top - GAP - MARGIN
+  const below = viewport.height - button.bottom - GAP - MARGIN
+  const preferred = prefer === 'up' ? above : below
+  const opensUp = size.height <= preferred ? prefer === 'up' : above > below
+  const left = align === 'start' ? button.left : button.right - size.width
+  return {
+    left: clamp(left, MARGIN, viewport.width - MARGIN - size.width),
+    ...(opensUp
+      ? { bottom: viewport.height - button.top + GAP, maxHeight: above }
+      : { top: button.bottom + GAP, maxHeight: below }),
+  }
+}

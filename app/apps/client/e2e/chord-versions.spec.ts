@@ -149,8 +149,8 @@ test.describe('Chord versions', () => {
       .getByTestId('chord-version-name-dialog')
       .getByRole('button', { name: 'Create' })
       .click()
-    await expect(page.getByTestId('chord-version-picker')).toContainText(
-      'Capo 2',
+    await expect(page.getByTestId('chord-version-picker')).toHaveAccessibleName(
+      'Chords: Capo 2',
     )
     const { data } = await (
       await request.get(`/api/songs/${songId}/chord-versions`)
@@ -183,7 +183,7 @@ test.describe('Chord versions', () => {
     await openSong(musician.page, request)
     await expect(
       musician.page.getByTestId('chord-version-picker'),
-    ).toContainText('Simple')
+    ).toHaveAccessibleName('Chords: Simple')
 
     await present(request)
     // Each preview shows the chords its viewer picked.
@@ -205,7 +205,7 @@ test.describe('Chord versions', () => {
     await musician.page.reload()
     await expect(
       musician.page.getByTestId('chord-version-picker'),
-    ).toContainText('Default chords', { timeout: 15000 })
+    ).toHaveAccessibleName('Chords: Default chords', { timeout: 15000 })
     await expect(shownChord(musician.page, 'live-preview')).toHaveText(
       DEFAULT_CHORD,
       { timeout: 15000 },
@@ -301,8 +301,8 @@ test.describe('Chord versions', () => {
       .getByTestId('chord-version-name-dialog')
       .getByRole('button', { name: 'Save' })
       .click()
-    await expect(page.getByTestId('chord-version-picker')).toContainText(
-      'Capo 3',
+    await expect(page.getByTestId('chord-version-picker')).toHaveAccessibleName(
+      'Chords: Capo 3',
     )
 
     await page.getByTestId('chord-version-picker').click()
@@ -330,8 +330,8 @@ test.describe('Chord versions', () => {
       .getByTestId('chord-version-delete-dialog')
       .getByRole('button', { name: 'Delete' })
       .click()
-    await expect(page.getByTestId('chord-version-picker')).toContainText(
-      'Default chords',
+    await expect(page.getByTestId('chord-version-picker')).toHaveAccessibleName(
+      'Chords: Default chords',
     )
     const { data: left } = await (
       await request.get(`/api/songs/${songId}/chord-versions`)
@@ -339,6 +339,38 @@ test.describe('Chord versions', () => {
     expect(left.versions.map((v: { name: string }) => v.name)).toEqual([
       'Simple',
     ])
+  })
+
+  test("the chords' menu is never cut off, even over a short preview", async ({
+    page,
+    request,
+  }) => {
+    // Too short for the menu to fit on either side of its button.
+    await page.setViewportSize({ width: 1024, height: 480 })
+    await openSong(page, request)
+    const picker = page.getByTestId('chord-version-picker')
+    // An icon: the name it says is not written on it.
+    await expect(picker).toHaveText('')
+    await picker.click()
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeInViewport({ ratio: 1 })
+    // Each corner is the menu itself: no panel clips it or draws over it.
+    const cornersShown = await menu.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const inset = 8
+      return [box.left + inset, box.right - inset].flatMap((x) =>
+        [box.top + inset, box.bottom - inset].map((y) =>
+          element.contains(document.elementFromPoint(x, y)),
+        ),
+      )
+    })
+    expect(cornersShown).toEqual([true, true, true, true])
+    // Its last row is reached by scrolling inside it.
+    await page.keyboard.press('End')
+    await expect(menu.getByRole('menuitem').last()).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await expect(picker).toBeFocused()
   })
 
   test('making a version the default shows in song history', async ({
@@ -428,4 +460,276 @@ test.describe('Chord versions', () => {
       songChords.map((c: { chord: string }) => c.chord),
     )
   })
+})
+
+/**
+ * The chords' icon button beside the preview's screen button (T-360): who has
+ * it, how it says a version is chosen, and that the row and the menu hold in a
+ * narrow or a scrolled preview.
+ */
+test.describe("The chords' icon button", () => {
+  let versionId = 0
+
+  test.beforeAll(async ({ request }) => {
+    const song = await request.post('/api/songs', {
+      data: {
+        title: `E2E Chords icon ${Date.now()}`,
+        // Enough slides for a tablet's page to scroll.
+        slides: Array.from({ length: 14 }, (_, sortOrder) => ({
+          content: SLIDE,
+          chords: chordsOf(DEFAULT_CHORD),
+          sortOrder,
+        })),
+      },
+    })
+    expect(song.status()).toBe(201)
+    const created = (await song.json()).data
+    songId = created.id
+    slideId = created.slides[0].id
+    versionId = await createVersion(request, 'Capo 2', ADMIN_CHORD)
+    const user = await request.post('/api/users', {
+      data: {
+        name: `E2E Chords icon viewer ${Date.now()}`,
+        permissions: ['songs.view', 'control_room.view', 'displays.view'],
+      },
+    })
+    expect(user.ok()).toBe(true)
+    musicianId = (await user.json()).data.user.id
+  })
+
+  test.afterAll(async ({ request }) => {
+    if (songId) await request.delete(`/api/songs/${songId}`)
+    if (musicianId) await request.delete(`/api/users/${musicianId}`)
+  })
+
+  test('someone who may neither present nor edit screens has it, alone in the row', async ({
+    browser,
+    request,
+  }) => {
+    const { context, page } = await musicianPage(browser)
+    await openSong(page, request)
+    await expect(page.getByTestId('song-control-prev')).toHaveCount(0)
+    await expect(page.getByTestId('preview-screen-picker')).toHaveCount(0)
+    await page.getByTestId('chord-version-picker').click()
+    await expect(
+      page.getByTestId(`chord-version-option-${versionId}`),
+    ).toBeVisible()
+    // Another's version is theirs to choose, not to change.
+    await page.getByTestId(`chord-version-option-${versionId}`).click()
+    await expect(page.getByTestId('chord-version-picker')).toHaveAccessibleName(
+      'Chords: Capo 2',
+    )
+    await page.getByTestId('chord-version-picker').click()
+    await expect(page.getByTestId('chord-version-new')).toBeVisible()
+    for (const action of ['edit', 'rename', 'make-default', 'delete'])
+      await expect(page.getByTestId(`chord-version-${action}`)).toHaveCount(0)
+    await context.close()
+  })
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`a chosen version stands out on the icon in the ${theme} theme`, async ({
+      page,
+      request,
+    }) => {
+      await page.route('**/api/settings/app_settings/theme', (route) =>
+        route.fulfill({ json: { data: { key: 'theme', value: theme } } }),
+      )
+      await choose(request, null)
+      await openSong(page, request)
+      const picker = page.getByTestId('chord-version-picker')
+      const screen = page.getByTestId('preview-screen-picker')
+      const background = () =>
+        picker.evaluate((button) => getComputedStyle(button).backgroundColor)
+      const token = (name: string) =>
+        page.evaluate((variable) => {
+          const probe = document.createElement('i')
+          probe.style.color = `var(${variable})`
+          document.body.append(probe)
+          const { color } = getComputedStyle(probe)
+          probe.remove()
+          return color
+        }, name)
+      await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+      await expect(picker).toHaveAccessibleName('Chords: Default chords')
+      await expect.poll(background).toBe(await token('--ch-field'))
+      // The same size as the screen button it sits beside.
+      const [chordsBox, screenBox] = [
+        await picker.boundingBox(),
+        await screen.boundingBox(),
+      ]
+      expect(chordsBox?.width).toBe(screenBox?.width)
+      expect(chordsBox?.height).toBe(screenBox?.height)
+      expect(chordsBox?.y).toBe(screenBox?.y)
+
+      await picker.click()
+      await page.getByTestId(`chord-version-option-${versionId}`).click()
+      await expect(picker).toHaveAccessibleName('Chords: Capo 2')
+      await expect(picker).toHaveAttribute('title', 'Chords: Capo 2')
+      await page.mouse.move(0, 0)
+      await expect.poll(background).toBe(await token('--ch-selected'))
+      expect(await token('--ch-selected')).not.toBe(await token('--ch-field'))
+    })
+  }
+
+  test('a phone has it in the slides toolbar, 44px, opening a sheet that fits', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openSong(page, request)
+    const picker = page.getByTestId('chord-version-picker')
+    await expect(picker).toHaveCount(1)
+    const box = await picker.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+    // Beside the slide text's size buttons, not on a row of its own.
+    const size = await page
+      .getByTestId(/^song-slides-font/)
+      .first()
+      .boundingBox()
+    const middle = (size?.y ?? 0) + (size?.height ?? 0) / 2
+    expect(middle).toBeGreaterThan(box?.y ?? 0)
+    expect(middle).toBeLessThan((box?.y ?? 0) + (box?.height ?? 0))
+    await picker.click()
+    await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 })
+  })
+
+  test('Previous and Next stay centred and inside a preview dragged narrower', async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 800 })
+    await openSong(page, request)
+    const row = page.getByTestId('song-control-controls')
+    for (const wanted of [230, 200, 150]) {
+      const before = await row.boundingBox()
+      const edges = await page.getByRole('separator').evaluateAll((all) =>
+        all
+          .map((one) => one.getBoundingClientRect())
+          .filter(({ height, width }) => height > width)
+          .map(({ left, width }) => left + width / 2),
+      )
+      const edge = Math.max(...edges.filter((x) => x < (before?.x ?? 0)))
+      await page.mouse.move(edge, 200)
+      await page.mouse.down()
+      // The slides' column shares what the drag takes: past the target.
+      await page.mouse.move(edge + (before?.width ?? 0) - wanted, 200, {
+        steps: 5,
+      })
+      await page.mouse.up()
+      await expect
+        .poll(async () => (await row.boundingBox())?.width)
+        .toBeLessThan((before?.width ?? 0) - 10)
+      const { left, right, buttons } = await row.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return {
+          left: box.left,
+          right: box.right,
+          // Not those of the chords' dialogs, closed until asked for.
+          buttons: [
+            ...element.querySelectorAll<HTMLElement>('button:not(dialog *)'),
+          ].map((button) => {
+            const b = button.getBoundingClientRect()
+            // Pressed near any corner, it is this button that is hit: no
+            // panel cuts it off and no other one covers it.
+            const isWhole = [b.left + 6, b.right - 6].every((x) =>
+              [b.top + 6, b.bottom - 6].every((y) =>
+                button.contains(document.elementFromPoint(x, y)),
+              ),
+            )
+            return {
+              id: button.dataset.testid ?? '',
+              left: b.left,
+              right: b.right,
+              top: b.top,
+              bottom: b.bottom,
+              isWhole,
+            }
+          }),
+        }
+      })
+      const width = `in a row of ${Math.round(right - left)}px`
+      const at = (id: string) => {
+        const found = buttons.find((button) => button.id === id)
+        if (!found) throw new Error(`no ${id} ${width}`)
+        return found
+      }
+      expect(buttons).toHaveLength(4)
+      const centre =
+        (at('song-control-prev').left + at('song-control-next').right) / 2
+      expect
+        .soft(Math.abs(centre - (left + right) / 2), `off centre ${width}`)
+        .toBeLessThanOrEqual(1)
+      const cutOff = buttons.filter(
+        (button) =>
+          !button.isWhole || button.left < left - 1 || button.right > right + 1,
+      )
+      expect.soft(cutOff, `cut off ${width}`).toEqual([])
+      const overlaps = buttons.flatMap((one, index) =>
+        buttons
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              one.left < other.right &&
+              other.left < one.right &&
+              one.top < other.bottom &&
+              other.top < one.bottom,
+          )
+          .map((other) => `${one.id} and ${other.id}`),
+      )
+      expect.soft(overlaps, `overlapping ${width}`).toEqual([])
+    }
+  })
+
+  for (const button of ['chord-version-picker', 'preview-screen-picker']) {
+    test(`on a tablet the menu of ${button} never leaves its button as the page scrolls`, async ({
+      page,
+      request,
+    }) => {
+      await page.setViewportSize({ width: 900, height: 700 })
+      await openSong(page, request)
+      const opener = page.getByTestId(button)
+      await opener.click()
+      const menu = page.getByRole('menu')
+      await expect(menu).toBeVisible()
+      const pinned = page.getByTestId('workspace-pinned')
+      // Every state the scroll goes through: pinned, the stage shrinks and
+      // hides its buttons.
+      await pinned.evaluate((element) => {
+        new MutationObserver(() => {
+          if (element.dataset.stuck === 'true')
+            document.body.dataset.wasStuck = 'true'
+        }).observe(element, { attributeFilter: ['data-stuck'] })
+      })
+      await page.mouse.move(400, 560)
+      await page.mouse.wheel(0, 150)
+      await expect(page.locator('body')).toHaveAttribute(
+        'data-was-stuck',
+        'true',
+      )
+      // Closed with its button, or still beside it.
+      await expect
+        .poll(() =>
+          page.evaluate((testId) => {
+            const open = document.querySelector('[role="menu"]')
+            const from = document.querySelector(`[data-testid="${testId}"]`)
+            if (!open) return 'closed'
+            const m = open.getBoundingClientRect()
+            const b = from?.getBoundingClientRect()
+            const beside =
+              !!b?.width &&
+              m.left <= b.right &&
+              m.right >= b.left &&
+              Math.min(
+                Math.abs(m.top - b.bottom),
+                Math.abs(b.top - m.bottom),
+              ) <= 16
+            return beside
+              ? 'beside it'
+              : `away from it, at ${Math.round(m.left)},${Math.round(m.top)}`
+          }, button),
+        )
+        .toMatch(/^(closed|beside it)$/)
+    })
+  }
 })

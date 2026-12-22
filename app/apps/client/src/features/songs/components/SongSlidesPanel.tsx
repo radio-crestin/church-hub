@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { canAutoFocus } from '~/features/demo'
@@ -15,6 +15,8 @@ import type { SongSlide, SongWithSlides } from '../types'
 import { expandSongSlidesWithChoruses } from '../utils/expandSongSlides'
 
 interface SongSlidesPanelProps {
+  /** The page's own button in the toolbar, before the slide counter. */
+  toolbarAction?: ReactNode
   song: SongWithSlides
   presentedSlideIndex: number | null
   selectedSlideIndex: number
@@ -41,6 +43,7 @@ const SLIDE_FONT_SCALE_KEY = 'song-slides-font-scale'
 // previous textarea-based approach left `&#039;` visible.
 
 export function SongSlidesPanel({
+  toolbarAction,
   song,
   presentedSlideIndex,
   selectedSlideIndex,
@@ -138,12 +141,15 @@ export function SongSlidesPanel({
           fontScale={fontScale}
           testIdPrefix="song-slides-font"
         />
-        {/* Where the operator is in the song — the presented slide while this
-            song is live, otherwise the one they have selected. */}
-        <SlideCounter
-          currentIndex={presentedSlideIndex ?? selectedSlideIndex ?? null}
-          total={expandedSlides.length}
-        />
+        <div className="flex items-center gap-3">
+          {toolbarAction}
+          {/* Where the operator is in the song — the presented slide while this
+              song is live, otherwise the one they have selected. */}
+          <SlideCounter
+            currentIndex={presentedSlideIndex ?? selectedSlideIndex ?? null}
+            total={expandedSlides.length}
+          />
+        </div>
       </div>
 
       {/* Slides */}
