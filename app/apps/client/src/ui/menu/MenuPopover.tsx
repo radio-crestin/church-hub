@@ -35,8 +35,8 @@ const UNPLACED = { top: 0, left: 0, opacity: 0 }
  * A button's menu, drawn over the page rather than inside the panel the
  * button is in, so no panel cuts it off. Focus moves into it, the arrows walk
  * it, and Escape or Tab puts focus back on the button; so does a choice made
- * from the keyboard. A press outside closes it, as does its button leaving
- * the window.
+ * from the keyboard. A press outside closes it, as does its button being
+ * hidden or leaving the window.
  */
 export function MenuPopover({
   anchor,
@@ -81,7 +81,8 @@ export function MenuPopover({
       const button = anchor.current?.getBoundingClientRect()
       const panel = panelRef.current
       if (!button || !panel) return
-      if (button.bottom < 0 || button.top > window.innerHeight)
+      const isHidden = button.width === 0
+      if (isHidden || button.bottom < 0 || button.top > window.innerHeight)
         return onCloseRef.current()
       const borders = panel.offsetHeight - panel.clientHeight
       setPlace(
@@ -102,7 +103,11 @@ export function MenuPopover({
     }
     window.addEventListener('resize', update)
     window.addEventListener('scroll', onScroll, true)
+    // A pinned stage hides its buttons as it shrinks, after the scroll.
+    const buttonSize = new ResizeObserver(update)
+    if (anchor.current) buttonSize.observe(anchor.current)
     return () => {
+      buttonSize.disconnect()
       window.removeEventListener('resize', update)
       window.removeEventListener('scroll', onScroll, true)
     }

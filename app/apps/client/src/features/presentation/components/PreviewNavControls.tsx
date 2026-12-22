@@ -24,7 +24,8 @@ interface PreviewNavControlsProps {
 /**
  * The row under every live preview: Previous, Next, and the screen the
  * previews mirror. Previous and Next only for who may present; as the preview
- * narrows they sit tighter, then keep only their arrows, to stay centred.
+ * narrows they sit tighter, then keep only their arrows, then move above the
+ * choices, to stay centred.
  */
 export function PreviewNavControls({
   onPrev,
@@ -47,6 +48,17 @@ export function PreviewNavControls({
   const buttonLabel = extraChoice
     ? '@max-[23rem]:sr-only'
     : '@max-[19.5rem]:sr-only'
+  // Too narrow for one line with Previous / Next centred: the choices take a
+  // line of their own under them.
+  const twoLines = extraChoice
+    ? {
+        row: '@max-[16.5rem]:grid-cols-1',
+        choices: '@max-[16.5rem]:order-last',
+      }
+    : {
+        row: '@max-[12.5rem]:grid-cols-1',
+        choices: '@max-[12.5rem]:order-last',
+      }
 
   return (
     <div
@@ -55,13 +67,17 @@ export function PreviewNavControls({
     >
       {/* Three columns: the preview's choices at the left edge, Previous / Next
           centred, and an empty column that keeps them centred. */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="flex items-center gap-2 justify-self-start @max-[25rem]:gap-1">
+      <div
+        className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 ${canPresent ? twoLines.row : ''}`}
+      >
+        <div
+          className={`flex items-center gap-2 justify-self-start @max-[25rem]:gap-1 @max-[6rem]:flex-wrap ${twoLines.choices}`}
+        >
           <PreviewScreenPicker align="start" />
           {extraChoice}
         </div>
         {canPresent && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center gap-2 @max-[6rem]:flex-wrap">
             <button
               type="button"
               onClick={() => !isBusy && onPrev()}
