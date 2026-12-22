@@ -22,8 +22,11 @@ import {
 const ADMINISTRATORS = 'S-1-5-32-544'
 const USERS = 'S-1-5-32-545'
 
-/** What the API says; the two reasons for null are told apart by the log. */
-type Reading = 'true' | 'false' | 'null (no rule)' | 'null (not read)'
+/**
+ * What the API says: network access off, or on and whether it is blocked.
+ * Null is unknown, or not read when the log says reading the rules failed.
+ */
+type Reading = 'off' | 'true' | 'false' | 'null (unknown)' | 'null (not read)'
 
 /** One kind of network's firewall settings, as Get-NetFirewallProfile names them. */
 interface FirewallProfile {
@@ -101,11 +104,6 @@ const addRule = (name: string, action: 'Allow' | 'Block', program: string) =>
     { SMOKE_RULE: name, SMOKE_ACTION: action, SMOKE_PROGRAM: program },
   )
 
-const removeRule = (name: string) =>
-  runWindowsPowerShell('Remove-NetFirewallRule -Name $env:SMOKE_RULE', {
-    SMOKE_RULE: name,
-  })
-
 /** Removes every rule on the program, Windows' own too; throws if one is left. */
 const removeRules = (program: string) =>
   runWindowsPowerShell(
@@ -161,11 +159,13 @@ const allowFirewallRules = (sid: string) =>
  * Whether Church Hub, run by an ordinary Windows user, sees that the
  * firewall blocks it (CH-352: reading the rules as an administrator only,
  * it took "Access is denied" for "not blocked"). The compiled sidecar runs
- * as a user made for this, Get-NetFirewallRule refused to it, and its API is asked with a Block rule on it,
- * with the rules unreadable, with an Allow rule and with none. The firewall
- * is on meanwhile, as on a person's PC. At the end, whatever failed, its
- * settings are put back and the user, its profile, the rules and the folder
- * are removed.
+ * as a user made for this, Get-NetFirewallRule refused to it. With a Block
+ * rule on it, as Windows makes while its question is open, network access is
+ * turned on: that first answer must be that it can't tell yet, the next ones
+ * that it is blocked. Its API is then asked with the rules unreadable, with an
+ * Allow rule and with none. The firewall is on meanwhile, as on a person's PC.
+ * At the end, whatever failed, its settings are put back and the user, its
+ * profile, the rules and the folder are removed.
  */
 export async function smokeWindowsFirewall({
   binaryPath,
@@ -209,9 +209,9 @@ export async function smokeWindowsFirewall({
       timeout: 30_000,
     })
     cpSync(dirname(binaryPath), installDir, { recursive: true })
-    // The church network let in already, as after the first phone's code.
+    // Network access off, as on a new install.
     mkdirSync(join(folder, 'data'))
-    writeFileSync(join(folder, 'data', 'lan-access.json'), '{"on":true}\n')
+    writeFileSync(join(folder, 'data', 'lan-access.json'), '{"on":false}\n')
     addRule(`${user.name}-block`, 'Block', program)
 
     const modules = join(folder, 'modules')
@@ -267,43 +267,62 @@ export async function smokeWindowsFirewall({
     const cookie = await adminCookie(baseUrl)
     const timesNotRead = () =>
       textOf(logFile).split('Firewall rules not read').length - 1
-    const read = async (): Promise<Reading> => {
+    const ask = async (method: 'GET' | 'POST'): Promise<Reading> => {
       const before = timesNotRead()
       const res = await fetch(`${baseUrl}/api/network/lan-access`, {
+        method,
         headers: { cookie },
       })
       const text = await res.text()
       const { data } = JSON.parse(text) as {
         data?: { on: boolean; blocked: boolean | null }
       }
-      if (!data?.on) throw new Error(`lan-access: HTTP ${res.status}: ${text}`)
+      if (!data) throw new Error(`lan-access: HTTP ${res.status}: ${text}`)
+      if (!data.on) return 'off'
       if (data.blocked !== null) return data.blocked ? 'true' : 'false'
-      return timesNotRead() > before ? 'null (not read)' : 'null (no rule)'
+      return timesNotRead() > before ? 'null (not read)' : 'null (unknown)'
     }
     const wrong: string[] = []
-    const expectBlocked = async (when: string, expected: Reading) => {
-      let reading = await read()
+    const expectReading = (
+      when: string,
+      reading: Reading,
+      expected: Reading,
+    ) => {
+      const line = `${when}: ${reading === 'off' ? 'network access' : 'blocked'} is ${reading}`
+      say(line)
+      if (reading !== expected) wrong.push(`${line}, must be ${expected}`)
+    }
+    const expectBlocked = async (
+      when: string,
+      expected: Reading,
+      method: 'GET' | 'POST' = 'GET',
+    ) => {
+      let reading = await ask(method)
       // PowerShell's slow first start can outlast the app's time limit.
       for (let retry = 0; retry < 2; retry++) {
         if (reading !== 'null (not read)' || reading === expected) break
         say(`${when}: the rules weren't read, asking again`)
-        reading = await read()
+        reading = await ask(method)
       }
-      const line = `${when}: blocked is ${reading}`
-      say(line)
-      if (reading !== expected) wrong.push(`${line}, must be ${expected}`)
+      expectReading(when, reading, expected)
     }
 
+    expectReading('before it is turned on', await ask('GET'), 'off')
+    // Never asked again: only the first answer says it can't tell yet.
+    expectReading('just turned on', await ask('POST'), 'null (unknown)')
     await expectBlocked('a Block rule on the sidecar', 'true')
+    await expectBlocked('turned on again', 'true', 'POST')
     refuseFirewallRules(sid)
     await expectBlocked('the same rule, unreadable', 'null (not read)')
     allowFirewallRules(sid)
     addRule(`${user.name}-allow`, 'Allow', program)
     await expectBlocked('a Block and an Allow rule', 'true')
-    removeRule(`${user.name}-block`)
+    // Every rule, as Windows may have added its own when it asked.
+    removeRules(program)
+    addRule(`${user.name}-allow`, 'Allow', program)
     await expectBlocked('an Allow rule alone', 'false')
-    removeRule(`${user.name}-allow`)
-    await expectBlocked('no rule', 'null (no rule)')
+    removeRules(program)
+    await expectBlocked('no rule', 'null (unknown)')
     if (wrong.length > 0)
       throw new Error(
         `Church Hub misreads Windows' firewall when an ordinary user runs it:\n  ${wrong.join('\n  ')}`,
