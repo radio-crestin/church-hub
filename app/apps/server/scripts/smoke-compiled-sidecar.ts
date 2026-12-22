@@ -47,6 +47,7 @@ import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { smokeMcpBridge } from './smokeMcpBridge'
 import { smokeTerminal } from './smokeTerminal'
+import { windowsMetadata } from './windowsMetadata'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -190,6 +191,7 @@ async function compile(binaryPath: string) {
       '--target',
       'bun',
       '--env=CHURCH_HUB_BUILD_*',
+      ...windowsMetadata(),
       '--bundle',
       resolve(import.meta.dir, '../src/index.ts'),
       ...WORKER_ENTRYPOINTS.map((entry) =>

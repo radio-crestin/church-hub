@@ -5,14 +5,17 @@ import { probeLocalNetwork } from './probeLocalNetwork'
 export interface LanAccessStatus {
   /** Devices on the church network may reach this computer (Church Hub's side). */
   on: boolean
-  /** The operating system keeps them out: not allowed, or refused. */
-  blocked: boolean
+  /**
+   * The operating system keeps them out: not allowed, or refused. Null when
+   * it can't be told: its rules can't be read, or its question is unanswered.
+   */
+  blocked: boolean | null
   /** Where to allow it when blocked: this computer's operating system. */
   platform: NodeJS.Platform
 }
 
-/** Whether the operating system lets the network in, as far as it tells. */
-export async function isLanBlocked(): Promise<boolean> {
+/** Whether the operating system keeps the network out; null when it can't be told. */
+export async function isLanBlocked(): Promise<boolean | null> {
   if (process.env.CHURCH_HUB_LISTEN_HOST) return false
   if (process.platform === 'darwin') return !(await probeLocalNetwork())
   if (process.platform === 'win32') return isFirewallBlocking()

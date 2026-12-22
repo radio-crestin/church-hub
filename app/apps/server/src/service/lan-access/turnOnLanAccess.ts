@@ -7,7 +7,7 @@ import { probeLocalNetwork } from './probeLocalNetwork'
  * For a link a device on the church network opens: lets the network reach
  * this computer, at once. The first time, the operating system asks (Windows
  * when the listeners open, macOS at the probe); its answer comes later, so
- * the status says not blocked until it is read again. Each later link only
+ * the status says it isn't known until it is read again. Each later link only
  * listens on an address the computer has got since.
  */
 export async function turnOnLanAccess(): Promise<LanAccessStatus> {
@@ -15,8 +15,9 @@ export async function turnOnLanAccess(): Promise<LanAccessStatus> {
   setLanAccessOn()
   openLanListeners()
   if (!first) return lanAccessStatus()
-  if (process.platform === 'darwin' && !process.env.CHURCH_HUB_LISTEN_HOST) {
-    await probeLocalNetwork()
-  }
-  return { on: true, blocked: false, platform: process.platform }
+  const asks =
+    !process.env.CHURCH_HUB_LISTEN_HOST &&
+    (process.platform === 'darwin' || process.platform === 'win32')
+  if (asks && process.platform === 'darwin') await probeLocalNetwork()
+  return { on: true, blocked: asks ? null : false, platform: process.platform }
 }
