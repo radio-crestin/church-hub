@@ -90,6 +90,33 @@ test.describe('Mixing’s place in the sidebar', () => {
       .toEqual([OWN_PAGE, 'mixing'])
   })
 
+  test('stays last when another page is moved by hand and the church then adds one', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/songs')
+    await page.getByTestId('sidebar-link-bible').click({ button: 'right' })
+    await page.getByTestId('sidebar-menu-move-up').click()
+    await expect
+      .poll(async () => {
+        const pages = await pagesOf(page)
+        return pages.indexOf('songs') - pages.indexOf('bible')
+      })
+      .toBe(1)
+    await expect.poll(() => readSidebar(request)).not.toBe(original)
+    await writeSidebar(
+      request,
+      withPage(
+        await readSidebar(request),
+        inAppPage(OWN_PAGE, 'Our page', 'https://a.example/'),
+      ),
+    )
+    await page.reload()
+    await expect
+      .poll(() => pagesOf(page).then((p) => p.slice(-2)))
+      .toEqual([OWN_PAGE, 'mixing'])
+  })
+
   test('is last in an arrangement saved before, where it stood among the others', async ({
     page,
     request,

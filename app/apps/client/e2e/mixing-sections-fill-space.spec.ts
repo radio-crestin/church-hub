@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { clearStage } from './helpers/clear-stage'
 
 /**
  * A section uses the room it is given (CH-357): an empty state alone in its
@@ -320,6 +321,128 @@ test('the stream mix with no channels shows every fader, Master too, beside its 
   ).toBeLessThanOrEqual(1)
 })
 
+test('the no-mixer message takes the room of a pane that is closed, and gives it back', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('/mixing?view=mixer')
+  const empty = page.getByTestId('mixing-no-console')
+  const detail = page.getByTestId('mixing-pane-detail')
+  await expect(detail).toBeVisible()
+  const [before, below] = [await boxOf(empty), await boxOf(detail)]
+  expect(below.y - bottom(before)).toBeLessThanOrEqual(24)
+
+  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await expect(detail).toBeHidden()
+  await expect
+    .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(below)))
+    .toBeLessThanOrEqual(2)
+
+  await page.getByTestId('mixing-pane-toggle-detail').click()
+  await expect
+    .poll(async () => Math.abs(bottom(await boxOf(empty)) - bottom(before)))
+    .toBeLessThanOrEqual(2)
+})
+
+test('in a very short window the no-mixer button can still be reached', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 320 })
+  for (const view of ['mixer', 'service']) {
+    await page.goto(`/mixing?view=${view}`)
+    const open = page.getByTestId('mixing-open-setup')
+    await expect(open).toBeVisible()
+    // By the wheel, as a user would: what can't scroll there stays cut off.
+    await page.mouse.move(700, 200)
+    await expect(async () => {
+      await page.mouse.wheel(0, 120)
+      await expect(open).toBeInViewport({ ratio: 1, timeout: 300 })
+    }).toPass({ timeout: 10_000 })
+    await open.click()
+    await expect(page).toHaveURL(/view=settings/)
+  }
+})
+
+test('the library sync cards hold no hole when one list is long and the other empty', async ({
+  page,
+  request,
+}) => {
+  const ids: number[] = []
+  try {
+    for (let n = 1; n <= 12; n++) {
+      const made = await request.post('/api/schedules', {
+        data: { title: `Fill the space ${n}` },
+      })
+      expect(made.status()).toBe(201)
+      ids.push((await made.json()).data.id)
+    }
+    for (const viewport of SIZES.slice(1)) {
+      await page.setViewportSize(viewport)
+      await page.goto('/settings/backup')
+      const waiting = page.getByTestId('sync-pending-list')
+      await expect(waiting).toContainText('Fill the space 12')
+      const received = page
+        .getByRole('heading', { name: 'Primite de pe alte dispozitive' })
+        .locator('xpath=ancestor::div[contains(@class, "border")][1]')
+      for (const card of [waiting, received]) {
+        const [box, held] = [await boxOf(card), await contentOf(card)]
+        expect(
+          bottom(box) - bottom(held),
+          `under the text of a card at ${viewport.width}px`,
+        ).toBeLessThanOrEqual(24)
+      }
+      const [a, b] = [await boxOf(waiting), await boxOf(received)]
+      const isBeside = Math.abs(a.y - b.y) <= 1
+      if (isBeside)
+        expect(Math.abs(bottom(a) - bottom(b))).toBeLessThanOrEqual(1)
+      else expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(1)
+    }
+  } finally {
+    for (const id of ids) await request.delete(`/api/schedules/${id}`)
+  }
+})
+
+test('with a microphone open, the stage list beside it still shows what is on each input', async ({
+  page,
+  request,
+}) => {
+  await request.post('/api/mixing/connect', { data: { kind: 'practice' } })
+  await clearStage(request)
+  try {
+    for (const [name, channel] of [
+      ['Mic Ana', 1],
+      ['Mic Dan', 2],
+    ] as const)
+      expect(
+        (
+          await request.post('/api/mixing/tools/room_set_mic', {
+            data: { name, input: { channel } },
+          })
+        ).ok(),
+      ).toBe(true)
+    for (const width of [1200, 1280, 1366, 1600]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/mixing?view=settings&section=stage')
+      const items = page.locator('[data-testid^="mixing-stage-item-mic-"]')
+      await items.filter({ hasText: 'Mic Ana' }).click()
+      await expect(page.getByTestId('mixing-stage-mic-editor')).toBeVisible()
+      const other = items.filter({ hasText: 'Mic Dan' })
+      // Too narrow for both, the list gives way to the editor.
+      if (!(await other.isVisible())) continue
+      const cut = await other.evaluate((el) =>
+        Math.max(
+          ...[el, ...el.querySelectorAll('*')].map(
+            (part) => part.scrollWidth - part.clientWidth,
+          ),
+        ),
+      )
+      expect(cut, `the name is cut at ${width}px`).toBeLessThanOrEqual(1)
+    }
+  } finally {
+    await clearStage(request)
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
@@ -338,6 +461,31 @@ test.describe('on a phone', () => {
         expect(back.y - bottom(bar), section).toBeGreaterThanOrEqual(0)
         expect(back.y - bottom(bar), section).toBeLessThanOrEqual(24)
       }).toPass({ timeout: 10_000 })
+    }
+  })
+
+  test('a program with a long title keeps its menu on the screen', async ({
+    page,
+    request,
+  }) => {
+    const made = await request.post('/api/schedules', {
+      data: {
+        title: 'Slujba de seară de duminică, cu invitați și corul de copii',
+      },
+    })
+    const { id } = (await made.json()).data
+    try {
+      await page.goto('/schedules')
+      const title = page.getByRole('heading', { name: /^Slujba de seară/ })
+      await expect(title).toBeVisible()
+      for (const menu of await page
+        .getByTestId('schedule-card-actions-menu')
+        .all()) {
+        const box = await boxOf(menu)
+        expect(box.x + box.width).toBeLessThanOrEqual(390)
+      }
+    } finally {
+      await request.delete(`/api/schedules/${id}`)
     }
   })
 })
