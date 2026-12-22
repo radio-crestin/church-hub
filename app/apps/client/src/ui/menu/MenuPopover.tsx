@@ -20,7 +20,7 @@ interface MenuPopoverProps {
   prefer: 'up' | 'down'
   /** Which edge of the button it lines up with. */
   align: 'start' | 'end'
-  /** A sheet at the bottom of the window, in thumb's reach, instead. */
+  /** A sheet at the bottom of the window, in thumb's reach, over a dimmed page, instead. */
   asSheet: boolean
   /** The popover's width. */
   widthClass: string
@@ -61,6 +61,9 @@ export function MenuPopover({
   useMenuArrowKeys(true, panelRef)
 
   useEffect(() => {
+    // The sheet's backdrop closes it on click, so the tap that does it can't
+    // land on what is under it (a slide, which would go on the screens).
+    if (asSheet) return
     const closeOutside = (event: PointerEvent) => {
       const target = event.target as Node
       if (panelRef.current?.contains(target)) return
@@ -70,7 +73,7 @@ export function MenuPopover({
     }
     document.addEventListener('pointerdown', closeOutside, true)
     return () => document.removeEventListener('pointerdown', closeOutside, true)
-  }, [anchor])
+  }, [anchor, asSheet])
 
   useLayoutEffect(() => {
     if (asSheet) return
@@ -113,27 +116,37 @@ export function MenuPopover({
   }, [isPlaced])
 
   return createPortal(
-    <div
-      ref={panelRef}
-      role="menu"
-      aria-label={label}
-      onKeyDown={(event) => {
-        if (event.key !== 'Tab') return
-        // From the button, the browser goes on to what comes after it.
-        focusButton()
-        onClose()
-      }}
-      // A click the keyboard made (`detail` 0).
-      onClickCapture={(event) => event.detail === 0 && focusButton()}
-      style={asSheet ? undefined : (place ?? UNPLACED)}
-      className={`fixed z-[9999] overflow-y-auto overscroll-contain rounded-[10px] border border-line bg-panel p-1 shadow-popover ${
-        asSheet
-          ? 'inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] max-h-[70dvh]'
-          : widthClass
-      }`}
-    >
-      {children}
-    </div>,
+    <>
+      {asSheet && (
+        <div
+          data-menu-backdrop
+          aria-hidden="true"
+          onClick={onClose}
+          className="fixed inset-0 z-[9998] touch-none bg-black/50"
+        />
+      )}
+      <div
+        ref={panelRef}
+        role="menu"
+        aria-label={label}
+        onKeyDown={(event) => {
+          if (event.key !== 'Tab') return
+          // From the button, the browser goes on to what comes after it.
+          focusButton()
+          onClose()
+        }}
+        // A click the keyboard made (`detail` 0).
+        onClickCapture={(event) => event.detail === 0 && focusButton()}
+        style={asSheet ? undefined : (place ?? UNPLACED)}
+        className={`fixed z-[9999] overflow-y-auto overscroll-contain scrollbar-thin rounded-[10px] border border-line bg-panel p-1 shadow-popover ${
+          asSheet
+            ? 'inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] max-h-[70dvh]'
+            : widthClass
+        }`}
+      >
+        {children}
+      </div>
+    </>,
     // A modal <dialog> is in the browser's top layer, above the body.
     anchor.current?.closest('dialog') ?? document.body,
   )

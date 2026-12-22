@@ -23,8 +23,8 @@ interface PreviewNavControlsProps {
 
 /**
  * The row under every live preview: Previous, Next, and the screen the
- * previews mirror. Previous and Next only for who may present; where the
- * preview is too narrow for them to stay centred they keep only their arrows.
+ * previews mirror. Previous and Next only for who may present; as the preview
+ * narrows they sit tighter, then keep only their arrows, to stay centred.
  */
 export function PreviewNavControls({
   onPrev,
@@ -41,8 +41,11 @@ export function PreviewNavControls({
   const canPresent = useCanPresent()
   const button =
     'flex h-9 touch:max-lg:h-11 items-center gap-2 px-3.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50'
+  const tight = extraChoice
+    ? '@min-[23rem]:@max-[25rem]:gap-1 @min-[23rem]:@max-[25rem]:px-2.5'
+    : ''
   const buttonLabel = extraChoice
-    ? '@max-[25rem]:sr-only'
+    ? '@max-[23rem]:sr-only'
     : '@max-[19.5rem]:sr-only'
 
   return (
@@ -65,7 +68,7 @@ export function PreviewNavControls({
               disabled={!canPrev}
               title={prevTitle ?? t('controls.prev')}
               data-testid={testIdPrefix ? `${testIdPrefix}-prev` : undefined}
-              className={`${button} bg-field text-fg hover:bg-hover`}
+              className={`${button} ${tight} bg-field text-fg hover:bg-hover`}
             >
               <ChevronLeft size={16} strokeWidth={1.5} />
               <span className={buttonLabel}>{t('controls.prev')}</span>
@@ -76,7 +79,7 @@ export function PreviewNavControls({
               disabled={!canNext}
               title={nextTitle ?? t('controls.next')}
               data-testid={testIdPrefix ? `${testIdPrefix}-next` : undefined}
-              className={`${button} bg-primary text-white hover:bg-primary/90`}
+              className={`${button} ${tight} bg-primary text-white hover:bg-primary/90`}
             >
               <span className={buttonLabel}>{t('controls.next')}</span>
               <ChevronRight size={16} strokeWidth={1.5} />

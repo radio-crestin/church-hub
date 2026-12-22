@@ -14,7 +14,6 @@ interface IconMenuProps {
   value: string | number
   /** Something other than the default is chosen: filled, as a set bookmark is. */
   marked?: boolean
-  disabled?: boolean
   prefer: 'up' | 'down'
   align: 'start' | 'end'
   /** On a phone the menu is a sheet at the bottom of the screen. */
@@ -35,7 +34,6 @@ export function IconMenu({
   testId,
   value,
   marked = false,
-  disabled,
   prefer,
   align,
   sheetOnPhone = false,
@@ -63,9 +61,8 @@ export function IconMenu({
         title={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        disabled={disabled}
         onClick={() => setOpen((current) => !current)}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus disabled:opacity-50 max-md:h-11 max-md:w-11 touch:max-lg:h-11 touch:max-lg:w-11 ${tone}`}
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus max-md:h-11 max-md:w-11 touch:max-lg:h-11 touch:max-lg:w-11 ${tone}`}
       >
         <Icon
           size={18}

@@ -36,7 +36,7 @@ export function PreviewScreenPicker({
 
   const choose = async (screenId: number) => {
     const screen = screens.find((s) => s.id === screenId)
-    if (!screen || screen.id === previewScreen.id) return
+    if (!screen || screen.id === previewScreen.id || isPending) return
     try {
       await setPreviewScreen(screen)
       showToast(
@@ -57,7 +57,6 @@ export function PreviewScreenPicker({
       menuLabel={t('previewScreenPicker.label')}
       testId="preview-screen-picker"
       value={previewScreen.id}
-      disabled={isPending}
       prefer={placement}
       align={align}
       widthClass="min-w-52 max-w-80"

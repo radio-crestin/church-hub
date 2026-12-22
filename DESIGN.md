@@ -122,9 +122,9 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
   - `Next [→ keycap]`: `primary`. It reads only "Next"; never put the next slide's name in it.
   - Hide sits next to the preview with an `esc` keycap.
   - The choices about the preview are square icon buttons at the row's left edge (`IconMenu`: 36px, `bg-field`, an 18px icon in `text-label`), Previous / Next staying centred: first the screen it shows (`MonitorSwap`, a monitor with two swap arrows; wherever a preview has it), then, on the song only, the chords the user sees (a guitar). Each tooltip says what the button does and what is chosen ("Chords: Default chords"). Anything but the default chords fills the guitar, on `bg-selected` with an inset `line-strong`, as a set bookmark is filled.
-  - Their menus open upwards, drawn over the page so no panel cuts them off; without room above they open downwards, or scroll inside.
-  - Where the preview is too narrow for all of it, Previous and Next keep only their arrows.
-  - Below 1024px there is no such row on the song and the Bible: the same buttons, 44px under a finger, sit at the right of the preview's top row.
+  - Their menus open upwards, drawn over the page so no panel cuts them off; without room above they open downwards, or scroll inside. As a sheet on a phone they dim the page, and a tap outside only closes them.
+  - As the preview narrows, Previous and Next sit tighter, then keep only their arrows, so they stay centred.
+  - Below 1024px there is no such row on the song and the Bible: the same buttons, 44px under a finger, sit at the right of the preview's top row, the screen last.
 - **Keycaps:** 18px tall, at least 20px wide, 11px/500, `keycap-bg` with an inset `keycap-ring`. Arrows are drawn as icons, not glyphs.
 - **Header buttons:**
   - Secondary actions ("Download songs", "Load from file") use `bg-raised` with an inset `border`.
