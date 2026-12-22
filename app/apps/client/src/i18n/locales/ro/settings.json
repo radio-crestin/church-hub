@@ -2102,12 +2102,12 @@
     "blocked": {
       "title": "Telefoanele din rețeaua Wi-Fi nu pot ajunge la acest calculator",
       "macos": "Church Hub nu are voie în rețeaua locală. Activează-l în Configurări sistem › Confidențialitate și securitate › Rețea locală, apoi revino aici.",
-      "windows": "Paravanul de protecție Windows blochează Church Hub. Permite-l în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție, pentru rețele private, apoi revino aici. Dacă Church Hub nu apare în listă, caută „Bun”, numele lui din versiunile mai vechi.",
+      "windows": "Paravanul de protecție Windows blochează Church Hub. Permite-l în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție: bifează Privat, apoi revino aici. Dacă mesajul rămâne, bifează și Public. Dacă Church Hub nu apare în listă, caută „Bun”, numele lui din versiunile mai vechi.",
       "anywhere": "Până atunci, folosește linkul care merge de oriunde."
     },
     "unknown": {
       "macos": "Church Hub nu știe încă dacă acest Mac lasă telefoanele să se conecteze. Dacă te întreabă, alege Permite. Dacă un telefon nu poate deschide linkul, activează Church Hub în Configurări sistem › Confidențialitate și securitate › Rețea locală.",
-      "windows": "Church Hub nu poate afla dacă paravanul de protecție Windows lasă telefoanele să se conecteze. Dacă Windows te întreabă, alege „Permiteți accesul”. Dacă un telefon nu poate deschide linkul, permite Church Hub în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție, pentru rețele private."
+      "windows": "Church Hub nu poate afla dacă paravanul de protecție Windows lasă telefoanele să se conecteze. Dacă Windows te întreabă, alege „Permiteți accesul”. Dacă un telefon nu poate deschide linkul, permite Church Hub în Securitate Windows › Paravan de protecție și protecția rețelei › Permiteți o aplicație prin paravanul de protecție: bifează Privat, iar dacă tot nu merge, și Public."
     }
   }
 }
