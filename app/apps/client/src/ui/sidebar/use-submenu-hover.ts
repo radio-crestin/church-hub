@@ -50,16 +50,12 @@ export function useSubmenuHover(enabled: boolean, elsewhere: string | null) {
     areaRef.current?.querySelector(`[data-submenu-row]${selector}`)
 
   useEffect(() => () => clearTimeout(timer.current), [])
+  // Open anyway, or on another page: folded until the pointer's next move.
   useEffect(() => {
-    if (enabled) return
+    if (enabled && elsewhere === null) return
     close()
     asksOnMove.current = true
-  }, [enabled])
-  useEffect(() => {
-    if (elsewhere === null) return
-    clearTimeout(timer.current)
-    setAsked(null)
-  }, [elsewhere])
+  }, [enabled, elsewhere])
   useEffect(() => {
     const onMove = ({ clientX, clientY }: globalThis.PointerEvent) => {
       lastMove.current = { x: clientX, y: clientY }
