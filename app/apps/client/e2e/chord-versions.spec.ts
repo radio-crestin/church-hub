@@ -601,7 +601,7 @@ test.describe("The chords' icon button", () => {
     await page.setViewportSize({ width: 1024, height: 800 })
     await openSong(page, request)
     const row = page.getByTestId('song-control-controls')
-    for (const wanted of [230, 200]) {
+    for (const wanted of [230, 200, 150]) {
       const before = await row.boundingBox()
       const edges = await page.getByRole('separator').evaluateAll((all) =>
         all
@@ -620,30 +620,64 @@ test.describe("The chords' icon button", () => {
       await expect
         .poll(async () => (await row.boundingBox())?.width)
         .toBeLessThan((before?.width ?? 0) - 10)
-      const [r, chords, prev, next] = await Promise.all(
-        [
-          row,
-          page.getByTestId('chord-version-picker'),
-          page.getByTestId('song-control-prev'),
-          page.getByTestId('song-control-next'),
-        ].map((one) =>
-          one.evaluate((element) => {
-            const { left, right } = element.getBoundingClientRect()
-            return { left, right }
+      const { left, right, buttons } = await row.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return {
+          left: box.left,
+          right: box.right,
+          // Not those of the chords' dialogs, closed until asked for.
+          buttons: [
+            ...element.querySelectorAll<HTMLElement>('button:not(dialog *)'),
+          ].map((button) => {
+            const b = button.getBoundingClientRect()
+            // Pressed near any corner, it is this button that is hit: no
+            // panel cuts it off and no other one covers it.
+            const isWhole = [b.left + 6, b.right - 6].every((x) =>
+              [b.top + 6, b.bottom - 6].every((y) =>
+                button.contains(document.elementFromPoint(x, y)),
+              ),
+            )
+            return {
+              id: button.dataset.testid ?? '',
+              left: b.left,
+              right: b.right,
+              top: b.top,
+              bottom: b.bottom,
+              isWhole,
+            }
           }),
-        ),
-      )
-      const width = `in a row of ${Math.round(r.right - r.left)}px`
+        }
+      })
+      const width = `in a row of ${Math.round(right - left)}px`
+      const at = (id: string) => {
+        const found = buttons.find((button) => button.id === id)
+        if (!found) throw new Error(`no ${id} ${width}`)
+        return found
+      }
+      expect(buttons).toHaveLength(4)
+      const centre =
+        (at('song-control-prev').left + at('song-control-next').right) / 2
       expect
-        .soft(
-          Math.abs((prev.left + next.right) / 2 - (r.left + r.right) / 2),
-          `off centre ${width}`,
-        )
+        .soft(Math.abs(centre - (left + right) / 2), `off centre ${width}`)
         .toBeLessThanOrEqual(1)
-      expect.soft(next.right, `cut off ${width}`).toBeLessThanOrEqual(r.right)
-      expect
-        .soft(chords.right, `overlapped ${width}`)
-        .toBeLessThanOrEqual(prev.left)
+      const cutOff = buttons.filter(
+        (button) =>
+          !button.isWhole || button.left < left - 1 || button.right > right + 1,
+      )
+      expect.soft(cutOff, `cut off ${width}`).toEqual([])
+      const overlaps = buttons.flatMap((one, index) =>
+        buttons
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              one.left < other.right &&
+              other.left < one.right &&
+              one.top < other.bottom &&
+              other.top < one.bottom,
+          )
+          .map((other) => `${one.id} and ${other.id}`),
+      )
+      expect.soft(overlaps, `overlapping ${width}`).toEqual([])
     }
   })
 
