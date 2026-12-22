@@ -220,11 +220,11 @@ test.describe('Sidebar: Mixing views', () => {
     await page.waitForTimeout(600)
     await expect(flyout).toHaveCount(0)
 
-    // Moved onto it again, the views show; the focus is elsewhere.
+    // Moved onto it again, the views show; the focus is already elsewhere.
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
     await page.mouse.move(900, 300)
     await mixing.hover()
     await expect(flyout).toBeVisible()
-    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur())
     await page.keyboard.press('Escape')
     await expect(flyout).toHaveCount(0)
   })
