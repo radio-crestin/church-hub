@@ -8,6 +8,7 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 import { rememberAppSettings } from './helpers/keep-app-settings'
 import { lanBaseUrl } from './helpers/lan-address'
+import { setRemoteAccess } from './helpers/set-remote-access'
 
 /**
  * Screen links from the church PC (T-214): by default a link opens the PC
@@ -51,6 +52,7 @@ test.describe
       request,
       browser,
     }) => {
+      await setRemoteAccess(request, false)
       const screenId = await firstScreenId(request)
       const url = await openScreenLink(page, screenId)
       await expect(url).toHaveValue(

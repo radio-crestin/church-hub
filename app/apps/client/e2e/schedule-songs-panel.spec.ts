@@ -552,6 +552,10 @@ test.describe('Programe panel - reordering a mixed list', () => {
     page,
     request,
   }) => {
+    // An unread notification from an earlier spec pops up for 12 seconds over
+    // this panel's rows, and the mouse would drag that instead.
+    expect((await request.post('/api/notifications/read')).ok()).toBe(true)
+
     const uniq = Date.now()
     const song = await createSong(request, `E2E Mixed Song ${uniq}`)
     const schedule = await createSchedule(request, `E2E Mixed Prog ${uniq}`)

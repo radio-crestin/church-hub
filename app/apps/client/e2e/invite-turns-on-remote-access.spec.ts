@@ -9,6 +9,7 @@ import { setAppLanguage } from './helpers/app-language'
 import { FakeS3 } from './helpers/fake-s3'
 import { openPhoneApp, tapAppLink } from './helpers/paired-phone'
 import { relayToService } from './helpers/relay-to-service'
+import { setRemoteAccess } from './helpers/set-remote-access'
 import { SyncService } from './helpers/sync-service'
 
 /**
@@ -47,13 +48,6 @@ async function remoteAccessOn(request: APIRequestContext) {
   return (await response.json()).data.enabled as boolean
 }
 
-async function turnRemoteAccess(request: APIRequestContext, enabled: boolean) {
-  const response = await request.put('/api/remote-access', {
-    data: { enabled },
-  })
-  expect(response.ok()).toBe(true)
-}
-
 /** Who the app is signed in as on the computer it reaches. */
 function signedInAs(app: Page) {
   return app
@@ -80,7 +74,7 @@ test.describe
       await service.start(s3.endpoint, { SYNC_COMPACT_AFTER: '100000' })
       stopRelay = await relayToService(service.url)
       // A run killed before its afterAll left the database connected.
-      await turnRemoteAccess(request, false)
+      await setRemoteAccess(request, false)
       await request.delete('/api/sync/cloud')
       const connected = await request.post('/api/sync/cloud', {
         data: { serviceUrl: service.url },
@@ -98,7 +92,7 @@ test.describe
     test.afterAll(async ({ request }) => {
       test.setTimeout(120_000)
       try {
-        await turnRemoteAccess(request, false)
+        await setRemoteAccess(request, false)
         await request.delete('/api/sync/cloud')
         if (inviteeId) await request.delete(`/api/users/${inviteeId}`)
       } finally {
@@ -114,7 +108,7 @@ test.describe
       baseURL,
       request,
     }) => {
-      await turnRemoteAccess(request, false)
+      await setRemoteAccess(request, false)
       await setAppLanguage(page, 'en')
       await page.goto('/settings/phones')
 
@@ -151,7 +145,7 @@ test.describe
       page,
       request,
     }) => {
-      await turnRemoteAccess(request, false)
+      await setRemoteAccess(request, false)
       await setAppLanguage(page, 'en')
       await page.goto('/present')
       await page.getByTestId('control-room-share-live').click()

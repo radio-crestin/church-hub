@@ -26,5 +26,10 @@ test('the listener link and the pairing code carry a hosted room, never its host
   const res = await request.get('/api/remote-access')
   const { data } = await res.json()
   expect(data.secret).toMatch(HOSTED_ROOM)
-  expect(Object.keys(data).sort()).toEqual(['enabled', 'relay', 'secret'])
+  expect(Object.keys(data).sort()).toEqual([
+    'chosen',
+    'enabled',
+    'relay',
+    'secret',
+  ])
 })
