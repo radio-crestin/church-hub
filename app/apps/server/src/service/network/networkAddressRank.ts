@@ -1,14 +1,37 @@
 import type { NetworkInterfaceInfo } from 'node:os'
 
-/** Names VPN clients, containers and virtual machines give their adapters. */
-const VIRTUAL_NAME =
-  /vpn|wireguard|tailscale|zerotier|hamachi|nordlynx|proton|warp|wintun|tap-windows|^(wg|tun|tap|utun|ppp|ipsec|zt|docker|br-|veth|virbr|vmnet|vboxnet|bridge\d)|virtualbox|vmware|\((wsl|default switch|nat)\b/i
+/** Names VPN clients give their adapters, wherever they stand in the name. */
+const VPN_NAME =
+  /vpn|wireguard|tailscale|zerotier|hamachi|nordlynx|proton|warp|wintun|tap-windows|^(wg|tun|tap|utun|ppp|ipsec|zt|feth\d)/i
 
 /**
- * Hardware addresses no network card has: none at all (WireGuard, Tailscale
- * and other tunnels), OpenVPN's TAP adapter, VirtualBox's host-only one.
+ * Names containers and virtual machines give theirs. Not every bridge: a
+ * church's own can be "br-lan" or "bridge0", and Hyper-V puts the PC's real
+ * card behind "vEthernet (…)" (isHyperVInternal).
  */
-const VIRTUAL_MAC = /^(00:00:00:00:00:00|00:ff:|0a:00:27:)/i
+const VIRTUAL_MACHINE_NAME =
+  /virtualbox|vmware|parallels|^(docker|podman|lxcbr|lxdbr|incusbr|waydroid|cni|veth(?!ernet)|virbr|vmnet|vboxnet|vnic\d|bridge\d{3}|br-[0-9a-f]{12}$)/i
+
+/**
+ * Hardware addresses of adapters that are no network card: OpenVPN's TAP,
+ * VirtualBox's host-only one, Cisco AnyConnect, Fortinet and GlobalProtect.
+ */
+const VIRTUAL_MAC =
+  /^(00:ff:|0a:00:27:|00:05:9a:3c:7a:00|00:09:0f:|02:50:41:00:00:01)/i
+
+/** WireGuard, Tailscale and other tunnels have no hardware address. */
+const NO_MAC = '00:00:00:00:00:00'
+
+/** A second address on a card, as Linux names it ("eth0:1"): given no MAC. */
+const ADDRESS_ALIAS = /:\d+$/
+
+/**
+ * A Hyper-V switch that stays inside the PC (WSL's, the default one, in any
+ * language) has a MAC of Hyper-V's own; an external one keeps the card's.
+ */
+function isHyperVInternal(name: string, mac: string): boolean {
+  return /^vethernet/i.test(name) && /^00:15:5d:/i.test(mac)
+}
 
 /** 100.64.0.0/10: Tailscale's addresses, and other overlay networks'. */
 function isOverlayAddress(address: string): boolean {
@@ -24,8 +47,11 @@ export function networkAddressRank(
   // The address a computer gives itself when no network answered.
   if (address.startsWith('169.254.')) return 2
   const isVirtual =
-    VIRTUAL_NAME.test(name) ||
+    VPN_NAME.test(name) ||
+    VIRTUAL_MACHINE_NAME.test(name) ||
     VIRTUAL_MAC.test(mac) ||
+    (mac === NO_MAC && !ADDRESS_ALIAS.test(name)) ||
+    isHyperVInternal(name, mac) ||
     // A network of one computer: a point-to-point tunnel.
     netmask === '255.255.255.255' ||
     isOverlayAddress(address)
