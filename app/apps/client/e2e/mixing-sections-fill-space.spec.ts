@@ -329,10 +329,7 @@ test.describe('on a phone', () => {
     for (const section of ['stage', 'people', 'equipment', 'devices']) {
       await page.goto(`/mixing?view=settings&section=${section}`)
       const tabs = page.getByTestId('workspace-pinned')
-      const way = page
-        .getByRole('tabpanel')
-        .getByText('Setări', { exact: true })
-        .first()
+      const way = page.getByRole('button', { name: 'Înapoi la Setări' })
       await expect(async () => {
         const above = await boxOf(page.getByTestId('mixing-control-bar'))
         const [bar, back] = [await boxOf(tabs), await boxOf(way)]
