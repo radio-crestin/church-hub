@@ -5,6 +5,8 @@ import {
   test,
 } from '@playwright/test'
 
+import { setAppLanguage } from './helpers/app-language'
+
 /**
  * One screen is "shown in the previews" (T-186): the Control Room and the
  * Bible, song and program previews all mirror it, rendered with its own
@@ -79,6 +81,8 @@ async function expectEveryPreviewMirrors(page: Page, screen: ScreenSummary) {
       'title',
       new RegExp(`: ${screen.name}$`),
     )
+    // The chords are the song's own choice.
+    await expect(page.getByTestId('chord-version-picker')).toHaveCount(0)
     await expect
       .poll(() => previewRatio(page), { message: `preview on ${path}` })
       .toBeCloseTo(screen.width / screen.height, 1)
@@ -110,6 +114,29 @@ test.describe('The previews mirror the screen chosen for them', () => {
   test.afterEach(async ({ request }) => {
     await request.delete(`/api/screens/${stage.id}`)
     if (chosenBefore) await setPreviewFlag(request, chosenBefore, true)
+  })
+
+  test("the button's tooltip says it changes the preview's screen, in Romanian, and a program has no chords button", async ({
+    page,
+    request,
+  }) => {
+    const main = mainScreenOf(await listScreens(request))
+    const response = await request.post('/api/schedules', {
+      data: { title: `E2E Preview program ${Date.now()}` },
+    })
+    expect(response.ok()).toBeTruthy()
+    const { id } = (await response.json()).data
+    try {
+      await setAppLanguage(page, 'ro')
+      await page.goto(`/schedules/${id}`)
+      const picker = page.getByTestId('preview-screen-picker')
+      const name = `Schimbă ecranul din previzualizare: ${main.name}`
+      await expect(picker).toHaveAccessibleName(name, { timeout: 15000 })
+      await expect(picker).toHaveAttribute('title', name)
+      await expect(page.getByTestId('chord-version-picker')).toHaveCount(0)
+    } finally {
+      await request.delete(`/api/schedules/${id}`)
+    }
   })
 
   test('Stage chosen from the preview picker is mirrored by every preview, and its deletion falls back to the main screen', async ({
