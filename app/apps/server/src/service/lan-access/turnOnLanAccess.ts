@@ -14,10 +14,14 @@ export async function turnOnLanAccess(): Promise<LanAccessStatus> {
   const first = !isLanAccessOn()
   setLanAccessOn()
   openLanListeners()
-  if (!first) return lanAccessStatus()
-  const asks =
-    !process.env.CHURCH_HUB_LISTEN_HOST &&
-    (process.platform === 'darwin' || process.platform === 'win32')
-  if (asks && process.platform === 'darwin') await probeLocalNetwork()
-  return { on: true, blocked: asks ? null : false, platform: process.platform }
+  // macOS can't say whether its question is still open; Windows can.
+  if (
+    first &&
+    process.platform === 'darwin' &&
+    !process.env.CHURCH_HUB_LISTEN_HOST
+  ) {
+    await probeLocalNetwork()
+    return { on: true, blocked: null, platform: process.platform }
+  }
+  return lanAccessStatus()
 }
