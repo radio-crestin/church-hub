@@ -39,6 +39,14 @@ export function SidebarSubmenu({
         role="group"
         aria-label={label}
         onKeyDown={(event) => moveInSubmenu(event, onBack)}
+        // Opening scrolls the rows under a still pointer: the second click of
+        // a double-click on the parent must not open one of them.
+        onClickCapture={(event) => {
+          if (event.detail > 1) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+        }}
         className="flex min-h-0 flex-col gap-0.5 overflow-hidden"
       >
         {children}

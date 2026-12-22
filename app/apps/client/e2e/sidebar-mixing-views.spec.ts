@@ -164,6 +164,39 @@ test.describe('Sidebar: Mixing views', () => {
     await expectClosed(/\/notifications/)
   })
 
+  test('a double click on Mixing opens Mixing, not the view that slides under the pointer', async ({
+    page,
+  }) => {
+    // Short enough that opening the views scrolls them under the pointer.
+    await page.setViewportSize({ width: 1280, height: 620 })
+    await page.goto('/songs')
+    const mixing = page.getByTestId('sidebar-link-mixing')
+    await mixing.scrollIntoViewIfNeeded()
+    const box = (await mixing.boundingBox())!
+    const at = [box.x + box.width / 2, box.y + box.height / 2] as const
+    await page.mouse.click(...at)
+    // The pointer hasn't moved, and a view is under it now.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          ([x, y]) =>
+            !!document
+              .elementFromPoint(x, y)
+              ?.closest('[data-testid^="sidebar-mixing-view-"]'),
+          [...at],
+        ),
+      )
+      .toBe(true)
+    const url = page.url()
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.up({ clickCount: 2 })
+    await expect(toggleOf(page)).toHaveAttribute('aria-expanded', 'true')
+    expect(page.url()).toBe(url)
+    // A click of its own still opens a view.
+    await rowOf(page, 'recordings').click()
+    await expect(page).toHaveURL(/view=recordings/)
+  })
+
   test('hovering Mixing from another page shows its views beside it, and no other row moves', async ({
     page,
   }) => {
