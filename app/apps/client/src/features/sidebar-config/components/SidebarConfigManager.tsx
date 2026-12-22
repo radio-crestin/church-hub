@@ -44,7 +44,7 @@ export function SidebarConfigManager() {
   const { showToast } = useToast()
 
   const { config, isLoading, updateConfig } = useSidebarConfig()
-  const { toggleVisibility, changeGroup } = useSidebarItemChanges()
+  const { toggleVisibility, changeGroup, moveNextTo } = useSidebarItemChanges()
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [settingsItem, setSettingsItem] = useState<SidebarMenuItem | null>(null)
@@ -60,39 +60,10 @@ export function SidebarConfigManager() {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
 
-    if (!over || !config || active.id === over.id) {
-      return
-    }
-
-    const items = [...config.items]
-    const oldIndex = items.findIndex((item) => item.id === active.id)
-    const newIndex = items.findIndex((item) => item.id === over.id)
-
-    if (oldIndex === -1 || newIndex === -1) {
-      return
-    }
-
-    // Reorder items
-    const [removed] = items.splice(oldIndex, 1)
-    items.splice(newIndex, 0, removed)
-
-    // Update order values
-    const updatedItems = items.map((item, index) => ({
-      ...item,
-      order: index,
-    }))
-
-    updateConfig.mutate(
-      { ...config, items: updatedItems },
-      {
-        onSuccess: () => {
-          showToast(t('sections.sidebar.toast.saved'), 'success')
-        },
-        onError: () => {
-          showToast(t('sections.sidebar.toast.error'), 'error')
-        },
-      },
-    )
+    if (!over || active.id === over.id) return
+    const ids = sortedItems.map((item) => item.id)
+    const isDown = ids.indexOf(String(active.id)) < ids.indexOf(String(over.id))
+    moveNextTo(String(active.id), String(over.id), isDown ? 'after' : 'before')
   }
 
   const handleCreateCustomPage = (input: CustomPageInput) => {

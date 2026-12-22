@@ -82,65 +82,71 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
       testId="mixing-terminal-new-card"
     >
       <form
-        className="flex flex-col gap-4"
+        className="@container flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
         }}
       >
-        <Field label={t('terminals.new.agent')}>
-          <SegmentedTabs
+        {/* In two columns, the folder and the permissions stack beside the agent. */}
+        <div className="grid gap-4 @2xl:grid-cols-2 @2xl:grid-rows-[auto_1fr] @5xl:grid-cols-3 @5xl:grid-rows-none">
+          <Field
             label={t('terminals.new.agent')}
-            options={TERMINAL_AGENTS}
-            value={agent}
-            onChange={setAgent}
-            optionLabel={(option) =>
-              option === 'shell'
-                ? (agents.data?.find((entry) => entry.agent === 'shell')
-                    ?.label ?? t('terminals.agents.shell'))
-                : t(`terminals.agents.${option}`)
-            }
-            testId="mixing-terminal-agent"
-          />
-          {missing && agent !== 'shell' && (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-fg-hint">
-              <span>{t('terminals.new.missing')}</span>
-              <code className="rounded-md bg-field px-2 py-1 font-mono text-xs text-fg">
-                {INSTALL_HINTS[agent]}
-              </code>
-              <CopyButton text={INSTALL_HINTS[agent]} />
-            </div>
-          )}
-        </Field>
-        <Field label={t('terminals.new.folder')}>
-          <SegmentedTabs
-            label={t('terminals.new.folder')}
-            options={FOLDERS}
-            value={folderMode}
-            onChange={setFolderMode}
-            optionLabel={(option) => t(`terminals.new.folders.${option}`)}
-            testId="mixing-terminal-folder"
-          />
-          {folderMode === 'choose' ? (
-            <Input
-              value={folder}
-              onChange={(event) => setFolder(event.target.value)}
-              placeholder={t('terminals.new.folderPlaceholder')}
-              aria-label={t('terminals.new.folderPath')}
-              data-testid="mixing-terminal-folder-path"
-              className="max-w-md font-mono max-md:h-11"
+            className="@2xl:row-span-2 @5xl:row-span-1"
+          >
+            <SegmentedTabs
+              label={t('terminals.new.agent')}
+              options={TERMINAL_AGENTS}
+              value={agent}
+              onChange={setAgent}
+              optionLabel={(option) =>
+                option === 'shell'
+                  ? (agents.data?.find((entry) => entry.agent === 'shell')
+                      ?.label ?? t('terminals.agents.shell'))
+                  : t(`terminals.agents.${option}`)
+              }
+              testId="mixing-terminal-agent"
             />
-          ) : (
-            <p className="text-sm text-fg-hint">
-              {t('terminals.new.ownFolder')}
-            </p>
-          )}
-        </Field>
-        {agent !== 'shell' && (
-          <Field label={t('terminals.new.permissions')}>
-            <AgentModeLine agent={agent} />
+            {missing && agent !== 'shell' && (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-fg-hint">
+                <span>{t('terminals.new.missing')}</span>
+                <code className="rounded-md bg-field px-2 py-1 font-mono text-xs text-fg">
+                  {INSTALL_HINTS[agent]}
+                </code>
+                <CopyButton text={INSTALL_HINTS[agent]} />
+              </div>
+            )}
           </Field>
-        )}
+          <Field label={t('terminals.new.folder')}>
+            <SegmentedTabs
+              label={t('terminals.new.folder')}
+              options={FOLDERS}
+              value={folderMode}
+              onChange={setFolderMode}
+              optionLabel={(option) => t(`terminals.new.folders.${option}`)}
+              testId="mixing-terminal-folder"
+            />
+            {folderMode === 'choose' ? (
+              <Input
+                value={folder}
+                onChange={(event) => setFolder(event.target.value)}
+                placeholder={t('terminals.new.folderPlaceholder')}
+                aria-label={t('terminals.new.folderPath')}
+                data-testid="mixing-terminal-folder-path"
+                className="max-w-md font-mono max-md:h-11"
+              />
+            ) : (
+              <p className="text-sm text-fg-hint">
+                {t('terminals.new.ownFolder')}
+              </p>
+            )}
+          </Field>
+          {agent !== 'shell' && (
+            <Field label={t('terminals.new.permissions')}>
+              <AgentModeLine agent={agent} />
+            </Field>
+          )}
+        </div>
         {start.error && (
           <div role="alert">
             <MixingNotice icon={TriangleAlert}>
@@ -175,13 +181,15 @@ export function NewTerminalCard({ onStarted, onCancel }: NewTerminalCardProps) {
 
 function Field({
   label,
+  className = '',
   children,
 }: {
   label: string
+  className?: string
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex min-w-0 flex-col gap-2 ${className}`}>
       <span className="text-sm font-medium text-fg">{label}</span>
       {children}
     </div>

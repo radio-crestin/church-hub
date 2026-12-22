@@ -47,7 +47,7 @@ export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
         <MixerTag kind="virtual" />
       </h2>
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
-        <p className="text-sm text-fg-label">
+        <p className="max-w-3xl text-sm text-fg-label">
           {t('broadcast.place.description')}
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

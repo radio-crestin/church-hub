@@ -40,8 +40,10 @@ The control bar is the top row, always visible. It holds, left to right:
 ### Views
 The views are swapped from the sidebar, where Mixing opens a submenu of them, and with `Tab` and number keys (`1` to `8`, in the submenu's order) on a computer. What were separate pages are now panes, so the operator keeps their place.
 - **The submenu** lists the views in their order (Mixer, Service, Routing & FX, Recordings, Rooms, Stream, Settings, Agents), with no headings among them. The current view is selected (`bg-selected`), and the open Mixing row then isn't.
-- **Open or closed** from the chevron at the right of the Mixing row, remembered per person on the device. It unfolds on its height with a light fade, 180 ms ease-out, and not at all with reduced motion. The arrow keys move through it (right opens it or steps in, left steps out or closes it, up and down along the views).
-- **The sidebar collapsed to icons:** the views open beside the Mixing icon, on hover or with the right arrow, at once.
+- **Its place:** Mixing is the sidebar's last page, at the end of Tools, after the church's own pages too, unless someone moves it.
+- **Open** on Mixing, under its row, and closed on every other page: a click on the row opens it, and leaving, by any way, closes it. The chevron at the right of the row folds or opens it until the next page; nothing is remembered. As it opens, the sidebar scrolls so all its views show. It unfolds on its height with a light fade, 180 ms ease-out, and not at all with reduced motion. The arrow keys move through it (right opens it or steps in, left steps out or closes it, up and down along the views).
+- **On hover from another page** (a mouse resting 150 ms on the row) the views show beside the row in a popover, so no other row moves. It goes 300 ms after the pointer left both, and stays while the pointer is still on its way to it. With touch there is no hover: a tap on Mixing goes there, the chevron opens the views.
+- **The sidebar collapsed to icons:** the views show in the same popover beside the Mixing icon, on hover or with the right arrow, at once.
 - **Without a sidebar beside the page** (a phone, Mixing in a window of its own), the control bar has the views as a row of tabs instead. On a phone it is a row of its own under the control bar that scrolls sideways, each view one tap away; the phone's menu has the same submenu as the sidebar.
 
 | View | Like Ableton's | Holds |
@@ -53,7 +55,7 @@ The views are swapped from the sidebar, where Mixing opens a submenu of them, an
 | Stream | Return tracks | Cameras: every OBS camera lined up with the mixer's sound (a scene × camera grid, like a session view, with the picked scene's test, result and saved settings beside it; `docs/obs-sync.md`). The broadcast mix and its loudness, and Host FX: the effects and plugins that run on this computer for the stream. |
 | Settings | Preferences | In sections, a list on the left (chips on a phone): **Devices** (consoles, phones and tablets), **Safety** (the preacher's channel), **Playbooks**, **Terminals** (agent sessions and their tokens), and **This device** (its strip size, info line and the panes each view opens with). Stage inputs, performers and backups come later. |
 
-A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section is left-aligned in a column as wide as reads well, never centred in the window.
+A place whose tools aren't built yet shows what it will hold, in one small shared component, never a task number. Every view and section takes its pane's whole width, its text and fields starting on the left and no wider than reads well; a view with nothing to show says so in the middle of its pane (`DESIGN.md` "Fill the space").
 
 ### Panes
 Panes are shown and hidden from the control bar and with shortcuts (`Ctrl`/`Cmd`+`Alt` with `B`, `D`, `C`, `A`). On a wide screen the device remembers what is open, per view, and Settings › Mixing › Layout lists it as a table. The view and its panes sit in the same workspace as the Bible and Songs pages: **Arrange panels** in the control bar moves a pane to another column or edge and resizes it, the side column hides from its divider, and Reset puts the default back; the arrangement is saved on the device. On a phone or a narrow window the view and its panes are tabs.

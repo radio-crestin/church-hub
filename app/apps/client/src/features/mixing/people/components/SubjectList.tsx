@@ -11,7 +11,7 @@ export interface SubjectRow {
   meta: string
 }
 
-interface SubjectListProps {
+export interface SubjectListProps {
   /** Undefined while they are read. */
   rows: SubjectRow[] | undefined
   selectedId: string | null
@@ -70,7 +70,7 @@ export function SubjectList({
           {t('people.noMatch', { query: query.trim() })}
         </p>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-x-2">
           {shown.map((row) => (
             <li key={row.id}>
               <button

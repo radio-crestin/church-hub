@@ -16,7 +16,8 @@ export interface SettingsSearchResult {
 /**
  * Finds the pages and settings whose labels contain every word of `query`,
  * ignoring case and diacritics. A label matches in the app's language or in
- * English (`tEnglish`), as many type "debug" or "backup" whatever the language.
+ * English (`tEnglish`), as many type "debug" or "backup" whatever the language;
+ * a page is also found by its `searchWordsKey`.
  * Pages come before their settings, and an item's subpages follow it.
  */
 export function searchSettings(
@@ -27,8 +28,11 @@ export function searchSettings(
 ): SettingsSearchResult[] {
   const words = normalizeForSearch(query).split(/\s+/).filter(Boolean)
   if (words.length === 0) return []
-  const matches = (key: string) =>
-    [t(key), tEnglish(key)].some((text) => {
+  const matches = (key: string, wordsKey?: string) =>
+    [t, tEnglish].some((translate) => {
+      const text = wordsKey
+        ? `${translate(key)} ${translate(wordsKey)}`
+        : translate(key)
       const folded = normalizeForSearch(text)
       return words.every((word) => folded.includes(word))
     })
@@ -40,9 +44,11 @@ export function searchSettings(
     path: string,
     to: string,
     settings: string[] = [],
+    searchWordsKey?: string,
   ) => {
     const pageLabel = t(pageKey)
-    if (matches(pageKey)) results.push({ label: pageLabel, path, to })
+    if (matches(pageKey, searchWordsKey))
+      results.push({ label: pageLabel, path, to })
     const seen = new Set([pageLabel])
     for (const key of settings) {
       const label = t(key)
@@ -57,7 +63,7 @@ export function searchSettings(
     for (const item of group.items) {
       const pageKey = `settings:${item.labelKey}`
       const path = `${groupLabel} › ${t(pageKey)}`
-      searchPage(pageKey, path, item.to, item.settings)
+      searchPage(pageKey, path, item.to, item.settings, item.searchWordsKey)
       for (const subpage of item.subpages ?? []) {
         const subpagePath = `${path} › ${t(subpage.labelKey)}`
         searchPage(subpage.labelKey, subpagePath, subpage.to, subpage.settings)

@@ -48,7 +48,7 @@ const PHONE_ONE_LINE_ACTIONS =
  * else under it, or always beside it with `oneLineOnPhone`). Below a
  * large screen it stays at the top while the page scrolls under it, covering
  * the scrolling area's top padding too, so stuck or not it sits at the same
- * height. Its title row is one height everywhere, and on a phone every
+ * height; inside a workspace's tab it scrolls, under the tabs that stay. Its title row is one height everywhere, and on a phone every
  * control in it takes taps 44px around it (`.touch-targets` in styles.css).
  */
 export function PageHeader({
@@ -75,7 +75,7 @@ export function PageHeader({
     <header
       ref={ref}
       data-testid="page-header"
-      className="touch-targets flex shrink-0 flex-col max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mt-3 max-lg:bg-app max-lg:pt-3"
+      className="touch-targets flex shrink-0 flex-col max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mt-3 max-lg:bg-app max-lg:pt-3 max-lg:in-data-below-pinned:static"
     >
       <div
         className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap ${oneLineOnPhone ? 'max-md:flex-nowrap max-md:gap-x-2' : ''}`}
@@ -114,7 +114,7 @@ export function PageHeader({
         </div>
         <div
           data-testid="page-header-actions"
-          className={`ml-auto flex shrink-0 flex-wrap items-center gap-2 empty:hidden ${oneLineOnPhone ? PHONE_ONE_LINE_ACTIONS : ''}`}
+          className={`ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden ${oneLineOnPhone ? PHONE_ONE_LINE_ACTIONS : ''}`}
         >
           {actions}
         </div>

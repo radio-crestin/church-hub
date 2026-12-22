@@ -21,7 +21,8 @@ interface SettingsSubpageProps {
 /**
  * A page below a settings item (see `SettingsSubpageDef`): its title, its
  * sections one under the other, and a bar at the bottom. The link back to
- * the page above it is `SettingsLayout`'s.
+ * the page above it is `SettingsLayout`'s. Content marked `data-fills-page`
+ * (an empty state, a list with nothing in it) gets the rest of the page.
  */
 export function SettingsSubpage({
   title,
@@ -43,7 +44,10 @@ export function SettingsSubpage({
         actions={actions}
         descriptionActions={descriptionActions}
       />
-      <div ref={content} className="flex flex-col gap-4">
+      <div
+        ref={content}
+        className="flex flex-col gap-4 has-[>[data-fills-page]]:flex-1"
+      >
         {children}
       </div>
       {footer && (

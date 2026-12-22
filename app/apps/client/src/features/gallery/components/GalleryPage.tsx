@@ -97,13 +97,12 @@ export function GalleryPage() {
 
     if (items.length === 0) {
       return (
-        <div data-testid="gallery-empty">
-          <EmptyState
-            icon={Images}
-            title={t(`empty.${filter}`)}
-            hint={t('empty.hint')}
-          />
-        </div>
+        <EmptyState
+          icon={Images}
+          title={t(`empty.${filter}`)}
+          hint={t('empty.hint')}
+          testId="gallery-empty"
+        />
       )
     }
 

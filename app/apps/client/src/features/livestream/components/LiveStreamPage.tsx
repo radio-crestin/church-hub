@@ -36,15 +36,11 @@ export function LiveStreamPage() {
 
       <StreamSourceStatus />
 
-      <div className="space-y-4 lg:space-y-6 flex-1 lg:overflow-auto">
+      <div className="flex flex-1 flex-col gap-4 *:shrink-0 lg:gap-6 lg:overflow-auto">
         <BroadcastInfo />
         <HlsLivePanel />
 
-        {showScenes && (
-          <div className="rounded-xl border border-line bg-panel p-4">
-            <SceneGrid />
-          </div>
-        )}
+        {showScenes && <SceneGrid />}
       </div>
     </div>
   )

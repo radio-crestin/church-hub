@@ -57,7 +57,7 @@ export function ScheduleList({
   }, [isSearching, searchResults, schedules])
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="relative">
         <Search
           className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-fg-hint"
@@ -99,7 +99,7 @@ export function ScheduleList({
           hint={isSearching ? undefined : t('noSchedulesDescription')}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid grid-cols-1 gap-3">
           {isSearching && (
             <p className="text-sm text-fg-hint">
               {t('search.resultsCount', { count: displaySchedules.length })}

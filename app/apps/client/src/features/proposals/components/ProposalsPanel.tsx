@@ -59,7 +59,7 @@ export function ProposalsPanel({
       {!isCollapsed && (
         <div
           data-testid="proposals-list"
-          className="min-h-0 flex-1 overflow-y-auto scrollbar-thin"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-thin"
         >
           <ProposalsList />
         </div>

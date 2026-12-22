@@ -37,7 +37,7 @@ export function PlayerQueue({ player }: { player: ServerAudioPlayer }) {
         order={state.queueOrder}
         onChange={player.setQueueOrder}
       />
-      <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
+      <div className="flex flex-col scrollbar-thin lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <QueueList
           queue={state.queue}
           currentIndex={state.currentIndex}

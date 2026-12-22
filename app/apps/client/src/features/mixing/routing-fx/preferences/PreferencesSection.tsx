@@ -1,6 +1,8 @@
+import { Settings2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { ConfirmModal } from '~/ui/modal'
+import { EmptyState } from '~/ui/page'
 import { InitialiseConsole } from './InitialiseConsole'
 import { PrefsGroup } from './PrefsGroup'
 import { PREF_LABEL_KEYS } from './prefLabelKeys'
@@ -68,9 +70,12 @@ export function PreferencesSection() {
 
   if (status?.console?.kind !== 'xair') {
     return (
-      <MixingNotice testId="mixing-preferences-not-xair">
-        {t('routingFx.preferences.onlyXair')}
-      </MixingNotice>
+      <EmptyState
+        icon={Settings2}
+        title={t('routingFx.preferences.onlyXair')}
+        panel
+        testId="mixing-preferences-not-xair"
+      />
     )
   }
   if (prefs.isError) {

@@ -37,7 +37,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
 
   return (
     <div
-      className="flex min-w-0 flex-col gap-3 p-3 sm:p-4"
+      className="flex min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4"
       data-testid="broadcast-view"
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">

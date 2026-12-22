@@ -16,10 +16,10 @@ export function getFirstAccessibleRoute(
     return null
   }
 
-  // Sort items by order
+  // In the sidebar's order, but for a page that only moved in the list
   const sortedItems = [...sidebarConfig.items]
     .filter((item) => item.isVisible)
-    .sort((a, b) => a.order - b.order)
+    .sort((a, b) => (a.openOrder ?? a.order) - (b.openOrder ?? b.order))
 
   for (const item of sortedItems) {
     let route: string

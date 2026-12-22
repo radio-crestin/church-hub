@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { moveInSubmenu } from './moveInSubmenu'
+import { useScrollToOpenedSubmenu } from './use-scroll-to-opened-submenu'
 
 interface SidebarSubmenuProps {
   id: string
@@ -24,8 +25,11 @@ export function SidebarSubmenu({
   onBack,
   children,
 }: SidebarSubmenuProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  useScrollToOpenedSubmenu(ref, open)
   return (
     <div
+      ref={ref}
       id={id}
       data-open={open}
       inert={!open}
@@ -35,6 +39,14 @@ export function SidebarSubmenu({
         role="group"
         aria-label={label}
         onKeyDown={(event) => moveInSubmenu(event, onBack)}
+        // Opening scrolls the rows under a still pointer: the second click of
+        // a double-click on the parent must not open one of them.
+        onClickCapture={(event) => {
+          if (event.detail > 1) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+        }}
         className="flex min-h-0 flex-col gap-0.5 overflow-hidden"
       >
         {children}

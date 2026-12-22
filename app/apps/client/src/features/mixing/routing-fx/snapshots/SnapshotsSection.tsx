@@ -1,9 +1,10 @@
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { Camera, ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { ConfirmModal } from '~/ui/modal'
+import { EmptyState } from '~/ui/page'
 import { SaveSnapshotDialog } from './SaveSnapshotDialog'
 import { ScopeDialog } from './ScopeDialog'
 import { SnapshotSlotRow } from './SnapshotSlotRow'
@@ -28,9 +29,12 @@ export function SnapshotsSection() {
   const { status } = useMixingConsole()
   if (status?.console?.kind !== 'xair') {
     return (
-      <MixingNotice testId="mixing-console-snapshots-unsupported">
-        {t('routingFx.snapshots.onlyXair')}
-      </MixingNotice>
+      <EmptyState
+        icon={Camera}
+        title={t('routingFx.snapshots.onlyXair')}
+        panel
+        testId="mixing-console-snapshots-unsupported"
+      />
     )
   }
   return <SnapshotSlots />

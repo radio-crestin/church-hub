@@ -42,17 +42,6 @@ export function RecordingList({
   >('recording_export_stems')
   const reveal = useRecordingAction<{ recordingId: string }>('recording_reveal')
 
-  if (recordings.length === 0) {
-    return (
-      <p
-        data-testid="mixing-recordings-empty"
-        className="px-3 py-6 text-sm text-fg-hint"
-      >
-        {t('recordings.empty')}
-      </p>
-    )
-  }
-
   const confirmDelete = () => {
     if (!deleting) return
     remove.mutate(

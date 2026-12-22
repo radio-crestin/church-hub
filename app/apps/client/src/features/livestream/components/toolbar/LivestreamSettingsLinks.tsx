@@ -57,7 +57,8 @@ export function LivestreamSettingsLinks() {
         </button>
       )}
       {isShown && (
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:mt-0 xl:grid-cols-3">
+        // At most three in a row; the last row's share its whole width.
+        <div className="mt-2 flex flex-wrap gap-2 *:min-w-60 *:grow *:basis-[30%] lg:mt-0">
           {SUBPAGES.map((subpage) => (
             <SettingsLinkButton key={subpage.id} subpage={subpage} />
           ))}
