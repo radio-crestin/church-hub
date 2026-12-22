@@ -2,7 +2,45 @@
 
 > Auto-generated from git history by `app/scripts/generate-changelog.ts`. Do not edit by hand.
 
-## v0.1.115 — 2026-12-20
+## v0.1.117 — 2026-12-22
+
+### What's new
+
+**New**
+
+- The phone code in Settings › Phones works from anywhere, not only on the church Wi-Fi: "Access from anywhere" is on when you open the page, and once you turn it off it stays off.
+
+**Fixed**
+
+- On a computer that also has a VPN, the phone code, the links and the stream address use the church network's address, so phones reach the computer.
+- When Windows Firewall blocks phones, Church Hub says so and shows how to allow them; when it can't tell, it says what to check.
+- Windows' firewall question names Church Hub instead of "Bun", so you know what you are allowing.
+- On Windows, the AI helpers for the sound (Claude Code and Codex) start again, and their terminal shows what they write.
+- When the Bible page follows the screen into a new chapter, it no longer sends the verse on screen again, so a step you just took and the topic it came from stay put.
+- The Bible reading speed you pick stays where you set it, instead of jumping back a moment later.
+- Changes names an X32's input and card routing blocks instead of showing their console address.
+- A room measurement made on Windows lists its recordings the same way as on a Mac or Linux.
+
+### Ce e nou
+
+**Noutăți**
+
+- Codul pentru telefoane din Setări › Telefoane merge de oriunde, nu doar pe Wi-Fi-ul bisericii: „Acces de oriunde” este pornit când deschizi pagina, iar dacă îl oprești, rămâne oprit.
+
+**Corectări**
+
+- Pe un calculator care are și VPN, codul pentru telefoane, linkurile și adresa transmisiunii folosesc adresa din rețeaua bisericii, așa că telefoanele ajung la calculator.
+- Când paravanul de protecție Windows blochează telefoanele, Church Hub îți spune și îți arată cum să le permiți accesul; când nu poate afla, îți spune ce să verifici.
+- Întrebarea paravanului de protecție Windows arată numele Church Hub în loc de „Bun”, ca să știi ce permiți.
+- Pe Windows, ajutorul AI pentru sunet (Claude Code și Codex) pornește din nou, iar terminalul lui arată ce scrie.
+- Când pagina Bibliei urmărește ecranul într-un capitol nou, nu mai trimite din nou versetul de pe ecran, așa că pasul tocmai făcut și tema din care vine rămân neschimbate.
+- Viteza de citire aleasă la Biblie rămâne cea setată, nu mai sare înapoi după o clipă.
+- În Modificări, blocurile de rutare ale intrărilor și ale cardului de la X32 apar cu numele lor, nu cu adresa din mixer.
+- O măsurătoare a sălii făcută pe Windows își arată înregistrările la fel ca pe Mac sau Linux.
+
+<!-- church-hub-notes {"en":{"features":["The phone code in Settings › Phones works from anywhere, not only on the church Wi-Fi: \"Access from anywhere\" is on when you open the page, and once you turn it off it stays off."],"bugFixes":["On a computer that also has a VPN, the phone code, the links and the stream address use the church network's address, so phones reach the computer.","When Windows Firewall blocks phones, Church Hub says so and shows how to allow them; when it can't tell, it says what to check.","Windows' firewall question names Church Hub instead of \"Bun\", so you know what you are allowing.","On Windows, the AI helpers for the sound (Claude Code and Codex) start again, and their terminal shows what they write.","When the Bible page follows the screen into a new chapter, it no longer sends the verse on screen again, so a step you just took and the topic it came from stay put.","The Bible reading speed you pick stays where you set it, instead of jumping back a moment later.","Changes names an X32's input and card routing blocks instead of showing their console address.","A room measurement made on Windows lists its recordings the same way as on a Mac or Linux."]},"ro":{"features":["Codul pentru telefoane din Setări › Telefoane merge de oriunde, nu doar pe Wi-Fi-ul bisericii: „Acces de oriunde” este pornit când deschizi pagina, iar dacă îl oprești, rămâne oprit."],"bugFixes":["Pe un calculator care are și VPN, codul pentru telefoane, linkurile și adresa transmisiunii folosesc adresa din rețeaua bisericii, așa că telefoanele ajung la calculator.","Când paravanul de protecție Windows blochează telefoanele, Church Hub îți spune și îți arată cum să le permiți accesul; când nu poate afla, îți spune ce să verifici.","Întrebarea paravanului de protecție Windows arată numele Church Hub în loc de „Bun”, ca să știi ce permiți.","Pe Windows, ajutorul AI pentru sunet (Claude Code și Codex) pornește din nou, iar terminalul lui arată ce scrie.","Când pagina Bibliei urmărește ecranul într-un capitol nou, nu mai trimite din nou versetul de pe ecran, așa că pasul tocmai făcut și tema din care vine rămân neschimbate.","Viteza de citire aleasă la Biblie rămâne cea setată, nu mai sare înapoi după o clipă.","În Modificări, blocurile de rutare ale intrărilor și ale cardului de la X32 apar cu numele lor, nu cu adresa din mixer.","O măsurătoare a sălii făcută pe Windows își arată înregistrările la fel ca pe Mac sau Linux."]}} -->
+
+## v0.1.115 — 2026-12-21
 
 ### What's new
 
