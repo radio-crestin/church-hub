@@ -2075,8 +2075,12 @@
     "blocked": {
       "title": "Phones on the Wi-Fi can't reach this computer",
       "macos": "Church Hub isn't allowed on the local network. Turn it on in System Settings › Privacy & Security › Local Network, then come back here.",
-      "windows": "Windows Firewall blocks Church Hub. Allow it in Windows Security › Firewall & network protection › Allow an app through firewall, for Private networks, then come back here.",
+      "windows": "Windows Firewall blocks Church Hub. Allow it in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, then come back here. If this message stays, tick Public too. If Church Hub isn't in that list, look for “Bun”, its name in older versions.",
       "anywhere": "Until then, use the link that works from anywhere."
+    },
+    "unknown": {
+      "macos": "Church Hub can't tell yet whether this Mac lets phones in. If it asks, choose Allow. If a phone can't open the link, turn Church Hub on in System Settings › Privacy & Security › Local Network.",
+      "windows": "Church Hub can't tell whether Windows Firewall lets phones in. If Windows asks, choose Allow access. If a phone can't open the link, allow Church Hub in Windows Security › Firewall & network protection › Allow an app through firewall: tick Private, and if it still can't, Public too."
     }
   }
 }

@@ -1,42 +1,40 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
+import { FIREWALL_SCRIPT } from './firewallScript'
 import { createLogger } from '../../utils/logger'
+import { getExternalInterfaces } from '../network'
 
 const logger = createLogger('lan-access')
 const run = promisify(execFile)
 
 /**
- * Whether an enabled inbound Block rule of Windows' firewall covers this
- * program on the network it is on now: what "Cancel" in its "allow on
- * networks" dialog leaves behind. The rule's program is compared as a full
- * path, ignoring case and expanding %ProgramFiles%-style variables, as Windows
- * does. Property values (Block, Inbound, Private) are the same in every
- * Windows language.
+ * Whether Windows' firewall keeps phones on the church network from this
+ * program. Null when it can't be told (no rule yet, or the rules can't be
+ * read), so nobody is told the way is free.
  */
-const SCRIPT = `
-$ErrorActionPreference = 'Stop'
-$categories = @(Get-NetConnectionProfile | ForEach-Object { ([string]$_.NetworkCategory) -replace 'DomainAuthenticated', 'Domain' })
-$program = [IO.Path]::GetFullPath($env:CHURCH_HUB_PROGRAM)
-$rules = @(Get-NetFirewallRule -Direction Inbound -Action Block -Enabled True -ErrorAction SilentlyContinue | Where-Object { $ruleProgram = [string]($_ | Get-NetFirewallApplicationFilter).Program; try { $ruleProgram -and $ruleProgram -ne 'Any' -and [IO.Path]::GetFullPath([Environment]::ExpandEnvironmentVariables($ruleProgram)) -ieq $program } catch { $false } })
-$blocking = @($rules | Where-Object { $ruleProfile = [string]$_.Profile; $ruleProfile -eq 'Any' -or @($categories | Where-Object { $ruleProfile -match $_ }).Count -gt 0 })
-if ($blocking.Count -gt 0) { 'blocked' } else { 'allowed' }
-`
-
-export async function isFirewallBlocking(): Promise<boolean> {
+export async function isFirewallBlocking(): Promise<boolean | null> {
   try {
     const { stdout } = await run(
       'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-Command', SCRIPT],
+      ['-NoProfile', '-NonInteractive', '-Command', FIREWALL_SCRIPT],
       {
         timeout: 15_000,
         windowsHide: true,
-        env: { ...process.env, CHURCH_HUB_PROGRAM: process.execPath },
+        env: {
+          ...process.env,
+          CHURCH_HUB_PROGRAM: process.execPath,
+          CHURCH_HUB_NETWORK: getExternalInterfaces()[0]?.name ?? '',
+        },
       },
     )
-    return stdout.trim() === 'blocked'
+    const answer = stdout.trim()
+    if (answer === 'blocked') return true
+    if (answer === 'allowed') return false
+    if (answer === 'unknown') return null
+    throw new Error(`unexpected answer "${answer}"`)
   } catch (error) {
     logger.warning(`Firewall rules not read: ${error}`)
-    return false
+    return null
   }
 }

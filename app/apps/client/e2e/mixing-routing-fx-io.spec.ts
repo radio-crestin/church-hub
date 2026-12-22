@@ -5,6 +5,7 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { changeRowsSince, lastChangeId } from './helpers/change-rows'
 
 /**
  * Routing & FX › In/Out and Preferences on an XR18 (the UDP emulator): the
@@ -78,7 +79,9 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
 
   test("In/Out lists the XR18's outs, edits them on the console and marks what a room uses", async ({
     page,
+    request,
   }) => {
+    const before = await lastChangeId(request)
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=console&part=routing')
     await expect(
@@ -135,7 +138,9 @@ test.describe('Mixing: Routing & FX › In/Out and Preferences', () => {
     await expect(changes).toContainText('USB 3 tap point')
     await expect(changes).toContainText('USB 3 source')
     await expect(changes).toContainText('Phones source')
-    await expect(changes).not.toContainText('/routing/')
+    const own = await changeRowsSince(changes, before)
+    expect(own.length).toBeGreaterThanOrEqual(3)
+    expect(own.filter((row) => row.includes('/routing/'))).toEqual([])
     // Its values too: the tap and the source in words.
     await expect(changes).toContainText('→ Before EQ')
     await expect(changes).toContainText('→ Bus 1')

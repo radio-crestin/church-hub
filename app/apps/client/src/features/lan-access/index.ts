@@ -1,5 +1,6 @@
 export { LanAccessBlocked } from './components/LanAccessBlocked'
 export { LanAccessTurnsOnNote } from './components/LanAccessTurnsOnNote'
+export { LanAccessUnknown } from './components/LanAccessUnknown'
 export { LanLinkGate } from './components/LanLinkGate'
 export { LAN_ACCESS_KEY, useLanAccess } from './hooks/useLanAccess'
 export type { LanAccess } from './service/lanAccessApi'

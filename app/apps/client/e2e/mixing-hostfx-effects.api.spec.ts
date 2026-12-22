@@ -388,12 +388,16 @@ test.describe('Mixing: Host FX effects on the fake engine', () => {
     const installed = async () =>
       await tool<{
         installed: boolean
+        installing: boolean
         modelPath?: string
         ortLibPath?: string
       }>(request, 'host_fx_voice_isolator', {})
     const install = async () => {
       await tool(request, 'host_fx_voice_isolator', { install: true })
-      await expect.poll(async () => (await installed()).installed).toBe(true)
+      // The files are whole just before the install ends, and until it ends another one is ignored.
+      await expect
+        .poll(installed)
+        .toMatchObject({ installed: true, installing: false })
       return installed()
     }
     const files = await install()

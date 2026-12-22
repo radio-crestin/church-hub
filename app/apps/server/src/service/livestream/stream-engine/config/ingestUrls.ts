@@ -1,4 +1,4 @@
-import { getExternalInterfaces } from '../../../network'
+import { defaultNetworkAddress, getExternalInterfaces } from '../../../network'
 
 /**
  * The ingest is SRT with a passphrase (the ingest key): a caller without it
@@ -22,8 +22,7 @@ export function srtListenerUrl(host: string, port: number, key: string) {
 
 /** This computer's own address and its address on the network, if any. */
 export function ingestAddresses(): { local: string; lan: string | null } {
-  const [lan] = getExternalInterfaces()
-  return { local: '127.0.0.1', lan: lan?.address ?? null }
+  return { local: '127.0.0.1', lan: defaultNetworkAddress() }
 }
 
 /**
@@ -34,7 +33,8 @@ export function ingestAddresses(): { local: string; lan: string | null } {
 export function ingestAddressFor(obsHost: string): string {
   if (['127.0.0.1', 'localhost', '::1'].includes(obsHost)) return '127.0.0.1'
   const prefix = obsHost.split('.').slice(0, 3).join('.')
-  const interfaces = getExternalInterfaces()
-  const sameNetwork = interfaces.find((i) => i.address.startsWith(`${prefix}.`))
-  return (sameNetwork ?? interfaces[0])?.address ?? '127.0.0.1'
+  const sameNetwork = getExternalInterfaces().find((i) =>
+    i.address.startsWith(`${prefix}.`),
+  )
+  return sameNetwork?.address ?? defaultNetworkAddress() ?? '127.0.0.1'
 }

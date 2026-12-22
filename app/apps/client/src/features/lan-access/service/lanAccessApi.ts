@@ -3,8 +3,11 @@ import { fetcher } from '~/utils/fetcher'
 /** Whether the church network reaches this computer (server /api/network/lan-access). */
 export interface LanAccess {
   on: boolean
-  /** The operating system keeps the network out (not allowed, or a firewall). */
-  blocked: boolean
+  /**
+   * The operating system keeps the network out (not allowed, or a firewall);
+   * null when the computer can't tell.
+   */
+  blocked: boolean | null
   /** The computer's operating system, as Node names it (darwin, win32, linux). */
   platform: string
 }

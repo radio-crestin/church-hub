@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
+import { serverPid } from './helpers/server-pid'
 import {
   directViewer,
   type LoadViewer,
@@ -26,18 +27,6 @@ const CHANGES = 20
 const BETWEEN_MS = 500
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/** The PC server's process: the one listening on the test server's port. */
-function serverPid(): string {
-  const port = new URL(SERVER_BASE_URL).port
-  return execFileSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], {
-    stdio: 'pipe',
-    timeout: 5000,
-  })
-    .toString()
-    .trim()
-    .split('\n')[0]
-}
 
 /** The process's CPU time so far (s) and its memory (MB). */
 function usage(pid: string) {
