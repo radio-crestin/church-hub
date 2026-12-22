@@ -15,12 +15,13 @@ import { SidebarItem } from './sidebar-item'
 import { SidebarSubmenu } from './sidebar-submenu'
 import { SidebarSubmenuToggle } from './sidebar-submenu-toggle'
 import type { SidebarItemWithSubmenuProps } from './sidebar-submenu-types'
+import { useClicksAimedAtParent } from './use-clicks-aimed-at-parent'
 import { useSubmenuHover } from './use-submenu-hover'
 
 /**
  * A sidebar page with its submenu under its row: open while the page is on
- * screen, and on every other page while a mouse rests on the row or the
- * submenu. The chevron at its right opens or closes it until the next page;
+ * screen, and on every other page once a mouse rests on the row, until it
+ * leaves the sidebar's list. The chevron at its right opens or closes it until the next page;
  * a click on it while hovering keeps it open. While a row inside is current,
  * the open parent isn't marked selected too.
  *
@@ -46,7 +47,11 @@ export function SidebarItemWithSubmenu({
   const [state, setState] = useState({ place, open: isHere })
   if (state.place !== place) setState({ place, open: isHere })
   const isKeptOpen = state.open && !isRail
-  const hover = useSubmenuHover(!isKeptOpen)
+  const hover = useSubmenuHover(!isKeptOpen, isHere ? null : pathname)
+  const aimedClicks = useClicksAimedAtParent(
+    hover.areaRef,
+    hover.shown === 'hover',
+  )
   const open = isKeptOpen || hover.shown !== null
   const setOpen = (next: boolean) => {
     hover.close()
@@ -74,6 +79,7 @@ export function SidebarItemWithSubmenu({
     <div
       ref={hover.areaRef}
       {...hover.handlers}
+      {...aimedClicks}
       className="flex flex-col gap-0.5"
     >
       <div
@@ -108,7 +114,6 @@ export function SidebarItemWithSubmenu({
       <SidebarSubmenu
         id={id}
         open={open}
-        openedByHover={hover.shown === 'hover'}
         label={submenuLabel}
         onBack={() => {
           if (isRail) hover.close()

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { isWebApp } from '~/config'
 import { useIsPhone } from '~/hooks/useIsPhone'
+import { ignoreSecondClick } from './ignore-second-click'
 import { SidebarAccountRow } from './sidebar-account-row'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
@@ -246,6 +247,7 @@ export function Sidebar({
 
         <nav
           data-peeking={isPeeking || undefined}
+          onClickCapture={ignoreSecondClick}
           className="flex-1 flex flex-col p-2 overflow-y-auto scrollbar-thin data-peeking:relative data-peeking:z-20 data-peeking:-my-px data-peeking:border-y data-peeking:w-fit data-peeking:min-w-56 data-peeking:max-w-72 data-peeking:border-r data-peeking:border-line data-peeking:bg-panel data-peeking:shadow-popover"
         >
           {groupSidebarItems(menuItems).map((group, index) => (

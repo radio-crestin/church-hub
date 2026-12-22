@@ -8,17 +8,20 @@ import {
 
 /** A pointer crossing the row on its way elsewhere is gone by then. */
 const HOVER_DELAY_MS = 150
-/** How long the pointer may be off the row and its submenu before it folds. */
+/** How long the pointer may be off the sidebar's list before the submenu folds. */
 const LEAVE_MS = 300
 
 /**
- * Whether a mouse resting on a sidebar row, or on its submenu under it, holds
- * the submenu open (or `showFromKeys` was called). It folds once the pointer
- * or the focus has left both, or on Escape. A row that slides under a pointer
- * at rest (another list folded) isn't hovered until the pointer moves.
- * `enabled` is false while the submenu is open anyway.
+ * Whether a mouse resting on a sidebar row holds its submenu open, under it
+ * (or `showFromKeys` was called). The rows slide as it folds, so it stays
+ * open while the pointer is anywhere on the sidebar's list, where the next
+ * click may go; it folds once the pointer or the focus has left, on Escape,
+ * and on going to another page (`elsewhere`: its path, null on the row's own
+ * page). A row that slides under a pointer at rest (another list folded)
+ * isn't hovered until the pointer moves. `enabled` is false while the submenu
+ * is open anyway.
  */
-export function useSubmenuHover(enabled: boolean) {
+export function useSubmenuHover(enabled: boolean, elsewhere: string | null) {
   /** Around the row and its submenu. */
   const areaRef = useRef<HTMLDivElement>(null)
   const [asked, setAsked] = useState<'hover' | 'keys' | null>(null)
@@ -37,6 +40,12 @@ export function useSubmenuHover(enabled: boolean) {
     clearTimeout(timer.current)
     setAsked(null)
   }
+  const foldSoon = () =>
+    after(LEAVE_MS, () => {
+      // The keyboard is in the submenu: it folds when the focus leaves it.
+      if (!focusedRow(':focus-visible')) close()
+    })
+  const list = () => areaRef.current?.closest('nav')
   const focusedRow = (selector: ':focus' | ':focus-visible') =>
     areaRef.current?.querySelector(`[data-submenu-row]${selector}`)
 
@@ -47,6 +56,11 @@ export function useSubmenuHover(enabled: boolean) {
     asksOnMove.current = true
   }, [enabled])
   useEffect(() => {
+    if (elsewhere === null) return
+    clearTimeout(timer.current)
+    setAsked(null)
+  }, [elsewhere])
+  useEffect(() => {
     const onMove = ({ clientX, clientY }: globalThis.PointerEvent) => {
       lastMove.current = { x: clientX, y: clientY }
     }
@@ -54,8 +68,23 @@ export function useSubmenuHover(enabled: boolean) {
     return () => document.removeEventListener('pointermove', onMove)
   }, [])
 
-  // Wherever the focus is; the key goes on to the page's own Escape too.
   const isShown = shown !== null
+  useEffect(() => {
+    const listElement = list()
+    if (!isShown || !listElement) return
+    const onEnter = () => clearTimeout(timer.current)
+    const onLeave = (event: globalThis.PointerEvent) => {
+      if (event.pointerType === 'mouse') foldSoon()
+    }
+    listElement.addEventListener('pointerenter', onEnter)
+    listElement.addEventListener('pointerleave', onLeave)
+    return () => {
+      listElement.removeEventListener('pointerenter', onEnter)
+      listElement.removeEventListener('pointerleave', onLeave)
+    }
+  }, [isShown])
+
+  // Wherever the focus is; the key goes on to the page's own Escape too.
   useEffect(() => {
     if (!isShown) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -97,11 +126,12 @@ export function useSubmenuHover(enabled: boolean) {
       onPointerLeave: (event: PointerEvent) => {
         if (event.pointerType !== 'mouse') return
         if (!shown) close()
-        // The keyboard is in the submenu: it folds when the focus leaves it.
-        else if (!focusedRow(':focus-visible')) after(LEAVE_MS, close)
       },
       onBlur: (event: FocusEvent) => {
-        if (!areaRef.current?.contains(event.relatedTarget)) close()
+        if (!shown || areaRef.current?.contains(event.relatedTarget)) return
+        // A press on another page's row takes the focus: folding now would
+        // slide that row away before the press ends.
+        if (shown === 'keys' || !list()?.matches(':hover')) foldSoon()
       },
     },
   }
