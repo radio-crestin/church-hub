@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '~/ui/button/Button'
 import { createLogger } from '~/utils/logger'
 import { LanAccessBlocked } from './LanAccessBlocked'
+import { LanAccessUnknown } from './LanAccessUnknown'
 import { useLanAccess } from '../hooks/useLanAccess'
 
 const logger = createLogger('lan-access')
@@ -21,7 +22,8 @@ interface LanLinkGateProps {
  * Shows a link for the church network only once that network may reach
  * this computer. The first time, one line says why and a button lets it in:
  * that is when the operating system asks to "find devices on your local
- * network" (T-286), never at launch. Blocked, it says how to allow it.
+ * network" (T-286), never at launch. Blocked, it says how to allow it;
+ * when that can't be told, what to check if a phone doesn't get in.
  */
 export function LanLinkGate({
   children,
@@ -56,7 +58,15 @@ export function LanLinkGate({
       </div>
     )
   }
-  if (!lanAccess.blocked) return children
+  if (lanAccess.blocked === false) return children
+  if (lanAccess.blocked === null) {
+    return (
+      <div className="flex flex-col gap-4">
+        {children}
+        <LanAccessUnknown platform={lanAccess.platform} />
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col gap-4">
       <LanAccessBlocked platform={lanAccess.platform} anywhere={anywhere} />

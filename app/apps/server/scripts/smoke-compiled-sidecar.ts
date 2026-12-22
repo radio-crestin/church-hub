@@ -23,6 +23,10 @@
  * (scripts/release/buildMacosSigned.ts runs it on every signed build).
  * SMOKE_PORT moves it off port 3098.
  *
+ * On a GitHub-hosted Windows machine, and nowhere else, it also makes an
+ * ordinary user and firewall rules, to see the sidecar read the firewall as
+ * that user (smokeWindowsFirewall.ts), and removes them.
+ *
  * Prints one line per check and exits 1 on the first failure.
  */
 import { execFileSync } from 'node:child_process'
@@ -43,10 +47,16 @@ import { dirname, join, resolve } from 'node:path'
 import { type Subprocess, spawn } from 'bun'
 
 import { MIDI_NATIVE_RESOURCE, midiPrebuildFile } from './midiPrebuildFile'
+import { runWindowsPowerShell } from './runWindowsPowerShell'
 import { setLinuxRunpath } from './setLinuxRunpath'
 import { signMacBinary } from './signMacBinary'
 import { smokeMcpBridge } from './smokeMcpBridge'
 import { smokeTerminal } from './smokeTerminal'
+import {
+  canSmokeWindowsFirewall,
+  smokeWindowsFirewall,
+} from './smokeWindowsFirewall'
+import { windowsMetadata } from './windowsMetadata'
 import { WORKER_ENTRYPOINTS } from './workerEntrypoints'
 import { Database } from 'bun:sqlite'
 import {
@@ -190,6 +200,7 @@ async function compile(binaryPath: string) {
       '--target',
       'bun',
       '--env=CHURCH_HUB_BUILD_*',
+      ...windowsMetadata(),
       '--bundle',
       resolve(import.meta.dir, '../src/index.ts'),
       ...WORKER_ENTRYPOINTS.map((entry) =>
@@ -212,6 +223,19 @@ async function compile(binaryPath: string) {
 }
 
 /**
+ * The names Windows shows for the sidecar, from its version info: its
+ * firewall's question reads "<FileDescription>, published by <CompanyName>".
+ */
+function windowsNames(binaryPath: string): Record<string, string> {
+  const names = runWindowsPowerShell(
+    '(Get-Item -LiteralPath $env:SMOKE_BINARY).VersionInfo | Select-Object ProductName, FileDescription, CompanyName | ConvertTo-Json',
+    { SMOKE_BINARY: binaryPath },
+  )
+  process.stdout.write(`  version info: ${names}\n`)
+  return JSON.parse(names)
+}
+
+/**
  * Drains a pipe into `output`: an unread pipe fills (~4 KiB on Windows) and
  * blocks the child on its next log line.
  */
@@ -227,7 +251,7 @@ function drain(stream: ReadableStream<Uint8Array>, sink: 'stdout' | 'stderr') {
   })()
 }
 
-async function waitForServer(proc: Subprocess, url: string) {
+async function waitForServer(proc: Subprocess | null, url: string) {
   for (let attempt = 0; attempt < 240; attempt++) {
     // A fetch that connects but never answers is cancelled and retried.
     try {
@@ -236,7 +260,7 @@ async function waitForServer(proc: Subprocess, url: string) {
     } catch {
       // not ready yet
     }
-    if (proc.exitCode != null)
+    if (proc && proc.exitCode != null)
       throw new Error(`sidecar exited early with code ${proc.exitCode}`)
     await Bun.sleep(500)
   }
@@ -335,12 +359,12 @@ function comparablePath(file: string): string {
 }
 
 /** A cookie signed in as the fresh install's super admin. */
-async function adminCookie(): Promise<string> {
+async function adminCookie(baseUrl = BASE_URL): Promise<string> {
   const users = (await (
-    await fetch(`${BASE_URL}/api/auth/local-users`)
+    await fetch(`${baseUrl}/api/auth/local-users`)
   ).json()) as { data: { id: number; isSuperAdmin: boolean }[] }
   const admin = users.data.find((user) => user.isSuperAdmin)
-  const login = await fetch(`${BASE_URL}/api/auth/login`, {
+  const login = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ userId: admin?.id }),
@@ -417,6 +441,17 @@ async function main() {
       await check('the build bakes in CHURCH_HUB_BUILD_BACKEND_URL', () =>
         readFileSync(binaryPath).includes(Buffer.from(BAKED_BACKEND_URL)),
       )
+      if (process.platform === 'win32') {
+        await check(
+          `Windows names the sidecar ${PRODUCT_NAME}, not Bun by Oven (its firewall's question)`,
+          () => {
+            const names = windowsNames(binaryPath)
+            return ['ProductName', 'FileDescription', 'CompanyName'].every(
+              (key) => names[key] === PRODUCT_NAME,
+            )
+          },
+        )
+      }
     }
 
     proc = spawn({
@@ -822,6 +857,25 @@ async function main() {
       'no ReferenceError on the way',
       () => !output.stderr.includes('ReferenceError'),
     )
+    if (canSmokeWindowsFirewall()) {
+      proc.kill()
+      await proc.exited
+      await check(
+        "run by an ordinary Windows user, the sidecar sees that Windows' firewall blocks it, and says so when it can't tell",
+        () =>
+          smokeWindowsFirewall({
+            binaryPath,
+            clientDist: join(resourcesDir, CLIENT_DIST_RESOURCE),
+            port: PORT + 1,
+            waitForServer: (url) => waitForServer(null, url),
+            adminCookie,
+          }),
+      )
+    } else if (process.platform === 'win32') {
+      process.stdout.write(
+        '  Firewall check skipped: it makes a Windows user, on GitHub-hosted machines only\n',
+      )
+    }
   } finally {
     proc?.kill()
     // Windows keeps the .exe locked until the process has exited
