@@ -118,10 +118,7 @@ export const SongCard = forwardRef<HTMLDivElement, SongCardProps>(
           <div className="flex-1 min-w-0">
             {hasHighlight ? (
               <h3 className="text-sm font-medium text-fg truncate">
-                <span
-                  data-testid="song-card-title"
-                  className="[&_mark]:bg-yellow-300 [&_mark]:dark:bg-yellow-400/60 [&_mark]:rounded-sm [&_mark]:px-0.5"
-                >
+                <span data-testid="song-card-title">
                   <HighlightedText text={song.highlightedTitle!} />
                 </span>
                 {categorySuffix && (
@@ -182,7 +179,7 @@ export const SongCard = forwardRef<HTMLDivElement, SongCardProps>(
             {song.matchedContent && (
               <p
                 data-testid="song-card-snippet"
-                className="text-sm text-fg-hint mt-1 line-clamp-2 [&_mark]:bg-yellow-300 [&_mark]:dark:bg-yellow-400/60 [&_mark]:rounded-sm [&_mark]:px-0.5"
+                className="text-sm text-fg-hint mt-1 line-clamp-2"
               >
                 <HighlightedText text={song.matchedContent} />
               </p>

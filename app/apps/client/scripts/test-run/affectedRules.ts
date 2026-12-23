@@ -109,6 +109,16 @@ export const AFFECTED_RULES: AffectedRule[] = [
   },
   { files: /^app\/packages\/chat-crypto\//, specs: /^chat-crypto|chat-key/ },
   { files: /^app\/packages\/mixer-osc\//, specs: /^mixing-/ },
+  {
+    files:
+      /^app\/apps\/client\/src\/(ui\/page\/|features\/settings\/components\/Settings(Shell|Subpage)|features\/workspace\/components\/WorkspaceTabs)/,
+    specs: /sections-fill-space/,
+  },
+  {
+    files:
+      /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
+    specs: /^sidebar-|custom-page|whatsapp-opens/,
+  },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {
     files: /^churchhub-backend\/src\/(signal|live)\//,

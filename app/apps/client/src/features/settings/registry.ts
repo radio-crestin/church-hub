@@ -114,6 +114,11 @@ export interface SettingsNavItemDef {
    */
   pcOnly?: boolean
   /**
+   * Words people also look for it by that aren't in its label (a name it had
+   * before), as a `namespace:key` i18n key: for the settings search only.
+   */
+  searchWordsKey?: string
+  /**
    * The settings shown on this page, as `namespace:key` i18n keys of their
    * visible labels: what the settings search finds and highlights.
    */
@@ -385,6 +390,7 @@ export const SETTINGS_GROUPS: SettingsNavGroupDef[] = [
         // The church PC's mixer and the agents on it.
         id: 'mixing',
         labelKey: 'nav.items.mixing',
+        searchWordsKey: 'settings:nav.searchWords.mixing',
         icon: SlidersHorizontal,
         to: '/settings/mixing',
         pcOnly: true,

@@ -18,7 +18,8 @@ interface StageRowItemProps {
 
 /**
  * One console input on the stage: the channel, each mic and source on it (each
- * opens its own editor), who stands there, phantom and what to watch.
+ * opens its own editor), who stands there, phantom and what to watch. In columns
+ * where its list has the room, else in lines under the channel.
  */
 export function StageRowItem({
   row,
@@ -53,7 +54,7 @@ export function StageRowItem({
   return (
     <li
       data-testid={`mixing-stage-row-${row.key}`}
-      className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-2 py-1.5 text-sm md:grid-cols-[2.5rem_7rem_1fr_9rem_3rem]"
+      className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-2 py-1.5 text-sm @xl:grid-cols-[2.5rem_7rem_1fr_9rem_3rem]"
     >
       <span className="font-mono text-xs tabular-nums text-fg-hint">
         {row.channel ?? '—'}
@@ -64,7 +65,7 @@ export function StageRowItem({
             ? t('stage.channel', { n: row.channel })
             : t('stage.unplugged'))}
       </span>
-      <span className="col-[2/-1] -mx-2 flex min-w-0 flex-wrap md:col-auto">
+      <span className="col-[2/-1] -mx-2 flex min-w-0 flex-wrap @xl:col-auto">
         {items.length > 0 ? (
           items.map((item) => (
             <StageItemButton
@@ -85,17 +86,17 @@ export function StageRowItem({
           />
         )}
       </span>
-      <span className="col-[2/-1] truncate text-fg-label md:col-auto">
+      <span className="col-[2/-1] truncate text-fg-label @xl:col-auto">
         {row.people.join(', ') || '—'}
       </span>
       {live?.phantom !== undefined && (
-        <span className="col-start-3 row-start-1 text-xs text-fg-hint md:col-start-auto md:row-start-auto">
+        <span className="col-start-3 row-start-1 text-xs text-fg-hint @xl:col-start-auto @xl:row-start-auto">
           {live.phantom ? (
             t('stage.phantom')
           ) : (
             <>
-              <span className="md:hidden">{t('stage.phantomOff')}</span>
-              <span className="max-md:hidden">{t('stage.off')}</span>
+              <span className="@xl:hidden">{t('stage.phantomOff')}</span>
+              <span className="@max-xl:hidden">{t('stage.off')}</span>
             </>
           )}
         </span>

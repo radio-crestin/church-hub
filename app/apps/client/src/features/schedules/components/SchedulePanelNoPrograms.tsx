@@ -1,6 +1,8 @@
 import { CalendarDays } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { EmptyState } from '~/ui/page'
+
 interface SchedulePanelNoProgramsProps {
   /** Whether this user may make programs (the header's green +). */
   canCreate: boolean
@@ -13,17 +15,11 @@ export function SchedulePanelNoPrograms({
   const { t } = useTranslation('schedules')
 
   return (
-    <div
-      data-testid="schedule-panel-no-programs"
-      className="px-4 py-6 text-center"
-    >
-      <CalendarDays className="w-8 h-8 mx-auto mb-2 text-fg-hint" />
-      <p className="text-sm text-fg-hint">{t('panel.noSchedules')}</p>
-      {canCreate && (
-        <p className="text-xs text-fg-hint mt-1">
-          {t('panel.noSchedulesDescription')}
-        </p>
-      )}
-    </div>
+    <EmptyState
+      icon={CalendarDays}
+      title={t('panel.noSchedules')}
+      hint={canCreate ? t('panel.noSchedulesDescription') : undefined}
+      testId="schedule-panel-no-programs"
+    />
   )
 }

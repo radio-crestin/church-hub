@@ -97,6 +97,8 @@ interface BaseMenuItem {
   isVisible: boolean
   /** The section the operator put this page in; unset means its default one. */
   group?: SidebarGroupId
+  /** Its place when choosing the page opened first, where that isn't `order`. */
+  openOrder?: number
   /** Optional settings for shortcuts and navigation behavior */
   settings?: SidebarItemSettings
 }

@@ -25,6 +25,7 @@ import {
   Pencil,
   Play,
   Search,
+  SearchX,
   Square,
   Trash2,
 } from 'lucide-react'
@@ -41,6 +42,7 @@ import {
   PanelHeaderButton,
 } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
+import { EmptyState } from '~/ui/page'
 import { ClearSearchButton } from '~/ui/search'
 import type { SelectOption } from '~/ui/select'
 import { useToast } from '~/ui/toast'
@@ -900,7 +902,7 @@ export function SchedulePanel({
 
           <div
             ref={listRef}
-            className="flex-1 overflow-y-auto scrollbar-thin min-h-0"
+            className="flex flex-1 flex-col overflow-y-auto scrollbar-thin min-h-0"
           >
             {isLoading ? (
               <div className="px-4 py-6 text-center text-sm text-fg-hint">
@@ -910,27 +912,16 @@ export function SchedulePanel({
               <SchedulePanelNoPrograms canCreate={canCreateProgram} />
             ) : displayItems.length === 0 ? (
               isSearching ? (
-                <div className="px-4 py-6 text-center text-sm text-fg-hint">
-                  {t('panel.noResults')}
-                </div>
+                <EmptyState icon={SearchX} title={t('panel.noResults')} />
               ) : (
-                <div
-                  data-testid="schedule-panel-empty-program"
-                  className="px-4 py-6 text-center"
-                >
-                  <CalendarDays
-                    className="w-8 h-8 mx-auto mb-2 text-fg-hint"
-                    strokeWidth={1}
-                  />
-                  <p className="text-sm text-fg-hint">
-                    {t('panel.emptySchedule')}
-                  </p>
-                  {canEditProgram && (
-                    <p className="text-xs text-fg-hint mt-1">
-                      {t('panel.emptyScheduleHint')}
-                    </p>
-                  )}
-                </div>
+                <EmptyState
+                  icon={CalendarDays}
+                  title={t('panel.emptySchedule')}
+                  hint={
+                    canEditProgram ? t('panel.emptyScheduleHint') : undefined
+                  }
+                  testId="schedule-panel-empty-program"
+                />
               )
             ) : (
               <DndContext

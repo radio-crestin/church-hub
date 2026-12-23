@@ -199,9 +199,9 @@
       "openSettings": "Deschide setările MIDI"
     },
     "mixer": {
-      "title": "Configurează sunetul în Mixaj",
-      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul și alege mixajul implicit și excepțiile în Mixaj.",
-      "openSetup": "Deschide Mixaj"
+      "title": "Configurează sunetul în pagina Mixer",
+      "description": "Cu un mixer digital precum Behringer X32 sau XR18, Church Hub poate potrivi mixajul pentru fiecare scenă și fiecare cântare. Conectează mixerul și alege mixajul implicit și excepțiile în pagina Mixer.",
+      "openSetup": "Deschide pagina Mixer"
     },
     "youtube": {
       "title": "Intră live pe YouTube",
@@ -361,8 +361,8 @@
     },
     "cameraSync": {
       "title": "Sincronizarea camerelor",
-      "description": "Potrivește imaginea camerelor cu sunetul de la mixer: un test cu blitz și bip din Mixaj măsoară fiecare cameră și setează OBS în locul tău.",
-      "open": "Deschide sincronizarea camerelor în Mixaj"
+      "description": "Potrivește imaginea camerelor cu sunetul de la mixer: un test cu blitz și bip din pagina Mixer măsoară fiecare cameră și setează OBS în locul tău.",
+      "open": "Deschide sincronizarea camerelor în pagina Mixer"
     }
   },
   "sourceSettings": {

@@ -1,16 +1,21 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
+import {
+  ChevronRight,
+  Lock,
+  MonitorSmartphone,
+  SquareTerminal,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
+import { EmptyState } from '~/ui/page'
 import { NewTerminalCard } from './NewTerminalCard'
 import { OtherDevicesRow } from './OtherDevicesRow'
 import { SessionModeSwitch } from './SessionModeSwitch'
 import { TerminalPane } from './TerminalPane'
 import { TerminalStatusBar } from './TerminalStatusBar'
-import { MixingNotice } from '../../components/MixingNotice'
 import { MixingRequestError } from '../../service/MixingRequestError'
 import { SELECTED_TERMINAL_KEY, TERMINAL_VIEW_PERMISSIONS } from '../constants'
 import { ConversationPane } from '../conversation/components/ConversationPane'
@@ -80,17 +85,23 @@ export function TerminalsView({
 
   if (!canWatch) {
     return (
-      <MixingNotice testId="mixing-terminals-locked">
-        {t('terminals.locked')}
-      </MixingNotice>
+      <EmptyState
+        icon={Lock}
+        title={t('terminals.locked')}
+        panel
+        testId="mixing-terminals-locked"
+      />
     )
   }
   // Another device while "Terminals from other devices" is off.
   if (list.error instanceof MixingRequestError && list.error.status === 403) {
     return (
-      <MixingNotice testId="mixing-terminals-other-devices-off">
-        {t('terminals.otherDevices.off')}
-      </MixingNotice>
+      <EmptyState
+        icon={MonitorSmartphone}
+        title={t('terminals.otherDevices.off')}
+        panel
+        testId="mixing-terminals-other-devices-off"
+      />
     )
   }
 
@@ -98,7 +109,7 @@ export function TerminalsView({
   return (
     <>
       {showForm && (
-        <div className="w-full max-w-2xl">
+        <div>
           <NewTerminalCard
             onStarted={(terminal) => {
               select(terminal.id)
@@ -110,12 +121,12 @@ export function TerminalsView({
         </div>
       )}
       {terminals.length === 0 && !canRun && list.isSuccess && (
-        <p
-          className="text-sm text-fg-hint"
-          data-testid="mixing-terminals-empty"
-        >
-          {t('terminals.empty')}
-        </p>
+        <EmptyState
+          icon={SquareTerminal}
+          title={t('terminals.empty')}
+          panel
+          testId="mixing-terminals-empty"
+        />
       )}
       {current && (
         <div

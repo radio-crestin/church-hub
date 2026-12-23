@@ -76,7 +76,9 @@ export function WorkspaceTabs({
         <div
           role="tabpanel"
           data-testid={`workspace-panel-${active.id}`}
-          className="min-w-0"
+          data-below-pinned
+          // At least the height the page has left, for a tab with little in it.
+          className="flex min-w-0 flex-1 flex-col *:shrink-0 *:grow"
         >
           {active.render()}
         </div>

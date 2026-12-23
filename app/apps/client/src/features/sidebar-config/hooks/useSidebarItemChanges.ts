@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '~/ui/toast'
 import { useSidebarConfig } from './useSidebarConfig'
 import type { SidebarGroupId, SidebarMenuItem } from '../types'
+import { keepMixingPlace } from '../utils/mixingPlace'
 import { withAlwaysInWindow } from '../utils/withAlwaysInWindow'
 
 /**
@@ -64,7 +65,8 @@ export function useSidebarItemChanges() {
       const at = rest.findIndex((item) => item.id === neighbourId)
       if (!moving || at === -1) return
       rest.splice(side === 'before' ? at : at + 1, 0, moving)
-      save(rest.map((item, order) => ({ ...item, order })))
+      const items = rest.map((item, order) => ({ ...item, order }))
+      save(keepMixingPlace(items, itemId))
     },
     [config, save],
   )

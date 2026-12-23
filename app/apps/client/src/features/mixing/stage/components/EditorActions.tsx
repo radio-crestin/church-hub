@@ -23,7 +23,7 @@ export function EditorActions({
 }: EditorActionsProps) {
   const { t } = useTranslation('mixing')
   return (
-    <div className="flex items-center gap-2 pt-1">
+    <div className="flex flex-wrap items-center gap-2 pt-1">
       {onRemove && (
         <Button
           type="button"
@@ -36,24 +36,25 @@ export function EditorActions({
           {t('stage.remove')}
         </Button>
       )}
-      <span className="flex-1" />
-      <Button
-        type="button"
-        variant="secondary"
-        className="h-11 md:h-9"
-        onClick={onCancel}
-        data-testid={`${testId}-cancel`}
-      >
-        {t('stage.cancel')}
-      </Button>
-      <Button
-        type="submit"
-        className="h-11 md:h-9"
-        disabled={!canEdit || !canSave || saving}
-        data-testid={`${testId}-save`}
-      >
-        {t('stage.save')}
-      </Button>
+      <div className="ml-auto flex flex-wrap justify-end gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="h-11 md:h-9"
+          onClick={onCancel}
+          data-testid={`${testId}-cancel`}
+        >
+          {t('stage.cancel')}
+        </Button>
+        <Button
+          type="submit"
+          className="h-11 md:h-9"
+          disabled={!canEdit || !canSave || saving}
+          data-testid={`${testId}-save`}
+        >
+          {t('stage.save')}
+        </Button>
+      </div>
     </div>
   )
 }

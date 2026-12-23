@@ -1,9 +1,10 @@
+import { Gauge } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsSection } from '~/features/settings'
+import { EmptyState } from '~/ui/page'
 import { ConsoleMeter } from './ConsoleMeter'
 import { consoleMeterGroups } from './consoleMeterGroups'
-import { MixingNotice } from '../../components/MixingNotice'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 
@@ -20,9 +21,12 @@ export function MetersSection() {
 
   if (!hasMeters) {
     return (
-      <MixingNotice testId="mixing-console-meters-none">
-        {t('routingFx.meters.none')}
-      </MixingNotice>
+      <EmptyState
+        icon={Gauge}
+        title={t('routingFx.meters.none')}
+        panel
+        testId="mixing-console-meters-none"
+      />
     )
   }
   return (

@@ -26,11 +26,13 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
   const state = status?.state ?? 'disconnected'
 
   if (isLoading || (isConnected && !mix)) {
-    return <EmptyState icon={SlidersHorizontal} title={t('empty.loading')} />
+    return (
+      <EmptyState icon={SlidersHorizontal} title={t('empty.loading')} panel />
+    )
   }
 
   if (state === 'connecting') {
-    return <EmptyState icon={Cable} title={t('empty.connecting')} />
+    return <EmptyState icon={Cable} title={t('empty.connecting')} panel />
   }
 
   if (state === 'reconnecting' && !mix) {
@@ -39,6 +41,7 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
         icon={WifiOff}
         title={t('empty.notAnsweringTitle')}
         hint={t('empty.notAnsweringHint')}
+        panel
       />
     )
   }
@@ -49,6 +52,8 @@ export function ConsoleGate({ onOpenSetup, children }: ConsoleGateProps) {
         icon={Unplug}
         title={t('empty.disconnectedTitle')}
         hint={canSetup ? t('empty.disconnectedHint') : t('empty.askToConnect')}
+        panel
+        testId="mixing-no-console"
         action={
           canSetup && (
             <Button

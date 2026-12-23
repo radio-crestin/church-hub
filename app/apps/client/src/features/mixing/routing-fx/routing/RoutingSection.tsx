@@ -1,5 +1,7 @@
+import { Cable } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { EmptyState } from '~/ui/page'
 import { RoutingGroup } from './RoutingGroup'
 import { RoutingRow } from './RoutingRow'
 import { usedByLines } from './usedByLines'
@@ -43,9 +45,12 @@ export function RoutingSection() {
 
   if (status?.console?.kind !== 'xair') {
     return (
-      <MixingNotice testId="mixing-routing-not-xair">
-        {t('routingFx.routing.onlyXair')}
-      </MixingNotice>
+      <EmptyState
+        icon={Cable}
+        title={t('routingFx.routing.onlyXair')}
+        panel
+        testId="mixing-routing-not-xair"
+      />
     )
   }
   if (routing.isError) {

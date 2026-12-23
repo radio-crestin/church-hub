@@ -226,7 +226,7 @@ export function SongDiscoveryScreen({
           />
         </aside>
 
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0">
           {openChanged ? (
             <ChangedSongPanel
               item={openChanged}
@@ -244,6 +244,7 @@ export function SongDiscoveryScreen({
             <EmptyState
               icon={Sparkles}
               title={emptyText ?? t('selectPrompt')}
+              panel
             />
           )}
         </main>

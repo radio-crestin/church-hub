@@ -1,31 +1,47 @@
 {
-  "0.1.117": {
+  "0.1.118": {
     "en": {
       "features": [
-        "The phone code in Settings › Phones works from anywhere, not only on the church Wi-Fi: \"Access from anywhere\" is on when you open the page, and once you turn it off it stays off."
+        "The phone code in Settings › Phones works from anywhere, not only on the church Wi-Fi: \"Access from anywhere\" is on when you open the page, and once you turn it off it stays off.",
+        "Pages use all the space they have: no more holes beside or under cards, and a message like \"No mixer connected\" fills its panel. You will see it most in Mixing, Songs, the Bible, Presentations, Music, Gallery and Settings › Backup.",
+        "Rest the mouse on Mixing in the sidebar and its views open right under it, also when the sidebar is narrowed to icons; they fold when you leave. Mixing is now the last page in the list, unless you moved it yourself.",
+        "In a song's preview, the chords choice is a guitar icon at the bottom left, so the slide has more room. The guitar is filled when you use other chords than the default ones.",
+        "The button that chooses which screen the preview shows has a clearer icon, a monitor with two arrows, and names the screen when you point at it."
       ],
       "bugFixes": [
         "On a computer that also has a VPN, the phone code, the links and the stream address use the church network's address, so phones reach the computer.",
         "When Windows Firewall blocks phones, Church Hub says so and shows how to allow them; when it can't tell, it says what to check.",
-        "Windows' firewall question names Church Hub instead of \"Bun\", so you know what you are allowing.",
         "On Windows, the AI helpers for the sound (Claude Code and Codex) start again, and their terminal shows what they write.",
         "When the Bible page follows the screen into a new chapter, it no longer sends the verse on screen again, so a step you just took and the topic it came from stay put.",
+        "Windows' firewall question names Church Hub instead of \"Bun\", so you know what you are allowing.",
+        "The chords and screen menus of the preview are no longer cut off, and in a narrow preview Previous and Next stay whole and centred.",
+        "On a phone, the way back from Mixing's settings is visible again, and the buttons in Settings › Livestream fit the screen.",
+        "On a phone, a long presentation title no longer pushes every presentation's menu off the screen.",
         "The Bible reading speed you pick stays where you set it, instead of jumping back a moment later.",
+        "The words a search found are highlighted the same way in Songs, the Bible and Presentations.",
         "Changes names an X32's input and card routing blocks instead of showing their console address.",
         "A room measurement made on Windows lists its recordings the same way as on a Mac or Linux."
       ]
     },
     "ro": {
       "features": [
-        "Codul pentru telefoane din Setări › Telefoane merge de oriunde, nu doar pe Wi-Fi-ul bisericii: „Acces de oriunde” este pornit când deschizi pagina, iar dacă îl oprești, rămâne oprit."
+        "Codul pentru telefoane din Setări › Telefoane merge de oriunde, nu doar pe Wi-Fi-ul bisericii: „Acces de oriunde” este pornit când deschizi pagina, iar dacă îl oprești, rămâne oprit.",
+        "Paginile folosesc tot spațiul pe care îl au: nu mai rămân goluri lângă carduri sau sub ele, iar un mesaj ca „Niciun mixer conectat” umple tot panoul. Se vede cel mai bine în Mixer, Cântări, Biblia, Prezentări, Muzică, Galerie și Setări › Copie de rezervă.",
+        "Ține mouse-ul pe Mixer în bara laterală și vederile lui se deschid chiar sub el, și când bara e restrânsă la pictograme; se închid când pleci de acolo. Pagina, numită până acum Mixaj, este ultima din listă, dacă nu ai mutat-o tu.",
+        "În previzualizarea unei cântări, acordurile se aleg de la o pictogramă cu o chitară, în stânga jos, așa că slide-ul are mai mult loc. Chitara e plină când folosești alte acorduri decât cele implicite.",
+        "Butonul care alege ce ecran apare în previzualizare are o pictogramă mai clară, un monitor cu două săgeți, și îți spune numele ecranului când ții mouse-ul pe el."
       ],
       "bugFixes": [
         "Pe un calculator care are și VPN, codul pentru telefoane, linkurile și adresa transmisiunii folosesc adresa din rețeaua bisericii, așa că telefoanele ajung la calculator.",
         "Când paravanul de protecție Windows blochează telefoanele, Church Hub îți spune și îți arată cum să le permiți accesul; când nu poate afla, îți spune ce să verifici.",
-        "Întrebarea paravanului de protecție Windows arată numele Church Hub în loc de „Bun”, ca să știi ce permiți.",
         "Pe Windows, ajutorul AI pentru sunet (Claude Code și Codex) pornește din nou, iar terminalul lui arată ce scrie.",
         "Când pagina Bibliei urmărește ecranul într-un capitol nou, nu mai trimite din nou versetul de pe ecran, așa că pasul tocmai făcut și tema din care vine rămân neschimbate.",
+        "Întrebarea paravanului de protecție Windows arată numele Church Hub în loc de „Bun”, ca să știi ce permiți.",
+        "Meniurile pentru acorduri și ecran din previzualizare nu mai apar tăiate, iar într-o previzualizare îngustă butoanele Anterior și Următor rămân întregi și pe mijloc.",
+        "Pe telefon, butonul de întoarcere din setările paginii Mixer se vede din nou, iar butoanele din Setări › Transmisiune live încap pe ecran.",
+        "Pe telefon, titlul lung al unei prezentări nu mai împinge meniurile tuturor prezentărilor în afara ecranului.",
         "Viteza de citire aleasă la Biblie rămâne cea setată, nu mai sare înapoi după o clipă.",
+        "Cuvintele găsite la căutare sunt evidențiate la fel în Cântări, Biblia și Prezentări.",
         "În Modificări, blocurile de rutare ale intrărilor și ale cardului de la X32 apar cu numele lor, nu cu adresa din mixer.",
         "O măsurătoare a sălii făcută pe Windows își arată înregistrările la fel ca pe Mac sau Linux."
       ]

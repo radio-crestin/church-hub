@@ -1,11 +1,10 @@
-import { ChevronDown, Guitar } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Guitar } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSong } from '~/features/songs/hooks/useSong'
-import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
-import { useMenuArrowKeys } from '~/hooks/useMenuArrowKeys'
 import { usePermissions } from '~/provider/permissions-provider'
+import { IconMenu } from '~/ui/menu'
 import { ConfirmModal } from '~/ui/modal'
 import { useToast } from '~/ui/toast/useToast'
 import { ChordVersionEditorDialog } from './ChordVersionEditorDialog'
@@ -16,19 +15,24 @@ import { useChordVersions } from '../hooks/useChordVersions'
 
 interface ChordVersionPickerProps {
   songId: number
-  /** Which way the menu opens from the chip. */
+  /** Which way the menu opens: up from the row under a preview, down from a header. */
   placement?: 'up' | 'down'
+  /** Which edge of the button the menu lines up with. */
+  align?: 'start' | 'end'
 }
 
 /**
- * The chords this user sees for a song: a quiet chip above its preview that
- * opens their pick (the default chords or any version), new versions, and
- * the owner's and song editors' actions. Their pick is remembered; for the
- * one presenting, it is what the screens show. Hidden without a signed-in user.
+ * The chords this user sees for a song: an icon button beside its preview's
+ * screen button that opens their pick (the default chords or any version),
+ * new versions, and the owner's and song editors' actions. It stands out
+ * while they see a version instead of the default. Their pick is remembered;
+ * for the one presenting, it is what the screens show. Hidden without a
+ * signed-in user.
  */
 export function ChordVersionPicker({
   songId,
   placement = 'down',
+  align = 'end',
 }: ChordVersionPickerProps) {
   const { t } = useTranslation('songs')
   const { showToast } = useToast()
@@ -38,21 +42,7 @@ export function ChordVersionPicker({
   )
   const { data: song } = useSong(userId ? songId : null)
   const actions = useChordVersionActions(songId)
-  const [open, setOpen] = useState(false)
   const [action, setAction] = useState<ChordVersionAction | null>(null)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const closeOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', closeOutside)
-    return () => document.removeEventListener('pointerdown', closeOutside)
-  }, [open])
-  useCloseOnEscape(open, () => setOpen(false))
-  useMenuArrowKeys(open, menuRef)
 
   if (!userId) return null
 
@@ -69,60 +59,38 @@ export function ChordVersionPicker({
   }
 
   return (
-    <div ref={rootRef} className="relative min-w-0">
-      <button
-        type="button"
-        data-testid="chord-version-picker"
-        data-value={current?.id ?? 'default'}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t('chordVersions.chip', { name })}
-        onClick={() => setOpen((value) => !value)}
-        className={`flex h-11 md:h-8 max-w-full items-center gap-1.5 rounded-lg px-2.5 text-sm text-fg-label transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus ${
-          open ? 'bg-selected text-fg' : 'bg-field'
-        }`}
+    <>
+      <IconMenu
+        icon={Guitar}
+        label={t('chordVersions.chip', { name })}
+        menuLabel={t('chordVersions.label')}
+        testId="chord-version-picker"
+        value={current?.id ?? 'default'}
+        marked={current !== null}
+        prefer={placement}
+        align={align}
+        sheetOnPhone
+        widthClass="w-72"
       >
-        <Guitar size={14} strokeWidth={1.5} aria-hidden className="shrink-0" />
-        <span className="min-w-0 truncate">{name}</span>
-        <ChevronDown
-          size={14}
-          strokeWidth={1.5}
-          aria-hidden
-          className="shrink-0 text-fg-hint"
-        />
-      </button>
-      {open && (
-        <div
-          ref={menuRef}
-          role="menu"
-          aria-label={t('chordVersions.label')}
-          // On a phone a sheet at the bottom, in thumb's reach and never cut
-          // off by the pinned preview it opens from.
-          className={`fixed inset-x-2 bottom-2 z-50 max-h-[70vh] overflow-y-auto rounded-[10px] border border-line bg-panel p-1 shadow-popover md:absolute md:inset-x-auto md:bottom-auto md:left-0 md:z-30 md:w-72 ${
-            placement === 'up'
-              ? 'md:bottom-full md:mb-2'
-              : 'md:top-full md:mt-2'
-          }`}
-        >
+        {(closeMenu) => (
           <ChordVersionMenu
             versions={versions}
             current={current}
             userId={userId}
             canMakeDefault={hasPermission('songs.edit')}
             onChoose={(id) => {
-              setOpen(false)
+              closeMenu()
               if (id !== (current?.id ?? null)) {
                 void run(() => actions.choose.mutateAsync(id))
               }
             }}
             onAction={(next) => {
-              setOpen(false)
+              closeMenu()
               setAction(next)
             }}
           />
-        </div>
-      )}
-
+        )}
+      </IconMenu>
       <ChordVersionNameDialog
         isOpen={action === 'new' || (action === 'rename' && current !== null)}
         title={t(
@@ -194,6 +162,6 @@ export function ChordVersionPicker({
           onClose={close}
         />
       )}
-    </div>
+    </>
   )
 }

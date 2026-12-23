@@ -9,7 +9,10 @@ interface SectionHeaderProps {
   actions?: ReactNode
 }
 
-/** A card's title row: the title and a line under it, actions on the right. */
+/**
+ * A card's title row: the title and a line under it, actions on the right.
+ * Alone in its card it leaves no gap under itself.
+ */
 export function SectionHeader({
   title,
   description,
@@ -17,7 +20,7 @@ export function SectionHeader({
   actions,
 }: SectionHeaderProps) {
   return (
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3 last:mb-0">
       <div className="min-w-0 flex-1 basis-56">
         {title && (
           <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
@@ -26,7 +29,7 @@ export function SectionHeader({
           </h2>
         )}
         {description && (
-          <p className="mt-1 text-sm text-fg-hint">{description}</p>
+          <p className="mt-1 max-w-3xl text-sm text-fg-hint">{description}</p>
         )}
       </div>
       {actions && (

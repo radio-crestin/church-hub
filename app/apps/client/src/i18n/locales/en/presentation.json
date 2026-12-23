@@ -465,6 +465,7 @@
   },
   "previewScreenPicker": {
     "label": "Screen in preview",
+    "change": "Change the screen in the preview: {{name}}",
     "changed": "Previews now show {{name}}",
     "error": "Couldn’t change the preview screen. Try again."
   },
