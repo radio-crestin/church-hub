@@ -1,29 +1,17 @@
 [
   {
     "version": "0.1.118",
-    "date": "2026-12-23T01:27:10+02:00",
+    "date": "2026-12-23T02:33:43+02:00",
     "features": [],
     "bugFixes": [],
     "changes": [
       {
-        "scope": "release-notes",
-        "message": "0.1.118, with 0.1.117's notes folded in (never tagged)"
-      },
-      {
         "scope": null,
-        "message": "T-357 Sections fill the space they have: no gaps beside or under cards and empty states, Mixing first"
-      },
-      {
-        "scope": null,
-        "message": "T-357 Sections fill the space they have: no gaps beside or under cards and empty states, Mixing first"
+        "message": "T-359 Release v0.1.118"
       },
       {
         "scope": null,
         "message": "T-362 Version bump to 0.1.117 on main, so v0.1.117's installers can be built"
-      },
-      {
-        "scope": null,
-        "message": "T-360 Song preview: the chords choice is an icon at the bottom left, beside a clearer \"change screen\" icon"
       },
       {
         "scope": null,
