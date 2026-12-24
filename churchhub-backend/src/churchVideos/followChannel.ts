@@ -7,7 +7,8 @@ import type { VideoMessage } from './types'
  * Runs `start` (which sends what is so now), then `onMessage` for each
  * message on `channel`, in order: those that come while `start` reads wait
  * for it, so a newer one is never overwritten by what it read. A page that
- * doesn't read them ends once MAX_WAITING wait: it opens again, afresh.
+ * doesn't read them is sent no more once MAX_WAITING wait: when it reads
+ * again it ends, and opens anew.
  */
 export async function followChannel(
   hub: SharedScreenHub,

@@ -179,7 +179,7 @@ test('a full list is never sent at once: the newest videos, then the older ones 
   expect((await call('/video-page/videos', {}, token)).status).toBe(401)
 })
 
-test('an open page that reads nothing is ended, not sent change after change; it opens again as things are', async () => {
+test('an open page that reads nothing is sent only so many changes: when it reads again it ends, and opens anew as things are', async () => {
   const { base, publish, streamer } = await streamingChurch()
   const token = await newLink(base, streamer)
   const asleep = readEvents(await openPage(token))

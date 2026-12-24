@@ -10,7 +10,7 @@ export const VIDEO_PAGE_TOKEN_PATTERN = /^vp_[A-Za-z0-9_-]{43}$/
 export const LIST_HOLDS = { count: 2000, bytes: 768 * 1024 }
 /** What is sent of a list at once, as a page may hold it unread; the older ones are asked for (videosBefore). */
 export const SHOWN_AT_ONCE = { count: 60, bytes: 32 * 1024 }
-/** Changes that wait for a page that doesn't read; past them it has to open again (followChannel). */
+/** Changes that wait for a page that doesn't read; past them it is sent no more (followChannel). */
 export const MAX_WAITING = 30
 export const TITLE_MAX_LENGTH = 200
 /** As it is kept: percent-encoded, up to nine times what was sent. */

@@ -516,8 +516,8 @@ S3 storage. Code: `src/churchVideos/`, routes in
   get the newest 60 videos (or 32 KB), then the older ones on request
   (`?before=<startedAt>`). Calls that read a church's list have their own
   limit per IP (`VIDEO_LISTS_RATE_LIMIT_PER_MINUTE`). A page that stops
-  reading is ended once 30 changes wait for it; it opens again as things
-  are.
+  reading is sent nothing more once 30 changes wait for it; when it reads
+  again it ends, and opens anew as things are.
 - **Storage requests** (`POST …/storage-request`): a church without S3
   storage asks for some. The admin panel lists the ones waiting; a new one
   is also emailed to `ADMIN_ALERT_EMAIL`, where email is set up.
