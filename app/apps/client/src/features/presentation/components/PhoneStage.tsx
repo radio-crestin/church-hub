@@ -72,7 +72,7 @@ export function PhoneStage({
         </div>
         <LiveBadge isLive={isLive} />
         {headerActions}
-        <PreviewScreenPicker placement="down" />
+        <PreviewScreenPicker placement="down" previewContent={previewContent} />
       </div>
       <div className="flex items-center gap-3 p-2">
         <div className="w-full shrink-0 transition-[width] duration-200 group-data-[stuck=true]/pinned:w-2/5">
