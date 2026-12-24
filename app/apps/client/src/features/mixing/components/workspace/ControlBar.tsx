@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 
 import { AgentActivity } from './AgentActivity'
 import { BarIconButton } from './BarIconButton'
+import { BarSectionToggles } from './BarSectionToggles'
 import { EditLayoutButton } from './EditLayoutButton'
 import { PaneToggles } from './PaneToggles'
-import { SafetyBadge } from './SafetyBadge'
 import { UndoRedoButtons } from './UndoRedoButtons'
 import { ViewSwitcher } from './ViewSwitcher'
 import type { PaneLayout } from '../../hooks/usePaneLayout'
@@ -21,7 +21,7 @@ interface ControlBarProps {
   onTogglePane: (pane: MixingPane, open?: boolean) => void
   onOpenSetup: (section: SetupSection) => void
   history: ReturnType<typeof useUndoRedo>
-  /** A wide screen: the panes are toggled here and laid out with Edit layout; narrower, they are tabs. */
+  /** A wide screen: the panes are laid out with Edit layout; narrower, they are tabs. */
   isWide: boolean
   /** The views, where no sidebar lists them (a phone, a page's own window). */
   showViews: boolean
@@ -30,7 +30,7 @@ interface ControlBarProps {
   toolsRef: (slot: HTMLElement | null) => void
 }
 
-/** The top row, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tabs and tools, safety, agent activity, Monitor audio, the panes and Edit layout (wide), undo and redo. */
+/** The top row, always in view: the mixer picker, the views (where the sidebar doesn't list them), the view's own tabs and tools, agent activity, Monitor audio, what to show or hide, Edit layout (wide), undo and redo. */
 export function ControlBar({
   view,
   onView,
@@ -57,18 +57,18 @@ export function ControlBar({
         data-testid="mixing-control-bar-tabs"
         className="peer/tabs flex min-w-60 flex-1 items-center gap-1 empty:hidden max-md:order-last max-md:basis-full"
       />
-      <div className="flex grow flex-wrap items-center justify-end gap-1 md:peer-not-empty/tabs:grow-0">
+      {/* On a phone its parts wrap with the rest of the bar: undo beside the mixer, then the view's tools, then the toggles; the tabs' row comes last. */}
+      <div className="flex grow flex-wrap items-center justify-end gap-1 max-md:contents md:peer-not-empty/tabs:grow-0">
         <div
           ref={toolsRef}
           data-testid="mixing-control-bar-tools"
-          className="peer flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden"
+          className="peer flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden max-md:w-full"
         />
         <span
           aria-hidden="true"
           className="mx-1 h-5 w-px bg-line peer-empty:hidden max-md:hidden"
         />
         <AgentActivity onOpen={() => onTogglePane('agent', true)} />
-        <SafetyBadge onOpenSetup={() => onOpenSetup('safety')} />
         <BarIconButton
           label={t('monitor.open')}
           onClick={() => void navigate({ to: '/mixing/monitor' })}
@@ -84,13 +84,20 @@ export function ControlBar({
           aria-hidden="true"
           className="mx-1 h-5 w-px bg-line max-md:hidden"
         />
-        {isWide && (
-          <>
-            <PaneToggles layout={layout} onToggle={onTogglePane} />
-            <EditLayoutButton />
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-          </>
-        )}
+        <div
+          role="group"
+          aria-label={t('bar.sections')}
+          data-testid="mixing-section-toggles"
+          className="flex shrink-0 items-center gap-0.5"
+        >
+          {view === 'mixer' && <BarSectionToggles />}
+          <PaneToggles layout={layout} onToggle={onTogglePane} />
+        </div>
+        {isWide && <EditLayoutButton />}
+        <span
+          aria-hidden="true"
+          className="mx-1 h-5 w-px bg-line max-md:hidden"
+        />
         <UndoRedoButtons history={history} />
       </div>
     </div>

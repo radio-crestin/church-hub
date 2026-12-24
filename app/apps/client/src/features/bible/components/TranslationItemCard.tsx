@@ -60,6 +60,7 @@ export function TranslationItemCard({
       <button
         type="button"
         className="p-1 text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
+        aria-label={t('common:buttons.reorder')}
         {...attributes}
         {...listeners}
       >
@@ -89,7 +90,7 @@ export function TranslationItemCard({
         type="button"
         onClick={onRemove}
         className="p-2 text-fg-hint hover:text-danger hover:bg-danger-tint rounded-lg transition-colors"
-        title={t('common:buttons.remove')}
+        aria-label={t('common:buttons.remove')}
       >
         <X size={18} />
       </button>

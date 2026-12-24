@@ -158,7 +158,6 @@ test.describe('Mixing › Agents: a conversation', () => {
       data: { channels: [{ target: 'channel:5', pan: 0 }] },
     })
     expect(centred.ok(), await centred.text()).toBe(true)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await waitForAgentWriteWindow(request)
     const since = await newestChangeId(request)
     await write(page, 'mix it')

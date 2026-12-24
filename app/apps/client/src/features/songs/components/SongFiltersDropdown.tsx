@@ -192,7 +192,7 @@ export function SongFiltersDropdown({
             ? 'bg-selected text-fg border-transparent'
             : 'bg-panel border-line text-fg-hint'
         }`}
-        title={t('search.filters')}
+        aria-label={t('search.filters')}
       >
         <Filter className="w-4 h-4" />
         {activeFiltersCount > 0 && (

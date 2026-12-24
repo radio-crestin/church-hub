@@ -17,7 +17,7 @@ export function SyncStateRows({ status }: { status: SyncStatus }) {
         {lastSyncAt ? (
           <time
             dateTime={new Date(lastSyncAt).toISOString()}
-            title={new Date(lastSyncAt).toLocaleString(i18n.language)}
+            data-tooltip={new Date(lastSyncAt).toLocaleString(i18n.language)}
           >
             {formatRelativeTime(lastSyncAt, i18n.language)}
           </time>

@@ -469,6 +469,7 @@ function SongsPage() {
                       params: { songId: 'new' },
                     })
                   }
+                  aria-label={t('actions.create')}
                   className="flex h-8 items-center gap-2 px-3 text-sm font-medium bg-primary hover:bg-indigo-700 text-white rounded-lg transition-colors"
                 >
                   <Plus className="w-4 h-4" strokeWidth={1.5} />

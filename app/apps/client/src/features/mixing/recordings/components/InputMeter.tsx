@@ -1,6 +1,5 @@
 import { useRef } from 'react'
 
-import { Tooltip } from '~/ui/tooltip'
 import { TrackClipLight } from './TrackClipLight'
 import { useMeterCanvas } from '../../meters/hooks/useMeterCanvas'
 import { follow, restingBallistics } from '../../meters/utils/ballistics'
@@ -47,11 +46,12 @@ export function InputMeter({ recordingId, track }: InputMeterProps) {
         />
       </div>
       <span className="text-xs text-fg-hint tabular-nums">{track.index}</span>
-      <Tooltip content={track.name}>
-        <span className="block w-9 truncate text-center text-xs text-fg-label">
-          {track.name}
-        </span>
-      </Tooltip>
+      <span
+        data-tooltip={track.name}
+        className="block w-9 truncate text-center text-xs text-fg-label"
+      >
+        {track.name}
+      </span>
     </div>
   )
 }

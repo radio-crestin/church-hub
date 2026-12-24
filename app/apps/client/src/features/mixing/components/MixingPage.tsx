@@ -13,8 +13,11 @@ import { Page } from '~/ui/page'
 import { useSidebarShown } from '~/ui/sidebar/use-sidebar-shown'
 import { AgentPane } from './agent/AgentPane'
 import { BrowserPane } from './browser/BrowserPane'
+import { ChangesActions } from './changes/ChangesActions'
 import { ChangesPane } from './changes/ChangesPane'
 import { DetailPane } from './detail/DetailPane'
+import { StripMemoryButton } from './detail/StripMemoryButton'
+import { StripNotesButton } from './detail/StripNotesButton'
 import { MixerView } from './mixer/MixerView'
 import { StreamView } from './places/StreamView'
 import { ServiceView } from './service/ServiceView'
@@ -33,6 +36,7 @@ import { useMixingSubscription } from '../hooks/useMixingSubscription'
 import { MixSelectionProvider, useMixSelection } from '../hooks/useMixSelection'
 import type { PaneTab } from '../hooks/usePaneLayout'
 import { usePersistedStore } from '../hooks/usePersistedStore'
+import { useTimelineWatch } from '../hooks/useTimelineWatch'
 import { useUndoRedo } from '../hooks/useUndoRedo'
 import { EffectsBrowser } from '../hostfx/components/EffectsBrowser'
 import { RecordingsView } from '../recordings/components/RecordingsView'
@@ -162,6 +166,9 @@ function MixingWorkspace({
   const { mix, isConnected, canControl } = useMixingConsole()
   const { selected, selectedKey, select } = useMixSelection()
   useMixingSubscription()
+  // With Changes hidden too: undo needs what was moved on the console itself.
+  useTimelineWatch()
+  const selectedName = selected ? targetLabel(selected, mix, t) : ''
   const openSetup = (next: SetupSection = 'devices') =>
     onNavigate('settings', { section: next })
   const onView = useCallback(
@@ -203,19 +210,22 @@ function MixingWorkspace({
     id: MixingPane,
     title: string,
     body: ReactNode,
-    defaultSize?: string,
+    {
+      actions,
+      defaultSize,
+    }: { actions?: ReactNode; defaultSize?: string } = {},
   ): WorkspacePanel => ({
     id,
     title,
     defaultSize,
-    // Wide, a pane shows when it is open in this view; on a phone every
-    // pane is a tab.
-    available: !isWide || open[id],
+    available: open[id],
     render: () => (
       <WorkspacePane
         pane={id}
         title={title}
+        // On a phone the tabs leave it, and the bar hides it.
         onClose={isWide ? () => toggle(id, false) : undefined}
+        actions={actions}
       >
         {body}
       </WorkspacePane>
@@ -275,12 +285,22 @@ function MixingWorkspace({
     pane(
       'detail',
       selected
-        ? t('panes.detailOf', { name: targetLabel(selected, mix, t) })
+        ? t('panes.detailOf', { name: selectedName })
         : t('panes.detail'),
       <DetailPane target={selected} disabled={!isConnected || !canControl} />,
-      DETAIL_HEIGHT,
+      {
+        actions: selected && selectedKey && (
+          <>
+            <StripNotesButton stripKey={selectedKey} name={selectedName} />
+            <StripMemoryButton name={selectedName} />
+          </>
+        ),
+        defaultSize: DETAIL_HEIGHT,
+      },
     ),
-    pane('changes', t('panes.changes'), <ChangesPane />),
+    pane('changes', t('panes.changes'), <ChangesPane />, {
+      actions: <ChangesActions />,
+    }),
     pane('agent', t('panes.agent'), <AgentPane />),
   ]
   return (

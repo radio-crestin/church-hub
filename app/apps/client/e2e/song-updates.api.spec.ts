@@ -125,8 +125,8 @@ test.describe('Song updates', () => {
         await (
           await request.get(`/api/song-sources/${sourceId}/lacking`)
         ).json()
-      ).data as { parsed: { title: string }; verdict: string }[]
-      expect(lacking.map((s) => [s.parsed.title, s.verdict])).toEqual([
+      ).data as { title: string; verdict: string }[]
+      expect(lacking.map((s) => [s.title, s.verdict])).toEqual([
         [known.title, 'similar'],
       ])
     })

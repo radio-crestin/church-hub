@@ -103,7 +103,6 @@ function SchedulesPage() {
                       params: { scheduleId: 'new' },
                     })
                   }
-                  title={t('actions.create')}
                   aria-label={t('actions.create')}
                   className="gap-2"
                 >

@@ -153,7 +153,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
       .filter({ hasText: 'Broadcast · Kick' })
       .first()
     await expect(row).toContainText('Fader', { timeout: 15_000 })
-    await expect(row).toContainText(' dB → ')
+    await expect(row).toContainText(/\d → .*\d dB/)
   })
 
   test('an effect added from its dialog shows in the selected strip’s chain', async ({

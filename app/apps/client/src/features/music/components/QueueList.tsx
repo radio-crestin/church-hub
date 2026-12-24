@@ -87,7 +87,6 @@ export function QueueList({
               onRemoveFromQueue(item.id)
             }}
             className="flex h-8 w-8 touch:h-11 touch:w-11 shrink-0 items-center justify-center rounded-md transition-opacity hover:bg-hover lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100"
-            title={t('player.removeFromQueue')}
             aria-label={t('player.removeFromQueue')}
           >
             <X className="h-3.5 w-3.5 text-fg-label" strokeWidth={1.75} />

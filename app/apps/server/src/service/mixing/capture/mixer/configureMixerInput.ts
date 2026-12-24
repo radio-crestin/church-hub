@@ -52,8 +52,8 @@ async function notInPlace(steps: MicInputStep[]): Promise<MicInputStep[]> {
  * (planMicInput), as one change set through the change log: logged with who
  * and why, and undone by capture_restore_mixer_input. Only what differs is
  * written. The setup is the user's saved setting, so the protected and step
- * checks don't apply (an X Air send goes to -∞ at once); the operator's
- * locks and the rate limit do, and the preacher's channel is never taken.
+ * checks don't apply (an X Air send goes to -∞ at once); the rate
+ * limit does, and the preacher's channel is never taken.
  * Never over a Host FX slot's or a monitor's routing (refuseClaimedRouting),
  * nor during a live service unless the user allows it; an agent writes
  * phantom power and gain only once the user agreed.
@@ -144,6 +144,6 @@ export async function configureMixerInput(
     setup: saved,
     next: verified
       ? 'The mic reaches the computer on the USB channel above. Run capture_restore_mixer_input when the measurements are done.'
-      : 'Some values are not on the console (skipped: the operator holds them or the rate limit; failed: the console refused): see notInPlace, then run this again.',
+      : 'Some values are not on the console (skipped: the rate limit; failed: the console refused): see notInPlace, then run this again.',
   }
 }

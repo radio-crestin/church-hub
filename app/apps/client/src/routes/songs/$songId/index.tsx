@@ -1292,7 +1292,9 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                   onClick={handleOpenCategoryDialog}
                   disabled={!canEditSong}
                   className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint"
-                  title={canEditSong ? t('categoryDialog.title') : undefined}
+                  data-tooltip={
+                    canEditSong ? t('categoryDialog.title') : undefined
+                  }
                 >
                   <Tag className="w-3 h-3" />
                   {song.category.name}
@@ -1305,7 +1307,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                     onClick={() => setShowResetCountConfirm(true)}
                     disabled={!canEditSong}
                     className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover text-fg-hint tabular-nums"
-                    title={
+                    data-tooltip={
                       canEditSong ? t('resetCountDialog.title') : undefined
                     }
                   >
@@ -1320,7 +1322,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                   disabled={!canSetKey}
                   data-testid="song-key-button"
                   className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors enabled:hover:bg-hover font-medium text-key"
-                  title={canSetKey ? t('actions.setKeyLine') : undefined}
+                  data-tooltip={canSetKey ? t('actions.setKeyLine') : undefined}
                 >
                   <Music2 className="w-3 h-3" />
                   {song.keyLine}
@@ -1350,7 +1352,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 type="button"
                 onClick={() => setShowAddToScheduleModal(true)}
                 aria-label={t('actions.addToSchedule')}
-                title={t('actions.addToSchedule')}
                 data-testid="song-add-to-schedule"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
               >
@@ -1362,7 +1363,6 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 type="button"
                 onClick={handleOpenKeyLineDialog}
                 aria-label={t('actions.setKeyLine')}
-                title={t('actions.setKeyLine')}
                 data-testid="song-set-key-line"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus text-fg-label hover:text-fg"
               >
@@ -1387,7 +1387,7 @@ function SongPreviewPage({ numericId }: { numericId: number }) {
                 type="button"
                 onClick={handleEdit}
                 data-testid="song-edit"
-                title={t('actionsMenu.editDescription')}
+                data-tooltip={t('actionsMenu.editDescription')}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${PHONE_PRIMARY_ACTION}`}
               >
                 <Pencil size={16} strokeWidth={1.5} className="shrink-0" />

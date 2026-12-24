@@ -78,7 +78,7 @@ export function ScenesSettingsPage() {
           size="sm"
           onClick={() => syncScenesAsync()}
           disabled={isSyncing || !isOBSConnected}
-          title={!isOBSConnected ? t('obs.disconnected') : undefined}
+          data-tooltip={!isOBSConnected ? t('obs.disconnected') : undefined}
         >
           <RefreshCw
             size={14}
@@ -138,6 +138,7 @@ export function ScenesSettingsPage() {
                   setShowAddForm(false)
                   setNewSceneName('')
                 }}
+                aria-label={t('common:buttons.cancel')}
                 className="flex h-9 touch:h-11 touch:w-11 w-9 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
               >
                 <X size={16} strokeWidth={1.5} />
