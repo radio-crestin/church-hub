@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useMinuteClock } from '~/hooks/useMinuteClock'
 import { ChangeLog } from './ChangeLog'
 import { ComparePanel } from './ComparePanel'
 import { LocksSection } from './LocksSection'
@@ -10,7 +11,6 @@ import {
   TimelineToolbar,
 } from './TimelineToolbar'
 import { TimelineTrack, type TrackGroup, trackGroups } from './TimelineTrack'
-import { useMinuteClock } from '../../hooks/useMinuteClock'
 import { useMixChanges } from '../../hooks/useMixChanges'
 import { useMixComparison } from '../../hooks/useMixComparison'
 import { useMixingConsole } from '../../hooks/useMixingConsole'

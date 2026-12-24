@@ -184,7 +184,7 @@
       "sent": "Trimisă"
     },
     "done": "Marchează ca rezolvată",
-    "marked": "Cererea bisericii {{church}} e rezolvată.",
+    "marked": "Cererea de la {{church}} e rezolvată.",
     "failed": "Nu s-a putut marca cererea ca rezolvată. {{error}}",
     "none": "Cererile de stocare de la biserici vor apărea aici.",
     "loadFailed": "Nu s-au putut încărca cererile de stocare. {{error}}"

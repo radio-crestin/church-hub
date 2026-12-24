@@ -95,7 +95,7 @@
   },
   "storageRequest": {
     "title": "Request video storage",
-    "hint": "We’ll prepare storage for your livestreams and send you its details, to enter in Settings › Live Stream › HLS & S3.",
+    "hint": "We’ll prepare storage for your livestreams and send you its details, to enter in Settings › Livestream › HLS & S3.",
     "contact": "Your email or phone number",
     "note": "Anything we should know? (optional)",
     "notePlaceholder": "For example: two livestreams a week, two hours each",

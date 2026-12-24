@@ -179,6 +179,11 @@ const phones = `
   .opt{display:none}
   .data td.nowrap{white-space:normal}
   .phone-only{display:block!important}
+  /* A row whose cells need a phone's whole width, one under another. */
+  .stacks thead{display:none}
+  .stacks tr{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .stacks tr:last-child{border-bottom:0}
+  .stacks td{padding:0;border:0;text-align:left}
   .title-block{display:grid;justify-content:start;gap:0}
   .title-block h1{font-size:16px;line-height:22px}
   .who{max-width:none}

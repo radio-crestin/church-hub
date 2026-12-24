@@ -30,68 +30,70 @@ export function SecretPageCard({ page }: { page: ChurchVideos['page'] }) {
   }
 
   return (
-    <section
-      data-testid="secret-page-card"
-      className="shrink-0 space-y-3 rounded-xl border border-line bg-panel p-4"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
-          <Lock
-            size={16}
-            strokeWidth={1.5}
-            className="text-fg-label"
-            aria-hidden
-          />
-          {t('secret.title')}
-        </h2>
-        <span className="flex items-center gap-1.5 text-xs text-fg-hint">
-          <SettingsStatusDot tone={page ? 'ok' : 'off'} />
-          {t(page ? 'secret.on' : 'secret.off')}
-        </span>
-      </div>
-      {page ? (
-        <>
-          <AddressRow url={page.url} testId="secret-page-url">
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setAsks('replace')}
-              disabled={renewPage.isPending}
-              data-testid="secret-page-replace"
-            >
-              {t('secret.replace')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              className="text-danger"
-              onClick={() => setAsks('turnOff')}
-              disabled={turnOffPage.isPending}
-              data-testid="secret-page-turn-off"
-            >
-              {t('secret.turnOff')}
-            </Button>
-          </AddressRow>
-          <p className="text-xs text-fg-hint">{t('secret.onHint')}</p>
-        </>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-prose flex-1 basis-60 text-sm text-fg-label">
-            {t('secret.offHint')}
-          </p>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => run(renewPage)}
-            disabled={renewPage.isPending}
-            data-testid="secret-page-create"
-          >
-            {t('secret.create')}
-          </Button>
+    <>
+      <section
+        data-testid="secret-page-card"
+        className="shrink-0 space-y-3 rounded-xl border border-line bg-panel p-4"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+            <Lock
+              size={16}
+              strokeWidth={1.5}
+              className="text-fg-label"
+              aria-hidden
+            />
+            {t('secret.title')}
+          </h2>
+          <span className="flex items-center gap-1.5 text-xs text-fg-hint">
+            <SettingsStatusDot tone={page ? 'ok' : 'off'} />
+            {t(page ? 'secret.on' : 'secret.off')}
+          </span>
         </div>
-      )}
+        {page ? (
+          <>
+            <AddressRow url={page.url} testId="secret-page-url">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setAsks('replace')}
+                disabled={renewPage.isPending}
+                data-testid="secret-page-replace"
+              >
+                {t('secret.replace')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="text-danger!"
+                onClick={() => setAsks('turnOff')}
+                disabled={turnOffPage.isPending}
+                data-testid="secret-page-turn-off"
+              >
+                {t('secret.turnOff')}
+              </Button>
+            </AddressRow>
+            <p className="text-xs text-fg-hint">{t('secret.onHint')}</p>
+          </>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-prose flex-1 basis-60 text-sm text-fg-label">
+              {t('secret.offHint')}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => run(renewPage)}
+              disabled={renewPage.isPending}
+              data-testid="secret-page-create"
+            >
+              {t('secret.create')}
+            </Button>
+          </div>
+        )}
+      </section>
       <ConfirmModal
         isOpen={asks === 'replace'}
         title={t('secret.replaceConfirm.title')}
@@ -111,6 +113,6 @@ export function SecretPageCard({ page }: { page: ChurchVideos['page'] }) {
         onCancel={() => setAsks(null)}
         testId="secret-page-turn-off-confirm"
       />
-    </section>
+    </>
   )
 }

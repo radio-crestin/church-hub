@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import {
   type Browser,
   type BrowserContext,
-  expect,
+  expect as baseExpect,
   type FrameLocator,
   type Page,
   test,
@@ -43,7 +43,9 @@ let secretUrl = ''
 let watchUrl = ''
 
 test.describe.configure({ mode: 'serial' })
-test.setTimeout(180_000)
+test.setTimeout(300_000)
+/** Pages, hub, uploader and ffmpeg share one busy machine. */
+const expect = baseExpect.configure({ timeout: 30_000 })
 
 async function openPage(
   browser: Browser,
@@ -86,7 +88,7 @@ async function expectPlaying(page: Watching): Promise<void> {
     .toBe(320)
   const before = (await videoState(page)).time
   await expect
-    .poll(async () => (await videoState(page)).time, { timeout: 30_000 })
+    .poll(async () => (await videoState(page)).time)
     .toBeGreaterThan(before + 1)
 }
 
@@ -94,7 +96,7 @@ async function expectPlaying(page: Watching): Promise<void> {
 async function play(page: Watching): Promise<void> {
   const player = page.getByTestId('video-player')
   const start = page.getByTestId('player-start')
-  await expect(player).toBeVisible({ timeout: 30_000 })
+  await expect(player).toBeVisible()
   await expect(async () => {
     if (await start.isVisible()) await start.click({ timeout: 1000 })
     await expect(player).toHaveAttribute('data-playing', 'true', {
@@ -186,11 +188,12 @@ test('testing its own storage lets the watch page read it, with one rule', async
 
   await app.goto('/settings/livestream/hls')
   for (const _ of ['a new bucket', 'the same one again']) {
-    await app.getByTestId('hls-test').click()
+    await app
+      .getByRole('button', { name: /Test connection|Testează conexiunea/ })
+      .click()
     await expect(app.getByTestId('hls-test-result')).toHaveAttribute(
       'data-watch-page',
       'ready',
-      { timeout: 30_000 },
     )
     expect(rules()).toBe(1)
     await app.reload()
@@ -214,7 +217,6 @@ test('the secret page is made on the Videos page and opens by its link', async (
   secretPage = await visit(browser, secretUrl)
   await expect(secretPage.getByTestId('secret-page')).toContainText(
     /No videos yet|Încă niciun video|Niciun video/,
-    { timeout: 30_000 },
   )
   await secretPage.evaluate(() => {
     ;(window as { isStillOpen?: boolean }).isStillOpen = true
@@ -240,7 +242,7 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
 
   // Pushed to the open secret page: the same page, never reloaded.
   const onSecretPage = secretPage.getByTestId(`video-${videoIdOf(watchUrl)}`)
-  await expect(onSecretPage).toBeVisible({ timeout: 30_000 })
+  await expect(onSecretPage).toBeVisible()
   await expect(onSecretPage.getByTestId('live-badge')).toBeVisible()
   expect(
     await secretPage.evaluate(
@@ -266,9 +268,7 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   await rig.stopStream()
   await producer.stop()
   await rig.uploadDone()
-  await expect(watch.getByTestId('live-badge')).toHaveCount(0, {
-    timeout: 30_000,
-  })
+  await expect(watch.getByTestId('live-badge')).toHaveCount(0)
   await expect(onSecretPage.getByTestId('live-badge')).toHaveCount(0)
 })
 
@@ -280,15 +280,14 @@ test('the recording plays from its start, on a phone too', async ({
     isMobile: true,
     hasTouch: true,
   })
+  const poster = phone.waitForResponse(/\/poster-\d+\.jpg$/)
   await phone.goto(watchUrl)
-  // Nothing of the video is downloaded before a press.
-  await expect(phone.getByTestId('player-start')).toBeVisible({
-    timeout: 30_000,
-  })
+  // Its picture is; nothing of the video is downloaded before a press.
+  await expect(phone.getByTestId('player-start')).toBeVisible()
   const segmentReads = () =>
     rig.s3.reads.filter(({ path }) => path.endsWith('.ts')).length
   const before = segmentReads()
-  await phone.waitForLoadState('networkidle')
+  expect((await poster).ok()).toBe(true)
   expect(segmentReads()).toBe(before)
   await play(phone)
   await expectPlaying(phone)
@@ -358,9 +357,7 @@ test('a video’s page gives away nothing else of the church', async ({
     }
   })
   await watch.goto(watchUrl)
-  await expect(watch.getByTestId('video-title')).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(watch.getByTestId('video-title')).toBeVisible()
   answers.push(
     fetch(`${service.url}/videos/${id}`).then((answer) => answer.text()),
     watch.content(),
@@ -410,17 +407,13 @@ test('a replaced link closes the page it opened, and so does turning it off', as
   const newUrl = (await card.getByTestId('secret-page-url').textContent()) ?? ''
 
   // Closed where it was open, at once, and for whoever opens it now.
-  await expect(secretPage.getByTestId('video-notice-linkGone')).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(secretPage.getByTestId('video-notice-linkGone')).toBeVisible()
   const late = await visit(browser, secretUrl)
-  await expect(late.getByTestId('video-notice-linkGone')).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(late.getByTestId('video-notice-linkGone')).toBeVisible()
   const onNewLink = await visit(browser, newUrl)
   await expect(
     onNewLink.getByTestId(`video-${videoIdOf(watchUrl)}`),
-  ).toBeVisible({ timeout: 30_000 })
+  ).toBeVisible()
 
   await card.getByTestId('secret-page-turn-off').click()
   await app
@@ -428,9 +421,7 @@ test('a replaced link closes the page it opened, and so does turning it off', as
     .getByRole('button', { name: /Turn off|Oprește|Dezactivează/ })
     .click()
   await expect(card.getByTestId('secret-page-create')).toBeVisible()
-  await expect(onNewLink.getByTestId('video-notice-linkGone')).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(onNewLink.getByTestId('video-notice-linkGone')).toBeVisible()
 })
 
 test('a removed video is gone from its page and its embeds; its files stay the church’s', async ({
@@ -438,9 +429,7 @@ test('a removed video is gone from its page and its embeds; its files stay the c
 }) => {
   const id = videoIdOf(watchUrl)
   const watch = await visit(browser, watchUrl)
-  await expect(watch.getByTestId('video-title')).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(watch.getByTestId('video-title')).toBeVisible()
   const files = rig.s3.objects.size
 
   await app.goto('/livestream-videos')
@@ -453,10 +442,8 @@ test('a removed video is gone from its page and its embeds; its files stay the c
     .click()
   await expect(video).toHaveCount(0)
 
-  await expect(watch.getByTestId('video-notice-videoGone')).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(watch.getByTestId('video-notice-videoGone')).toBeVisible()
   const embed = await visit(browser, watchUrl.replace('/live/', '/embed/'))
-  await expect(embed.getByTestId('embed-gone')).toBeVisible({ timeout: 30_000 })
+  await expect(embed.getByTestId('embed-gone')).toBeVisible()
   expect(rig.s3.objects.size).toBe(files)
 })

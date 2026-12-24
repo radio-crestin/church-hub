@@ -12,9 +12,12 @@ import { useFollowedVideo } from '../hooks/useFollowedVideo'
 import { VideoPlayer } from '../player/VideoPlayer'
 import type { PublicVideo } from '../types'
 
-/** Everything but the player: as wide as a video that fits the window whole. */
+/**
+ * As wide as a video that fits the window whole, with its title; without it
+ * in a short window, a phone held sideways.
+ */
 const FITS_THE_WINDOW =
-  'mx-auto w-full max-w-[max(20rem,min(80rem,calc((100dvh-13rem)*16/9)))]'
+  'mx-auto w-full max-w-[max(20rem,min(80rem,calc((100dvh-13rem)*16/9)))] [@media(max-height:31rem)]:max-w-[max(20rem,calc((100dvh-4.75rem)*16/9))]'
 
 /** `/live/<id>`: a livestream and, after it, its recording, for anyone. */
 export function WatchPage({ service, id }: { service: string; id: string }) {
@@ -29,7 +32,10 @@ export function WatchPage({ service, id }: { service: string; id: string }) {
   return (
     <div className="min-h-dvh bg-app pb-[env(safe-area-inset-bottom)]">
       <VideosHeader church={video?.church ?? null} />
-      <main className="sm:px-6 sm:py-5" data-testid="watch-page">
+      <main
+        className="sm:px-6 sm:py-5 sm:[@media(max-height:31rem)]:py-2"
+        data-testid="watch-page"
+      >
         {state === 'gone' && <VideoNotice notice="videoGone" />}
         {state === 'offline' && <VideoNotice notice="offline" />}
         {state === 'loading' && (

@@ -4,7 +4,7 @@ const markup = `
   <div class="panel">
     <p class="intro" data-t="storage.intro"></p>
     <p class="message" id="storageMessage" role="status"></p>
-    <div class="table-wrap"><table class="data">
+    <div class="table-wrap"><table class="data stacks">
       <thead><tr><th data-t="storage.columns.church"></th><th data-t="storage.columns.contact"></th><th class="opt" data-t="storage.columns.sent"></th><th></th></tr></thead>
       <tbody id="storageRows"></tbody>
     </table></div>
@@ -26,7 +26,7 @@ function storageRow(request) {
       if (!(error instanceof SignedOut)) $('storageMessage').textContent = t('storage.failed', { error: error.message })
     }
   })
-  const name = el('td', {}, el('span', { className: 'row-title', textContent: request.church }), el('span', { className: 'sub mono', textContent: request.churchId }))
+  const name = el('td', {}, el('span', { className: 'row-title', textContent: request.church }), el('span', { className: 'sub mono opt', textContent: request.churchId }))
   return el('tr', {}, name, contact, cell(when(request.requestedAt), 'nowrap opt'), el('td', { className: 'num' }, done))
 }
 
