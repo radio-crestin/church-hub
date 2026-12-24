@@ -24,7 +24,7 @@ its page.
 - **Output.** The mix leaves by one feed on `127.0.0.1`. The backup, made from one or two USB inputs so it doesn't
   depend on the mix, takes its place in the same feed, at the same time, when a block of the mix is late. Either:
   - **OBS** (`target: obs`): Church Hub creates a Media Source over obs-websocket, "Church Hub · Broadcast mix", in
-    every scene. Nothing is installed in OBS. OBS's own unmuted audio inputs are reported, never muted. The feed is
+    every scene. Nothing is installed in OBS. Which other sounds it mutes: "Whose sound OBS plays" below. The feed is
     endless WAV (32-bit float, 48 kHz) over HTTP, `http://127.0.0.1:<port>/mix.wav`, made to be **always the same time
     behind** (`output/wav/` in the audio process), so a sync offset set once stays right:
     - a caller first gets the last 200 ms at once, so whenever OBS joins it plays that far behind;
@@ -94,20 +94,36 @@ connects on the computer AI Mixing is set up on.
 
 ## Whose sound OBS plays
 
-*Settings › Livestream › OBS › Sound in OBS* shows where AI Mixing is in use (its source is in OBS, or its setup came
-over), and is one choice: **AI Mixing** (its own OBS source, as before) or **Church Hub** (this mix). Until someone
-switches, OBS keeps AI Mixing. Code: `service/mixing/obs/sound/`; tools `obs_sound` and `obs_sound_set`.
+*Settings › Livestream › OBS › Sound in OBS* is one choice, **Church Hub** by default:
 
+- **Church Hub** (`church-hub`): this mix, with its own backup in the same feed.
+- **Straight from the mixer** (`mixer`): OBS takes the console's USB input itself.
+- **AI Mixing** (`ai-mixing`): its own OBS source, offered only while OBS has it.
+
+Code: `service/mixing/obs/sound/`; tools `obs_sound`, `obs_sound_set` and `obs_sound_put_back`.
+
+- **Who gets it by itself.** A new OBS (nothing in any scene, no console input, no AI Mixing) gets Church Hub's sound
+  once it connects and the mix has channels (`firstObsSound`). One already in use keeps its sound until someone
+  chooses; the page's dialog first says what is added, muted and hidden (`obs_sound`'s `own`).
 - `applyObsSound(source)` is the one place that switches. The new sound starts and OBS plays it, then the others stop:
-  never both, never none. One that can't start (no console, no channels, OBS doesn't read it in 15 s) is taken back, and
-  the refusal says why. Refused either way while OBS streams or records.
-- **To Church Hub:** the mix is enabled with `output.target: obs`; once OBS reads its feed, AI Mixing's source (kind
-  `ai_mixing_broadcast`) and its backup are **hidden** in every scene and group. Not muted: AI Mixing's plug-in unmutes
-  itself when its app comes back, and its backup when the app stops.
+  never both, never none. One that can't start (no console, no channels, no console input on OBS's computer, nothing
+  heard from it in 5 s) is taken back, and the refusal says why.
+- **During a service** nothing switches: a choice waits (`waiting`) and is made a minute after OBS stops streaming and
+  recording (`applyWaiting`), so a stream cut off and started again counts as one service.
+- **To Church Hub:** the mix is enabled with `output.target: obs`; once OBS reads its feed, every live capture that can
+  carry the service (the console's input, microphones, a camera's own sound) is **muted**, and AI Mixing's source (kind
+  `ai_mixing_broadcast`) and its backup are **hidden** in every scene and group: its plug-in unmutes itself. Desktop
+  sound, media files, browsers and NDI are left alone.
+- **To the mixer:** the console input OBS played before is unmuted. An OBS without one gets *Church Hub · Mixer*: a
+  copy of the input it had hidden, or a capture of the device that looks like the console, on the backup's two channels.
+  OBS's own level meters must show it before the mix leaves.
 - **To AI Mixing:** exactly what was hidden is shown again (app setting `obs_sound`), then the mix leaves OBS and stops.
+- **Put OBS back:** the first switch remembers the mutes, sync offsets, camera delays and hidden items as they were
+  (`rememberBefore`); `putObsBack` sets them again and removes what Church Hub added. Refused while live.
 - The mix reaching or leaving OBS any other way (its *Output*, Undo, Redo, switched off) does the same:
-  `mixFeedHeard()` hides AI Mixing, `mixLeavesObs()` shows it again first.
+  `mixFeedHeard()` mutes and hides the others, `mixLeavesObs()` brings them back first.
 - Another sound for OBS is one more route in `obs/sound/routes/` (`start` resolves once OBS plays it, `stop`).
+- Its delay against the cameras: [obs-sync.md](obs-sync.md), "Two ways in, both held".
 
 ## Tools
 
@@ -141,5 +157,6 @@ The 28 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agent
   - `meters/`, `render/`, `store/` (app setting `mixing_broadcast`).
 - e2e: `mixing-broadcast.api.spec.ts` (the setup, follow, undo, inserts, profiles, versions, a viewer) and
   `mixing-broadcast-output.api.spec.ts` (OBS's Media Sources, failover, the on-air guards),
-  `mixing-ai-mixing.api.spec.ts` and `mixing-obs-sound.spec.ts` (AI Mixing's setup, whose sound OBS plays). Two
-  test-server-only hooks help them: `POST /api/mixing/test/broadcast-write` and `/api/mixing/test/broadcast-feed-drop`.
+  `mixing-ai-mixing.api.spec.ts`, `mixing-obs-sound.spec.ts` and `mixing-obs-sound-choice.api.spec.ts` (AI Mixing's
+  setup, whose sound OBS plays). Three test-server-only hooks help them, under `POST /api/mixing/test/`:
+  `broadcast-write`, `broadcast-feed-drop` and `obs-sound-look` (a look at OBS's sound as if a minute had passed).

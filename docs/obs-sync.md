@@ -16,9 +16,23 @@ Each camera's picture reaches OBS later than its light hit the lens (sensor, enc
 2. **Signal.** A screen shows a white flash with each of 8 beeps (1 kHz, 50 ms) after a 3 s countdown, at uneven gaps so a flash can't pair with the wrong beep even when a camera is more than a second late. The flash and the beep come **from the same device and clock**: Web Audio schedules the beeps, and each flash is drawn on the display frame that reaches the screen when its beep reaches the speaker (`AudioContext.getOutputTimestamp`). Two screens play it: the phone page Church Hub's own server serves at `/obs-sync/<token>/` (`obs/page/signalPageHtml.ts`, public, its test's random token is the key) and the app's **Flash on this screen** (client `features/mixing/obs/utils/syncSignal.ts`).
 3. **Recording.** When the screen starts, OBS records the program (its own recording settings) until the last flash plus 2.5 s. Then OBS is put back: program scene, mutes, the test scene removed. The clip moves to `<data dir>/mixing/obs-sync/clips` (the last 5 are kept).
 4. **Analysis** (`obs/sync/readSyncClip.ts`, Church Hub's bundled FFmpeg; no ffprobe ships with it, so frame times come from the `showinfo` filter and the audio's start from `ashowinfo`): each camera's tile is read as 16 × 9 brightness cells per frame; the cells that swing the most are the screen, wherever it is in the shot. A flash starts where they cross halfway between dark and lit (between two frames). In the program audio, a beep starts where its 1 kHz envelope crosses half of its direct level (before the room's echoes). The beeps and flashes are paired under the one shift that matches most of them; the camera's delay is the median of flash − beep, with the jitter (scaled MAD) and the number of pairs.
-5. **Plan** (`obs/sync/planSync.ts`): the console audio's sync offset becomes as late as the slowest camera; each faster camera gets a Render Delay (a `gpu_delay` filter named `Church Hub sync delay`) for the difference. Delays already set are counted in; the user's own Render Delay filters are kept. OBS's limits: sync offset −950 to 20 000 ms, Render Delay 0 to 500 ms (warned about when hit).
+5. **Plan** (`obs/sync/planSync.ts`): the console audio's sync offset becomes as late as the slowest camera; each faster camera gets a Render Delay (a `gpu_delay` filter named `Church Hub sync delay`) for the difference. Delays already set are counted in; the user's own Render Delay filters are kept, so a camera with one can't get less than that and the sound waits for it. OBS's limits: sync offset −950 to 20 000 ms, Render Delay 0 to 500 ms (warned about when hit).
 
 A camera's result is used when at least 5 of 8 flashes pair and the pairs agree within a frame; with 7 pairs and half a frame it is *high* confidence.
+
+## Two ways in, both held
+
+The console's sound can reach OBS two ways: Church Hub's mix ([broadcast-mix.md](broadcast-mix.md)) and straight from the console. Their delays differ, so where both are there the test has two rounds: 8 flashes with one heard, then 8 with the other (`obs/sync/splitRounds.ts`). A result gives each its own sync offset, and switching the sound later needs no new test. A way that wasn't heard in its round is said so in the result.
+
+Between tests, `obs/hold/watchSounds.ts` looks every 20 s, and 2.5 s after OBS starts to read the mix, and keeps each measured sound where the test put it:
+
+- **The mix.** Its delay is known at any time (the mix, its queue, how long ago OBS joined), so a restart of OBS or of Church Hub, another lookahead or another hold moves its offset by exactly the difference. The backup takes over inside the same feed, at the same delay.
+- **Straight from the console.** OBS plays the card on the card's own clock, which runs a few millionths fast or slow: OBS lets the difference grow and then jumps. `cardAheadMs` says how far the card has run ahead, and the offset follows it.
+- Never measured, but the other one is: its offset is worked out from the two delays (`estimateMix`, `estimateStraight`) and the page says it is an estimate.
+
+`obs_status`'s `soundSync` says whether the sound in use is matched, and when the test must be done again: never measured, the offset or a camera's delay changed in OBS by someone else, or a new camera. An offset someone else set is left alone.
+
+Two things OBS (libobs) does with a sync offset, both seen in OBS 32: it leaves out the first change from 0 while the input plays (`setAudioOffset.ts` sets 1 ms first), and it may leave the offset out when a Media Source's feed breaks off and comes back, until the offset changes (`retakeOffset.ts` moves it by 1 ms and back, 2.5 s after OBS reads the mix again).
 
 ## Apply, undo, profiles
 
@@ -52,9 +66,10 @@ A real OBS with no camera: add a Browser Source showing the flash page's link wi
 
 ## The OBS plugin
 
-AI Mixing's OBS plugin is not ported. It was an audio source ("AI Mixing broadcast mix") that read AI Mixing's own audio engine's broadcast mix from Windows shared memory, aligned a backup source and compensated the engine's lookahead. Church Hub has no such engine here, and the camera sync needs nothing beyond OBS's own audio sync offset and Render Delay filter. Church Hub's own broadcast mix reaches OBS as two Media Sources; whether OBS plays it or AI Mixing's source is one setting ([broadcast-mix.md](broadcast-mix.md), "Whose sound OBS plays").
+AI Mixing's OBS plugin is not ported. It was an audio source ("AI Mixing broadcast mix") that read AI Mixing's own audio engine's broadcast mix from Windows shared memory, aligned a backup source and compensated the engine's lookahead. Church Hub has no such engine here, and the camera sync needs nothing beyond OBS's own audio sync offset and Render Delay filter. Church Hub's own broadcast mix reaches OBS as one Media Source; whose sound OBS plays is one setting ([broadcast-mix.md](broadcast-mix.md), "Whose sound OBS plays").
 
 ## Tests
 
 - `app/apps/client/e2e/mixing-obs-sync.api.spec.ts`: every tool against a stand-in OBS (`e2e/helpers/fake-obs-sync.ts`, obs-websocket v5) whose cameras are 120, 80 and 210 ms late and whose recordings are real FFmpeg clips: the measurement, apply, a second test at 0, undo, profiles per scene, cancel, refusing while live, the phone page, and permissions.
 - `app/apps/client/e2e/mixing-obs-sync.spec.ts`: the Cameras place, Settings › Livestream › OBS's link to it, the in-app flash screen running a whole test, Apply and Undo, and a scene's saved settings (in Romanian).
+- `app/apps/client/e2e/mixing-obs-sound-sync.api.spec.ts`: both ways in measured and held, through a restart of OBS, a changed mix and the card's clock; when the test is asked for again.
