@@ -28,6 +28,16 @@ const videoFields = {
   posterUrl: { type: ['string', 'null'], description: 'A picture from the video, in the same storage' },
 }
 const video = { type: 'object', properties: { id: { type: 'string' }, ...videoFields } }
+const videos = {
+  videos: { type: 'array', items: video, description: 'Newest first, at most 60 at once' },
+  hasOlder: { type: 'boolean', description: 'Older ones follow: ask with the last one’s startedAt as `before`' },
+}
+const before = {
+  name: 'before',
+  in: 'query',
+  description: 'Only videos started before it (Unix ms); without it the newest',
+  schema: { type: 'integer' },
+}
 const page = {
   type: ['object', 'null'],
   description: 'The secret page’s link (`<web app>/videos#t=<token>`); null while it is off',
@@ -63,10 +73,11 @@ export const churchVideosOpenApiPaths = {
     get: {
       summary: 'The church’s livestream videos',
       description:
-        'Every video, newest first, the secret page’s link and the church’s storage request. The service keeps where each video plays from, never its bytes. The church PC, or a device whose user holds livestream.use.',
+        'The newest videos, or the ones before a time, the secret page’s link and the church’s storage request. The service keeps where each video plays from, never its bytes. The church PC, or a device whose user holds livestream.use.',
       ...caller,
+      parameters: [churchId, before],
       responses: {
-        '200': json('The videos', { videos: { type: 'array', items: video }, page, storageRequest }),
+        '200': json('The videos', { ...videos, page, storageRequest }),
         ...refused,
       },
     },
@@ -167,11 +178,23 @@ export const churchVideosOpenApiPaths = {
     get: {
       summary: 'A church’s secret page, live',
       description:
-        'With the page’s token (`Authorization: Bearer vp_…`). Server-sent events: `videos` ({ church, videos }) at once, then `video` for each new or changed one, `removed` ({ id }), and `end` once the link is replaced or turned off. The videos come without their storage addresses.',
+        'With the page’s token (`Authorization: Bearer vp_…`). Server-sent events: `videos` ({ church, videos, hasOlder }: the newest) at once, then `video` for each new or changed one, `removed` ({ id }), and `end` once the link is replaced or turned off. The videos come without their storage addresses.',
       responses: {
         '200': events('The stream'),
         '401': error('A link never made, replaced or turned off, all refused alike (code unauthorized)'),
         ...watching,
+      },
+    },
+  },
+  '/video-page/videos': {
+    get: {
+      summary: 'A church’s secret page: its older videos',
+      description: 'With the page’s token (`Authorization: Bearer vp_…`): the videos before the last one the page has.',
+      parameters: [before],
+      responses: {
+        '200': json('The videos', videos),
+        '401': error('A link never made, replaced or turned off, all refused alike (code unauthorized)'),
+        '429': refused['429'],
       },
     },
   },

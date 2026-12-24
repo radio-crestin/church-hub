@@ -511,8 +511,13 @@ S3 storage. Code: `src/churchVideos/`, routes in
 - **Anyone** with a video's id reads that one video, rate-limited per IP
   and never cached, without the church id. The secret page takes its token
   as `Authorization: Bearer vp_…`; a replaced one is refused at once and
-  the pages it opened are told to close. At most 500 are open at once: each
-  may hold the whole list unread.
+  the pages it opened are told to close. At most 500 are open at once.
+- **Never a whole list at once**: the secret page and the church's devices
+  get the newest 60 videos (or 32 KB), then the older ones on request
+  (`?before=<startedAt>`). Calls that read a church's list have their own
+  limit per IP (`VIDEO_LISTS_RATE_LIMIT_PER_MINUTE`). A page that stops
+  reading is ended once 30 changes wait for it; it opens again as things
+  are.
 - **Storage requests** (`POST …/storage-request`): a church without S3
   storage asks for some. The admin panel lists the ones waiting; a new one
   is also emailed to `ADMIN_ALERT_EMAIL`, where email is set up.
@@ -737,6 +742,7 @@ It reads the settings of [Cloud sync](#cloud-sync-sync) and
 | `PUBLIC_BASE_URL_ALIASES` | Other public bases the same service answers on, comma-separated (e.g. an older host). A request on one gets its links and its Google callbacks (`YOUTUBE_`, `DRIVE_`, `BACKUP_REDIRECT_URI`, each kept only when it is on that base, and better-auth's `<base>/accounts/callback/*`) on that base, so a sign-in comes back to the host it started on; register every base's callbacks on the Google client. Church Hub's own layout: `docs/backend-endpoint.md` |
 | `SYNC_RATE_LIMIT_PER_MINUTE` | Per-IP limit of `POST /sync/churches` (default 3, as on Cloudflare) |
 | `SHARED_SCREENS_RATE_LIMIT_PER_MINUTE` | Shared screens: viewer streams per IP, writes per channel (default 1200) |
+| `VIDEO_LISTS_RATE_LIMIT_PER_MINUTE` | Livestream videos: calls per IP that read a church's whole list, the secret page's openings among them (default 120) |
 | `LIVE_RATE_LIMIT_PER_MINUTE` | Live state: `PUT`s and lease calls per device, stream opens per IP (default 600) |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | Chat log: calls per device (default 300) |
 | `CHAT_CHURCH_RATE_LIMIT_PER_MINUTE` | Chat log: messages per church (default 120, `CHAT_CHURCH_APPENDS_PER_MINUTE`) |

@@ -11,8 +11,10 @@ import {
 
 import { FakeS3 } from './helpers/fake-s3'
 import { BUCKET, HlsRig, PREFIX } from './helpers/hls-stream'
+import { withDatabase } from './helpers/plain-secrets'
 import { type PlayableHls, startPlayableHls } from './helpers/playable-hls'
 import { PublicAppServer } from './helpers/public-app'
+import { openSealed } from './helpers/sealed-secrets'
 import { SyncService } from './helpers/sync-service'
 
 /**
@@ -106,6 +108,40 @@ async function play(page: Watching): Promise<void> {
 }
 
 const videoIdOf = (url: string) => new URL(url).pathname.split('/').pop() ?? ''
+
+/** Past livestreams, as the church PC published them, a day apart; their ids, newest first. */
+async function publishOlder(count: number): Promise<string[]> {
+  const church = withDatabase(rig.server.databasePath, (db) =>
+    db.prepare('SELECT * FROM cloud_sync').get(),
+  ) as Record<string, string>
+  const token = openSealed(
+    rig.server.databasePath,
+    church.server_token,
+    'cloud_sync.server_token',
+  )
+  const ids = Array.from({ length: count }, (_, index) =>
+    String(index + 1).padStart(32, 'a'),
+  )
+  for (const [index, id] of ids.entries()) {
+    const startedAt = Date.now() - (index + 1) * 86_400_000
+    const put = await fetch(
+      `${service.url}/sync/churches/${church.church_id}/videos/${id}`,
+      {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          title: `Serviciu divin ${index + 1}`,
+          startedAt,
+          endedAt: startedAt + 3_600_000,
+          hlsUrl: `${rig.s3.endpoint}/${BUCKET}/${PREFIX}/past/index.m3u8`,
+          posterUrl: null,
+        }),
+      },
+    )
+    expect(put.status).toBe(204)
+  }
+  return ids
+}
 
 /** How many CORS rules the church's bucket has. */
 const corsRules = () =>
@@ -232,8 +268,9 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   const othersRule =
     '<CORSRule><AllowedOrigin>https://biserica.example</AllowedOrigin><AllowedMethod>GET</AllowedMethod></CORSRule>'
   rig.s3.corsRules.set(BUCKET, othersRule)
-  // Its files are listed to anyone: one video would lead to all the others.
-  rig.s3.listsPublicly = true
+  // Whoever asks for that folder's files gets their list, as from MinIO's
+  // "public folder": one video would lead to all the others.
+  rig.s3.listsPublicly = PREFIX
 
   await app.goto('/livestream')
   const { folder, started } = await rig.startStream()
@@ -248,7 +285,7 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   })
   await expect(live.getByTestId('watch-url')).toHaveCount(0)
   await expect(secretPage.getByTestId('live-badge')).toHaveCount(0)
-  rig.s3.listsPublicly = false
+  rig.s3.listsPublicly = null
   await expect(live.getByTestId('watch-url')).toContainText('/live/', {
     timeout: 60_000,
   })
@@ -408,10 +445,10 @@ test('a video’s page gives away nothing else of the church', async ({
     'title',
   ])
   // The church's list takes its secret, however it is asked for.
-  for (const path of ['/video-page', '/video-page/events']) {
+  for (const path of ['/video-page/videos', '/video-page/events']) {
     const refused = await fetch(`${service.url}${path}`)
     await refused.body?.cancel()
-    expect([401, 404]).toContain(refused.status)
+    expect(refused.status).toBe(401)
   }
   // The hub holds no video: not a segment, not a playlist.
   const stored = [...hubS3.objects.keys()]
@@ -422,6 +459,23 @@ test('a video’s page gives away nothing else of the church', async ({
         path.startsWith(`/${BUCKET}/${PREFIX}/`) && path.endsWith('.ts'),
     ).length,
   ).toBeGreaterThan(0)
+})
+
+test('a long list opens with its newest videos; the older ones come when asked for', async () => {
+  const older = await publishOlder(61)
+  await app.goto('/livestream-videos')
+  for (const page of [secretPage, app]) {
+    // The livestream's own video is the newest; the page left open got it first.
+    await page.reload()
+    await expect(page.getByTestId(`video-${videoIdOf(watchUrl)}`)).toBeVisible()
+    const oldest = page.getByTestId(`video-${older.at(-1)}`)
+    await expect(oldest).toHaveCount(0)
+    await page.getByTestId('videos-older').click()
+    await expect(oldest).toBeVisible()
+    await expect(page.getByTestId('videos-older')).toHaveCount(0)
+    for (const id of older)
+      await expect(page.getByTestId(`video-${id}`)).toHaveCount(1)
+  }
 })
 
 test('a replaced link closes the page it opened, and so does turning it off', async ({

@@ -23,13 +23,16 @@ export interface StorageRequest {
 
 /** What the hub answers to the church about its videos. */
 export interface HubVideos {
-  videos: HubVideo[]
+  /** Newest first, a few at once. */
+  videos: Omit<HubVideo, 'hlsUrl'>[]
+  /** Older ones follow. */
+  hasOlder: boolean
   page: { token: string; createdAt: number } | null
   storageRequest: StorageRequest | null
 }
 
 /** A video for the Videos page: where to watch it and what to embed. */
-export type ChurchVideo = Omit<HubVideo, 'hlsUrl'> & {
+export type ChurchVideo = HubVideos['videos'][number] & {
   watchUrl: string
   embedUrl: string
 }
@@ -37,6 +40,8 @@ export type ChurchVideo = Omit<HubVideo, 'hlsUrl'> & {
 /** The church's videos as its own pages show them. */
 export interface ChurchVideos {
   videos: ChurchVideo[]
+  /** Older ones follow: asked for with the last one's `startedAt`. */
+  hasOlder: boolean
   /** The secret page's link; null while it is off. */
   page: { url: string; createdAt: number } | null
   storageRequest: StorageRequest | null

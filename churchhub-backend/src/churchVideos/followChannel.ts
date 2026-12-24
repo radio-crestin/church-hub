@@ -1,11 +1,13 @@
 import type { SharedScreenHub } from '../sharedScreens/types'
 import type { EventSink } from '../utils/serveEventStream'
+import { MAX_WAITING } from './constants'
 import type { VideoMessage } from './types'
 
 /**
  * Runs `start` (which sends what is so now), then `onMessage` for each
  * message on `channel`, in order: those that come while `start` reads wait
- * for it, so a newer one is never overwritten by what it read.
+ * for it, so a newer one is never overwritten by what it read. A page that
+ * doesn't read them ends once MAX_WAITING wait: it opens again, afresh.
  */
 export async function followChannel(
   hub: SharedScreenHub,
@@ -25,8 +27,13 @@ export async function followChannel(
   }
   let started = () => {}
   void inOrder(() => new Promise<void>((resolve) => (started = resolve)))
+  let behind = 0
   sink.onClose(
-    hub.subscribe(channel, (raw) => void inOrder(() => onMessage(JSON.parse(raw) as VideoMessage)))
+    hub.subscribe(channel, (raw) => {
+      if (behind === MAX_WAITING) return sink.close()
+      behind++
+      void inOrder(() => onMessage(JSON.parse(raw) as VideoMessage)).finally(() => behind--)
+    })
   )
   try {
     await hub.subscribed(channel)

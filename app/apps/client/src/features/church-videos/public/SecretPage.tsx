@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '~/ui/page/EmptyState'
 import { VideoNotice } from './VideoNotice'
 import { VideosHeader } from './VideosHeader'
+import { OlderVideosButton } from '../components/OlderVideosButton'
 import { VideoThumb } from '../components/VideoThumb'
 import { VideoWhen } from '../components/VideoWhen'
 import { VIDEO_GRID } from '../components/videoGrid'
@@ -24,7 +25,7 @@ export function SecretPage({
   token: string
 }) {
   const { t } = useTranslation('videos')
-  const { state, content } = useSecretPage(service, token)
+  const { state, content, older } = useSecretPage(service, token)
   useEffect(() => {
     document.title = [t('title'), content?.church].filter(Boolean).join(' · ')
   }, [content?.church, t])
@@ -68,6 +69,13 @@ export function SecretPage({
                 icon={Video}
                 title={t('secret.empty')}
                 hint={t('secret.emptyHint')}
+              />
+            )}
+            {older && (
+              <OlderVideosButton
+                onClick={older.show}
+                isLoading={older.isLoading}
+                hasFailed={older.hasFailed}
               />
             )}
           </>

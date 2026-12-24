@@ -18,8 +18,10 @@ export interface StorageRequest {
 
 /** Mirrors the server's `ChurchVideos` (service/church-videos/types.ts). */
 export interface ChurchVideos {
-  /** Newest first. */
+  /** Newest first, a few at once. */
   videos: ChurchVideo[]
+  /** Older ones follow. */
+  hasOlder: boolean
   /** The secret page's link; null while it is off. */
   page: { url: string; createdAt: number } | null
   storageRequest: StorageRequest | null
@@ -40,7 +42,11 @@ async function call<T>(url: string, method = 'GET', body?: unknown) {
   return answer.data as T
 }
 
-export const getChurchVideos = () => call<ChurchVideos>(VIDEOS)
+/** The newest videos, or the next ones before a time. */
+export const getChurchVideos = (before?: number) =>
+  call<ChurchVideos>(
+    before === undefined ? VIDEOS : `${VIDEOS}?before=${before}`,
+  )
 
 export const removeChurchVideo = (id: string) =>
   call<null>(`${VIDEOS}/${id}`, 'DELETE')

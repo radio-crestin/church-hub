@@ -8,6 +8,10 @@
   "share": "Distribuie",
   "copyLink": "Copiază linkul",
   "open": "Deschide",
+  "older": {
+    "show": "Arată videouri mai vechi",
+    "failed": "Nu s-au putut încărca videourile mai vechi. Încearcă din nou."
+  },
   "copy": {
     "copied": "Copiat",
     "failed": "Nu s-a putut copia"

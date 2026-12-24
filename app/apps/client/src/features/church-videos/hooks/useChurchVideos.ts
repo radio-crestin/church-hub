@@ -1,7 +1,7 @@
 import {
-  queryOptions,
+  infiniteQueryOptions,
+  useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
 
@@ -21,17 +21,32 @@ export const CHURCH_VIDEOS_KEY = ['church-videos'] as const
 const isCloudOff = (error: Error | null) => error?.message === 'cloud_sync_off'
 
 export const churchVideosQuery = () =>
-  queryOptions({
+  infiniteQueryOptions({
     queryKey: CHURCH_VIDEOS_KEY,
-    queryFn: getChurchVideos,
+    queryFn: ({ pageParam }) => getChurchVideos(pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last, all) =>
+      last.hasOlder
+        ? all.flatMap(({ videos }) => videos).at(-1)?.startedAt
+        : undefined,
     retry: (failures, error) => failures < 2 && !isCloudOff(error),
   })
 
 /** The church's videos on the hub, its secret page and its storage request. */
 export function useChurchVideos() {
-  const { data, error, isPending } = useQuery(churchVideosQuery())
+  const { data, error, isPending, ...older } = useInfiniteQuery(
+    churchVideosQuery(),
+  )
   return {
-    videos: data,
+    videos: data && {
+      ...data.pages[0],
+      videos: data.pages.flatMap(({ videos }) => videos),
+    },
+    older: older.hasNextPage && {
+      show: () => void older.fetchNextPage(),
+      isLoading: older.isFetchingNextPage,
+      hasFailed: older.isFetchNextPageError,
+    },
     isPending,
     cloudOff: isCloudOff(error),
     error: data || isCloudOff(error) ? null : error,
@@ -44,7 +59,11 @@ export function useChurchVideoActions() {
   const change = (update: (videos: ChurchVideos) => Partial<ChurchVideos>) =>
     queryClient.setQueryData(
       churchVideosQuery().queryKey,
-      (videos) => videos && { ...videos, ...update(videos) },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({ ...page, ...update(page) })),
+        },
     )
   return {
     remove: useMutation({

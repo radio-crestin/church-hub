@@ -1,8 +1,10 @@
 import { beforeEach, expect, test } from 'bun:test'
-import { MAX_LIST_LENGTH, MAX_PAGE_WATCHERS, MAX_VIDEOS } from '../src/churchVideos/constants'
+import { LIST_HOLDS, MAX_PAGE_WATCHERS, MAX_WAITING, SHOWN_AT_ONCE } from '../src/churchVideos/constants'
 import { listStorageRequests, finishStorageRequest } from '../src/churchVideos/listStorageRequests'
-import { newestThatFit } from '../src/churchVideos/newestThatFit'
+import { updateChurchVideos } from '../src/churchVideos/updateChurchVideos'
 import { videoChannels } from '../src/churchVideos/videoKeys'
+import { videosThatFit } from '../src/churchVideos/videosThatFit'
+import { createMemoryRateLimiter } from '../src/node/createMemoryRateLimiter'
 import { createMemoryHub } from '../src/sharedScreens/createMemoryHub'
 import { addDevice } from '../src/sync/addDevice'
 import { authenticate } from '../src/sync/authenticate'
@@ -127,20 +129,82 @@ test('a visitor’s page costs one small read, however many videos the church ha
   expect(reads.filter((read) => read === own)).toEqual([own])
 })
 
-test('a church’s list never outgrows its size: the oldest videos leave it', () => {
-  const listed = (at: number) => ({
-    id: at.toString(16).padStart(32, '0'),
-    title: '亂'.repeat(200),
-    startedAt: at,
+/** `count` videos of a list, newest first, each as big as one may be (`usual`: as big as they are). */
+const listOf = (count: number, usual = false) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: (count - index).toString(16).padStart(32, '0'),
+    title: usual ? 'Serviciu divin' : '亂'.repeat(200),
+    startedAt: count - index,
     endedAt: null,
-    posterUrl: `https://videos.church.test/${'x'.repeat(900)}`,
-  })
-  const kept = newestThatFit(Array.from({ length: 3000 }, (_, at) => listed(at + 1)))
-  expect(JSON.stringify(kept).length).toBeLessThan(MAX_LIST_LENGTH * 1.01)
+    posterUrl: `https://videos.church.test/${'x'.repeat(usual ? 160 : 900)}`,
+  }))
+const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+
+test('a church’s list never outgrows its size: the oldest videos leave it', () => {
+  const kept = videosThatFit(listOf(3000), LIST_HOLDS)
+  expect(bytes(kept)).toBeLessThan(LIST_HOLDS.bytes * 1.01)
   expect(kept.length).toBeGreaterThan(400)
-  expect(kept.map(({ startedAt }) => startedAt)).toEqual(kept.map((_, index) => 3000 - index))
-  const usual = Array.from({ length: 3000 }, (_, at) => ({ ...listed(at + 1), title: 'Serviciu divin', posterUrl: `https://videos.church.test/${'x'.repeat(160)}` }))
-  expect(newestThatFit(usual).length).toBe(MAX_VIDEOS)
+  expect(kept).toEqual(listOf(3000).slice(0, kept.length))
+  expect(videosThatFit(listOf(3000, true), LIST_HOLDS).length).toBe(LIST_HOLDS.count)
+})
+
+test('a full list is never sent at once: the newest videos, then the older ones on request, each once', async () => {
+  const { base, churchId, streamer, pc } = await streamingChurch()
+  const token = await newLink(base, streamer)
+  const list = [...listOf(400), ...listOf(100, true).map((one) => ({ ...one, id: `f${one.id.slice(1)}`, startedAt: -one.startedAt }))]
+    .map((one) => ({ ...one, startedAt: one.startedAt + 1000 }))
+    .sort((a, b) => b.startedAt - a.startedAt)
+  await updateChurchVideos(createSyncStore(live.env), churchId, (record) => ({ ...record, videos: list }))
+
+  type Shown = { videos: { id: string; startedAt: number }[]; hasOlder: boolean }
+  const readAll = async (first: Shown, more: (before: number) => Promise<Response>) => {
+    const seen = [first]
+    while (seen.at(-1)!.hasOlder) seen.push((await (await more(seen.at(-1)!.videos.at(-1)!.startedAt)).json()) as Shown)
+    for (const shown of seen) {
+      expect(bytes(shown.videos)).toBeLessThan(SHOWN_AT_ONCE.bytes * 1.01)
+      expect(shown.videos.length).toBeLessThanOrEqual(SHOWN_AT_ONCE.count)
+    }
+    return seen.flatMap((shown) => shown.videos.map((one) => one.id))
+  }
+  const page = readEvents(await openPage(token))
+  const { data } = await page.next()
+  await page.cancel()
+  const ids = list.map((one) => one.id)
+  expect(await readAll(data as unknown as Shown, (before) => call(`/video-page/videos?before=${before}`, {}, token))).toEqual(ids)
+  const newest = (await (await call(`${base}/videos`, {}, pc)).json()) as Shown
+  expect(await readAll(newest, (before) => call(`${base}/videos?before=${before}`, {}, pc))).toEqual(ids)
+
+  expect((await call('/video-page/videos?before=soon', {}, token)).status).toBe(400)
+  await newLink(base, streamer)
+  expect((await call('/video-page/videos', {}, token)).status).toBe(401)
+})
+
+test('an open page that reads nothing is ended, not sent change after change; it opens again as things are', async () => {
+  const { base, publish, streamer } = await streamingChurch()
+  const token = await newLink(base, streamer)
+  const asleep = readEvents(await openPage(token))
+  const last = MAX_WAITING + 5
+  for (let take = 1; take <= last; take++) await publish(id('a'), video({ title: `Take ${take}` }))
+
+  const readToEnd = async () => {
+    for (let read = 0; read < last; read++) await asleep.next()
+  }
+  await expect(readToEnd()).rejects.toThrow('the stream ended')
+  const again = readEvents(await openPage(token))
+  expect((await again.next()).data.videos).toMatchObject([{ title: `Take ${last}` }])
+  await again.cancel()
+})
+
+test('one address reads whole lists only so often, and watches videos all the same', async () => {
+  const { base, publish, streamer } = await streamingChurch()
+  await publish(id('a'), video())
+  const token = await newLink(base, streamer)
+  live.env.VIDEO_LISTS_RATE_LIMITER = createMemoryRateLimiter({ limit: 1, periodSeconds: 60 })
+  expect((await call(`${base}/videos`, {}, streamer)).status).toBe(200)
+  expect((await call(`${base}/videos`, {}, streamer)).status).toBe(429)
+  expect((await call('/video-page/videos', {}, token)).status).toBe(200)
+  expect((await openPage(token)).status).toBe(429)
+  expect((await call(`/videos/${id('a')}`)).status).toBe(200)
 })
 
 test('an address a browser must not load is refused', async () => {
@@ -202,7 +266,7 @@ test('a replaced or turned off link stops at once: its open pages end, and it op
   expect((await call(`/videos/${id('a')}`)).status).toBe(200)
 })
 
-test('the secret page opens only so many times at once, as each may hold the whole list', async () => {
+test('the secret page opens only so many times at once', async () => {
   const { churchId, base, streamer } = await streamingChurch()
   const token = await newLink(base, streamer)
   const hub = live.env.SHARED_SCREENS_HUB!

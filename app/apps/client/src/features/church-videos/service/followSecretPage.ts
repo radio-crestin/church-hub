@@ -6,6 +6,8 @@ export interface SecretPageContent {
   church: string | null
   /** Newest first. */
   videos: ListedVideo[]
+  /** Older ones follow (fetchOlderVideos). */
+  hasOlder: boolean
 }
 
 interface FollowSecretPage {
@@ -18,14 +20,60 @@ interface FollowSecretPage {
   onGone: () => void
 }
 
-/** The videos with a new or changed one in its place, newest first. */
-const withVideo = (videos: ListedVideo[], video: ListedVideo) =>
-  [video, ...videos.filter(({ id }) => id !== video.id)].sort(
-    (a, b) => b.startedAt - a.startedAt,
+/** A new or changed video in its place; one older than those shown comes with them. */
+function withVideo(
+  content: SecretPageContent,
+  video: ListedVideo,
+): SecretPageContent {
+  const last = content.videos.at(-1)
+  if (content.hasOlder && last && video.startedAt < last.startedAt)
+    return content
+  const others = content.videos.filter(({ id }) => id !== video.id)
+  return {
+    ...content,
+    videos: [video, ...others].sort((a, b) => b.startedAt - a.startedAt),
+  }
+}
+
+/** The newest videos as they are now, over the older ones already shown. */
+function withNewest(
+  content: SecretPageContent | null,
+  newest: SecretPageContent,
+): SecretPageContent {
+  const last = newest.videos.at(-1)
+  if (!content || !newest.hasOlder || !last) return newest
+  const older = content.videos.filter(
+    (video) => video.startedAt < last.startedAt,
   )
+  if (older.length === 0) return newest
+  return {
+    ...newest,
+    videos: [...newest.videos, ...older],
+    hasOlder: content.hasOlder,
+  }
+}
+
+const withToken = (token: string) => ({ Authorization: `Bearer ${token}` })
+
+/** The secret page's next videos, before the last one it shows. */
+export async function fetchOlderVideos(
+  service: string,
+  token: string,
+  before: number,
+): Promise<Pick<SecretPageContent, 'videos' | 'hasOlder'>> {
+  const response = await fetch(
+    `${service}/video-page/videos?before=${before}`,
+    {
+      headers: withToken(token),
+      cache: 'no-store',
+    },
+  )
+  if (!response.ok) throw new Error(`The service answered ${response.status}`)
+  return response.json()
+}
 
 /**
- * All the videos of the church whose secret link this is, then each new,
+ * The newest videos of the church whose secret link this is, then each new,
  * changed or removed one as the hub pushes it. The token goes in a header,
  * so it stays out of the addresses servers log.
  */
@@ -36,15 +84,13 @@ export function followSecretPage(
 ): () => void {
   return followEvents({
     url: `${service}/video-page/events`,
-    headers: { Authorization: `Bearer ${token}` },
+    headers: withToken(token),
     onEvent: (event, data) => {
-      if (event === 'videos') onChange(() => data as SecretPageContent)
+      if (event === 'videos')
+        onChange((content) => withNewest(content, data as SecretPageContent))
       if (event === 'video') {
         const video = data as ListedVideo
-        onChange(
-          (content) =>
-            content && { ...content, videos: withVideo(content.videos, video) },
-        )
+        onChange((content) => content && withVideo(content, video))
       }
       if (event === 'removed') {
         const { id } = data as { id: string }

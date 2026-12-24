@@ -6,6 +6,7 @@ import { EmptyState, PageHeader } from '~/ui/page'
 import { CloudOffNote } from './CloudOffNote'
 import { ManagedVideo } from './ManagedVideo'
 import { SecretPageCard } from './SecretPageCard'
+import { OlderVideosButton } from '../components/OlderVideosButton'
 import { VIDEO_GRID } from '../components/videoGrid'
 import { useChurchVideos } from '../hooks/useChurchVideos'
 import { videoErrorText } from '../utils/videoErrorText'
@@ -13,7 +14,7 @@ import { videoErrorText } from '../utils/videoErrorText'
 /** The church's livestreams on the hub, and the secret page that shows them all. */
 export function VideosPage() {
   const { t } = useTranslation('videos')
-  const { videos, isPending, cloudOff, error } = useChurchVideos()
+  const { videos, older, isPending, cloudOff, error } = useChurchVideos()
 
   return (
     <div
@@ -42,6 +43,13 @@ export function VideosPage() {
               </li>
             ))}
           </ul>
+        )}
+        {older && (
+          <OlderVideosButton
+            onClick={older.show}
+            isLoading={older.isLoading}
+            hasFailed={older.hasFailed}
+          />
         )}
         {videos?.videos.length === 0 && (
           <EmptyState

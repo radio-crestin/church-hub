@@ -70,12 +70,25 @@ export const churchVideoPaths = {
       tags,
       summary: 'The church’s livestream videos on the hub',
       description:
-        'Newest first, with the secret page’s link and the church’s request for storage. The videos play from the church’s own S3 storage (HLS & S3).',
+        'Newest first, at most 60 at once, with the secret page’s link and the church’s request for storage. The videos play from the church’s own S3 storage (HLS & S3).',
+      parameters: [
+        {
+          name: 'before',
+          in: 'query',
+          description: 'Only videos started before it (epoch ms)',
+          schema: { type: 'integer' },
+        },
+      ],
       responses: {
         '200': json('The videos', {
           type: 'object',
           properties: {
             videos: { type: 'array', items: video },
+            hasOlder: {
+              type: 'boolean',
+              description:
+                'Older ones follow: ask with the last one’s startedAt as `before`',
+            },
             page,
             storageRequest,
           },

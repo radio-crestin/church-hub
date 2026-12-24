@@ -8,6 +8,10 @@
   "share": "Share",
   "copyLink": "Copy link",
   "open": "Open",
+  "older": {
+    "show": "Show older videos",
+    "failed": "Couldn’t load the older videos. Try again."
+  },
   "copy": {
     "copied": "Copied",
     "failed": "Couldn’t copy"

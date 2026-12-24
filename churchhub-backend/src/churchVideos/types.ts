@@ -42,6 +42,13 @@ export interface PublicVideo extends ChurchVideo {
 /** A video on the church's list and its secret page: its own watch address plays it. */
 export type ListedVideo = Omit<ChurchVideo, 'hlsUrl'>
 
+/** Some of a church's videos, newest first (videosBefore). */
+export interface ListedVideos {
+  videos: ListedVideo[]
+  /** Older ones follow: asked for with the last one's `startedAt`. */
+  hasOlder: boolean
+}
+
 /** What goes through the hub to the pages watching (streamVideo, streamVideoPage). */
 export type VideoMessage =
   | { type: 'watched'; video: ChurchVideo }

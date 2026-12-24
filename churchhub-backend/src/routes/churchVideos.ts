@@ -3,7 +3,7 @@ import { emailSettings, isEmailConfigured } from '../accounts/email/emailSetting
 import { sendEmail } from '../accounts/email/sendEmail'
 import { MAX_PAGE_WATCHERS, MAX_WATCHERS, VIDEOS_PERMISSION } from '../churchVideos/constants'
 import { keepVideo } from '../churchVideos/keepVideo'
-import { openVideoPage } from '../churchVideos/openVideoPage'
+import { openVideoPage, refuseLink } from '../churchVideos/openVideoPage'
 import { parseVideo, readVideoId } from '../churchVideos/parseVideo'
 import { readPublicVideo } from '../churchVideos/readPublicVideo'
 import { removeVideo } from '../churchVideos/removeVideo'
@@ -15,6 +15,7 @@ import { streamVideoPage } from '../churchVideos/streamVideoPage'
 import type { StorageRequest } from '../churchVideos/types'
 import { readChurchVideos } from '../churchVideos/updateChurchVideos'
 import { videoChannels } from '../churchVideos/videoKeys'
+import { readBefore, videosBefore } from '../churchVideos/videosBefore'
 import { refuseOverLimit } from '../sharedScreens/refuseOverLimit'
 import type { SharedScreenHub } from '../sharedScreens/types'
 import { handleSyncError } from '../sync/handleSyncError'
@@ -50,7 +51,7 @@ for (const path of ['/videos/*', '/video-page/*', '/sync/churches/:churchId/vide
 
 /** A device of the church whose user runs its livestream (or the church PC). */
 async function videosCaller(c: VideosContext) {
-  if (await refuseOverLimit(c, `videos:${clientIp(c)}`)) {
+  if (await refuseOverLimit(c, `videos:${clientIp(c)}`, c.env.VIDEO_LISTS_RATE_LIMITER)) {
     throw new SyncError(429, 'rate_limited', 'Too many requests')
   }
   const store = createSyncStore(c.env)
@@ -59,10 +60,12 @@ async function videosCaller(c: VideosContext) {
   return { store, who, church: church.state, hub: c.env.SHARED_SCREENS_HUB }
 }
 
-/** GET /sync/churches/:churchId/videos: every video, the secret page's link, the storage request. */
+/** GET /sync/churches/:churchId/videos[?before]: the newest videos or older ones, the secret page's link, the storage request. */
 churchVideos.get('/sync/churches/:churchId/videos', async (c) => {
   const { store, church } = await videosCaller(c)
-  return c.json(await readChurchVideos(store, church.id))
+  const before = readBefore(c.req.query('before'))
+  const { videos, page, storageRequest } = await readChurchVideos(store, church.id)
+  return c.json({ ...videosBefore(videos, before), page, storageRequest })
 })
 
 /** PUT …/videos/:videoId (the church PC): a livestream's video, new or changed. */
@@ -143,15 +146,32 @@ churchVideos.get('/videos/:videoId/events', async (c) => {
   return streamVideo(c, store, await openStream(c, videoChannels.video(id), MAX_WATCHERS), id)
 })
 
-/** GET /video-page/events (`Authorization: Bearer vp_…`): the secret page, live (streamVideoPage). */
-churchVideos.get('/video-page/events', async (c) => {
-  const refused = await refuseOverLimit(c, `video-page:${clientIp(c)}`)
+/** Whose secret page the call's token opens (`Authorization: Bearer vp_…`), or the 429 to answer. */
+async function pageCaller(c: VideosContext) {
+  const refused = await refuseOverLimit(c, `video-page:${clientIp(c)}`, c.env.VIDEO_LISTS_RATE_LIMITER)
   if (refused) return refused
   const store = createSyncStore(c.env)
-  const token = c.req.header('Authorization')?.match(/^Bearer\s+(\S+)$/)?.[1]
-  const { churchId } = await openVideoPage(store, token)
+  const token = c.req.header('Authorization')?.match(/^Bearer\s+(\S+)$/)?.[1] ?? ''
+  return { store, token, churchId: await openVideoPage(store, token) }
+}
+
+/** GET /video-page/events: the secret page, live, with the newest videos (streamVideoPage). */
+churchVideos.get('/video-page/events', async (c) => {
+  const caller = await pageCaller(c)
+  if (caller instanceof Response) return caller
+  const { store, token, churchId } = caller
   const hub = await openStream(c, videoChannels.page(churchId), MAX_PAGE_WATCHERS)
-  return streamVideoPage(c, store, hub, churchId, token as string)
+  return streamVideoPage(c, store, hub, churchId, token)
+})
+
+/** GET /video-page/videos?before: the secret page's older videos. */
+churchVideos.get('/video-page/videos', async (c) => {
+  const caller = await pageCaller(c)
+  if (caller instanceof Response) return caller
+  const before = readBefore(c.req.query('before'))
+  const { videos, page } = await readChurchVideos(caller.store, caller.churchId)
+  if (page?.token !== caller.token) throw refuseLink()
+  return c.json(videosBefore(videos, before))
 })
 
 export default churchVideos

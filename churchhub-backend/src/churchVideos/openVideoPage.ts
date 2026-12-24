@@ -2,19 +2,17 @@ import type { SyncStore } from '../sync/state/ChurchState'
 import { SyncError } from '../sync/SyncError'
 import { VIDEO_PAGE_TOKEN_PATTERN } from './constants'
 import { readPagePointer } from './pagePointer'
-import type { ChurchVideos } from './types'
-import { readChurchVideos } from './updateChurchVideos'
 
-/** Whose secret page `token` opens; a link never made, replaced or turned off is refused alike (401). */
-export async function openVideoPage(
-  store: SyncStore,
-  token: string | undefined
-): Promise<{ churchId: string; record: ChurchVideos }> {
-  const refused = new SyncError(401, 'unauthorized', 'This link does not open a page')
-  if (!token || !VIDEO_PAGE_TOKEN_PATTERN.test(token)) throw refused
+/** A link never made, replaced or turned off: all refused alike. */
+export const refuseLink = () => new SyncError(401, 'unauthorized', 'This link does not open a page')
+
+/**
+ * Whose secret page `token` was made for, or 401. One small read: whether
+ * it is still the page's link, the church's list says, which is read next.
+ */
+export async function openVideoPage(store: SyncStore, token: string | undefined): Promise<string> {
+  if (!token || !VIDEO_PAGE_TOKEN_PATTERN.test(token)) throw refuseLink()
   const churchId = await readPagePointer(store, token)
-  if (!churchId) throw refused
-  const record = await readChurchVideos(store, churchId)
-  if (record.page?.token !== token) throw refused
-  return { churchId, record }
+  if (!churchId) throw refuseLink()
+  return churchId
 }

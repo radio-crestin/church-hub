@@ -1,10 +1,11 @@
 import type { SharedScreenHub } from '../sharedScreens/types'
 import type { SyncStore } from '../sync/state/ChurchState'
-import { newestThatFit } from './newestThatFit'
+import { LIST_HOLDS } from './constants'
 import { publishVideoMessage } from './publishVideoMessage'
 import type { ChurchVideo } from './types'
 import { updateChurchVideos } from './updateChurchVideos'
 import { videoChannels, videoKeys } from './videoKeys'
+import { videosThatFit } from './videosThatFit'
 import { saveVideoRecord } from './videoRecord'
 
 /**
@@ -22,7 +23,10 @@ export async function keepVideo(
   const { hlsUrl, ...listed } = video
   const { before, after } = await updateChurchVideos(store, churchId, (record) => ({
     ...record,
-    videos: newestThatFit([listed, ...record.videos.filter(({ id }) => id !== video.id)]),
+    videos: videosThatFit(
+      [listed, ...record.videos.filter(({ id }) => id !== video.id)].sort((a, b) => b.startedAt - a.startedAt),
+      LIST_HOLDS
+    ),
   }))
   const kept = new Set(after.videos.map(({ id }) => id))
   const dropped = [listed, ...before.videos].filter(({ id }) => !kept.has(id))

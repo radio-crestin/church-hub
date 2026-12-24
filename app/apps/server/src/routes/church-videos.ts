@@ -40,7 +40,7 @@ async function readStorageRequest(req: Request) {
 /**
  * The livestreams' videos on the hub (T-366), for whoever runs the
  * livestream (livestream.use):
- * GET    /api/church-videos                 → { videos, page, storageRequest }
+ * GET    /api/church-videos[?before]       → { videos, hasOlder, page, storageRequest }
  * DELETE /api/church-videos/:id             → the video is off the hub
  * POST   /api/church-videos/page            → { url, createdAt } a new link to the secret page
  * DELETE /api/church-videos/page            → the secret page is off
@@ -57,7 +57,9 @@ export async function handleChurchVideoRoutes(
   if (denied) return denied
 
   const route = `${req.method} ${pathname}`
-  if (route === `GET ${VIDEOS}`) return answer(listChurchVideos)
+  if (route === `GET ${VIDEOS}`) {
+    return answer(() => listChurchVideos(url.searchParams.get('before')))
+  }
   if (route === `POST ${VIDEOS}/page`) return answer(renewVideoPage)
   if (route === `DELETE ${VIDEOS}/page`) return answer(turnOffVideoPage)
   if (route === `POST ${VIDEOS}/storage-request`) {
