@@ -1,5 +1,6 @@
 import { broadcastRun } from '../engine/broadcastRun'
 import { callBroadcast } from '../engine/callBroadcast'
+import { changeCard } from '../engine/changeCard'
 import { checkedSetup } from '../engine/checkedSetup'
 import { endBroadcastRecovery } from '../engine/recoverBroadcast'
 import { startBroadcast } from '../engine/startBroadcast'
@@ -12,7 +13,7 @@ import { syncRelayFeed } from '../output/syncRelayFeed'
 import { withFeedPorts } from '../output/withFeedPorts'
 import { readBroadcast } from '../store/readBroadcast'
 import { upsertBroadcast } from '../store/upsertBroadcast'
-import type { BroadcastLive, BroadcastSaved } from '../types'
+import type { BroadcastLive, BroadcastState } from '../types'
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -50,13 +51,13 @@ async function applyLive(
 
 /**
  * Makes the broadcast mix what `after` says, from `before`: a new setup is checked by the engine's own rules, taken
- * by the running mix and saved (an output that goes somewhere gets its ports); then the live state: on or off, the
- * profile chosen by hand, the leg on air; then OBS's feeds when the output or the switch changed. Throws what the
- * engine refused, with nothing of it saved.
+ * by the running mix and saved (an output that goes somewhere gets its ports); then its sound card; then the live
+ * state: on or off, the profile chosen by hand, the leg on air; then OBS's feeds when the output or the switch
+ * changed. Throws what the engine refused, with nothing of it saved.
  */
 export async function commitBroadcast(
-  before: BroadcastSaved,
-  after: BroadcastSaved,
+  before: BroadcastState,
+  after: BroadcastState,
 ): Promise<void> {
   if (!same(before.config, after.config)) {
     const config = await withFeedPorts(after.config)
@@ -65,6 +66,7 @@ export async function commitBroadcast(
     }
     await syncBroadcast(config)
   }
+  if (!same(before.card, after.card)) await changeCard(before.card, after.card)
   const { live } = after
   if (!same(before.live, live)) {
     upsertBroadcast({ live })
