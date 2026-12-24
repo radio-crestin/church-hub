@@ -52,8 +52,11 @@ export class FakeS3 {
    * every page read it.
    */
   readonly corsRules = new Map<string, string>()
-  /** Anyone may list a bucket at its root, as one with a careless policy. */
-  listsPublicly = false
+  /**
+   * Anyone may list the files under this prefix, asking with it, as MinIO's
+   * "public folder" lets them; '' the whole bucket, null nothing.
+   */
+  listsPublicly: string | null = null
   /** Each object's Cache-Control, as its PUT sent it. */
   readonly cacheControl = new Map<string, string>()
   /** Each object's Content-Type and Content-Disposition, as its PUT sent them. */
@@ -272,15 +275,18 @@ export class FakeS3 {
     }
     const isBucketRoot = path.split('/').filter(Boolean).length === 1
     if (req.method === 'GET' && isBucketRoot && !req.headers.authorization) {
+      const prefix = new URLSearchParams(query).get('prefix') ?? ''
+      const isAllowed =
+        this.listsPublicly !== null && prefix.startsWith(this.listsPublicly)
       const keys = [...this.objects.keys()]
-        .filter((key) => key.startsWith(`/${bucket}/`))
+        .filter((key) => key.startsWith(`/${bucket}/${prefix}`))
         .map((key) => `<Key>${key.slice(bucket.length + 2)}</Key>`)
       res
-        .writeHead(this.listsPublicly ? 200 : 403, {
+        .writeHead(isAllowed ? 200 : 403, {
           'Content-Type': 'application/xml',
         })
         .end(
-          this.listsPublicly
+          isAllowed
             ? `<ListBucketResult>${keys.join('')}</ListBucketResult>`
             : '<Error><Code>AccessDenied</Code></Error>',
         )
