@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { playScheduleItemMidi, stopScheduleItemMidi } from '../service'
 import { syncedVerseAt } from '../utils/syncedVerseAt'
 
 /** Playback starts this long before a verse played "from here". */
@@ -9,11 +8,12 @@ const LEAD_IN_SECONDS = 3
 export const NUDGE_SECONDS = 0.5
 
 interface Options {
-  scheduleId: number
-  itemId: number
   durationSeconds: number
-  /** The times the dialog opens with (synced, else split evenly). */
+  /** The times the dialog opens with; another list starts it over. */
   initialTimes: number[]
+  /** Plays the music from a second on; false with no audio server. */
+  play: (fromSeconds: number) => Promise<boolean>
+  stop: () => Promise<unknown>
   /** No audio server: the clock still runs, the music is silent. */
   onSilent: () => void
   onError: () => void
@@ -22,17 +22,17 @@ interface Options {
 const round = (seconds: number) => Math.round(seconds * 10) / 10
 
 /**
- * One sync session of a song item's verses to its MIDI music, the way
+ * One sync session of a song's verses to its music, the way
  * lyric-sync tools work (ProPresenter's timeline, LRC editors, Musixmatch):
  * the music plays and each tap marks where the next verse starts; a tap can
  * be undone, any verse re-tapped from a little before it, and any time
  * nudged, without playing the whole song again. Verse 1 always starts at 0.
  */
 export function useMidiSyncSession({
-  scheduleId,
-  itemId,
   durationSeconds,
   initialTimes,
+  play,
+  stop: stopMusic,
   onSilent,
   onError,
 }: Options) {
@@ -46,6 +46,17 @@ export function useMidiSyncSession({
   /** performance.now() at which playback would have been at 0 s. */
   const zeroAt = useRef(0)
   const verseCount = times.length
+
+  // Other music (another number of repeats): its own times, from its start.
+  const [startedWith, setStartedWith] = useState(initialTimes)
+  if (startedWith !== initialTimes) {
+    setStartedWith(initialTimes)
+    setTimes(initialTimes)
+    setCursor(1)
+    setHistory([])
+    setPosition(0)
+    setPlaying(false)
+  }
 
   const clock = useCallback(
     () => (performance.now() - zeroAt.current) / 1000,
@@ -71,7 +82,7 @@ export function useMidiSyncSession({
       const from = Math.max(0, Math.min(seconds, durationSeconds))
       setStarting(true)
       try {
-        const audible = await playScheduleItemMidi(scheduleId, itemId, from)
+        const audible = await play(from)
         if (!audible) onSilent()
         zeroAt.current = performance.now() - from * 1000
         setPosition(from)
@@ -82,21 +93,21 @@ export function useMidiSyncSession({
         setStarting(false)
       }
     },
-    [scheduleId, itemId, durationSeconds, onSilent, onError],
+    [play, durationSeconds, onSilent, onError],
   )
 
   const pause = useCallback(() => {
     if (!playing) return
     setPosition(clock())
     setPlaying(false)
-    stopScheduleItemMidi(scheduleId, itemId).catch(() => {})
-  }, [playing, clock, scheduleId, itemId])
+    stopMusic().catch(() => {})
+  }, [playing, clock, stopMusic])
 
   /** Stops the music for good (the dialog closes). */
   const stop = useCallback(() => {
     setPlaying(false)
-    stopScheduleItemMidi(scheduleId, itemId).catch(() => {})
-  }, [scheduleId, itemId])
+    stopMusic().catch(() => {})
+  }, [stopMusic])
 
   /** Marks where the verse under the cursor starts: now. */
   const mark = useCallback(() => {

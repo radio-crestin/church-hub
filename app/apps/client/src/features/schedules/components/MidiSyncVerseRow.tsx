@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { SyncVerse } from './MidiSyncNowNext'
 import { NUDGE_SECONDS } from '../hooks/useMidiSyncSession'
 import { formatClock } from '../utils/formatClock'
+import { verseFirstLine } from '../utils/verseFirstLine'
 
 interface MidiSyncVerseRowProps {
   index: number
@@ -57,7 +58,7 @@ export function MidiSyncVerseRow({
         {index + 1}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm text-fg-body">
-        {verse.text.split('\n')[0]}
+        {verseFirstLine(verse.text)}
       </span>
       <button
         type="button"
