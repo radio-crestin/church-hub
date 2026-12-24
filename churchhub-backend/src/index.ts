@@ -10,6 +10,7 @@ import apple from './routes/apple'
 import auth from './routes/auth'
 import backup from './routes/backup'
 import churchProfile from './routes/churchProfile'
+import churchVideos from './routes/churchVideos'
 import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
 import chat from './routes/chat'
@@ -55,6 +56,7 @@ app.route('/', screenLinks)
 app.route('/', live)
 app.route('/', chat)
 app.route('/', churchProfile)
+app.route('/', churchVideos)
 app.route('/', members)
 app.route('/', memberSession)
 app.route('/', backup)
