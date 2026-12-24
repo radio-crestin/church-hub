@@ -24,6 +24,7 @@ export function TemplateCard({
   onDelete,
 }: TemplateCardProps) {
   const { t } = useTranslation('presentation')
+  const name = templateDisplayName(template, t)
   const bundled = !!template.bundledKey
   const users = usageNames(template.usage)
 
@@ -36,7 +37,8 @@ export function TemplateCard({
       <button
         type="button"
         onClick={onEdit}
-        aria-label={t('templates.actions.edit')}
+        aria-label={`${t('templates.actions.edit')} — ${name}`}
+        data-tooltip={t('templates.actions.edit')}
         className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <TemplateThumbnail template={template} />
@@ -47,7 +49,7 @@ export function TemplateCard({
             data-testid="template-card-name"
             className="truncate text-sm font-medium text-fg"
           >
-            {templateDisplayName(template, t)}
+            {name}
           </h3>
           {bundled && (
             <span className="flex-none rounded-full bg-field px-2 py-0.5 text-xs text-fg-label">
