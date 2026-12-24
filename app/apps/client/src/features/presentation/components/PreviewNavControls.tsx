@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PreviewScreenPicker } from './PreviewScreenPicker'
 import { useCanPresent } from '../hooks/useCanPresent'
+import type { TemporaryContent } from '../types'
 
 interface PreviewNavControlsProps {
   onPrev: () => void
@@ -19,6 +20,8 @@ interface PreviewNavControlsProps {
   testIdPrefix?: string
   /** The page's own choice about its preview, beside the screen's (the song's chords). */
   extraChoice?: ReactNode
+  /** What the preview shows instead of the live content (a staged slide). */
+  previewContent?: TemporaryContent | null
 }
 
 /**
@@ -37,6 +40,7 @@ export function PreviewNavControls({
   nextTitle,
   testIdPrefix,
   extraChoice,
+  previewContent,
 }: PreviewNavControlsProps) {
   const { t } = useTranslation('bible')
   const canPresent = useCanPresent()
@@ -73,7 +77,7 @@ export function PreviewNavControls({
         <div
           className={`flex items-center gap-2 justify-self-start @max-[25rem]:gap-1 @max-[6rem]:flex-wrap ${twoLines.choices}`}
         >
-          <PreviewScreenPicker align="start" />
+          <PreviewScreenPicker align="start" previewContent={previewContent} />
           {extraChoice}
         </div>
         {canPresent && (
@@ -82,7 +86,7 @@ export function PreviewNavControls({
               type="button"
               onClick={() => !isBusy && onPrev()}
               disabled={!canPrev}
-              title={prevTitle ?? t('controls.prev')}
+              data-tooltip={prevTitle ?? t('controls.prev')}
               data-testid={testIdPrefix ? `${testIdPrefix}-prev` : undefined}
               className={`${button} ${tight} bg-field text-fg hover:bg-hover`}
             >
@@ -93,7 +97,7 @@ export function PreviewNavControls({
               type="button"
               onClick={() => !isBusy && onNext()}
               disabled={!canNext}
-              title={nextTitle ?? t('controls.next')}
+              data-tooltip={nextTitle ?? t('controls.next')}
               data-testid={testIdPrefix ? `${testIdPrefix}-next` : undefined}
               className={`${button} ${tight} bg-primary text-white hover:bg-primary/90`}
             >

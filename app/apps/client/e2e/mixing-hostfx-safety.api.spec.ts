@@ -83,7 +83,6 @@ test.describe('Mixing: Host FX guards on the fake engine', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)
     await tool(request, 'host_fx_routing_apply', SLOT)
   })
@@ -91,7 +90,6 @@ test.describe('Mixing: Host FX guards on the fake engine', () => {
   test.afterAll(async ({ request }) => {
     await removeAll(request)
     await tool(request, 'host_fx_settings', { pluginsAllowed: false })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('edits at once each keep the others', async ({ request }) => {
@@ -171,7 +169,6 @@ test.describe('Mixing: Host FX guards on the fake engine', () => {
       data: { kind: 'practice' },
     })
     expect((await back.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await expect
       .poll(
         async () =>

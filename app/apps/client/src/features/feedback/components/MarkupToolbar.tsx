@@ -70,7 +70,6 @@ export function MarkupToolbar({
             type="button"
             data-testid={`feedback-tool-${id}`}
             aria-label={t(labelKey)}
-            title={t(labelKey)}
             aria-pressed={tool === id}
             onClick={() => onToolChange(id)}
             className={`${iconButton} ${tool === id ? 'bg-selected text-fg' : 'text-fg-label hover:bg-hover hover:text-fg'}`}
@@ -86,7 +85,6 @@ export function MarkupToolbar({
         type="button"
         data-testid="feedback-undo"
         aria-label={t('common:feedback.undo')}
-        title={t('common:feedback.undo')}
         disabled={!canUndo}
         onClick={onUndo}
         className={`${iconButton} text-fg-body hover:bg-hover disabled:opacity-35 disabled:hover:bg-transparent`}

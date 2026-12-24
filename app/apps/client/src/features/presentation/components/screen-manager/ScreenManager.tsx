@@ -136,8 +136,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
         })
 
         showToast(t('settings:sections.screens.toast.saved'), 'success')
-      } catch {
+      } catch (error) {
         showToast(t('settings:sections.screens.toast.saveError'), 'error')
+        throw error // the editor keeps the changes as unsaved
       }
     },
     [batchUpdateConfig, showToast],
@@ -210,6 +211,9 @@ export function ScreenManager({ selectedId, onSelect }: ScreenManagerProps) {
         <ScreenEditor
           screen={editingScreen}
           initialContentType={editingContentType}
+          previewOnScreenId={
+            editingTemplate?.bundledKey ? editingScreen.id : undefined
+          }
           title={
             editingTemplate
               ? templateDisplayName(editingTemplate, t)

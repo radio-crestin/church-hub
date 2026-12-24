@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { isMIDIShortcut, useAppShortcuts } from '~/features/keyboard-shortcuts'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { ConfirmModal } from '../../../ui/modal'
-import { Tooltip } from '../../../ui/tooltip'
 import {
   useOBSConnection,
   useStreaming,
@@ -70,6 +69,7 @@ export function StreamControls() {
     <button
       onClick={handleButtonClick}
       disabled={isButtonDisabled}
+      data-tooltip={hasConnection ? undefined : t('stream.connectRequired')}
       className={`inline-flex h-8 touch:h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-white transition-colors ${
         hasConnection
           ? 'bg-primary hover:bg-primary/90 disabled:cursor-not-allowed'
@@ -95,13 +95,7 @@ export function StreamControls() {
     <>
       <div className="flex items-center">
         {!isLive ? (
-          !hasConnection ? (
-            <Tooltip content={t('stream.connectRequired')} position="bottom">
-              {startButton}
-            </Tooltip>
-          ) : (
-            startButton
-          )
+          startButton
         ) : (
           <button
             onClick={() => stop()}

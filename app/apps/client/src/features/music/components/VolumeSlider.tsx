@@ -30,7 +30,7 @@ export function VolumeSlider({
         size="icon"
         className="h-7 w-7 sm:h-8 sm:w-8 shrink-0"
         onClick={onToggleMute}
-        title={isMuted ? t('player.unmute') : t('player.mute')}
+        aria-label={isMuted ? t('player.unmute') : t('player.mute')}
       >
         {isMuted || volume === 0 ? (
           <VolumeX className="h-4 w-4" strokeWidth={1.5} />

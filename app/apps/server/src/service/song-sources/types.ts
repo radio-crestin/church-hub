@@ -1,13 +1,9 @@
 /**
  * How a source's catalog is laid out at its `url`:
- * - `cantaricrestine-api`: cantaricrestine.ro's JSON API (plain-text lyrics).
  * - `song-bundle-file`: a `.chsongs` song bundle file (see bundle/types.ts).
  * - `song-bundle-folder`: a song bundle folder, by its manifest.json URL.
  */
-export type SongSourceFormat =
-  | 'cantaricrestine-api'
-  | 'song-bundle-file'
-  | 'song-bundle-folder'
+export type SongSourceFormat = 'song-bundle-file' | 'song-bundle-folder'
 
 /** One song source, as written in a config file under `built-in/`. */
 export interface SongSourceConfig {
@@ -22,6 +18,16 @@ export interface SongSourceConfig {
   url: string
   homepage?: string
   license?: string
+  /** What anyone may do with its songs, for the app to tell in its language. */
+  terms?: 'free-no-selling'
+  /**
+   * A whole site's songs, for the user to pick from by book and theme: its
+   * new songs are never added on their own, and a song the library has only
+   * the title of is offered next to the library's, never hidden.
+   */
+  catalogue?: boolean
+  /** Sources it took the place of: their songs follow it, by the same ids. */
+  replaces?: string[]
 }
 
 /**

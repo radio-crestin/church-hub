@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -149,7 +150,7 @@ test.describe('Mixing page', () => {
       'Practice mixer',
     )
 
-    await page.getByTestId('sidebar-mixing-view-service').click()
+    await openMixingView(page, 'service')
     await expect(page).toHaveURL(/view=service/)
     // The named channels and the main mix; not the unnamed ones.
     await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
@@ -160,7 +161,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-strip-ch/17')).toHaveCount(0)
 
     // The Mixer view is the whole desk, in groups that fold.
-    await page.getByTestId('sidebar-mixing-view-mixer').click()
+    await openMixingView(page, 'mixer')
     await expect(page).not.toHaveURL(/view=/)
     await expect(page.getByTestId('mixing-strip-ch/32')).toBeAttached()
     await expect(page.getByTestId('mixing-strip-bus/01')).toContainText(
@@ -280,12 +281,11 @@ test.describe('Mixing page', () => {
     }
   })
 
-  test('Changes lists a change, undoes it, and resumes what is held', async ({
+  test('Changes lists a change and undoes it, and nothing is held after a hand moves it', async ({
     page,
     request,
   }) => {
     await usePracticeMixer(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     const before = await leadVox(request)
     try {
       await page.goto('/mixing')
@@ -310,21 +310,29 @@ test.describe('Mixing page', () => {
           param: 'on',
           value: !before.on,
         })
-      // The operator's own move is held by hand: automation leaves it alone.
-      await expect(
-        page.getByTestId(`mixing-strip-${LEAD_VOX}-resume`),
-      ).toBeVisible()
       // Changes sits on the right of the view: the move is there at once.
       await expect(page.getByTestId('mixing-pane-changes')).toBeVisible()
       const row = drawer.getByTestId(`mixing-change-${changeId}`)
       await expect(row).toContainText(before.on ? 'On → Muted' : 'Muted → On')
-      await expect(row.locator('..').locator('..')).toContainText('Super Admin')
+      await row.getByTestId(`mixing-change-${changeId}-select`).click()
+      await expect(row.locator('..')).toContainText('Super Admin')
 
-      const lock = page.getByTestId('mixing-lock-channel:13:on')
-      await expect(lock).toContainText('Lead Vox · Mute')
+      await row.getByRole('button', { name: /^Undo the change/ }).click()
+      await expect.poll(async () => (await leadVox(request)).on).toBe(before.on)
+      await expect(row).toContainText('Undone')
+      await expect(
+        drawer
+          .getByTestId(/^mixing-change-\d+$/)
+          .filter({ hasText: 'Lead Vox · Mute' })
+          .first(),
+      ).toContainText(before.on ? 'Muted → On' : 'On → Muted')
 
-      // Automation leaves a held control alone, and the drawer says so.
-      const skipped = await request.post('/api/mixing/test/apply-tracked', {
+      // Muted by hand again, an automatic rule may still move it: nothing is held.
+      await page.getByTestId(`mixing-strip-${LEAD_VOX}-mute`).click()
+      await expect
+        .poll(async () => (await leadVox(request)).on)
+        .toBe(!before.on)
+      const automatic = await request.post('/api/mixing/test/apply-tracked', {
         data: {
           source: 'automation',
           reason: 'E2E scene',
@@ -337,33 +345,8 @@ test.describe('Mixing page', () => {
           ],
         },
       })
-      expect(skipped.ok()).toBe(true)
-      await expect(
-        drawer.getByTestId('mixing-change-group').first(),
-      ).toContainText('Automation · E2E scene')
-      await expect(
-        drawer.getByTestId('mixing-change-group').first(),
-      ).toContainText('Not made: held by hand')
-
-      await row.getByRole('button', { name: /^Undo the change/ }).click()
+      expect(automatic.ok()).toBe(true)
       await expect.poll(async () => (await leadVox(request)).on).toBe(before.on)
-      await expect(row).toContainText('Undone')
-      await expect(
-        drawer
-          .getByTestId(/^mixing-change-\d+$/)
-          .filter({ hasText: 'Lead Vox · Mute' })
-          .first(),
-      ).toContainText(before.on ? 'Muted → On' : 'On → Muted')
-      await expect(
-        drawer.getByTestId('mixing-change-group').first(),
-      ).toContainText('Undo')
-
-      await lock.getByRole('button', { name: 'Resume' }).click()
-      await expect(lock).toHaveCount(0)
-      await page.keyboard.press('1')
-      await expect(
-        page.getByTestId(`mixing-strip-${LEAD_VOX}-resume`),
-      ).toHaveCount(0)
     } finally {
       await request.post('/api/mixing/apply', {
         data: {
@@ -376,7 +359,6 @@ test.describe('Mixing page', () => {
           ],
         },
       })
-      await request.post('/api/mixing/locks/resume', { data: { all: true } })
     }
   })
 
@@ -496,7 +478,6 @@ test.describe('Mixing page', () => {
           ],
         },
       })
-      await request.post('/api/mixing/locks/resume', { data: { all: true } })
     }
   })
 
@@ -603,7 +584,7 @@ test.describe('Mixing page', () => {
 
     // Nothing answers OSC on the discard port.
     await page.getByLabel('IP address').fill('127.0.0.1')
-    await page.getByLabel('Port').fill('9')
+    await page.getByLabel('Port', { exact: true }).fill('9')
     await page
       .getByTestId('mixing-connect-address')
       .getByRole('button', { name: 'Connect' })
@@ -618,26 +599,19 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'Nothing answered at this address',
     )
-    await page.getByTestId('sidebar-mixing-view-service').click()
+    await openMixingView(page, 'service')
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
-    await page.getByTestId('sidebar-mixing-view-settings').click()
+    await openMixingView(page, 'settings')
     await page.getByTestId('mixing-disconnect').click()
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
 
-    // The preacher's channel: chosen in Settings › Safety, the Service view stops asking.
+    // The preacher's channel: one row in Settings; the Mixing pages say nothing of it.
     await usePracticeMixer(request)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
-    await page.goto('/mixing?view=service')
-    await expect(page.getByTestId('mixing-no-preacher')).toBeVisible()
+    await page.goto('/mixing?view=settings')
     await page
-      .getByTestId('mixing-no-preacher')
-      .getByRole('button', { name: 'Choose' })
-      .click()
-    await expect(page).toHaveURL(/section=safety/)
-    await page
-      .getByTestId('mixing-preacher-channel')
-      .getByRole('combobox')
+      .getByRole('combobox', { name: 'Preacher’s channel' })
       .selectOption({ label: 'Lead Vox (Ch 13)' })
     await expect
       .poll(
@@ -646,17 +620,34 @@ test.describe('Mixing page', () => {
             .preacherChannel,
       )
       .toBe(13)
-    await expect(page.getByTestId('mixing-safety')).toHaveAttribute(
-      'data-protected',
-      'true',
+    await openMixingView(page, 'mixer')
+    await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toBeVisible()
+    // Only a change it stopped, today or in an earlier run, names it: in Changes.
+    await expect(page.getByTestId('mixing-view-panel-mixer')).not.toContainText(
+      /preacher/i,
     )
-    await page.getByTestId('sidebar-mixing-view-service').click()
     await expect(
-      page
-        .getByTestId(`mixing-strip-${LEAD_VOX}`)
-        .getByRole('img', { name: 'Preacher’s channel, protected' }),
-    ).toBeVisible()
-    await expect(page.getByTestId('mixing-no-preacher')).toHaveCount(0)
+      page.getByTestId('mixing-page').getByLabel(/preacher/i),
+    ).toHaveCount(0)
+    // It still can't be turned down, and Changes says so where it happened.
+    const { level: heard } = await leadVox(request)
+    await request.post('/api/mixing/test/apply-tracked', {
+      data: {
+        source: 'automation',
+        reason: 'E2E scene',
+        changes: [
+          {
+            target: { kind: 'channel', number: 13 },
+            param: 'level',
+            value: heard - 3,
+          },
+        ],
+      },
+    })
+    await expect(page.getByTestId('mixing-change-group').first()).toContainText(
+      'Not made: this is the preacher’s channel',
+    )
+    expect((await leadVox(request)).level).toBe(heard)
     await request.put('/api/mixing/safety', { data: { preacherChannel: null } })
 
     // Someone who may watch but not set up or change the mixer.

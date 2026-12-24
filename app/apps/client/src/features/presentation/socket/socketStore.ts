@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
+import type { ScreenSize } from '../types'
+
 export type WebSocketStatus =
   | 'connecting'
   | 'connected'
@@ -21,6 +23,8 @@ export interface WebSocketDebugInfo {
   songUpdatedAt: number | null
   /** Since when no socket has been open (epoch ms); null while one is. */
   downSince: number | null
+  /** The size each open screen's window draws at, by screen id. */
+  screenSizes: Record<number, ScreenSize>
 }
 
 /**
@@ -42,6 +46,7 @@ let info: WebSocketDebugInfo = {
   disconnectCount: 0,
   songUpdatedAt: null,
   downSince: null,
+  screenSizes: {},
 }
 const listeners = new Set<() => void>()
 

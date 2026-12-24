@@ -12,7 +12,10 @@ import { usePersistedStore } from '../../hooks/usePersistedStore'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import type { MixState, MixStrip } from '../../types'
 import { mixerGroups } from '../../utils/mixerGroups'
-import { stripSizeSetting } from '../../utils/mixingSettings'
+import {
+  barSectionsSetting,
+  stripSizeSetting,
+} from '../../utils/mixingSettings'
 import { spillGroups } from '../../utils/spillGroups'
 import { ConsoleGate } from '../ConsoleGate'
 import type { StripSize } from '../strip/ChannelStrip'
@@ -86,7 +89,10 @@ function MixerDesk({
   const showsDcaMeters = status?.console?.kind === 'xair'
   useMeterWatch(['console'], null, showsDcaMeters)
   const dca = mix.dcas.find((strip) => strip.number === editing)
-  const [spilled, setSpilled] = useState<number | null>(null)
+  const [bar] = usePersistedStore(barSectionsSetting)
+  const [chosenSpill, setSpilled] = useState<number | null>(null)
+  // With the Spill buttons hidden, nothing could end a spill: the whole desk shows.
+  const spilled = bar.spill ? chosenSpill : null
   const groups = mixerGroups(mix)
   const shown = spilled === null ? groups : spillGroups(groups, spilled)
 
@@ -98,12 +104,16 @@ function MixerDesk({
     >
       {/* In the control bar, so the strips keep the height a row of them took. */}
       <ControlBarPortal>
-        <MuteGroupButtons mix={mix} disabled={frozen} onWrite={write} />
-        <DcaSpillButtons
-          dcas={mix.dcas}
-          spilled={spilled}
-          onSpill={setSpilled}
-        />
+        {bar.muteGroups && (
+          <MuteGroupButtons mix={mix} disabled={frozen} onWrite={write} />
+        )}
+        {bar.spill && (
+          <DcaSpillButtons
+            dcas={mix.dcas}
+            spilled={spilled}
+            onSpill={setSpilled}
+          />
+        )}
         <ClearSoloButton disabled={frozen} />
       </ControlBarPortal>
       {dca && (

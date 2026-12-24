@@ -18,7 +18,6 @@ export function SidebarFeedbackButton({
       type="button"
       data-testid="sidebar-feedback"
       aria-label={label}
-      title={isCollapsed ? label : undefined}
       onClick={onClick}
       className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-fg-label transition-colors hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-focus md:h-9 md:px-2.5 md:py-0 ${
         isCollapsed ? 'md:justify-center' : ''

@@ -32,7 +32,6 @@ export function NotificationsBell({ onClick }: NotificationsBellProps) {
         to="/notifications"
         data-testid="sidebar-notifications-bell"
         aria-label={label}
-        title={label}
         onClick={onClick}
         className={sidebarHeaderIconClass(pathname === '/notifications')}
       >

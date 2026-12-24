@@ -140,7 +140,6 @@ export function SongEditor({
             onClick={() => setConfirmDelete(true)}
             disabled={deleteSong.isPending || isLoading}
             data-testid="song-editor-delete"
-            title={t('songs:actions.delete')}
             aria-label={t('songs:actions.delete')}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
           >
@@ -161,7 +160,7 @@ export function SongEditor({
           onClick={() => void handleSave()}
           disabled={isSaving}
           data-testid="song-editor-save"
-          title={`${t('common:buttons.save')} (Ctrl+S)`}
+          data-tooltip={`${t('common:buttons.save')} (Ctrl+S)`}
           className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {isSaving && <Loader2 size={16} className="animate-spin" />}

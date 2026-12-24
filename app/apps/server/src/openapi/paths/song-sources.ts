@@ -381,7 +381,7 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get what changes when a source’s songs change',
       description:
-        'Cheap: the `.sha256` published next to an archive, a shared folder’s manifest checksum, or cantaricrestine.ro’s song count. Empty when the source offers none. Requires `songs.view`.',
+        'Cheap: the `.sha256` published next to an archive, or a shared folder’s manifest checksum. Empty when the source offers none. Requires `songs.view`.',
       security,
       parameters: [idParameter('string')],
       responses: {
@@ -402,9 +402,61 @@ export const songSourcesPaths = {
       tags,
       summary: 'Get the songs a source has that the library lacks',
       description:
-        'From the last check (done in a worker thread), so it answers at once: each song with its parsed slides and metadata, its verdict (`new`, or `similar` when the library has a version under another title) and the similar library songs. Songs added to the library since are left out. Requires `songs.create`.',
+        'From the last check (done in a worker thread), so it answers at once: what a list shows of each song, with its verdict (`new`, or `similar` when the library has a version of it). Read songs in full with `POST`. Songs added to the library since are left out. Requires `songs.create`.',
       security,
       parameters: [idParameter('string')],
+      responses: {
+        '200': {
+          description: 'The songs',
+          content: dataOf({
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                title: { type: 'string' },
+                sourceFilename: { type: 'string', nullable: true },
+                hymnNumber: { type: 'string', nullable: true },
+                book: {
+                  type: 'string',
+                  nullable: true,
+                  description: 'The songbook the source has it in',
+                },
+                theme: { type: 'string', nullable: true },
+                verdict: { type: 'string', enum: ['new', 'similar'] },
+              },
+            },
+          }),
+        },
+        '404': { description: 'No such source' },
+        ...errors,
+      },
+    },
+    post: {
+      tags,
+      summary: 'Get some of the songs the library lacks, in full',
+      description:
+        'Each song with its parsed slides and metadata, its verdict and the similar library songs, in the order asked; an id the source has no lacking song for is left out. Up to 500 at once. Requires `songs.create`.',
+      security,
+      parameters: [idParameter('string')],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['ids'],
+              properties: {
+                ids: {
+                  type: 'array',
+                  maxItems: 500,
+                  items: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+      },
       responses: {
         '200': {
           description: 'The songs',
@@ -422,6 +474,7 @@ export const songSourcesPaths = {
             },
           }),
         },
+        '400': { description: 'No ids, or too many' },
         ...errors,
       },
     },

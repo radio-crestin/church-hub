@@ -246,6 +246,7 @@ export function BiblePassagePickerModal({
             </h2>
           </div>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={handleClose}
             disabled={isPending}

@@ -10,13 +10,12 @@ import { ScreenContentLayers } from './ScreenContentLayers'
 import { TypewriterContext } from './TypewriterContext'
 import { backgroundTransition } from './utils/backgroundTransition'
 import { WatchScreenControls } from './WatchScreenControls'
-import { getNextVerse } from '../../../bible/service/bible'
 import { canAutoFocus } from '../../../demo'
 import { useKioskSettings } from '../../../kiosk'
-import { useOBSScenes } from '../../../livestream/hooks'
 import { useClearSlide, useNavigateTemporary } from '../../hooks'
-import { usePresentationContent } from '../../hooks/usePresentationContent'
+import { useReportScreenSize } from '../../hooks/useReportScreenSize'
 import { useScreen } from '../../hooks/useScreen'
+import { useScreenContent } from '../../hooks/useScreenContent'
 import { useSlideHighlights } from '../../hooks/useSlideHighlights'
 import { ScreenShareView } from '../../screen-share'
 import { useServerAway } from '../../socket/useServerAway'
@@ -67,14 +66,6 @@ export function ScreenRenderer({
   const clearSlide = useClearSlide()
   const navigateTemporary = useNavigateTemporary()
   const { data: slideHighlights } = useSlideHighlights()
-  const { currentScene } = useOBSScenes()
-
-  // Memoize getNextVerse callback to prevent infinite re-renders
-  // The dependency array is empty because getNextVerse is a stable import
-  const memoizedGetNextVerse = useCallback(async (verseId: number) => {
-    const result = await getNextVerse(verseId)
-    return result
-  }, [])
 
   // Use shared presentation content hook
   const {
@@ -89,11 +80,7 @@ export function ScreenRenderer({
     leaving,
     share,
     presentationState,
-  } = usePresentationContent({
-    screen: ownScreen,
-    obsSceneName: currentScene?.obsSceneName,
-    getNextVerse: memoizedGetNextVerse,
-  })
+  } = useScreenContent({ screen: ownScreen })
 
   // Determine if current screen is being viewed in kiosk mode context
   const isKioskModeScreen =
@@ -141,6 +128,10 @@ export function ScreenRenderer({
 
     return () => resizeObserver.disconnect()
   }, [screen])
+
+  useReportScreenSize(screenId, containerSize, {
+    enabled: !watchOnly && !isMobile(),
+  })
 
   // Detect if we're in a native display window (only those can go fullscreen)
   useEffect(() => {
@@ -716,7 +707,7 @@ export function ScreenRenderer({
                 type="button"
                 onClick={() => navigate({ to: '/settings' })}
                 className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                title={t('displayControls.exitKiosk')}
+                aria-label={t('displayControls.exitKiosk')}
               >
                 <Minimize size={20} />
               </button>
@@ -727,7 +718,7 @@ export function ScreenRenderer({
                   type="button"
                   onClick={toggleFullscreen}
                   className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                  title={
+                  aria-label={
                     isFullscreen
                       ? t('displayControls.exitFull')
                       : t('displayControls.enterFull')

@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { type KnobChange, KnobChanges } from '@church-hub/mixer-osc'
 
-import { lockParameter } from './locks/lockParameter'
-import { resumeLocks } from './locks/resumeLocks'
 import { upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
 import { catchUp, keepBaseline } from './watch/catchUp'
@@ -60,12 +58,10 @@ export function endOperatorMove(key: string): void {
 let watching = false
 
 /**
- * The operator always wins: a parameter moved on the console or in
- * another app is locked from automation (Manual until resumed). While
- * someone watches (the Changes view open, an agent's lease: CH-259) it is also
- * logged as the operator's (`console`), one change per knob turn; when
+ * While someone watches (the Changes view open, an agent's lease: CH-259), a
+ * parameter moved on the console or in another app is logged as the operator's (`console`), one change per knob turn; when
  * watching resumes, what changed meanwhile is logged at once (catchUp).
- * Forgetting the console (disconnect) ends the moves and resumes every lock.
+ * Losing the console ends the moves.
  */
 export function watchOperator(): void {
   if (watching) return
@@ -73,7 +69,6 @@ export function watchOperator(): void {
   onOutsideChange((change) => {
     const key = mixValueKey(change.target, change.param)
     params.set(key, change)
-    lockParameter(change.target, change.param)
     if (isWatched()) knobs.reported(key, change.before, change.value)
   })
   onWatchChange((watched) => {
@@ -86,9 +81,7 @@ export function watchOperator(): void {
   })
   onMixingEvent((event) => {
     if (event.type !== 'status') return
-    const { state, console: chosen } = event.status
-    if (state !== 'connected') knobs.flush()
+    if (event.status.state !== 'connected') knobs.flush()
     else if (!isWatched()) void keepBaseline()
-    if (state === 'disconnected' && chosen === null) resumeLocks('all')
   })
 }

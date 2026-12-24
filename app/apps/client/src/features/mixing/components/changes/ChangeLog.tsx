@@ -1,63 +1,78 @@
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
-import { ChangeGroupItem } from './ChangeGroupItem'
-import { NoteLogRow } from '../../agents/components/notes/NoteLogRow'
-import { useSoundNotes } from '../../agents/hooks/useSoundNotes'
-import { interleaveNotes } from '../../agents/utils/interleaveNotes'
+import { ChangeGroupRow } from './ChangeGroupRow'
+import { MarkerRow } from './MarkerRow'
+import { SnapshotRow } from './SnapshotRow'
 import { useMixChanges } from '../../hooks/useMixChanges'
 import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMixSelection } from '../../hooks/useMixSelection'
-import type { ChangeFilter, MixChange, StripTarget } from '../../types'
+import type { MixChange, MixLocator, MixScene, StripTarget } from '../../types'
 import { groupChanges } from '../../utils/groupChanges'
+import {
+  type ChangesItem,
+  interleaveMoments,
+} from '../../utils/interleaveMoments'
+import { isSameDay } from '../../utils/isSameDay'
 import { LoadFailed } from '../LoadFailed'
+
+const NO_SNAPSHOTS: MixScene[] = []
+const NO_MARKERS: MixLocator[] = []
 
 interface ChangeLogProps {
   /** Only these changes (the agent pane: an agent's); every change when left out. */
   only?: (change: MixChange) => boolean
-  /** The Changes view's filter, applied by the server; every change when left out. */
-  filter?: ChangeFilter
-  /** False while nothing can match (every lane off). */
-  enabled?: boolean
-  /** The group picked on the track: outlined. */
-  focusedGroupId?: string | null
   /** A row's tap selects its strip; the Detail pane follows. */
   onSelectStrip?: (target: StripTarget) => void
   empty: string
   testId: string
-  /** Sound notes among the changes, at their moments (the Changes view). */
-  withNotes?: boolean
+  /** The snapshots and markers among the changes, at their moments (the Changes pane). */
+  snapshots?: MixScene[]
+  markers?: MixLocator[]
 }
 
 /**
- * The shared change log, newest first, whoever made it, each with Undo; the
- * selected strip's changes have its grey fill.
+ * The shared change log, newest first, a line each, whoever made it, with
+ * Undo, and the snapshots and markers to go back to.
  */
 export function ChangeLog({
   only,
-  filter,
-  enabled = true,
-  focusedGroupId,
   onSelectStrip,
   empty,
   testId,
-  withNotes = false,
+  snapshots = NO_SNAPSHOTS,
+  markers = NO_MARKERS,
 }: ChangeLogProps) {
-  const { t } = useTranslation('mixing')
-  const { mix, canControl } = useMixingConsole()
+  const { t, i18n } = useTranslation('mixing')
+  const { mix, canControl, isConnected } = useMixingConsole()
   const { selectedKey } = useMixSelection()
-  const changes = useMixChanges(enabled, filter)
+  const changes = useMixChanges(true)
   const all = changes.data?.pages.flatMap((page) => page.changes) ?? []
-  const groups = groupChanges(only ? all.filter(only) : all)
-  const notes = useSoundNotes(withNotes).data ?? []
-  // While older changes aren't loaded, older notes wait with them.
-  const oldest = changes.hasNextPage ? all.at(-1)?.at : undefined
-  const items = interleaveNotes(
-    groups,
-    withNotes
-      ? notes.filter((note) => oldest === undefined || note.at >= oldest)
-      : [],
+  // While older changes aren't loaded, older snapshots and markers wait with them.
+  const oldest = changes.hasNextPage ? (all.at(-1)?.at ?? 0) : 0
+  const items = interleaveMoments(
+    groupChanges(only ? all.filter(only) : all),
+    snapshots.filter((scene) => scene.createdAt >= oldest),
+    markers.filter((marker) => marker.at >= oldest),
   )
+  const now = Date.now()
+
+  /** The day, above its first line, unless it is today. */
+  const dayAbove = (item: ChangesItem, i: number) => {
+    const above = items[i - 1]?.at ?? now
+    if (isSameDay(item.at, above)) return null
+    return (
+      <li className="pt-3 pb-1 text-xs text-fg-hint">
+        {new Intl.DateTimeFormat(i18n.language, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short',
+        }).format(item.at)}
+      </li>
+    )
+  }
+  const canGoBack = canControl && isConnected
 
   return (
     <div data-testid={testId} className="flex flex-col gap-3">
@@ -72,32 +87,42 @@ export function ChangeLog({
           data-testid={`${testId}-empty`}
           className="px-1 text-sm text-fg-hint"
         >
-          {enabled && changes.isLoading ? t('changes.loading') : empty}
+          {changes.isLoading ? t('changes.loading') : empty}
         </p>
       ) : (
         <ul aria-label={t('changes.title')}>
-          {items.map((item) =>
-            item.kind === 'note' ? (
-              <NoteLogRow
-                key={item.note.id}
-                note={item.note}
-                mix={mix}
-                selected={
-                  selectedKey != null && item.note.strip === selectedKey
-                }
-              />
-            ) : (
-              <ChangeGroupItem
-                key={`${item.group.groupId}-${item.group.changes[0]?.id}`}
-                group={item.group}
-                mix={mix}
-                canUndo={canControl}
-                selectedKey={selectedKey}
-                focused={item.group.groupId === focusedGroupId}
-                onSelectStrip={onSelectStrip}
-              />
-            ),
-          )}
+          {items.map((item, i) => {
+            const key =
+              item.kind === 'group'
+                ? `${item.group.groupId}-${item.group.changes[0]?.id}`
+                : item.kind === 'snapshot'
+                  ? `snapshot-${item.scene.id}`
+                  : `marker-${item.marker.id}`
+            return (
+              <Fragment key={key}>
+                {dayAbove(item, i)}
+                {item.kind === 'group' && (
+                  <ChangeGroupRow
+                    group={item.group}
+                    mix={mix}
+                    canUndo={canControl}
+                    selectedKey={selectedKey}
+                    onSelectStrip={onSelectStrip}
+                  />
+                )}
+                {item.kind === 'snapshot' && (
+                  <SnapshotRow scene={item.scene} canGoBack={canGoBack} />
+                )}
+                {item.kind === 'marker' && (
+                  <MarkerRow
+                    marker={item.marker}
+                    canEdit={canControl}
+                    canGoBack={canGoBack}
+                  />
+                )}
+              </Fragment>
+            )
+          })}
         </ul>
       )}
       {changes.hasNextPage && (

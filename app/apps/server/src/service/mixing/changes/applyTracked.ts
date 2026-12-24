@@ -4,7 +4,6 @@ import { gestureRow, keepGestureRow } from './gestures'
 import { countAutomationWrites } from './guard/automationWrites'
 import { type GuardedChange, guardChanges } from './guard/guardChanges'
 import { soloLoopSkips } from './guard/soloLoopSkips'
-import { lockParameter } from './locks/lockParameter'
 import { deleteChange } from './log/deleteChange'
 import { type ChangeEntry, upsertChange } from './log/upsertChange'
 import { mixValueKey } from './mixValueKey'
@@ -32,7 +31,7 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
 
 /**
  * The one way Church Hub changes the console's sound. Automation's and the
- * assistant's changes are checked first (the operator's locks, the safety
+ * assistant's changes are checked first (the safety
  * limits): those refused are skipped. Whoever writes, a change that would
  * break the console's solo loop is skipped too, unless `confirmSoloLoop`
  * (soloLoopSkips). The rest are written through applyMix,
@@ -40,15 +39,14 @@ const unchanged = (before: MixParamValue | null, after: MixParamValue | null) =>
  * after, who, why, when); then `mixing_changed` pings with `what: 'changes'`.
  * A change that leaves its value as it was is written but never logged, so a
  * group keeps only its real changes, and one with none logs nothing.
- * An operator's write locks what it wrote from automation, unless
- * `lock: false`. Throws as applyMix
+ * Throws as applyMix
  * does (not connected, a change the console doesn't have): nothing written,
  * nothing logged. `undoOf` (an undo's own) names the change each one undoes.
  * A drag's writes (`gesture`) reach the console at once and are logged as one
  * change, from the value before the drag to its last one; a drag back to
  * where it began removes its change. Each change is
  * named by its one name first, so a raw console name (`mix/on`, a
- * `console` address) meets the same checks and locks as its strip's own.
+ * `console` address) meets the same checks as its strip's own.
  */
 export async function applyTracked(
   request: TrackedApply,
@@ -159,15 +157,12 @@ export async function applyTracked(
     })
   }
 
-  // What the console reset as it took a value (a new effect's defaults) was nobody's move: never locked or counted.
+  // What the console reset as it took a value (a new effect's defaults) was nobody's move: never counted.
   const written = applied.filter(({ asked }) => asked !== null)
   const keys = written.map(({ change }) =>
     mixValueKey(change.target, change.param),
   )
   for (const key of keys) endOperatorMove(key)
-  if (input.source === 'operator' && input.lock !== false) {
-    for (const { change } of written) lockParameter(change.target, change.param)
-  }
   if (guarded) countAutomationWrites(keys, input.source === 'ai')
   // A drag's moves rewrite its one change: the log pings when it begins and ends.
   const quietMove = gestureMoved && !gesture?.end && loggedSkipped.length === 0
