@@ -399,6 +399,33 @@ test("one switch in the preview's editor shows the title, also from the first sl
     await toggle.click()
     await expect(canvasTitle).toBeVisible()
     await expect(canvasTitle).toHaveText(/\S/)
+    // On a phone too, the whole title fits in its box
+    const desktop = page.viewportSize() as { width: number; height: number }
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect
+      .poll(() =>
+        canvasTitle.evaluate((box) => {
+          const { top, bottom, width } = box.getBoundingClientRect()
+          const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
+          const lines: DOMRect[] = []
+          while (texts.nextNode()) {
+            const text = texts.currentNode
+            const parent = text.parentElement as Element
+            if (getComputedStyle(parent).visibility === 'hidden') continue
+            const range = document.createRange()
+            range.selectNodeContents(text)
+            lines.push(...range.getClientRects())
+          }
+          return (
+            width < 390 &&
+            lines.length > 0 &&
+            // 2 px: a line's box is a little taller than its letters
+            lines.every((l) => l.top >= top - 2 && l.bottom <= bottom + 2)
+          )
+        }),
+      )
+      .toBe(true)
+    await page.setViewportSize(desktop)
     await editor.getByTestId('screen-editor-save').click()
 
     await expect(shown(projector, title)).toBeVisible({ timeout: 15000 })

@@ -639,10 +639,7 @@ export function ScreenEditorCanvas({
             <div className="absolute inset-x-0" style={{ top: wordsTop }}>
               <TextContent
                 content={sample?.main ?? 'Main Content'}
-                style={{
-                  ...mt.style,
-                  maxFontSize: mt.style.maxFontSize * scale,
-                }}
+                style={scaleTextStyle(mt.style, scale)}
                 containerWidth={words.width * scale}
                 containerHeight={words.height * scale}
                 isHtml={true}
@@ -699,7 +696,7 @@ export function ScreenEditorCanvas({
         >
           <TextContent
             content={displayContent}
-            style={{ ...ct.style, maxFontSize: ct.style.maxFontSize * scale }}
+            style={scaleTextStyle(ct.style, scale)}
             containerWidth={bounds.width * scale}
             containerHeight={bounds.height * scale}
           />
@@ -744,7 +741,7 @@ export function ScreenEditorCanvas({
         >
           <TextContent
             content={sample?.reference ?? 'Reference'}
-            style={{ ...rt.style, maxFontSize: rt.style.maxFontSize * scale }}
+            style={scaleTextStyle(rt.style, scale)}
             containerWidth={bounds.width * scale}
             containerHeight={bounds.height * scale}
           />
@@ -793,7 +790,7 @@ export function ScreenEditorCanvas({
         >
           <TextContent
             content={sample?.songKey ?? 'G'}
-            style={{ ...sk.style, maxFontSize: sk.style.maxFontSize * scale }}
+            style={scaleTextStyle(sk.style, scale)}
             containerWidth={bounds.width * scale}
             containerHeight={bounds.height * scale}
           />
@@ -817,10 +814,7 @@ export function ScreenEditorCanvas({
             sample?.songTitleNumber,
             titleConfig.showNumber,
           )}
-          style={{
-            ...titleConfig.style,
-            maxFontSize: titleConfig.style.maxFontSize * scale,
-          }}
+          style={scaleTextStyle(titleConfig.style, scale)}
           containerWidth={box.width}
           containerHeight={box.height}
         />
@@ -907,7 +901,7 @@ export function ScreenEditorCanvas({
         >
           <TextContent
             content={am.text || 'Amin!'}
-            style={{ ...am.style, maxFontSize: am.style.maxFontSize * scale }}
+            style={scaleTextStyle(am.style, scale)}
             containerWidth={bounds.width * scale}
             containerHeight={bounds.height * scale}
           />
@@ -948,7 +942,7 @@ export function ScreenEditorCanvas({
         >
           <TextContent
             content={sample?.person ?? 'Person Name'}
-            style={{ ...pl.style, maxFontSize: pl.style.maxFontSize * scale }}
+            style={scaleTextStyle(pl.style, scale)}
             containerWidth={bounds.width * scale}
             containerHeight={bounds.height * scale}
           />
@@ -998,10 +992,7 @@ export function ScreenEditorCanvas({
         >
           <TextContent
             content={clockConfig.showSeconds ? '12:34:56' : '12:34'}
-            style={{
-              ...clockConfig.style,
-              maxFontSize: clockConfig.style.maxFontSize * scale,
-            }}
+            style={scaleTextStyle(clockConfig.style, scale)}
             containerWidth={bounds.width * scale}
             containerHeight={bounds.height * scale}
           />
