@@ -86,7 +86,7 @@ export function BibleControlPanel({
               onClick={() => clearHighlights.mutate()}
               disabled={clearHighlights.isPending}
               className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-fg-label rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors shrink-0"
-              title={t('controls.clearHighlights')}
+              aria-label={t('controls.clearHighlights')}
             >
               {clearHighlights.isPending ? (
                 <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
@@ -117,7 +117,7 @@ export function BibleControlPanel({
               onClick={handleHide}
               disabled={isHiding}
               className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
-              title={`${t('controls.hide')} (Esc)`}
+              aria-label={`${t('controls.hide')} (Esc)`}
             >
               {isHiding ? (
                 <Loader2 size={18} className="animate-spin" />
@@ -133,7 +133,7 @@ export function BibleControlPanel({
               onClick={handleShow}
               disabled={!hasContent || showSlideCommand.isPending}
               className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
-              title={t('controls.showHint')}
+              data-tooltip={t('controls.showHint')}
               aria-label={t('controls.show')}
             >
               {showSlideCommand.isPending ? (

@@ -63,7 +63,6 @@ export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
             className={`${ICON_BUTTON} ${hiddenWhenCollapsed}`}
             onClick={player.stop}
             aria-label={t('player.stop')}
-            title={t('player.stop')}
             data-testid="sidebar-music-stop"
           >
             <Square className="h-3.5 w-3.5" strokeWidth={1.5} />

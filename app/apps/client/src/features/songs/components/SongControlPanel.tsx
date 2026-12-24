@@ -114,7 +114,7 @@ export function SongControlPanel({
                 onClick={() => clearHighlights.mutate()}
                 disabled={clearHighlights.isPending}
                 className="flex h-8 w-8 items-center justify-center text-fg-label rounded-lg hover:bg-hover hover:text-fg disabled:opacity-50 transition-colors shrink-0"
-                title={t('bible:controls.clearHighlights')}
+                aria-label={t('bible:controls.clearHighlights')}
               >
                 {clearHighlights.isPending ? (
                   <Loader2
@@ -154,7 +154,7 @@ export function SongControlPanel({
                   onClick={onHide}
                   disabled={isHiding}
                   className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover rounded-lg disabled:opacity-50 transition-colors shrink-0"
-                  title={`${t('bible:controls.hide')} (Esc)`}
+                  data-tooltip={`${t('bible:controls.hide')} (Esc)`}
                 >
                   {isHiding ? (
                     <Loader2
@@ -176,7 +176,7 @@ export function SongControlPanel({
                     onClick={onProject}
                     disabled={isProjecting}
                     className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium text-white bg-primary hover:bg-primary/90 rounded-lg disabled:opacity-50 transition-colors shrink-0"
-                    title={t('preview.projectHint')}
+                    data-tooltip={t('preview.projectHint')}
                   >
                     {isProjecting ? (
                       <Loader2
@@ -194,7 +194,7 @@ export function SongControlPanel({
                 <button
                   type="button"
                   disabled
-                  title={t('bible:controls.showHint')}
+                  data-tooltip={t('bible:controls.showHint')}
                   className="flex items-center gap-1.5 h-8 px-3 text-sm font-medium bg-raised text-fg shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover rounded-lg opacity-50 cursor-not-allowed shrink-0"
                 >
                   <MonitorUp size={16} strokeWidth={1.5} />

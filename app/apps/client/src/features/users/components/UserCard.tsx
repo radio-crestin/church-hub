@@ -89,7 +89,7 @@ export function UserCard({
             {user.isSuperAdmin && (
               <span
                 className="inline-flex items-center gap-1 text-xs text-fg-label"
-                title={t('users:superAdmin')}
+                data-tooltip={t('users:superAdmin')}
               >
                 <ShieldCheck strokeWidth={2} size={12} />
                 {t('users:superAdmin')}
@@ -98,7 +98,7 @@ export function UserCard({
             {user.hasPassword && (
               <span
                 className="inline-flex items-center gap-1 text-xs text-fg-hint"
-                title={t('users:password.hasPassword')}
+                data-tooltip={t('users:password.hasPassword')}
               >
                 <Lock strokeWidth={2} size={12} />
                 {t('users:password.hasPassword')}
@@ -130,7 +130,7 @@ export function UserCard({
           <button
             onClick={() => onShowQR(user)}
             className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-            title={t('sections.users.actions.showQRCode')}
+            aria-label={t('sections.users.actions.showQRCode')}
           >
             <QrCode strokeWidth={1.5} size={16} />
           </button>
@@ -138,6 +138,9 @@ export function UserCard({
           {/* More options menu */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={t('common:options')}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
             data-testid="user-menu"
             className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
           >

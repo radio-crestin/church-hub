@@ -35,7 +35,7 @@ export function HeldMark({ strip, name, canResume }: HeldMarkProps) {
   return (
     <button
       type="button"
-      title={t('strip.resumeLabel', { name })}
+      data-tooltip={t('strip.resumeLabel', { name })}
       aria-label={t('strip.resumeLabel', { name })}
       disabled={resume.isPending}
       onClick={() => resume.mutate(held.map((lock) => lock.key))}

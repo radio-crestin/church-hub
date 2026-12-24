@@ -29,7 +29,7 @@ export function ListenButton({
       type="button"
       aria-pressed={listening}
       aria-label={t('strip.listenLabel', { name: stripName })}
-      title={t('strip.listenInfo')}
+      data-tooltip={t('strip.listenInfo')}
       disabled={disabled}
       onClick={() => toggle.mutate(listening ? null : stripId)}
       data-testid={`mixing-strip-${stripId}-listen`}

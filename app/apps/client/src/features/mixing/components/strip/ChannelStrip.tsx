@@ -87,7 +87,7 @@ export const ChannelStrip = memo(function ChannelStrip({
         <span className="flex items-center gap-1">
           <span
             className="min-w-0 flex-1 truncate text-xs font-semibold text-fg"
-            title={name}
+            data-tooltip={name}
           >
             {name}
           </span>
@@ -111,7 +111,6 @@ export const ChannelStrip = memo(function ChannelStrip({
         <button
           type="button"
           aria-label={t('mixer.dca.edit', { name })}
-          title={t('mixer.dca.edit', { name })}
           disabled={disabled}
           onClick={() => onEdit(strip)}
           data-testid={`mixing-strip-${strip.id}-edit`}

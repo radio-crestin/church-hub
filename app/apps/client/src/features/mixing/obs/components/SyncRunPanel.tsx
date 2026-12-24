@@ -74,11 +74,6 @@ export function SyncRunPanel({
                         ? t('cameras.run.copied')
                         : t('cameras.run.copy')
                     }
-                    title={
-                      copied === url
-                        ? t('cameras.run.copied')
-                        : t('cameras.run.copy')
-                    }
                     className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-fg-label hover:bg-hover hover:text-fg sm:h-8 sm:w-8"
                   >
                     <Copy className="h-4 w-4" strokeWidth={1.5} />

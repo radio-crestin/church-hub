@@ -73,7 +73,7 @@ export function TimelineToolbar({
               size="sm"
               disabled={!isConnected || isCapturing}
               onClick={onCapture}
-              title={t('timeline.captureHint')}
+              data-tooltip={t('timeline.captureHint')}
               data-testid="mixing-timeline-capture"
               className="max-md:h-11"
             >
@@ -88,7 +88,7 @@ export function TimelineToolbar({
               variant="ghost"
               size="sm"
               onClick={onMark}
-              title={t('timeline.markHint')}
+              data-tooltip={t('timeline.markHint')}
               data-testid="mixing-timeline-mark"
               className="max-md:h-11"
             >

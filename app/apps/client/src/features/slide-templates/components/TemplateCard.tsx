@@ -36,7 +36,7 @@ export function TemplateCard({
       <button
         type="button"
         onClick={onEdit}
-        title={t('templates.actions.edit')}
+        aria-label={t('templates.actions.edit')}
         className="rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <TemplateThumbnail template={template} />
@@ -70,7 +70,6 @@ export function TemplateCard({
           variant="ghost"
           size="sm"
           onClick={onDuplicate}
-          title={t('templates.actions.duplicate')}
           aria-label={t('templates.actions.duplicate')}
         >
           <CopyPlus size={14} strokeWidth={1.75} />
@@ -81,7 +80,6 @@ export function TemplateCard({
               variant="ghost"
               size="sm"
               onClick={onRename}
-              title={t('templates.actions.rename')}
               aria-label={t('templates.actions.rename')}
             >
               <Pencil size={14} strokeWidth={1.75} />
@@ -90,7 +88,6 @@ export function TemplateCard({
               variant="ghost"
               size="sm"
               onClick={onDelete}
-              title={t('templates.actions.delete')}
               aria-label={t('templates.actions.delete')}
               className="hover:text-danger!"
             >

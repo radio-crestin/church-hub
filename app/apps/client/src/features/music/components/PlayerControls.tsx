@@ -38,7 +38,7 @@ export function PlayerControls({
         className={skipSize}
         onClick={onPrevious}
         disabled={!canPlayPrevious}
-        title={t('player.previous')}
+        aria-label={t('player.previous')}
         data-testid="music-previous"
       >
         <SkipBack className="h-4 w-4" strokeWidth={1.5} />
@@ -48,7 +48,7 @@ export function PlayerControls({
         size="icon"
         className={`${playSize} rounded-full`}
         onClick={onPlayPause}
-        title={isPlaying ? t('player.pause') : t('player.play')}
+        aria-label={isPlaying ? t('player.pause') : t('player.play')}
         data-testid="music-play-pause"
       >
         {isPlaying ? (
@@ -64,7 +64,7 @@ export function PlayerControls({
         className={skipSize}
         onClick={onNext}
         disabled={!canPlayNext}
-        title={t('player.next')}
+        aria-label={t('player.next')}
         data-testid="music-next"
       >
         <SkipForward className="h-4 w-4" strokeWidth={1.5} />
@@ -77,7 +77,6 @@ export function PlayerControls({
           onClick={loop.onToggle}
           aria-pressed={loop.isOn}
           aria-label={t('player.loop')}
-          title={t('player.loop')}
           data-testid="music-loop"
         >
           <Repeat className="h-4 w-4" strokeWidth={1.5} />

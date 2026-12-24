@@ -251,7 +251,6 @@ export function ScreenEditor({
               size="icon"
               onClick={handleZoomOut}
               disabled={state.zoom <= 0.5}
-              title={t('screens.editor.zoomOut')}
               aria-label={t('screens.editor.zoomOut')}
             >
               <ZoomOut size={16} strokeWidth={1.5} />
@@ -264,7 +263,6 @@ export function ScreenEditor({
               size="icon"
               onClick={handleZoomIn}
               disabled={state.zoom >= 2}
-              title={t('screens.editor.zoomIn')}
               aria-label={t('screens.editor.zoomIn')}
             >
               <ZoomIn size={16} strokeWidth={1.5} />
@@ -273,7 +271,6 @@ export function ScreenEditor({
               variant="ghost"
               size="icon"
               onClick={handleResetZoom}
-              title={t('screens.editor.resetZoom')}
               aria-label={t('screens.editor.resetZoom')}
             >
               <RotateCcw size={16} strokeWidth={1.5} />

@@ -82,7 +82,7 @@ export function PreviewNavControls({
               type="button"
               onClick={() => !isBusy && onPrev()}
               disabled={!canPrev}
-              title={prevTitle ?? t('controls.prev')}
+              data-tooltip={prevTitle ?? t('controls.prev')}
               data-testid={testIdPrefix ? `${testIdPrefix}-prev` : undefined}
               className={`${button} ${tight} bg-field text-fg hover:bg-hover`}
             >
@@ -93,7 +93,7 @@ export function PreviewNavControls({
               type="button"
               onClick={() => !isBusy && onNext()}
               disabled={!canNext}
-              title={nextTitle ?? t('controls.next')}
+              data-tooltip={nextTitle ?? t('controls.next')}
               data-testid={testIdPrefix ? `${testIdPrefix}-next` : undefined}
               className={`${button} ${tight} bg-primary text-white hover:bg-primary/90`}
             >

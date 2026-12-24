@@ -53,7 +53,6 @@ export function CategoryCard({
             type="button"
             onClick={onSubmitToLibrary}
             className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-fg transition-colors"
-            title={t('songLibrary:submit.categoryAction')}
             aria-label={t('songLibrary:submit.categoryAction')}
             data-testid={`category-submit-to-library-${category.id}`}
           >
@@ -64,7 +63,7 @@ export function CategoryCard({
           type="button"
           onClick={onToggleHidden}
           className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-fg transition-colors"
-          title={
+          aria-label={
             isHidden
               ? t('sections.categories.actions.show')
               : t('sections.categories.actions.hide')
@@ -76,7 +75,7 @@ export function CategoryCard({
           type="button"
           onClick={onEdit}
           className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-fg transition-colors"
-          title={t('sections.categories.actions.edit')}
+          aria-label={t('sections.categories.actions.edit')}
         >
           <Pencil size={16} />
         </button>
@@ -84,7 +83,7 @@ export function CategoryCard({
           type="button"
           onClick={onDelete}
           className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-fg-hint hover:text-danger transition-colors"
-          title={t('sections.categories.actions.delete')}
+          aria-label={t('sections.categories.actions.delete')}
         >
           <Trash2 size={16} />
         </button>

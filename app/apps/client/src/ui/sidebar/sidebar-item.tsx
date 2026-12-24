@@ -126,7 +126,7 @@ export function SidebarItem({
     return (
       <div
         className={`${baseClasses} ${disabledClasses}`}
-        title={isCollapsed ? label : undefined}
+        data-tooltip={isCollapsed ? label : undefined}
       >
         {content}
       </div>
@@ -139,7 +139,7 @@ export function SidebarItem({
       {...menuTriggerProps}
       data-testid={`sidebar-link-${pageId}`}
       className={`${baseClasses} ${enabledClasses} [-webkit-touch-callout:none]`}
-      title={
+      data-tooltip={
         isCollapsed
           ? [label, unreadLabel].filter(Boolean).join(' · ')
           : undefined

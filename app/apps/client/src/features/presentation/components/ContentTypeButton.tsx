@@ -38,7 +38,7 @@ export function ContentTypeButton({
     <button
       type="button"
       onClick={() => navigate(target)}
-      title={label}
+      data-tooltip={label}
       aria-label={iconOnly ? label : undefined}
       data-testid={testId}
       className={iconOnly ? ICON_ONLY : WITH_NAME}

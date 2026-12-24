@@ -66,7 +66,7 @@ export function AlphabetIndex({
               tabIndex={isAvailable ? 0 : -1}
               disabled={!isAvailable}
               aria-label={t('alphabetScroll.jumpTo', { letter })}
-              title={t('alphabetScroll.jumpTo', { letter })}
+              data-tooltip={t('alphabetScroll.jumpTo', { letter })}
               onClick={() => isAvailable && onJumpToLetter(letter)}
               className={`flex h-[3.4vh] max-h-5 min-h-3.5 w-5 items-center justify-center rounded-full text-[10px] font-semibold leading-none transition-colors sm:text-xs ${
                 isActive

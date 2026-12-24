@@ -27,7 +27,6 @@ export function OpenOnScreenButton({
       type="button"
       onClick={onOpen}
       aria-label={label}
-      title={label}
       data-testid={testId}
       className="inline-flex h-8 min-w-8 items-center justify-center gap-2 rounded-lg bg-raised px-2 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-3"
     >

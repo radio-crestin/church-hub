@@ -98,6 +98,7 @@ export function ImportConfirmationModal({
             </h2>
           </div>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={onCancel}
             disabled={isPending}
