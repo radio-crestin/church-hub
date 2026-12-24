@@ -604,7 +604,7 @@ test.describe('Mixing page', () => {
 
     // Nothing answers OSC on the discard port.
     await page.getByLabel('IP address').fill('127.0.0.1')
-    await page.getByLabel('Port').fill('9')
+    await page.getByLabel('Port', { exact: true }).fill('9')
     await page
       .getByTestId('mixing-connect-address')
       .getByRole('button', { name: 'Connect' })
