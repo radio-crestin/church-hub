@@ -10,6 +10,7 @@ import apple from './routes/apple'
 import auth from './routes/auth'
 import backup from './routes/backup'
 import churchProfile from './routes/churchProfile'
+import feedback from './routes/feedback'
 import { runBackupMaintenance } from './backup/runBackupMaintenance'
 import health from './routes/health'
 import chat from './routes/chat'
@@ -58,6 +59,7 @@ app.route('/', churchProfile)
 app.route('/', members)
 app.route('/', memberSession)
 app.route('/', backup)
+app.route('/', feedback)
 
 app.notFound(notFound)
 app.onError(onError)

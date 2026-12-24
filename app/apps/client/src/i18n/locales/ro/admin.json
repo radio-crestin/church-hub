@@ -24,6 +24,7 @@
     "churches": "Biserici",
     "libraries": "Biblioteci distribuite",
     "curation": "Verificarea bibliotecii",
+    "feedback": "Feedback",
     "backups": "Copii de rezervă în cloud",
     "audit": "Jurnal de audit",
     "openWebApp": "Deschide aplicația web",
@@ -173,6 +174,42 @@
     "remove": "Scoate {{name}}",
     "featuredLoadFailed": "Nu s-au putut încărca sursele recomandate. {{error}}",
     "saved": "Lista a fost salvată. Va fi disponibilă în aplicații în cel mult un minut."
+  },
+  "feedback": {
+    "intro": "Ce au trimis oamenii cu butonul Feedback din aplicație. Se păstrează un an și îl văd doar administratorii acestui panou.",
+    "columns": {
+      "message": "Mesaj",
+      "page": "Pagină",
+      "sent": "Trimis"
+    },
+    "detailLabel": "Feedback",
+    "pick": "Alege un mesaj ca să-l citești.",
+    "count_one": "{{count}} mesaj",
+    "count_few": "{{count}} mesaje",
+    "count_other": "{{count}} de mesaje",
+    "none": "Mesajele trimise din aplicație vor apărea aici.",
+    "loadFailed": "Nu s-au putut încărca mesajele. {{error}}",
+    "onlyPicture": "Imagine fără mesaj",
+    "withPicture": "Cu imagine",
+    "sentAt": "Trimis: {{when}}",
+    "notes": "Notițe pe imagine",
+    "picture": "Imaginea trimisă",
+    "openPicture": "Arată imaginea mai mare",
+    "closePicture": "Închide imaginea",
+    "loadingPicture": "Se încarcă imaginea…",
+    "noPicture": "Fără imagine.",
+    "pictureFailed": "Nu s-a putut încărca imaginea. {{error}}",
+    "facts": {
+      "page": "Pagină",
+      "email": "Email",
+      "appVersion": "Versiunea aplicației",
+      "system": "Sistem",
+      "window": "Dimensiunea ferestrei",
+      "supportId": "ID de asistență"
+    },
+    "delete": "Șterge mesajul",
+    "deleteConfirm": "Ștergi acest mesaj și imaginea lui? Nu se poate anula.",
+    "deleteFailed": "Mesajul nu a putut fi șters. {{error}}"
   },
   "backups": {
     "viewLabel": "Liste de conturi pentru copii de rezervă în cloud",
