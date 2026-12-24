@@ -483,8 +483,7 @@ test('turned off in Settings it is not checked, also after a restart; turned on 
     .toEqual([SOURCE])
 
   await server.stop()
-  // As an update of the app starts it: with checks of its own.
-  await server.start(serverEnv('300'))
+  await server.start(serverEnv('false'))
   const late = siteSong(
     '31',
     LAUDELE,
@@ -494,6 +493,9 @@ test('turned off in Settings it is not checked, also after a restart; turned on 
   )
   await publishSite([...onSite, late])
   const downloads = await downloadsOf(async () => {
+    // Every source, however lately it was checked.
+    const run = await api.post('/api/song-sources/updates/run', { data: {} })
+    expect(run.status()).toBe(202)
     await expect
       .poll(() => server.log, { timeout: 60_000 })
       .toMatch(/Checked \d+ sources/)
