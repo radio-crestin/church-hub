@@ -292,7 +292,10 @@ test('the words keep clear of a title placed over them, also with chords and at 
         {
           content: `<p>${verse(6)}</p>`,
           sortOrder: 0,
-          chords: [{ line: 0, char: 0, chord: 'Am' }],
+          chords: [
+            { wordIndex: 0, chord: 'Am' },
+            { wordIndex: 40, chord: 'G' },
+          ],
         },
       ],
     },
@@ -351,9 +354,11 @@ test('the words keep clear of a title placed over them, also with chords and at 
     })
     expect(shows.ok()).toBeTruthy()
     await showTitle(request, screenId, place(78, 14))
-    await expect(page.getByTestId('chorded-text')).toBeVisible({
+    // The words are drawn with their chords, the last line's one included
+    await expect(page.locator('[data-chord="Am"]')).toBeVisible({
       timeout: 15000,
     })
+    await expect(page.locator('[data-chord="G"]')).toBeVisible()
     await expect.poll(boxes, { timeout: 15000 }).toMatchObject({ above: true })
   } finally {
     await request.post('/api/presentation/stop')
