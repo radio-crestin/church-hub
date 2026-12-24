@@ -3,7 +3,11 @@ import type { SourceSong } from '@church-hub/song-formats'
 import { hasLackingSongsFile, openLackingSongsFile } from './lackingSongsFile'
 import { sourceLyricsHash } from './sourceLyricsHash'
 import type { Database } from 'bun:sqlite'
-import { keepNotInLibrary, type SongVersionSuggestion } from '../../songs'
+import {
+  deletedSourceSongs,
+  keepNotInLibrary,
+  type SongVersionSuggestion,
+} from '../../songs'
 import type { SongSource } from '../types'
 
 /** A song of a source the library lacks, as the last check classified it. */
@@ -134,7 +138,7 @@ const orderOf = (source: SongSource) =>
  */
 export function listLackingSongs(
   source: SongSource,
-  verdict: LackingSong['verdict'] | null = null,
+  verdict: 'new' | null = null,
 ): LackingSongSummary[] {
   if (!hasLackingSongsFile(source.id)) return []
   const songs = withFile(
@@ -149,10 +153,21 @@ export function listLackingSongs(
         )
         .all(verdict) as LackingSongSummary[],
   )
-  return keepNotInLibrary(songs, {
+  const lacking = keepNotInLibrary(songs, {
     sourceId: source.id,
     nameIsEnough: !source.catalogue,
   })
+  // One deleted since the check found it new is only offered, like one
+  // deleted before it.
+  const isNew = (song: LackingSongSummary) => song.verdict === 'new'
+  const deleted = deletedSourceSongs(
+    source.id,
+    lacking.filter(isNew).map((song) => song.id),
+  )
+  const songsNow = lacking.map((song) =>
+    deleted.has(song.id) ? { ...song, verdict: 'similar' as const } : song,
+  )
+  return verdict === 'new' ? songsNow.filter(isNew) : songsNow
 }
 
 /** A song the last check found similar to some of the library's. */

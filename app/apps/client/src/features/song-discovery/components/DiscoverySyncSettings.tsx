@@ -10,9 +10,10 @@ import { useSourceErrors } from '../hooks/useSourceErrors'
 
 /**
  * Settings card for the song sync: syncing new songs and updates without
- * asking (on by default), which sources sync, checking the sources now, why a source's last
- * check failed, and recovering the original titles. The checks run on the
- * server, in a worker thread, a bit after start and then daily.
+ * asking (on by default), which sources sync, checking the sources now, why
+ * a source's last check failed, and recovering the original titles. The
+ * checks run on the server, in a worker thread, a bit after start and then
+ * daily.
  */
 export function DiscoverySyncSettings() {
   const { t, i18n } = useTranslation('songDiscovery')
