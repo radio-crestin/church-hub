@@ -121,6 +121,10 @@ test.describe("Mixing: AI Mixing's virtual mixer, imported", () => {
     const res = await connectFreshPracticeMixer(request)
     expect(res.ok(), await res.text()).toBe(true)
     await tool(request, 'broadcast_enable', { enabled: false })
+    // Another spec, or a stopped run, may have left a buffer chosen.
+    await tool(request, 'host_fx_settings', {
+      interface: { deviceId: '', sampleRate: null, bufferFrames: null },
+    })
     own = await ownSetup(request)
   })
 
