@@ -6,6 +6,8 @@ import { broadcastEffectsTool } from './broadcastEffects'
 import { broadcastEnableTool } from './broadcastEnable'
 import { broadcastEventsTool } from './broadcastEvents'
 import { broadcastGetTool } from './broadcastGet'
+import { broadcastImportTool } from './broadcastImport'
+import { broadcastImportPlanTool } from './broadcastImportPlan'
 import { broadcastInsertAddTool } from './broadcastInsertAdd'
 import { broadcastInsertParamsTool } from './broadcastInsertParams'
 import { broadcastInsertRemoveTool } from './broadcastInsertRemove'
@@ -60,4 +62,6 @@ export const broadcastTools = [
   broadcastOutputTool,
   broadcastOnAirTool,
   broadcastSoloTool,
+  broadcastImportPlanTool,
+  broadcastImportTool,
 ]

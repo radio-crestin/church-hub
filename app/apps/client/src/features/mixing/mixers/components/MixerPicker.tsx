@@ -62,7 +62,7 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
   }, [isOpen])
 
   return (
-    <div ref={rootRef} className="relative min-w-0">
+    <div ref={rootRef} className="relative min-w-0 max-md:-order-2">
       <button
         ref={triggerRef}
         type="button"

@@ -7,7 +7,7 @@ import {
 /**
  * An agent watches the console's own moves (they're logged and streamed)
  * for `seconds`, renewing it to keep on; `seconds` 0 stops. Without a
- * watcher only the locks follow the console (CH-259).
+ * watcher the console's own moves aren't logged (CH-259).
  */
 export function watchConsole(
   holder: string,

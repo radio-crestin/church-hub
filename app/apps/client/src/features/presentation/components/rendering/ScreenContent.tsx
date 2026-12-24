@@ -12,8 +12,6 @@ import { ScreenShareQr } from './ScreenShareQr'
 import { ScreenVideo } from './ScreenVideo'
 import { TextContent } from './TextContent'
 import type { ContentData, NextSlideData } from './types'
-import { getClockOverrideLayout } from './utils/getClockOverrideLayout'
-import { hasVisibleText } from './utils/hasVisibleText'
 import { keepClearOfTitle } from './utils/keepClearOfTitle'
 import { resolveSongElementConfig } from './utils/resolveSongElementConfig'
 import { scaleTextStyle } from './utils/scaleTextStyle'
@@ -25,7 +23,6 @@ import {
 import { withLyricsExit } from './utils/withLyricsExit'
 import type {
   BibleContentConfig,
-  ClockOverride,
   ContentType,
   ContentTypeConfig,
   ReferenceTextConfig,
@@ -78,12 +75,6 @@ export interface ScreenContentProps {
   onMainTextEdit?: (plainText: string) => void
   /** Bumped when the slide's text is rewritten from outside the editor. */
   textVersion?: number
-  /**
-   * Replaces the screen's clock with this one, shown on every content type
-   * even where the screen hides its clock. Only the Control Room passes it;
-   * projections always render the screen's own clock settings.
-   */
-  clockOverride?: ClockOverride
   /** A video item plays its sound here (a main display, not a preview). */
   videoSound?: boolean
   /**
@@ -109,7 +100,6 @@ export function ScreenContent({
   editPlaceholder,
   onMainTextEdit,
   textVersion,
-  clockOverride,
   videoSound = false,
   fitText = false,
 }: ScreenContentProps) {
@@ -591,38 +581,6 @@ export function ScreenContent({
     )
   }
 
-  // One clock instead of the screen's, so a preview never shows two of them.
-  const renderClockOverride = () => {
-    if (!clockOverride) return null
-
-    const { style, showSeconds, bounds, opacity } = getClockOverrideLayout(
-      clockOverride,
-      screen.globalSettings.clockConfig,
-      canvasWidth,
-      canvasHeight,
-      hasVisibleText(config, contentData, isVisible),
-    )
-    const scaledBounds = scaleBounds(bounds)
-
-    // The wrapper only fades the clock; its box stays positioned against the
-    // screen, and the fade keeps pace with the text fading in and out over it.
-    return (
-      <div
-        key="clockOverride"
-        style={{ opacity, transition: 'opacity 300ms ease-out' }}
-      >
-        <ClockText
-          showSeconds={showSeconds}
-          style={scaleTextStyle(style, fontScale)}
-          width={scaledBounds.width}
-          height={scaledBounds.height}
-          left={scaledBounds.x}
-          top={scaledBounds.y}
-        />
-      </div>
-    )
-  }
-
   // Render next slide section (not animated)
   const renderNextSlideSection = () => {
     if (!screen.nextSlideConfig?.enabled) return null
@@ -858,7 +816,6 @@ export function ScreenContent({
         url={contentData?.imageUrl}
         isVisible={isVisible && !!contentData?.imageUrl}
       />
-      {renderClockOverride()}
       {renderMainText()}
       {renderContentText()}
       {renderReferenceText()}
@@ -866,7 +823,7 @@ export function ScreenContent({
       {renderAmen()}
       {renderSongTitle()}
       {renderPersonLabel()}
-      {!clockOverride && renderClock()}
+      {renderClock()}
       {renderNextSlideSection()}
       {/* Last: the live link's QR code stands in for everything else */}
       <ScreenShareQr

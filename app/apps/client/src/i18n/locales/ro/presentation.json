@@ -656,6 +656,8 @@
     "label": "Deschide ce e pe ecran: {{item}}"
   },
   "livePreview": {
+    "ownChords": "Acordurile tale, nu cele de pe proiector",
+    "backgroundHidden": "Fundal ascuns doar aici",
     "noScreenAccess": "Contul tău nu are acces la ecrane, așa că nu există previzualizare.",
     "openControlRoom": "Deschide pagina Proiecție"
   },
