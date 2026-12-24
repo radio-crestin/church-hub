@@ -31,8 +31,7 @@ function fileName(url: string | null): string | null {
 }
 
 /** The site marks a song's versions "…_v2" or "…_2": "… (v2)" reads as a title. */
-const songTitle = (name: string) =>
-  name.trim().replace(/_(v?\d+)$/i, ' ($1)')
+const songTitle = (name: string) => name.trim().replace(/_(v?\d+)$/i, ' ($1)')
 
 /**
  * A song of the site as a file of the archive, by the site's own id (songs
