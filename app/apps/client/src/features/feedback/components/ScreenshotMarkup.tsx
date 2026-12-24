@@ -46,6 +46,7 @@ export function ScreenshotMarkup({
       size="sm"
       data-testid="feedback-retake"
       onClick={onRetake}
+      className="-mr-3"
     >
       <Camera strokeWidth={1.5} size={16} />
       {t('common:feedback.retake')}
