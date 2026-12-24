@@ -34,7 +34,7 @@ export function MixingSidebarViewLink({
       data-submenu-row
       data-current={isCurrent}
       data-testid={`sidebar-mixing-view-${view}`}
-      title={isCollapsed ? name : undefined}
+      data-tooltip={isCollapsed ? name : undefined}
       onClick={onNavigate}
       className={`flex h-11 shrink-0 items-center rounded-lg pr-3 pl-[42px] text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus md:h-8 ${
         isCollapsed ? 'md:justify-center md:px-0' : 'md:pr-2.5 md:pl-10'

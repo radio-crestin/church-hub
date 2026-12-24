@@ -1,5 +1,5 @@
-/** Widest still kept: thumbnails are far smaller, and a frame costs w×h×4 bytes. */
-const STILL_MAX_WIDTH = 640
+import { drawStill } from './drawStill'
+import { STILL_FILE } from './stillFile'
 
 /**
  * Loads a video once, draws its first frame into a canvas and lets the player
@@ -9,10 +9,27 @@ const STILL_MAX_WIDTH = 640
  * `canplay` rather than `loadeddata` or `seeked`: WebKit reports both of those
  * for a VP9 WebM before a frame can be drawn, and the canvas stays black.
  *
- * The canvas is tainted for a cross-origin video (the packaged desktop app):
- * it can still be drawn onto other canvases, just never read back.
+ * Its URL, or the canvas itself for a cross-origin video (the packaged desktop
+ * app): that one is tainted, so it can be drawn onto other canvases but never
+ * made into a file.
  */
-export function captureVideoStill(src: string): Promise<HTMLCanvasElement> {
+export async function captureVideoStill(
+  src: string,
+): Promise<string | HTMLCanvasElement> {
+  const frame = await captureFrame(src)
+  if (new URL(src, window.location.href).origin !== window.location.origin) {
+    return frame
+  }
+  return new Promise((resolve) => {
+    frame.toBlob(
+      (file) => resolve(file ? URL.createObjectURL(file) : frame),
+      STILL_FILE.type,
+      STILL_FILE.quality,
+    )
+  })
+}
+
+function captureFrame(src: string): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video')
     const release = () => {
@@ -26,13 +43,12 @@ export function captureVideoStill(src: string): Promise<HTMLCanvasElement> {
     video.addEventListener(
       'canplay',
       () => {
-        const scale = Math.min(1, STILL_MAX_WIDTH / (video.videoWidth || 1))
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(video.videoWidth * scale)
-        canvas.height = Math.round(video.videoHeight * scale)
-        canvas
-          .getContext('2d')
-          ?.drawImage(video, 0, 0, canvas.width, canvas.height)
+        const canvas = drawStill(
+          document.createElement('canvas'),
+          video,
+          video.videoWidth,
+          video.videoHeight,
+        )
         release()
         resolve(canvas)
       },

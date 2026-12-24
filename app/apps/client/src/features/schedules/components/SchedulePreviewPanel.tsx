@@ -75,7 +75,7 @@ export function SchedulePreviewPanel({
               onClick={() => clearHighlights.mutate()}
               disabled={clearHighlights.isPending}
               className="flex items-center gap-1.5 px-2 py-1.5 text-sm text-fg-label rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
-              title={t('bible:controls.clearHighlights')}
+              aria-label={t('bible:controls.clearHighlights')}
             >
               {clearHighlights.isPending ? (
                 <Loader2 size={16} className="animate-spin" strokeWidth={1.5} />
@@ -110,7 +110,8 @@ export function SchedulePreviewPanel({
               onClick={handleHide}
               disabled={clearTemporary.isPending}
               className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-body rounded-lg border border-line hover:bg-hover disabled:opacity-50 transition-colors"
-              title={`${t('bible:controls.hide')} (Esc)`}
+              aria-label={t('bible:controls.hide')}
+              data-tooltip={`${t('bible:controls.hide')} (Esc)`}
             >
               {clearTemporary.isPending ? (
                 <Loader2 size={18} className="animate-spin" />
@@ -126,7 +127,7 @@ export function SchedulePreviewPanel({
             <button
               type="button"
               disabled
-              title={t('bible:controls.showHint')}
+              aria-label={t('bible:controls.showHint')}
               className="flex items-center gap-1.5 px-2 lg:px-3 py-1.5 text-sm text-fg-hint rounded-lg border border-line opacity-50 cursor-not-allowed"
             >
               <Eye size={18} />

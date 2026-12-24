@@ -150,7 +150,6 @@ export function SceneSyncGrid({
                     onClick={() => onMeasure(scene)}
                     disabled={measureDisabled}
                     aria-label={t('cameras.measureScene', { scene })}
-                    title={t('cameras.measureScene', { scene })}
                     data-testid={`obs-sync-measure-${scene}`}
                     className="inline-grid h-11 w-11 place-items-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 sm:h-8 sm:w-8"
                   >

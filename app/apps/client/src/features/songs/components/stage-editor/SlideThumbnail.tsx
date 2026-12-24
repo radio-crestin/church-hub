@@ -112,6 +112,8 @@ export function SlideThumbnail({
         ref={previewRef}
         type="button"
         data-testid="stage-thumbnail"
+        aria-label={label || t('preview.slideNumber', { number: index + 1 })}
+        data-tooltip=""
         onClick={onSelect}
         onDoubleClick={(event) => {
           // A double-click on its own buttons (copy, delete) is theirs.
@@ -166,7 +168,7 @@ export function SlideThumbnail({
               onProject()
             }}
             className="absolute bottom-1 left-1 p-1 rounded-md text-white bg-black/60 hover:bg-black/80 transition-colors"
-            title={t('stageEditor.projectSlide')}
+            aria-label={t('stageEditor.projectSlide')}
           >
             <MonitorPlay size={12} />
           </span>
@@ -183,7 +185,7 @@ export function SlideThumbnail({
               onClone()
             }}
             className="p-1 rounded-md bg-black/60 text-white hover:bg-black/80 transition-colors"
-            title={t('stageEditor.cloneSlide')}
+            aria-label={t('stageEditor.cloneSlide')}
           >
             <Copy size={12} />
           </span>
@@ -195,7 +197,7 @@ export function SlideThumbnail({
               onDelete()
             }}
             className="p-1 rounded-md bg-black/60 text-white hover:bg-danger-fill transition-colors"
-            title={t('stageEditor.deleteSlide')}
+            aria-label={t('stageEditor.deleteSlide')}
           >
             <Trash2 size={12} />
           </span>

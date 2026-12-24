@@ -97,6 +97,9 @@ export function SourcePickerDialog({
             variant="ghost"
             onClick={() => void load()}
             disabled={sources === null}
+            aria-label={t(
+              'presentation:controlRoom.screenShare.picker.refresh',
+            )}
             className="gap-2"
           >
             <RefreshCw size={16} strokeWidth={1.5} />

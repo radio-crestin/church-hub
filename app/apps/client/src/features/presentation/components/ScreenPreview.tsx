@@ -50,6 +50,11 @@ interface ScreenPreviewProps {
   /** false shows a still frame of a video background (e.g. slide thumbnails) */
   playVideo?: boolean
   /**
+   * A small picture of a slide: its background, image or video, is a small
+   * still (see ScreenBackground)
+   */
+  thumbnail?: boolean
+  /**
    * Plain black instead of the background, so the lyrics are easy to read in
    * an operator's preview. Never set for a projected screen.
    */
@@ -82,6 +87,7 @@ export function ScreenPreview({
   onMainTextEdit,
   textVersion,
   playVideo = true,
+  thumbnail = false,
   hideBackground = false,
   crossfadeBackground = false,
 }: ScreenPreviewProps) {
@@ -140,6 +146,7 @@ export function ScreenPreview({
           <ScreenBackground
             background={background.background}
             playVideo={playVideo}
+            thumbnail={thumbnail}
           />
         )}
         <ScreenContentLayers

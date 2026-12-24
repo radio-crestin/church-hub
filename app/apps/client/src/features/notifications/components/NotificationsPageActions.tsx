@@ -29,7 +29,6 @@ export function NotificationsPageActions({
         data-testid="notifications-mark-all-read"
         disabled={!hasNew}
         onClick={onMarkAllRead}
-        title={t('markAllRead')}
         aria-label={t('markAllRead')}
         className="gap-2"
       >
@@ -41,7 +40,6 @@ export function NotificationsPageActions({
         data-testid="notifications-clear-all"
         disabled={isEmpty}
         onClick={() => setIsConfirming(true)}
-        title={t('clearAll')}
         aria-label={t('clearAll')}
         className="gap-2"
       >

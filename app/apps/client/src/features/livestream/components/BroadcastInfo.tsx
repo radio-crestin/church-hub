@@ -4,7 +4,6 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '../../../ui/button/Button'
-import { Tooltip } from '../../../ui/tooltip'
 import { useBroadcastMessage, useStreaming } from '../hooks'
 import type { StreamStartProgress } from '../types'
 import { openExternalUrl } from '../utils/openInBrowser'
@@ -233,57 +232,51 @@ export function BroadcastInfo() {
   return (
     <div className="rounded-xl border border-line bg-panel p-4">
       <div className="flex items-center gap-3">
-        <Tooltip
-          content={
+        <div
+          data-tooltip-side="top"
+          data-tooltip={
             copied ? t('broadcast.copied') : t('broadcast.copyToClipboard')
           }
-          position="top"
-          className="flex-1"
+          className="relative min-w-0 flex-1 px-3 py-2 pr-10 text-sm text-fg-body bg-field rounded-lg whitespace-pre-wrap break-words cursor-pointer hover:bg-hover transition-colors"
+          onClick={() => copyMessage(activeBroadcast.url)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              copyMessage(activeBroadcast.url)
+            }
+          }}
         >
-          <div
-            className="relative w-full px-3 py-2 pr-10 text-sm text-fg-body bg-field rounded-lg whitespace-pre-wrap break-words cursor-pointer hover:bg-hover transition-colors"
-            onClick={() => copyMessage(activeBroadcast.url)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                copyMessage(activeBroadcast.url)
-              }
-            }}
-          >
-            {displayMessage}
-            <span className="absolute right-2 top-2 p-1.5 text-fg-hint">
-              {copied ? (
-                <CheckIcon className="w-4 h-4 text-ok" />
-              ) : (
-                <CopyIcon className="w-4 h-4" />
-              )}
-            </span>
-          </div>
-        </Tooltip>
+          {displayMessage}
+          <span className="absolute right-2 top-2 p-1.5 text-fg-hint">
+            {copied ? (
+              <CheckIcon className="w-4 h-4 text-ok" />
+            ) : (
+              <CopyIcon className="w-4 h-4" />
+            )}
+          </span>
+        </div>
         <div className="flex gap-2 shrink-0">
-          <Tooltip content={t('broadcast.watchLive')} position="bottom">
+          <Button
+            aria-label={t('broadcast.watchLive')}
+            variant="ghost"
+            size="icon"
+            onClick={() => openExternalUrl(activeBroadcast.url)}
+            className="text-fg-label hover:text-fg"
+          >
+            <YouTubeIcon className="w-4 h-4" />
+          </Button>
+          {studioUrl && (
             <Button
+              aria-label={t('broadcast.openStudio')}
               variant="ghost"
               size="icon"
-              onClick={() => openExternalUrl(activeBroadcast.url)}
+              onClick={() => openExternalUrl(studioUrl)}
               className="text-fg-label hover:text-fg"
             >
-              <YouTubeIcon className="w-4 h-4" />
+              <StudioIcon className="w-4 h-4" />
             </Button>
-          </Tooltip>
-          {studioUrl && (
-            <Tooltip content={t('broadcast.openStudio')} position="bottom">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => openExternalUrl(studioUrl)}
-                className="text-fg-label hover:text-fg"
-              >
-                <StudioIcon className="w-4 h-4" />
-              </Button>
-            </Tooltip>
           )}
         </div>
       </div>

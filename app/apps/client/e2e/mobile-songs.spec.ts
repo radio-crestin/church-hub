@@ -179,7 +179,6 @@ test.describe('Songs on a phone', () => {
     // What is live is only its kind's icon, its title spoken and a tooltip.
     const content = page.getByTestId('mobile-live-strip-content')
     await expect(content).toHaveAccessibleName(title)
-    await expect(content).toHaveAttribute('title', title)
     expect(await content.innerText()).toBe('')
 
     await page.getByTestId('mobile-live-strip-next').click()

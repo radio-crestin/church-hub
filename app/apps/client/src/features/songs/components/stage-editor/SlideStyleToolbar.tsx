@@ -352,7 +352,6 @@ export function SlideStyleToolbar({
         onMouseDown={keepSelection}
         onClick={() => applySize(effectiveSize * (1 - FONT_STEP_RATIO))}
         disabled={disabled}
-        title={t('stageEditor.style.decreaseFontSize')}
         aria-label={t('stageEditor.style.decreaseFontSize')}
         className={buttonClass(false)}
       >
@@ -364,7 +363,6 @@ export function SlideStyleToolbar({
         onMouseDown={keepSelection}
         onClick={() => applySize(effectiveSize * (1 + FONT_STEP_RATIO))}
         disabled={disabled || effectiveSize >= maxSize}
-        title={t('stageEditor.style.increaseFontSize')}
         aria-label={t('stageEditor.style.increaseFontSize')}
         className={buttonClass(false)}
       >
@@ -394,7 +392,6 @@ export function SlideStyleToolbar({
           onClick={() => toggleMark(mark)}
           disabled={disabled}
           aria-pressed={markState(mark)}
-          title={t(`stageEditor.style.${mark}`)}
           aria-label={t(`stageEditor.style.${mark}`)}
           className={buttonClass(markState(mark))}
         >
@@ -415,7 +412,6 @@ export function SlideStyleToolbar({
         disabled={
           disabled || !onTextChange || !selection || correction.isPending
         }
-        title={t('stageEditor.style.correct')}
         aria-label={t('stageEditor.style.correct')}
         className={buttonClass(false)}
       >
@@ -443,7 +439,6 @@ export function SlideStyleToolbar({
           onClick={() => setAlignment(alignment)}
           disabled={disabled}
           aria-pressed={override?.alignment === alignment}
-          title={t(`stageEditor.style.${labelKey}`)}
           aria-label={t(`stageEditor.style.${labelKey}`)}
           className={buttonClass(override?.alignment === alignment)}
         >
@@ -457,7 +452,6 @@ export function SlideStyleToolbar({
         onMouseDown={keepSelection}
         onClick={() => onChange(null)}
         disabled={disabled || !isCustomized}
-        title={t('stageEditor.style.restoreDefault')}
         aria-label={t('stageEditor.style.restoreDefault')}
         className={`${buttonClass(false)} ml-auto`}
       >

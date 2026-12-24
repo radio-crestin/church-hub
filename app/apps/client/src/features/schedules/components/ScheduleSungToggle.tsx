@@ -43,7 +43,7 @@ export function ScheduleSungToggle({
         onToggle()
       }}
       aria-pressed={isSung}
-      title={title}
+      aria-label={title}
       data-testid={testId}
       className={`flex-shrink-0 flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
         isSung

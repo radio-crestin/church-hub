@@ -17,7 +17,7 @@ export function GalleryMediaName({
   return (
     <p
       data-testid="gallery-item-name"
-      title={media.name}
+      data-tooltip={media.name}
       className={`min-w-0 truncate text-sm ${className}`}
     >
       {media.name}

@@ -496,7 +496,7 @@ export function VersesList({
               }
             }}
             className="p-1.5 rounded-md text-fg-label hover:bg-hover hover:text-fg transition-colors"
-            title={t('navigation.scrollToVerse')}
+            aria-label={t('navigation.scrollToVerse')}
           >
             <LocateFixed size={16} strokeWidth={1.5} />
           </button>

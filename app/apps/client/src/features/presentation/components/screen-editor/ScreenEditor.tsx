@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { BackButton, Button } from '~/ui/button'
 import { DesignPanel } from './design/DesignPanel'
 import { useEditorState } from './hooks/useEditorState'
+import { useKeepPhotosLoaded } from './hooks/useKeepPhotosLoaded'
 import { ScreenEditorCanvas } from './ScreenEditorCanvas'
 import { ScreenEditorSidebar } from './ScreenEditorSidebar'
 import { SlideTypeStrip } from './SlideTypeStrip'
@@ -81,6 +82,9 @@ export function ScreenEditor({
     if (initialContentType) actions.setSelectedContentType(initialContentType)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // One slide alone: no other slide's photo to have ready.
+  useKeepPhotosLoaded(onlyThisSlide ? null : state.screen)
 
   // A save made elsewhere while editing (keeps this editor's unsaved state flag)
   const firstScreenRef = useRef(screen)
@@ -296,7 +300,6 @@ export function ScreenEditor({
               size="icon"
               onClick={handleZoomOut}
               disabled={state.zoom <= 0.5}
-              title={t('screens.editor.zoomOut')}
               aria-label={t('screens.editor.zoomOut')}
             >
               <ZoomOut size={16} strokeWidth={1.5} />
@@ -309,7 +312,6 @@ export function ScreenEditor({
               size="icon"
               onClick={handleZoomIn}
               disabled={state.zoom >= 2}
-              title={t('screens.editor.zoomIn')}
               aria-label={t('screens.editor.zoomIn')}
             >
               <ZoomIn size={16} strokeWidth={1.5} />
@@ -318,7 +320,6 @@ export function ScreenEditor({
               variant="ghost"
               size="icon"
               onClick={handleResetZoom}
-              title={t('screens.editor.resetZoom')}
               aria-label={t('screens.editor.resetZoom')}
             >
               <RotateCcw size={16} strokeWidth={1.5} />
@@ -362,7 +363,6 @@ export function ScreenEditor({
               size="icon"
               onClick={onClose}
               aria-label={t('common:buttons.close')}
-              title={t('common:buttons.close')}
               data-testid="screen-editor-close"
             >
               <X size={16} strokeWidth={1.5} />

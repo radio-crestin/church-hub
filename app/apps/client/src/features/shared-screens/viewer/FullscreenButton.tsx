@@ -35,7 +35,6 @@ export function FullscreenButton({
       type="button"
       onClick={toggle}
       aria-label={label}
-      title={label}
       data-testid="shared-screen-fullscreen"
       className="flex h-11 w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >

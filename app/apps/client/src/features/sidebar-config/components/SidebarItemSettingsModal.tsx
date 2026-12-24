@@ -392,6 +392,7 @@ export function SidebarItemSettingsModal({
               {t('sections.sidebarItem.title', { itemName: itemDisplayName })}
             </h2>
             <button
+              aria-label={t('common:buttons.close')}
               type="button"
               onClick={onClose}
               className="p-2 text-fg-hint hover:text-fg-label rounded-lg hover:bg-hover transition-colors"
@@ -519,6 +520,8 @@ export function SidebarItemSettingsModal({
               <button
                 type="button"
                 onClick={() => setIsVisible(!isVisible)}
+                aria-pressed={isVisible}
+                aria-label={t('sections.sidebarItem.visibility.label')}
                 className={`p-2 rounded-lg transition-colors ${
                   isVisible
                     ? 'text-fg-label hover:bg-hover hover:text-fg'

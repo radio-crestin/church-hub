@@ -18,7 +18,7 @@ export function StageTimer() {
   return (
     <div
       className="inline-flex items-center gap-1.5 rounded-lg bg-panel px-2.5 py-1 text-xs font-medium tabular-nums text-fg shadow-[inset_0_0_0_1px_var(--color-line)]"
-      title={t('stageEditor.elapsed')}
+      data-tooltip={t('stageEditor.elapsed')}
       aria-label={t('stageEditor.elapsed')}
       data-testid="stage-timer"
     >

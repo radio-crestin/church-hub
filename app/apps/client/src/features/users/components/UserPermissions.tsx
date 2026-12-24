@@ -163,6 +163,12 @@ export function UserPermissions({
                   <button
                     type="button"
                     onClick={() => toggleGroup(group)}
+                    aria-expanded={isExpanded}
+                    aria-label={t(
+                      isExpanded
+                        ? 'common:buttons.collapse'
+                        : 'common:buttons.expand',
+                    )}
                     className="p-0.5 hover:bg-hover rounded"
                   >
                     {isExpanded ? (

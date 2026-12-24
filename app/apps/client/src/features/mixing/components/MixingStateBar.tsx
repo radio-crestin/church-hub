@@ -50,7 +50,7 @@ export function MixingStateBar({ onOpenLayer }: MixingStateBarProps) {
             <button
               type="button"
               onClick={() => onOpenLayer(winning)}
-              title={t('follow.review')}
+              aria-label={t('follow.review')}
               data-testid="mixing-mix-in-charge"
               className="relative rounded text-fg-label underline after:absolute after:-inset-y-3 after:-inset-x-1 decoration-line-strong underline-offset-4 hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
             >

@@ -40,7 +40,6 @@ export function SidebarSettingsButton({
       data-testid="sidebar-link-settings"
       aria-label={label}
       aria-current={isActive ? 'page' : undefined}
-      title={label}
       className={`${sidebarHeaderIconClass(isActive)} [-webkit-touch-callout:none]`}
     >
       <Settings size={18} strokeWidth={1.5} />
