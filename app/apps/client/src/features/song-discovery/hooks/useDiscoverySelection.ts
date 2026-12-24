@@ -11,7 +11,7 @@ interface Override {
 /**
  * What the user picked in Song discovery: every source and every new song
  * is picked until unticked; a song the library has under another title is
- * not, nor any of a catalogue's (a whole site's songs). Edits to a song stay
+ * not, nor any of a catalogue's (a whole site's songs, which a sync adds). Edits to a song stay
  * with it; imported songs leave the list.
  */
 export function useDiscoverySelection(
