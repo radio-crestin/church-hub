@@ -53,7 +53,6 @@ export function WatchScreenControls() {
           onClick={toggleFullscreen}
           className={BUTTON_CLASS}
           aria-label={fullscreenLabel}
-          title={fullscreenLabel}
           data-testid="watch-screen-fullscreen"
         >
           {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
@@ -64,7 +63,6 @@ export function WatchScreenControls() {
         onClick={close}
         className={BUTTON_CLASS}
         aria-label={t('openScreen.close')}
-        title={t('openScreen.close')}
         data-testid="watch-screen-close"
       >
         <X size={20} />

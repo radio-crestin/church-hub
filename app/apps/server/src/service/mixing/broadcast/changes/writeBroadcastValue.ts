@@ -4,7 +4,7 @@ import { MixingInputError } from '../../console/mixingErrors'
 import type { MixParamValue } from '../../types'
 import type {
   BroadcastConfig,
-  BroadcastSaved,
+  BroadcastState,
   Follow,
   Insert,
   OnAir,
@@ -19,9 +19,23 @@ function refuse(change: BroadcastValue): never {
   )
 }
 
-function writeMix(draft: BroadcastSaved, change: BroadcastValue): void {
+/** The card of one console (`card/<its id>`); empty: none saved. */
+function writeCard(
+  { card }: BroadcastState,
+  { param, value }: BroadcastValue,
+): void {
+  const consoleId = param.slice(5)
+  if (value === '') delete card.consoles[consoleId]
+  else card.consoles[consoleId] = parsed(value)
+}
+
+function writeMix(draft: BroadcastState, change: BroadcastValue): void {
   const { param, value } = change
+  if (param.startsWith('card/')) return writeCard(draft, change)
   switch (param) {
+    case 'bufferFrames':
+      draft.card.bufferFrames = Number(value)
+      return
     case 'config':
       draft.config = parsed<BroadcastConfig>(value)
       return
@@ -84,7 +98,7 @@ function writeInsert(insert: Insert, change: BroadcastValue): void {
 
 /** Writes one value into `draft` (a copy of the saved mix); refused when its node, insert or parameter isn't there. */
 export function writeBroadcastValue(
-  draft: BroadcastSaved,
+  draft: BroadcastState,
   change: BroadcastValue,
 ): void {
   const { target, param, value } = change

@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 
 import { usePermissions } from '~/provider/permissions-provider'
 import { ConfirmModal } from '~/ui/modal'
-import { Tooltip } from '~/ui/tooltip/Tooltip'
 import { QueueAddEditors, type QueueAddEditorsHandle } from './QueueAddEditors'
 import { QueueItems } from './QueueItems'
 import {
@@ -73,7 +72,6 @@ export function ControlRoomQueue() {
                 to="/schedules/$scheduleId"
                 params={{ scheduleId: String(program.id) }}
                 aria-label={t('queue.open')}
-                title={t('queue.open')}
                 className={ICON_BUTTON}
               >
                 <ExternalLink size={16} strokeWidth={1.5} />
@@ -81,31 +79,27 @@ export function ControlRoomQueue() {
             </>
           )}
           {canEdit && !program && queue.items.length > 0 && (
-            <Tooltip content={t('queue.clear')} position="bottom">
-              <button
-                type="button"
-                onClick={() => setConfirmingClear(true)}
-                aria-label={t('queue.clear')}
-                data-testid="queue-clear"
-                className={ICON_BUTTON}
-              >
-                <ListX size={16} strokeWidth={1.5} />
-              </button>
-            </Tooltip>
+            <button
+              type="button"
+              onClick={() => setConfirmingClear(true)}
+              aria-label={t('queue.clear')}
+              data-testid="queue-clear"
+              className={ICON_BUTTON}
+            >
+              <ListX size={16} strokeWidth={1.5} />
+            </button>
           )}
           {canEdit && !isEmptyQueue && (
-            <Tooltip content={t('queue.addHint')} position="bottom">
-              <button
-                type="button"
-                onClick={openAdd}
-                aria-label={t('queue.addHint')}
-                data-testid="queue-add"
-                className={SECONDARY_BUTTON}
-              >
-                <Plus size={16} strokeWidth={1.5} />
-                <span>{t('common:addMenu.button')}</span>
-              </button>
-            </Tooltip>
+            <button
+              type="button"
+              onClick={openAdd}
+              aria-label={t('queue.addHint')}
+              data-testid="queue-add"
+              className={SECONDARY_BUTTON}
+            >
+              <Plus size={16} strokeWidth={1.5} />
+              <span>{t('common:addMenu.button')}</span>
+            </button>
           )}
         </div>
       </div>

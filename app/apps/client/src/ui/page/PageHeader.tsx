@@ -123,7 +123,7 @@ export function PageHeader({
         <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
           {description && (
             <p
-              title={description}
+              data-tooltip={description}
               className="min-w-0 basis-full text-sm text-fg-hint md:flex-1 md:basis-auto md:truncate"
             >
               {description}

@@ -32,7 +32,6 @@ export function LiveThumbnailButton({
       type="button"
       onClick={() => navigate({ to: '/present' })}
       aria-label={t('livePreview.openControlRoom')}
-      title={t('livePreview.openControlRoom')}
       data-testid={`${testId}-live-thumbnail`}
       data-live={isLive ? 'true' : 'false'}
       className={`flex h-14 items-center justify-center overflow-hidden rounded-lg bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${wide ? 'min-w-14 flex-1' : 'w-16 shrink-0'} ${isLive ? 'ring-2 ring-live' : 'ring-1 ring-line'}`}

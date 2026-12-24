@@ -1,6 +1,7 @@
 import { readChangedSongs } from './changedSongsStore'
-import { readLackingSongs } from './lackingSongsStore'
+import { listLackingSongs } from './lackingSongsStore'
 import { refreshPendingNotification } from './songSyncNotifications'
+import { songsToAdd } from './songsToAdd'
 import { getStoredSourceUpdates, saveSourceUpdates } from './sourceUpdatesStore'
 import { findSongSource } from '../listSongSources'
 
@@ -9,9 +10,9 @@ import { findSongSource } from '../listSongSources'
  * Song discovery, so the counts and the notification stay right.
  */
 export function recountSourceSongs(sourceId: string): void {
-  findSongSource(sourceId)
-  const lacking = readLackingSongs(sourceId)
-  const fresh = lacking.filter((song) => song.verdict === 'new').length
+  const source = findSongSource(sourceId)
+  const lacking = listLackingSongs(source)
+  const fresh = songsToAdd(source).length
   const updates = getStoredSourceUpdates().map((update) =>
     update.sourceId === sourceId
       ? {

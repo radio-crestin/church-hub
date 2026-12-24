@@ -24,7 +24,7 @@ export function LaneToggle({
     <button
       type="button"
       aria-label={label}
-      title={label}
+      data-tooltip={label}
       aria-pressed={pressed}
       data-testid={testId}
       {...infoProps}

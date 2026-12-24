@@ -51,7 +51,9 @@ export function CloudBackupSchedule({ status }: { status: CloudBackupStatus }) {
                   onClick={() => save({ intervalHours: hours })}
                   disabled={update.isPending}
                   aria-pressed={selected}
-                  title={t('sections.backup.cloud.auto.everyHours', { hours })}
+                  data-tooltip={t('sections.backup.cloud.auto.everyHours', {
+                    hours,
+                  })}
                   className={`min-w-[3rem] rounded-md px-3 py-1.5 text-sm font-medium tabular-nums max-md:py-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50 ${
                     selected
                       ? 'bg-selected text-fg'

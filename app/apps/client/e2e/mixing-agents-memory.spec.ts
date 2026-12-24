@@ -5,7 +5,6 @@ import {
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
-import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -159,16 +158,18 @@ test.describe('Mixing: memory and sound notes', () => {
     )
   })
 
-  test('a sound note shows on the strip, in the Detail pane and in the Changes view', async ({
+  test('a sound note is added in the dialog its icon opens, counted there and on the strip', async ({
     page,
     request,
   }) => {
     const text = `Lead Vox sounds boomy in the back rows (${Date.now()})`
     await page.goto('/mixing?view=mixer')
     await page.getByTestId('mixing-strip-ch/13-select').click()
-    const notes = page
-      .getByTestId('mixing-detail')
-      .getByTestId('mixing-notes-strip')
+    const open = page.getByTestId('mixing-detail-notes')
+    await expect(page.getByTestId('mixing-notes-strip')).toHaveCount(0)
+    await open.click()
+    const dialog = page.getByRole('dialog', { name: 'Sound notes · Lead Vox' })
+    const notes = dialog.getByTestId('mixing-notes-strip')
     await notes.getByTestId('mixing-note-add-text').fill(text)
     await notes.getByTestId('mixing-note-add-submit').click()
 
@@ -177,7 +178,7 @@ test.describe('Mixing: memory and sound notes', () => {
     if (!added) throw new Error('the note was not saved')
     const noteId = `mixing-note-${added.id}`
 
-    // Newest first in the Detail pane, and a mark on the strip.
+    // Newest first, and how many on the strip and on the icon.
     await expect(notes.locator('li').first()).toHaveAttribute(
       'data-testid',
       noteId,
@@ -185,17 +186,18 @@ test.describe('Mixing: memory and sound notes', () => {
     await expect(notes.getByTestId(noteId)).toContainText('Heard · You')
     await expect(page.getByTestId('mixing-note-mark-channel:13')).toBeVisible()
 
-    // Among the changes, at its moment, with no Undo.
-    const logged = page
-      .getByTestId('mixing-changes')
-      .getByTestId(`mixing-note-log-${added.id}`)
-    await expect(logged).toContainText(text)
-    await expect(logged).toContainText('Lead Vox')
-    await expect(logged.getByRole('button')).toHaveCount(0)
+    const count = (
+      await tool<SoundNote[]>(request, 'sound_notes_get', {
+        strip: 'channel:13',
+      })
+    ).length
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(open).toHaveAccessibleName(`Sound notes: ${count}`)
+    await expect(open).toHaveText(String(count))
 
-    // Deleted in the Detail pane: gone everywhere.
-    await openMixingView(page, 'mixer')
-    await page.getByTestId('mixing-strip-ch/13-select').click()
+    // Deleted in the dialog: gone everywhere.
+    await open.click()
     await page.getByTestId(`${noteId}-delete`).click()
     await expect(page.getByTestId(noteId)).toHaveCount(0)
     const left = await tool<SoundNote[]>(request, 'sound_notes_get', {

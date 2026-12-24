@@ -249,13 +249,11 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
       connectFreshPracticeMixer(request),
     )
     expect(status.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
     await watch(request, 0)
     for (const id of createdUsers) await request.delete(`/api/users/${id}`)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -917,16 +915,10 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     const toward = (await level(request, 15)) > -15 ? -18 : -6
     const start = Date.now()
     await moveOnConsole('/ch/14/mix/fader', away)
-    // Still locked from automation, but not logged.
+    // Followed, but not logged.
     await expect
-      .poll(
-        async () =>
-          (await data<{ key: string }[]>(request.get('/api/mixing/locks')))
-            .map((lock) => lock.key)
-            .includes('channel:14:level'),
-        { timeout: 5000 },
-      )
-      .toBe(true)
+      .poll(async () => Math.round(await level(request, 14)), { timeout: 5000 })
+      .toBe(away)
     await new Promise((resolve) => setTimeout(resolve, 1000))
     expect(await changes(request, `&source=console&since=${start}`)).toEqual([])
 
@@ -992,14 +984,8 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
     const start = Date.now()
     await moveOnConsole('/ch/16/mix/fader', away)
     await expect
-      .poll(
-        async () =>
-          (await data<{ key: string }[]>(request.get('/api/mixing/locks')))
-            .map((lock) => lock.key)
-            .includes('channel:16:level'),
-        { timeout: 5000 },
-      )
-      .toBe(true)
+      .poll(async () => Math.round(await level(request, 16)), { timeout: 5000 })
+      .toBe(away)
 
     expect((await watch(request, 60)).watched).toBe(true)
     await expect
@@ -1011,7 +997,6 @@ test.describe('Mixing: the Changes view, snapshots and backups', () => {
         { timeout: 5000 },
       )
       .toEqual([[16, 'while_away', away]])
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('Back to a moment holds +48V phantom power changed since, until asked', async ({

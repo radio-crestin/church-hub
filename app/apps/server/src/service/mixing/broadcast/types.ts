@@ -5,6 +5,8 @@
  * to the audio process's `broadcast` module (docs/broadcast-mix.md).
  */
 
+import type { ConsoleAudioDevice } from '../recordings/consoleAudioDevices'
+
 export type Follow = 'console' | 'alwaysOn' | 'alwaysOff'
 export type ContentMode = 'quiet' | 'speech' | 'song' | 'prayer'
 export type OnAir = 'mix' | 'backup'
@@ -119,6 +121,22 @@ export interface BroadcastLive {
 export interface BroadcastSaved {
   config: BroadcastConfig
   live: BroadcastLive
+}
+
+/**
+ * The sound card settings the mix runs on. They are not the mix's own (the recordings and Host FX use them too), so
+ * they are saved where those are.
+ */
+export interface BroadcastCard {
+  /** The card saved for each console, by its id; none: its USB interface. */
+  consoles: Record<string, ConsoleAudioDevice>
+  /** Samples per buffer. */
+  bufferFrames: number
+}
+
+/** All a broadcast mix change may write: its setup, its live state and its card. */
+export interface BroadcastState extends BroadcastSaved {
+  card: BroadcastCard
 }
 
 export interface ProfileStatus {

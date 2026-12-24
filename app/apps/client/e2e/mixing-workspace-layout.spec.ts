@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { lastChangeId } from './helpers/change-rows'
 import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
@@ -296,11 +297,10 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
     await expect(page.getByTestId('workspace-tab-view')).toHaveText('Mixer')
     await expect(page.getByTestId('workspace-edit-layout')).toHaveCount(0)
-    await expect(page.getByTestId('mixing-pane-toggle-changes')).toHaveCount(0)
 
     await page.getByTestId('workspace-tab-changes').click()
     const pane = page.getByTestId('mixing-pane-changes')
-    await expect(pane.getByTestId('mixing-timeline-capture')).toBeVisible()
+    await expect(pane.getByTestId('mixing-changes-snapshot')).toBeVisible()
     await expect(page.getByTestId('mixing-desk')).toHaveCount(0)
     // No Close on a tab: the tabs switch it.
     await expect(
@@ -315,4 +315,83 @@ test.describe('Mixing: the panes as a workspace', () => {
     await page.getByTestId('workspace-tab-view').click()
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
   })
+
+  for (const screen of [
+    { on: 'a computer', width: 1440, height: 900 },
+    { on: 'a phone', width: 390, height: 844 },
+  ]) {
+    test(`every section hides with one press, stays hidden after a reload, and comes back with one: on ${screen.on}`, async ({
+      page,
+      request,
+    }) => {
+      // Loads the page three times and presses every toggle three times.
+      test.setTimeout(90_000)
+      await page.setViewportSize(screen)
+      await page.goto('/mixing?view=mixer')
+      const desk = page.getByTestId('mixing-desk')
+      await expect(desk).toBeVisible()
+      const toggles = page
+        .getByTestId('mixing-section-toggles')
+        .getByRole('button')
+      await expect(toggles).toHaveText(['', '', '', '', '', ''])
+      const isPhone = screen.width < 1024
+      const sections = [
+        ['mixing-bar-toggle-muteGroups', 'mixing-mute-groups'],
+        ['mixing-bar-toggle-spill', 'mixing-dca-spill'],
+        ...['browser', 'detail', 'changes', 'agent'].map((pane) => [
+          `mixing-pane-toggle-${pane}`,
+          isPhone ? `workspace-tab-${pane}` : `mixing-pane-${pane}`,
+        ]),
+      ] as [string, string][]
+
+      // Taller, or (its strips at their least height, on a phone) higher up.
+      const deskRoom = async () => {
+        const box = await desk.boundingBox()
+        return box ? box.height - box.y : 0
+      }
+      for (const [toggle, section] of sections) {
+        const button = page.getByTestId(toggle)
+        if ((await button.getAttribute('aria-pressed')) === 'false') {
+          await button.click()
+        }
+        await expect(page.getByTestId(section)).toBeVisible()
+      }
+      if (isPhone) await page.getByTestId('workspace-tab-view').click()
+      const before = await deskRoom()
+
+      for (const [toggle, section] of sections) {
+        await page.getByTestId(toggle).click()
+        await expect(page.getByTestId(section)).toHaveCount(0)
+      }
+      // Only the channels are left, and they take the space.
+      await expect(desk).toBeVisible()
+      await expect.poll(deskRoom).toBeGreaterThan(before + 40)
+      await page.getByTestId('mixing-control-bar').hover()
+
+      // Left and loaded again: still hidden, and a change is still recorded and undone.
+      await page.goto('/songs')
+      await page.goto('/mixing?view=mixer')
+      await expect(desk).toBeVisible()
+      for (const [toggle, section] of sections) {
+        await expect(page.getByTestId(toggle)).toHaveAttribute(
+          'aria-pressed',
+          'false',
+        )
+        await expect(page.getByTestId(section)).toHaveCount(0)
+      }
+      const since = await lastChangeId(request)
+      const mute = page.getByTestId('mixing-strip-ch/03-mute')
+      const was = (await mute.getAttribute('aria-pressed')) ?? ''
+      await mute.click()
+      await expect(mute).not.toHaveAttribute('aria-pressed', was)
+      await expect.poll(() => lastChangeId(request)).toBeGreaterThan(since)
+      await page.getByTestId('mixing-undo').click()
+      await expect(mute).toHaveAttribute('aria-pressed', was)
+
+      for (const [toggle, section] of sections) {
+        await page.getByTestId(toggle).click()
+        await expect(page.getByTestId(section)).toBeVisible()
+      }
+    })
+  }
 })

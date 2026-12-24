@@ -37,7 +37,6 @@ export function ChatGroupList({
             type="button"
             onClick={onNew}
             aria-label={t('rooms.new')}
-            title={t('rooms.new')}
             data-testid="chat-room-new"
             className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >

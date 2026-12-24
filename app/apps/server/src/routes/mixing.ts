@@ -161,7 +161,7 @@ async function answer(
   }
 }
 
-/** /api/mixing: the console's connection and saved consoles, its strips and parameters, typed mix changes (no raw OSC from clients), the change log, undo and the operator's locks. */
+/** /api/mixing: the console's connection and saved consoles, its strips and parameters, typed mix changes (no raw OSC from clients), the change log and undo. */
 export async function handleMixingRoutes(
   req: Request,
   url: URL,

@@ -1,6 +1,7 @@
 import type { ServerWebSocket } from 'bun'
 
 import { guardCommand } from './guardCommand'
+import { forgetScreenSize, reportScreenSize, screenSizes } from './screenSizes'
 import { sendToClient } from './sendToClient'
 import { SCREEN_VIEWERS, sendWhereHeld } from './sendWhereHeld'
 import type { SocketCredentials } from './socketAuth'
@@ -223,6 +224,7 @@ const STALE_TIMEOUT_MS = 90_000
 function cleanupStaleConnections() {
   const now = Date.now()
   let cleanedCount = 0
+  let closedScreen = false
 
   for (const [clientId, client] of clients) {
     const inactiveTime = now - client.lastActivity
@@ -236,10 +238,12 @@ function cleanupStaleConnections() {
         // Ignore close errors on already dead connections
       }
       clients.delete(clientId)
+      if (forgetScreenSize(clientId)) closedScreen = true
       cleanedCount++
     }
   }
   if (cleanedCount > 0) timelinesChanged()
+  if (closedScreen) broadcastScreenSizes()
 
   if (cleanedCount > 0) {
     wsLogger.info(
@@ -332,6 +336,7 @@ export function handleWebSocketOpen(ws: ServerWebSocket<WebSocketData>) {
     } satisfies PresentationMessage),
     SCREEN_VIEWERS,
   )
+  sendWhereHeld(ws, screenSizesMessage(), SCREEN_VIEWERS)
 
   // A database still filling in: the page shows so from its first render.
   const loading = getLibraryLoading()
@@ -509,6 +514,15 @@ function runCommand(
     return
   }
 
+  // A screen's window says how large it draws, for the previews to match it
+  if (data.type === 'screen_size') {
+    // Gone while its permission was looked up: nothing would forget it
+    if (!clients.has(clientId)) return
+    const local = ws.data.local === true
+    if (reportScreenSize(clientId, data.payload, local)) broadcastScreenSizes()
+    return
+  }
+
   // A template being edited: its screens elsewhere draw the unsaved design
   // (null: back to the saved one)
   if (data.type === 'slide_template_preview') {
@@ -567,6 +581,7 @@ export function handleWebSocketClose(ws: ServerWebSocket<WebSocketData>) {
   if (ws.data.clientId) {
     const clientId = ws.data.clientId
     clients.delete(clientId)
+    if (forgetScreenSize(clientId)) broadcastScreenSizes()
     timelinesChanged()
     clearMeterWatch(clientId)
     void syncConsoleMeters()
@@ -900,6 +915,17 @@ export function broadcastVerseLoopTimer(timer: VerseLoopTimer | null) {
 
   wsLogger.debug(`Broadcasting verse_loop_timer to ${clients.size} clients`)
 
+  for (const conn of clients.values()) {
+    sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
+  }
+}
+
+const screenSizesMessage = () =>
+  JSON.stringify({ type: 'screen_sizes', payload: screenSizes() })
+
+/** Tells the previews how large the open screens draw (screenSizes). */
+function broadcastScreenSizes() {
+  const message = screenSizesMessage()
   for (const conn of clients.values()) {
     sendWhereHeld(conn.ws, message, SCREEN_VIEWERS)
   }

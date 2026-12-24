@@ -62,14 +62,14 @@ export function MixerPicker({ onOpenSetup }: MixerPickerProps) {
   }, [isOpen])
 
   return (
-    <div ref={rootRef} className="relative min-w-0">
+    <div ref={rootRef} className="relative min-w-0 max-md:-order-2">
       <button
         ref={triggerRef}
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-controls={panelId}
-        title={t(`state.${state}`)}
+        data-tooltip={t(`state.${state}`)}
         aria-label={t('bar.consoleLabel', { name, state: t(`state.${state}`) })}
         data-testid="mixing-console-badge"
         data-state={state}

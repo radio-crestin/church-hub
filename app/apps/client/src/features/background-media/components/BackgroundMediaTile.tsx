@@ -37,7 +37,6 @@ export function BackgroundMediaTile({
         onClick={onSelect}
         aria-pressed={isSelected}
         aria-label={t('screens.background.select')}
-        title={t('screens.background.select')}
         className="absolute inset-0 h-full w-full"
       >
         <BackgroundMediaThumbnail media={media} />
@@ -48,7 +47,6 @@ export function BackgroundMediaTile({
           data-testid="background-media-delete"
           onClick={onDelete}
           aria-label={t('screens.background.delete')}
-          title={t('screens.background.delete')}
           className="absolute top-1 right-1 rounded-md bg-black/60 p-1 text-white transition-colors hover:bg-danger-fill"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />

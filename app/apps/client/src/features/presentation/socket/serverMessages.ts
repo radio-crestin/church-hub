@@ -4,7 +4,7 @@ import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
 import type { TemplateDesign } from '~/features/slide-templates/utils/applyTemplatePreview'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
-import type { PresentationState } from '../types'
+import type { PresentationState, ScreenSize } from '../types'
 
 /** Any message as it comes, for a feature that reads its own (livestream). */
 export interface ServerMessage {
@@ -151,6 +151,12 @@ interface SidebarNavigationMessage {
   }
 }
 
+/** The size each open screen's window draws at (useScreenSize). */
+interface ScreenSizesMessage {
+  type: 'screen_sizes'
+  payload: Record<number, ScreenSize>
+}
+
 /** A Drive sync cycle applied changes made on another device. */
 interface SyncAppliedMessage {
   type: 'sync_applied'
@@ -203,6 +209,7 @@ export type ServerMessageData =
   | SettingsUpdatedMessage
   | MusicStateMessage
   | SidebarNavigationMessage
+  | ScreenSizesMessage
   | SyncAppliedMessage
   | BackendStatusMessage
   | LibraryLoadingMessage

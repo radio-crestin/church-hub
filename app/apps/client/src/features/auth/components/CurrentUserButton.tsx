@@ -466,7 +466,7 @@ export function CurrentUserButton({ isCollapsed }: CurrentUserButtonProps) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={`flex items-center gap-3 px-3 py-2 md:px-2 rounded-lg transition-colors w-full text-fg hover:bg-hover ${open ? 'bg-selected' : ''} ${isCollapsed ? 'md:justify-center' : ''}`}
-        title={isCollapsed ? displayName : undefined}
+        data-tooltip={isCollapsed ? displayName : undefined}
         aria-label={t('profile.title')}
         aria-expanded={open}
         aria-haspopup="menu"

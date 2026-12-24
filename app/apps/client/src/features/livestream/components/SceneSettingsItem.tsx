@@ -42,6 +42,7 @@ export function SceneSettingsItem({ scene }: SceneSettingsItemProps) {
       <button
         type="button"
         className="p-1 text-fg-hint hover:text-fg cursor-grab active:cursor-grabbing"
+        aria-label={t('common:buttons.reorder')}
         {...attributes}
         {...listeners}
       >
@@ -73,7 +74,6 @@ export function SceneSettingsItem({ scene }: SceneSettingsItemProps) {
         params={{ sceneId: String(scene.id) }}
         aria-label={t('scenes.settings')}
         className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
-        title={t('scenes.settings')}
       >
         <Settings size={16} strokeWidth={1.5} />
       </Link>
