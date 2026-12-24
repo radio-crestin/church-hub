@@ -1,15 +1,18 @@
 import type { SourceSong } from '@church-hub/song-formats'
 
+import { adoptReplacedSources } from './adoptReplacedSources'
 import { applySourcePending } from './applySourcePending'
 import { readChangedSongs, saveChangedSongs } from './changedSongsStore'
 import { findChangedSongs, type SourceSongFacts } from './findChangedSongs'
 import { keptLyricsBySong } from './keptSongsStore'
+import { hasLackingSongsFile } from './lackingSongsFile'
 import { type LackingSong, saveLackingSongs } from './lackingSongsStore'
 import {
   openSourceSongs,
   type SourceSongReader,
   sourceSongBatches,
 } from './openSourceSongs'
+import { songsToAdd } from './songsToAdd'
 import { sourceLyricsHash } from './sourceLyricsHash'
 import { sourceSongFacts } from './sourceSongFacts'
 import type { SongUpdatesRun, SourceSongChanges, SourceUpdate } from './types'
@@ -73,12 +76,12 @@ interface SourceVerdicts {
  * source titles, and keeps each song's verdict and facts, never the songs.
  */
 async function judgeSourceSongs(
-  sourceId: string,
+  { id: sourceId, catalogue }: SongSource,
   reader: SourceSongReader,
 ): Promise<SourceVerdicts> {
   // The server's built index, borrowed before the first comparison.
   await prepareLibraryVersionIndex()
-  const match = createLibraryMatcher()
+  const match = createLibraryMatcher({ nameIsEnough: !catalogue })
   const kept = keptLyricsBySong(sourceId)
   const verdicts: DiscoveryMatchResult[] = []
   const facts: SourceSongFacts[] = []
@@ -123,7 +126,7 @@ interface FoundUpdates {
  */
 async function findSourceUpdates(source: SongSource): Promise<FoundUpdates> {
   const reader = await openSourceSongs(source)
-  const { verdicts, facts } = await judgeSourceSongs(source.id, reader)
+  const { verdicts, facts } = await judgeSourceSongs(source, reader)
   const found = findChangedSongs(source.id, facts, verdicts)
   linkSourceSongs(source.id, found.links)
   // Only the songs kept for later are read again, in full
@@ -145,7 +148,7 @@ async function findSourceUpdates(source: SongSource): Promise<FoundUpdates> {
   })
   saveLackingSongs(source.id, lacking)
   saveChangedSongs(source.id, changed)
-  const newCount = lacking.filter((song) => song.verdict === 'new').length
+  const newCount = songsToAdd(source).length
   return {
     newCount,
     similarCount: lacking.length - newCount,
@@ -173,9 +176,14 @@ export async function checkSourceForUpdates(
   previous: SourceUpdate | undefined,
   run: SongUpdatesRun,
 ): Promise<SourceCheck> {
+  adoptReplacedSources(source)
   const checksum = await readSourceChecksum(source.id)
   const now = Date.now()
-  if (!run.force && previous && checksum && checksum === previous.checksum) {
+  const unchanged =
+    checksum !== '' &&
+    checksum === previous?.checksum &&
+    hasLackingSongsFile(source.id)
+  if (!run.force && unchanged) {
     const waiting =
       previous.newCount > 0 ||
       readChangedSongs(source.id).some((song) => !song.edited)

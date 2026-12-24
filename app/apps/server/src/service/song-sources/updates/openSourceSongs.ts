@@ -1,14 +1,11 @@
 import {
   bundleFilesToSongs,
-  type CantariCrestineResponse,
   openSongBundleZip,
-  parseCantariCrestineSongs,
   type SongBundleFile,
   type SourceSong,
 } from '@church-hub/song-formats'
 
 import { downloadSongFile } from '../downloadSongFile'
-import { fetchLink } from '../links/fetchLink'
 import { readBundleFolder } from '../links/readBundleFolder'
 import type { SongSource } from '../types'
 
@@ -22,18 +19,6 @@ export interface SourceSongReader {
   ids: string[]
   /** These songs, in the order given (an id with no song is left out). */
   read: (ids: readonly string[]) => Promise<SourceSong[]>
-}
-
-function fromSongs(songs: SourceSong[]): SourceSongReader {
-  const byId = new Map(songs.map((song) => [song.id, song]))
-  return {
-    ids: songs.map((song) => song.id),
-    read: async (ids) =>
-      ids.flatMap((id) => {
-        const song = byId.get(id)
-        return song ? [song] : []
-      }),
-  }
 }
 
 function fromFiles(
@@ -56,12 +41,6 @@ export async function openSourceSongs(
   source: SongSource,
 ): Promise<SourceSongReader> {
   switch (source.format) {
-    case 'cantaricrestine-api': {
-      const body = new TextDecoder().decode(await fetchLink(source.url))
-      return fromSongs(
-        parseCantariCrestineSongs(JSON.parse(body) as CantariCrestineResponse),
-      )
-    }
     case 'song-bundle-file': {
       const bundle = await openSongBundleZip(await downloadSongFile(source))
       const pathOf = new Map(bundle.entries.map(({ id, path }) => [id, path]))

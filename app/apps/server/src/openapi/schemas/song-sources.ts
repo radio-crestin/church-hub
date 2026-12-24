@@ -5,19 +5,29 @@ export const songSourceSchemas = {
       'A place songs are imported from: a built-in config file shipped with the app, or a link someone shared',
     required: ['id', 'name', 'categoryName', 'format', 'url', 'origin'],
     properties: {
-      id: { type: 'string', example: 'laudele-domnului' },
-      name: { type: 'string', example: 'Laudele Domnului' },
+      id: { type: 'string', example: 'cantari-crestine' },
+      name: { type: 'string', example: 'Cântări Creștine' },
       categoryName: {
         type: 'string',
         description: 'Category its songs land in, created on import if missing',
       },
       format: {
         type: 'string',
-        enum: ['cantaricrestine-api', 'song-bundle-file', 'song-bundle-folder'],
+        enum: ['song-bundle-file', 'song-bundle-folder'],
       },
       url: { type: 'string', format: 'uri' },
       homepage: { type: 'string', format: 'uri' },
       license: { type: 'string' },
+      catalogue: {
+        type: 'boolean',
+        description:
+          'A whole site’s songs to pick from by book and theme: its new songs are never added on their own',
+      },
+      replaces: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Ids of the sources it took the place of',
+      },
       origin: { type: 'string', enum: ['built-in', 'link'] },
     },
   },
