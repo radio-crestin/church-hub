@@ -623,9 +623,9 @@ test.describe('Mixing page', () => {
     await openMixingView(page, 'mixer')
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toBeVisible()
     // Only a change it stopped, today or in an earlier run, names it: in Changes.
-    await expect(
-      page.getByTestId('mixing-view-panel-mixer'),
-    ).not.toContainText(/preacher/i)
+    await expect(page.getByTestId('mixing-view-panel-mixer')).not.toContainText(
+      /preacher/i,
+    )
     await expect(
       page.getByTestId('mixing-page').getByLabel(/preacher/i),
     ).toHaveCount(0)
