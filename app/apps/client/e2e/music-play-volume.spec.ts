@@ -184,6 +184,8 @@ test('a playlist played from the queue keeps playing, repeats when asked, and ke
   )
   await volume(before).fill('0.37')
   await expect.poll(async () => (await audioState(before)).volume).toBe(37)
+  // Pressed before the picked track started, the button would still mean Play.
+  await expect(playPause(before)).toHaveAccessibleName('Pause')
   await playPause(before).click()
   await expect(playPause(before)).toHaveAccessibleName('Play')
 
