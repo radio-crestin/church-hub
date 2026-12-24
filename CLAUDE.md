@@ -53,7 +53,7 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
   - A new feature folder or a spec named unlike its feature: add a rule to `affectedRules.ts`, so `test:affected` finds its specs.
 - The full suite runs only on the release branch, before a release: `sf test --full` (`bun run test:full` in `app/`: every spec, retried twice, and every kept unit test). A spec it finds failing goes back to the task that broke it.
   - It runs in parallel: each worker gets its own test server, database and six ports, counted up from `TEST_PORT` (default: the task's own block).
-  - Workers: `SF_TEST_WORKERS` (the slot Superfactory's machine-wide test queue gives), else `E2E_WORKERS`, else half the CPUs the load leaves idle, at most 4. Workers past the task's own two run only while the next block's ports are free.
+  - Workers: one per 3 CPU cores in `SF_TEST_WORKERS` (what Superfactory's machine-wide test queue gives the run), else `E2E_WORKERS` (a number of workers), else half the CPUs, at most 4. The cores and the half are lowered to what a busy machine's idle CPUs carry; it is always at least 1. Workers past the task's own two run only while the next block's ports are free.
   - The client is built once and reused until its sources change (`dist/.build-stamp`); a build for another port is the same build, since the browser talks to its page's own origin.
   - Specs that never open a page run in a browser-less project.
   - Results: Playwright's list on stdout, `apps/client/e2e-junit.xml` and `e2e-report.json`.
