@@ -398,6 +398,7 @@ test("one switch in the preview's editor shows the title, also from the first sl
     await expect(canvasTitle).toHaveCount(0)
     await toggle.click()
     await expect(canvasTitle).toBeVisible()
+    await expect(canvasTitle).toHaveText(/\S/)
     await editor.getByTestId('screen-editor-save').click()
 
     await expect(shown(projector, title)).toBeVisible({ timeout: 15000 })
