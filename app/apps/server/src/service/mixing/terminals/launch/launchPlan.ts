@@ -24,7 +24,6 @@ export interface LaunchContext {
   terminalId: string
   label: string
   sessionDir: string
-  cwd: string
   mcpUrl: string
   token: string
   /** Headless, shown as a conversation, or in its own terminal. */
@@ -101,9 +100,7 @@ function codexConfig(ctx: LaunchContext): string[] {
   return [
     ...servers,
     ...(ctx.codexModel ? [`model=${toml(ctx.codexModel)}`] : []),
-    ...(ctx.cwd === ctx.sessionDir
-      ? [`projects={ ${toml(ctx.cwd)} = { trust_level = 'trusted' } }`]
-      : []),
+    `projects={ ${toml(ctx.sessionDir)} = { trust_level = 'trusted' } }`,
   ].flatMap((value) => ['-c', value])
 }
 

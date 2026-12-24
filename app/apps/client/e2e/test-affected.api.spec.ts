@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
+import { WORKERS_DECIDED } from './helpers/e2e-workers'
 import { makeTempDir, removeTempDir } from './helpers/temp-dir'
 
 /**
@@ -39,23 +40,39 @@ function affectedSpecs(changed: string[]): string[] {
   return JSON.parse(run.stdout) as string[]
 }
 
-/** The client build stamp, with `env` added to the environment. */
-function buildStamp(env: Record<string, string>): string {
-  const run = spawnSync(
-    'bun',
-    [
-      '-e',
-      "import { clientBuildStamp } from './scripts/test-run/clientBuildStamp'; console.log(clientBuildStamp())",
-    ],
-    {
-      cwd: CLIENT,
-      encoding: 'utf8',
-      timeout: 60_000,
-      env: { ...process.env, ...env },
-    },
-  )
+/** What `code` prints, run in the client's folder with `env` added to the environment. */
+function printed(code: string, env: Record<string, string>): string {
+  const run = spawnSync('bun', ['-e', code], {
+    cwd: CLIENT,
+    encoding: 'utf8',
+    timeout: 60_000,
+    env: { ...process.env, ...env },
+  })
   expect(run.status, run.stderr).toBe(0)
   return run.stdout.trim()
+}
+
+/** The client build stamp, with `env` added to the environment. */
+const buildStamp = (env: Record<string, string>) =>
+  printed(
+    "import { clientBuildStamp } from './scripts/test-run/clientBuildStamp'; console.log(clientBuildStamp())",
+    env,
+  )
+
+/** This suite's own count, which would answer for a run of its own. */
+const UNDECIDED = {
+  [WORKERS_DECIDED]: '',
+  SF_TEST_WORKERS: '',
+  E2E_WORKERS: '',
+}
+
+/** How many workers a new run gets, and how many a process it starts then counts. */
+function workerCounts(env: Record<string, string>): [number, number] {
+  const counts = printed(
+    "import { SERVER_COUNT } from './playwright.config'; import { e2eWorkers } from './e2e/helpers/e2e-workers'; console.log(JSON.stringify([SERVER_COUNT, e2eWorkers()]))",
+    { ...UNDECIDED, ...env },
+  )
+  return JSON.parse(counts) as [number, number]
 }
 
 test.describe('test:affected', () => {
@@ -106,5 +123,16 @@ test.describe('test:affected', () => {
       stamp,
     )
     expect(buildStamp({ VITE_DEBUG: 'true-for-this-test' })).not.toBe(stamp)
+  })
+
+  test('the queue gives CPU cores, about three to a worker; every process of a run counts the same workers', () => {
+    expect(workerCounts({ SF_TEST_WORKERS: '1' })).toEqual([1, 1])
+    expect(workerCounts({ SF_TEST_WORKERS: '2' })).toEqual([1, 1])
+    // 2 on a quiet machine, 1 on a busy one.
+    const [workers, again] = workerCounts({ SF_TEST_WORKERS: '6' })
+    expect([1, 2]).toContain(workers)
+    expect(again).toBe(workers)
+    // A number of workers stays one.
+    expect(workerCounts({ E2E_WORKERS: '2' })).toEqual([2, 2])
   })
 })
