@@ -187,22 +187,24 @@ test('in a dialog the tooltip shows above it', async ({ page }) => {
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
 
-  test('a tap shows no tooltip', async ({ page }) => {
-    await open(page, '/settings/users')
-    // The page would tell: a tooltip that comes and goes is kept here.
-    await page.evaluate(() => {
-      new MutationObserver((changes) => {
-        for (const node of changes.flatMap((c) => [...c.addedNodes]))
-          if (node instanceof HTMLElement && node.role === 'tooltip')
-            document.documentElement.dataset.sawTooltip = 'yes'
-      }).observe(document.body, { childList: true, subtree: true })
+  test('a finger held on a button shows no tooltip', async ({ page }) => {
+    await setAppLanguage(page, 'en')
+    await open(page, '/settings/sidebar')
+    // No menu opens on it, which would keep its tooltip away by itself.
+    const handle = page.getByRole('button', { name: 'Drag to reorder' }).first()
+    const box = await handle.boundingBox()
+    if (!box) throw new Error('no handle')
+    const finger = await page.context().newCDPSession(page)
+    await finger.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
     })
-    await page.getByTestId('user-menu').first().tap()
-    await expect(page.getByTestId('user-menu').first()).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    )
-    await page.waitForTimeout(600)
-    await expect(page.locator('html[data-saw-tooltip]')).toHaveCount(0)
+    // Longer than a mouse has to rest for one.
+    await page.waitForTimeout(700)
+    await expect(tooltip(page)).toHaveCount(0)
+    await finger.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
   })
 })
