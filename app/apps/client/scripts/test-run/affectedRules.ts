@@ -129,6 +129,12 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/client\/src\/(ui\/sidebar\/|features\/(sidebar-config|settings\/search)\/)/,
     specs: /^sidebar-|custom-page|whatsapp-opens/,
   },
+  // Sent from the sidebar's button, through the app's server.
+  {
+    files:
+      /^app\/apps\/(client\/src\/(features\/feedback\/|ui\/sidebar\/sidebar-feedback)|server\/src\/(routes\/feedback|service\/feedback\/))/,
+    specs: /^feedback\.|api-auth-guards/,
+  },
   { files: /^churchhub-backend\//, unit: UNIT_SUITES.backend },
   {
     files: /^churchhub-backend\/src\/(signal|live)\//,

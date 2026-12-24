@@ -15,7 +15,8 @@
     "kiosk": "Kiosk",
     "settings": "Settings",
     "admin": "Admin",
-    "chat": "Messages"
+    "chat": "Messages",
+    "feedback": "Feedback"
   },
   "actions": {
     "collapse": "Collapse",
