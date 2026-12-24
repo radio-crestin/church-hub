@@ -10,6 +10,7 @@ import {
 } from '../service/midi-audio'
 import {
   getScheduleItemById,
+  midiAudioOf,
   setScheduleItemMidi,
   setScheduleItemMidiVerseTimes,
 } from '../service/schedules'
@@ -81,16 +82,23 @@ export async function handleScheduleMidiRoutes(
       return respond(400, { error: 'Not a MIDI file' })
     }
     const fileName = url.searchParams.get('name') || 'song.mid'
-    setScheduleItemMidi(scheduleId, itemId, { hash, fileName, durationSeconds })
+    const midi = {
+      hash,
+      fileName,
+      durationSeconds,
+      repeats: 1,
+      verseTimes: null,
+    }
+    setScheduleItemMidi(scheduleId, itemId, midi)
     // Rendered now, so the run starts its music without waiting.
-    renderMidiAudio(hash).catch((error) => {
+    renderMidiAudio(midiAudioOf(midi)).catch((error) => {
       logger.error(`Rendering MIDI ${fileName} failed: ${error}`)
     })
     return respond(200, { data: getScheduleItemById(itemId)?.midi ?? null })
   }
 
   if (req.method === 'DELETE' && action === '') {
-    if (item.midi) await stopMidiAudio(item.midi.hash)
+    if (item.midi) await stopMidiAudio(midiAudioOf(item.midi))
     setScheduleItemMidi(scheduleId, itemId, null)
     return respond(200, { data: null })
   }
@@ -129,7 +137,7 @@ export async function handleScheduleMidiRoutes(
       return respond(400, { error: 'fromSeconds must be 0 or more' })
     }
     const audible = await playMidiAudio(
-      item.midi.hash,
+      midiAudioOf(item.midi),
       item.song?.title ?? item.midi.fileName,
       Math.min(from, item.midi.durationSeconds),
     )
@@ -137,7 +145,7 @@ export async function handleScheduleMidiRoutes(
   }
 
   if (req.method === 'POST' && action === '/stop') {
-    await stopMidiAudio(item.midi.hash)
+    await stopMidiAudio(midiAudioOf(item.midi))
     return respond(200, { data: { stopped: true } })
   }
 

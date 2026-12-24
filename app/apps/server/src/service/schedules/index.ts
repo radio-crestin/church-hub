@@ -10,6 +10,7 @@ export {
   getSchedules,
 } from './getSchedules'
 export { markScheduleItemSung } from './markScheduleItemSung'
+export { midiAudioOf } from './midiAudioOf'
 export { removeItemFromSchedule } from './removeItemFromSchedule'
 export { reorderScheduleItems } from './reorderScheduleItems'
 export type {
@@ -33,7 +34,6 @@ export {
 export { setScheduleItemAdvance } from './setScheduleItemAdvance'
 export { setScheduleItemConfig } from './setScheduleItemConfig'
 export {
-  type ScheduleItemMidiInput,
   setScheduleItemMidi,
   setScheduleItemMidiVerseTimes,
 } from './setScheduleItemMidi'

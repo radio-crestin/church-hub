@@ -4,7 +4,7 @@ const HEADING =
 /** "Refren: Laudă…": the heading on its first sung line. */
 const HEADING_BEFORE = /^\s*(?:refren|chorus|refrain|r)\s*\d*\s*:\s*/i
 const AMEN = /^\s*amin\s*[!.]*\s*$/i
-const BIS = /[([]?\b(?:bis|x\s?2|2\s?x)\b[)\]]?\.?/gi
+const BIS = /[([]?\b(?:bis|x\s?[23]|[23]\s?x)\b[)\]]?\.?/gi
 const REPEAT_OPEN = /\/:|\|:|\/\//
 const REPEAT_CLOSE = /:\/|:\||\/\//
 const REPEAT_MARKS = /\/:|:\/|\|:|:\||\/\//g
@@ -15,17 +15,6 @@ export const BIS_READINGS: BisReading[] = ['all', 'end', 'start', 'none']
 
 export function hasBis(text: string): boolean {
   return text.search(BIS) !== -1
-}
-
-export function isRefrain(slide: {
-  label: string | null
-  text: string
-}): boolean {
-  if (slide.label?.startsWith('C')) return true
-  const [first = ''] = slide.text.split('\n')
-  return /^\s*(refren|cor|chorus|refrain|r)\b\s*\d*\s*:?/i.test(first)
-    ? HEADING.test(first) || HEADING_BEFORE.test(first)
-    : false
 }
 
 function repeatBis(lines: string[], reading: BisReading): string[] {
