@@ -9,13 +9,20 @@ export interface FoundTooltip {
 const CONTROL =
   ':is(button, summary, a[href], [role="button"], [role="link"], [role="menuitem"], [role="menuitemradio"], [role="tab"], [role="radio"], [role="option"]):not([role="switch"], [role="checkbox"])'
 
-/** Two letters together, or a digit: "A+", "B" and "×" say nothing alone. */
-const WORD = /\p{L}{2}|\p{N}/u
+/** Two letters together: "A+", "×" and a count such as "3" say nothing alone. */
+const WORD = /\p{L}{2}/u
+
+/** Its letters and digits alone: "Hide (Esc)" says no more than "Hide" beside an Esc keycap. */
+function bare(text: string): string {
+  return text.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
+}
 
 /** Whether some of its text is cut off, on one line or after a few. */
 function isCutOff(element: HTMLElement): boolean {
   return [element, ...element.querySelectorAll<HTMLElement>('*')].some(
     (part) =>
+      // Screen-reader text sits in a box of one pixel.
+      part.clientWidth > 1 &&
       (part.scrollWidth > part.clientWidth ||
         part.scrollHeight > part.clientHeight) &&
       getComputedStyle(part).overflow !== 'visible',
@@ -42,8 +49,10 @@ export function tooltipOf(element: HTMLElement): string {
   if (element.matches('[aria-haspopup][aria-expanded="true"]')) return ''
   const own = element.dataset.tooltip?.trim()
   if (own === '') return ''
-  if (own)
-    return visibleWords(element).includes(own) && !isCutOff(element) ? '' : own
+  if (own) {
+    const isShown = bare(visibleWords(element)).includes(bare(own))
+    return isShown && !isCutOff(element) ? '' : own
+  }
   if (!element.matches(CONTROL) || WORD.test(visibleWords(element))) return ''
   return labelOf(element)
 }

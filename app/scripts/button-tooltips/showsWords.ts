@@ -2,7 +2,7 @@ import ts from 'typescript'
 
 import { findAttribute, stringValues } from './jsx'
 
-/** As the tooltip sees it (ui/tooltip/visibleWords.ts): "A+" or "×" is a symbol. */
+/** "A+" and "×" are symbols; "25%" typed on a button says what it sets. */
 const WORD = /\p{L}{2}|\p{N}/u
 /** Read by screen readers only, or gone at some window width. */
 const UNSEEN_CLASS = /(^|[\s:])(hidden|sr-only)(\s|$)/

@@ -656,7 +656,7 @@ async function openProgramPage(
 ): Promise<void> {
   await page.goto(`/schedules/${scheduleId}`)
   await page.waitForLoadState('networkidle')
-  await expect(page.getByTitle(liveSongTitle, { exact: true })).toBeVisible({
+  await expect(page.locator(`[data-tooltip="${liveSongTitle}"]`)).toBeVisible({
     timeout: 10000,
   })
 }
@@ -854,7 +854,7 @@ test.describe("a program's Next and Prev carry on from the song on screen", () =
         )
         await expect(page).toHaveURL(new RegExp(`/schedules/${schedule.id}`))
         await expect(
-          page.getByTitle(opening.title, { exact: true }),
+          page.locator(`[data-tooltip="${opening.title}"]`),
         ).toBeVisible({ timeout: 10000 })
 
         // Next continues the closing occurrence, past where the program was.

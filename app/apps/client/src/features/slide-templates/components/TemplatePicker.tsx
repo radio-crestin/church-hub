@@ -102,7 +102,7 @@ export function TemplatePicker({
         disabled={disabled}
         onClick={() => setOpen(true)}
         data-value={value ?? undefined}
-        aria-label={t('templates.picker.change')}
+        data-tooltip={t('templates.picker.change')}
         className={TRIGGER_CLASS[variant]}
       >
         {variant === 'chip' ? (

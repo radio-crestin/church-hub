@@ -80,6 +80,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /case-collisions/,
   },
   {
+    files:
+      /^app\/scripts\/(check-button-tooltips|button-tooltips\/)|^app\/apps\/client\/src\/ui\/tooltip\//,
+    specs: /button-tooltips/,
+  },
+  {
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,
   },
