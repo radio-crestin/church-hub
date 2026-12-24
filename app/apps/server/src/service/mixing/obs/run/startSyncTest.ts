@@ -13,6 +13,7 @@ import { pickCameras } from '../inventory/pickCameras'
 import { pickMixerAudio } from '../inventory/pickMixerAudio'
 import { pickOtherSound } from '../inventory/pickOtherSound'
 import { readInventory } from '../inventory/readInventory'
+import { userDelayMs } from '../inventory/userDelayMs'
 import { type ObsRequester, obsRequester } from '../obsRequester'
 import { prepareTestScene } from '../sync/prepareTestScene'
 import { SYNC_PATTERN, TWO_SOUNDS_PATTERN } from '../sync/syncPattern'
@@ -86,6 +87,7 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
     cameras: cameras.map((c) => ({
       name: c.name,
       renderDelayMs: c.renderDelayMs,
+      userDelayMs: userDelayMs(c),
     })),
     ...(leftOut.length > 0 && { leftOutCameras: leftOut }),
     audio: await asFound(obs, audio),

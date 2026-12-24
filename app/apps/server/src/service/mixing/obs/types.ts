@@ -201,7 +201,7 @@ export interface SyncRun {
   updatedAt: string
   /** The scene whose cameras were measured, when one was named. */
   scene: string | null
-  cameras: { name: string; renderDelayMs: number }[]
+  cameras: { name: string; renderDelayMs: number; userDelayMs?: number }[]
   /** Cameras left out of the default set, and why: hidden in every scene, in none, a media file. */
   leftOutCameras?: { name: string; why: string }[]
   audio: MeasuredSound

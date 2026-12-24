@@ -78,6 +78,8 @@ export async function measureClip(
       name: r.name,
       delayMs: r.delayMs,
       renderDelayMs: r.renderDelayMs,
+      userDelayMs:
+        run.cameras.find(({ name }) => name === r.name)?.userDelayMs ?? 0,
     })),
   )
   const measured = { status: 'measured' as const, beeps: beepSummary, frameMs }

@@ -323,6 +323,30 @@ test.describe('OBS camera sync', () => {
     ).toBe(false)
   })
 
+  test('a camera with a Render Delay of the user’s own: kept, and the sound waits for it', async ({
+    request,
+  }) => {
+    const { filters } = input('Stage wide')
+    filters.push({
+      filterName: 'My delay',
+      filterKind: 'gpu_delay',
+      filterEnabled: true,
+      filterSettings: { delay_ms: 300 },
+    })
+    expect((await measure(request)).status).toBe('measured')
+    await call(request, 'obs_sync_apply')
+    const second = await measure(request)
+    expect(second.status, second.error).toBe('measured')
+    for (const result of second.results) {
+      expect(Math.abs(result.delayMs), result.name).toBeLessThan(FRAME_MS)
+    }
+    expect(ownDelay('Stage wide')).toBe(0)
+    expect(filters.map((f) => f.filterSettings.delay_ms)).toEqual([300])
+
+    await call(request, 'obs_sync_undo')
+    filters.pop()
+  })
+
   test('one test lines up the mixer’s sound by both its ways into OBS', async ({
     request,
   }) => {
