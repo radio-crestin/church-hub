@@ -711,7 +711,11 @@
     "earlier": "Cu o jumătate de secundă mai devreme",
     "later": "Cu o jumătate de secundă mai târziu",
     "allMarked": "Toate strofele sunt marcate",
-    "keys": "Space: strofa următoare · Backspace: anulează · ← →: 3 secunde · Esc: pauză"
+    "keys": "Space: strofa următoare · Backspace: anulează · ← →: 3 secunde · Esc: pauză",
+    "songMusic": "Muzica acestei cântări",
+    "use": "Folosește",
+    "useNamed": "Folosește {{name}}",
+    "useFailed": "Fișierul MIDI nu a putut fi adăugat. Încearcă din nou."
   },
   "addProgram": {
     "search": "Caută prezentări",

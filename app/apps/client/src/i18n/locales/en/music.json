@@ -96,7 +96,8 @@
       "random": "Random",
       "most_played": "Most played",
       "least_played": "Least played"
-    }
+    },
+    "preparing": "Preparing the sound…"
   },
   "bar": {
     "openMusic": "{{title}}, open in Music"
@@ -137,5 +138,65 @@
   },
   "demo": {
     "playlist": "Before the service"
+  },
+  "songs": {
+    "show": "Show the song",
+    "stop": "Stop showing the song",
+    "followAgain": "Follow the music again",
+    "previous": "Previous",
+    "next": "Next",
+    "noSong": "This track has no song, so nothing is on screen.",
+    "showFailed": "Couldn’t change what’s on screen. Try again.",
+    "suggestions_one": "{{count}} suggested song",
+    "suggestions_other": "{{count}} suggested songs",
+    "confirmAll": "Confirm all",
+    "suggested": "Suggested:",
+    "confirm": "Yes, it’s “{{title}}”",
+    "reject": "No, it’s not “{{title}}”",
+    "choose": "Choose its song",
+    "change": "Change its song",
+    "open": "Open the song",
+    "unlink": "Remove its song",
+    "times": "Verse times",
+    "linkFailed": "Couldn’t save the song. Try again.",
+    "panel": {
+      "title": "Music",
+      "close": "Close",
+      "add": "Add music",
+      "empty": "No music for this song yet.",
+      "possible": "Possible music",
+      "play": "Play {{name}}",
+      "pause": "Pause {{name}}",
+      "repeats_one": "played once",
+      "repeats_other": "played {{count}} times",
+      "reason": {
+        "number": "Same number",
+        "title": "Same title"
+      },
+      "confirm": "Yes, it’s this song’s music",
+      "reject": "No, it’s not this song’s music",
+      "unlink": "Remove from this song",
+      "description": "This song’s audio and MIDI files"
+    },
+    "picker": {
+      "title": "Add music to the song",
+      "search": "Search the music library…",
+      "empty": "No tracks found",
+      "emptyLibrary": "Add your music folder on the Music page first.",
+      "linked": "Plays “{{title}}”",
+      "close": "Close"
+    },
+    "timing": {
+      "repeats": "Times the tune plays",
+      "fewer": "One time fewer",
+      "more": "One time more",
+      "found": "Times found from the music. Correct the ones that are off.",
+      "ear": "Times set by ear.",
+      "even": "Verses spaced evenly. Set their times by ear.",
+      "reset": "Use the times found from the music",
+      "resetEven": "Space verses evenly",
+      "unavailable": "This track’s length can’t be read, so its verses can’t be timed.",
+      "failed": "Couldn’t open the verse times. Try again."
+    }
   }
 }

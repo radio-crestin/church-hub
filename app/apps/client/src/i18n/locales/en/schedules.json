@@ -682,7 +682,11 @@
     "earlier": "Half a second earlier",
     "later": "Half a second later",
     "allMarked": "All verses marked",
-    "keys": "Space: next verse · Backspace: undo · ← →: 3 seconds · Esc: pause"
+    "keys": "Space: next verse · Backspace: undo · ← →: 3 seconds · Esc: pause",
+    "songMusic": "This song’s music",
+    "use": "Use",
+    "useNamed": "Use {{name}}",
+    "useFailed": "Couldn’t add this MIDI file. Try again."
   },
   "addProgram": {
     "search": "Search presentations",

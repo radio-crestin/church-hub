@@ -1,10 +1,12 @@
-import { ListMinus, ListMusic, ListPlus, Plus } from 'lucide-react'
+import { Link2, ListMinus, ListMusic, ListPlus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { TrackSongSuggestion } from '~/features/song-music/components/TrackSongSuggestion'
+import type { SongSuggestion } from '~/features/song-music/types'
 import { ActionMenu, type ActionMenuItem } from '~/ui/menu'
 import { CurrentTrackToggle } from './CurrentTrackToggle'
 import type { LibraryTrack } from '../types'
-import { formatLastPlayed } from '../utils'
+import { formatLastPlayed, trackTitle } from '../utils'
 
 /**
  * The columns the header and the rows share, by the list's own width (its
@@ -14,8 +16,18 @@ import { formatLastPlayed } from '../utils'
 export const TRACK_GRID =
   'grid-cols-[minmax(0,1fr)_2.5rem_2rem] items-center gap-x-3 @md:grid-cols-[minmax(0,1fr)_4.5rem_6.5rem_2.5rem_2rem] @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_4.5rem_6.5rem_5.5rem_2rem]'
 
-interface TrackRowProps {
+/** What a row does about the song its track plays. */
+export interface TrackSongActions {
+  isAnswering: boolean
+  onConfirmSong: (suggestion: SongSuggestion) => void
+  onRejectSong: (suggestion: SongSuggestion) => void
+  songMenuItems: (track: LibraryTrack) => ActionMenuItem[]
+}
+
+interface TrackRowProps extends TrackSongActions {
   track: LibraryTrack
+  /** The song Church Hub thinks it plays, until a person answers. */
+  suggestion?: SongSuggestion
   /** The player's current track, playing or paused. */
   isCurrent: boolean
   isPlaying: boolean
@@ -28,11 +40,17 @@ interface TrackRowProps {
 }
 
 /**
- * A track: a click plays it, "+ queue" queues it, ⋮ files it in a playlist.
+ * A track, called by its song once it has one, its file's name under it: a
+ * click plays it, "+ queue" queues it, ⋮ files it in a playlist.
  * The current track pauses and resumes from its marker beside the title.
  */
 export function TrackRow({
   track,
+  suggestion,
+  isAnswering,
+  onConfirmSong,
+  onRejectSong,
+  songMenuItems,
   isCurrent,
   isPlaying,
   onPlay,
@@ -43,12 +61,18 @@ export function TrackRow({
   onRemoveFromPlaylist,
 }: TrackRowProps) {
   const { t, i18n } = useTranslation('music')
-  const title = track.title || track.filename
+  const title = trackTitle(track)
   const lastPlayed = track.lastPlayedAt
     ? formatLastPlayed(track.lastPlayedAt, i18n.language)
     : '—'
 
+  const detail = track.song ? track.filename : track.artist
+  const linkIcon = track.song && (
+    <Link2 className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+  )
+
   const menuItems: ActionMenuItem[] = [
+    ...songMenuItems(track),
     {
       id: 'add-to-playlist',
       label: t('playlist.addTo'),
@@ -108,20 +132,29 @@ export function TrackRow({
           <p className="truncate font-medium" data-testid="music-track-title">
             {title}
           </p>
-          {/* Plain text, one line each, so nothing inside sticks out past
-              the row while it truncates: the full meta on a narrow row, the
-              artist alone once the plays and date have their own columns. */}
-          <p className="truncate text-xs text-fg-hint @md:hidden">
-            {[
-              track.artist,
-              t('tracks.plays', { count: track.playCount }),
-              lastPlayed,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+          {/* One line each, so nothing inside sticks out past the row while
+              it truncates: the full meta on a narrow row, the file (or the
+              artist) alone once the plays and date have their own columns. */}
+          <p className="flex items-center gap-1 text-xs text-fg-hint @md:hidden">
+            {linkIcon}
+            <span className="truncate">
+              {[
+                detail,
+                t('tracks.plays', { count: track.playCount }),
+                lastPlayed,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
           </p>
-          <p className="hidden truncate text-xs text-fg-hint @md:block @3xl:hidden">
-            {track.artist}
+          <p
+            className={`hidden items-center gap-1 text-xs text-fg-hint @md:flex ${
+              track.song ? '' : '@3xl:hidden'
+            }`}
+            data-testid={track.song ? 'music-track-file' : undefined}
+          >
+            {linkIcon}
+            <span className="truncate">{detail}</span>
           </p>
         </div>
       </div>
@@ -161,6 +194,14 @@ export function TrackRow({
           testId="music-track-menu"
         />
       </div>
+      {suggestion && (
+        <TrackSongSuggestion
+          suggestion={suggestion}
+          isBusy={isAnswering}
+          onConfirm={() => onConfirmSong(suggestion)}
+          onReject={() => onRejectSong(suggestion)}
+        />
+      )}
     </div>
   )
 }

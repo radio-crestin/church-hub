@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PlayingBars } from './PlayingBars'
 import type { QueueItem } from '../types'
+import { trackTitle } from '../utils'
 
 interface MusicTrackLinkProps {
   track: QueueItem
@@ -23,7 +24,7 @@ export function MusicTrackLink({
   testId,
 }: MusicTrackLinkProps) {
   const { t } = useTranslation('music')
-  const title = track.title || track.filename
+  const title = trackTitle(track)
   const bars = (
     <PlayingBars
       animated={isPlaying}

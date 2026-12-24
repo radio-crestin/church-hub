@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMusicFiles, useMusicFolders } from '~/features/music/hooks'
+import { trackTitle } from '~/features/music/utils'
 import { SwitchRow } from '~/ui/switch/SwitchRow'
 import { ItemDialog } from './ItemDialog'
 import { SourceTabs } from './SourceTabs'
@@ -142,7 +143,7 @@ export function MusicItemDialog({
                       ))}
                   </span>
                   <span className="min-w-0 flex-1 truncate">
-                    {file.title ?? file.filename}
+                    {trackTitle(file)}
                     {file.artist && (
                       <span className="text-fg-hint"> · {file.artist}</span>
                     )}

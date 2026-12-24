@@ -1,4 +1,6 @@
-export type AudioFormat = 'mp3' | 'wav' | 'ogg' | 'm4a' | 'flac'
+import type { LinkedSong } from '~/features/song-music/types'
+
+export type AudioFormat = 'mp3' | 'wav' | 'ogg' | 'm4a' | 'flac' | 'midi'
 
 export interface MusicFolder {
   id: number
@@ -28,6 +30,8 @@ export interface MusicFile {
   lastModified: number | null
   playCount: number
   lastPlayedAt: number | null
+  /** The song it plays, once a person confirmed it. */
+  song: LinkedSong | null
   createdAt: number
   updatedAt: number
 }
@@ -72,6 +76,7 @@ export interface QueueItem {
   artist?: string
   album?: string
   duration?: number
+  song?: LinkedSong | null
 }
 
 export interface QueueItemSummary {
@@ -81,6 +86,7 @@ export interface QueueItemSummary {
   title?: string
   artist?: string
   duration?: number
+  song?: LinkedSong | null
 }
 
 /** What plays next: as added, at random, or by how often each was played. */
@@ -107,6 +113,8 @@ export interface LibraryTrack extends MusicFile {
 
 export interface ServerPlayerState {
   isPlaying: boolean
+  /** The track is being made ready to play (a MIDI file's sound, the first time). */
+  isPreparing: boolean
   currentTime: number
   duration: number
   volume: number
@@ -125,6 +133,7 @@ export interface ServerPlayerState {
     artist?: string
     album?: string
     duration?: number
+    song?: LinkedSong | null
   } | null
   queue: QueueItemSummary[]
   /** 'play_failed': the computer could not play the current track. */

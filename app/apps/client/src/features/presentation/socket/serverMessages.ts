@@ -2,7 +2,9 @@ import type { BackendStatus } from '~/features/backend-status/service/backendSta
 import type { LivestreamMessage } from '~/features/livestream/socket/types'
 import type { LevelsFrame, RtaFrame } from '~/features/mixing/meters/types'
 import type { RecordingLiveFrame } from '~/features/mixing/recordings/types'
+import type { ServerPlayerState } from '~/features/music/types'
 import type { TemplateDesign } from '~/features/slide-templates/utils/applyTemplatePreview'
+import type { SongShowState } from '~/features/song-music/types'
 import type { LibraryLoading } from '~/features/sync/hooks/useLibraryLoading'
 import type { PresentationState } from '../types'
 
@@ -109,38 +111,7 @@ interface SettingsUpdatedMessage {
 
 interface MusicStateMessage {
   type: 'music_state'
-  payload: {
-    isPlaying: boolean
-    currentTime: number
-    duration: number
-    volume: number
-    isMuted: boolean
-    queueOrder: 'in_order' | 'random' | 'most_played' | 'least_played'
-    loop: boolean
-    startAtZeroVolume: boolean
-    currentIndex: number
-    queueLength: number
-    currentTrack: {
-      id: number
-      fileId: number
-      path: string
-      filename: string
-      title?: string
-      artist?: string
-      album?: string
-      duration?: number
-    } | null
-    queue: Array<{
-      id: number
-      fileId: number
-      filename: string
-      title?: string
-      artist?: string
-      duration?: number
-    }>
-    error: string | null
-    updatedAt: number
-  }
+  payload: ServerPlayerState
 }
 
 interface SidebarNavigationMessage {
@@ -208,6 +179,7 @@ export type ServerMessageData =
   | LibraryLoadingMessage
   | LibraryProgressMessage
   | { type: 'schedule_automation'; payload: Record<string, unknown> }
+  | { type: 'song_show'; payload: SongShowState }
   | {
       type: 'mixing_changed'
       payload: { what: string; targets?: string[]; updatedAt: number }

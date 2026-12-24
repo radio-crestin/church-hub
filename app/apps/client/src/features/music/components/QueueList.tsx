@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState } from '~/ui/page'
 import { CurrentTrackToggle } from './CurrentTrackToggle'
 import type { QueueItemSummary } from '../types'
+import { trackTitle } from '../utils'
 
 interface QueueListProps {
   queue: QueueItemSummary[]
@@ -71,7 +72,7 @@ export function QueueList({
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-fg-body truncate">
-              {item.title || item.filename}
+              {trackTitle(item)}
             </p>
             {item.artist && (
               <p className="text-xs text-fg-hint truncate">{item.artist}</p>

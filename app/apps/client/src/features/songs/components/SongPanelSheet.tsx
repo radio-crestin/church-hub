@@ -1,22 +1,24 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 
-interface SongVersionsSheetProps {
+interface SongPanelSheetProps {
   isOpen: boolean
   onClose: () => void
-  /** The versions panel, with its own header and close button. */
+  /** The panel, with its own header and close button. */
   children: ReactNode
+  testId: string
 }
 
 /**
- * A phone's song versions, opened from the song's ⋯ menu: a modal sheet over
- * the bottom of the screen. A tap outside it, Escape or its close button
+ * A side panel of the song (its versions, its music) on a phone, opened from
+ * the song's ⋯ menu: a modal sheet over the bottom of the screen. A tap outside it, Escape or its close button
  * closes it.
  */
-export function SongVersionsSheet({
+export function SongPanelSheet({
   isOpen,
   onClose,
   children,
-}: SongVersionsSheetProps) {
+  testId,
+}: SongPanelSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function SongVersionsSheet({
   return (
     <dialog
       ref={dialogRef}
-      data-testid="song-versions-sheet"
+      data-testid={testId}
       onCancel={(event) => {
         event.preventDefault()
         onClose()
