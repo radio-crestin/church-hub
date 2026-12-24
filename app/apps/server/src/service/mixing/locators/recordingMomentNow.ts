@@ -9,9 +9,9 @@ export function recordingMomentNow(): {
   const running = listRecordings().find(
     (recording) => recording.status === 'recording' && !recording.listen,
   )
-  if (!running) return { recordingId: null, recordingAtMs: null }
+  if (running || !running) return { recordingId: null, recordingAtMs: null }
   return {
-    recordingId: running.id,
-    recordingAtMs: Math.round(noteTimeNow(running) ?? 0),
+    recordingId: running!.id,
+    recordingAtMs: Math.round(noteTimeNow(running!) ?? 0),
   }
 }
