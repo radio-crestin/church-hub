@@ -1,5 +1,5 @@
 import { ensureObsFeeds } from './ensureObsFeeds'
-import { obsFeedStatus, setObsFeedStatus } from './obsFeedStatus'
+import { setObsFeedStatus } from './obsFeedStatus'
 import { removeObsFeeds } from './removeObsFeeds'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { mixingLogger } from '../../logger'
@@ -8,7 +8,7 @@ import { obsRequester } from '../../obs/obsRequester'
 import { readBroadcast } from '../store/readBroadcast'
 
 /**
- * Brings OBS in line with the broadcast mix's output: its feeds made and in every scene while the mix is enabled
+ * Brings OBS in line with the broadcast mix's output: its feed made and in every scene while the mix is enabled
  * with OBS as its target, removed otherwise. Runs on start, on a target change, when OBS connects and when its scenes change; OBS not
  * connected: nothing to do until it is. A failure is logged and shown in the output status, never thrown.
  */
@@ -22,13 +22,7 @@ export async function syncObsFeeds(): Promise<void> {
   const obs = obsRequester()
   try {
     if (live.enabled && output.target === 'obs' && output.port !== 0) {
-      setObsFeedStatus(
-        await ensureObsFeeds(
-          obs,
-          output.port,
-          obsFeedStatus()?.failedOver ?? false,
-        ),
-      )
+      setObsFeedStatus(await ensureObsFeeds(obs, output.port))
     } else {
       await removeObsFeeds(obs)
       setObsFeedStatus(null)

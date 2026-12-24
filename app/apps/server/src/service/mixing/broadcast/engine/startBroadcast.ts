@@ -12,7 +12,7 @@ import { mixingLogger } from '../../logger'
 import { emitMixingEvent } from '../../mixingEvents'
 import { addBroadcastEvent } from '../events/broadcastEvents'
 import { syncBroadcastMeters } from '../meters/syncBroadcastMeters'
-import { ensureFeedPorts } from '../output/ensureFeedPorts'
+import { ensureFeedPort } from '../output/ensureFeedPort'
 import { syncObsFeeds } from '../output/obsFeedInputs'
 import { readBroadcast } from '../store/readBroadcast'
 
@@ -23,14 +23,14 @@ import { readBroadcast } from '../store/readBroadcast'
  * the leg on air. Rejects when it can't (no card, a source the card lacks).
  */
 export async function startBroadcast(): Promise<void> {
-  await ensureFeedPorts()
+  await ensureFeedPort()
   const { config, live } = readBroadcast()
   const device = await broadcastDevice()
   const settings = await engineSettings()
   const bufferFrames = readHostFxSettings().interface.bufferFrames
-  // Given even with no output yet, so choosing one later needs no restart.
+  // Only the relay's feed needs it; given anyway, so choosing the relay later needs no restart.
   const ffmpegPath =
-    config.output.target === 'none' ? getFfmpegPath() : requireFfmpeg()
+    config.output.target === 'relay' ? requireFfmpeg() : getFfmpegPath()
   const started = await callBroadcast<{ latencyMs: number }>('start', {
     ...device,
     config,

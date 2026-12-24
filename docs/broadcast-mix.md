@@ -21,12 +21,16 @@ its page.
 - **Profiles.** Named sets of channels on or off and insert values ("Sermon", "Worship"). They are chosen by the OBS
   scene, by what the mix hears (speech, a song, a prayer), or by hand. The detection listens on a tap of its own and
   compares each microphone with its own quiet level.
-- **Output.** The mix leaves as AAC in MPEG-TS over SRT on `127.0.0.1`, with a backup feed beside it. The backup is
-  made from one or two USB inputs, so it doesn't depend on the mix. Either:
-  - **OBS** (`target: obs`): Church Hub creates two Media Sources over obs-websocket, "Church Hub · Broadcast mix" and
-    "Church Hub · Backup" (muted), in every scene. Nothing is installed in OBS. When the mix feed drops after OBS was
-    reading it, OBS plays the backup; once the mix has been back for 3 s, OBS plays the mix again. OBS's own
-    unmuted audio inputs are reported, never muted.
+- **Output.** The mix leaves by one feed on `127.0.0.1`. The backup, made from one or two USB inputs so it doesn't
+  depend on the mix, takes its place in the same feed, at the same time, when a block of the mix is late. Either:
+  - **OBS** (`target: obs`): Church Hub creates a Media Source over obs-websocket, "Church Hub · Broadcast mix", in
+    every scene. Nothing is installed in OBS. OBS's own unmuted audio inputs are reported, never muted. The feed is
+    endless WAV (32-bit float, 48 kHz) over HTTP, `http://127.0.0.1:<port>/mix.wav`, made to be **always the same time
+    behind** (`output/wav/` in the audio process), so a sync offset set once stays right:
+    - a caller first gets the last 200 ms at once, so whenever OBS joins it plays that far behind;
+    - the sound is held to the computer's clock, which OBS plays on: the card's clock is measured against it
+      (`cardPpm`) and the sound made a few millionths longer or shorter;
+    - `firstSoundAtMs` says when the first sound OBS got reached the feed, so its whole delay can be worked out.
   - **The relay** (`target: relay`): Church Hub's stream engine (the OBS relay or the camera stream) takes the mix
     feed as its sound in place of the source's own. It restarts only when the feed comes or goes. If the feed is down
     when the stream starts, it starts with the source's own sound and says so in the events.

@@ -4063,7 +4063,7 @@
       "description": "Where the broadcast mix goes, sent on this computer only.",
       "targetField": "Send to",
       "target": {
-        "obs": "OBS (Media Sources)",
+        "obs": "OBS (Media Source)",
         "relay": "Church Hub stream",
         "none": "Nowhere"
       },

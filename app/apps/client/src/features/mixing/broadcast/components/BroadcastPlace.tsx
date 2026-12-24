@@ -31,7 +31,7 @@ export function BroadcastPlace({ onOpen }: BroadcastPlaceProps) {
   useMeterWatch(BROADCAST, null, running)
   const enabled = saved.data?.live.enabled ?? false
   const channels = saved.data?.config.channels.length ?? 0
-  const mixFeed = status.data?.output?.feeds?.find((f) => f.id === 'mix')
+  const mixFeed = status.data?.output?.feeds?.[0]
 
   return (
     <section

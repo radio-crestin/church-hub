@@ -5,7 +5,7 @@ import type { OutputStatus } from '../types'
 
 type ObsState = NonNullable<OutputStatus['obs']>
 
-/** The Media Sources Church Hub keeps in OBS (there or missing, muted or heard), and other sound OBS also plays. */
+/** The Media Source Church Hub keeps in OBS (there or missing, muted or heard), and other sound OBS also plays. */
 export function ObsInputs({ obs }: { obs: ObsState }) {
   const { t } = useTranslation('mixing')
   return (

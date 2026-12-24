@@ -1,27 +1,17 @@
-import { srtCallerUrl } from './srtCallerUrl'
+import { OBS_FEED } from './obsFeedNames'
+import { obsFeedSettings } from './obsFeedSettings'
 import type { ObsRequester } from '../../obs/obsRequester'
 
-/** Creates one feed as a Media Source reading the mix's SRT port, in `sceneName`; the backup starts muted. */
+/** Creates the feed's Media Source in `sceneName`. */
 export async function createObsFeed(
   obs: ObsRequester,
   sceneName: string,
-  inputName: string,
   port: number,
-  muted: boolean,
 ): Promise<void> {
   await obs.request('CreateInput', {
     sceneName,
-    inputName,
+    inputName: OBS_FEED,
     inputKind: 'ffmpeg_source',
-    inputSettings: {
-      is_local_file: false,
-      input: srtCallerUrl(port),
-      input_format: 'mpegts',
-      reconnect_delay_sec: 1,
-      restart_on_activate: false,
-      close_when_inactive: false,
-      hw_decode: false,
-    },
+    inputSettings: obsFeedSettings(port),
   })
-  if (muted) await obs.request('SetInputMute', { inputName, inputMuted: true })
 }

@@ -14,10 +14,10 @@ export const broadcastOutputTool = defineTool({
   name: 'broadcast_output',
   description:
     'Where the broadcast mix goes, and how it is going. With no fields: the leg on air (the mix or the backup), its ' +
-    'feeds, failovers, latency and OBS\'s inputs. target: "obs" (Church Hub makes two Media Sources in every OBS scene, ' +
-    "the mix and a muted backup, reading this computer's SRT feeds; OBS switches to the backup if the mix feed drops), " +
-    '"relay" (Church Hub\'s own stream takes the mix as its sound), or "none". port: the mix feed\'s UDP port on ' +
-    "127.0.0.1 (the backup's is the next; 0: one is picked). backup: one or two USB inputs the backup leg is made of. " +
+    'feed, failovers, latency and OBS\'s input. target: "obs" (Church Hub makes a Media Source in every OBS scene that ' +
+    'reads the mix from this computer, always the same time behind), "relay" (Church Hub\'s own stream takes the mix ' +
+    'as its sound), or "none". port: the feed\'s port on 127.0.0.1 (0: one is picked). backup: one or two USB inputs ' +
+    'the backup leg is made of: it takes the mix\'s place, at the same time, when the mix is late. ' +
     'Changing it needs the mixing.setup permission; on air, only a person changes it.',
   input: z.object({
     target: outputShape.shape.target.optional(),

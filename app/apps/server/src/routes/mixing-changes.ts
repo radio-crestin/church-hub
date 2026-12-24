@@ -179,7 +179,7 @@ export async function answerMixingChanges(
     }
     case 'POST /api/mixing/test/broadcast-feed-drop': {
       if (!MIXING_TEST_HOOKS) return null
-      await dropFeedForTest((await readBody(req)).feed)
+      await dropFeedForTest()
       return Response.json({ data: { dropped: true } })
     }
     default:
