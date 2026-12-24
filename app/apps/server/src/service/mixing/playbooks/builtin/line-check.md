@@ -43,7 +43,7 @@ With nobody to play, the user can walk the mics with a test signal on their phon
 **User:** Approve, change or skip the proposed fixes.
 
 ### 6. Report what is left
-**Agent:** Give the final table of every input and what changed, and name any problem left for the user (a bad cable, a dead DI battery, a mic that needs replacing). A change that came back skipped as `locked` is one the operator moved by hand: list it for them instead of writing it again.
+**Agent:** Give the final table of every input and what changed, and name any problem left for the user (a bad cable, a dead DI battery, a mic that needs replacing).
 **User:** Say whether anything needs checking again.
 
 ### 7. Wrap up

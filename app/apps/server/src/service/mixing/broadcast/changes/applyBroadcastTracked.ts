@@ -8,7 +8,6 @@ import { readBroadcastValue } from './readBroadcastValue'
 import type { BroadcastApply } from './types'
 import { writeBroadcastValue } from './writeBroadcastValue'
 import { countAutomationWrites } from '../../changes/guard/automationWrites'
-import { lockParameter } from '../../changes/locks/lockParameter'
 import { mixValueKey } from '../../changes/mixValueKey'
 import type { TrackedResult } from '../../changes/types'
 import { mixingLogger } from '../../logger'
@@ -19,8 +18,7 @@ import { readBroadcast } from '../store/readBroadcast'
 /**
  * applyTracked for the virtual mixer's broadcast mix: the assistant's and automation's changes are checked first
  * while on air (guardBroadcast: those refused are skipped); the rest go to the mix together, one new setup and one
- * live state (commitBroadcast); each is logged in one group with the value it replaced. An operator's write locks
- * what it wrote from automation. Throws what the mix refused (a node that isn't there, a setup it can't run): nothing
+ * live state (commitBroadcast); each is logged in one group with the value it replaced. Throws what the mix refused (a node that isn't there, a setup it can't run): nothing
  * written, nothing logged. `undoOf[i]`: the change `changes[i]` undoes.
  */
 export function applyBroadcastTracked(
@@ -67,9 +65,6 @@ export async function applyBroadcastNow(
       source: input.source,
       skipped: logged.skipped.map((c) => [c.change, c.skipReason]),
     })
-  }
-  if (input.source === 'operator') {
-    for (const change of allowed) lockParameter(change.target, change.param)
   }
   if (input.source === 'ai' || input.source === 'automation') {
     const keys = allowed.map((c) => mixValueKey(c.target, c.param))

@@ -7,11 +7,9 @@ import {
   getChange,
   getPreacherChannel,
   listChanges,
-  listLocks,
   type MixChange,
   MixingInputError,
   parseMixValues,
-  resumeLocks,
   safetyLimits,
   setPreacherChannel,
   type TrackedSource,
@@ -64,19 +62,6 @@ function undoAnswer(result: UndoResult | null): Response {
   const refusedAll = result.undone.length === 0 && result.refused.length > 0
   const status = result.failed ? 502 : refusedAll ? 409 : 200
   return Response.json({ data: result }, { status })
-}
-
-function parseResume(body: Record<string, unknown>): string[] | 'all' {
-  if (body.all === true) return 'all'
-  const { keys } = body
-  if (
-    Array.isArray(keys) &&
-    keys.length > 0 &&
-    keys.every((key) => typeof key === 'string')
-  ) {
-    return keys as string[]
-  }
-  throw new MixingInputError('Resume `{ all: true }` or `{ keys: [...] }`')
 }
 
 function parsePreacherChannel(body: Record<string, unknown>): number | null {
@@ -151,12 +136,6 @@ export async function answerMixingChanges(
   switch (route) {
     case 'GET /api/mixing/changes':
       return Response.json({ data: pageOf(url) })
-    case 'GET /api/mixing/locks':
-      return Response.json({ data: listLocks() })
-    case 'POST /api/mixing/locks/resume':
-      return Response.json({
-        data: { resumed: resumeLocks(parseResume(await readBody(req))) },
-      })
     case 'GET /api/mixing/safety':
       return Response.json({ data: safety() })
     case 'PUT /api/mixing/safety':

@@ -131,14 +131,7 @@ const mixScalarOrNull = {
 
 export const skipReason = {
   type: ['string', 'null'],
-  enum: [
-    'locked',
-    'protected',
-    'step_too_large',
-    'rate_limited',
-    'solo_loop',
-    null,
-  ],
+  enum: ['protected', 'step_too_large', 'rate_limited', 'solo_loop', null],
   description:
     "Why automation or the assistant did not write it: `locked` (the operator holds the parameter), `protected` (it would mute or lower the main mix or the preacher's channel), `step_too_large` (a level moved more than the step limit at once), `rate_limited` (the parameter written too often, or an AI change set too soon after the last), `solo_loop` (whoever wrote it: it would feed the console's solo loop back round or leave Listen deaf, and the call didn't confirm it).",
 }

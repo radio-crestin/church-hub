@@ -5,7 +5,6 @@ import {
   tooManyWrites,
 } from '../../changes/guard/automationWrites'
 import { MAX_LEVEL_STEP_DB, OFF_DB } from '../../changes/guard/safetyLimits'
-import { lockedKeys } from '../../changes/locks/lockedKeys'
 import { mixValueKey } from '../../changes/mixValueKey'
 import type { SkipReason } from '../../changes/types'
 import { MixingConflictError } from '../../console/mixingErrors'
@@ -51,7 +50,7 @@ function tooFar(change: BroadcastValue, before: MixParamValue | null): boolean {
 
 /**
  * The assistant's and automation's changes while the broadcast mix is on air, held to the console's rules: the
- * operator's locks, the master and the preacher's channels never pulled down, at most 10 dB a step, the write pace.
+ * master and the preacher's channels never pulled down, at most 10 dB a step, the write pace.
  * A change that rebuilds the mix or takes it off air is refused outright ("the operator applies this"). Off air, and
  * for a person or an undo, nothing is skipped.
  */
@@ -69,13 +68,11 @@ export function guardBroadcast(
     )
   }
   const keys = input.changes.map((c) => mixValueKey(c.target, c.param))
-  const locked = lockedKeys(keys)
   const paced = input.approved !== true
   const aiTooSoon = paced && input.source === 'ai' && aiSetTooSoon()
   return input.changes.map((change, i) => {
     const key = keys[i] as string
     const before = befores[i] ?? null
-    if (locked.has(key)) return 'locked'
     if (isProtected(change, before, saved)) return 'protected'
     if (tooFar(change, before)) return 'step_too_large'
     if (aiTooSoon || (paced && tooManyWrites(key))) return 'rate_limited'

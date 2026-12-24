@@ -107,7 +107,6 @@ function applyConsole(
       source: 'operator',
       reason: 'Console setup',
       userId: by.userId,
-      lock: false,
     })
     // All of them: writes that left a value as it was aren't logged, and a
     // failed write's tail is checked (it reads back unchanged) and harmless to restore.

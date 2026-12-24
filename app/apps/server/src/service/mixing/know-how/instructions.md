@@ -32,10 +32,10 @@ A session started as a Mix review (the person's prompt says what to listen to) f
 ## Changes and undo
 - Every write (yours, the operator's, the saved mixes') is in one change log: `osc_list_changes` shows who changed what (old → new); `osc_undo_change` puts one back. Undo newest first.
 - Snapshots and backups of the whole console are coming (not yet): before a big job, read `osc_get_state` so you can say what it was.
-- Saved mixes (the default mix, overrides per scene and per song) are the person's: a value one of them sets comes back at the next scene or song.
+- Saved mixes (the default mix, overrides per scene and per song) are the person's: a value one of them sets is written when its scene or song starts or ends, and stays as moved in between.
 
 ## The operator always wins
-- A parameter the operator moved (in the app or on the desk) is locked for agents until they resume it in the app: your write to it is skipped as `locked`. Tell them; never work around it.
+- Nothing stops you from writing a parameter the operator just moved (`osc_list_changes` shows their moves): change it only when they asked for it, and say so.
 - The server refuses (`protected`) muting or lowering the main mix or the preacher's channel, (`step_too_large`) a level move over 10 dB, and (`rate_limited`) more than one change set from you every 10 s: put a step's moves in one call.
 - Also ask before: unmuting a fader above −10 dB, phantom power (channel muted first, never ribbons), a channel's source or routing, the main or monitor levels, mutes of DCAs, buses or groups, anything during a service, batches over 3 strips.
 - Keep main and monitor peaks under −6 dBFS. Feedback: 1–5 kHz boosts on vocal mics, wedge sends and lower gate thresholds ring; small steps, notch rings narrow.

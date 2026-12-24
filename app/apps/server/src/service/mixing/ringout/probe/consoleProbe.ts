@@ -54,7 +54,6 @@ export async function consoleProbe(
       groupId: writer.groupId,
       userId: writer.userId,
       agent: writer.agent,
-      lock: false,
       ...(gesture && { gesture }),
     })
     if (result.failed) throw new Error(result.failed.error)

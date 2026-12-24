@@ -1,8 +1,8 @@
 import type { Database } from 'bun:sqlite'
 
 /**
- * Adds Mixing's change log (`mixing_changes`) and the operator's locks
- * (`mixing_locks`); see db/schema/mixing.ts. Idempotent.
+ * Adds Mixing's change log (`mixing_changes`); see db/schema/mixing.ts.
+ * Idempotent.
  */
 export function addMixingChanges(db: Database): void {
   db.run(`
@@ -29,12 +29,4 @@ export function addMixingChanges(db: Database): void {
   db.run(
     'CREATE INDEX IF NOT EXISTS idx_mixing_changes_undo_of ON mixing_changes (undo_of)',
   )
-  db.run(`
-    CREATE TABLE IF NOT EXISTS mixing_locks (
-      param_key TEXT PRIMARY KEY,
-      target TEXT NOT NULL,
-      param TEXT NOT NULL,
-      locked_at INTEGER NOT NULL
-    )
-  `)
 }
