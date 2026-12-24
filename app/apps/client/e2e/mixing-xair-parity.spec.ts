@@ -110,7 +110,14 @@ test.describe('Mixing: X AIR Edit parity on an X Air', () => {
       .poll(async () => Number(await onConsole('/ch/01/gate/thr')))
       .toBeCloseTo(0.59375, 3)
     await expect.poll(() => onConsole('/ch/01/gate/filter/type')).toBe(3)
-    await expect(page.getByTestId('mixing-pane-changes')).toContainText('-32.5')
+    // One line, opened to see each value.
+    const line = page
+      .getByTestId('mixing-pane-changes')
+      .getByTestId('mixing-change-group')
+      .first()
+    await expect(line).toContainText('10 changes on Ch 1')
+    await line.getByTestId('mixing-change-group-toggle').click()
+    await expect(line).toContainText('-32.5')
 
     const undo = await request.post(
       `/api/mixing/changes/groups/${await lastGroup(request)}/undo`,

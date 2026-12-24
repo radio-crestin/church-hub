@@ -162,9 +162,11 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
   })
 
-  test("Settings' sections hold the devices, safety and playbooks, and lead to Mixing's settings", async ({
+  test("Settings' sections hold the devices and playbooks, and lead to Mixing's settings", async ({
     page,
   }) => {
+    // Loads a page ten times.
+    test.setTimeout(90_000)
     await page.goto('/mixing?view=settings')
     const devices = page.getByTestId('mixing-setup-section-devices')
     await expect(devices).toHaveAttribute('aria-current', 'page')
@@ -819,9 +821,7 @@ test.describe('Mixing workspace', () => {
       await devicesRow.click()
       await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
       await page.getByTestId('mixing-setup-back').click()
-      await expect(
-        page.getByTestId('mixing-setup-section-safety'),
-      ).toBeVisible()
+      await expect(devicesRow).toBeVisible()
 
       // Mixing settings are as easy to tap: the strip sizes and each pane's switch.
       await page.goto('/settings/mixing/layout')

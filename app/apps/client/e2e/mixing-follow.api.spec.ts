@@ -22,7 +22,9 @@ const SCENE = `E2E Mixing sermon ${Date.now()}`
 const OTHER_SCENE = `E2E Mixing other ${Date.now()}`
 /** Channels no other spec touches, and what they start at. */
 /** Each test its own, so no parameter passes automation's rate limit. */
-const CHANNELS = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+const CHANNELS = [
+  15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+]
 const START: Strip = { on: true, level: -10 }
 
 const channel = (number: number) => ({ kind: 'channel', number })
@@ -317,40 +319,40 @@ test.describe('Mixing follows the service', () => {
       expect(res.status()).toBe(200)
     }
     await selectScene(request, OTHER_SCENE)
-    await saveMix(request, 'default', [level(20, -5), level(22, -5)])
-    await saveMix(request, sceneMix(SCENE), [level(22, -30), on(23, false)])
-    await expectStrip(request, 20, { on: true, level: -5 })
+    await saveMix(request, 'default', [level(16, -5), level(17, -5)])
+    await saveMix(request, sceneMix(SCENE), [level(17, -30), on(18, false)])
+    await expectStrip(request, 16, { on: true, level: -5 })
 
-    // The scene sets 22 and 23, not 20: the hand on 20 stays through it.
-    await byHand(20, -18)
-    await byHand(22, -12)
+    // The scene sets 17 and 18, not 16: the hand on 16 stays through it.
+    await byHand(16, -18)
+    await byHand(17, -12)
     await selectScene(request, SCENE)
-    await expectStrip(request, 22, { on: true, level: -30 })
-    await expectStrip(request, 23, { on: false, level: START.level })
-    expect(await strip(request, 20)).toEqual({ on: true, level: -18 })
+    await expectStrip(request, 17, { on: true, level: -30 })
+    await expectStrip(request, 18, { on: false, level: START.level })
+    expect(await strip(request, 16)).toEqual({ on: true, level: -18 })
 
     // Moved in the middle of the scene, then a song that says nothing of it: still the hand's.
-    await byHand(22, -26)
-    await saveMix(request, `song/${songId}`, [level(24, 0)])
+    await byHand(17, -26)
+    await saveMix(request, `song/${songId}`, [level(19, 0)])
     await request.post('/api/presentation/temporary-song', {
       data: { songId, slideIndex: 0 },
     })
-    await expectStrip(request, 24, { on: true, level: 0 })
-    expect(await strip(request, 22)).toEqual({ on: true, level: -26 })
+    await expectStrip(request, 19, { on: true, level: 0 })
+    expect(await strip(request, 17)).toEqual({ on: true, level: -26 })
     // Another setting of the same mix edited: only that one is written.
     await request.patch('/api/mixing/mixes/default', {
-      data: { set: [level(21, -7)] },
+      data: { set: [level(15, -7)] },
     })
-    await expectStrip(request, 21, { on: true, level: -7 })
-    expect(await strip(request, 20)).toEqual({ on: true, level: -18 })
-    expect(await strip(request, 22)).toEqual({ on: true, level: -26 })
+    await expectStrip(request, 15, { on: true, level: -7 })
+    expect(await strip(request, 16)).toEqual({ on: true, level: -18 })
+    expect(await strip(request, 17)).toEqual({ on: true, level: -26 })
 
     // The scene leaves: its moment, whatever the hand did to what it set.
     await request.post('/api/presentation/stop')
     await selectScene(request, OTHER_SCENE)
-    await expectStrip(request, 22, { on: true, level: -5 })
-    await expectStrip(request, 23, START)
-    expect(await strip(request, 20)).toEqual({ on: true, level: -18 })
+    await expectStrip(request, 17, { on: true, level: -5 })
+    await expectStrip(request, 18, START)
+    expect(await strip(request, 16)).toEqual({ on: true, level: -18 })
   })
 
   test('changes one setting of a mix at a time, keeping the rest', async ({

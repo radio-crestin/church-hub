@@ -85,7 +85,9 @@ test.describe('Mixing: Host FX in Changes', () => {
     await expect(row).toContainText('Changes Chain · Vocal Plate · Decay', {
       timeout: 15_000,
     })
-    await expect(row).toContainText(`${was} s → 3.2 s`)
+    await expect(row).toContainText(`${was} → 3.2 s`)
+    // Opened, the line says on which mixer.
+    await page.getByTestId(`mixing-change-${changeId}-select`).click()
     const group = page.getByTestId('mixing-change-group').filter({ has: row })
     await expect(group.getByTestId('mixer-tag')).toHaveAttribute(
       'data-mixer',
@@ -113,6 +115,7 @@ test.describe('Mixing: Host FX in Changes', () => {
       timeout: 15_000,
     })
     await expect(row).toContainText('Pornit → Ocolit')
+    await page.getByTestId(`mixing-change-${changeId}-select`).click()
     await expect(
       page
         .getByTestId('mixing-change-group')
