@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useCloseOnEscape } from '~/hooks/useCloseOnEscape'
+import { UnderlineColorRow } from './UnderlineColorRow'
 
 interface ContextMenuPosition {
   x: number
@@ -14,7 +15,8 @@ interface TextStyleContextMenuProps {
   onClose: () => void
   onHighlight: () => void
   onBold: () => void
-  onUnderline: () => void
+  /** Without a colour, the line has the colour of the text */
+  onUnderline: (color?: string) => void
   onRemoveStyle?: () => void
   showRemove?: boolean
   highlightColor?: string
@@ -72,8 +74,8 @@ export function TextStyleContextMenu({
     onClose()
   }
 
-  const handleUnderline = () => {
-    onUnderline()
+  const handleUnderline = (color?: string) => {
+    onUnderline(color)
     onClose()
   }
 
@@ -117,12 +119,13 @@ export function TextStyleContextMenu({
       {/* Underline option */}
       <button
         type="button"
-        onClick={handleUnderline}
+        onClick={() => handleUnderline()}
         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-fg-body hover:bg-hover transition-colors"
       >
         <Underline size={14} strokeWidth={1.75} />
         {t('textStyle.underline')}
       </button>
+      <UnderlineColorRow onPick={handleUnderline} />
 
       {/* Remove style option */}
       {showRemove && onRemoveStyle && (

@@ -65,6 +65,7 @@ const LONG = {
 interface Look {
   maxFontSize?: number
   alignment?: 'left' | 'center' | 'right'
+  underline?: boolean
   chordStyle?: Record<string, unknown>
 }
 
@@ -83,6 +84,7 @@ async function serveWithChords(page: Page, screenId: number, look: Look) {
       if (!style) continue
       if (look.maxFontSize) style.maxFontSize = look.maxFontSize
       if (look.alignment) style.alignment = look.alignment
+      if (look.underline) style.underline = true
     }
     if (look.chordStyle)
       body.data.contentConfigs.song.chordStyle = look.chordStyle
@@ -181,7 +183,7 @@ test.describe('Chords over their words', () => {
       name: 'the projector, full size, centred',
       type: 'primary',
       viewport: { width: 1920, height: 1080 },
-      look: {},
+      look: { underline: true },
     },
     {
       name: 'the projector, smaller window, small text, left',
@@ -204,6 +206,20 @@ test.describe('Chords over their words', () => {
       await present(request, songId, 0)
       await page.goto(`/screen/${screenId}`)
       await expectBothSlidesAligned(page, request, songId)
+      // Under each word, and not under the chords over them
+      const underlined = await page
+        .getByTestId('chorded-text')
+        .last()
+        .evaluate((text) =>
+          ['[data-chord-word]', '[data-chord]'].map((part) =>
+            [...text.querySelectorAll(part)].map(
+              (element) => getComputedStyle(element).textDecorationLine,
+            ),
+          ),
+        )
+      const line = look.underline ? 'underline' : 'none'
+      expect(new Set(underlined[0])).toEqual(new Set([line]))
+      expect(new Set(underlined[1])).toEqual(new Set(['none']))
     })
   }
 

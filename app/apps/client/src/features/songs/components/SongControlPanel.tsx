@@ -216,6 +216,7 @@ export function SongControlPanel({
             canNext={canNavigateNext && !isHiding}
             isBusy={isNavigating}
             testIdPrefix="song-control"
+            previewContent={previewContent}
             extraChoice={
               <ChordVersionPicker
                 songId={songId}
