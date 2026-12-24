@@ -13,11 +13,11 @@ import { type PaneLayout, type PaneTab, usePaneLayout } from './usePaneLayout'
 import type { MixingPane, MixingView } from '../types'
 
 interface MixingPanes {
-  /** The panes on screen: open in this view, and not in a column dragged shut. What the bar shows. */
+  /** The panes shown in this view (a tab each on a narrow screen), and not in a column dragged shut. What the bar shows. */
   layout: PaneLayout
   /** The panes open in this view (the workspace renders them, even in a column dragged shut). */
   open: PaneLayout
-  /** Shows a pane (bringing its column back when it was dragged shut) or hides it; `open` forces one. */
+  /** Shows a pane (bringing its column back when it was dragged shut, or opening its tab) or hides it; `open` forces one. */
   toggle: (pane: MixingPane, open?: boolean) => void
   tab: PaneTab
   setTab: (tab: PaneTab) => void

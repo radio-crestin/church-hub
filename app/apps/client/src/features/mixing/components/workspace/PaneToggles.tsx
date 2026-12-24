@@ -9,7 +9,7 @@ import type { MixingPane } from '../../types'
 
 interface PaneTogglesProps {
   layout: PaneLayout
-  onToggle: (pane: MixingPane) => void
+  onToggle: (pane: MixingPane, show: boolean) => void
 }
 
 const ICONS = {
@@ -24,7 +24,7 @@ const PANES: MixingPane[] = ['browser', 'detail', 'changes', 'agent']
 export function PaneToggles({ layout, onToggle }: PaneTogglesProps) {
   const { t } = useTranslation('mixing')
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <>
       {PANES.map((pane) => {
         const Icon = ICONS[pane]
         return (
@@ -37,13 +37,13 @@ export function PaneToggles({ layout, onToggle }: PaneTogglesProps) {
               ),
             })}
             pressed={layout[pane]}
-            onClick={() => onToggle(pane)}
+            onClick={() => onToggle(pane, !layout[pane])}
             testId={`mixing-pane-toggle-${pane}`}
           >
             <Icon aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
           </BarIconButton>
         )
       })}
-    </div>
+    </>
   )
 }

@@ -34,11 +34,11 @@ export function SceneRow({ scene, canControl, isConnected }: SceneRowProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const name = sceneName(scene, t, i18n.language)
   const isOpen =
-    comparison?.kind === 'scene' &&
+    comparison !== null &&
     (comparison.id === scene.id || comparison.against === scene.id)
   const testId = `mixing-scene-${scene.id}`
   const onCompare = () => {
-    compare({ kind: 'scene', id: scene.id, against: 'now' })
+    compare({ id: scene.id, against: 'now' })
     openChanges()
   }
 
@@ -68,7 +68,7 @@ export function SceneRow({ scene, canControl, isConnected }: SceneRowProps) {
           label: t('scenes.compareWithA'),
           icon: <ArrowLeftRight className="h-4 w-4" strokeWidth={1.5} />,
           onSelect: () => {
-            compare({ kind: 'scene', id: sceneA, against: scene.id })
+            compare({ id: sceneA, against: scene.id })
             setSceneA(null)
             openChanges()
           },

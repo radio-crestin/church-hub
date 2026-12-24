@@ -4,18 +4,15 @@ import {
   type LucideIcon,
   Mic,
   MonitorSmartphone,
-  ShieldCheck,
   SlidersHorizontal,
   Users,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
 import { DevicesSection } from './DevicesSection'
-import { PreacherChannelCard } from './PreacherChannelCard'
 import { PlaybooksSection } from '../../agents/components/playbooks/PlaybooksSection'
 import { ConsoleSetupSection } from '../../console-setup/components/ConsoleSetupSection'
 import { EquipmentSection } from '../../equipment/components/EquipmentSection'
-import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { PeopleSection } from '../../people/components/PeopleSection'
 import { StageSection } from '../../stage/components/StageSection'
 
@@ -36,11 +33,6 @@ interface SetupSectionEntry {
   needsSetup?: boolean
   /** Its add buttons (SetupToolbar) sit in its header, right of its title. */
   headerActions?: boolean
-}
-
-function SafetySection() {
-  const { canSetup } = useMixingConsole()
-  return <PreacherChannelCard canSetup={canSetup} />
 }
 
 /**
@@ -64,14 +56,6 @@ export const SETUP_SECTIONS = [
     group: 'console',
     descriptionKey: 'consoleSetup.description',
     Panel: ConsoleSetupSection,
-    needsSetup: true,
-  },
-  {
-    key: 'safety',
-    icon: ShieldCheck,
-    group: 'console',
-    descriptionKey: 'setup.descriptions.safety',
-    Panel: SafetySection,
     needsSetup: true,
   },
   {

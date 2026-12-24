@@ -13,11 +13,7 @@
     "channel": "Ch {{number}}",
     "bus": "Bus {{number}}",
     "main": "Main",
-    "held": "Manual",
-    "resume": "Resume",
-    "resumeLabel": "Resume automation for {{name}}",
     "select": "Select {{name}}",
-    "preacher": "Preacher’s channel, protected",
     "auxin": "Aux {{number}}",
     "fxreturn": "FX ret {{number}}",
     "fxsend": "FX send {{number}}",
@@ -63,9 +59,7 @@
   "notice": {
     "notAnswering": "The mixer isn’t answering. The faders are frozen until it does, and nothing is sent in the meantime.",
     "viewOnly": "You can watch the mix. Changing it needs the right to control the mixer.",
-    "setupLocked": "Only someone with the right to set up the mixer can change it here.",
-    "noPreacher": "Choose the preacher’s channel in Settings, so automation never turns it down.",
-    "choosePreacher": "Choose"
+    "setupLocked": "Only someone with the right to set up the mixer can change it here."
   },
   "service": {
     "strips": "Strips"
@@ -145,7 +139,7 @@
     },
     "preacher": {
       "title": "Preacher’s channel",
-      "description": "Automation never mutes or turns down this channel, or the main mix, so the preacher is always heard.",
+      "description": "Agents and automation can’t mute it or turn it down. Your own saved mixes can.",
       "none": "Not chosen"
     },
     "consoles": {
@@ -168,7 +162,6 @@
     "sections": {
       "label": "Settings sections",
       "devices": "Devices",
-      "safety": "Safety",
       "playbooks": "Playbooks",
       "stage": "Stage",
       "people": "People and bands",
@@ -184,8 +177,7 @@
     },
     "settingsLink": "Layout and AI agents",
     "descriptions": {
-      "devices": "The mixer this computer uses, the others it knows, and how to add one.",
-      "safety": "What automation and agents may never turn down."
+      "devices": "The mixer this computer uses, the others it knows, and how to add one."
     },
     "soloLoop": {
       "title": "Solo loop",
@@ -209,7 +201,7 @@
   "changes": {
     "title": "Changes",
     "loading": "Reading the changes…",
-    "empty": "No changes yet. Every change to the mixer shows here, with Undo.",
+    "empty": "No changes yet.",
     "older": "Show older",
     "undo": "Undo",
     "undoLabel": "Undo the change to {{name}}",
@@ -235,23 +227,14 @@
       "console": "On the mixer"
     },
     "skipped": {
-      "locked": "Not made: held by hand",
-      "protected": "Not made: protected",
+      "protected": "Not made: the main mix is protected",
       "step_too_large": "Not made: too big a jump",
       "rate_limited": "Not made: too many at once",
-      "solo_loop": "Not made: would break the solo loop"
+      "solo_loop": "Not made: would break the solo loop",
+      "preacher": "Not made: this is the preacher’s channel",
+      "other": "Not made"
     },
-    "locks": {
-      "hint": "Automation leaves these alone until you resume them.",
-      "resume": "Resume",
-      "resumeAll": "Resume all",
-      "title_one": "{{count}} control held by hand",
-      "title_other": "{{count}} controls held by hand"
-    },
-    "showMore_one": "Show {{count}} more",
-    "showMore_other": "Show {{count}} more",
     "off": "Off",
-    "emptyFiltered": "No changes in this span. Turn on more lanes or pick a longer time.",
     "reason": {
       "whileAway": "Changed on the mixer while nobody watched",
       "restore": "Restored {{name}}",
@@ -260,7 +243,18 @@
       "configuration": "Switched to {{name}}"
     },
     "loadFailed": "Couldn't read the changes.",
-    "otherMixer": "Not undone: it was made on another console. Connect that console first."
+    "otherMixer": "Not undone: it was made on another console. Connect that console first.",
+    "snapshot": "Snapshot",
+    "marker": "Marker",
+    "markerName": "Marker {{number}}",
+    "goBack": "Go back here",
+    "goBackTo": "Go back to {{name}}",
+    "takeSnapshot": "Take a snapshot",
+    "addMarker": "Add a marker",
+    "count_one": "{{count}} change",
+    "count_other": "{{count}} changes",
+    "countOn_one": "{{count}} change on {{name}}",
+    "countOn_other": "{{count}} changes on {{name}}"
   },
   "follow": {
     "following": "Following the service",
@@ -336,17 +330,14 @@
     "noConsole": "No mixer",
     "consoleLabel": "{{name}}, {{state}}. Choose a mixer or a configuration",
     "practice": "practice",
-    "protected": "Preacher protected",
-    "notProtected": "Preacher not protected",
-    "protectedInfo": "Automation and agents never mute or lower the preacher’s channel or the main mix. Change it in Settings.",
-    "notProtectedInfo": "No preacher’s channel is chosen, so nothing keeps it from being muted. Choose it in Settings.",
     "agentMixing": "AI is mixing",
     "undo": "Undo {{what}} ({{key}})",
     "redo": "Redo {{what}} ({{key}})",
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
     "pane": "{{pane}} ({{key}})",
-    "backTo": "{{what}}, back to {{value}}"
+    "backTo": "{{what}}, back to {{value}}",
+    "sections": "Show or hide"
   },
   "panes": {
     "browser": "Browser",
@@ -368,47 +359,17 @@
     "typeLabel": "Type a value for {{name}}"
   },
   "timeline": {
-    "hint": "Every change to the mixer, whoever made it, with Undo. Tap the track to see what changed since then, or a flag or a diamond to compare with it, and step back from there.",
-    "capture": "Capture",
-    "captureHint": "Keep what you just did: the mix as it is now, as a snapshot",
-    "mark": "Mark",
-    "markHint": "Put a flag at this moment",
-    "lanesLabel": "Who made the changes",
-    "lane": {
-      "people": "People",
-      "desk": "On the mixer",
-      "agents": "Assistant",
-      "automation": "Automatic",
-      "snapshots": "Snapshots"
-    },
-    "onlyStrip": "Only {{name}}",
-    "rangeLabel": "Show",
-    "range": {
-      "15m": "Last 15 minutes",
-      "1h": "Last hour",
-      "3h": "Last 3 hours",
-      "24h": "Last 24 hours"
-    },
-    "trackLabel": "The service on a time ruler",
-    "locatorLabel": "Flag {{name}}",
-    "groupLabel_one": "{{count}} change at {{time}}",
-    "groupLabel_other": "{{count}} changes at {{time}}",
     "changesCount_one": "{{count}} change",
     "changesCount_other": "{{count}} changes",
     "now": "now",
     "nothingSince": "Nothing changed since then.",
     "backDone": "Back to {{time}}.",
-    "locatorRemoved": "Removed the flag {{name}}.",
-    "sinceTitle": "Since {{from}}",
-    "betweenTitle": "From {{from}} to {{to}}",
+    "locatorRemoved": "Removed {{name}}.",
     "sceneTitle": "{{a}} against {{b}}",
-    "locatorName": "Flag name",
+    "locatorName": "Marker name",
     "renameLocator": "Rename",
-    "removeLocator": "Remove the flag",
+    "removeLocator": "Remove the marker",
     "closeCompare": "Close the comparison",
-    "backTo": "Back to {{time}}",
-    "pickEnd": "Compare up to…",
-    "pickingEnd": "Tap the track where it ends",
     "comparing": "Comparing…",
     "differences_one": "{{count}} difference",
     "differences_other": "{{count}} differences",
@@ -416,11 +377,7 @@
     "compareFailed": "Couldn't compare these.",
     "backPartly": "Back to {{time}} in part: the mixer stopped answering. Undo what was written?",
     "backFailed": "The mixer didn't answer. Nothing went back.",
-    "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are.",
-    "backSetup": "Put setup back too…",
-    "backSetupTitle": "Put the setup back too?",
-    "backSetupMessage": "This also puts back the {{kinds}} changed since {{time}}. It can change what goes where, or switch microphone power on or off. One change you can undo.",
-    "backSetupConfirm": "Back with setup"
+    "onlySetupSince": "Since then only {{kinds}} changed; they stay as they are."
   },
   "agent": {
     "hint": "What an assistant changed on the mixer, each with Undo.",
@@ -1085,7 +1042,6 @@
     },
     "notes": {
       "title": "Sound notes",
-      "one": "Sound note",
       "mark_one": "{{count}} sound note",
       "mark_other": "{{count}} sound notes",
       "kinds": {
@@ -3956,9 +3912,7 @@
     "switched_one": "Switched to {{name}}: {{count}} change.",
     "switched_other": "Switched to {{name}}: {{count}} changes.",
     "switchedPartly": "Switched to {{name}} in part: the mixer stopped answering at {{address}}. Undo what was written?",
-    "switchedSame": "Already on {{name}}: nothing differs.",
-    "filterLabel": "Mixer",
-    "filterAll": "All mixers"
+    "switchedSame": "Already on {{name}}: nothing differs."
   },
   "broadcast": {
     "title": "Broadcast mix",
