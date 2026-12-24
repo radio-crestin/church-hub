@@ -44,9 +44,7 @@ export async function broughtOverChanges(
   await checkedSetup(() => callBroadcast('validate', { config }))
   const card = setup.card && (await planCard(setup.card, now.card, consoleId))
   const target = broadcastTarget()
-  const wanted: BroadcastValue[] = [
-    { target, param: 'config', value: JSON.stringify(config) },
-  ]
+  const wanted: BroadcastValue[] = []
   if (card?.device) {
     wanted.push({
       target,
@@ -57,6 +55,8 @@ export async function broughtOverChanges(
   if (card) {
     wanted.push({ target, param: 'bufferFrames', value: card.bufferFrames })
   }
+  // Last: Undo names the last one, so it says the setup, not its buffer.
+  wanted.push({ target, param: 'config', value: JSON.stringify(config) })
   return {
     changes: wanted.filter(
       (change) => readBroadcastValue(now, change) !== change.value,

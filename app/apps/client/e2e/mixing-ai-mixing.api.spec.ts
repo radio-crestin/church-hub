@@ -167,6 +167,7 @@ test.describe("Mixing: AI Mixing's virtual mixer and OBS's sound", () => {
       }[]
     }
     const brought = changes.filter((c) => c.reason === 'import:ai-mixing')
+    expect(brought[0]?.change.param, 'what Undo names').toBe('config')
     expect(brought.map((c) => c.change.param).sort()).toEqual([
       'bufferFrames',
       `card/${hall}`,
