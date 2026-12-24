@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 
 import { useWebSocket } from '~/features/presentation/hooks'
 import { useDocumentVisible } from '~/hooks/useDocumentVisible'
+import { agentQueryKey } from '../agents/constants'
 import {
   MIX_LOCATORS_QUERY_KEY,
   MIX_PARAMS_QUERY_KEY,
@@ -10,8 +11,8 @@ import {
 } from '../constants'
 
 /**
- * Asks the server for every console parameter move (`params`), snapshot and
- * locator change while the Mixing page is on screen (CH-259: pushed only
+ * Asks the server for every console parameter move (`params`), snapshot,
+ * locator and broadcast mix change while a page that shows them is on screen (CH-259: pushed only
  * while visible), and reads them again after a time away, since they
  * weren't sent.
  */
@@ -29,6 +30,7 @@ export function useMixingSubscription(): void {
         MIX_PARAMS_QUERY_KEY,
         MIX_SCENES_QUERY_KEY,
         MIX_LOCATORS_QUERY_KEY,
+        agentQueryKey('broadcast'),
       ]) {
         void queryClient.invalidateQueries({ queryKey })
       }

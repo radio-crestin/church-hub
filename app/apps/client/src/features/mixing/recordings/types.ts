@@ -28,6 +28,8 @@ export interface RecordingNote {
   by: NoteAuthor
   agent: string | null
   pausedForMs: number | null
+  /** The marker of Changes this is: its name, `text` its note ('' for none); else null. */
+  marker: { id: number; name: string } | null
   createdAt: string
   editedAt: string | null
 }

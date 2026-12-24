@@ -4,8 +4,7 @@ import { type APIRequestContext, expect, test } from '@playwright/test'
 import { killAndWait } from './helpers/kill-and-wait'
 import { type MockObs, startMockObs } from './helpers/mock-obs-websocket'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
-import { spawnTracked } from './helpers/spawn-tracked'
-import { TEST_FFMPEG } from './helpers/test-ffmpeg'
+import { readFeed } from './helpers/read-feed'
 
 /**
  * The broadcast mix's output to OBS (CH-299, CH-382): Church Hub serves the
@@ -60,26 +59,6 @@ const feedUrl = (port: number) => `http://127.0.0.1:${port}/mix.wav`
 
 const muted = (name: string) =>
   obs.inputs().find((input) => input.inputName === name)?.muted
-
-/** What OBS's Media Source does: reads the feed. */
-function readFeed(port: number): void {
-  callers.push(
-    spawnTracked(
-      TEST_FFMPEG,
-      [
-        '-hide_banner',
-        '-loglevel',
-        'error',
-        '-i',
-        feedUrl(port),
-        '-f',
-        'null',
-        '-',
-      ],
-      { stdio: 'ignore' },
-    ),
-  )
-}
 
 test.describe('Mixing: the broadcast mix goes to OBS', () => {
   test.beforeAll(async ({ request }) => {
@@ -179,7 +158,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     const { port } = (await feed(request)) as Feed
     const read = async (restarts: number) => {
       const from = Date.now()
-      readFeed(port)
+      callers.push(readFeed(port))
       await expect
         .poll(() => feed(request), { timeout: 15_000 })
         .toMatchObject({ state: 'connected', restarts })

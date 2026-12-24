@@ -45,7 +45,7 @@ export function TemplateThumbnail({
           contentType="bible"
           contentData={contentData}
           contentKey={`template-${template.id}`}
-          playVideo={false}
+          thumbnail
         />
       </div>
     </div>

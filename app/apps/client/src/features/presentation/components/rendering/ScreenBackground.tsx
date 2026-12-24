@@ -1,6 +1,6 @@
+import { MediaStill } from '~/features/background-media/components/MediaStill'
 import { MediaUnavailable } from '~/features/background-media/components/MediaUnavailable'
 import { useMediaUrl } from '~/features/background-media/hooks/useMediaUrl'
-import { ScreenBackgroundStill } from './ScreenBackgroundStill'
 import { ScreenBackgroundVideo } from './ScreenBackgroundVideo'
 import type { ScreenBackgroundConfig } from '../../types'
 
@@ -16,6 +16,11 @@ interface ScreenBackgroundProps {
    * one capture shared by every thumbnail instead of a player each
    */
   playVideo?: boolean
+  /**
+   * Drawn small: an image is a still too, so a thumbnail never decodes a
+   * photo at its full size (33 MB for a 4K one)
+   */
+  thumbnail?: boolean
   /** A background being covered by the next one is no longer the screen's */
   testId?: string
 }
@@ -30,6 +35,7 @@ interface ScreenBackgroundProps {
 export function ScreenBackground({
   background,
   playVideo = true,
+  thumbnail = false,
   testId = 'screen-background',
 }: ScreenBackgroundProps) {
   const type = background?.type ?? 'color'
@@ -41,6 +47,7 @@ export function ScreenBackground({
   if (type === 'transparent') return null
 
   if (type === 'image' || type === 'video') {
+    const asStill = thumbnail || (type === 'video' && !playVideo)
     return (
       <div
         data-testid={testId}
@@ -48,7 +55,15 @@ export function ScreenBackground({
         className={LAYER_CLASS}
         style={{ backgroundColor: background?.color ?? DEFAULT_COLOR }}
       >
-        {src && type === 'image' && (
+        {src && asStill && (
+          <MediaStill
+            kind={type}
+            src={src}
+            opacity={opacity}
+            testId={`screen-background-${type}-still`}
+          />
+        )}
+        {src && !asStill && type === 'image' && (
           <div
             data-testid="screen-background-image"
             className={MEDIA_CLASS}
@@ -60,13 +75,9 @@ export function ScreenBackground({
             }}
           />
         )}
-        {src &&
-          type === 'video' &&
-          (playVideo ? (
-            <ScreenBackgroundVideo src={src} opacity={opacity} />
-          ) : (
-            <ScreenBackgroundStill src={src} opacity={opacity} />
-          ))}
+        {src && !asStill && type === 'video' && (
+          <ScreenBackgroundVideo src={src} opacity={opacity} />
+        )}
         {unavailable && <MediaUnavailable kind={type} compact />}
       </div>
     )

@@ -1,7 +1,11 @@
 import { syncRelayFeed } from './syncRelayFeed'
 import { emitMixingEvent } from '../../mixingEvents'
 import { soundJoined } from '../../obs/hold/watchSounds'
+import { mixFeedHeard } from '../../obs/sound/mixFeedHeard'
+import { readBroadcast } from '../store/readBroadcast'
 import type { FeedStatus } from '../types'
+
+const toObs = () => readBroadcast().config.output.target === 'obs'
 
 let feed: FeedStatus | null = null
 
@@ -13,7 +17,10 @@ export function feedChanged(next: Omit<FeedStatus, 'id'>): void {
   const before = feed
   feed = { id: 'mix', ...next }
   if (before?.state === feed.state) return
-  if (feed.state === 'connected') soundJoined()
+  if (feed.state === 'connected') {
+    if (toObs()) void mixFeedHeard()
+    soundJoined()
+  }
   syncRelayFeed()
   emitMixingEvent({ type: 'broadcast' })
 }

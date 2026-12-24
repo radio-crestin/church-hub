@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { EditorBackground } from './EditorBackground'
 import type { PreviewTexts, SelectedElement } from './hooks/useEditorState'
 import { sampleChords } from './sampleChords'
 import { sampleContent } from './sampleContent'
@@ -17,7 +18,6 @@ import type {
 import { formatReferenceWithWrapper } from '../../utils/formatReferenceWithWrapper'
 import { formatSongTitle } from '../../utils/formatSongTitle'
 import { ChordedText } from '../rendering/ChordedText'
-import { ScreenBackground } from '../rendering/ScreenBackground'
 import { TextContent } from '../rendering/TextContent'
 import { scaleTextStyle } from '../rendering/utils/scaleTextStyle'
 import {
@@ -1134,7 +1134,7 @@ export function ScreenEditorCanvas({
         onClick={(e) => e.stopPropagation()}
       >
         {/* First, so the (absolutely positioned) elements paint above it */}
-        <ScreenBackground background={bg} />
+        <EditorBackground background={bg} />
         {elements}
       </div>
     </div>

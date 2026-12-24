@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import { withDatabase } from './helpers/plain-secrets'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
@@ -29,12 +30,27 @@ async function tool<T = Record<string, unknown>>(
   return (await res.json()).data as T
 }
 
+interface RecordingNote {
+  id: string
+  text: string
+  atMs: number | null
+  marker: { id: number; name: string } | null
+}
+
+interface Marker {
+  id: number
+  name: string
+  note: string
+  recordingId: string | null
+  recordingAtMs: number | null
+}
+
 interface Recording {
   id: string
   name: string
   status: string
   durationMs: number
-  notes: { text: string }[]
+  notes: RecordingNote[]
 }
 
 async function recordingNamed(request: APIRequestContext, name: string) {
@@ -233,6 +249,101 @@ test.describe('Mixing: the Recordings view', () => {
     await confirm.getByRole('button', { name: 'Delete' }).click()
     await expect(row).toHaveCount(0)
     expect(await recordingNamed(request, renamed)).toBeUndefined()
+  })
+
+  test('a marker put while it records is in the recording at its moment, with one note for both places, which agents read', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000)
+    const take = `Marked ${Date.now()}`
+    const markers = () => tool<Marker[]>(request, 'osc_list_markers')
+    await setAppLanguage(page, 'en')
+    await page.goto('/mixing?view=mixer')
+    const flag = page.getByTestId('mixing-changes-marker')
+    await expect(flag).toBeVisible()
+    const { recording } = await tool<{ recording: Recording }>(
+      request,
+      'recording_start',
+      { name: take, routing: 'apply' },
+    )
+    const length = async () =>
+      (await recordingNamed(request, take))?.durationMs ?? 0
+    await expect.poll(length, { timeout: 10_000 }).toBeGreaterThan(1000)
+    // Paused, the time runs on but the audio doesn't.
+    await tool(request, 'recording_pause')
+    await page.waitForTimeout(1500)
+    await tool(request, 'recording_resume')
+    const before = await length()
+    await flag.click()
+    await expect(
+      page.getByRole('textbox', { name: "The marker's note" }),
+    ).toBeFocused()
+    await page.keyboard.type('The choir was too quiet')
+    await page.keyboard.press('Enter')
+    await expect
+      .poll(async () => (await markers())[0])
+      .toMatchObject({
+        note: 'The choir was too quiet',
+        recordingId: recording.id,
+      })
+    const [marker] = await markers()
+    const after = await length()
+    // Where the audio was when the flag was pressed, the pause left out.
+    expect(marker!.recordingAtMs).toBeGreaterThanOrEqual(before - 300)
+    expect(marker!.recordingAtMs).toBeLessThanOrEqual(after + 300)
+    await expect.poll(length, { timeout: 10_000 }).toBeGreaterThan(2500)
+    await tool(request, 'recording_stop', { recordingId: recording.id })
+
+    await openMixingView(page, 'recordings')
+    await page
+      .getByTestId(`mixing-recordings-row-${recording.id}`)
+      .locator('button[aria-pressed]')
+      .click()
+    const player = page.getByTestId('mixing-recordings-player')
+    const row = player.getByTestId(
+      `mixing-recordings-note-marker-${marker!.id}`,
+    )
+    await expect(row).toContainText(marker!.name)
+    await expect(row).toContainText('The choir was too quiet')
+    await expect(
+      page.getByTestId('mixing-recordings-ruler').getByRole('button', {
+        name: `${marker!.name} · The choir was too quiet`,
+      }),
+    ).toBeVisible()
+
+    // Written on in the recording: the same note in Changes, and for agents in both.
+    await row.getByRole('button', { name: 'Edit note' }).click()
+    const field = row.getByRole('textbox', { name: 'Edit note' })
+    await field.fill('The choir was too quiet in the first verse')
+    await field.press('Enter')
+    await expect
+      .poll(async () => (await markers())[0]?.note)
+      .toBe('The choir was too quiet in the first verse')
+    const listed = (await recordingNamed(request, take))?.notes.find(
+      (note) => note.marker?.id === marker!.id,
+    )
+    expect(listed).toMatchObject({
+      text: 'The choir was too quiet in the first verse',
+      atMs: marker!.recordingAtMs,
+      marker: { name: marker!.name },
+    })
+
+    // Taken out of the recording, the marker stays in Changes; the next one put is in no recording.
+    await row.getByRole('button', { name: 'Delete note' }).click()
+    await expect(row).toHaveCount(0)
+    expect((await markers())[0]).toMatchObject({
+      id: marker!.id,
+      note: 'The choir was too quiet in the first verse',
+      recordingId: null,
+    })
+    await openMixingView(page, 'mixer')
+    await flag.click()
+    await expect
+      .poll(async () => (await markers())[0])
+      .toMatchObject({ note: '', recordingId: null, recordingAtMs: null })
+    expect((await markers())[0]!.id).not.toBe(marker!.id)
+    await tool(request, 'recording_delete', { recordingId: recording.id })
   })
 
   test('a recording that loses audio says how much while it records', async ({

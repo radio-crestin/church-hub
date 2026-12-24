@@ -45,7 +45,7 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
 
 ## Running and testing
 - Ports 3000 (installed app) and 3001 (dev server, client and API) are the user's: never start or kill them, and never test against 3000. Outside a task worktree, test against the running dev server on 3001; in a worktree, on your own port.
-- Tibi PC (`tibi-pc`) is the build and test machine, with a copy of Adunare PC's real data in `C:\Users\Tibi\church-hub-data\adunare\`. Adunare PC is the church's live machine: read from it only. How to load and refresh that copy, and what only Adunare can test: `docs/test-machine.md`.
+- Tibi PC (`tibi-pc`) is reserved for other projects: use it for Church Hub only when the user says so. It holds a copy of Adunare PC's real data in `C:\Users\Tibi\church-hub-data\adunare\`; without it, test on made-up data at the church's size. Adunare PC is the church's live machine: read from it only. How to load and refresh that copy, and what only Adunare can test: `docs/test-machine.md`.
 - Verify changes in a browser driven by Playwright, never by launching or clicking through the Tauri desktop app; the review build (`.claude/rules/task-worktrees.md`) is built for the user to try, not as your test.
 - Every feature and bug fix gets an e2e spec in `app/apps/client/e2e/`; a passing spec is the acceptance signal. The e2e suite is the project's test suite: no new unit tests (the few kept guard what no e2e can reach and run before a release).
 - A task is accepted on fast checks: `bun run lint` and `bun run tsc:check` in `app/`, `sf test --affected` (the root `package.json`'s `test:affected`, which runs `bun run test:affected` in `app/`), and a check by hand in the running app.
@@ -53,7 +53,7 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
   - A new feature folder or a spec named unlike its feature: add a rule to `affectedRules.ts`, so `test:affected` finds its specs.
 - The full suite runs only on the release branch, before a release: `sf test --full` (`bun run test:full` in `app/`: every spec, retried twice, and every kept unit test). A spec it finds failing goes back to the task that broke it.
   - It runs in parallel: each worker gets its own test server, database and six ports, counted up from `TEST_PORT` (default: the task's own block).
-  - Workers: `SF_TEST_WORKERS` (the slot Superfactory's machine-wide test queue gives), else `E2E_WORKERS`, else half the CPUs the load leaves idle, at most 4. Workers past the task's own two run only while the next block's ports are free.
+  - Workers: one per 3 CPU cores in `SF_TEST_WORKERS` (what Superfactory's machine-wide test queue gives the run), else `E2E_WORKERS` (a number of workers), else half the CPUs, at most 4. The cores and the half are lowered to what a busy machine's idle CPUs carry; it is always at least 1. Workers past the task's own two run only while the next block's ports are free.
   - The client is built once and reused until its sources change (`dist/.build-stamp`); a build for another port is the same build, since the browser talks to its page's own origin.
   - Specs that never open a page run in a browser-less project.
   - Results: Playwright's list on stdout, `apps/client/e2e-junit.xml` and `e2e-report.json`.

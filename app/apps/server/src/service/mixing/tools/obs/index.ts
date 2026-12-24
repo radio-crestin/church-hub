@@ -1,4 +1,6 @@
 import { obsConnectTool } from './obsConnect'
+import { obsSoundTool } from './obsSound'
+import { obsSoundSetTool } from './obsSoundSet'
 import { obsStatusTool } from './obsStatus'
 import { obsSyncApplyTool } from './obsSyncApply'
 import { obsSyncCancelTool } from './obsSyncCancel'
@@ -11,10 +13,15 @@ import { obsSyncStartTool } from './obsSyncStart'
 import { obsSyncStatusTool } from './obsSyncStatus'
 import { obsSyncUndoTool } from './obsSyncUndo'
 
-/** OBS camera sync: line every camera's picture up with the mixer audio, on Livestream's OBS connection. */
+/**
+ * OBS on Livestream's connection: camera sync (every camera's picture lined up with the mixer audio), and whose sound
+ * it plays.
+ */
 export const obsTools = [
   obsConnectTool,
   obsStatusTool,
+  obsSoundTool,
+  obsSoundSetTool,
   obsSyncStartTool,
   obsSyncStatusTool,
   obsSyncSignalTool,

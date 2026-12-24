@@ -108,6 +108,7 @@ test.describe('Mixing: AI agents over MCP', () => {
         'osc_backup_files',
         'osc_diff_changes',
         'osc_list_sessions',
+        'osc_list_markers',
         'data_backup_create',
         'app_data_backup_restore',
       ]) {

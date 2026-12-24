@@ -359,6 +359,24 @@
     "steps": {
       "title": "Configurează OBS o singură dată"
     },
+    "sound": {
+      "title": "Sunetul din OBS",
+      "description": "Alege al cui mixaj se aude în OBS, pe transmisiune.",
+      "ai-mixing": {
+        "title": "AI Mixing",
+        "caption": "În OBS se aude sunetul din sursa AI Mixing."
+      },
+      "church-hub": {
+        "title": "Church Hub",
+        "caption": "În OBS se aude mixajul transmisiunii din Church Hub. Sursa AI Mixing rămâne în OBS, ascunsă, ca să poți reveni la ea."
+      },
+      "live": "O slujbă e în direct. Poți schimba după ce se termină.",
+      "connectFirst": "Ca să schimbi, conectează mai sus OBS.",
+      "needsSetup": "Ca să schimbi, ai nevoie de permisiunea de configurare a mixajului.",
+      "broughtOver": "Mixerul virtual din AI Mixing a fost copiat în Church Hub pe {{when}}. Ce schimbi în AI Mixing după aceea nu se mai copiază.",
+      "left": "Ce nu s-a copiat sau funcționează altfel",
+      "open": "Deschide mixajul transmisiunii"
+    },
     "cameraSync": {
       "title": "Sincronizarea camerelor",
       "description": "Potrivește imaginea camerelor cu sunetul de la mixer: un test cu blitz și bip din pagina Mixer măsoară fiecare cameră și setează OBS în locul tău.",

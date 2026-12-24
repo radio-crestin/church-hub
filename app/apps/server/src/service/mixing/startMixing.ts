@@ -1,3 +1,4 @@
+import { bringAiMixingOnConnect } from './broadcast/aiMixing/bringAiMixing'
 import { broadcastOnConnect } from './broadcast/engine/broadcastOnConnect'
 import { watchBroadcastEvents } from './broadcast/engine/watchBroadcastEvents'
 import { onBroadcastMeterFrame } from './broadcast/meters/broadcastMeterFrames'
@@ -32,7 +33,8 @@ import { broadcastMixingChanged, broadcastMixingMeters } from '../../websocket'
  * playbook steps the app's state shows done, follows the Host FX engine's
  * events, backs up each saved console, puts back the test routing an
  * interrupted measurement left on it and runs its effect chains and the
- * broadcast mix as it connects, and connects this computer's console again, if one was chosen.
+ * broadcast mix as it connects, brings AI Mixing's virtual mixer over the
+ * first time, and connects this computer's console again, if one was chosen.
  */
 export async function startMixing(): Promise<void> {
   onMixingEvent(broadcastMixingChanged)
@@ -55,6 +57,7 @@ export async function startMixing(): Promise<void> {
   restoreRoutingOnConnect()
   watchBroadcastEvents()
   broadcastOnConnect()
+  bringAiMixingOnConnect()
   const saved = getSavedConsole()
   if (!saved) return
   mixingLogger.info('Connecting the saved mixer', saved)

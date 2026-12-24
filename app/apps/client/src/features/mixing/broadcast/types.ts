@@ -3,8 +3,6 @@
  * made on this computer from the console's USB inputs (docs/broadcast-mix.md).
  * A mirror of the server's `service/mixing/broadcast/types.ts`.
  */
-import type { PlanText } from '../types'
-
 export type Follow = 'console' | 'alwaysOn' | 'alwaysOff'
 export type ContentMode = 'quiet' | 'speech' | 'song' | 'prayer'
 export type OnAir = 'mix' | 'backup'
@@ -175,47 +173,3 @@ export interface BroadcastWrite {
   changed: number
   skipped: { param: string; reason: string }[]
 }
-
-/** A file of AI Mixing's, chosen by hand: its name and its whole text. */
-export interface AiMixingFile {
-  name: string
-  text: string
-}
-
-interface MixPart {
-  name: string
-  /** Its effects' ids, in order. */
-  effects: string[]
-}
-
-/** A mix in short, before it is imported or replaced. */
-export interface MixSummary {
-  channels: (MixPart & { source: number })[]
-  groups: MixPart[]
-  fx: MixPart[]
-  master: MixPart
-  profiles: string[]
-  rules: number
-  listening: boolean
-  targetLufs: number
-}
-
-export interface AiMixingPlan {
-  found: true
-  /** Where it was read: a folder of the server's computer, or files (`folder` null). */
-  from: { folder: string | null; files: string[]; modifiedAt: number | null }
-  fingerprint: string
-  brings: MixSummary
-  replaces: MixSummary
-  /** The sound card and buffer it sets; null where they stay. */
-  card: { now: string | null; next: string; sampleRate: number | null } | null
-  buffer: { now: number; next: number } | null
-  /** What can't come, or works another way here. */
-  left: { said: PlanText; text: string }[]
-  /** All of it is here already. */
-  same: boolean
-  blocked: 'live' | 'onAir' | null
-}
-
-/** What broadcast_import_plan answers; not found: the folders it looked in. */
-export type AiMixingLook = AiMixingPlan | { found: false; looked: string[] }

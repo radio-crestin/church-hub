@@ -26,6 +26,7 @@ import { addMixingConsoleSetups } from './add-mixing-console-setups'
 import { addMixingEquipmentProfiles } from './add-mixing-equipment-profiles'
 import { addMixingHostFxSlots } from './add-mixing-hostfx-slots'
 import { addMixingListens } from './add-mixing-listens'
+import { addMixingLocatorNotes } from './add-mixing-locator-notes'
 import { addMixingMemory } from './add-mixing-memory'
 import { addMixingMonitorRoutings } from './add-mixing-monitor-routings'
 import { addMixingObsSync } from './add-mixing-obs-sync'
@@ -916,6 +917,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // Nothing is held by hand from automation any more (CH-380).
   runStep('drop_mixing_locks', 'Dropping the mixing locks', () =>
     dropMixingLocks(rawDb),
+  )
+
+  // A marker's note, and its place in the recording it was put in (CH-380).
+  runStep('add_mixing_locator_notes', 'Adding notes to the markers', () =>
+    addMixingLocatorNotes(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }
