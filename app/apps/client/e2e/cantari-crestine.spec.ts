@@ -318,3 +318,33 @@ test('Song discovery filters them by book and theme, and imports the picked ones
     `Pe cale ${tag} (v2)`,
   ])
 })
+
+test('on a phone, thousands of songs are drawn a screen at a time', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    baseURL: server.baseURL,
+    storageState: await api.storageState(),
+    viewport: { width: 390, height: 844 },
+  })
+  const page = await context.newPage()
+  await setAppLanguage(page, 'en')
+  const songs = Array.from({ length: 3000 }, (_, i) => ({
+    id: `many-${i}`,
+    title: `Song ${i} ${tag}`,
+    sourceFilename: null,
+    hymnNumber: String(i),
+    book: 'Many',
+    theme: null,
+    verdict: 'new',
+  }))
+  await page.route(`**/api/song-sources/${SOURCE}/lacking`, (route) =>
+    route.fulfill({ json: { data: songs } }),
+  )
+  await page.goto('/songs/discover')
+
+  const rows = page.locator('[data-index]')
+  await expect(rows.first()).toContainText(`Song 0 ${tag}`)
+  expect(await rows.count()).toBeLessThan(100)
+  await context.close()
+})

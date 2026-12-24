@@ -19,7 +19,8 @@ interface SongChecklistProps {
 /**
  * The songs the library lacks, each picked for import with its checkbox
  * (see useDiscoverySelection); a click on a song opens it for review. Virtualized,
- * so thousands of songs never flood the page.
+ * so thousands of songs never flood the page: on a phone, whose page scrolls as
+ * a whole, that takes a height of its own.
  */
 export function SongChecklist({
   items,
@@ -48,7 +49,7 @@ export function SongChecklist({
   })
 
   return (
-    <div className="flex min-h-[18rem] flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel">
+    <div className="flex h-[70dvh] shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel lg:h-auto lg:min-h-[18rem] lg:flex-1 lg:shrink">
       <label className="flex cursor-pointer items-center gap-3 border-b border-line px-4 py-2.5">
         <input
           ref={allRef}
