@@ -1,5 +1,4 @@
-/** Widest still kept: thumbnails are far smaller, and a frame costs w×h×4 bytes. */
-const STILL_MAX_WIDTH = 640
+import { drawStill } from './drawStill'
 
 /**
  * Loads a video once, draws its first frame into a canvas and lets the player
@@ -26,13 +25,7 @@ export function captureVideoStill(src: string): Promise<HTMLCanvasElement> {
     video.addEventListener(
       'canplay',
       () => {
-        const scale = Math.min(1, STILL_MAX_WIDTH / (video.videoWidth || 1))
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(video.videoWidth * scale)
-        canvas.height = Math.round(video.videoHeight * scale)
-        canvas
-          .getContext('2d')
-          ?.drawImage(video, 0, 0, canvas.width, canvas.height)
+        const canvas = drawStill(video, video.videoWidth, video.videoHeight)
         release()
         resolve(canvas)
       },

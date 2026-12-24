@@ -32,7 +32,7 @@ export function ScreenThumbnail({ screenId }: { screenId: number }) {
             contentKey={contentKey}
             isVisible={isVisible}
             share={share}
-            playVideo={false}
+            thumbnail
           />
         </div>
       )}
