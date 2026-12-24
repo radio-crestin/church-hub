@@ -120,6 +120,8 @@
       "bold": "Îngroșat",
       "italic": "Cursiv",
       "underline": "Subliniat",
+      "underlineColor": "Culoarea sublinierii",
+      "underlineColorAuto": "La fel ca textul",
       "horizontalAlignment": "Aliniere orizontală",
       "verticalAlignment": "Aliniere verticală",
       "left": "Stânga",
@@ -459,6 +461,15 @@
     "highlight": "Evidențiază",
     "bold": "Îngroașă",
     "underline": "Subliniază",
+    "underlineWith": "Subliniază cu {{color}}",
+    "underlineCustomColor": "Alege altă culoare pentru subliniere",
+    "colors": {
+      "yellow": "galben",
+      "orange": "portocaliu",
+      "red": "roșu",
+      "green": "verde",
+      "blue": "albastru"
+    },
     "removeStyle": "Șterge stilul",
     "highlightColor": "Culoarea evidențierii"
   },

@@ -72,6 +72,7 @@ interface SlideHighlightsUpdatedMessage {
       highlight?: string
       bold?: boolean
       underline?: boolean
+      underlineColor?: string
     }>
     updatedAt: number
   }

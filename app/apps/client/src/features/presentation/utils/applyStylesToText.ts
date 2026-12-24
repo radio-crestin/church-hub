@@ -74,7 +74,10 @@ function wrapPiece(html: string, covering: TextStyleRange[]): string {
 
   let wrapped = html
   if (underline) {
-    wrapped = `<u data-highlight-id="${escapeHtml(underline.id)}" style="${UNDERLINE_CSS}">${wrapped}</u>`
+    const color = underline.underlineColor
+      ? ` text-decoration-color: ${escapeHtml(underline.underlineColor)};`
+      : ''
+    wrapped = `<u data-highlight-id="${escapeHtml(underline.id)}" style="${UNDERLINE_CSS}${color}">${wrapped}</u>`
   }
   if (italic) {
     wrapped = `<em data-highlight-id="${escapeHtml(italic.id)}">${wrapped}</em>`
