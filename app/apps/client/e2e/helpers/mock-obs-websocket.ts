@@ -64,6 +64,8 @@ interface MockObsOptions {
   onStream?: (active: boolean, service: StreamService) => void
   /** OBS's scenes (GetSceneList); none by default. */
   scenes?: string[]
+  /** How long OBS takes to answer; two callers at once then cross, as with a real one. */
+  answerAfterMs?: number
 }
 
 const OP = {
@@ -79,6 +81,7 @@ export async function startMockObs({
   streaming: streamingAtStart = false,
   onStream,
   scenes = [],
+  answerAfterMs = 0,
 }: MockObsOptions = {}): Promise<MockObs> {
   const inputs = new Map<string, MockInput>()
   const items = new Map<string, string[]>(scenes.map((name) => [name, []]))
@@ -214,12 +217,15 @@ export async function startMockObs({
         type,
         (d.requestData ?? {}) as Record<string, unknown>,
       )
-      send(ws, OP.RequestResponse, {
-        requestType: type,
-        requestId: d.requestId,
-        requestStatus: { result: true, code: 100 },
-        responseData,
-      })
+      const reply = () =>
+        send(ws, OP.RequestResponse, {
+          requestType: type,
+          requestId: d.requestId,
+          requestStatus: { result: true, code: 100 },
+          responseData,
+        })
+      if (answerAfterMs > 0) setTimeout(reply, answerAfterMs)
+      else reply()
       if (type === 'StartStream' || type === 'StopStream') {
         streaming = type === 'StartStream'
         onStream?.(streaming, streamService)

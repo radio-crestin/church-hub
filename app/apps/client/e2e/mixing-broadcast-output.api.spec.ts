@@ -86,7 +86,7 @@ test.describe('Mixing: the broadcast mix goes to OBS', () => {
     const res = await connectFreshPracticeMixer(request)
     expect(res.ok(), await res.text()).toBe(true)
 
-    obs = await startMockObs({ scenes: ['Live', 'Songs'] })
+    obs = await startMockObs({ scenes: ['Live', 'Songs'], answerAfterMs: 20 })
     obs.addInput({
       inputName: 'Mic/Aux',
       inputKind: 'pulse_input_capture',
