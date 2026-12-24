@@ -1,11 +1,12 @@
 import { eq, inArray } from 'drizzle-orm'
 
+import { listRecordingMarkers } from './listRecordingMarkers'
 import { toRecordingNote } from './toRecordingNote'
 import type { RecordingNote } from './types'
 import { getDatabase } from '../../../db'
 import { mixingRecordingNotes as notes } from '../../../db/schema/mixing-recordings'
 
-/** The notes of the given recordings by recording: the whole-take ones first, then by time, then as written. */
+/** The notes of the given recordings by recording, with the markers put while they ran: the whole-take ones first, then by time, then as written. */
 export function listRecordingNotes(
   recordingIds: string[],
 ): Map<string, RecordingNote[]> {
@@ -23,6 +24,7 @@ export function listRecordingNotes(
     )
     .all()
     .map(toRecordingNote)
+    .concat(listRecordingMarkers(recordingIds))
     .sort(
       (a, b) =>
         (a.atMs ?? -1) - (b.atMs ?? -1) ||

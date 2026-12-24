@@ -68,6 +68,8 @@ export interface RecordingNote {
   agent: string | null
   /** On a pause's note: how long it was paused there (set on resume). */
   pausedForMs: number | null
+  /** The marker of Changes this is (put there while it recorded): its name, `text` its note ('' for none). Else null. */
+  marker: { id: number; name: string } | null
   createdAt: string
   editedAt: string | null
 }

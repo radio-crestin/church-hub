@@ -40,6 +40,7 @@ export async function pauseRecording(
       by: 'auto',
       agent: null,
       pausedForMs: null,
+      marker: null,
       createdAt: new Date(now).toISOString(),
       editedAt: null,
     })
