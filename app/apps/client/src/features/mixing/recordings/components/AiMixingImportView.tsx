@@ -119,7 +119,7 @@ export function AiMixingImportView({
               size="sm"
               variant="secondary"
               onClick={onBack}
-              className="max-md:h-11 max-md:flex-1"
+              className="max-md:h-11"
             >
               {t('recordings.import.back')}
             </Button>

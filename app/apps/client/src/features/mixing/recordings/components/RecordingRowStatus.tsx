@@ -48,7 +48,8 @@ export function RecordingRowStatus({ recording }: { recording: Recording }) {
   if (recording.status === 'interrupted') {
     return (
       <>
-        <span className="truncate text-xs text-fg-hint">
+        {/* The name keeps its place: the reason takes what is left of the line. */}
+        <span className="min-w-20 flex-1 basis-0 truncate text-xs text-fg-hint">
           {recording.error
             ? t('recordings.status.interruptedWhy', {
                 why: planText(recording.error, t),

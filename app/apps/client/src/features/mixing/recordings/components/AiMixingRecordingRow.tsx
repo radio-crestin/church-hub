@@ -31,12 +31,16 @@ export function AiMixingRecordingRow({
   ]
   const facts = [
     formatDateTime(recording.createdAt, i18n.language),
-    formatDuration(recording.durationMs),
-    t('recordings.row.tracks', { count: recording.tracks }),
-    ...(recording.notes > 0
-      ? [t('recordings.row.notes', { count: recording.notes })]
-      : []),
-    formatBytes(recording.bytes, i18n.language),
+    ...(state === 'silent'
+      ? []
+      : [
+          formatDuration(recording.durationMs),
+          t('recordings.row.tracks', { count: recording.tracks }),
+          ...(recording.notes > 0
+            ? [t('recordings.row.notes', { count: recording.notes })]
+            : []),
+          formatBytes(recording.bytes, i18n.language),
+        ]),
   ]
   return (
     <li
