@@ -1,9 +1,9 @@
 /** Widest still kept: thumbnails are far smaller, and a frame costs w×h×4 bytes. */
-const STILL_MAX_WIDTH = 640
+export const STILL_MAX_WIDTH = 640
 
 /** A loaded image or video frame as a canvas at most STILL_MAX_WIDTH wide. */
 export function drawStill(
-  source: HTMLImageElement | HTMLVideoElement,
+  source: HTMLImageElement | HTMLVideoElement | ImageBitmap,
   width: number,
   height: number,
 ): HTMLCanvasElement {
