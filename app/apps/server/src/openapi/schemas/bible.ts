@@ -133,6 +133,11 @@ export const bibleSchemas = {
       bold: { type: 'boolean' },
       italic: { type: 'boolean' },
       underline: { type: 'boolean' },
+      underlineColor: {
+        type: 'string',
+        description: "The line's hex colour; the text's when not given",
+        example: '#FF3B30',
+      },
       fontScale: {
         type: 'number',
         description: 'Multiplier applied to this run of text',

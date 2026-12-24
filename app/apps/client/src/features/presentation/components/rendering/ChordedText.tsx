@@ -10,6 +10,7 @@ import { fitChordedText } from './utils/fitChordedText'
 import { getTextStyles } from './utils/getTextStyles'
 import { useFontsLoadedVersion } from '../../hooks/useFontsLoadedVersion'
 import type { ChordStyle, TextStyle } from '../../types'
+import { UNDERLINE_LINE } from '../../utils/underlineStyle'
 
 /** The chord size's share of the lyrics size when the template sets none. */
 export const DEFAULT_CHORD_SCALE = 0.6
@@ -100,6 +101,8 @@ export function ChordedText({
   ])
 
   const chordStyle = chordCss(chordLook, style, chordScale)
+  // A word box doesn't take its line's underline, so it draws its own
+  const underline = style.underline ? UNDERLINE_LINE : undefined
   const spacing = `${chordLook?.spacing ?? 0}em`
 
   return (
@@ -107,6 +110,8 @@ export function ChordedText({
       data-testid="chorded-text"
       style={{
         ...getTextStyles(style),
+        // Each line and word draws it, at the fitted size
+        textDecorationLine: 'none',
         position: 'absolute',
         left,
         top,
@@ -131,7 +136,7 @@ export function ChordedText({
           }
           const withChords = line.some((word) => word.chord)
           return (
-            <div key={lineIndex} data-chord-line>
+            <div key={lineIndex} data-chord-line style={underline}>
               {line.map(({ word, wordIndex, chord, charIndex }, index) => (
                 <Fragment key={wordIndex}>
                   {index > 0 && ' '}
@@ -169,7 +174,9 @@ export function ChordedText({
                         </span>
                       </span>
                     )}
-                    <span data-chord-word={wordIndex}>{word}</span>
+                    <span data-chord-word={wordIndex} style={underline}>
+                      {word}
+                    </span>
                   </span>
                 </Fragment>
               ))}

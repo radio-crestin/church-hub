@@ -7,6 +7,7 @@ import {
 
 import { setAppLanguage } from './helpers/app-language'
 import { lastChangeId } from './helpers/change-rows'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -135,10 +136,10 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(pane).toHaveCount(0)
 
     // Hidden in the Mixer view only: the Service view still has it.
-    await page.getByTestId('sidebar-mixing-view-service').click()
+    await openMixingView(page, 'service')
     await expect(pane).toBeVisible()
     // Recordings opens without it, and the bar brings it in there too.
-    await page.getByTestId('sidebar-mixing-view-recordings').click()
+    await openMixingView(page, 'recordings')
     await expect(pane).toHaveCount(0)
     await toggle.click()
     await expect(pane).toBeVisible()
@@ -146,7 +147,7 @@ test.describe('Mixing: the panes as a workspace', () => {
     await expect(pane).toHaveCount(0)
 
     // Back in the Mixer view, Ctrl/Cmd+Alt+C shows it again.
-    await page.getByTestId('sidebar-mixing-view-mixer').click()
+    await openMixingView(page, 'mixer')
     await page.locator('body').click({ position: { x: 5, y: 5 } })
     await page.keyboard.press('ControlOrMeta+Alt+KeyC')
     await expect(pane).toBeVisible()

@@ -7,6 +7,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import {
   connectFreshPracticeMixer,
   resetPracticeMixer,
@@ -149,7 +150,7 @@ test.describe('Mixing page', () => {
       'Practice mixer',
     )
 
-    await page.getByTestId('sidebar-mixing-view-service').click()
+    await openMixingView(page, 'service')
     await expect(page).toHaveURL(/view=service/)
     // The named channels and the main mix; not the unnamed ones.
     await expect(page.getByTestId('mixing-strip-ch/01')).toContainText('Kick')
@@ -160,7 +161,7 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-strip-ch/17')).toHaveCount(0)
 
     // The Mixer view is the whole desk, in groups that fold.
-    await page.getByTestId('sidebar-mixing-view-mixer').click()
+    await openMixingView(page, 'mixer')
     await expect(page).not.toHaveURL(/view=/)
     await expect(page.getByTestId('mixing-strip-ch/32')).toBeAttached()
     await expect(page.getByTestId('mixing-strip-bus/01')).toContainText(
@@ -598,10 +599,10 @@ test.describe('Mixing page', () => {
     await expect(page.getByTestId('mixing-current-console')).toContainText(
       'Nothing answered at this address',
     )
-    await page.getByTestId('sidebar-mixing-view-service').click()
+    await openMixingView(page, 'service')
     await expect(page.getByText('The mixer isn’t answering')).toBeVisible()
 
-    await page.getByTestId('sidebar-mixing-view-settings').click()
+    await openMixingView(page, 'settings')
     await page.getByTestId('mixing-disconnect').click()
     await expect(badge).toHaveAttribute('data-state', 'disconnected')
 
@@ -619,7 +620,7 @@ test.describe('Mixing page', () => {
             .preacherChannel,
       )
       .toBe(13)
-    await page.getByTestId('sidebar-mixing-view-mixer').click()
+    await openMixingView(page, 'mixer')
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toBeVisible()
     await expect(page.getByTestId('mixing-page')).not.toContainText(/preacher/i)
     // It still can't be turned down, and Changes says so where it happened.

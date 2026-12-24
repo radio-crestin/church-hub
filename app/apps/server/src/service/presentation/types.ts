@@ -64,6 +64,8 @@ export interface TextStyleRange {
   highlight?: string // Hex color (e.g., '#FFFF00')
   bold?: boolean
   underline?: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
 }
 
 // ============================================================================
@@ -669,6 +671,8 @@ export interface TextStyle {
   bold: boolean
   italic: boolean
   underline: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
   alignment: 'left' | 'center' | 'right'
   verticalAlignment: 'top' | 'middle' | 'bottom'
   lineHeight: number
