@@ -55,7 +55,7 @@ export interface AppliedSetup {
  * they hold is written): takes a console backup, reads
  * the scene nodes it touches and keeps them (what undo restores), refuses
  * when they moved since the plan, writes only what differs in one change
- * group (a person's layout, so no agent rate limit and no locks), reads them
+ * group (a person's layout, so no agent rate limit), reads them
  * back to verify, and only then moves the stage's mics with their channels,
  * saves the performers and, given `sceneName`, saves the console as that
  * snapshot. Then, outside those turns, the Host FX it planned are added on

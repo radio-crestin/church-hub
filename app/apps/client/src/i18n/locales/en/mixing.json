@@ -3336,8 +3336,8 @@
       "reset": "Back to the suggestions",
       "appliedAt": "Corrections from this measurement are on the console since {{time}}.",
       "undone": "The console has its earlier values back.",
-      "skipped_one": "1 value was not written: the operator holds it or a safety limit stopped it.",
-      "skipped_other": "{{count}} values were not written: the operator holds them or a safety limit stopped them.",
+      "skipped_one": "1 value was not written: a safety limit stopped it.",
+      "skipped_other": "{{count}} values were not written: a safety limit stopped them.",
       "manual": "Set the delay and polarity by hand, in the speaker, amp or processor: this console's output can't.",
       "extra": {
         "label": "Apply also sets: {{list}}.",

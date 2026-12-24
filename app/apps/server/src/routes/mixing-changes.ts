@@ -99,7 +99,7 @@ async function applyAsTest(req: Request, userId: number | null) {
   return Response.json({ data: result }, { status: result.failed ? 502 : 200 })
 }
 
-/** /api/mixing changes, undo, the operator's locks and the safety limits. */
+/** /api/mixing changes, undo and the safety limits. */
 export async function answerMixingChanges(
   req: Request,
   url: URL,

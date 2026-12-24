@@ -570,7 +570,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addSongSources(rawDb),
   )
 
-  // Mixing's change log and the operator's locks (Changes, Undo, Manual).
+  // Mixing's change log (Changes, Undo).
   runStep('add_mixing_changes', 'Running add mixing changes migration', () =>
     addMixingChanges(rawDb),
   )

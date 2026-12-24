@@ -33,8 +33,8 @@ export interface ConsoleProbeOptions {
 
 /**
  * The ring-out's hands and ears on the connected console. The gain steps are one gesture (one logged change from
- * where it was to where it ends) and the notches go in the same group; written as the operator's, unlocked, like a
- * console setup, so the assistant's rate limits don't break the steps and automation isn't held off afterwards.
+ * where it was to where it ends) and the notches go in the same group; written as the operator's, like a console
+ * setup, so the assistant's rate limits don't break the steps.
  */
 export async function consoleProbe(
   options: ConsoleProbeOptions,

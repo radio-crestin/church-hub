@@ -190,7 +190,6 @@ export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
 
 export type SkipReason =
-  | 'locked'
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'

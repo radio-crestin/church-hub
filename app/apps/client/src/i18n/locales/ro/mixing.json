@@ -3402,9 +3402,9 @@
       "reset": "Înapoi la sugestii",
       "appliedAt": "Corecțiile din această măsurătoare sunt pe consolă din {{time}}.",
       "undone": "Consola are din nou valorile de dinainte.",
-      "skipped_one": "O valoare nu a fost scrisă: o ține operatorul sau a oprit-o o limită de siguranță.",
-      "skipped_few": "{{count}} valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
-      "skipped_other": "{{count}} de valori nu au fost scrise: le ține operatorul sau le-a oprit o limită de siguranță.",
+      "skipped_one": "O valoare nu a fost scrisă: a oprit-o o limită de siguranță.",
+      "skipped_few": "{{count}} valori nu au fost scrise: le-a oprit o limită de siguranță.",
+      "skipped_other": "{{count}} de valori nu au fost scrise: le-a oprit o limită de siguranță.",
       "manual": "Setează manual întârzierea și polaritatea, în boxă, amplificator sau procesor: ieșirea acestei console nu le are.",
       "extra": {
         "label": "Aplicarea setează și: {{list}}.",
