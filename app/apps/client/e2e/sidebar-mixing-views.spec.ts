@@ -208,7 +208,7 @@ test.describe('Sidebar: Mixing views', () => {
       await expect(rowOf(page, view).locator('svg')).toBeVisible()
     }
     const service = page.getByRole('link', { name: 'Service', exact: true })
-    await expect(service).toHaveAttribute('title', 'Service')
+    await expect(service).toHaveAttribute('data-tooltip', 'Service')
     await service.click()
     await expect(page).toHaveURL(/view=service/)
     await expect(service).toHaveAttribute('aria-current', 'page')

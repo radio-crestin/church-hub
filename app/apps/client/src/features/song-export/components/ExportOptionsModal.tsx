@@ -97,6 +97,7 @@ export function ExportOptionsModal({
             </h2>
           </div>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={onCancel}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"

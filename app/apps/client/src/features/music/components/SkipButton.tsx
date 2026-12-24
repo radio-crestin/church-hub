@@ -31,7 +31,6 @@ export function SkipButton({
       onClick={onSkip}
       disabled={disabled}
       aria-label={label}
-      title={label}
       data-testid={testId}
     >
       <Icon className="h-4 w-4" strokeWidth={1.5} />

@@ -103,7 +103,6 @@ export const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
           <button
             type="button"
             aria-label={clearLabel}
-            title={clearLabel}
             data-testid={testId ? `${testId}-clear` : undefined}
             onClick={onClear}
             className={`absolute top-1/2 -translate-y-1/2 rounded-md p-0.5 text-fg-hint outline-none before:absolute before:-inset-3 hover:text-fg focus-visible:ring-1 focus-visible:ring-focus [@media(pointer:fine)]:before:hidden ${

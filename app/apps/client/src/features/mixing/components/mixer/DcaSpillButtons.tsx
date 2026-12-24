@@ -37,7 +37,7 @@ export function DcaSpillButtons({
               type="button"
               aria-pressed={on}
               aria-label={t('mixer.spill.button', { name })}
-              title={t('mixer.spill.button', { name })}
+              data-tooltip={t('mixer.spill.button', { name })}
               onClick={() => onSpill(on ? null : dca.number)}
               data-testid={`mixing-dca-spill-${dca.number}`}
               className={`h-8 min-w-7 rounded-md px-1.5 text-sm font-medium tabular-nums transition-colors max-md:min-w-0 max-md:flex-1 pointer-coarse:h-11 md:pointer-coarse:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${

@@ -58,7 +58,7 @@ export function MuteGroupButtons({
               aria-pressed={muting}
               aria-label={t('mixer.muteGroups.button', { number })}
               aria-description={holds}
-              title={holds}
+              data-tooltip={holds}
               disabled={disabled || info.readonly}
               onClick={() =>
                 onWrite({

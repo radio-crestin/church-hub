@@ -49,7 +49,6 @@ export function GalleryItemCard({
           type="button"
           onClick={handleThumbnailClick}
           aria-label={t('item.preview')}
-          title={t('item.preview')}
           className="absolute inset-0 h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
         >
           <BackgroundMediaThumbnail media={media} />
@@ -71,7 +70,6 @@ export function GalleryItemCard({
             data-testid="gallery-item-delete"
             onClick={onDelete}
             aria-label={t('item.delete')}
-            title={t('item.delete')}
             className="absolute top-1.5 right-1.5 rounded-lg bg-black/60 p-1.5 text-white touch:before:absolute touch:before:-inset-2 touch:before:content-[''] transition-colors hover:bg-danger-fill focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.5} />

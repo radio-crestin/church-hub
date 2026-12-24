@@ -104,7 +104,6 @@ export function AnimationRow({
         <button
           type="button"
           data-testid="deck-editor-animation-remove"
-          title={t('deckEditor.animations.remove')}
           aria-label={t('deckEditor.animations.remove')}
           onClick={onRemove}
           className="rounded-lg p-1 text-fg-label hover:bg-hover hover:text-danger"

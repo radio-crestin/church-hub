@@ -59,7 +59,7 @@ export function LineCheckTable({ mics }: { mics: MicRow[] }) {
               <td className="py-2 pr-3 text-right tabular-nums text-fg-body">
                 {db(mic.deviationDb)}
               </td>
-              <td className="py-2 text-fg-body" title={mic.outlier}>
+              <td className="py-2 text-fg-body" data-tooltip={mic.outlier}>
                 {t(`lineCheck.verdicts.${mic.verdict}`)}
               </td>
             </tr>

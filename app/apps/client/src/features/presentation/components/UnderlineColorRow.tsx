@@ -36,7 +36,6 @@ export function UnderlineColorRow({
           <button
             key={name}
             type="button"
-            title={label}
             aria-label={label}
             onClick={() => onPick(color)}
             className={target}
@@ -48,7 +47,10 @@ export function UnderlineColorRow({
           </button>
         )
       })}
-      <label className={target} title={t('textStyle.underlineCustomColor')}>
+      <label
+        className={target}
+        data-tooltip={t('textStyle.underlineCustomColor')}
+      >
         <Palette size={16} strokeWidth={1.75} className="text-fg-label" />
         <input
           ref={customRef}

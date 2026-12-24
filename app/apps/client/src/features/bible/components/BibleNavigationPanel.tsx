@@ -609,7 +609,7 @@ export function BibleNavigationPanel({
                   ? 'bg-selected text-fg'
                   : 'text-fg-label hover:bg-hover hover:text-fg'
               } disabled:opacity-50 disabled:cursor-not-allowed`}
-              title={t('search.aiSearchTooltip')}
+              aria-label={t('search.aiSearchTooltip')}
             >
               <Sparkles className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -623,7 +623,7 @@ export function BibleNavigationPanel({
                 ? 'bg-selected text-fg'
                 : 'text-fg-label hover:bg-hover hover:text-fg'
             } disabled:opacity-50 disabled:cursor-not-allowed`}
-            title={t('search.fullTextSearchTooltip')}
+            aria-label={t('search.fullTextSearchTooltip')}
           >
             <Search className="w-4 h-4" strokeWidth={1.5} />
           </button>

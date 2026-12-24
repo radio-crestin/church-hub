@@ -126,7 +126,7 @@ export function ManagePluginsDialog({ onClose }: ManagePluginsDialogProps) {
           >
             <span
               className="min-w-0 flex-1 truncate font-mono text-xs text-fg-body"
-              title={folder.path}
+              data-tooltip={folder.path}
             >
               {folder.path}
             </span>

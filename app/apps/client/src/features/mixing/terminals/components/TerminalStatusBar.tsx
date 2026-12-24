@@ -85,7 +85,7 @@ export function TerminalStatusBar({
         <p
           data-testid="mixing-terminal-info"
           className="ml-auto min-w-0 truncate text-xs text-fg-hint max-md:hidden"
-          title={chosenFolder ?? undefined}
+          data-tooltip={chosenFolder ?? undefined}
         >
           {others > 0 && (
             <span className="tabular-nums">

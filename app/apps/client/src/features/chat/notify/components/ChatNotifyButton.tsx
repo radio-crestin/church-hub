@@ -17,7 +17,6 @@ export function ChatNotifyButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('notify.settingsTitle')}
-        title={t('notify.settingsTitle')}
         data-testid="chat-notify-button"
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus max-lg:h-11 max-lg:w-11"
       >

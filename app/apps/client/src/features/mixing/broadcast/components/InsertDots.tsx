@@ -6,7 +6,7 @@ export function InsertDots({ inserts }: { inserts: Insert[] }) {
   return (
     <span
       className="flex h-1.5 justify-center gap-1"
-      title={inserts.map((insert) => insert.id).join(', ') || undefined}
+      data-tooltip={inserts.map((insert) => insert.id).join(', ') || undefined}
     >
       {inserts.map((insert) => (
         <span
