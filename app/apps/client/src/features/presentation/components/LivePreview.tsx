@@ -2,14 +2,15 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isMobile } from '~/config'
-import { useLocalizedBookNames } from '~/features/bible/hooks'
 import { useMediaQuery } from '~/hooks/useMediaQuery'
+import { PreviewNotes } from './PreviewNotes'
 import { TypewriterContext } from './rendering/TypewriterContext'
 import { ScreenPreview } from './ScreenPreview'
 import { TextStyleContextMenu } from './TextStyleContextMenu'
 import { usePresentationState } from '../hooks'
-import { usePresentationContent } from '../hooks/usePresentationContent'
 import { usePreviewScreen } from '../hooks/usePreviewScreen'
+import { useScreenContent } from '../hooks/useScreenContent'
+import { useScreenSize } from '../hooks/useScreenSize'
 import {
   useAddSlideHighlight,
   useRemoveSlideHighlight,
@@ -17,7 +18,7 @@ import {
   useSlideHighlights,
 } from '../hooks/useSlideHighlights'
 import { useTextSelection } from '../hooks/useTextSelection'
-import type { ClockOverride, TemporaryContent, TextStyleRange } from '../types'
+import type { TemporaryContent, TextStyleRange } from '../types'
 
 // Default highlight color
 const DEFAULT_HIGHLIGHT_COLOR = '#FFFF00'
@@ -49,12 +50,6 @@ interface LivePreviewProps {
    */
   previewContent?: TemporaryContent | null
   /**
-   * A clock shown in place of the preview screen's own one, on every content
-   * type. Only the Control Room sets it; everywhere else the preview mirrors
-   * the screen's clock exactly.
-   */
-  clockOverride?: ClockOverride
-  /**
    * Plain black behind the text instead of the background (the song page's
    * "Background" toggle). Only this preview changes, never the screens.
    */
@@ -67,9 +62,12 @@ interface LivePreviewProps {
   playVideo?: boolean
 }
 
+/**
+ * The preview screen's picture as it is on the projector now, only smaller;
+ * what it draws differently on purpose is noted on it (PreviewNotes).
+ */
 export function LivePreview({
   previewContent = null,
-  clockOverride,
   hideBackground = false,
   playVideo = !isMobile(),
 }: LivePreviewProps) {
@@ -82,7 +80,6 @@ export function LivePreview({
     isLoading: screenLoading,
     canView: canViewScreens,
   } = usePreviewScreen()
-  const { getBookName } = useLocalizedBookNames()
   // The operator's own preview types like the screen, unless they asked
   // their system for less motion.
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -116,12 +113,12 @@ export function LivePreview({
     morphLines,
     isVisible,
     leaving,
+    nextSlideData,
     share,
+    showsOwnChords,
     isDrawing,
-  } = usePresentationContent({
+  } = useScreenContent({
     screen: ownScreen,
-    includeNextSlide: false,
-    getBookName,
     previewContent,
     ownChords: true,
   })
@@ -233,16 +230,15 @@ export function LivePreview({
 
   // Keep the preview in the projected screen's own proportions (16:9 until the
   // screen's size is known), so elements land where they do on the screen.
-  const screenWidth = screen?.width ?? previewScreen?.width
-  const screenHeight = screen?.height ?? previewScreen?.height
-  const aspectRatio =
-    screenWidth && screenHeight ? `${screenWidth} / ${screenHeight}` : '16 / 9'
+  const screenSize = useScreenSize(screen ?? previewScreen)
+  const aspectRatio = screenSize
+    ? `${screenSize.width} / ${screenSize.height}`
+    : '16 / 9'
   // Inside a size container (a PreviewStage's screen area, which already
   // leaves the controls their row), the frame is as large as the area allows
   // both ways. Outside one, cqh falls back to the viewport and the width stays
   // 100%.
-  const ratio =
-    screenWidth && screenHeight ? screenWidth / screenHeight : 16 / 9
+  const ratio = screenSize ? screenSize.width / screenSize.height : 16 / 9
   const frameStyle = {
     aspectRatio,
     width: `min(100%, calc(100cqh * ${ratio}))`,
@@ -286,15 +282,16 @@ export function LivePreview({
           <TypewriterContext value={!reducedMotion}>
             <ScreenPreview
               screen={screen}
+              screenSize={screenSize}
               contentType={contentType}
               contentData={contentData}
               contentKey={contentKey}
               morphLines={morphLines}
               isVisible={isVisible}
               leaving={leaving}
+              nextSlideData={nextSlideData}
               share={share}
               styleRanges={styleRanges}
-              clockOverride={clockOverride}
               hideBackground={hideBackground}
               playVideo={playVideo}
               crossfadeBackground
@@ -313,6 +310,10 @@ export function LivePreview({
             />
           )}
         </div>
+        <PreviewNotes
+          backgroundHidden={hideBackground}
+          ownChords={showsOwnChords}
+        />
       </div>
     </div>
   )
