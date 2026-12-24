@@ -24,6 +24,10 @@ export interface FakeObsSync {
   setStreaming: (active: boolean) => void
   /** How far OBS played each media source since it opened it, in ms (GetMediaInputStatus). */
   setMediaCursor: (cursor: () => number | null) => void
+  /** The room's sounds the stream heard, each time they changed: a microphone, the mixer, Church Hub's mix once it plays. */
+  heard: { at: number; names: string[] }[]
+  /** The computer's sound devices, as OBS offers them to an input. */
+  devices: { itemName: string; itemValue: string; itemEnabled: boolean }[]
   /** Every request, in order. */
   requests: { requestType: string; requestData: Record<string, unknown> }[]
   /** Whether it records now. */
@@ -54,6 +58,8 @@ export interface FakeInput {
   latencyMs?: number
   /** The mixer's audio: the beeps are on it. */
   mixer?: boolean
+  /** Its device didn't open: no sound comes in, not even silence. */
+  unplugged?: boolean
   /** The mixer's audio through Church Hub: how much later than the straight one. */
   laterMs?: number
 }
@@ -81,10 +87,14 @@ const OP = {
   Hello: 0,
   Identify: 1,
   Identified: 2,
+  Reidentify: 3,
   Event: 5,
   Request: 6,
   RequestResponse: 7,
 }
+
+/** The event subscription for InputVolumeMeters. */
+const LEVELS = 1 << 16
 
 class ObsError extends Error {
   constructor(
@@ -177,6 +187,29 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
   const heardNow = () => inputs.filter((i) => i.mixer && !i.muted)
   let mediaCursor: () => number | null = () => null
   const requests: FakeObsSync['requests'] = []
+  const devices: FakeObsSync['devices'] = []
+  const isActive = ({ inputName }: FakeInput) =>
+    Object.values(globalAudio).includes(inputName) ||
+    (scenes.get(program) ?? []).some(
+      (i) => i.sourceName === inputName && i.enabled,
+    )
+  const heard: FakeObsSync['heard'] = []
+  const noteHeard = () => {
+    const names = inputs
+      .filter(
+        (i) =>
+          i.audio &&
+          !i.muted &&
+          isActive(i) &&
+          (i.inputKind.endsWith('input_capture') ||
+            (i.inputKind === 'ffmpeg_source' && mediaCursor() !== null)),
+      )
+      .map((i) => i.inputName)
+      .sort()
+    if (heard.at(-1)?.names.join() !== names.join()) {
+      heard.push({ at: Date.now(), names })
+    }
+  }
 
   const server = new WebSocketServer({
     host: '127.0.0.1',
@@ -392,13 +425,43 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       }
       case 'SetSceneItemTransform':
         return {}
-      case 'CreateInput':
+      case 'SetSceneItemEnabled': {
+        const found = scene(data.sceneName).find(
+          (i) => i.sceneItemId === data.sceneItemId,
+        )
+        if (!found) throw new ObsError(600, 'No scene item was found.')
+        found.enabled = data.sceneItemEnabled === true
+        return {}
+      }
+      case 'CreateInput': {
+        const inputName = String(data.inputName)
+        if (inputs.some((i) => i.inputName === inputName))
+          throw new ObsError(601, 'A source already exists by that input name.')
         inputs.push({
-          ...sound(String(data.inputName), String(data.inputKind), '', true),
+          ...sound(inputName, String(data.inputKind), '', true),
           settings: data.inputSettings as Record<string, unknown>,
         })
-        scene(data.sceneName).push(item(String(data.inputName)))
+        const created = {
+          ...item(inputName),
+          enabled: data.sceneItemEnabled !== false,
+        }
+        scene(data.sceneName).push(created)
+        return { sceneItemId: created.sceneItemId }
+      }
+      case 'SetInputSettings':
+        Object.assign(input(data).settings, data.inputSettings)
         return {}
+      case 'GetInputKindList':
+        return {
+          inputKinds: [
+            'coreaudio_input_capture',
+            'av_capture_input',
+            'ffmpeg_source',
+          ],
+        }
+      case 'GetInputPropertiesListPropertyItems':
+        input(data)
+        return { propertyItems: devices }
       case 'RemoveInput': {
         inputs.splice(inputs.indexOf(input(data)), 1)
         for (const [name, items] of scenes) {
@@ -515,6 +578,8 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
 
   server.on('connection', (ws) => {
     send(ws, OP.Hello, { obsWebSocketVersion: '5.6.0', rpcVersion: 1 })
+    let levels: ReturnType<typeof setInterval> | undefined
+    ws.on('close', () => clearInterval(levels))
     ws.on('message', async (raw) => {
       const { op, d } = JSON.parse(raw.toString()) as {
         op: number
@@ -524,12 +589,32 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         send(ws, OP.Identified, { negotiatedRpcVersion: 1 })
         return
       }
+      if (op === OP.Reidentify) {
+        clearInterval(levels)
+        if (Number(d.eventSubscriptions) & LEVELS) {
+          levels = setInterval(() => {
+            const active = inputs.filter((i) => i.audio && isActive(i))
+            send(ws, OP.Event, {
+              eventType: 'InputVolumeMeters',
+              eventData: {
+                inputs: active.map((i) => ({
+                  inputName: i.inputName,
+                  inputLevelsMul: i.unplugged ? [] : [[0, 0, 0]],
+                })),
+              },
+            })
+          }, 50)
+        }
+        send(ws, OP.Identified, { negotiatedRpcVersion: 1 })
+        return
+      }
       if (op !== OP.Request) return
       const requestType = String(d.requestType)
       const requestData = (d.requestData ?? {}) as Record<string, unknown>
       requests.push({ requestType, requestData })
       try {
         const responseData = await answer(requestType, requestData)
+        noteHeard()
         send(ws, OP.RequestResponse, {
           requestType,
           requestId: d.requestId,
@@ -560,10 +645,17 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     program: () => program,
     setStreaming: (active) => {
       streaming = active
+      emit('StreamStateChanged', {
+        outputActive: active,
+        outputState: `OBS_WEBSOCKET_OUTPUT_${active ? 'STARTED' : 'STOPPED'}`,
+      })
     },
     setMediaCursor: (cursor) => {
       mediaCursor = cursor
+      noteHeard()
     },
+    heard,
+    devices,
     requests,
     recording: () => recordingSince !== null,
     dropClients: () => {

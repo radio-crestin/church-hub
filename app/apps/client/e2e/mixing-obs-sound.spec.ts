@@ -9,10 +9,11 @@ import {
 import { setAppLanguage } from './helpers/app-language'
 
 /**
- * Settings › Livestream › OBS › Sound in OBS (CH-381): where AI Mixing is in use, one choice says whose sound OBS
- * plays; choosing Church Hub shows it is being switched and then chosen; a switch that can't be made says why and
- * keeps the choice; beside it, that AI Mixing's setup was copied and what of it wasn't, in the person's language. On
- * a phone its choices take a finger and nothing runs off its side.
+ * Settings › Livestream › OBS › Sound in OBS (CH-381, CH-382): one choice says where OBS gets its sound: Church Hub,
+ * straight from the mixer, or AI Mixing where it is in use. The first change says what it does in OBS and is agreed
+ * to; choosing Church Hub shows it is being switched and then chosen; a switch that can't be made says why and keeps
+ * the choice; one chosen during a service waits; OBS can be put back. Beside it, that AI Mixing's setup was copied
+ * and what of it wasn't, in the person's language. On a phone its choices take a finger and nothing runs off its side.
  */
 
 test.describe.configure({ mode: 'serial' })
@@ -71,7 +72,16 @@ test.describe('Settings: whose sound OBS plays', () => {
       'An installed VST3 plug-in on Pastor',
     )
 
+    // The first change in this OBS: what it does there, agreed to first.
     await churchHub.click()
+    const confirm = page.getByTestId('obs-sound-confirm')
+    await expect(confirm).toContainText('AI Mixing’s source is hidden.')
+    await confirm.getByRole('button', { name: 'Leave it as it is' }).click()
+    await expect(confirm).toBeHidden()
+    await expect(aiMixing).toBeChecked()
+    expect(church.obs.shownIn(MIX)).toEqual([])
+    await churchHub.click()
+    await confirm.getByRole('button', { name: 'Change the sound' }).click()
     await expect(churchHub).toHaveAttribute('aria-busy', 'true')
     await church.playMix()
     await expect(churchHub).toBeChecked()
@@ -83,6 +93,15 @@ test.describe('Settings: whose sound OBS plays', () => {
     expect(church.obs.shownIn(AI_MIXING)).toEqual(['Live', 'Sound'])
     await expect.poll(() => church.obs.shownIn(MIX)).toEqual([])
     await church.stopReaders()
+
+    await section.getByTestId('obs-sound-put-back').click()
+    await page
+      .getByTestId('obs-sound-put-back-confirm')
+      .getByRole('button', { name: 'Put OBS back' })
+      .click()
+    await expect(section.getByTestId('obs-sound-put-back')).toHaveCount(0)
+    await expect(aiMixing).toBeChecked()
+    expect(church.obs.shownIn(AI_MIXING)).toEqual(['Live', 'Sound'])
     await page.context().close()
   })
 
@@ -101,6 +120,10 @@ test.describe('Settings: whose sound OBS plays', () => {
     ).toBeLessThanOrEqual(0)
 
     await churchHub.click()
+    await page
+      .getByTestId('obs-sound-confirm')
+      .getByRole('button', { name: 'Schimbă sunetul' })
+      .click()
     // Nothing reads the mix: OBS gets its 15 seconds.
     await expect(section.getByRole('alert')).toContainText(
       'Mixajul din Church Hub nu a ajuns în OBS',
@@ -111,20 +134,32 @@ test.describe('Settings: whose sound OBS plays', () => {
     ).toBeChecked()
 
     church.obs.setStreaming(true)
-    await expect(section.getByTestId('obs-sound-blocked')).toHaveText(
-      'O slujbă e în direct. Poți schimba după ce se termină.',
+    await expect(section.getByTestId('obs-sound-hint')).toHaveText(
+      'Slujba e în direct. Schimbarea aleasă acum se face după ce se termină.',
     )
-    await expect(churchHub).toBeDisabled()
+    await churchHub.click()
+    await page
+      .getByTestId('obs-sound-confirm')
+      .getByRole('button', { name: 'Schimbă sunetul' })
+      .click()
+    const waiting = section.getByTestId('obs-sound-waiting')
+    await expect(waiting).toContainText('Sunetul trece pe „Church Hub”')
+    await waiting.getByTestId('obs-sound-keep').click()
+    await expect(waiting).toBeHidden()
     church.obs.setStreaming(false)
-    await expect(churchHub).toBeEnabled()
     await page.context().close()
   })
 
-  test('a computer without AI Mixing has nothing to choose', async ({
+  test('a computer without AI Mixing: Church Hub is chosen before OBS is connected', async ({
     page,
   }) => {
+    await setAppLanguage(page, 'en')
     await page.goto(OBS_SETTINGS)
-    await expect(page.getByTestId('obs-settings-camera-sync')).toBeVisible()
-    await expect(page.getByTestId('obs-settings-sound')).toHaveCount(0)
+    const section = page.getByTestId('obs-settings-sound')
+    await expect(section.getByRole('radio')).toHaveCount(2)
+    await expect(section.getByTestId('obs-sound-church-hub')).toBeChecked()
+    await expect(section.getByTestId('obs-sound-hint')).toHaveText(
+      'Connect OBS above, and Church Hub sets its sound up.',
+    )
   })
 })
