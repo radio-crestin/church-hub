@@ -36,6 +36,7 @@ import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
 import { DATA_NOTICE_PATH, handleDataNoticeRoutes } from '../routes/data-notice'
+import { handleFeedbackRoutes } from '../routes/feedback'
 import { handleLanAccessRoutes } from '../routes/lan-access'
 import { handleLiveTranslationRoutes } from '../routes/live-translation'
 import { handleLivestreamRoutes } from '../routes/livestream'
@@ -2342,6 +2343,10 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (songLibraryResponse) return handleCors(req, songLibraryResponse)
+
+    // What people send with the sidebar's Feedback button
+    const feedbackResponse = await handleFeedbackRoutes(req, url)
+    if (feedbackResponse) return handleCors(req, feedbackResponse)
 
     // Songs shared by a link: their public page (T-177)
     const songLinkResponse = await handleSongLinkRoutes(
