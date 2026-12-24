@@ -1,7 +1,12 @@
 import { midiAudioPath } from './midiStore'
 import { renderMidiAudio } from './renderMidiAudio'
 import type { MidiAudio } from './types'
-import { executeCommand, getPlayerState, playAudioFile } from '../music-player'
+import {
+  executeCommand,
+  getPlaybackSeconds,
+  getPlayerState,
+  playAudioFile,
+} from '../music-player'
 
 /** Seconds from the end at which a stopped player counts as finished. */
 const END_SLACK_SECONDS = 0.5
@@ -30,16 +35,14 @@ export type MidiAudioPosition =
   | { state: 'gone' }
 
 /**
- * Where the player is in the MIDI file's audio. Between the player's state
- * polls the position is carried on by the clock.
+ * Where the player is in the MIDI file's audio.
  */
 export function midiAudioPosition(audio: MidiAudio): MidiAudioPosition {
   const player = getPlayerState()
   if (player.currentTrack?.path !== midiAudioPath(audio))
     return { state: 'gone' }
   if (player.isPlaying) {
-    const sincePoll = (Date.now() - player.updatedAt) / 1000
-    return { state: 'playing', seconds: player.currentTime + sincePoll }
+    return { state: 'playing', seconds: getPlaybackSeconds() }
   }
   const ended =
     player.duration > 0 &&

@@ -8,12 +8,14 @@ import {
   saveMidiFile,
   stopMidiAudio,
 } from '../service/midi-audio'
+import { getFileById } from '../service/music'
 import {
   getScheduleItemById,
   midiAudioOf,
   setScheduleItemMidi,
   setScheduleItemMidiVerseTimes,
 } from '../service/schedules'
+import { getMusicTiming, libraryMidiAudio } from '../service/song-music'
 import type { Permission } from '../service/users'
 import { createLogger } from '../utils/logger'
 
@@ -28,6 +30,7 @@ const MIDI_PATH = /^\/api\/schedules\/(\d+)\/items\/(\d+)\/midi(\/[a-z-]+)?$/
 /**
  * A song item's MIDI file in a presentation (service/midi-audio):
  * - PUT    …/items/:itemId/midi?name=  raw .mid body → the item's midi
+ * - PUT    …/items/:itemId/midi/song-music  { fileId } the song's linked MIDI
  * - DELETE …/items/:itemId/midi
  * - PUT    …/items/:itemId/midi/verse-times  { verseTimes: number[] | null }
  * - POST   …/items/:itemId/midi/play   { fromSeconds? } plays it (to sync)
@@ -93,6 +96,29 @@ export async function handleScheduleMidiRoutes(
     // Rendered now, so the run starts its music without waiting.
     renderMidiAudio(midiAudioOf(midi)).catch((error) => {
       logger.error(`Rendering MIDI ${fileName} failed: ${error}`)
+    })
+    return respond(200, { data: getScheduleItemById(itemId)?.midi ?? null })
+  }
+
+  if (req.method === 'PUT' && action === '/song-music') {
+    const body = (await req.json().catch(() => null)) as {
+      fileId?: unknown
+    } | null
+    const file = getFileById(Number(body?.fileId))
+    if (file?.format !== 'midi' || file.song?.id !== item.songId) {
+      return respond(404, { error: "Not one of the song's MIDI files" })
+    }
+    const audio = await libraryMidiAudio(file.path)
+    const timing = await getMusicTiming(file)
+    setScheduleItemMidi(scheduleId, itemId, {
+      hash: audio.hash,
+      fileName: file.filename,
+      durationSeconds: audio.seconds,
+      repeats: audio.repeats,
+      verseTimes: timing?.source === 'even' ? null : (timing?.times ?? null),
+    })
+    renderMidiAudio(audio).catch((error) => {
+      logger.error(`Rendering MIDI ${file.filename} failed: ${error}`)
     })
     return respond(200, { data: getScheduleItemById(itemId)?.midi ?? null })
   }

@@ -451,6 +451,13 @@ export function runMigrations(rawDb: Database): MigrationResult {
     () => extractKeylinesFromSlides(rawDb),
   )
 
+  // The song of each music file: moving the sample hymns moves their links.
+  runStep(
+    'add_song_music_links',
+    'Running add song music links migration',
+    () => addSongMusicLinks(rawDb),
+  )
+
   // Seed sample music (only if no music folders exist yet)
   runStep('seed_sample_music', 'Seeding sample music', () =>
     seedSampleMusic(rawDb),
@@ -535,16 +542,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'Running add schedule item MIDI migration',
     () => addScheduleItemMidi(rawDb),
   )
-  // How often a song item's tune plays, and the song of each music file.
+  // How often a song item's tune plays.
   runStep(
     'add_schedule_item_midi_repeats',
     'Running add schedule item MIDI repeats migration',
     () => addScheduleItemMidiRepeats(rawDb),
-  )
-  runStep(
-    'add_song_music_links',
-    'Running add song music links migration',
-    () => addSongMusicLinks(rawDb),
   )
 
   // Presentations inside presentations, and the control room's queue.
