@@ -556,6 +556,14 @@ test('a presentation keeps its MIDI and verse times, and can take the song’s f
   })
   const before = await midiOf()
 
+  await test.step('its sound is made again when it is opened without one', async () => {
+    const sounds = () => globSync(join(MIDI_CACHE, `${before.hash}-*.wav`))
+    await expect.poll(sounds).toHaveLength(1)
+    rmSync(sounds()[0])
+    await midiOf()
+    await expect.poll(sounds).toHaveLength(1)
+  })
+
   // Linking the song, and timing its file, never touches the presentation.
   await linkAll(request, [
     [0, 3, 6],
@@ -576,15 +584,6 @@ test('a presentation keeps its MIDI and verse times, and can take the song’s f
   expect(await midiOf()).toMatchObject({
     fileName: fileOf(872),
     verseTimes: [0, 2, 7],
-  })
-
-  await test.step('its sound is ready again once it is opened', async () => {
-    const { hash } = (await midiOf()) as { hash: string }
-    const sounds = () => globSync(join(MIDI_CACHE, `${hash}-*.wav`))
-    await expect.poll(sounds).not.toHaveLength(0)
-    for (const sound of sounds()) rmSync(sound)
-    await midiOf()
-    await expect.poll(sounds).not.toHaveLength(0)
   })
   await request.delete(`/api/schedules/${schedule.id}`)
 })
