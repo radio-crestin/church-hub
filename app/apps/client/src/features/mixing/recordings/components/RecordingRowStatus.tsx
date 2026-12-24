@@ -6,7 +6,7 @@ import type { Recording } from '../types'
 
 /**
  * A row's status: recording, importing with its progress, interrupted with
- * why; the audio it lost, if any, after it; nothing for a clean take.
+ * why; what it lost, if anything, after it; nothing for a clean take.
  */
 export function RecordingRowStatus({ recording }: { recording: Recording }) {
   const { t } = useTranslation('mixing')
@@ -59,5 +59,14 @@ export function RecordingRowStatus({ recording }: { recording: Recording }) {
       </>
     )
   }
-  return dropped
+  return (
+    <>
+      {(recording.imported?.missing?.length ?? 0) > 0 && (
+        <span className="shrink-0 text-xs text-warning">
+          {t('recordings.status.incomplete')}
+        </span>
+      )}
+      {dropped}
+    </>
+  )
 }

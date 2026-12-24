@@ -1503,7 +1503,8 @@
       "interrupted": "Întreruptă",
       "interruptedWhy": "Întreruptă. {{why}}",
       "dropped": "{{lost}} pierdute",
-      "droppedHint": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul în timpul înregistrării"
+      "droppedHint": "S-au pierdut {{lost}} de sunet: calculatorul nu a ținut pasul în timpul înregistrării",
+      "incomplete": "Incompletă"
     },
     "row": {
       "tracks_one": "{{count}} pistă",
@@ -1577,7 +1578,7 @@
     "import": {
       "open": "Importă",
       "title": "Importă o înregistrare",
-      "hint": "Alege o sesiune (Waveform, Reaper, Ableton Live) sau un dosar cu fișiere audio de pe calculatorul pe care rulează Church Hub.",
+      "hint": "Alege o sesiune (Waveform, Reaper, Ableton Live), un dosar cu fișiere audio sau o copie a dosarului cu înregistrări din AI Mixing, de pe calculatorul pe care rulează Church Hub.",
       "path": "Dosar",
       "audioHere_one": "{{count}} fișier audio în acest dosar",
       "audioHere_few": "{{count}} fișiere audio în acest dosar",
@@ -1601,6 +1602,38 @@
       "start_few": "Importă {{count}} piste",
       "start_other": "Importă {{count}} de piste",
       "back": "Înapoi"
+    },
+    "aiMixing": {
+      "title": "Înregistrările din AI Mixing",
+      "onComputer_one": "{{count}} înregistrare din AI Mixing pe acest calculator",
+      "onComputer_few": "{{count}} înregistrări din AI Mixing pe acest calculator",
+      "onComputer_other": "{{count}} de înregistrări din AI Mixing pe acest calculator",
+      "inFolder_one": "{{count}} înregistrare din AI Mixing în acest dosar",
+      "inFolder_few": "{{count}} înregistrări din AI Mixing în acest dosar",
+      "inFolder_other": "{{count}} de înregistrări din AI Mixing în acest dosar",
+      "choose": "Alege",
+      "hint": "Fiecare vine cu numele, data, pistele, canalele și notițele ei. Sunetul se copiază, așa că se aude aici și fără AI Mixing.",
+      "looking": "Se caută înregistrările…",
+      "none": "Nicio înregistrare din AI Mixing aici.",
+      "all": "Alege tot",
+      "interrupted": "S-a întrerupt în timpul înregistrării.",
+      "state": {
+        "here": "Este deja aici",
+        "importing": "Se importă",
+        "running": "Încă se înregistrează",
+        "silent": "Nu mai are sunet"
+      },
+      "space": "Ocupă {{size}}, liber {{free}}",
+      "noSpace": "Ocupă {{size}}, dar e liber doar {{free}}. Alege mai puține.",
+      "start_one": "Importă {{count}} înregistrare",
+      "start_few": "Importă {{count}} înregistrări",
+      "start_other": "Importă {{count}} de înregistrări",
+      "progress": "Importul din AI Mixing",
+      "importing_one": "Se importă din AI Mixing: {{done}} din {{count}} înregistrare",
+      "importing_few": "Se importă din AI Mixing: {{done}} din {{count}} înregistrări",
+      "importing_other": "Se importă din AI Mixing: {{done}} din {{count}} de înregistrări",
+      "waiting": "În așteptare. {{why}} Continuă singur.",
+      "cancelMessage": "Înregistrările deja importate rămân. Celelalte se scot din listă și le poți importa din nou."
     },
     "settings": {
       "title": "Setările înregistrării",
@@ -2491,6 +2524,22 @@
         "output": "Unde merge mixajul. AI Mixing îl trimitea prin plug-inul lui pentru OBS; aici alegi din Ieșire.",
         "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
       }
+    },
+    "aiMixingRecordings": {
+      "missing": {
+        "details": "Fișierul cu detaliile ei lipsea sau era stricat, așa că pistele au numele fișierelor lor.",
+        "sound": "Nu s-a găsit sunetul pentru: {{tracks}}.",
+        "notes": "Unele notițe nu s-au putut citi."
+      },
+      "interrupted": "AI Mixing s-a oprit înainte de final. Sunetul de până atunci este aici.",
+      "interruptedWhy": "S-a întrerupt în AI Mixing: {{why}}",
+      "hold": {
+        "live": "O slujbă e în direct, așa că importul așteaptă până se termină.",
+        "recording": "Se înregistrează acum, așa că importul așteaptă până se termină.",
+        "aiMixing": "AI Mixing înregistrează acum, așa că importul așteaptă până termină."
+      },
+      "noSpace": "Nu e destul loc liber pe acest calculator. Alege mai puține înregistrări.",
+      "gone": "Unele dintre aceste înregistrări nu mai sunt acolo. Mergi înapoi și alege din nou."
     }
   },
   "terminals": {
