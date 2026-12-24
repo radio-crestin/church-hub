@@ -49,6 +49,9 @@ export function useBatchImportSongs() {
             songs: batch.map((song) => ({
               title: song.title,
               alternateTitles: song.alternateTitles,
+              sourceId: song.sourceId,
+              sourceSongId: song.sourceSongId,
+              tagNames: song.tagNames,
               categoryId: input.categoryId,
               sourceFilename: song.sourceFilename,
               slides: song.slides,
