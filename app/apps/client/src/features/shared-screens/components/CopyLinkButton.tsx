@@ -49,7 +49,7 @@ export function CopyLinkButton({
       size={compact ? 'icon' : undefined}
       onClick={async () => setCopied(await copy(url))}
       aria-label={compact ? label : undefined}
-      title={label}
+      data-tooltip={label}
       data-testid={testId}
       data-copied={copied}
       className={className}

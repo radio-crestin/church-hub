@@ -44,7 +44,6 @@ export function MusicVolumePopover({
         {...buttonProps}
         aria-label={label}
         aria-expanded={anchor !== null}
-        title={label}
         data-testid={testId}
       >
         <Icon className="h-4 w-4" strokeWidth={1.5} />

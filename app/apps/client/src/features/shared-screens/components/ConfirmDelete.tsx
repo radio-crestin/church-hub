@@ -30,7 +30,6 @@ export function ConfirmDelete({
         size="icon"
         onClick={() => setAsking(true)}
         aria-label={t('settings:sections.screens.share.delete')}
-        title={t('settings:sections.screens.share.delete')}
         data-testid={testId}
         className="max-sm:size-11"
       >

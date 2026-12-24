@@ -24,7 +24,7 @@ export function ImportChannels({ channels }: Pick<MixSummary, 'channels'>) {
             key={name}
             className="grid grid-cols-[minmax(0,2fr)_4rem_minmax(0,3fr)] items-baseline gap-x-3 px-3 py-1.5 text-sm"
           >
-            <span className="truncate text-fg" title={name}>
+            <span className="truncate text-fg" data-tooltip={name}>
               {name}
             </span>
             <span className="whitespace-nowrap tabular-nums text-fg-hint">

@@ -707,7 +707,7 @@ export function ScreenRenderer({
                 type="button"
                 onClick={() => navigate({ to: '/settings' })}
                 className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                title={t('displayControls.exitKiosk')}
+                aria-label={t('displayControls.exitKiosk')}
               >
                 <Minimize size={20} />
               </button>
@@ -718,7 +718,7 @@ export function ScreenRenderer({
                   type="button"
                   onClick={toggleFullscreen}
                   className="p-2 rounded-lg bg-black/50 hover:bg-black/70 text-white transition-colors"
-                  title={
+                  aria-label={
                     isFullscreen
                       ? t('displayControls.exitFull')
                       : t('displayControls.enterFull')

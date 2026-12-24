@@ -103,7 +103,6 @@ export function PreviewScreenPicker({
                   role="menuitem"
                   data-testid={`preview-screen-edit-${screen.id}`}
                   aria-label={t('quickScreenEdit.edit', { name: screen.name })}
-                  title={t('quickScreenEdit.edit', { name: screen.name })}
                   onClick={() => {
                     close()
                     openQuickScreenEdit({ screenId: screen.id, previewContent })

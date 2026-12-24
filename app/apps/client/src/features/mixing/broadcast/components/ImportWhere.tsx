@@ -20,7 +20,7 @@ export function ImportWhere({ looked }: { looked: string[] }) {
       className="flex flex-col gap-4 text-sm"
       data-testid="broadcast-import-missing"
     >
-      <p className="font-medium text-fg" title={looked.join('\n')}>
+      <p className="font-medium text-fg" data-tooltip={looked.join('\n')}>
         {t('broadcast.import.notFound')}
       </p>
       <div className="flex flex-col gap-1.5">

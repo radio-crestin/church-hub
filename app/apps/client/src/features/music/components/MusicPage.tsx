@@ -183,6 +183,7 @@ export function MusicPage() {
             <Button
               variant="secondary"
               onClick={() => setNewPlaylist({})}
+              aria-label={t('playlist.new')}
               className="shrink-0"
               data-testid="music-new-playlist"
             >

@@ -68,7 +68,7 @@ export function DeskStrip({
       >
         <span
           className="block truncate text-xs font-semibold text-fg"
-          title={name}
+          data-tooltip={name}
         >
           {name}
         </span>

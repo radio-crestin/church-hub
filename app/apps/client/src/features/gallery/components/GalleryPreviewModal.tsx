@@ -95,7 +95,6 @@ export function GalleryPreviewModal({
                 data-testid="gallery-preview-close"
                 onClick={onClose}
                 aria-label={t('preview.close')}
-                title={t('preview.close')}
                 className="shrink-0 rounded-lg p-2 text-white/70 transition-colors hover:bg-white/10 hover:text-white pointer-coarse:p-3.5"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />

@@ -127,7 +127,7 @@ export function ScreenMonitorPicker({ screen }: ScreenMonitorPickerProps) {
           variant="ghost"
           size="sm"
           onClick={() => identifyMonitors()}
-          title={t('presentation:screens.monitor.identifyTooltip')}
+          data-tooltip={t('presentation:screens.monitor.identifyTooltip')}
         >
           <ScanSearch size={16} strokeWidth={1.5} />
           <span className="ml-1">

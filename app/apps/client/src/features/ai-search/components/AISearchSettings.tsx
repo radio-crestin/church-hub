@@ -119,6 +119,7 @@ export function AISearchSettings({ configKey }: AISearchSettingsProps) {
             type="button"
             role="switch"
             aria-checked={localConfig.enabled}
+            aria-label={t(`${i18nPrefix}.enable.label`)}
             onClick={() => updateField('enabled', !localConfig.enabled)}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
               localConfig.enabled ? 'bg-primary' : 'bg-field'
@@ -146,6 +147,7 @@ export function AISearchSettings({ configKey }: AISearchSettingsProps) {
             type="button"
             role="switch"
             aria-checked={localConfig.analyzeResults ?? false}
+            aria-label={t(`${i18nPrefix}.analyzeResults.label`)}
             onClick={() =>
               updateField('analyzeResults', !localConfig.analyzeResults)
             }
@@ -211,6 +213,11 @@ export function AISearchSettings({ configKey }: AISearchSettingsProps) {
             <button
               type="button"
               onClick={() => setShowApiKey(!showApiKey)}
+              aria-label={t(
+                showApiKey
+                  ? 'common:buttons.hideKey'
+                  : 'common:buttons.showKey',
+              )}
               className="absolute right-3 top-1/2 transform -translate-y-1/2 text-fg-hint hover:text-fg-label"
             >
               {showApiKey ? (

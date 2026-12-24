@@ -160,7 +160,7 @@ export function ControlRoom({
                   onClick={() => clearHighlights.mutate()}
                   disabled={clearHighlights.isPending}
                   className={ICON_BUTTON_CLASS}
-                  title={t('presentation:controls.clearHighlights')}
+                  aria-label={t('presentation:controls.clearHighlights')}
                 >
                   {clearHighlights.isPending ? (
                     <Loader2
@@ -182,7 +182,7 @@ export function ControlRoom({
                   onClick={handleHide}
                   disabled={clearSlide.isPending}
                   className={HEADER_BUTTON_CLASS}
-                  title={`${t('presentation:controls.hide')} (Esc)`}
+                  data-tooltip={`${t('presentation:controls.hide')} (Esc)`}
                 >
                   {clearSlide.isPending ? (
                     <Loader2
@@ -202,7 +202,7 @@ export function ControlRoom({
                   onClick={handleShow}
                   disabled={!hasContent || showSlideCommand.isPending}
                   className={HEADER_BUTTON_CLASS}
-                  title={t('presentation:controls.show')}
+                  data-tooltip={t('presentation:controls.show')}
                 >
                   {showSlideCommand.isPending ? (
                     <Loader2

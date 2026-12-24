@@ -48,7 +48,7 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
           aria-controls="mixing-view-panel"
           aria-keyshortcuts={String(MIXING_VIEWS.indexOf(view) + 1)}
           tabIndex={view === value ? 0 : -1}
-          title={t('sidebar:mixingViews.shortcut', {
+          data-tooltip={t('sidebar:mixingViews.shortcut', {
             view: t(`sidebar:mixingViews.${view}`),
             key: MIXING_VIEWS.indexOf(view) + 1,
           })}

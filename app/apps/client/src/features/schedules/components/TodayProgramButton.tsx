@@ -25,7 +25,7 @@ export function TodayProgramButton({
       type="button"
       onClick={onClick}
       disabled={disabled || isPending}
-      title={hint}
+      data-tooltip={hint}
       aria-label={hint}
       data-testid={testId}
       className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 text-sm font-medium rounded-lg bg-primary text-white hover:bg-indigo-700 transition-colors disabled:opacity-50"
