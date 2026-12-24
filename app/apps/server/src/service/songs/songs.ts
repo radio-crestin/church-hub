@@ -1,5 +1,6 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 
+import { addTagsByName } from './addTagsByName'
 import { getCategoryById } from './categories'
 import { parseAlternateTitles } from './parseAlternateTitles'
 import { parseSongBackground } from './parseSongBackground'
@@ -820,6 +821,8 @@ export function batchImportSongs(
       WHERE id = ?
     `)
 
+    // New songs to tag, once they are all in
+    const tagged: Array<{ songId: number; tagNames: string[] }> = []
     // Collect all song IDs and their slides for batch processing
     const songsWithIds: Array<{
       songId: number
@@ -919,6 +922,9 @@ export function batchImportSongs(
               lastManualEdit: null,
             })
           }
+          if (input.tagNames?.length) {
+            tagged.push({ songId: result.id, tagNames: input.tagNames })
+          }
           successCount++
         } else {
           failedCount++
@@ -980,6 +986,8 @@ export function batchImportSongs(
     logger.info(
       `[PERF] Phase 3 (insert slides): ${phase3Time.toFixed(2)}ms for ${allSlides.length} slides`,
     )
+
+    addTagsByName(tagged)
 
     rawDb.exec('COMMIT')
     const totalTime = performance.now() - totalStart
