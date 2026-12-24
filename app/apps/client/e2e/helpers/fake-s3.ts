@@ -46,6 +46,12 @@ const opKind = (method: string, query: string): S3OpKind => {
  */
 export class FakeS3 {
   readonly objects = new Map<string, Buffer>()
+  /**
+   * The CORS rules of the buckets that have some (`PUT /<bucket>?cors`, the
+   * XML), an empty text for one that lets no page in; any other bucket lets
+   * every page read it.
+   */
+  readonly corsRules = new Map<string, string>()
   /** Each object's Cache-Control, as its PUT sent it. */
   readonly cacheControl = new Map<string, string>()
   /** Each object's Content-Type and Content-Disposition, as its PUT sent them. */
@@ -184,6 +190,39 @@ export class FakeS3 {
     )
   }
 
+  /** Reads or replaces a bucket's CORS rules, given back with ids, as S3 does. */
+  private handleCorsRules(
+    req: IncomingMessage,
+    res: ServerResponse,
+    bucket: string,
+  ): void {
+    if (req.method === 'GET') {
+      const rules = this.corsRules.get(bucket)
+      if (!rules) {
+        res
+          .writeHead(404)
+          .end('<Error><Code>NoSuchCORSConfiguration</Code></Error>')
+        return
+      }
+      let id = 0
+      res
+        .writeHead(200, { 'Content-Type': 'application/xml' })
+        .end(rules.replace(/<CORSRule>/g, () => `<CORSRule><ID>r${id++}</ID>`))
+      return
+    }
+    const chunks: Buffer[] = []
+    req.on('data', (chunk: Buffer) => chunks.push(chunk))
+    req.on('end', () => {
+      this.corsRules.set(
+        bucket,
+        Buffer.concat(chunks)
+          .toString()
+          .replace(/<ID>.*?<\/ID>/g, ''),
+      )
+      res.writeHead(200).end()
+    })
+  }
+
   private handle(req: IncomingMessage, res: ServerResponse): void {
     const [rawPath, query = ''] = (req.url ?? '/').split('?')
     const path = decodeURIComponent(rawPath)
@@ -206,7 +245,18 @@ export class FakeS3 {
     })
     // A public bucket's CORS rule: the public app reads it from its origin,
     // and uploads to it with a presigned PUT.
-    res.setHeader('Access-Control-Allow-Origin', '*')
+    const bucket = path.split('/')[1]
+    if (/(^|&)cors(=|&|$)/.test(query)) {
+      this.handleCorsRules(req, res, bucket)
+      return
+    }
+    const rules = this.corsRules.get(bucket)
+    if (
+      rules === undefined ||
+      rules.includes(`<AllowedOrigin>${req.headers.origin}</AllowedOrigin>`)
+    ) {
+      res.setHeader('Access-Control-Allow-Origin', req.headers.origin ?? '*')
+    }
     if (req.method === 'OPTIONS') {
       res
         .writeHead(204, {

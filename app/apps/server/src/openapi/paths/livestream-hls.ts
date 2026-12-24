@@ -163,6 +163,10 @@ export const livestreamHlsPaths = {
                 description:
                   'Whether the hub’s watch pages can play from the bucket: ready; its public URL answers nobody; its CORS rules refuse the hub; or anyone can list its files',
               },
+              hubOrigin: {
+                type: 'string',
+                description: 'The site of those watch pages',
+              },
               error: { type: 'string' },
             },
           }),

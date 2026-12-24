@@ -12,6 +12,12 @@ const ruleFor = (origin: string) =>
   '<AllowedHeader>*</AllowedHeader><MaxAgeSeconds>3600</MaxAgeSeconds>' +
   '</CORSRule>'
 
+/** Read by its parts: a store gives a rule back in its own order, with an id. */
+const letsIn = (rule: string, origin: string) =>
+  [origin, '*'].some((allowed) =>
+    rule.includes(`<AllowedOrigin>${allowed}</AllowedOrigin>`),
+  ) && rule.includes('<AllowedMethod>GET</AllowedMethod>')
+
 /**
  * Lets pages of `origin` read the bucket (its CORS rules), as a video
  * player in a browser needs. The rules the bucket has stay as they are;
@@ -41,9 +47,8 @@ export async function allowReadsFrom(
   const rules: string[] = current.ok
     ? ((await current.text()).match(/<CORSRule>[\s\S]*?<\/CORSRule>/g) ?? [])
     : []
-  const ours = ruleFor(origin)
-  if (rules.includes(ours)) return
-  const body = `<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">${[...rules, ours].join('')}</CORSConfiguration>`
+  if (rules.some((rule) => letsIn(rule, origin))) return
+  const body = `<CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">${[...rules, ruleFor(origin)].join('')}</CORSConfiguration>`
   const saved = await client.fetch(url, {
     method: 'PUT',
     body,

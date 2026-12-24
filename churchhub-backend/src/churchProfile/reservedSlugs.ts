@@ -75,6 +75,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'dashboard',
   'gallery',
   'livestream',
+  'livestream-videos',
   'music',
   'notifications',
   'present',

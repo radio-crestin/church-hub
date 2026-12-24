@@ -9,13 +9,14 @@ import { createHash } from 'node:crypto'
  * adds sources to connect-src, img-src, media-src and frame-src: the specs'
  * own services and the web app itself, which listen on plain http on this
  * machine (production's are https). `framedBy`: who may
- * show the page in a frame: nobody, or for the landing page's demo (`/demo`
- * and `/demo/screen`, docs/landing-demo.md) the hub's own pages.
+ * show the page in a frame: nobody; for the landing page's demo (`/demo`
+ * and `/demo/screen`, docs/landing-demo.md) the hub's own pages; for a
+ * livestream's player (`/embed/<id>`, docs/livestream-hub.md) any website.
  */
 export function securityHeaders(
   indexHtml: string,
   extraSources: string[] = [],
-  framedBy: "'none'" | "'self'" = "'none'",
+  framedBy: "'none'" | "'self'" | '*' = "'none'",
 ): Record<string, string> {
   const extra = extraSources.map((source) => ` ${source}`).join('')
   const hashes = [

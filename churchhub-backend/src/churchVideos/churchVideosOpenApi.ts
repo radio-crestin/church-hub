@@ -30,7 +30,7 @@ const videoFields = {
 const video = { type: 'object', properties: { id: { type: 'string' }, ...videoFields } }
 const page = {
   type: ['object', 'null'],
-  description: 'The secret page’s link (`<web app>/videos#s=<token>`); null while it is off',
+  description: 'The secret page’s link (`<web app>/videos#t=<token>`); null while it is off',
   properties: { token: { type: 'string' }, createdAt: { type: 'integer' } },
 }
 const storageRequest = {

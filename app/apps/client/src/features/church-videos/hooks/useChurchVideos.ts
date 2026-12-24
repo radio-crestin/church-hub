@@ -1,0 +1,70 @@
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+
+import {
+  type ChurchVideos,
+  getChurchVideos,
+  removeChurchVideo,
+  renewSecretPage,
+  requestStorage,
+  turnOffSecretPage,
+} from '../service/churchVideosApi'
+
+/** Read again when a livestream starts, ends or gets its address (applyLivestreamMessage). */
+export const CHURCH_VIDEOS_KEY = ['church-videos'] as const
+
+/** The church isn't on Church Hub Cloud, so nothing of it is on the hub. */
+const isCloudOff = (error: Error | null) => error?.message === 'cloud_sync_off'
+
+export const churchVideosQuery = () =>
+  queryOptions({
+    queryKey: CHURCH_VIDEOS_KEY,
+    queryFn: getChurchVideos,
+    retry: (failures, error) => failures < 2 && !isCloudOff(error),
+  })
+
+/** The church's videos on the hub, its secret page and its storage request. */
+export function useChurchVideos() {
+  const { data, error, isPending } = useQuery(churchVideosQuery())
+  return {
+    videos: data,
+    isPending,
+    cloudOff: isCloudOff(error),
+    error: data || isCloudOff(error) ? null : error,
+  }
+}
+
+/** What the church does with them; each shows at once, without another read. */
+export function useChurchVideoActions() {
+  const queryClient = useQueryClient()
+  const change = (update: (videos: ChurchVideos) => Partial<ChurchVideos>) =>
+    queryClient.setQueryData(
+      churchVideosQuery().queryKey,
+      (videos) => videos && { ...videos, ...update(videos) },
+    )
+  return {
+    remove: useMutation({
+      mutationFn: removeChurchVideo,
+      onSuccess: (_, id) =>
+        change(({ videos }) => ({
+          videos: videos.filter((video) => video.id !== id),
+        })),
+    }),
+    renewPage: useMutation({
+      mutationFn: renewSecretPage,
+      onSuccess: (page) => change(() => ({ page })),
+    }),
+    turnOffPage: useMutation({
+      mutationFn: turnOffSecretPage,
+      onSuccess: () => change(() => ({ page: null })),
+    }),
+    requestStorage: useMutation({
+      mutationFn: requestStorage,
+      onSuccess: (storageRequest) => change(() => ({ storageRequest })),
+    }),
+  }
+}

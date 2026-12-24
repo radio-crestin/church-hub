@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
+import { WatchAddress } from '~/features/church-videos'
 import { SettingsStatusDot } from '~/features/settings'
 import { CopyValue } from '../../components/settings-page/CopyValue'
-import { useHlsStatus } from '../hooks/useHlsStatus'
 import type { HlsUploadStatus } from '../types'
 
 /** One line on how the upload keeps up. */
@@ -19,17 +19,12 @@ function useHealthLine(status: HlsUploadStatus): string {
 }
 
 /**
- * On the Live Stream page while a stream uploads: its HLS URL to copy and
- * the upload's health (segments up, how far behind, the last error).
+ * On the Live Stream page while a stream uploads: the address of its watch
+ * page, its HLS URL, and the upload's health (segments up, how far behind,
+ * the last error).
  */
-export function HlsLivePanel() {
-  const status = useHlsStatus()
-  if (status?.state !== 'live' && status?.state !== 'finishing') return null
-  return <HlsLiveStatus status={status} />
-}
-
-function HlsLiveStatus({ status }: { status: HlsUploadStatus }) {
-  const { t } = useTranslation('livestream')
+export function HlsLivePanel({ status }: { status: HlsUploadStatus }) {
+  const { t } = useTranslation(['livestream', 'videos'])
   const health = useHealthLine(status)
   const tone = status.lastError
     ? 'error'
@@ -43,12 +38,17 @@ function HlsLiveStatus({ status }: { status: HlsUploadStatus }) {
       className="space-y-2 rounded-xl border border-line bg-panel p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-fg">{t('hls.title')}</span>
+        <h2 className="text-base font-semibold text-fg">
+          {status.watchUrl ? t('videos:watch.title') : t('hls.title')}
+        </h2>
         <span className="inline-flex items-center gap-1.5 text-xs text-fg-hint tabular-nums">
           <SettingsStatusDot tone={tone} />
           {health}
         </span>
       </div>
+      {status.watchUrl && (
+        <WatchAddress url={status.watchUrl} hint={t('videos:watch.liveHint')} />
+      )}
       {status.hlsUrl && (
         <CopyValue label={t('hls.hlsLabel')} value={status.hlsUrl} />
       )}

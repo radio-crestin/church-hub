@@ -15,6 +15,8 @@ export interface HlsUploadStatus {
   state: 'idle' | 'live' | 'finishing' | 'done'
   folder: string | null
   hlsUrl: string | null
+  /** Its page on the hub, for anyone to watch; null while it has none. */
+  watchUrl: string | null
   eventsUrl: string | null
   hasVideo: boolean
   segmentsUploaded: number
@@ -27,4 +29,8 @@ export interface HlsUploadStatus {
 export interface HlsTestResult {
   success: boolean
   error?: string
+  /** Whether watch pages can play from the bucket, and what keeps them from it. */
+  watchPage?: 'ready' | 'not_public' | 'no_cors' | 'lists_files'
+  /** The site whose pages those are. */
+  hubOrigin?: string
 }

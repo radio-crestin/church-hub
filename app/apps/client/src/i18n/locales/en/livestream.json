@@ -482,7 +482,13 @@
       "testFailed": "Couldn’t test the connection ({{error}}). Check the bucket settings.",
       "save": "Save",
       "saved": "HLS & S3 settings saved",
-      "saveFailed": "Couldn’t save the settings ({{error}}). Try again."
+      "saveFailed": "Couldn’t save the settings ({{error}}). Try again.",
+      "watchPage": {
+        "ready": "Connection works, and watch pages can play from this bucket.",
+        "not_public": "Connection works, but the public address doesn’t open the files, so watch pages can’t play them. Allow public reads of the bucket or check the public address.",
+        "no_cors": "Connection works, but watch pages can’t play from this bucket. Church Hub couldn’t add its CORS rule: allow GET from {{origin}} in the bucket’s CORS settings.",
+        "lists_files": "Connection works, but anyone can list this bucket’s files, so one video’s address leads to all the others. Turn off public listing and keep public reads."
+      }
     },
     "lastStream": {
       "title": "Last livestream",
