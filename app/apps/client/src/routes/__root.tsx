@@ -38,6 +38,7 @@ import {
   useCloseScreensOnHide,
   useReopenScreensOnPresentation,
 } from '~/features/presentation/hooks'
+import { QuickScreenEditHost } from '~/features/presentation/quick-screen-edit'
 import { ScreenShareProvider } from '~/features/presentation/screen-share'
 import { ProgramProposalsHost } from '~/features/program-proposals'
 import { ProposalsHost } from '~/features/proposals'
@@ -209,6 +210,7 @@ function MainLayout() {
                                 <DataNoticeBanner />
                                 <ProposalsHost />
                                 <ProgramProposalsHost />
+                                <QuickScreenEditHost />
                               </OnboardingGate>
                             </FileDropZoneProvider>
                           </ShortcutRecordingProvider>

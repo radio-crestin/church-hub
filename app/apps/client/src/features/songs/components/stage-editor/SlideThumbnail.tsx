@@ -251,8 +251,8 @@ function ThumbnailPreview({
     [songId, title, keyLine, slides, index, background],
   )
 
-  const { contentType, contentData, contentKey, isVisible } =
-    usePresentationContent({ screen, includeNextSlide: false, previewContent })
+  const { contentType, contentData, contentKey, isVisible, nextSlideData } =
+    usePresentationContent({ screen, previewContent })
 
   return (
     <ScreenPreview
@@ -261,6 +261,7 @@ function ThumbnailPreview({
       contentData={contentData}
       contentKey={contentKey}
       isVisible={isVisible}
+      nextSlideData={nextSlideData}
       playVideo={false}
       hideBackground={hideBackground}
     />

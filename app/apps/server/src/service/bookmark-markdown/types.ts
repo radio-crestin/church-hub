@@ -11,6 +11,8 @@ export interface MarkdownStyleRange {
   bold?: boolean
   italic?: boolean
   underline?: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's. */
+  underlineColor?: string
   /** Background colour, e.g. `#FFFF00`. */
   highlight?: string
 }

@@ -5,6 +5,7 @@ import { Button } from '~/ui/button'
 import { MusicToggleButton } from './MusicToggleButton'
 import { MusicTrackLink } from './MusicTrackLink'
 import { MusicVolumePopover } from './MusicVolumePopover'
+import { SkipButton } from './SkipButton'
 import { useServerAudioPlayer } from '../hooks'
 
 const ICON_BUTTON = 'h-7 w-7 shrink-0 text-fg max-md:h-9 max-md:w-9'
@@ -12,9 +13,10 @@ const ICON_BUTTON = 'h-7 w-7 shrink-0 text-fg max-md:h-9 max-md:w-9'
 /**
  * The track loaded on the church computer, playing or paused, as the
  * sidebar's own section, with no heading: the track's title (a link to
- * Music), then play or pause, stop and the volume. The controls keep their row and size whatever the
- * title; where the section is too narrow for both on one row, the title
- * goes above them (a container query, so a narrow sidebar does it too).
+ * Music), then previous, play or pause, next, stop and the volume. The
+ * controls keep their row and size whatever the title; where the section is
+ * too narrow for both on one row, the title goes above them (a container
+ * query, so a narrow sidebar does it too).
  * Collapsed to icons, play or pause (named after the track) and the volume.
  */
 export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
@@ -37,13 +39,13 @@ export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
         aria-label={t('player.nowPlaying')}
         data-testid="sidebar-music"
         data-state={state.isPlaying ? 'playing' : 'paused'}
-        className="flex flex-col @[14rem]:flex-row @[14rem]:items-center"
+        className="flex flex-col @[18rem]:flex-row @[18rem]:items-center"
       >
         <MusicTrackLink
           track={currentTrack}
           isPlaying={state.isPlaying}
           compact
-          className={`h-9 max-md:h-11 @[14rem]:flex-1 ${hiddenWhenCollapsed}`}
+          className={`h-9 max-md:h-11 @[18rem]:flex-1 ${hiddenWhenCollapsed}`}
           testId="sidebar-music-track"
         />
         <div
@@ -52,10 +54,24 @@ export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
             isCollapsed ? 'md:justify-center md:pl-0' : ''
           }`}
         >
+          <SkipButton
+            to="previous"
+            onSkip={player.previous}
+            disabled={!player.canPlayPrevious}
+            className={`${ICON_BUTTON} ${hiddenWhenCollapsed}`}
+            testId="sidebar-music-previous"
+          />
           <MusicToggleButton
             player={player}
             className={ICON_BUTTON}
             testId="sidebar-music-play-pause"
+          />
+          <SkipButton
+            to="next"
+            onSkip={player.next}
+            disabled={!player.canPlayNext}
+            className={`${ICON_BUTTON} ${hiddenWhenCollapsed}`}
+            testId="sidebar-music-next"
           />
           <Button
             variant="ghost"

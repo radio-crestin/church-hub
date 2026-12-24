@@ -91,7 +91,7 @@ export const AFFECTED_RULES: AffectedRule[] = [
   {
     files: /^app\/apps\/client\/src\/features\/presentation\//,
     specs:
-      /preview-matches-projection|live-presentation-sync|multi-screen|screen-late-socket|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
+      /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
   },
   {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,

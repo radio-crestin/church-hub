@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { PreviewScreenPicker } from './PreviewScreenPicker'
 import { useCanPresent } from '../hooks/useCanPresent'
+import type { TemporaryContent } from '../types'
 
 interface PreviewNavControlsProps {
   onPrev: () => void
@@ -19,6 +20,8 @@ interface PreviewNavControlsProps {
   testIdPrefix?: string
   /** The page's own choice about its preview, beside the screen's (the song's chords). */
   extraChoice?: ReactNode
+  /** What the preview shows instead of the live content (a staged slide). */
+  previewContent?: TemporaryContent | null
 }
 
 /**
@@ -37,6 +40,7 @@ export function PreviewNavControls({
   nextTitle,
   testIdPrefix,
   extraChoice,
+  previewContent,
 }: PreviewNavControlsProps) {
   const { t } = useTranslation('bible')
   const canPresent = useCanPresent()
@@ -73,7 +77,7 @@ export function PreviewNavControls({
         <div
           className={`flex items-center gap-2 justify-self-start @max-[25rem]:gap-1 @max-[6rem]:flex-wrap ${twoLines.choices}`}
         >
-          <PreviewScreenPicker align="start" />
+          <PreviewScreenPicker align="start" previewContent={previewContent} />
           {extraChoice}
         </div>
         {canPresent && (

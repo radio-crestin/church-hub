@@ -58,9 +58,36 @@ The setup is checked by the audio process's own rules (`broadcast.validate` when
 when it runs), so the server keeps no copy of them. A setup it refuses comes back as a 400 with its reason, and
 nothing is saved.
 
+## Import from AI Mixing
+
+AI Mixing's virtual mixer is the one this mix was ported from, so its setup comes over with its values as they are
+(CH-381). *Import from AI Mixing* on the mix's desk, or the two import tools:
+
+- **Where it reads.** `broadcast.json` (the mix) and `audio-engine.json` (the sound card), in `io.bringes.ai-mixing`
+  under the computer's app settings folder (`%APPDATA%`, `~/Library/Application Support`, `~/.config`); the one saved
+  last, when AI Mixing also ran from its source. From another computer, the person chooses the two files. They are told
+  apart by what is in them, and only read.
+- **What comes.** Channels with their USB inputs, groups, effects buses and master, every effect with its preset and
+  values, the loudness target, listening, profiles, rules, the backup's inputs; and the card settings the mix runs on:
+  the console's sound card with its rate, and the buffer it shares with Host FX.
+- **What doesn't**, each said in the plan's `left`: installed plug-ins (the mix runs only built-in effects), an effect,
+  preset or parameter Church Hub doesn't have, a bus's key, a card this computer doesn't have, Host FX's chains on the console. The
+  mix stays on or off as it was, and its output stays this computer's.
+- **How it is written.** One change group, "Imported from AI Mixing" (`import:ai-mixing`): the whole setup (`config`),
+  the console's card (`card/<console id>`) and `bufferFrames`. One Undo puts all three back. An import applies only the
+  files its plan showed (`fingerprint`), and is refused for everyone while a service is live or the mix goes out.
+- **The sound.** The same. Six tracks (voice, vocal, guitar, kick, overhead, pad) went through both mixers offline: a plain
+  mix, a full one (groups, sends, two effects buses, master, 13 effects), and each effect alone, once with a preset and
+  once with its values changed. Up to 20 kHz the difference stays at least 70 dB below the mix (73.7 dB for the full
+  one; the limit was 60). Not covered: the voice isolator, whose model wasn't there (both let the sound through). Three things to know when you measure it again: Church Hub's last limiter rounds off what
+  is above 20 kHz; it runs each effect for one silent block first, so an effect that moves by itself (a reverb, a
+  chorus) is 10 ms ahead unless AI Mixing's recording starts 10 ms later; and the loudness leveler takes about 4 s to
+  settle on the same gain. AI Mixing never lets an effect on a group, an effects bus or the master hear another group
+  (only a channel's), so there the import leaves the key out and says so.
+
 ## Tools
 
-The 28 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agents/tools`, each with a REST twin at
+The 30 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agents/tools`, each with a REST twin at
 `POST /api/mixing/tools/{name}`):
 
 - **The mix:**
@@ -75,6 +102,8 @@ The 28 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agent
   - `broadcast_events`, `broadcast_diagnose`, `broadcast_reset_loudness`, `broadcast_record`.
 - **History:**
   - `broadcast_versions`, `broadcast_restore`.
+- **Import from AI Mixing** (both need `mixing.setup`):
+  - `broadcast_import_plan`, `broadcast_import`.
 - **Recordings:**
   - `broadcast_play`, `broadcast_play_stop`, `broadcast_render`, `broadcast_render_status`.
 
@@ -84,9 +113,11 @@ The 28 `broadcast_*` tools (`tools/broadcast/`, listed at `GET /api/mixing/agent
 - `app/apps/server/src/service/mixing/broadcast/`:
   - `engine/` (start, stop, apply, recovery after the card or the process goes);
   - `follow/` (the console and the OBS scene);
+  - `aiMixing/` (the import: `files/` reads, `convert/` makes them this mix's, `importPlan.ts` compares with now);
   - `changes/` (the change log, the guards, undo, restore);
   - `output/` (feed ports, OBS inputs and failover, the relay's arguments);
   - `meters/`, `render/`, `store/` (app setting `mixing_broadcast`).
 - e2e: `mixing-broadcast.api.spec.ts` (the setup, follow, undo, inserts, profiles, versions, a viewer) and
-  `mixing-broadcast-output.api.spec.ts` (OBS's Media Sources, failover, the on-air guards). Two test-server-only hooks
+  `mixing-broadcast-output.api.spec.ts` (OBS's Media Sources, failover, the on-air guards),
+  `mixing-broadcast-import.api.spec.ts` and `mixing-broadcast-import.spec.ts` (AI Mixing's setup). Two test-server-only hooks
   help them: `POST /api/mixing/test/broadcast-write` and `/api/mixing/test/broadcast-feed-drop`.
