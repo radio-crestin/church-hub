@@ -49,7 +49,6 @@ writes are guarded:
 - **Structural changes are refused** (409, "On air: the operator applies this"): a new setup, inserts added or
   removed, the output, switching the mix off, putting the backup on air, removing a profile.
 - **Skipped, with a reason:**
-  - `locked`: a value a person set;
   - `protected`: the master pulled down, or a speech channel pulled down or set always off;
   - `step_too_large`: a level step over 10 dB;
   - `rate_limited`: writing too often.

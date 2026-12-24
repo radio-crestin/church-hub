@@ -228,7 +228,6 @@ test.describe('Mixing: room measurement on the console', () => {
       PRACTICE.map((address, i) => [address, original[i] as Value]),
     )
     await tool(request, 'room_delete', { roomId: ROOM, confirm: true })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await resetPracticeMixer(request)
     await emulator?.close()
   })

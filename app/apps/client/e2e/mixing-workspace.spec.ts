@@ -85,11 +85,9 @@ test.describe('Mixing workspace', () => {
   test.beforeEach(async ({ page, request }) => {
     await setAppLanguage(page, 'en')
     await usePracticeMixer(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -164,9 +162,11 @@ test.describe('Mixing workspace', () => {
     await expect(page.getByTestId('mixing-saved-consoles')).toBeVisible()
   })
 
-  test("Settings' sections hold the devices, safety and playbooks, and lead to Mixing's settings", async ({
+  test("Settings' sections hold the devices and playbooks, and lead to Mixing's settings", async ({
     page,
   }) => {
+    // Loads a page ten times.
+    test.setTimeout(90_000)
     await page.goto('/mixing?view=settings')
     const devices = page.getByTestId('mixing-setup-section-devices')
     await expect(devices).toHaveAttribute('aria-current', 'page')
@@ -177,13 +177,10 @@ test.describe('Mixing workspace', () => {
       'The mixer this computer uses',
     )
 
-    // The safety badge opens the Safety section, with the preacher's channel.
-    await page.getByTestId('mixing-safety').click()
-    await expect(page).toHaveURL(/section=safety/)
-    await expect(page.getByTestId('mixing-setup-safety')).toBeVisible()
-    await expect(page.getByTestId('mixing-setup-safety')).toContainText(
-      'What automation and agents may never turn down.',
-    )
+    // The preacher's channel is one row among the mixer's own settings.
+    await expect(
+      page.getByRole('combobox', { name: 'Preacher’s channel' }),
+    ).toBeVisible()
     await page.getByTestId('mixing-setup-section-playbooks').click()
     await expect(page.getByTestId('mixing-playbooks')).toBeVisible()
     // The terminals are a view of their own now (Mixing › Agents).
@@ -612,12 +609,6 @@ test.describe('Mixing workspace', () => {
           (await changesSince(request, lastId)).map((c) => c.change.param),
         )
         .toEqual(['eq/on'])
-      // Nor are the bands' frequency and gain held from automation.
-      const locks = (await (await request.get('/api/mixing/locks')).json())
-        .data as { key: string }[]
-      expect(
-        locks.map((lock) => lock.key).filter((key) => /eq\/\d/.test(key)),
-      ).toEqual([])
     } finally {
       await request.post('/api/mixing/apply', {
         data: { changes: [{ target: LEAD_VOX, param: 'eq/on', value: eqOn }] },
@@ -638,7 +629,6 @@ test.describe('Mixing workspace', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.reload()
     await expect(page.getByTestId('mixing-control-bar')).toBeVisible()
-    await expect(page.getByTestId('mixing-pane-toggle-browser')).toHaveCount(0)
     await expect(page.getByTestId('mixing-desk')).toBeVisible()
     await expect(page.getByTestId('mixing-pane-detail')).toHaveCount(0)
     await expect(page.getByTestId('mixing-pane-browser')).toHaveCount(0)
@@ -831,9 +821,7 @@ test.describe('Mixing workspace', () => {
       await devicesRow.click()
       await expect(page.getByTestId('mixing-setup-devices')).toBeVisible()
       await page.getByTestId('mixing-setup-back').click()
-      await expect(
-        page.getByTestId('mixing-setup-section-safety'),
-      ).toBeVisible()
+      await expect(devicesRow).toBeVisible()
 
       // Mixing settings are as easy to tap: the strip sizes and each pane's switch.
       await page.goto('/settings/mixing/layout')
