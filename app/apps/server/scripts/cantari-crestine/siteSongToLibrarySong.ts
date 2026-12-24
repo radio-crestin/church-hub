@@ -1,5 +1,5 @@
 import {
-  sanitizeFilename,
+  type LibrarySongInput,
   slidesToOpenSongVerses,
   writeOpenSongXml,
 } from '@church-hub/song-formats'
@@ -11,7 +11,6 @@ import {
   SITE_COLLECTIONS,
   type SiteCollection,
 } from './siteCollections'
-import type { BundleSongInput } from '../../src/service/song-sources/bundle/assembleBundle'
 
 /** A book the site added since is shown by the name its API gives. */
 function collectionOf(song: SiteSong): SiteCollection | null {
@@ -34,11 +33,11 @@ function fileName(url: string | null): string | null {
 const songTitle = (name: string) => name.trim().replace(/_(v?\d+)$/i, ' ($1)')
 
 /**
- * A song of the site as a file of the archive, by the site's own id (songs
+ * A song of the site as its shard holds it, by the site's own id (songs
  * imported from its two books carry it), with its book or theme and its
  * number. Null without lyrics: there is nothing to project.
  */
-export function siteSongToBundleSong(song: SiteSong): BundleSongInput | null {
+export function siteSongToLibrarySong(song: SiteSong): LibrarySongInput | null {
   const slides = lyricsToSlides(song.descriere ?? '')
   if (slides.length === 0) return null
   const title = songTitle(song.denumire)
@@ -47,7 +46,7 @@ export function siteSongToBundleSong(song: SiteSong): BundleSongInput | null {
   return {
     id: song.id,
     title,
-    baseName: sanitizeFilename(title) || song.id,
+    lyrics: slides.map((slide) => slide.content),
     xml: writeOpenSongXml({
       title,
       fields: {
