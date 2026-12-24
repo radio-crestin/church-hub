@@ -112,6 +112,7 @@ const liveState = shape({
       highlight: optional(str),
       bold: optional(bool),
       underline: optional(bool),
+      underlineColor: optional(str),
     }),
   ),
   currentSongSlide: slideRef,

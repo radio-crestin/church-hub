@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { openMixingView } from './helpers/open-mixing-view'
 import { startShell as startShellByApi } from './helpers/terminal-shell'
 
 /**
@@ -117,9 +118,9 @@ test.describe('Mixing › Agents', () => {
     await expect(page.getByTestId('mixing-terminal-search')).toHaveCount(0)
 
     // Away and back: the same session, still running.
-    await page.getByTestId('sidebar-mixing-view-service').click()
+    await openMixingView(page, 'service')
     await expect(page.getByTestId('mixing-terminal')).toHaveCount(0)
-    await page.getByTestId('sidebar-mixing-view-agents').click()
+    await openMixingView(page, 'agents')
     const terminal = page.getByTestId('mixing-terminal')
     await expect(terminal).toHaveAttribute('data-terminal-id', id)
     await expect(terminal).toHaveAttribute('data-connected', 'true')
@@ -225,13 +226,13 @@ test.describe('Mixing › Agents', () => {
     page,
   }) => {
     await page.goto('/mixing')
-    await page.getByTestId('sidebar-mixing-view-agents').click()
+    await openMixingView(page, 'agents')
     await expect(page).toHaveURL(/view=agents/)
     await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
     await expect(
       page.getByTestId('mixing-control-bar').getByTestId('mixing-terminal-new'),
     ).toBeVisible()
-    await page.getByTestId('sidebar-mixing-view-settings').click()
+    await openMixingView(page, 'settings')
     await expect(page.getByTestId('mixing-setup-section-devices')).toBeVisible()
     await expect(
       page.getByTestId('mixing-setup-section-terminals'),
