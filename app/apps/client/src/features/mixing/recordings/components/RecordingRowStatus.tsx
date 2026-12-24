@@ -20,7 +20,7 @@ export function RecordingRowStatus({ recording }: { recording: Recording }) {
   if (recording.status === 'importing') {
     const percent = Math.round((recording.imported?.progress ?? 0) * 100)
     return (
-      <span className="flex items-center gap-2 text-xs text-fg-label tabular-nums">
+      <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs text-fg-label tabular-nums">
         {t('recordings.status.importing', { percent })}
         <span
           role="progressbar"
