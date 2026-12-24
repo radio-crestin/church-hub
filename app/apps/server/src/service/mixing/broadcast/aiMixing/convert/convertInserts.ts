@@ -23,12 +23,14 @@ function missingEffect(effect: string, at: string, place: number): PlanText {
 
 /**
  * A chain of AI Mixing's as Church Hub's: the same effects with the same values, since both run the same built-in
- * ones. An effect, preset or parameter Church Hub doesn't have is left out and said.
+ * ones. An effect, preset or parameter Church Hub doesn't have is left out and said. `keys` names the groups an insert
+ * can listen to: AI Mixing lets only a channel's inserts hear one, so a bus (`onBus`) comes without, to sound the same.
  */
 export function convertInserts(
   at: string,
   chain: AiMixingInsert[],
-  groups: number,
+  keys: string[],
+  onBus = false,
 ): { inserts: Insert[]; left: PlanText[] } {
   const left: PlanText[] = []
   const taken = new Set<string>()
@@ -59,6 +61,12 @@ export function convertInserts(
         text('aiMixing.left.params', { params, effect: effect.name, at }),
       )
     }
+    const key = keyGroup === null ? undefined : keys[keyGroup]
+    if (key !== undefined && onBus) {
+      left.push(
+        text('aiMixing.left.busKey', { effect: effect.name, at, group: key }),
+      )
+    }
     return [
       {
         id: freeId(insert.id, taken),
@@ -66,7 +74,7 @@ export function convertInserts(
         preset: hasPreset ? preset : null,
         params: Object.fromEntries(known),
         bypass,
-        keyGroup: keyGroup !== null && keyGroup < groups ? keyGroup : null,
+        keyGroup: key !== undefined && !onBus ? keyGroup : null,
       },
     ]
   })

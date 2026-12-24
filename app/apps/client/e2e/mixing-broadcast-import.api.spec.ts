@@ -180,6 +180,7 @@ test.describe("Mixing: AI Mixing's virtual mixer, imported", () => {
       'aiMixing.left.plugin',
       'aiMixing.left.preset',
       'aiMixing.left.renamed',
+      'aiMixing.left.busKey',
       'aiMixing.left.profileDelay',
       'aiMixing.left.hostFx',
       'aiMixing.left.quietLevels',
@@ -213,11 +214,20 @@ test.describe("Mixing: AI Mixing's virtual mixer, imported", () => {
       strip: { group: 1, faderDb: -6, pan: 0, sendsDb: [-90, -90, -90, -90] },
       inserts: [{ effect: 'de-esser', preset: null }],
     })
-    expect(second).toMatchObject({ name: 'Vocal 2', source: 14 })
+    expect(second).toMatchObject({
+      name: 'Vocal 2',
+      source: 14,
+      inserts: [{ id: 'duck', keyGroup: 0 }],
+    })
+    // AI Mixing never lets a group's effect hear another group: it comes as it sounded.
     expect(now).toMatchObject({
       groups: [
         { name: 'Speech', faderDb: 0 },
-        { name: 'Band', faderDb: -2, inserts: [{ id: 'duck', keyGroup: 0 }] },
+        {
+          name: 'Band',
+          faderDb: -2,
+          inserts: [{ id: 'duck', keyGroup: null }],
+        },
       ],
       fx: [{ name: 'Plate', faderDb: -4, inserts: [{ effect: 'plate' }] }],
       master: { faderDb: -1, inserts: [{ effect: 'ss-limiter' }] },
@@ -294,12 +304,13 @@ test.describe("Mixing: AI Mixing's virtual mixer, imported", () => {
       await (await request.get('/api/livestream/obs/config')).json()
     ).data as { host: string; port: number }
     try {
+      // Streaming as Church Hub connects: it reads OBS's state then.
+      obs.setStreaming(true)
       await tool(request, 'obs_connect', {
         host: '127.0.0.1',
         port: obs.port,
         password: '',
       })
-      obs.setStreaming(true)
       await expect.poll(async () => (await plan(request)).blocked).toBe('live')
       const { fingerprint } = await plan(request)
       const refusal = await tool<{ data: { text: { key: string } } }>(

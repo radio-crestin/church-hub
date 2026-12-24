@@ -2467,6 +2467,7 @@
         "effect": "The effect \"{{effect}}\" on {{at}}. Church Hub doesn't have it.",
         "preset": "The preset \"{{preset}}\" of {{effect}} on {{at}}. Its other values come.",
         "params": "These values of {{effect}} on {{at}}: {{params}}.",
+        "busKey": "On {{at}}, {{effect}} was set to listen to {{group}}, but AI Mixing does that only on channels. It comes the way it sounded, listening to {{at}} itself.",
         "tooMany": "The last {{count}} effects on {{at}}. A chain holds 8.",
         "renamed": "\"{{from}}\" becomes \"{{to}}\", because each channel needs its own name.",
         "profileDelay": "In the profile \"{{profile}}\", a value on {{at}} that would shift the sound in time.",

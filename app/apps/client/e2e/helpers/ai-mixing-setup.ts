@@ -29,7 +29,7 @@ const insert = (id: string, effect: string, more: object = {}) => ({
 
 /**
  * broadcast.json as AI Mixing writes it: three channels (two of one name, one with an installed plug-in), a keyed
- * group, an effects bus, a profile picked by a scene and by what it hears.
+ * channel and group, an effects bus, a profile picked by a scene and by what it hears.
  */
 export const aiMixingBroadcast = () => ({
   enabled: true,
@@ -61,7 +61,12 @@ export const aiMixingBroadcast = () => ({
         strip: { group: 1, faderDb: -6 },
         inserts: [insert('de', 'de-esser', { preset: 'No such preset' })],
       },
-      { name: 'Vocal', source: 14, follow: 'console', inserts: [] },
+      {
+        name: 'Vocal',
+        source: 14,
+        follow: 'console',
+        inserts: [insert('duck', 'bus-comp', { keyGroup: 0 })],
+      },
     ],
     groups: [
       { name: 'Speech', faderDb: 0, inserts: [] },

@@ -2521,6 +2521,7 @@
         "effect": "Efectul „{{effect}}” de pe {{at}}. Church Hub nu îl are.",
         "preset": "Presetarea „{{preset}}” a efectului {{effect}} de pe {{at}}. Celelalte valori ale lui se aduc.",
         "params": "Aceste valori ale efectului {{effect}} de pe {{at}}: {{params}}.",
+        "busKey": "Pe {{at}}, {{effect}} era setat să asculte {{group}}, dar AI Mixing face asta doar pe canale. Se aduce cum suna: ascultă chiar {{at}}.",
         "tooMany": "Ultimele {{count}} efecte de pe {{at}}. Un lanț ține 8.",
         "renamed": "„{{from}}” devine „{{to}}”, pentru că fiecare canal are nevoie de numele lui.",
         "profileDelay": "În profilul „{{profile}}”, o valoare de pe {{at}} care ar decala sunetul.",

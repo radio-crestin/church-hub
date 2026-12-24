@@ -36,11 +36,12 @@ export function convertMix(
     groups: mix.groups?.length ? mix.groups : fresh.groups,
     master: mix.master ?? fresh.master,
   }
-  const groupCount = Math.min(from.groups.length, MAX_GROUPS)
+  const groupName = (g: AiMixingBus, i: number) =>
+    g.name.trim() || `Group ${i + 1}`
+  const groupNames = from.groups.slice(0, MAX_GROUPS).map(groupName)
 
-  const bus = (source: AiMixingBus, fallback: string): Bus => {
-    const name = source.name.trim() || fallback
-    const chain = convertInserts(name, source.inserts, groupCount)
+  const bus = (source: AiMixingBus, name: string): Bus => {
+    const chain = convertInserts(name, source.inserts, groupNames, true)
     left.push(...chain.left)
     return { name, faderDb: source.faderDb, inserts: chain.inserts }
   }
@@ -53,11 +54,11 @@ export function convertMix(
         text('aiMixing.left.renamed', { from: c.name || '—', to: name }),
       )
     }
-    const chain = convertInserts(name, c.inserts, groupCount)
+    const chain = convertInserts(name, c.inserts, groupNames)
     left.push(...chain.left)
     const strip = {
       ...c.strip,
-      group: Math.min(c.strip.group, groupCount - 1),
+      group: Math.min(c.strip.group, groupNames.length - 1),
     }
     return {
       name,
@@ -71,9 +72,11 @@ export function convertMix(
     channels,
     groups: from.groups
       .slice(0, MAX_GROUPS)
-      .map((g, i) => bus(g, `Group ${i + 1}`)),
-    fx: mix.fx.slice(0, MAX_FX).map((f, i) => bus(f, `FX ${i + 1}`)),
-    master: bus(from.master, 'Master'),
+      .map((g, i) => bus(g, groupName(g, i))),
+    fx: mix.fx
+      .slice(0, MAX_FX)
+      .map((f, i) => bus(f, f.name.trim() || `FX ${i + 1}`)),
+    master: bus(from.master, from.master.name.trim() || 'Master'),
   }
   const { profiles, left: profilesLeft } = convertProfiles(mix.profiles, parts)
   const known = (list: string[]) => list.filter((name) => names.has(name))

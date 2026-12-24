@@ -77,6 +77,9 @@ test.describe('Mixing: Import from AI Mixing', () => {
     await expect(page.getByTestId('broadcast-import-left')).toContainText(
       'An installed VST3 plug-in on Pastor',
     )
+    await expect(page.getByTestId('broadcast-import-left')).toContainText(
+      'was set to listen to Speech, but AI Mixing does that only on channels',
+    )
     await expect(page.getByTestId('broadcast-import-replaces')).toContainText(
       '1 channel',
     )
@@ -85,48 +88,54 @@ test.describe('Mixing: Import from AI Mixing', () => {
     await expect(page.getByTestId('broadcast-import')).toBeHidden()
     await expect(desk.getByTestId('broadcast-strip-0')).toContainText('Pastor')
     await page
-      .getByRole('alert')
-      .filter({ hasText: 'Imported 3 channels from AI Mixing' })
+      .getByText('Imported 3 channels from AI Mixing')
+      .locator('..')
       .getByRole('button', { name: 'Undo' })
       .click()
     await expect(desk.getByTestId('broadcast-strip-0')).toContainText('Mine')
   })
 
-  test('takes the files from another computer, on a phone too', async ({
-    page,
-  }) => {
-    removeAiMixing()
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(DESK)
-    await page.getByTestId('broadcast-open-import').click()
-    await expect(page.getByTestId('broadcast-import-missing')).toContainText(
-      'audio-engine.json',
-    )
-    const choose = page.getByTestId('broadcast-import-choose')
-    expect((await choose.boundingBox())?.height).toBeGreaterThanOrEqual(36)
+  test.describe('on a phone', () => {
+    // A touch screen: controls take their 44px targets.
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-    const json = (name: string, value: object) => ({
-      name,
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(value)),
+    test('takes the files from another computer, with nothing cut off', async ({
+      page,
+    }) => {
+      removeAiMixing()
+      await page.goto(DESK)
+      await page.getByTestId('broadcast-open-import').click()
+      await expect(page.getByTestId('broadcast-import-missing')).toContainText(
+        'audio-engine.json',
+      )
+      const choose = page.getByTestId('broadcast-import-choose')
+      expect((await choose.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+
+      const json = (name: string, value: object) => ({
+        name,
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(value)),
+      })
+      const files = page.getByTestId('broadcast-import-files')
+      await files.setInputFiles([json('songs.json', { songs: [] })])
+      await expect(page.getByTestId('broadcast-import-error')).toContainText(
+        '"songs.json" isn\'t one of the two files',
+      )
+      await files.setInputFiles([
+        json('broadcast.json', aiMixingBroadcast()),
+        json('audio-engine.json', aiMixingEngine()),
+      ])
+      await expect(page.getByTestId('broadcast-import-preview')).toContainText(
+        'From broadcast.json, audio-engine.json',
+      )
+      const dialog = page.getByTestId('broadcast-import')
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+        'nothing runs off its side',
+      ).toBeLessThanOrEqual(0)
+      const apply = page.getByTestId('broadcast-import-apply')
+      await expect(apply).toBeEnabled()
+      expect((await apply.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     })
-    const files = page.getByTestId('broadcast-import-files')
-    await files.setInputFiles([json('songs.json', { songs: [] })])
-    await expect(page.getByTestId('broadcast-import-error')).toContainText(
-      '"songs.json" isn\'t one of the two files',
-    )
-    await files.setInputFiles([
-      json('broadcast.json', aiMixingBroadcast()),
-      json('audio-engine.json', aiMixingEngine()),
-    ])
-    await expect(page.getByTestId('broadcast-import-preview')).toContainText(
-      'From broadcast.json, audio-engine.json',
-    )
-    const dialog = page.getByTestId('broadcast-import')
-    expect(
-      await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
-      'nothing runs off its side',
-    ).toBeLessThanOrEqual(0)
-    await expect(page.getByTestId('broadcast-import-apply')).toBeEnabled()
   })
 })
