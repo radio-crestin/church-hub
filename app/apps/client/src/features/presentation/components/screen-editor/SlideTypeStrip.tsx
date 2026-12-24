@@ -1,6 +1,7 @@
 import { useDeferredValue } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useDrawOneByOne } from './hooks/useDrawOneByOne'
 import { SlideTypeThumbnail } from './SlideTypeThumbnail'
 import type { ContentType, ScreenWithConfigs } from '../../types'
 
@@ -43,6 +44,7 @@ export function SlideTypeStrip({
 }: SlideTypeStripProps) {
   const { t } = useTranslation('presentation')
   const drawnScreen = useDeferredValue(screen)
+  const drawnSlides = useDrawOneByOne(SLIDE_TYPES.length)
 
   return (
     <div
@@ -62,10 +64,12 @@ export function SlideTypeStrip({
               className="relative block w-full overflow-hidden rounded bg-black"
               style={{ aspectRatio: `${screen.width} / ${screen.height}` }}
             >
-              <SlideTypeThumbnail
-                screen={drawnScreen}
-                contentType={contentType}
-              />
+              {index < drawnSlides && (
+                <SlideTypeThumbnail
+                  screen={drawnScreen}
+                  contentType={contentType}
+                />
+              )}
             </span>
             <span className="mt-1 flex items-baseline gap-1.5 text-xs">
               <span className="text-fg-hint tabular-nums">{index + 1}</span>
