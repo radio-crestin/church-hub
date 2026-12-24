@@ -474,10 +474,17 @@ test('turned off in Settings it is not checked, also after a restart; turned on 
   const page = await context.newPage()
   await setAppLanguage(page, 'en')
   const sourceSwitch = page.getByRole('switch', { name: 'Cântări Creștine' })
+  const failure = page.getByText(/Couldn’t download the songs/)
+  s3.statuses.set(`/song-sources/${INDEX}`, 503)
+  await checkSource(api, SOURCE)
+  s3.statuses.clear()
   await page.goto(SETTINGS)
   await expect(sourceSwitch).toBeChecked()
+  await expect(failure).toContainText('503')
   await sourceSwitch.click()
   await expect(sourceSwitch).not.toBeChecked()
+  // One turned off is not tried again, so its last error goes with it.
+  await expect(failure).toHaveCount(0)
   await expect
     .poll(async () => (await updatesState()).offSourceIds)
     .toEqual([SOURCE])
