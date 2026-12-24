@@ -267,6 +267,11 @@ test('a stream fills its bucket folder: video, subtitles of what was shown, even
     const keptTest = await rig.api.post('/api/livestream/hls/test', {
       data: { ...rig.hlsConfig(false), secretAccessKey: '' },
     })
-    expect((await keptTest.json()).data).toEqual({ success: true })
+    expect((await keptTest.json()).data).toEqual({
+      success: true,
+      // The bucket lets the hub's watch pages play from it (T-366).
+      watchPage: 'ready',
+      hubOrigin: 'https://hub.radiocrestin.ro',
+    })
   })
 })
