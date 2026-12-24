@@ -77,7 +77,7 @@ interface Recording {
 
 interface List {
   recordings: Recording[]
-  aiMixingImport: { recordings: number; waiting: Said | null } | null
+  aiMixingImport: { recordings: number; done: number; waiting: Said | null } | null
 }
 
 async function tool<T>(
@@ -432,6 +432,11 @@ test.describe("Mixing: bringing AI Mixing's recordings", () => {
     }
     // Newest first: Sunday, then the long ones.
     expect((await bring(request, 'all')).recordings).toHaveLength(3)
+    await expect
+      .poll(async () => (await list(request)).aiMixingImport?.done, {
+        intervals: [20],
+      })
+      .toBe(1)
     const running = makeAiMixingRecording(AI_MIXING_RECORDINGS, {
       id: '2026-10-25T07-30-00_x32',
       name: 'Recording now',

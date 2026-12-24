@@ -123,6 +123,7 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
 
   test('say in Romanian why the import waits, and Cancel keeps what is over', async ({
     page,
+    request,
   }) => {
     makeAiMixingRecording(AI_MIXING_RECORDINGS, {
       id: 'short',
@@ -140,6 +141,14 @@ test.describe("Mixing: AI Mixing's recordings in the Import dialog", () => {
     const started = page.waitForResponse('**/tools/recording_import_ai_mixing')
     await page.getByTestId('mixing-recordings-ai-mixing-start').click()
     await started
+    // The short one is over before AI Mixing starts to record.
+    await expect
+      .poll(
+        async () =>
+          (await tool(request, 'recording_list')).aiMixingImport?.done,
+        { intervals: [20] },
+      )
+      .toBe(1)
     makeAiMixingRecording(AI_MIXING_RECORDINGS, {
       id: 'now',
       name: 'Acum',
