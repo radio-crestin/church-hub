@@ -63,6 +63,15 @@ const ownDelay = (name: string) =>
   )
 
 /** A whole test from Church Hub's own flash screen (obs_sync_signal); returns the measured run. */
+interface Measured {
+  status: string
+  error?: string
+  results: CameraResult[]
+  summary: string[]
+  other?: { name: string; problem?: string }
+  plan: { audio: { toMs: number }; other?: { name: string; toMs: number } }
+}
+
 async function measure(request: APIRequestContext, start: object = {}) {
   const started = await call<{ status: string; page: { path: string } }>(
     request,
@@ -78,13 +87,25 @@ async function measure(request: APIRequestContext, start: object = {}) {
   expect(ready.go).toBe(true)
   expect(ready.pattern.offsetsMs).toHaveLength(8)
   await call(request, 'obs_sync_signal', { event: 'done' })
-  return call<{
-    status: string
-    error?: string
-    results: CameraResult[]
-    summary: string[]
-    plan: { audio: { toMs: number } }
-  }>(request, 'obs_sync_status', { waitSeconds: 60 })
+  return call<Measured>(request, 'obs_sync_status', { waitSeconds: 60 })
+}
+
+/** A test with two sounds: the flash screen changes OBS to the second one between its two rounds. */
+async function measureBoth(
+  request: APIRequestContext,
+  betweenRounds: () => void,
+) {
+  await call(request, 'obs_sync_start')
+  const { pattern } = await call<{
+    pattern: { offsetsMs: number[]; switchAtMs: number }
+  }>(request, 'obs_sync_signal', { event: 'ready' })
+  expect(pattern.offsetsMs).toHaveLength(16)
+  expect(pattern.switchAtMs).toBeGreaterThan(pattern.offsetsMs[7] ?? 0)
+  expect(pattern.switchAtMs).toBeLessThan(pattern.offsetsMs[8] ?? 0)
+  await call(request, 'obs_sync_signal', { event: 'switch' })
+  betweenRounds()
+  await call(request, 'obs_sync_signal', { event: 'done' })
+  return call<Measured>(request, 'obs_sync_status', { waitSeconds: 60 })
 }
 
 /** The app's socket, as a page has it: what Church Hub tells every screen. */
@@ -300,6 +321,63 @@ test.describe('OBS camera sync', () => {
     expect(
       input('Stage wide').filters.some((f) => f.filterName === SYNC_FILTER),
     ).toBe(false)
+  })
+
+  test('one test lines up the mixer’s sound by both its ways into OBS', async ({
+    request,
+  }) => {
+    const mix = 'Church Hub · Broadcast mix'
+    obs.inputs.push({
+      inputName: mix,
+      inputKind: 'ffmpeg_source',
+      settings: { is_local_file: false },
+      muted: false,
+      syncOffsetMs: 0,
+      filters: [],
+      audio: true,
+      mixer: true,
+      laterMs: 230,
+    })
+    obs.scenes
+      .get('Live')
+      ?.push({ sceneItemId: 900, sourceName: mix, enabled: true })
+    input('Mixer (X32 USB)').muted = true
+    try {
+      const first = await measureBoth(request, () => {
+        expect(input('Mixer (X32 USB)').muted).toBe(false)
+        expect(input(mix).muted).toBe(true)
+      })
+      expect(first.status, first.error).toBe('measured')
+      expect(first.other).toMatchObject({ name: 'Mixer (X32 USB)' })
+      expect(first.other?.problem).toBeUndefined()
+      expect(input('Mixer (X32 USB)').muted, 'OBS is put back').toBe(true)
+      expect(input(mix).muted, 'OBS is put back').toBe(false)
+
+      await call(request, 'obs_sync_apply')
+      expect(Math.abs(input(mix).syncOffsetMs - -20)).toBeLessThan(FRAME_MS)
+      expect(
+        Math.abs(input('Mixer (X32 USB)').syncOffsetMs - 210),
+      ).toBeLessThan(FRAME_MS)
+
+      const again = await measureBoth(request, () => undefined)
+      for (const result of again.results) {
+        expect(Math.abs(result.delayMs), result.name).toBeLessThan(FRAME_MS)
+      }
+      expect(
+        Math.abs(
+          (again.plan.other?.toMs ?? Number.NaN) -
+            input('Mixer (X32 USB)').syncOffsetMs,
+        ),
+      ).toBeLessThan(FRAME_MS)
+
+      await call(request, 'obs_sync_undo')
+      expect(input(mix).syncOffsetMs).toBe(0)
+      expect(input('Mixer (X32 USB)').syncOffsetMs).toBe(0)
+    } finally {
+      input('Mixer (X32 USB)').muted = false
+      obs.scenes.get('Live')?.pop()
+      obs.inputs.pop()
+    }
   })
 
   test('profiles: saved per scene, applied, deleted', async ({ request }) => {

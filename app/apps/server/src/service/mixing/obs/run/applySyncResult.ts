@@ -7,6 +7,8 @@ import { applySyncSettings } from '../sync/applySyncSettings'
 import { readSyncSettings } from '../sync/readSyncSettings'
 import type {
   AppliedSettings,
+  MeasuredSound,
+  SoundOffset,
   SyncProfile,
   SyncRun,
   SyncSettings,
@@ -14,12 +16,14 @@ import type {
 
 /** What changed in OBS since the test measured, in words; empty when nothing did. */
 function changedSince(run: SyncRun, now: SyncSettings): string[] {
-  const audio =
-    now.audio.offsetMs !== run.audio.syncOffsetMs
+  const sounds = [run.audio, run.other].flatMap((sound) => {
+    const current = [now.audio, now.other].find((n) => n?.name === sound?.name)
+    return sound && current && current.offsetMs !== sound.syncOffsetMs
       ? [
-          `${run.audio.name}'s sync offset (${run.audio.syncOffsetMs} → ${now.audio.offsetMs} ms)`,
+          `${sound.name}'s sync offset (${sound.syncOffsetMs} → ${current.offsetMs} ms)`,
         ]
       : []
+  })
   const cameras = run.cameras.flatMap((c) => {
     const current = now.cameras.find((n) => n.name === c.name)
     return current && current.renderDelayMs !== c.renderDelayMs
@@ -28,8 +32,18 @@ function changedSince(run: SyncRun, now: SyncSettings): string[] {
         ]
       : []
   })
-  return [...audio, ...cameras]
+  return [...sounds, ...cameras]
 }
+
+/** The planned offset, with how late the sound was when the test heard it. */
+const planned = (
+  { name, toMs }: { name: string; toMs: number },
+  heard?: MeasuredSound,
+): SoundOffset => ({
+  name,
+  offsetMs: toMs,
+  ...(heard?.delayMs !== undefined && { delayMs: heard.delayMs }),
+})
 
 /**
  * Sets what the last test measured in OBS. Refuses when those settings
@@ -56,12 +70,14 @@ export async function applySyncResult(
     obs,
     run.audio.name,
     plan.cameras.map((c) => c.name),
+    plan.other?.name,
   )
   if (!options.force) {
     const now = await readSyncSettings(
       obs,
       run.audio.name,
       run.cameras.map((c) => c.name),
+      plan.other?.name,
     )
     const changed = changedSince(run, now)
     if (changed.length) {
@@ -71,7 +87,8 @@ export async function applySyncResult(
     }
   }
   const applied = await applySyncSettings(obs, {
-    audio: { name: plan.audio.name, offsetMs: plan.audio.toMs },
+    audio: planned(plan.audio, run.audio),
+    ...(plan.other && { other: planned(plan.other, run.other) }),
     cameras: plan.cameras.map((c) => ({
       name: c.name,
       renderDelayMs: c.renderDelayToMs,

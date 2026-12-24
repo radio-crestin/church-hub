@@ -45,11 +45,12 @@ function heardAt(ctx: AudioContext, displayAt: number): number {
   return ctx.currentTime - latency + (displayAt - performance.now()) / 1000
 }
 
-/** Plays the pattern; `onFrame` runs on every display frame. Resolves after the last flash, or when aborted. */
+/** Plays the pattern; `onFrame` runs on every display frame, `onSwitch` when the second sound takes over. Resolves after the last flash, or when aborted. */
 export function playSignal(
   ctx: AudioContext,
   pattern: SyncPattern,
   onFrame: (frame: SignalFrame) => void,
+  onSwitch: () => void,
   signal?: AbortSignal,
 ): Promise<void> {
   const first = ctx.currentTime + pattern.countdownMs / 1000
@@ -60,6 +61,10 @@ export function playSignal(
   return new Promise((resolve) => {
     let frameMs = 16.7
     let last = 0
+    let switchAt =
+      pattern.switchAtMs === undefined
+        ? Number.POSITIVE_INFINITY
+        : first + pattern.switchAtMs / 1000
     const tick = (now: number) => {
       if (signal?.aborted) {
         for (const osc of oscillators) {
@@ -82,6 +87,10 @@ export function playSignal(
         ),
         countdown: heard < first ? Math.ceil(first - heard) : null,
       })
+      if (heard >= switchAt) {
+        switchAt = Number.POSITIVE_INFINITY
+        onSwitch()
+      }
       if (heard < end) requestAnimationFrame(tick)
       else {
         onFrame({ lit: false, countdown: null })

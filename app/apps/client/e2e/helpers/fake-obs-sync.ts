@@ -22,6 +22,8 @@ export interface FakeObsSync {
   scenes: Map<string, FakeSceneItem[]>
   program: () => string
   setStreaming: (active: boolean) => void
+  /** How far OBS played each media source since it opened it, in ms (GetMediaInputStatus). */
+  setMediaCursor: (cursor: () => number | null) => void
   /** Every request, in order. */
   requests: { requestType: string; requestData: Record<string, unknown> }[]
   /** Whether it records now. */
@@ -44,12 +46,16 @@ export interface FakeInput {
   settings: Record<string, unknown>
   muted: boolean
   syncOffsetMs: number
+  /** The offset the sound really plays at: OBS leaves it where it is when the setting leaves 0, until the next change. */
+  playsAtMs?: number
   filters: FakeFilter[]
   audio: boolean
   /** Cameras: how late their picture reaches OBS. */
   latencyMs?: number
   /** The mixer's audio: the beeps are on it. */
   mixer?: boolean
+  /** The mixer's audio through Church Hub: how much later than the straight one. */
+  laterMs?: number
 }
 
 interface FakeSceneItem {
@@ -66,6 +72,8 @@ const PATTERN = {
   offsetsMs: [0, 1000, 2100, 3000, 4200, 5100, 6000, 7300],
   countdownMs: 3000,
 }
+/** From the first round's start to the second one's, when the test has a second sound. */
+const ROUND_MS = 10_000
 const TILE_W = 320
 const TILE_H = 180
 const FPS = 30
@@ -164,6 +172,10 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
   let program = 'Live'
   let streaming = false
   let recordingSince: number | null = null
+  /** The mixer inputs OBS mixed when the recording began. */
+  let heardFirst: FakeInput[] = []
+  const heardNow = () => inputs.filter((i) => i.mixer && !i.muted)
+  let mediaCursor: () => number | null = () => null
   const requests: FakeObsSync['requests'] = []
 
   const server = new WebSocketServer({
@@ -213,12 +225,26 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       recordingDir,
       `${new Date().toISOString().replace(/[:.]/g, '-')}.mkv`,
     )
-    const duration = Math.max(seconds, PATTERN.countdownMs / 1000 + 9)
-    const firstBeep = Math.min(PATTERN.countdownMs / 1000 + 0.4, duration - 8.5)
-    const beeps = PATTERN.offsetsMs.map((ms) => firstBeep + ms / 1000)
-    const mixer = inputs.find((i) => i.mixer)
-    const audioLate = mixer ? mixer.syncOffsetMs / 1000 : 0
-    const heard = mixer && !mixer.muted
+    const heardLast = heardNow()
+    // Another sound than at the start: the flash screen changed it between two rounds.
+    const twoRounds = heardLast.some((i) => !heardFirst.includes(i))
+    const rounds = twoRounds ? [heardFirst, heardLast] : [heardFirst]
+    const duration = Math.max(
+      seconds,
+      PATTERN.countdownMs / 1000 + (twoRounds ? ROUND_MS / 1000 + 9 : 9),
+    )
+    const firstBeep = PATTERN.countdownMs / 1000 + 0.4
+    const roundBeeps = rounds.map((_, round) =>
+      PATTERN.offsetsMs.map((ms) => firstBeep + (round * ROUND_MS + ms) / 1000),
+    )
+    const beeps = roundBeeps.flat()
+    const heardBeeps = rounds.flatMap((heard, round) =>
+      heard.flatMap((sound) =>
+        (roundBeeps[round] ?? []).map(
+          (t) => t + ((sound.laterMs ?? 0) + (sound.playsAtMs ?? 0)) / 1000,
+        ),
+      ),
+    )
     const windows = (starts: number[], length: number) =>
       starts
         .map((t) => `between(t,${t.toFixed(4)},${(t + length).toFixed(4)})`)
@@ -263,9 +289,9 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         ? `${tiles[0]}null[v]`
         : `${tiles.join('')}xstack=inputs=${cols * rows}:layout=${layout}[v]`,
     )
-    const tone = heard
+    const tone = heardBeeps.length
       ? `0.4*sin(2*PI*${PATTERN.beepHz}*t)*(${windows(
-          beeps.map((t) => t + audioLate),
+          heardBeeps,
           PATTERN.beepMs / 1000,
         )})+`
       : ''
@@ -366,6 +392,26 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
       }
       case 'SetSceneItemTransform':
         return {}
+      case 'CreateInput':
+        inputs.push({
+          ...sound(String(data.inputName), String(data.inputKind), '', true),
+          settings: data.inputSettings as Record<string, unknown>,
+        })
+        scene(data.sceneName).push(item(String(data.inputName)))
+        return {}
+      case 'RemoveInput': {
+        inputs.splice(inputs.indexOf(input(data)), 1)
+        for (const [name, items] of scenes) {
+          scenes.set(
+            name,
+            items.filter((i) => i.sourceName !== data.inputName),
+          )
+        }
+        return {}
+      }
+      case 'GetMediaInputStatus':
+        input(data)
+        return { mediaCursor: mediaCursor() }
       case 'GetInputList':
         return {
           inputs: inputs.map((i) => ({
@@ -394,9 +440,13 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
           throw new ObsError(604, 'The specified input does not support audio.')
         return { inputAudioSyncOffset: found.syncOffsetMs }
       }
-      case 'SetInputAudioSyncOffset':
-        input(data).syncOffsetMs = Number(data.inputAudioSyncOffset)
+      case 'SetInputAudioSyncOffset': {
+        const found = input(data)
+        const wanted = Number(data.inputAudioSyncOffset)
+        if (found.syncOffsetMs !== 0) found.playsAtMs = wanted
+        found.syncOffsetMs = wanted
         return {}
+      }
       case 'GetSourceFilterList':
         return {
           filters: input(data).filters.map((f, filterIndex) => ({
@@ -438,6 +488,7 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
         if (recordingSince !== null)
           throw new ObsError(500, 'Record output is already active.')
         recordingSince = Date.now()
+        heardFirst = heardNow()
         emit('RecordStateChanged', {
           outputActive: true,
           outputState: 'OBS_WEBSOCKET_OUTPUT_STARTED',
@@ -509,6 +560,9 @@ export async function startFakeObsSync(): Promise<FakeObsSync> {
     program: () => program,
     setStreaming: (active) => {
       streaming = active
+    },
+    setMediaCursor: (cursor) => {
+      mediaCursor = cursor
     },
     requests,
     recording: () => recordingSince !== null,

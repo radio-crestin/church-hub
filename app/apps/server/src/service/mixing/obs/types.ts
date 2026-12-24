@@ -77,6 +77,8 @@ export interface SyncPattern {
   offsetsMs: number[]
   /** Time on screen before the first flash, to aim the cameras and hold still. */
   countdownMs: number
+  /** With two sounds to measure: when the second one takes over, from the first flash; the screen says so then. */
+  switchAtMs?: number
 }
 
 export interface CameraDelay {
@@ -103,6 +105,8 @@ export interface CameraResult extends CameraDelay {
 
 export interface SyncPlan {
   audio: { name: string; fromMs: number; toMs: number }
+  /** The mixer's sound by its other way into OBS, when the test heard it too. */
+  other?: { name: string; fromMs: number; toMs: number }
   cameras: {
     name: string
     beforeMs: number
@@ -113,14 +117,55 @@ export interface SyncPlan {
   warnings: string[]
 }
 
+/** One sound's sync offset in OBS. */
+export interface SoundOffset {
+  name: string
+  offsetMs: number
+  /**
+   * How late it was when that offset was right, by what changes while nobody touches it (soundDelay); null: not known
+   * then. Left out for a sound that isn't the mixer's.
+   */
+  delayMs?: number | null
+}
+
+/** A sound Church Hub keeps in sync (holdSounds). */
+export interface HeldSound extends SoundOffset {
+  /** When it was put there, epoch ms. */
+  at: number
+  /** The offset Church Hub set last: another one in OBS was set by hand. */
+  setMs: number
+  /** Worked out from the mixer's other sound, not measured. */
+  estimated?: true
+}
+
 /** The mixer audio's sync offset and each camera's Render Delay in OBS. */
 export interface SyncSettings {
-  audio: { name: string; offsetMs: number }
-  cameras: { name: string; renderDelayMs: number }[]
+  audio: SoundOffset
+  /**
+   * The mixer's sound by its other way into OBS (straight from the mixer, or through Church Hub), so it is in sync
+   * too when OBS changes to it.
+   */
+  other?: SoundOffset
+  /** `device`: which camera it was, as OBS names it. */
+  cameras: { name: string; renderDelayMs: number; device?: string }[]
 }
 
 export interface AppliedSettings extends SyncSettings {
   warnings: string[]
+}
+
+/**
+ * Why the sound must be measured again: it never was; it was only worked out from the mixer's other sound; its offset
+ * or a camera's Render Delay was changed in OBS since; a camera is new or shows another device.
+ */
+export type MeasureAgain = 'never' | 'estimated' | 'changedInObs' | 'newCamera'
+
+/** Whether the mixer's sound OBS plays now is lined up with the cameras. */
+export interface SoundSync {
+  /** The OBS input. */
+  name: string
+  measuredAt: string | null
+  again: MeasureAgain | null
 }
 
 /** What a test changed in OBS, to put back: the program scene and the mutes. */
@@ -128,7 +173,7 @@ export interface SceneRestore {
   programScene: string
   /** Inputs muted for the test. */
   muted: string[]
-  /** The mixer audio, when it was muted. */
+  /** Inputs the test measures that were muted. */
   unmuted: string[]
   /** The test's own recording is on: putting OBS back stops it and deletes its clip. */
   recording?: boolean
@@ -142,6 +187,13 @@ export type RunStatus =
   | 'failed'
   | 'cancelled'
 
+/** A sound as the test found it. */
+export interface MeasuredSound {
+  name: string
+  syncOffsetMs: number
+  delayMs?: number | null
+}
+
 export interface SyncRun {
   id: string
   status: RunStatus
@@ -152,7 +204,9 @@ export interface SyncRun {
   cameras: { name: string; renderDelayMs: number }[]
   /** Cameras left out of the default set, and why: hidden in every scene, in none, a media file. */
   leftOutCameras?: { name: string; why: string }[]
-  audio: { name: string; syncOffsetMs: number }
+  audio: MeasuredSound
+  /** The mixer's sound by its other way into OBS, heard in the second round; `problem`: why it wasn't measured. */
+  other?: MeasuredSound & { problem?: string }
   micDistanceM: number
   pattern: SyncPattern
   /** The flash page's key: anyone with it can start or cancel this test, so only mixing.control callers see it. */
@@ -187,4 +241,6 @@ export interface SyncApplied {
   what: string
   before: SyncSettings
   after: AppliedSettings
+  /** The sounds kept in sync until then: an undo goes on with them. */
+  soundsBefore?: HeldSound[]
 }

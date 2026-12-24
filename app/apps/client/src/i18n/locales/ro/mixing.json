@@ -1353,6 +1353,13 @@
     "connect": "Conectează OBS",
     "obsSettings": "Setări OBS",
     "mixerAudio": "Sunetul mixerului în OBS: {{name}}, decalaj {{offset}}",
+    "sync": {
+      "matched": "Sunetul și camerele se potrivesc. Măsurat pe {{date}}.",
+      "never": "Sunetul și camerele nu au fost încă potrivite. Măsoară camerele.",
+      "estimated": "Întârzierea sunetului a fost calculată, nu măsurată. Măsoară camerele ca să fie exactă.",
+      "changedInObs": "O întârziere a fost schimbată în OBS. Măsoară din nou camerele.",
+      "newCamera": "Nu toate camerele au fost măsurate cu acest sunet. Măsoară din nou camerele."
+    },
     "scene": "Scenă",
     "onAir": "În emisie",
     "measure": "Măsoară",
@@ -1393,7 +1400,8 @@
       "confidence_low": "Încredere mică",
       "apply": "Aplică în OBS",
       "applyAndSave": "Aplică și salvează ca „{{name}}”",
-      "applied": "Aplicat în OBS"
+      "applied": "Aplicat în OBS",
+      "otherNotHeard": "„{{name}}” nu s-a auzit în OBS, așa că nu a fost măsurat."
     },
     "profile": {
       "title": "Setări salvate",
@@ -1409,7 +1417,7 @@
     "flash": {
       "title": "Blitz pe ecranul acesta",
       "aim": "Întoarce ecranul ca să-l vadă toate camerele și ține difuzorul lângă un microfon care intră în transmisie (sau trimite sunetul calculatorului în mixer).",
-      "count": "Numără de la 3, apoi clipește alb și face bip de 8 ori. Stai nemișcat până se termină.",
+      "count": "Numără de la 3, apoi clipește alb la fiecare bip. Stai nemișcat până se termină.",
       "start": "Pornește",
       "retry": "Încearcă din nou",
       "starting": "OBS pornește înregistrarea…",

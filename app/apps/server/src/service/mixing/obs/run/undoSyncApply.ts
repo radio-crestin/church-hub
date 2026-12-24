@@ -17,5 +17,10 @@ export async function undoSyncApply(): Promise<SyncApplied> {
     )
   }
   const applied = await applySyncSettings(obsRequester(), last.before)
-  return recordSyncApplied(`undo of ${last.what}`, last.after, applied)
+  return recordSyncApplied(
+    `undo of ${last.what}`,
+    last.after,
+    applied,
+    last.soundsBefore ?? [],
+  )
 }

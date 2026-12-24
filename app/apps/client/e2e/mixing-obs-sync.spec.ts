@@ -81,6 +81,8 @@ test.describe('OBS camera sync page', () => {
     await setAppLanguage(page, 'en')
     await page.goto('/mixing?view=stream')
     const place = page.getByTestId('mixing-place-cameras')
+    const matched = place.getByTestId('obs-sound-sync')
+    const before = await matched.innerText()
     await place.getByTestId('obs-sync-measure-all').click()
 
     const run = place.getByTestId('obs-sync-run')
@@ -114,9 +116,11 @@ test.describe('OBS camera sync page', () => {
     await result.getByTestId('obs-sync-apply').click()
     await expect(result).toContainText('Applied to OBS')
     await expect.poll(offset).toBeGreaterThan(150)
+    await expect(matched).toContainText('Sound and cameras match.')
 
     await place.getByTestId('obs-sync-undo').click()
     await expect.poll(offset).toBe(0)
+    await expect(matched).toHaveText(before)
   })
 
   test('a scene’s settings are saved and shown in its row', async ({

@@ -1333,6 +1333,13 @@
     "connect": "Connect to OBS",
     "obsSettings": "OBS settings",
     "mixerAudio": "Mixer audio in OBS: {{name}}, offset {{offset}}",
+    "sync": {
+      "matched": "Sound and cameras match. Measured on {{date}}.",
+      "never": "Sound and cameras haven’t been matched yet. Measure the cameras.",
+      "estimated": "The sound’s delay was worked out, not measured. Measure the cameras to get it exact.",
+      "changedInObs": "A delay was changed in OBS. Measure the cameras again.",
+      "newCamera": "Not every camera has been measured with this sound. Measure the cameras again."
+    },
     "scene": "Scene",
     "onAir": "On air",
     "measure": "Measure",
@@ -1373,7 +1380,8 @@
       "confidence_low": "Low confidence",
       "apply": "Apply to OBS",
       "applyAndSave": "Apply and save as “{{name}}”",
-      "applied": "Applied to OBS"
+      "applied": "Applied to OBS",
+      "otherNotHeard": "“{{name}}” wasn’t heard in OBS, so it wasn’t measured."
     },
     "profile": {
       "title": "Saved settings",
@@ -1388,7 +1396,7 @@
     "flash": {
       "title": "Flash on this screen",
       "aim": "Turn this screen so every camera sees it, and hold the speaker next to a microphone that feeds the stream (or send this computer’s sound into the mixer).",
-      "count": "It counts down from 3, then flashes white and beeps 8 times. Hold still until it is done.",
+      "count": "It counts down from 3, then flashes white with each beep. Hold still until it is done.",
       "start": "Start",
       "retry": "Try again",
       "starting": "OBS is starting the recording…",

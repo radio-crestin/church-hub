@@ -1,12 +1,14 @@
+import { placeSound } from './placeSound'
 import { SYNC_FILTER } from './syncScene'
+import { cameraDevice } from '../inventory/cameraDevice'
 import { RENDER_DELAY_KIND } from '../inventory/inputKinds'
 import { readCamera } from '../inventory/readCamera'
 import type { ObsRequester } from '../obsRequester'
 import type { AppliedSettings, SyncSettings } from '../types'
 
 /**
- * Sets the sync in OBS: the mixer audio's sync offset, and each camera's
- * Render Delay. Church Hub's delay lives in one filter of its own per
+ * Sets the sync in OBS: the mixer audio's sync offset (by both its ways into
+ * OBS, when both are known), and each camera's Render Delay. Church Hub's delay lives in one filter of its own per
  * camera; other Render Delay filters the user added are left as they are
  * and counted in.
  */
@@ -15,11 +17,8 @@ export async function applySyncSettings(
   settings: SyncSettings,
 ): Promise<AppliedSettings> {
   const warnings: string[] = []
-  const offsetMs = Math.round(settings.audio.offsetMs)
-  await obs.request('SetInputAudioSyncOffset', {
-    inputName: settings.audio.name,
-    inputAudioSyncOffset: offsetMs,
-  })
+  const audio = await placeSound(obs, settings.audio)
+  const other = settings.other && (await placeSound(obs, settings.other))
   const cameras: SyncSettings['cameras'] = []
   for (const { name, renderDelayMs } of settings.cameras) {
     const camera = await readCamera(obs, name)
@@ -55,10 +54,16 @@ export async function applySyncSettings(
         filterSettings: { delay_ms: own },
       })
     }
-    cameras.push({ name, renderDelayMs: own + others })
+    const device = await cameraDevice(obs, name)
+    cameras.push({
+      name,
+      renderDelayMs: own + others,
+      ...(device && { device }),
+    })
   }
   return {
-    audio: { name: settings.audio.name, offsetMs },
+    audio,
+    ...(other && { other }),
     cameras,
     warnings,
   }

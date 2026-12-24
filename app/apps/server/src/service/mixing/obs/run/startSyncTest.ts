@@ -8,13 +8,15 @@ import { signalPageUrls } from './signalPageUrls'
 import { liveRun, setLiveRun } from './syncState'
 import { scheduleSync } from './syncTimer'
 import { MixingConflictError } from '../../console/mixingErrors'
+import { soundDelay } from '../hold/soundDelay'
 import { pickCameras } from '../inventory/pickCameras'
 import { pickMixerAudio } from '../inventory/pickMixerAudio'
+import { pickOtherSound } from '../inventory/pickOtherSound'
 import { readInventory } from '../inventory/readInventory'
-import { obsRequester } from '../obsRequester'
+import { type ObsRequester, obsRequester } from '../obsRequester'
 import { prepareTestScene } from '../sync/prepareTestScene'
-import { SYNC_PATTERN } from '../sync/syncPattern'
-import type { SyncRun } from '../types'
+import { SYNC_PATTERN, TWO_SOUNDS_PATTERN } from '../sync/syncPattern'
+import type { MeasuredSound, ObsAudioInput, SyncRun } from '../types'
 
 export interface StartOptions {
   /** OBS input names; the cameras visible in `scene` (or in some scene) when left out. */
@@ -29,6 +31,18 @@ export interface StartOptions {
 }
 
 const WAIT_FOR_PAGE_MS = 5 * 60_000
+
+/** A sound as the test finds it; the mixer's with how late it is now, so it can be kept in sync later. */
+async function asFound(
+  obs: ObsRequester,
+  { name, syncOffsetMs, looksLikeMixer }: ObsAudioInput,
+): Promise<MeasuredSound> {
+  return {
+    name,
+    syncOffsetMs,
+    ...(looksLikeMixer && { delayMs: await soundDelay(obs, name) }),
+  }
+}
 
 /** Sets the test up on OBS while holding it: its scene, its mutes, then it goes live. */
 async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
@@ -53,10 +67,11 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
     scene,
   )
   const audio = await pickMixerAudio(obs, inventory, options.audioInput)
+  const other = pickOtherSound(inventory, audio)
   const restore = await prepareTestScene(
     obs,
     cameras.map((c) => c.name),
-    audio.name,
+    [audio.name, ...(other ? [other.name] : [])],
     inventory.video,
   )
   const now = new Date().toISOString()
@@ -73,9 +88,10 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
       renderDelayMs: c.renderDelayMs,
     })),
     ...(leftOut.length > 0 && { leftOutCameras: leftOut }),
-    audio: { name: audio.name, syncOffsetMs: audio.syncOffsetMs },
+    audio: await asFound(obs, audio),
+    ...(other && { other: await asFound(obs, other) }),
     micDistanceM: options.micDistanceM ?? 0,
-    pattern: SYNC_PATTERN,
+    pattern: other ? TWO_SOUNDS_PATTERN : SYNC_PATTERN,
     page: signalPageUrls(token),
     restore,
   }
@@ -85,7 +101,8 @@ async function setUpSyncTest(options: StartOptions): Promise<SyncRun> {
 
 /**
  * Starts a camera sync test: every camera side by side in a test scene on
- * program, only the mixer audio unmuted, then it waits for a flash screen.
+ * program, only the mixer audio unmuted (its other way into OBS takes over
+ * halfway, when there is one), then it waits for a flash screen.
  * OBS is held from the first change, so nothing follows the test scene.
  */
 export async function startSyncTest(

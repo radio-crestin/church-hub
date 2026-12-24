@@ -32,6 +32,8 @@ export interface SyncPattern {
   flashMs: number
   offsetsMs: number[]
   countdownMs: number
+  /** With two sounds to measure: when the second one takes over, from the first flash. */
+  switchAtMs?: number
 }
 
 export interface CameraResult {
@@ -47,6 +49,8 @@ export interface CameraResult {
 
 export interface SyncPlan {
   audio: { name: string; fromMs: number; toMs: number }
+  /** The mixer's sound by its other way into OBS. */
+  other?: { name: string; fromMs: number; toMs: number }
   cameras: {
     name: string
     beforeMs: number
@@ -74,6 +78,8 @@ export interface SyncRun {
   cameras: { name: string; renderDelayMs: number }[]
   leftOutCameras?: { name: string; why: string }[]
   audio: { name: string; syncOffsetMs: number }
+  /** The mixer's sound by its other way into OBS; `problem` says why it wasn't measured. */
+  other?: { name: string; syncOffsetMs: number; problem?: string }
   pattern: SyncPattern
   /** The flash page's key and links: only for those who may run the test. */
   token?: string
@@ -89,6 +95,7 @@ export interface SyncRun {
 
 export interface SyncSettings {
   audio: { name: string; offsetMs: number }
+  other?: { name: string; offsetMs: number }
   cameras: { name: string; renderDelayMs: number }[]
 }
 
@@ -106,6 +113,13 @@ export interface SyncApplied {
   after: SyncSettings & { warnings: string[] }
 }
 
+/** Whether OBS's sound is lined up with the cameras, and why it must be measured again. */
+export interface SoundSync {
+  name: string
+  measuredAt: string | null
+  again: 'never' | 'estimated' | 'changedInObs' | 'newCamera' | null
+}
+
 export interface ObsStatus {
   connection: {
     connected: boolean
@@ -121,6 +135,8 @@ export interface ObsStatus {
   streaming?: boolean
   recording?: boolean
   warnings?: string[]
+  /** The mixer's sound OBS plays; null: none, or more than one. */
+  soundSync?: SoundSync | null
   lastTest: SyncRun | null
   lastApplied: SyncApplied | null
   profiles: SyncProfile[]
