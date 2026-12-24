@@ -37,7 +37,7 @@ export function ScreenThumbnail({ screenId }: { screenId: number }) {
             isVisible={isVisible}
             nextSlideData={nextSlideData}
             share={share}
-            playVideo={false}
+            thumbnail
           />
         </div>
       )}

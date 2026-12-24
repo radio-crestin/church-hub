@@ -7,8 +7,8 @@
  *
  * Changed files: SF_CHANGED_FILES (Superfactory's test queue), else git
  * against --base (default: the merge-base with origin/main). Workers:
- * SF_TEST_WORKERS, else E2E_WORKERS, else the machine's idle CPUs, never more
- * than the specs. Ports: TEST_PORT, else the task's own block.
+ * what the cores in SF_TEST_WORKERS carry, else E2E_WORKERS, else what the
+ * machine's idle CPUs carry, never more than the specs. Ports: TEST_PORT, else the task's own block.
  */
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'

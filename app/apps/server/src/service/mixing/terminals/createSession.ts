@@ -21,7 +21,6 @@ export interface SessionSpec {
   agent: TerminalAgent
   label: string
   sessionDir: string
-  cwd: string
   /** A shell is always a terminal. */
   mode: SessionMode
   agentSessionId: string | null
@@ -52,7 +51,7 @@ export function createSession(spec: SessionSpec): RunningSession {
   const resumable =
     spec.agentSessionId !== null &&
     (spec.agent !== 'claude-code' ||
-      claudeSessionExists(spec.cwd, spec.agentSessionId))
+      claudeSessionExists(spec.sessionDir, spec.agentSessionId))
   const codexModel = codexHearingModel(spec.agent, spec.mode)
   const plan = planFor(
     {
@@ -61,7 +60,6 @@ export function createSession(spec: SessionSpec): RunningSession {
       terminalId: spec.id,
       label: spec.label,
       sessionDir: spec.sessionDir,
-      cwd: spec.cwd,
       mode: spec.mode,
       agentSessionId: spec.agentSessionId,
       resumable,
@@ -73,7 +71,6 @@ export function createSession(spec: SessionSpec): RunningSession {
     agent: spec.agent,
     label: spec.label,
     sessionDir: spec.sessionDir,
-    cwd: spec.cwd,
     plan,
     agentSessionId: spec.agentSessionId,
     cols: spec.cols,
@@ -86,7 +83,7 @@ export function createSession(spec: SessionSpec): RunningSession {
   if (spec.agent === 'claude-code') {
     const transcript =
       spec.agentSessionId && resumable
-        ? readClaudeTranscript(spec.cwd, spec.agentSessionId)
+        ? readClaudeTranscript(spec.sessionDir, spec.agentSessionId)
         : []
     return new ConversationSession({
       ...common,
@@ -100,7 +97,7 @@ export function createSession(spec: SessionSpec): RunningSession {
       ? [...spec.history, terminalNotice()]
       : spec.history,
     protocol: codexProtocol({
-      cwd: spec.cwd,
+      cwd: spec.sessionDir,
       mode: modes.codex,
       threadId: resumable ? spec.agentSessionId : null,
       hearsAudio: codexModel !== null,

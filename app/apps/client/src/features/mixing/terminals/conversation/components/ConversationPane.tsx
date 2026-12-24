@@ -18,6 +18,8 @@ import { useConversation } from '../useConversation'
 interface ConversationPaneProps {
   terminal: TerminalInfo
   canRun: boolean
+  /** Started or opened from this screen: its message box takes the keyboard. */
+  takeOver: boolean
   onRestart: () => void
   onClose: () => void
   /** Opens what agents changed on the mixer. */
@@ -36,6 +38,7 @@ const FOLLOW_PX = 80
 export function ConversationPane({
   terminal,
   canRun,
+  takeOver,
   onRestart,
   onClose,
   onOpenChanges,
@@ -156,6 +159,7 @@ export function ConversationPane({
         />
       ) : (
         <Composer
+          takeOver={takeOver}
           agentLabel={terminal.label}
           files={files}
           onRemoveFile={(path) =>

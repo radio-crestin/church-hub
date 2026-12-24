@@ -1,10 +1,12 @@
 import { ArrowUp, Paperclip, Square, X } from 'lucide-react'
-import { type KeyboardEvent, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMediaQuery } from '~/hooks/useMediaQuery'
 
 interface ComposerProps {
+  /** Takes the keyboard once it can be written in (not on a phone, where that opens the phone's own). */
+  takeOver: boolean
   agentLabel: string
   /** Files saved in the session, to go with the next message. */
   files: string[]
@@ -26,6 +28,7 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path
  * is a new line and Send sends), files to attach, and Stop while it works.
  */
 export function Composer({
+  takeOver,
   agentLabel,
   files,
   onRemoveFile,
@@ -39,9 +42,14 @@ export function Composer({
   const { t } = useTranslation('mixing')
   const [text, setText] = useState('')
   const picker = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
   const touch = useMediaQuery('(pointer: coarse)')
   const canSend =
     canInput && !uploading && (text.trim() !== '' || files.length > 0)
+
+  useEffect(() => {
+    if (takeOver && canInput && !touch) box.current?.focus()
+  }, [takeOver, canInput, touch])
 
   const send = () => {
     if (!canSend) return
@@ -104,6 +112,7 @@ export function Composer({
           }}
         />
         <textarea
+          ref={box}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}

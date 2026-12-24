@@ -2487,7 +2487,8 @@
   "terminals": {
     "locked": "Ask someone who may use terminals to give you access.",
     "empty": "No terminals are running.",
-    "sessions": "Sessions",
+    "emptyHint": "Press + at the top to start one.",
+    "sessions": "Terminals",
     "watching_one": "{{count}} watching",
     "watching_other": "{{count}} watching",
     "status": {
@@ -2510,28 +2511,18 @@
       "failed": "{{label}} couldn't start: {{error}}"
     },
     "agents": {
-      "claude-code": "Claude Code",
+      "claude-code": "Claude",
       "codex": "Codex",
       "shell": "Shell"
     },
     "new": {
-      "title": "New session",
-      "description": "An agent or a shell on this computer, already connected to Mixing. It keeps running when you leave, and you can watch it from another screen.",
-      "agent": "Run",
-      "missing": "It isn't installed on this computer. Install it with:",
-      "folder": "Working folder",
-      "folders": {
-        "own": "Its own folder",
-        "choose": "Choose a folder"
-      },
-      "ownFolder": "A new folder with the Mixing connection and the know-how commands. Folders unused for a week are removed.",
-      "folderPath": "Folder path",
-      "folderPlaceholder": "~/Recordings",
-      "permissions": "What it may do without asking",
-      "modeOpen": "Change it in Settings › Mixing › AI agents",
-      "start": "Start",
+      "start": "New {{agent}} ({{shortcut}})",
+      "choose": "Choose what to start",
+      "withPlus": "Starts with +",
+      "notInstalled": "Not installed",
+      "missing": "{{agent}} isn't installed on this computer. Install it with:",
       "failed": "Couldn't start it: {{error}}",
-      "cancel": "Cancel"
+      "dismiss": "Dismiss"
     },
     "keys": {
       "label": "Terminal keys",
@@ -2564,10 +2555,8 @@
       "off": "Terminals from other devices are off. An administrator can turn them on at the church computer, in Mixing › Agents."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Click to show it.",
-      "sessionIn": "{{label}}: {{status}}, in {{folder}}. Click to show it.",
+      "session": "{{label}}: {{status}}. Click to show it, or switch with {{previous}} and {{next}}.",
       "close": "Closes this session. A running one asks first.",
-      "new": "Starts another session.",
       "search": "Find in the terminal ({{shortcut}}).",
       "screen": "Type into the session. {{find}} finds; {{zoom}} changes the text size."
     },
