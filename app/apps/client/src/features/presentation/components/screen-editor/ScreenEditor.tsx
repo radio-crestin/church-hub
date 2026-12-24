@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { BackButton, Button } from '~/ui/button'
 import { DesignPanel } from './design/DesignPanel'
 import { useEditorState } from './hooks/useEditorState'
+import { useKeepPhotosLoaded } from './hooks/useKeepPhotosLoaded'
 import { ScreenEditorCanvas } from './ScreenEditorCanvas'
 import { ScreenEditorSidebar } from './ScreenEditorSidebar'
 import { SlideTypeStrip } from './SlideTypeStrip'
@@ -81,6 +82,9 @@ export function ScreenEditor({
     if (initialContentType) actions.setSelectedContentType(initialContentType)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // One slide alone: no other slide's photo to have ready.
+  useKeepPhotosLoaded(onlyThisSlide ? null : state.screen)
 
   // A save made elsewhere while editing (keeps this editor's unsaved state flag)
   const firstScreenRef = useRef(screen)

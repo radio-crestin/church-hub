@@ -45,7 +45,7 @@ Every screen follows `DESIGN.md`, the app's design system: a quiet, Framer-like 
 
 ## Running and testing
 - Ports 3000 (installed app) and 3001 (dev server, client and API) are the user's: never start or kill them, and never test against 3000. Outside a task worktree, test against the running dev server on 3001; in a worktree, on your own port.
-- Tibi PC (`tibi-pc`) is the build and test machine, with a copy of Adunare PC's real data in `C:\Users\Tibi\church-hub-data\adunare\`. Adunare PC is the church's live machine: read from it only. How to load and refresh that copy, and what only Adunare can test: `docs/test-machine.md`.
+- Tibi PC (`tibi-pc`) is reserved for other projects: use it for Church Hub only when the user says so. It holds a copy of Adunare PC's real data in `C:\Users\Tibi\church-hub-data\adunare\`; without it, test on made-up data at the church's size. Adunare PC is the church's live machine: read from it only. How to load and refresh that copy, and what only Adunare can test: `docs/test-machine.md`.
 - Verify changes in a browser driven by Playwright, never by launching or clicking through the Tauri desktop app; the review build (`.claude/rules/task-worktrees.md`) is built for the user to try, not as your test.
 - Every feature and bug fix gets an e2e spec in `app/apps/client/e2e/`; a passing spec is the acceptance signal. The e2e suite is the project's test suite: no new unit tests (the few kept guard what no e2e can reach and run before a release).
 - A task is accepted on fast checks: `bun run lint` and `bun run tsc:check` in `app/`, `sf test --affected` (the root `package.json`'s `test:affected`, which runs `bun run test:affected` in `app/`), and a check by hand in the running app.

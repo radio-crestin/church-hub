@@ -1,8 +1,9 @@
+import { useDeferredValue } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { sampleContent, sampleContentData } from './sampleContent'
+import { useDrawOneByOne } from './hooks/useDrawOneByOne'
+import { SlideTypeThumbnail } from './SlideTypeThumbnail'
 import type { ContentType, ScreenWithConfigs } from '../../types'
-import { ScreenPreview } from '../ScreenPreview'
 
 /** Every slide type a theme designs, in the order a service meets them. */
 export const SLIDE_TYPES: ContentType[] = [
@@ -31,6 +32,8 @@ interface SlideTypeStripProps {
 /**
  * A theme as a presentation: one slide per slide type, each drawn with the
  * theme and a sample, like PowerPoint's slide list. A click opens a slide.
+ * While a setting is dragged the strip follows when there is time, so the
+ * slide being edited and the control never wait for it.
  */
 export function SlideTypeStrip({
   screen,
@@ -40,7 +43,8 @@ export function SlideTypeStrip({
   testIdPrefix = 'screen-editor-slide',
 }: SlideTypeStripProps) {
   const { t } = useTranslation('presentation')
-  const samples = sampleContent(t)
+  const drawnScreen = useDeferredValue(screen)
+  const drawnSlides = useDrawOneByOne(SLIDE_TYPES.length)
 
   return (
     <div
@@ -60,13 +64,12 @@ export function SlideTypeStrip({
               className="relative block w-full overflow-hidden rounded bg-black"
               style={{ aspectRatio: `${screen.width} / ${screen.height}` }}
             >
-              <ScreenPreview
-                screen={screen}
-                contentType={contentType}
-                contentData={sampleContentData(contentType, samples)}
-                contentKey={`strip-${contentType}`}
-                playVideo={false}
-              />
+              {index < drawnSlides && (
+                <SlideTypeThumbnail
+                  screen={drawnScreen}
+                  contentType={contentType}
+                />
+              )}
             </span>
             <span className="mt-1 flex items-baseline gap-1.5 text-xs">
               <span className="text-fg-hint tabular-nums">{index + 1}</span>
