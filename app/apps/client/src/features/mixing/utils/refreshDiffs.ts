@@ -13,19 +13,14 @@ let later: ReturnType<typeof setTimeout> | null = null
 let waitingSince: number | null = null
 
 const comparisonOf = (query: Query) =>
-  query.queryKey[MIX_DIFF_QUERY_KEY.length] as MixComparison | null
+  query.queryKey[MIX_DIFF_QUERY_KEY.length] as MixComparison | undefined
 
 /**
- * The log changed: comparisons of two moments re-read at once (the server
- * reads them from the log), a scene against now once the changes settle,
- * since that reads the whole console: a fader drag re-reads it once, not on
- * every step, and steady changes at least every MAX_WAIT_MS.
+ * The log changed: a scene compared with now is read again once the changes
+ * settle, since that reads the whole console: a fader drag re-reads it once,
+ * not on every step, and steady changes at least every MAX_WAIT_MS.
  */
 export function refreshDiffs(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({
-    queryKey: MIX_DIFF_QUERY_KEY,
-    predicate: (query) => comparisonOf(query)?.kind === 'moments',
-  })
   if (later) clearTimeout(later)
   const now = Date.now()
   waitingSince ??= now
@@ -36,10 +31,7 @@ export function refreshDiffs(queryClient: QueryClient): void {
       waitingSince = null
       void queryClient.invalidateQueries({
         queryKey: MIX_DIFF_QUERY_KEY,
-        predicate: (query) => {
-          const comparison = comparisonOf(query)
-          return comparison?.kind === 'scene' && comparison.against === 'now'
-        },
+        predicate: (query) => comparisonOf(query)?.against === 'now',
       })
     },
     Math.max(wait, 0),

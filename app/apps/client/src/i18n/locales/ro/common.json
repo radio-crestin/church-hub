@@ -65,7 +65,12 @@
     "remove": "Scoate",
     "settings": "Deschide setările",
     "done": "Gata",
-    "close": "Închide"
+    "close": "Închide",
+    "expand": "Extinde",
+    "collapse": "Restrânge",
+    "reorder": "Trage ca să schimbi ordinea",
+    "showKey": "Afișează cheia",
+    "hideKey": "Ascunde cheia"
   },
   "errors": {
     "pageNotFound": "Pagina nu există.",

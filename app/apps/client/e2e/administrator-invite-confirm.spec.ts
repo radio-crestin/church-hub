@@ -72,7 +72,7 @@ test('Settings › Users: an administrator’s QR code asks first; another role�
     page
       .getByTestId('user-card')
       .filter({ hasText: name })
-      .getByTitle('Show QR code')
+      .getByRole('button', { name: 'Show QR code' })
   const qrCode = page.getByTestId('user-qr-private')
 
   await test.step('another role: the code at once', async () => {

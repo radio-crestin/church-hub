@@ -6,6 +6,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 
 /**
@@ -230,7 +231,7 @@ test.describe('Mixing meters', () => {
     await expect.poll(async () => (await streaming(request)).levels).toBe(true)
 
     // A view with no meters stops them.
-    await page.getByTestId('sidebar-mixing-view-recordings').click()
+    await openMixingView(page, 'recordings')
     await expect.poll(async () => (await streaming(request)).levels).toBe(false)
   })
 

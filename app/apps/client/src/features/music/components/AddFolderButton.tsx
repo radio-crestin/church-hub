@@ -41,6 +41,7 @@ export function AddFolderButton() {
   return (
     <Button
       onClick={handleAddFolder}
+      aria-label={t('folders.add')}
       disabled={isLoading || !isTauri()}
       className="shrink-0"
     >

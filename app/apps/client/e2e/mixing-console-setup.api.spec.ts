@@ -100,7 +100,6 @@ test.describe('Mixing: the console setup', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     // Ana is created by the apply below: one left by an earlier run would be linked instead.
     await clearStage(request, ['Ana'])
     namesBefore = (await channels(request)).map((c) => c.name)
@@ -127,7 +126,6 @@ test.describe('Mixing: the console setup', () => {
 
   test.afterAll(async ({ request }) => {
     await clearStage(request, ['Ana'])
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 

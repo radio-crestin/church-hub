@@ -1,7 +1,8 @@
-import { Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react'
+import { Pause, Play, Repeat } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
+import { SkipButton } from './SkipButton'
 
 interface PlayerControlsProps {
   isPlaying: boolean
@@ -32,23 +33,19 @@ export function PlayerControls({
 
   return (
     <div className="flex items-center justify-center gap-2">
-      <Button
-        variant="ghost"
-        size="icon"
+      <SkipButton
+        to="previous"
         className={skipSize}
-        onClick={onPrevious}
+        onSkip={onPrevious}
         disabled={!canPlayPrevious}
-        title={t('player.previous')}
-        data-testid="music-previous"
-      >
-        <SkipBack className="h-4 w-4" strokeWidth={1.5} />
-      </Button>
+        testId="music-previous"
+      />
 
       <Button
         size="icon"
         className={`${playSize} rounded-full`}
         onClick={onPlayPause}
-        title={isPlaying ? t('player.pause') : t('player.play')}
+        aria-label={isPlaying ? t('player.pause') : t('player.play')}
         data-testid="music-play-pause"
       >
         {isPlaying ? (
@@ -58,17 +55,13 @@ export function PlayerControls({
         )}
       </Button>
 
-      <Button
-        variant="ghost"
-        size="icon"
+      <SkipButton
+        to="next"
         className={skipSize}
-        onClick={onNext}
+        onSkip={onNext}
         disabled={!canPlayNext}
-        title={t('player.next')}
-        data-testid="music-next"
-      >
-        <SkipForward className="h-4 w-4" strokeWidth={1.5} />
-      </Button>
+        testId="music-next"
+      />
       {loop && (
         <Button
           variant="ghost"
@@ -77,7 +70,6 @@ export function PlayerControls({
           onClick={loop.onToggle}
           aria-pressed={loop.isOn}
           aria-label={t('player.loop')}
-          title={t('player.loop')}
           data-testid="music-loop"
         >
           <Repeat className="h-4 w-4" strokeWidth={1.5} />

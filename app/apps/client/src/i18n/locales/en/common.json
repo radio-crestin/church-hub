@@ -65,7 +65,12 @@
     "remove": "Remove",
     "settings": "Open settings",
     "done": "Done",
-    "close": "Close"
+    "close": "Close",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "reorder": "Drag to reorder",
+    "showKey": "Show key",
+    "hideKey": "Hide key"
   },
   "errors": {
     "pageNotFound": "This page doesn't exist.",

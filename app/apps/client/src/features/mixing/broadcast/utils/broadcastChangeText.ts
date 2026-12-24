@@ -12,6 +12,11 @@ export interface BroadcastChangeText {
 
 /** Values Changes says in words, by parameter: dB, ms, a pan, a choice; a whole setup only as "earlier → new". */
 function valueText(param: string, value: MixParamValue | null, t: TFunction) {
+  if (param.startsWith('card/')) {
+    return value
+      ? (JSON.parse(String(value)) as { name: string }).name
+      : t('mixing:broadcast.changes.cardAuto')
+  }
   if (value === null) return t('mixing:changes.unknown')
   if (typeof value === 'boolean') {
     return t(value ? 'mixing:changes.on' : 'mixing:changes.off')

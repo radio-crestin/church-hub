@@ -194,6 +194,11 @@ test.describe('Chord versions', () => {
       MUSICIAN_CHORD,
       { timeout: 15000 },
     )
+    // Only where they aren't the projector's, the presenter's, it says so.
+    await expect(musician.page.getByTestId('preview-notes')).toHaveText(
+      'Your own chords, not the projector’s',
+    )
+    await expect(page.getByTestId('preview-notes')).toHaveCount(0)
 
     // Their pick is remembered: the musician goes back to the default and
     // finds it so after a reload, while the admin's preview keeps theirs.
@@ -564,7 +569,6 @@ test.describe("The chords' icon button", () => {
       await picker.click()
       await page.getByTestId(`chord-version-option-${versionId}`).click()
       await expect(picker).toHaveAccessibleName('Chords: Capo 2')
-      await expect(picker).toHaveAttribute('title', 'Chords: Capo 2')
       await page.mouse.move(0, 0)
       await expect.poll(background).toBe(await token('--ch-selected'))
       expect(await token('--ch-selected')).not.toBe(await token('--ch-field'))

@@ -13,7 +13,7 @@
     "dev:apps": "concurrently -k -n server,client -c blue,green \"cd apps/server && node ../../scripts/run-bun.js --watch ./src/index.ts\" \"cd apps/client && vite dev\"",
     "dev:server": "cd apps/server && node scripts/run-bun.js --watch ./src/index.ts",
     "dev:client": "cd apps/client && vite dev",
-    "lint": "bun scripts/check-case-collisions.ts && biome check ./apps",
+    "lint": "bun scripts/check-case-collisions.ts && bun scripts/check-button-tooltips.ts && biome check ./apps",
     "lint:fix": "biome check ./apps --write",
     "test": "bun run test:affected",
     "test:affected": "bun apps/client/scripts/test-affected.ts",

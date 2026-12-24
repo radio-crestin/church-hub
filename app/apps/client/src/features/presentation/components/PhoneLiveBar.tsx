@@ -86,7 +86,6 @@ export function PhoneLiveBar({
             onClick={() => !controls.prev.busy && controls.prev.go()}
             disabled={!controls.prev.can || controls.visibility.hide.busy}
             aria-label={t('controls.prev')}
-            title={t('controls.prev')}
             data-testid={`${testId}-prev`}
             className={`${SECONDARY} ${step}`}
           >
@@ -97,7 +96,6 @@ export function PhoneLiveBar({
             onClick={() => !controls.next.busy && controls.next.go()}
             disabled={!controls.next.can || controls.visibility.hide.busy}
             aria-label={t('controls.next')}
-            title={t('controls.next')}
             data-testid={`${testId}-next`}
             className={`${PRIMARY} ${step}`}
           >
@@ -124,6 +122,7 @@ function VisibilityButton({
         type="button"
         onClick={project.onClick}
         disabled={project.isPending}
+        aria-label={t('songs:preview.project')}
         data-testid={`${testId}-project`}
         className={`${PRIMARY} @container min-w-12 flex-1 gap-1.5 px-3 text-sm font-medium`}
       >
@@ -147,7 +146,6 @@ function VisibilityButton({
       onClick={hide.onClick}
       disabled={!hide.can || hide.busy}
       aria-label={t('controls.hide')}
-      title={t('controls.hide')}
       data-testid={`${testId}-hide`}
       className={`${TARGET} w-12 bg-field text-fg-label enabled:bg-danger-tint enabled:text-danger enabled:active:bg-danger-fill enabled:active:text-white`}
     >

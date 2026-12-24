@@ -1,16 +1,18 @@
-import { ChevronLeft, ListChecks, Radio } from 'lucide-react'
+import { ChevronLeft, FileInput, ListChecks, Radio } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '~/ui/button'
 import { BroadcastDesk } from './BroadcastDesk'
 import { DeviceChain } from './DeviceChain'
+import { ImportDialog } from './ImportDialog'
 import { LoudnessPanel } from './LoudnessPanel'
 import { OnAirBar } from './OnAirBar'
 import { OutputDialog } from './OutputDialog'
 import { PlaybackBar } from './PlaybackBar'
 import { ProfilesDialog } from './ProfilesDialog'
 import { SoloBar } from './SoloBar'
+import { useMixingConsole } from '../../hooks/useMixingConsole'
 import { useMeterWatch } from '../../meters/hooks/useMeterWatch'
 import { MixerTag } from '../../mixers/components/MixerTag'
 import { useBroadcast, useBroadcastStatus } from '../hooks/useBroadcast'
@@ -22,14 +24,17 @@ const BROADCAST = ['broadcast'] as const
 
 /**
  * The broadcast mix's desk, full width: what is on air and how loud, the strips, and the selected strip's chain of
- * effects below; its output and profiles in dialogs. Its meters stream only while it runs and the page is seen.
+ * effects below; its output, profiles and import in dialogs. Its meters stream only while it runs and the page is seen.
  */
 export function BroadcastView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation('mixing')
+  const { canSetup } = useMixingConsole()
   const saved = useBroadcast()
   const status = useBroadcastStatus()
   const [node, setNode] = useState<BroadcastNode>({ kind: 'master' })
-  const [dialog, setDialog] = useState<'output' | 'profiles' | null>(null)
+  const [dialog, setDialog] = useState<'output' | 'profiles' | 'import' | null>(
+    null,
+  )
   const running = status.data?.running === true
   useMeterWatch(BROADCAST, null, running)
   const config = saved.data?.config
@@ -54,7 +59,18 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
           {t('broadcast.title')}
           <MixerTag kind="virtual" />
         </h1>
-        <span className="ml-auto flex gap-2">
+        <span className="ml-auto flex flex-wrap gap-2">
+          {canSetup && (
+            <Button
+              variant="raised"
+              size="sm"
+              onClick={() => setDialog('import')}
+              data-testid="broadcast-open-import"
+            >
+              <FileInput size={16} strokeWidth={1.5} aria-hidden="true" />
+              {t('broadcast.import.open')}
+            </Button>
+          )}
           <Button
             variant="raised"
             size="sm"
@@ -110,6 +126,7 @@ export function BroadcastView({ onBack }: { onBack: () => void }) {
           </div>
         </>
       )}
+      {dialog === 'import' && <ImportDialog onClose={() => setDialog(null)} />}
       {dialog === 'output' && config && (
         <OutputDialog
           output={config.output}

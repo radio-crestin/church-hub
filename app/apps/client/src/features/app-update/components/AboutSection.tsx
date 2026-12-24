@@ -35,7 +35,7 @@ export function AboutSection() {
                 onClick={() => void checkNow()}
                 disabled={isLoading}
                 className="flex h-8 touch:h-11 items-center gap-2 px-3 text-sm font-medium bg-field text-fg hover:bg-hover rounded-lg transition-colors disabled:opacity-50"
-                title={t('sections.about.checkForUpdates')}
+                data-tooltip={t('sections.about.checkForUpdates')}
               >
                 <RefreshCw
                   size={16}

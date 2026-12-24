@@ -67,6 +67,7 @@ export function CategoryForm({
               : t('sections.categories.modals.create.title')}
           </h2>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={onCancel}
             className="text-fg-hint hover:text-fg"

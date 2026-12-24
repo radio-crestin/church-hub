@@ -1,5 +1,5 @@
 # Managed song sources
-How Church Hub computes its own song sources (today Resurse Creștine) and publishes them to this repository's `song-sources` GitHub release, where the app reads them.
+How Church Hub computes its own song sources (Resurse Creștine and Cântări Creștine) and publishes them to this repository's `song-sources` GitHub release, where the app reads them.
 Open it to trigger a run, check what a run published, or add another managed source.
 
 ## What runs
@@ -7,7 +7,8 @@ Open it to trigger a run, check what a run published, or add another managed sou
   1. builds the archive from resursecrestine.ro (`app/apps/server/scripts/build-resurse-crestine-archive.ts`);
   2. reads the release's `resurse-crestine.chsongs.sha256`;
   3. when the new bundle's checksum differs, uploads the three files to the release (`gh release upload --clobber`).
-- Permissions: the workflow's default token is `contents: read`; only the `rebuild` job gets `contents: write`, which uploading release assets needs. The checkout keeps no credentials (`persist-credentials: false`). No other secret or variable is used.
+- `.github/workflows/cantari-crestine-archive.yml`, daily at 03:47 UTC and on demand: the same steps for every song on cantaricrestine.ro (`build-cantari-crestine-archive.ts`), below.
+- Permissions: each workflow's default token is `contents: read`; only the `rebuild` job gets `contents: write`, which uploading release assets needs. The checkout keeps no credentials (`persist-credentials: false`). No other secret or variable is used.
 
 ## What the release holds
 ```
@@ -15,7 +16,15 @@ resurse-crestine.chsongs          the song bundle (a ZIP: manifest.json plus one
 resurse-crestine-opensong.zip     the same bytes, for other programs
 resurse-crestine.chsongs.sha256   the bundle's checksum: the `checksum` in its manifest.json
 ```
-The same release holds `bcev-baicoi`, a built-in source read and checked the same way (published once; no workflow updates it), and copies of the `laudele-domnului` and `pe-drumul-credintei` hymnals, which the app reads from cantaricrestine.ro instead.
+and the same three for `cantari-crestine`, and for `bcev-baicoi`, a built-in source read and checked the same way (published once; no workflow updates it). Its `laudele-domnului` and `pe-drumul-credintei` files are old copies no version reads.
+
+## Cântări Creștine: all of cantaricrestine.ro
+- **Reading the site**: its API gives 5,000 songs a page, so the whole site (31,410 songs in December 2026) is 7 requests, 2 seconds apart, once a day, from this one job: the apps never call the site. When a page fails, the songs read are not as many as the site says it has, or there are fewer than `CANTARI_CRESTINE_MIN_SONGS` (28,000), the script stops and writes nothing, so the published copy stays.
+- **What a song carries**: the site's own id, its number, and its book or theme by the site's symbol (`scripts/cantari-crestine/siteCollections.ts`; a book the site adds later comes with the API's name for it, without diacritics, until it is listed there). A song in "Diverse" has neither. Songs without lyrics are left out.
+- **`catalogue: true`** in its config: the songs are picked one by one or by book and theme in Song discovery. A sync never adds them on its own, they are not ticked at first, and a song the library has only under the same name is offered as similar, not hidden. Imported songs are tagged with their book or theme, which the library filters by.
+- **`replaces`**: it took the place of the `laudele-domnului` and `pe-drumul-credintei` sources. At each check, library songs linked to those are linked to it (the same site ids), so they are never offered again.
+- **Terms**: free to view, copy and distribute, never to sell (cantaricrestine.ro/termeni-si-conditii.php); `terms` in the config shows them in Song discovery.
+- **Before the first release that has this source**, run its workflow once: until the release holds `cantari-crestine.chsongs`, the app shows the source with a download error.
 
 ## How the app reads it
 - The source's config (`app/apps/server/src/service/song-sources/built-in/resurse-crestine.json`) has the release file as its `url`.

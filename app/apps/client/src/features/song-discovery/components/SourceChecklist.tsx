@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SourceTerms } from './SourceTerms'
 import type { SongSource } from '../providers'
 
 interface SourceChecklistProps {
@@ -93,35 +94,35 @@ export function SourceChecklist({
         const label = from ? `${source.name} ${from}` : source.name
         const error = errors.get(source.id)
         return (
-          <label
-            key={source.id}
-            className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-hover"
-          >
-            <input
-              type="checkbox"
-              aria-label={label}
-              checked={isChecked(source.id)}
-              onChange={() => onToggle(source.id)}
-              className="h-4 w-4 rounded border-line text-primary focus:ring-focus bg-field"
-            />
-            <span className="min-w-0 flex-1 text-sm text-fg-body">
-              <span className="block truncate">
-                {source.name}
-                {from && (
-                  <span className="ml-1 text-xs text-fg-hint">{from}</span>
+          <div key={source.id}>
+            <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-hover">
+              <input
+                type="checkbox"
+                aria-label={label}
+                checked={isChecked(source.id)}
+                onChange={() => onToggle(source.id)}
+                className="h-4 w-4 rounded border-line text-primary focus:ring-focus bg-field"
+              />
+              <span className="min-w-0 flex-1 text-sm text-fg-body">
+                <span className="block truncate">
+                  {source.name}
+                  {from && (
+                    <span className="ml-1 text-xs text-fg-hint">{from}</span>
+                  )}
+                </span>
+                {error && (
+                  <span
+                    data-testid={`source-error-${source.id}`}
+                    className="block break-words text-xs text-danger"
+                  >
+                    {error}
+                  </span>
                 )}
               </span>
-              {error && (
-                <span
-                  data-testid={`source-error-${source.id}`}
-                  className="block break-words text-xs text-danger"
-                >
-                  {error}
-                </span>
-              )}
-            </span>
-            {status(source)}
-          </label>
+              {status(source)}
+            </label>
+            <SourceTerms source={source} />
+          </div>
         )
       })}
     </fieldset>

@@ -616,7 +616,7 @@ function SortableItemWrapper({
           {hasMissingContent && (
             <div
               className="flex-shrink-0 p-2"
-              title={t('warnings.missingContent')}
+              data-tooltip={t('warnings.missingContent')}
             >
               <AlertTriangle
                 size={16}
@@ -665,7 +665,6 @@ function SortableItemWrapper({
                 onContextMenu(e, item)
               }}
               className="flex-shrink-0 p-2 rounded-lg hover:bg-hover transition-colors"
-              title={t('common:options')}
               aria-label={t('common:options')}
               data-testid="schedule-item-options"
             >

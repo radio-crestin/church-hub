@@ -58,7 +58,6 @@ test.describe('Mixing: the X Air console’s own snapshots', () => {
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
     await emulator.close()
   })
