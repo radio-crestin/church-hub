@@ -44,6 +44,14 @@ async function showTitle(
   expect(put.ok()).toBeTruthy()
 }
 
+async function showStrip(request: APIRequestContext, screenId: number) {
+  const { data } = await (await request.get(`/api/screens/${screenId}`)).json()
+  const put = await request.put(`/api/screens/${screenId}/next-slide-config`, {
+    data: { config: { ...data.nextSlideConfig, enabled: true } },
+  })
+  expect(put.ok()).toBeTruthy()
+}
+
 async function createSong(
   request: APIRequestContext,
   title: string,
@@ -178,6 +186,8 @@ function drawn(page: Page, title: string) {
       const text = node.textContent?.trim()
       if (!text || !parent || parent.closest('[aria-hidden="true"]')) continue
       if (getComputedStyle(parent).visibility === 'hidden') continue
+      // The next slide's words are its strip's, measured whole
+      if (parent.closest('[data-testid="next-slide-strip"]')) continue
       const range = document.createRange()
       range.selectNodeContents(node)
       const box = range.getBoundingClientRect()
@@ -188,7 +198,9 @@ function drawn(page: Page, title: string) {
     }
     if (!titleBox || words.length === 0) return null
     const share = (y: number) => (y / window.innerHeight) * 100
+    const strip = root.querySelector('[data-testid="next-slide-strip"]')
     return {
+      stripTop: strip ? share(strip.getBoundingClientRect().top) : null,
       color,
       titleTop: share(titleBox.top),
       titleBottom: share(titleBox.bottom),
@@ -271,6 +283,24 @@ for (const [type, viewport] of Object.entries(VIEWPORTS)) {
       await expectClear('last slide')
       await page.reload()
       await expectClear('after a reload')
+
+      // With the next slide's strip on, the title sits above it, and stays there
+      // on the last slide, which has no strip to show
+      await showStrip(request, screenId)
+      const lastTop = async () => (await drawn(page, title))?.titleTop ?? 100
+      await expect.poll(lastTop, { timeout: 15000 }).toBeLessThan(78)
+      const settled = await lastTop()
+      for (const where of ['short slide', 'first slide']) {
+        await navigate(request, 'prev')
+        await expect(page.getByTestId('next-slide-strip')).toBeVisible()
+        await expectClear(`${where}, with the strip`)
+        const at = await drawn(page, title)
+        expect(at?.stripTop, where).toBeGreaterThan(70)
+        expect(at?.titleBottom, where).toBeLessThanOrEqual(
+          (at?.stripTop as number) + 0.5,
+        )
+        expect(Math.abs((at?.titleTop as number) - settled)).toBeLessThan(0.5)
+      }
     } finally {
       await request.post('/api/presentation/stop')
       await request.delete(`/api/songs/${songId}`)
@@ -439,6 +469,25 @@ test("one switch in the preview's editor shows the title, also from the first sl
     await navigate(request, 'next')
     await expect(shown(projector, LYRICS[1])).toBeVisible()
     await expect(shown(projector, title)).toBeVisible()
+
+    // Above the next slide's strip in the editor too, and a click there only
+    // selects it: there is nothing to save
+    await showStrip(request, screenId)
+    await page.reload()
+    await page.getByTestId('preview-screen-picker').first().click()
+    await page.getByTestId(`preview-screen-edit-${screenId}`).click()
+    const movable = editor.getByTestId('screen-editor-canvas-songTitle')
+    const strip = editor.getByTestId('screen-editor-canvas-nextSlide')
+    await expect(strip).toBeVisible({ timeout: 15000 })
+    const bottomOf = async (box: typeof strip) => {
+      const at = await box.boundingBox()
+      return at ? at.y + at.height : Number.NaN
+    }
+    expect(await bottomOf(movable)).toBeLessThanOrEqual(
+      ((await strip.boundingBox())?.y ?? 0) + 1,
+    )
+    await movable.click()
+    await expect(editor.getByTestId('screen-editor-save')).toBeDisabled()
   } finally {
     await request.post('/api/presentation/stop')
     await request.delete(`/api/songs/${songId}`)

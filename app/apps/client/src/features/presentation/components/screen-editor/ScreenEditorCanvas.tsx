@@ -19,7 +19,7 @@ import { formatSongTitle } from '../../utils/formatSongTitle'
 import { ChordedText } from '../rendering/ChordedText'
 import { ScreenBackground } from '../rendering/ScreenBackground'
 import { TextContent } from '../rendering/TextContent'
-import { keepClearOfTitle } from '../rendering/utils/keepClearOfTitle'
+import { arrangeSongBoxes } from '../rendering/utils/arrangeSongBoxes'
 import { scaleTextStyle } from '../rendering/utils/scaleTextStyle'
 import {
   calculatePixelBounds,
@@ -182,6 +182,9 @@ function DraggableElement({
 
     const handleMouseUp = () => {
       setIsDragging(false)
+      // A click that moved nothing leaves the element's own place alone: it may
+      // be drawn elsewhere, clear of the next-slide strip.
+      if (positionRef.current.x === x && positionRef.current.y === y) return
 
       // Use refs to get latest values (avoids stale closure)
       const screenX = positionRef.current.x / scale
@@ -245,6 +248,8 @@ function DraggableElement({
     scale,
     screenWidth,
     screenHeight,
+    x,
+    y,
   ])
 
   // Handle resizing - update constraints and/or size based on handle and enabled constraints
@@ -575,14 +580,28 @@ export function ScreenEditorCanvas({
     const titleConfig = contentType.startsWith('song')
       ? (screen.contentConfigs.song as SongContentConfig | undefined)?.songTitle
       : undefined
+    // As on the screen: the title clears the next-slide strip, and the words
+    // end where the strip or a title that shows begins.
+    const songBoxes =
+      contentType.startsWith('song') && config && 'mainText' in config
+        ? arrangeSongBoxes(
+            {
+              words: config.mainText,
+              title: titleConfig?.hidden ? undefined : titleConfig,
+              strip: screen.nextSlideConfig,
+            },
+            { width: canvasWidth, height: canvasHeight },
+          )
+        : undefined
     const titleBounds =
-      titleConfig &&
-      calculatePixelBounds(
-        titleConfig.constraints,
-        titleConfig.size,
-        canvasWidth,
-        canvasHeight,
-      )
+      songBoxes?.title ??
+      (titleConfig &&
+        calculatePixelBounds(
+          titleConfig.constraints,
+          titleConfig.size,
+          canvasWidth,
+          canvasHeight,
+        ))
 
     // Main text / Content text
     if (config && 'mainText' in config) {
@@ -594,11 +613,7 @@ export function ScreenEditorCanvas({
         canvasHeight,
       )
 
-      // As on the screen: the words end where a title that shows begins
-      const words = keepClearOfTitle(
-        bounds,
-        titleConfig?.hidden ? undefined : titleBounds,
-      )
+      const words = songBoxes?.words ?? bounds
       const wordsTop = (words.y - bounds.y) * scale
 
       els.push(
