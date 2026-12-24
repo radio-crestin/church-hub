@@ -218,7 +218,8 @@ function MixingWorkspace({
       <WorkspacePane
         pane={id}
         title={title}
-        onClose={() => toggle(id, false)}
+        // On a phone the tabs leave it, and the bar hides it.
+        onClose={isWide ? () => toggle(id, false) : undefined}
         actions={actions}
       >
         {body}

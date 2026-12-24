@@ -53,7 +53,6 @@ test.describe('Mixing: Host FX in Changes', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)
     await tool(request, 'host_fx_routing_apply', SLOT)
     await tool(request, 'host_fx_add', {
@@ -65,7 +64,6 @@ test.describe('Mixing: Host FX in Changes', () => {
 
   test.afterAll(async ({ request }) => {
     await removeAll(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test('a parameter set through the tool shows on the virtual mixer, and its Undo puts the old value back', async ({

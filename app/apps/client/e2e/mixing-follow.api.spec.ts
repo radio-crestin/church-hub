@@ -90,8 +90,6 @@ async function resetChannels(request: Request) {
     },
   })
   expect(res.status()).toBe(200)
-  // The operator's writes lock what they wrote from automation: hand it back.
-  await request.post('/api/mixing/locks/resume', { data: { all: true } })
 }
 
 async function tokenFor(request: Request, permissions: string[]) {
@@ -290,37 +288,69 @@ test.describe('Mixing follows the service', () => {
     await expectStrip(request, 28, { on: true, level: -40 })
   })
 
-  test('a saved override passes the safety limits, but not the operator', async ({
+  test("a saved override passes the preacher's protection and the step limit", async ({
     request,
   }) => {
     // Channel 29 is the preacher's: automation never lowers it on its own.
     await request.put('/api/mixing/safety', { data: { preacherChannel: 29 } })
     try {
-      // The operator takes channel 30 over on the desk (Church Hub's own move).
-      await request.post('/api/mixing/apply', {
-        data: { changes: [level(30, -12)] },
-      })
-      await saveMix(request, `song/${songId}`, [level(29, -40), level(30, -30)])
+      await saveMix(request, `song/${songId}`, [level(29, -40)])
       await request.post('/api/presentation/temporary-song', {
         data: { songId, slideIndex: 0 },
       })
       // 30 dB down at once, on the protected channel: the user saved it.
       await expectStrip(request, 29, { on: true, level: -40 })
-      const log = (await (await request.get('/api/mixing/changes')).json()).data
-      const skipped = log.changes.find(
-        (c: { status: string; change: { target: { number?: number } } }) =>
-          c.status === 'skipped' && c.change.target.number === 30,
-      )
-      expect(skipped).toMatchObject({
-        source: 'automation',
-        skipReason: 'locked',
-      })
-      expect(await strip(request, 30)).toEqual({ on: true, level: -12 })
     } finally {
       await request.put('/api/mixing/safety', {
         data: { preacherChannel: null },
       })
     }
+  })
+
+  test('a control moved by hand stays put until a moment that changes it', async ({
+    request,
+  }) => {
+    const byHand = async (number: number, value: number) => {
+      const res = await request.post('/api/mixing/apply', {
+        data: { changes: [level(number, value)] },
+      })
+      expect(res.status()).toBe(200)
+    }
+    await selectScene(request, OTHER_SCENE)
+    await saveMix(request, 'default', [level(20, -5), level(22, -5)])
+    await saveMix(request, sceneMix(SCENE), [level(22, -30), on(23, false)])
+    await expectStrip(request, 20, { on: true, level: -5 })
+
+    // The scene sets 22 and 23, not 20: the hand on 20 stays through it.
+    await byHand(20, -18)
+    await byHand(22, -12)
+    await selectScene(request, SCENE)
+    await expectStrip(request, 22, { on: true, level: -30 })
+    await expectStrip(request, 23, { on: false, level: START.level })
+    expect(await strip(request, 20)).toEqual({ on: true, level: -18 })
+
+    // Moved in the middle of the scene, then a song that says nothing of it: still the hand's.
+    await byHand(22, -26)
+    await saveMix(request, `song/${songId}`, [level(24, 0)])
+    await request.post('/api/presentation/temporary-song', {
+      data: { songId, slideIndex: 0 },
+    })
+    await expectStrip(request, 24, { on: true, level: 0 })
+    expect(await strip(request, 22)).toEqual({ on: true, level: -26 })
+    // Another setting of the same mix edited: only that one is written.
+    await request.patch('/api/mixing/mixes/default', {
+      data: { set: [level(21, -7)] },
+    })
+    await expectStrip(request, 21, { on: true, level: -7 })
+    expect(await strip(request, 20)).toEqual({ on: true, level: -18 })
+    expect(await strip(request, 22)).toEqual({ on: true, level: -26 })
+
+    // The scene leaves: its moment, whatever the hand did to what it set.
+    await request.post('/api/presentation/stop')
+    await selectScene(request, OTHER_SCENE)
+    await expectStrip(request, 22, { on: true, level: -5 })
+    await expectStrip(request, 23, START)
+    expect(await strip(request, 20)).toEqual({ on: true, level: -18 })
   })
 
   test('changes one setting of a mix at a time, keeping the rest', async ({
