@@ -68,9 +68,9 @@ async function getPreviewScreen(
 
 /**
  * Serves the screen with a custom "Amin" label, without chords and without
- * the next-slide section, which would cover the lyrics. The settings arrive after the presentation state — the order the
- * previews always get them in, since they look the screen up in the screen
- * list first.
+ * the next-slide section, which would cover the lyrics. The settings arrive
+ * after the presentation state — the order the previews always get them in,
+ * since they look the screen up in the screen list first.
  */
 async function serveScreen(page: Page, screenId: number) {
   await page.route(`**/api/screens/${screenId}`, async (route) => {

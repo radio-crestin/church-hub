@@ -13,7 +13,7 @@ import { comparePictures, type Picture } from './helpers/compare-pictures'
  * and the Control Room are open side by side, both drawing the same live
  * slide, and their pictures, taken at the same moment and brought to one
  * size, must match: text size, line breaks, positions, colours, background,
- * clock, key and the next slide's strip. Checked on the projector sizes
+ * clock, key, marked words and the next slide's strip. Checked on the projector sizes
  * churches have, one with other proportions than the screen's design and one
  * as Windows gives it at 125% scaling included. The screen's settings and the
  * presentation state are rewritten in the browser only, so nothing here
@@ -123,6 +123,12 @@ const SLIDES = [
   { name: 'only-the-clock', content: null },
 ]
 
+/** What the operator marked on the verse. */
+const MARKS = [
+  { id: 'mark-1', start: 5, end: 17, highlight: '#FFFF00' },
+  { id: 'mark-2', start: 20, end: 42, underline: true },
+]
+
 interface Box {
   width: number
   height: number
@@ -167,7 +173,7 @@ async function serveScreen(context: BrowserContext) {
  */
 async function servePresentation(
   context: BrowserContext,
-  content: () => unknown,
+  content: () => { type: string } | null,
 ) {
   let version = Date.now() + 10 ** 10
   let live: Record<string, unknown> = {}
@@ -177,7 +183,7 @@ async function servePresentation(
     lastSongSlideId: null,
     isPresenting: content() !== null,
     isHidden: content() === null,
-    slideHighlights: [],
+    slideHighlights: content()?.type === 'bible' ? MARKS : [],
     temporaryContent: content(),
     updatedAt: version,
   })
