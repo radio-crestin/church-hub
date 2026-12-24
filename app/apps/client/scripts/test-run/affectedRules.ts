@@ -109,6 +109,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /song-format|song-import|song-export|song-print|chords|slides-pptx|file-drop-import|song-editor\.spec/,
   },
   {
+    files:
+      /^app\/apps\/(server\/(scripts\/(build-)?cantari-crestine|src\/service\/song-sources\/)|client\/src\/features\/song-discovery\/)/,
+    specs: /^cantari-crestine/,
+  },
+  {
     files: /^app\/packages\/permissions\//,
     specs: /permission|role-templates|route-permissions|api-auth-guards/,
   },

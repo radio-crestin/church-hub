@@ -1,5 +1,5 @@
 import { readChangedSongs } from './changedSongsStore'
-import { readLackingSongs } from './lackingSongsStore'
+import { songsToAdd } from './songsToAdd'
 import type { SongRef, SongSet, SourceSongChanges } from './types'
 import {
   deleteNotificationsOfKind,
@@ -37,11 +37,7 @@ function pendingChanges(): SourceSongChanges[] {
   return listSongSources().map((source) => ({
     sourceId: source.id,
     name: source.name,
-    added: toSongSet(
-      readLackingSongs(source.id)
-        .filter((song) => song.verdict === 'new')
-        .map((song) => ({ title: song.parsed.title })),
-    ),
+    added: toSongSet(songsToAdd(source).map(({ title }) => ({ title }))),
     updated: toSongSet(
       readChangedSongs(source.id).map(({ songId, song }) => ({
         id: songId,

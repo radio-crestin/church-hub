@@ -4,10 +4,6 @@ export { htmlToPlainText } from './htmlToPlainText'
 export { isOpenSongXml } from './isOpenSongXml'
 export * from './library'
 export { mightBeOpenSongFile } from './mightBeOpenSongFile'
-export {
-  type CantariCrestineResponse,
-  parseCantariCrestineSongs,
-} from './parseCantariCrestineSongs'
 export { parseOpenSongXml } from './parseOpenSongXml'
 export {
   type OpenedSongBundleZip,

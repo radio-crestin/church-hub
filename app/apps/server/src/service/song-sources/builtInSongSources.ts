@@ -1,14 +1,12 @@
 import bcevBaicoi from './built-in/bcev-baicoi.json'
-import laudeleDomnului from './built-in/laudele-domnului.json'
-import peDrumulCredintei from './built-in/pe-drumul-credintei.json'
+import cantariCrestine from './built-in/cantari-crestine.json'
 import resurseCrestine from './built-in/resurse-crestine.json'
 import type { SongSource, SongSourceConfig } from './types'
 
 const CONFIGS = [
   resurseCrestine,
   bcevBaicoi,
-  laudeleDomnului,
-  peDrumulCredintei,
+  cantariCrestine,
 ] as SongSourceConfig[]
 
 /** Our `song-sources` GitHub release, where the song files are published. */
