@@ -1,11 +1,14 @@
-import { type ReactNode, useRef } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 import { moveInSubmenu } from './moveInSubmenu'
-import { useScrollToOpenedSubmenu } from './use-scroll-to-opened-submenu'
+import type { SubmenuPlace } from './use-submenu-place'
 
 interface SidebarSubmenuProps {
+  ref: RefObject<HTMLDivElement | null>
   id: string
   open: boolean
+  /** Where it is drawn. */
+  place: SubmenuPlace
   /** Its name for assistive technology ("Mixing views"). */
   label: string
   /** Where the left arrow goes back to: the toggle that opened it. */
@@ -14,33 +17,37 @@ interface SidebarSubmenuProps {
 }
 
 /**
- * A sidebar row's submenu, under it. It opens and closes on its height with
- * a light fade, 180 ms ease-out, and not at all with reduced motion; closed,
- * its rows are hidden (once it has folded) and out of the tab order. Opened,
- * they are visible at once, so they can take the focus.
+ * A sidebar row's submenu, drawn over the sidebar next to its row, so nothing
+ * moves as it opens or closes: plain where it has free space, a bordered card
+ * where it lies over other rows; beside a sidebar collapsed to icons it
+ * reaches over the page. It opens with a light fade, and not at all with
+ * reduced motion; closed, its rows are hidden and out of the tab order.
  */
 export function SidebarSubmenu({
+  ref,
   id,
   open,
+  place: { fits, ...style },
   label,
   onBack,
   children,
 }: SidebarSubmenuProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  useScrollToOpenedSubmenu(ref, open)
   return (
     <div
       ref={ref}
       id={id}
+      data-sidebar-submenu
       data-open={open}
+      data-covers={!fits}
       inert={!open}
-      className="invisible grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,visibility] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none motion-safe:data-[open=true]:transition-[grid-template-rows,opacity] data-[open=true]:visible data-[open=true]:grid-rows-[1fr] data-[open=true]:opacity-100"
+      style={style}
+      className="invisible absolute inset-x-1 z-20 overflow-y-auto overscroll-contain rounded-[10px] border border-transparent p-[3px] opacity-0 scrollbar-thin data-[covers=true]:border-line data-[covers=true]:bg-panel data-[covers=true]:shadow-popover data-[open=true]:visible data-[open=true]:opacity-100 motion-safe:data-[open=true]:transition-opacity motion-safe:data-[open=true]:duration-120 md:in-data-[collapsed=true]:right-auto md:in-data-[collapsed=true]:w-56 md:in-data-[collapsed=true]:border-line md:in-data-[collapsed=true]:bg-panel md:in-data-[collapsed=true]:shadow-popover"
     >
       <div
         role="group"
         aria-label={label}
         onKeyDown={(event) => moveInSubmenu(event, onBack)}
-        className="flex min-h-0 flex-col gap-0.5 overflow-hidden"
+        className="flex flex-col gap-0.5"
       >
         {children}
       </div>

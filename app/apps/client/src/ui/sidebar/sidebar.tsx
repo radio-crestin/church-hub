@@ -52,10 +52,6 @@ export function Sidebar({
   const { isCollapsed, setCollapsed, toggleCollapsed } = useSidebarCollapsed()
   const { width, setWidth, resetWidth } = useSidebarWidth()
   const [isResizing, setIsResizing] = useState(false)
-  // Collapsed, hovering Mixing widens the list of pages for its views, over
-  // the page on screen. The groups' titles stay out, so no row moves.
-  const [isPeeking, setIsPeeking] = useState(false)
-  const showsIconsOnly = isCollapsed && !isPeeking
   const [internalMobileMenuOpen, setInternalMobileMenuOpen] = useState(false)
   const isMobileMenuOpen = externalMobileMenuOpen ?? internalMobileMenuOpen
   const setIsMobileMenuOpen = onMobileMenuChange ?? setInternalMobileMenuOpen
@@ -216,7 +212,7 @@ export function Sidebar({
         // Closed on a phone, the drawer is off screen: out of the tab order too.
         inert={isPhone && !isMobileMenuOpen}
         className={`
-          fixed md:relative z-50 ${isPeeking ? 'md:z-40' : 'md:z-auto'}
+          fixed md:relative z-50 md:z-auto md:has-[[data-sidebar-submenu][data-open=true]]:z-40
           flex flex-col h-full bg-panel border-r border-line
           transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none data-[resizing=true]:transition-none
           w-72 top-0 left-0
@@ -246,9 +242,8 @@ export function Sidebar({
         />
 
         <nav
-          data-peeking={isPeeking || undefined}
           onClickCapture={ignoreSecondClick}
-          className="flex-1 flex flex-col p-2 overflow-y-auto scrollbar-thin data-peeking:relative data-peeking:z-20 data-peeking:-my-px data-peeking:border-y data-peeking:w-fit data-peeking:min-w-56 data-peeking:max-w-72 data-peeking:border-r data-peeking:border-line data-peeking:bg-panel data-peeking:shadow-popover"
+          className="flex-1 flex flex-col p-2 overflow-y-auto scrollbar-thin"
         >
           {groupSidebarItems(menuItems).map((group, index) => (
             <section
@@ -284,7 +279,7 @@ export function Sidebar({
                   icon: item.icon,
                   label: item.label,
                   to: item.to,
-                  isCollapsed: showsIconsOnly,
+                  isCollapsed,
                   isActive:
                     location.pathname === item.to ||
                     location.pathname.startsWith(`${item.to}/`),
@@ -302,8 +297,6 @@ export function Sidebar({
                   <MixingSidebarItem
                     key={item.id}
                     {...itemProps}
-                    isCollapsed={isCollapsed}
-                    onPeekChange={setIsPeeking}
                     onNavigate={() => {
                       handleSidebarItemClick(item.to)
                       setIsMobileMenuOpen(false)
@@ -325,7 +318,7 @@ export function Sidebar({
                 icon={Monitor}
                 label={t('sidebar:navigation.kiosk')}
                 to="/kiosk"
-                isCollapsed={showsIconsOnly}
+                isCollapsed={isCollapsed}
                 isActive={false}
                 className="md:flex"
                 onClick={(e) => handleSidebarItemClick('/kiosk', e)}
@@ -333,15 +326,15 @@ export function Sidebar({
               />
             )}
             {/* Only while the backend doesn't answer: changes not synced */}
-            <BackendStatusIndicator isCollapsed={showsIconsOnly} />
+            <BackendStatusIndicator isCollapsed={isCollapsed} />
             {/* Only while the database still fills in (a browser's first sync) */}
-            <LibraryLoadingIndicator isCollapsed={showsIconsOnly} />
+            <LibraryLoadingIndicator isCollapsed={isCollapsed} />
             {/* The web app: install the desktop app or the web app */}
-            {isWebApp && <InstallAppItem isCollapsed={showsIconsOnly} />}
+            {isWebApp && <InstallAppItem isCollapsed={isCollapsed} />}
             {/* Church Hub's admin page: the web app's super admins only */}
             {isWebApp && (
               <AdminSidebarItem
-                isCollapsed={showsIconsOnly}
+                isCollapsed={isCollapsed}
                 isActive={location.pathname.startsWith('/admin')}
                 onClick={(e) => handleSidebarItemClick('/admin', e)}
               />

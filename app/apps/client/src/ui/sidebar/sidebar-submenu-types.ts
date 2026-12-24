@@ -12,6 +12,4 @@ export interface SidebarItemWithSubmenuProps
   renderRows: (onNavigate: () => void) => ReactNode
   /** A row was followed: the phone's drawer closes. */
   onNavigate: () => void
-  /** The collapsed sidebar must widen to show the submenu, or may narrow again. */
-  onPeekChange: (peeking: boolean) => void
 }
