@@ -8,6 +8,7 @@ import {
 } from '@playwright/test'
 
 import { setAppLanguage } from './helpers/app-language'
+import { openMixingView } from './helpers/open-mixing-view'
 import { connectFreshPracticeMixer } from './helpers/practice-mixer'
 import { TEST_DB_PATH } from '../playwright.config'
 
@@ -149,7 +150,7 @@ test.describe('Mixing: the Changes pane', () => {
     await expect.poll(() => level(request, 10)).toBe(-6)
 
     // The same snapshot sits in the browser.
-    await page.getByTestId('sidebar-mixing-view-service').click()
+    await openMixingView(page, 'service')
     if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
       await page.getByTestId('mixing-pane-toggle-browser').click()
     }
@@ -184,7 +185,7 @@ test.describe('Mixing: the Changes pane', () => {
       const partly = await data<Scene>(
         request.post('/api/mixing/scenes', { data: { name: 'Partly read' } }),
       )
-      await page.getByTestId('sidebar-mixing-view-service').click()
+      await openMixingView(page, 'service')
       if (!(await page.getByTestId('mixing-pane-browser').isVisible())) {
         await page.getByTestId('mixing-pane-toggle-browser').click()
       }

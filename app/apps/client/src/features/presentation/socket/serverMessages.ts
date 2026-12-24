@@ -45,6 +45,8 @@ interface SlideTemplatePreviewMessage {
   type: 'slide_template_preview'
   payload: {
     templateId: number
+    /** Only this screen draws it; without it, every screen on the template. */
+    screenId?: number
     design: TemplateDesign | null
     updatedAt: number
   }

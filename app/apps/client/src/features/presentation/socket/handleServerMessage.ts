@@ -118,6 +118,7 @@ export function handleServerMessage(
         queryClient,
         data.payload.templateId,
         data.payload.design,
+        data.payload.screenId,
       )
       break
     case 'settings_updated':
