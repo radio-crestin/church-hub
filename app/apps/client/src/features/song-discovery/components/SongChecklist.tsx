@@ -18,7 +18,7 @@ interface SongChecklistProps {
 
 /**
  * The songs the library lacks, each picked for import with its checkbox
- * (all picked at first); a click on a song opens it for review. Virtualized,
+ * (see useDiscoverySelection); a click on a song opens it for review. Virtualized,
  * so thousands of songs never flood the page.
  */
 export function SongChecklist({
@@ -82,7 +82,12 @@ export function SongChecklist({
         >
           {virtualizer.getVirtualItems().map((row) => {
             const item = items[row.index]
-            const title = item.draft.title || t('untitled')
+            const title = (item.draft?.title ?? item.title) || t('untitled')
+            const place = [
+              item.hymnNumber && t('songs.number', { number: item.hymnNumber }),
+              item.book ?? item.theme,
+              sourceNames.get(item.sourceId),
+            ]
             return (
               <div
                 key={item.tempId}
@@ -110,7 +115,7 @@ export function SongChecklist({
                       {title}
                     </span>
                     <span className="block truncate text-xs text-fg-hint">
-                      {sourceNames.get(item.sourceId)}
+                      {place.filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   <VerdictBadge verdict={item.verdict} />

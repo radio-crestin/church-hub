@@ -1,9 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
-import { useCategories } from '~/features/songs/hooks'
 import type { SongSource } from '../providers'
 import type { CandidateDraft, LackingEntry, StagingItem } from '../types'
-import { buildDraft } from '../utils/buildDraft'
 
 interface Override {
   selected?: boolean
@@ -13,7 +11,7 @@ interface Override {
 /**
  * What the user picked in Song discovery: every source and every new song
  * is picked until unticked; a song the library has under another title is
- * not. Edits to a song stay with it; imported songs leave
+ * not, nor any of a catalogue's (a whole site's songs). Edits to a song stay with it; imported songs leave
  * the list.
  */
 export function useDiscoverySelection(
@@ -22,7 +20,6 @@ export function useDiscoverySelection(
   /** Only this source is ticked at first (an opened song file, say). */
   focusSourceId?: string,
 ) {
-  const { data: categories } = useCategories()
   // Sources the user ticked or unticked, against the first state.
   const [toggledSources, setToggledSources] = useState<Set<string>>(
     () => new Set(),
@@ -37,34 +34,28 @@ export function useDiscoverySelection(
   const [imported, setImported] = useState<Set<string>>(() => new Set())
 
   const remaining = useMemo(
-    () => entries.filter((e) => !imported.has(e.candidate.tempId)),
+    () => entries.filter((e) => !imported.has(e.tempId)),
     [entries, imported],
   )
 
   const items = useMemo<StagingItem[]>(() => {
-    const categoryId = (sourceId: string) => {
-      const name = sources.find((s) => s.id === sourceId)?.categoryName
-      return categories?.find((c) => c.name === name)?.id ?? null
-    }
+    const catalogues = new Set(
+      sources.filter((s) => s.catalogue).map((s) => s.id),
+    )
     return remaining
       .filter((entry) => isSourceChecked(entry.sourceId))
       .map((entry) => {
-        const { tempId } = entry.candidate
-        const override = overrides[tempId]
+        const override = overrides[entry.tempId]
         return {
-          tempId,
-          sourceId: entry.sourceId,
-          candidate: entry.candidate,
-          verdict: entry.verdict,
-          similar: entry.similar,
-          draft:
-            override?.draft ??
-            buildDraft(entry.candidate, categoryId(entry.sourceId)),
+          ...entry,
+          draft: override?.draft ?? null,
           // A version of a library song waits for a deliberate tick.
-          selected: override?.selected ?? entry.verdict === 'new',
+          selected:
+            override?.selected ??
+            (entry.verdict === 'new' && !catalogues.has(entry.sourceId)),
         }
       })
-  }, [remaining, isSourceChecked, overrides, sources, categories])
+  }, [remaining, isSourceChecked, overrides, sources])
 
   /** Songs left to import per source, picked or not. */
   const countBySource = useMemo(() => {
