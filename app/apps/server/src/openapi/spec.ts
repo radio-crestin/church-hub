@@ -178,7 +178,8 @@ export const openApiSpec = {
     { name: 'Schedules', description: 'Schedule management' },
     {
       name: 'Screens',
-      description: 'Screen configuration and rendering settings',
+      description:
+        'Screen configuration and rendering settings. WebSocket: a window showing a screen sends `{ type: "screen_size", payload: { screenId, width, height } }`, the size its page draws at, and `screen_sizes` (`{ [screenId]: { width, height } }`, for `control_room.view`) gives those of the open screens, so a preview draws the same picture.',
     },
     {
       name: 'Remote Access',

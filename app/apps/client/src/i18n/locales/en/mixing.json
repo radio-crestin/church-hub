@@ -240,7 +240,8 @@
       "restore": "Restored {{name}}",
       "restoreUnnamed": "Restored a snapshot",
       "moment": "Back to {{time}}",
-      "configuration": "Switched to {{name}}"
+      "configuration": "Switched to {{name}}",
+      "aiMixing": "Imported from AI Mixing"
     },
     "loadFailed": "Couldn't read the changes.",
     "otherMixer": "Not undone: it was made on another console. Connect that console first.",
@@ -2406,6 +2407,36 @@
       "otherConsole": "It was done on {{console}}, not on the console connected now. Connect it to undo.",
       "bus": "bus {{number}}",
       "main": "the main mix"
+    },
+    "aiMixing": {
+      "unreadable": "\"{{file}}\" can't be read: it isn't one of AI Mixing's files, or it is damaged.",
+      "notAiMixing": "\"{{file}}\" isn't one of the two files: choose broadcast.json and audio-engine.json.",
+      "noMix": "broadcast.json is missing: it holds the mixer.",
+      "empty": "AI Mixing's virtual mixer has no channels, so there's nothing to import.",
+      "changedSince": "AI Mixing saved its setup again just now. Look over what comes, then import.",
+      "blocked": {
+        "live": "A service is live. You can import once it ends.",
+        "onAir": "The broadcast mix is on air. Switch it off, then import."
+      },
+      "left": {
+        "plugin": "An installed {{format}} plug-in on {{at}} (effect {{place}} in its chain). The broadcast mix runs only Church Hub's own effects.",
+        "effect": "The effect \"{{effect}}\" on {{at}}. Church Hub doesn't have it.",
+        "preset": "The preset \"{{preset}}\" of {{effect}} on {{at}}. Its other values come.",
+        "params": "These values of {{effect}} on {{at}}: {{params}}.",
+        "busKey": "On {{at}}, {{effect}} was set to listen to {{group}}, but AI Mixing does that only on channels. It comes the way it sounded, listening to {{at}} itself.",
+        "tooMany": "The last {{count}} effects on {{at}}. A chain holds 8.",
+        "renamed": "\"{{from}}\" becomes \"{{to}}\", because each channel needs its own name.",
+        "profileDelay": "In the profile \"{{profile}}\", a value on {{at}} that would shift the sound in time.",
+        "noConsole": "The sound card \"{{card}}\". Connect your console, then import again to bring it.",
+        "card": "The sound card \"{{card}}\" isn't on this computer. The console's own USB card is used.",
+        "noCardFile": "The sound card settings. Choose audio-engine.json too to bring them.",
+        "hostFx_one": "{{count}} Host FX chain for the console. It isn't part of the virtual mixer.",
+        "hostFx_other": "{{count}} Host FX chains for the console. They aren't part of the virtual mixer.",
+        "isolator": "The voice isolator needs its files here. Download them in Host FX; until then the sound passes through it unchanged.",
+        "quietLevels": "The room levels AI Mixing learned. Church Hub learns them again by itself.",
+        "output": "Where the mix goes. AI Mixing sent it through its own OBS plug-in; here you choose it in Output.",
+        "limiter": "Church Hub always holds the very loudest peaks at −1 dB, so the stream never clips."
+      }
     }
   },
   "terminals": {
@@ -4101,8 +4132,51 @@
         "profiles": "Profiles",
         "rules": "Profile rules",
         "detect": "Listening",
-        "output": "Output"
-      }
+        "output": "Output",
+        "soundCard": "Sound card",
+        "bufferFrames": "Buffer"
+      },
+      "cardAuto": "automatic"
+    },
+    "import": {
+      "open": "Import from AI Mixing",
+      "title": "Import from AI Mixing",
+      "description": "Brings its virtual mixer here. AI Mixing's own files are only read.",
+      "looking": "Looking for AI Mixing on this computer…",
+      "notFound": "AI Mixing isn't on this computer.",
+      "bringFiles": "On the computer that has it, copy these two files, then choose them here:",
+      "folders": "They are in this folder:",
+      "chooseFiles": "Choose files",
+      "otherFiles": "Use other files",
+      "foundIn": "Found in {{folder}}, saved {{when}}",
+      "fromFiles": "From {{files}}",
+      "brings": "What comes",
+      "channels_one": "{{count}} channel",
+      "channels_other": "{{count}} channels",
+      "usb": "USB {{n}}",
+      "noEffects": "no effects",
+      "groups": "Groups",
+      "fx": "Effects buses",
+      "master": "Master",
+      "profiles": "Profiles",
+      "rules": "Profile rules",
+      "rulesCount_one": "{{count}} rule",
+      "rulesCount_other": "{{count}} rules",
+      "loudness": "Loudness",
+      "card": "Sound card",
+      "cardRate": "{{card}}, {{khz}} kHz",
+      "buffer": "Buffer",
+      "samples": "{{count}} samples",
+      "withEffects_one": "{{name}} ({{count}} effect)",
+      "withEffects_other": "{{name}} ({{count}} effects)",
+      "left": "What stays behind or works differently",
+      "replaces_one": "It takes the place of the setup here now ({{count}} channel). One Undo brings that back.",
+      "replaces_other": "It takes the place of the setup here now ({{count}} channels). One Undo brings that back.",
+      "same": "All of this is here already: there's nothing to import.",
+      "apply": "Import",
+      "cancel": "Cancel",
+      "done_one": "Imported {{count}} channel from AI Mixing.",
+      "done_other": "Imported {{count}} channels from AI Mixing."
     }
   },
   "shown": {

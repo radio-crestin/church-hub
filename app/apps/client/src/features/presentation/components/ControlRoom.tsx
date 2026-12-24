@@ -9,6 +9,7 @@ import { useMediaQuery } from '~/hooks/useMediaQuery'
 import { KeyboardShortcutBadge } from '~/ui/kbd'
 import { PageHeader } from '~/ui/page'
 import { ContentTypeButton } from './ContentTypeButton'
+import { ControlRoomClock } from './ControlRoomClock'
 import { LivePreview } from './LivePreview'
 import { OpenScreenMenu } from './OpenScreenMenu'
 import { PhoneSlideControls } from './PhoneSlideControls'
@@ -28,16 +29,7 @@ import {
   useSlideHighlights,
 } from '../hooks/useSlideHighlights'
 import { ScreenShareButton } from '../screen-share'
-import type { ClockOverride } from '../types'
 import { hasScreenContent } from '../utils/hasScreenContent'
-
-// The operators read the time from the Control Room, so its clock is large and
-// always shown — also where a church hid the clock on the projected screen,
-// whose settings stay exactly as they chose them.
-const CONTROL_ROOM_CLOCK: ClockOverride = {
-  fontFamily: 'Times New Roman',
-  fontSize: 140,
-}
 
 const HEADER_BUTTON_CLASS =
   'flex items-center gap-1.5 h-8 px-3 text-sm font-medium text-fg bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] rounded-lg hover:bg-hover disabled:opacity-50 transition-colors'
@@ -141,6 +133,7 @@ export function ControlRoom({
 
             {/* RIGHT: LIVE + Controls */}
             <div className="flex items-center gap-2 shrink-0">
+              <ControlRoomClock />
               {/* LIVE Indicator */}
               <div
                 data-testid="control-room-live"
@@ -244,7 +237,7 @@ export function ControlRoom({
               )
             }
           >
-            <LivePreview clockOverride={CONTROL_ROOM_CLOCK} />
+            <LivePreview />
           </PreviewStage>
         </div>
 

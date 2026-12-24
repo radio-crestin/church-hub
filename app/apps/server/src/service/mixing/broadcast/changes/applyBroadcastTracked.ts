@@ -13,7 +13,7 @@ import type { TrackedResult } from '../../changes/types'
 import { mixingLogger } from '../../logger'
 import { VIRTUAL_MIXER } from '../../mixers/consoleTag'
 import { emitMixingEvent } from '../../mixingEvents'
-import { readBroadcast } from '../store/readBroadcast'
+import { readBroadcastState } from '../store/readBroadcastState'
 
 /**
  * applyTracked for the virtual mixer's broadcast mix: the assistant's and automation's changes are checked first
@@ -34,7 +34,7 @@ export async function applyBroadcastNow(
   undoOf: (number | null)[] = [],
 ): Promise<TrackedResult> {
   const groupId = input.groupId ?? randomUUID()
-  const saved = readBroadcast()
+  const saved = readBroadcastState()
   const befores = input.changes.map((change) =>
     readBroadcastValue(saved, change),
   )
@@ -45,7 +45,7 @@ export async function applyBroadcastNow(
     for (const change of allowed) writeBroadcastValue(draft, change)
     await commitBroadcast(saved, draft)
   }
-  const now = readBroadcast()
+  const now = readBroadcastState()
   const logged = logBroadcastWrites({
     input,
     groupId,

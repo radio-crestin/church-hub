@@ -14,7 +14,10 @@ import type { BroadcastSaved } from '../types'
 /** Changes that rebuild the mix, take it off air or switch its output: only a person makes them on air. */
 function structural(change: BroadcastValue, saved: BroadcastSaved): boolean {
   const { param, value } = change
-  if (['config', 'inserts', 'output'].includes(param)) return true
+  if (['config', 'inserts', 'output', 'bufferFrames'].includes(param)) {
+    return true
+  }
+  if (param.startsWith('card/')) return true
   if (param === 'enabled') return value === false
   if (param === 'onAir') return value === 'backup'
   if (param === 'profiles') {

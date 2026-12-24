@@ -6,6 +6,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { selectAction } from './helpers/actions-menu'
 import {
   backgroundImageStyle,
   chooseBackgroundType,
@@ -245,5 +246,24 @@ test.describe('Song background', () => {
             .__e2eSameDocument,
       ),
     ).toBe(true)
+
+    // The operator's preview draws it too; hidden there, the preview says so.
+    await page.goto(`/songs/${song.id}`)
+    const preview = page.getByTestId('live-preview')
+    await expectImageBackground(
+      preview.getByTestId('screen-background'),
+      next.url,
+    )
+    const notes = page.getByTestId('preview-notes')
+    await expect(notes).toHaveCount(0)
+    await selectAction(
+      page,
+      'song-actions-menu',
+      'song-preview-hide-background',
+    )
+    await expect(notes).toHaveText(
+      label('presentation', 'livePreview.backgroundHidden'),
+    )
+    await expectImageBackground(projectionBackground(projection), next.url)
   })
 })
