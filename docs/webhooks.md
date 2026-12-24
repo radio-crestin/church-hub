@@ -90,7 +90,7 @@ All `null` (and `isLive: false`) when no livestream runs.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `isLive` | boolean | A stream is running (Start pressed, not stopped yet). |
-| `sessionId` | string | The stream's short id: 8 hex characters. |
+| `sessionId` | string | The stream's id: 32 hex characters (128 random bits). |
 | `folder` | string | `2026-12-13_10-00_<sessionId>`: the stream's folder on the PC and in the S3 bucket. |
 | `source` | string | `obs-direct` (OBS streams to YouTube), `obs-relay` (OBS → Church Hub → YouTube and HLS) or `camera` (Church Hub captures a camera). |
 | `title` | string | The YouTube broadcast's title. |
@@ -209,13 +209,13 @@ Send test in Settings › Webhooks posts a `webhook.test` event: the same envelo
   "occurredAt": "2026-12-13T10:14:02.418Z",
   "stream": {
     "isLive": true,
-    "sessionId": "ab12cd34",
-    "folder": "2026-12-13_10-00_ab12cd34",
+    "sessionId": "4f1c09b27ae35d8816c2a90be7d3f654",
+    "folder": "2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654",
     "source": "obs-relay",
     "title": "Serviciu de duminică dimineața",
     "youtubeUrl": "https://www.youtube.com/watch?v=AbCdEfGhIjK",
     "broadcastId": "AbCdEfGhIjK",
-    "hlsUrl": "https://media.example.org/church-hub/2026-12-13_10-00_ab12cd34/index.m3u8",
+    "hlsUrl": "https://media.example.org/church-hub/2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654/index.m3u8",
     "startedAt": "2026-12-13T10:00:05.112Z",
     "offsetMs": 837306
   },
@@ -303,13 +303,13 @@ Send test in Settings › Webhooks posts a `webhook.test` event: the same envelo
   "occurredAt": "2026-12-13T10:00:09.874Z",
   "stream": {
     "isLive": true,
-    "sessionId": "ab12cd34",
-    "folder": "2026-12-13_10-00_ab12cd34",
+    "sessionId": "4f1c09b27ae35d8816c2a90be7d3f654",
+    "folder": "2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654",
     "source": "obs-relay",
     "title": "Serviciu de duminică dimineața",
     "youtubeUrl": "https://www.youtube.com/watch?v=AbCdEfGhIjK",
     "broadcastId": "AbCdEfGhIjK",
-    "hlsUrl": "https://media.example.org/church-hub/2026-12-13_10-00_ab12cd34/index.m3u8",
+    "hlsUrl": "https://media.example.org/church-hub/2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654/index.m3u8",
     "startedAt": "2026-12-13T10:00:05.112Z",
     "offsetMs": 4762
   },

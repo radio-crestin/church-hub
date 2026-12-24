@@ -62,7 +62,7 @@ const hlsStatus = {
     folder: {
       type: 'string',
       nullable: true,
-      example: '2026-12-13_10-00_ab12cd34',
+      example: '2026-12-13_10-00_4f1c09b27ae35d8816c2a90be7d3f654',
     },
     hlsUrl: { type: 'string', format: 'uri', nullable: true },
     watchUrl: {

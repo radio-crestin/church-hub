@@ -475,7 +475,7 @@
       "enabledHint": "Each new livestream uploads to the bucket as it happens.",
       "offHint": "When off, Church Hub won’t upload livestreams to S3.",
       "preview": "Livestream address",
-      "previewHint": "Each folder name includes the livestream date, time, and a short ID.",
+      "previewHint": "Each folder name includes the livestream date, time, and an ID nobody can guess.",
       "test": "Test connection",
       "testing": "Testing…",
       "testOk": "Connection works",

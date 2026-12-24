@@ -25,7 +25,7 @@ This is a quiet, near-monochrome tool UI in the spirit of the Framer editor, bui
   - no coloured icon tiles
   - no pulsing dots
   - no entrance animations
-  - no "Live" label on the current slide, because the red outline says it
+  - no "Live" label on the current slide, because the red outline says it (a livestream's own pages carry one: see Livestream videos)
 - **Selection is a grey fill,** never a coloured one.
 
 ## Tokens
@@ -152,6 +152,15 @@ Never use a raw hex or a palette class (`bg-zinc-800`, `text-purple-500`) in a c
 - **Fill the space:** a section uses the room it has, at any window or panel size, by CSS alone (container queries, wrapping flex or grid; never a resize listener). An empty state that is the only thing in its place fills it, centred both ways (`EmptyState`); in a card or list with other content it stays compact. Cards side by side end level; when their contents differ too much for that, stack them at full width, because stretching a card only moves the hole inside it. A list with nothing open beside it takes the whole width. Text stays under about 90 characters a line, and fields and buttons keep a sensible width.
 - **Narrower screens:** panels wrap.
 - **Phones:** bottom tabs (Songs, Bible, Messages, Control room, Music; no "More"), a live mini-player above them, and the side panels in a bottom sheet. Every other page, settings and the account open from the menu button at the left of the title row: a 44px `bg-raised` square with an inset `line` outline and a 20px `fg` icon, like the header's actions, with a `primary` dot while messages wait unread and Messages has no tab; a page with a title row of its own (the song and slides editors) draws it at that row's start, and a page with none gets it from the layout on a row of its own, never over the page. The page title row stays at the top and the bars at the bottom; only the content between them scrolls, never the page itself. On the song and the Bible that row is one line: the menu, a bare Back chevron (`fg`, back where the user came from, else to the parent), the title at 16px cut short with an ellipsis over its facts at 12px, then the actions as 44px icons, Edit or Propose a filled `primary` square; what doesn't fit goes in ⋯. The song has no preview there, so the chords button (44px) sits in the slides' own top row, before the slide counter, and opens a sheet at the bottom of the screen. The live bar above the tabs is one row of 56px buttons, the same on every page, the control room too, live or not: the screen (the way to the control room, a black frame as wide as the row leaves it with the screen's picture in it, outlined in `ring-live` while something is live, else `line`; no word: its name is spoken), the content's icon, Stop, then Previous and Next as 56px squares, all spaced evenly. A waiting verse's Show takes the free room instead, the screen shrinking to a small frame. Stop is the one stop button that rests in rose (`bg-danger-tint`, a filled `danger` square; grey while nothing can stop), because it is the bar's emergency control. While a message is typed (`data-message-input`) or the on-screen keyboard shows (`data-keyboard-open`), the live bar, live strip and tabs step aside for it and come back after. On the Music page, bars bounce in the playing track's tile while it plays (phones only; still for reduced motion). The window is the screen the browser shows (`dvh`), ends above the on-screen keyboard, keeps clear of the status bar, and the bottom bars paint behind the home indicator.
+
+## Livestream videos
+
+The pages where people watch a church's livestreams (`/live`, `/embed`, `/videos` on the hub) and the app's Videos page (`features/church-videos`).
+
+- **The video leads:** nothing beside or above it but a 56px header with the church's name. It is as wide as the window lets it be whole, edge to edge on a phone; title, date, then Share and Embed sit under it.
+- **The player is dark in both themes,** like the projector preview: controls, title and subtitles are white on `bg-black/55` or darker over the picture, and the position's fill is white. Its focus rings are white. The controls hide while it plays and nothing moves.
+- **Live badge:** a livestream that runs now carries the `live-fill` badge with the word "Live", on its picture and beside its title: here it speaks to people watching, not to the operator. An ended one carries its length instead.
+- **Grid:** 16:9 pictures with 10px corners, the title in at most two lines and the date under it, as many across as fit (one on a phone). A video with no picture shows a video icon on `bg-field`.
 
 ## Mixing
 

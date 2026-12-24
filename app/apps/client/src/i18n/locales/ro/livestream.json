@@ -477,7 +477,7 @@
       "enabledHint": "Fiecare transmisiune nouă se încarcă în bucket cât timp e live.",
       "offHint": "Când opțiunea e oprită, Church Hub nu încarcă transmisiunile în S3.",
       "preview": "Adresa transmisiunii",
-      "previewHint": "Numele fiecărui folder include data și ora transmisiunii, plus un cod scurt.",
+      "previewHint": "Numele fiecărui folder include data și ora transmisiunii, plus un cod pe care nu-l poate ghici nimeni.",
       "test": "Testează conexiunea",
       "testing": "Se testează…",
       "testOk": "Conexiunea funcționează",

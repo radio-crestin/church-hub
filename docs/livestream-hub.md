@@ -1,15 +1,16 @@
-# Livestream hub: sources, HLS to S3, live events, webhooks
+# Livestream hub: sources, HLS to S3, watch pages, live events, webhooks
 
-Church Hub can be the hub of the livestream: the video comes from OBS or a camera, and goes to YouTube and, as HLS, to an S3 bucket. Each stream gets subtitles of what the screens show and a JSONL of everything that happened. Webhooks tell other systems the same events.
+Church Hub can be the hub of the livestream: the video comes from OBS or a camera, and goes to YouTube and, as HLS, to the church's own S3 bucket, from where its watch page on hub.radiocrestin.ro plays it. Each stream gets subtitles of what the screens show and a JSONL of everything that happened. Webhooks tell other systems the same events.
 
 ## The pieces and their contracts
 
 | Piece | Where | Contract |
 | --- | --- | --- |
-| Stream session | `app/apps/server/src/service/livestream/stream-session/` | One `StreamSession` per Start…Stop. `stream-control` starts and ends it. Listeners (`onStreamSession`) run synchronously on `started`, `updated` and `ended`. Its `folder` (`2026-12-13_10-00_<id>`) names the stream locally (`<data>/streams/<folder>/`) and in S3 (`<prefix>/<folder>/`). |
+| Stream session | `app/apps/server/src/service/livestream/stream-session/` | One `StreamSession` per Start…Stop. `stream-control` starts and ends it. Listeners (`onStreamSession`) run synchronously on `started`, `updated` and `ended`. Its `folder` (`2026-12-13_10-00_<id>`, the id 128 random bits: one public address never leads to the church's other videos) names the stream locally (`<data>/streams/<folder>/`) and in S3 (`<prefix>/<folder>/`). |
 | Live events | `app/apps/server/src/service/live-events/` | `onLiveEvent(listener)` gets every `LiveEvent` (`types.ts`): the event's name, the stream (YouTube URL, title, HLS URL, offset), what the presentation holds (`LiveContent`: song id and slide, verses, announcement, media) and the screens' state (presenting, blanked, OBS scene). The names are in `LIVE_EVENT_NAMES`. Listeners must return at once and queue slow work. |
 | Stream engine | `service/livestream/stream-engine/` (bundled ffmpeg) | Sources `obs-direct` (today's flow), `obs-relay` (OBS → SRT ingest, the key as passphrase → ffmpeg) and `camera` (ffmpeg capture, hardware encoder first). It pushes to YouTube's ingestion URL and writes the local HLS (below). |
 | HLS uploader | `service/livestream/hls/` | Watches the session's local HLS folder. Uploads each segment and playlist to S3 as it appears, adds the WebVTT subtitles rendition and the master playlist, writes `metadata/events.jsonl`, and sets `hlsUrl` on the session. |
+| Video publisher | `service/church-videos/` | Publishes each stream that has an HLS URL on the hub: sets `watchUrl` on the session, and tells the hub the title, the picture and the end ([Watch pages](#watch-pages)). |
 | Webhooks | `service/webhooks/` | Each webhook has a URL and a secret (both sealed on the PC) and the events it receives. Each event is a signed `POST` of the `LiveEvent`: the format, delivery and signature are in [webhooks.md](webhooks.md). |
 
 ### Stream engine: OBS, YouTube, Stop and quit
@@ -39,6 +40,8 @@ Church Hub can be the hub of the livestream: the video comes from OBS or a camer
   video/index.m3u8           video/segment_00000.ts …
   subtitles/index.m3u8       subtitles/segment_00000.vtt … (the text on screen)
   subtitles/full.vtt         the whole stream's text on screen, timed from Start
+  poster-3.jpg               the video's picture on its page and lists, from about 12 s in
+  poster-150.jpg             the one that takes its place, from about 10 min in
   metadata/events.jsonl      one LiveEvent per line, in order
 ```
 
@@ -51,6 +54,25 @@ What the HLS uploader writes, while Settings › Live Stream › HLS & S3 is on 
 - **Subtitles:** each WebVTT segment covers its video segment's window (EXT-X-PROGRAM-DATE-TIME + EXTINF); a cue is `content.text` while `content.visible`. Its `X-TIMESTAMP-MAP=MPEGTS:<pts>,LOCAL:<start>` names the first video PTS of its run and that run's start on the playlist's timeline: a run starts at the first segment and at each EXT-X-DISCONTINUITY (the engine restarted, its timestamps with it).
 - **Order and failures:** one queue per stream, strictly in order. When S3 fails, the segments wait here and the next try waits longer (up to 10 s), taking keys saved meanwhile for the same endpoint, bucket and folder; they catch up in order once it answers, the playlists going up every few segments meanwhile. After Stop it finishes once the engine's playlist ends (EXT-X-ENDLIST) with every segment up, or after 15 s with no new segment.
 - **Restarts:** each stream folder keeps its upload's progress in `hls-upload.json`. At start, Church Hub finishes every upload a crash or a restart cut short (what is left, the ended playlists, events.jsonl from the copy here, full.vtt), while HLS & S3 is on and points at the same endpoint, bucket and folder.
+
+### Watch pages
+
+Every livestream with video in the church's storage has a page on the hub, live and afterwards. **The hub stores and passes no video:** the pages play the HLS URL straight from the church's bucket.
+
+| Address on the hub | Who opens it | What |
+| --- | --- | --- |
+| `/live/<id>` | anyone with the address | the player, the title, Share and Embed |
+| `/embed/<id>` | any website, in an iframe (the only page others may frame) | the player alone |
+| `/videos#t=<token>` | whoever has the church's current secret link | all its videos, a new one pushed as it starts |
+
+- **Publishing:** the church PC makes the video's id (128 random bits, apart from the folder's) and sends the hub its title, times, HLS URL and picture (`PUT /sync/churches/:id/videos/:videoId`) at the start and at each change. What the hub hasn't got waits in the stream's folder (`video.json`) and is sent again, across restarts. Without the cloud nothing is published and there is no watch address.
+- **Following:** a page listens to the hub's server-sent events (`/videos/:id/events`, `/video-page/events`), so the end of a livestream, a new video, a removed one or a replaced secret link shows at once.
+- **The bucket lets the pages read it** by a CORS rule for the hub's origin. Church Hub adds it, next to the bucket's own rules, when the storage is tested and when a stream starts (`allowReadsFrom`); a key that may not change the rules is told which one to add by hand (`watchPage` in the test's answer).
+- **Storage** is the church's own S3. A church without any can ask us for it (`POST …/storage-request`): the request shows in the admin panel (Storage) and goes out as an email to the admin; once a bucket is made for them, mark it done there.
+- **Removing a video** takes it off the hub for good; its files stay in the church's bucket.
+- **`obs-direct` has no video to show:** OBS sends it past Church Hub. The Live Stream page says so and links to the source page.
+
+In code: the hub's side is `churchhub-backend/src/churchVideos/`, the pages and the player `app/apps/client/src/features/church-videos/`. Who may read what: [cloud-data-access.md](cloud-data-access.md).
 
 Known limits:
 

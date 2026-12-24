@@ -29,6 +29,7 @@ This worker provides a stateless OAuth flow using:
 | `/backup/*` | GET, POST, DELETE | Church Hub Cloud backup, free with Google sign-in (see below); documented at `/backup/openapi.json`, rendered at `/backup/docs` |
 | `/shared-screens/*` | GET, PUT, DELETE | Shared screens' relay (see below): Node runtime only, 503 on the Worker |
 | `/live/*` | GET, PUT, POST, DELETE | A church's live presentation state, its stream and the WebRTC mesh's signaling and tickets (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker (but `/live/ticket-key`) |
+| `/videos/:id`, `/videos/:id/events`, `/video-page/events` | GET | A church's livestream videos: one by its id, and the secret page of them all, live (see below); documented at `/sync/openapi.json`. The events are Node runtime only, 503 on the Worker |
 | `/chat/*` | GET, POST, DELETE | A church's end-to-end encrypted chat log (see below); documented at `/sync/openapi.json`. Node runtime only, 503 on the Worker |
 | `/signal/*`, `/listen/:room` | GET, POST | The WebRTC signaling relay for remote access, live translation and screen links, and the listener page (see below) |
 | `/cdn/<key>` | GET, HEAD | Node only: the bucket's public objects (`churches/`, `libraries/`), read anonymously, for a CDN to cache: immutable objects a year in the browser and a day at the edge, `head.json` and media indexes 5 s at the edge, library lists a minute; conditional and range requests pass through; private keys are 404 (`src/routes/cdn.ts`). Point `S3_PUBLIC_URL` at `<host>/cdn` to hand out read URLs on it |
@@ -492,6 +493,30 @@ in `src/routes/churchProfile.ts`, documented in `/sync/openapi.json`.
   (`PUT /sync/churches/:id/screen-links/:tokenHash`, the token's SHA-256).
   Both are rate-limited like the public pages, and refuse an unknown
   address like a bad token (401).
+
+## Livestream videos (`/sync/churches/:id/videos`, `/videos/*`, `/video-page/*`)
+
+Where each of a church's livestreams can be watched, live and afterwards.
+The hub keeps their addresses, never video: it plays from the church's own
+S3 storage. Code: `src/churchVideos/`, routes in
+`src/routes/churchVideos.ts`; the whole picture is in
+`docs/livestream-hub.md` (Watch pages).
+
+- **The church** (`livestream.use`): its PC publishes a video, new or
+  changed (`PUT …/videos/:videoId`, 32 hex characters the PC makes); its
+  devices list them, remove one, make or replace the secret page's link
+  (`POST …/video-page`) and turn it off. A video removed never comes back
+  under its id; the list holds the newest 2000.
+- **Anyone** with a video's id reads that one video, rate-limited per IP
+  and never cached, without the church id. The secret page takes its token
+  as `Authorization: Bearer vp_…`; a replaced one is refused at once and
+  the pages it opened are told to close.
+- **Storage requests** (`POST …/storage-request`): a church without S3
+  storage asks for some. The admin panel lists the ones waiting; a new one
+  is also emailed to `ADMIN_ALERT_EMAIL`, where email is set up.
+- **Where it is**: `church-videos/` in the private state bucket: each
+  church's record sealed, a pointer per video id, and one per page token,
+  under the token's SHA-256.
 
 ## Cloud backup (`/backup/*`)
 

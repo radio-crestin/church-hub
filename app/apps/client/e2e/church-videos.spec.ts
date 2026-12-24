@@ -1,0 +1,462 @@
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import {
+  type Browser,
+  type BrowserContext,
+  expect,
+  type FrameLocator,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { FakeS3 } from './helpers/fake-s3'
+import { BUCKET, HlsRig, PREFIX } from './helpers/hls-stream'
+import { type PlayableHls, startPlayableHls } from './helpers/playable-hls'
+import { PublicAppServer } from './helpers/public-app'
+import { SyncService } from './helpers/sync-service'
+
+/**
+ * A church's livestreams on the hub (T-366), from the Live Stream page to
+ * the people watching: a church without storage asks for some; with its own,
+ * each livestream gets a watch address, whose page plays it as it happens
+ * and its recording afterwards, with subtitles, also framed by another
+ * website; the secret page shows every video, a new one by itself, and only
+ * by its current link. The hub gives away no other video, no secret link and
+ * no storage key, and stores no video. Real H.264 through the real uploader,
+ * hub and web app; OBS, YouTube and both buckets stood in for.
+ */
+
+const VERSE = 'Fiindcă atât de mult a iubit Dumnezeu lumea'
+
+const rig = new HlsRig()
+/** The hub's own bucket, apart from the church's. */
+const hubS3 = new FakeS3()
+const service = new SyncService()
+const publicApp = new PublicAppServer()
+const contexts: BrowserContext[] = []
+let producer: PlayableHls | undefined
+/** The Live Stream and Videos pages, signed in on the church's own app. */
+let app: Page
+/** The secret page as someone sent its link has it open, all along. */
+let secretPage: Page
+let secretUrl = ''
+let watchUrl = ''
+
+test.describe.configure({ mode: 'serial' })
+test.setTimeout(180_000)
+
+async function openPage(
+  browser: Browser,
+  options: Parameters<Browser['newContext']>[0] = {},
+): Promise<Page> {
+  const context = await browser.newContext({
+    permissions: ['clipboard-read', 'clipboard-write'],
+    ...options,
+  })
+  contexts.push(context)
+  return context.newPage()
+}
+
+/** A visitor's page: no account, nothing kept from another page. */
+async function visit(browser: Browser, url: string): Promise<Page> {
+  const page = await openPage(browser)
+  await page.goto(url)
+  return page
+}
+
+const copied = (page: Page) =>
+  page.evaluate(() => navigator.clipboard.readText())
+
+type Watching = Page | FrameLocator
+
+const videoState = (page: Watching) =>
+  page
+    .getByTestId('video-player')
+    .locator('video')
+    .evaluate((video: HTMLVideoElement) => ({
+      time: video.currentTime,
+      width: video.videoWidth,
+      paused: video.paused,
+    }))
+
+/** The picture is really playing: decoded, and its time goes on. */
+async function expectPlaying(page: Watching): Promise<void> {
+  await expect
+    .poll(async () => (await videoState(page)).width, { timeout: 45_000 })
+    .toBe(320)
+  const before = (await videoState(page)).time
+  await expect
+    .poll(async () => (await videoState(page)).time, { timeout: 30_000 })
+    .toBeGreaterThan(before + 1)
+}
+
+/** Presses the big play button, unless the browser let it start alone. */
+async function play(page: Watching): Promise<void> {
+  const player = page.getByTestId('video-player')
+  const start = page.getByTestId('player-start')
+  await expect(player).toBeVisible({ timeout: 30_000 })
+  await expect(async () => {
+    if (await start.isVisible()) await start.click({ timeout: 1000 })
+    await expect(player).toHaveAttribute('data-playing', 'true', {
+      timeout: 2000,
+    })
+  }).toPass({ timeout: 45_000 })
+}
+
+const videoIdOf = (url: string) => new URL(url).pathname.split('/').pop() ?? ''
+
+/** Every message the browser refused something with: its CSP and CORS ones. */
+function refusals(page: Page): string[] {
+  const seen: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') seen.push(message.text())
+  })
+  return seen
+}
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(400_000)
+  await hubS3.start()
+  await service.start(hubS3.endpoint, { ALLOWED_ORIGINS: publicApp.url })
+  await publicApp.start()
+  await rig.start({
+    CHURCH_HUB_SYNC_URL: service.url,
+    CHURCH_HUB_BACKEND_URL: service.url,
+    CHURCH_HUB_SIGNALING_URL: service.url,
+    CHURCH_HUB_PUBLIC_APP_URL: publicApp.url,
+  })
+  app = await openPage(browser, {
+    baseURL: rig.server.baseURL,
+    storageState: await rig.api.storageState(),
+  })
+})
+
+test.afterAll(async () => {
+  test.setTimeout(120_000)
+  for (const context of contexts) await context.close()
+  await producer?.stop()
+  await rig.dispose()
+  await publicApp.stop()
+  await service.dispose()
+  await hubS3.stop()
+})
+
+test('a church without storage asks for some, and sees that it did', async () => {
+  // Without the cloud there is no hub to watch it on: the card says so.
+  await app.goto('/livestream')
+  const card = app.getByTestId('watch-page-card')
+  await expect(card.getByTestId('videos-cloud-off')).toBeVisible({
+    timeout: 60_000,
+  })
+  const joined = await rig.api.post('/api/sync/cloud', {
+    data: { serviceUrl: service.url },
+  })
+  expect(joined.ok(), await joined.text()).toBe(true)
+
+  await app.reload()
+  await expect(card.getByTestId('watch-add-storage')).toHaveAttribute(
+    'href',
+    '/settings/livestream/hls',
+  )
+  await card.getByTestId('watch-request-storage').click()
+  await app.getByTestId('storage-request-contact').fill('ana@example.com')
+  await app
+    .getByTestId('storage-request-note')
+    .fill('Două servicii pe duminică')
+  await app.getByTestId('storage-request-send').click()
+  await expect(card.getByTestId('storage-request-sent')).toContainText(
+    'ana@example.com',
+  )
+  await expect(card.getByTestId('watch-request-storage')).toHaveCount(0)
+  await app.reload()
+  await expect(card.getByTestId('storage-request-sent')).toBeVisible()
+  // Its own storage stays open to it.
+  await expect(card.getByTestId('watch-add-storage')).toBeVisible()
+})
+
+test('testing its own storage lets the watch page read it, with one rule', async () => {
+  // A new bucket lets no website read its files.
+  rig.s3.corsRules.set(BUCKET, '')
+  const saved = await rig.api.put('/api/livestream/hls/config', {
+    data: rig.hlsConfig(true),
+  })
+  expect(saved.ok(), await saved.text()).toBe(true)
+  const rules = () =>
+    rig.s3.corsRules.get(BUCKET)?.match(/<CORSRule>/g)?.length ?? 0
+
+  await app.goto('/settings/livestream/hls')
+  for (const _ of ['a new bucket', 'the same one again']) {
+    await app.getByTestId('hls-test').click()
+    await expect(app.getByTestId('hls-test-result')).toHaveAttribute(
+      'data-watch-page',
+      'ready',
+      { timeout: 30_000 },
+    )
+    expect(rules()).toBe(1)
+    await app.reload()
+  }
+  expect(rig.s3.corsRules.get(BUCKET)).toContain(publicApp.url)
+})
+
+test('the secret page is made on the Videos page and opens by its link', async ({
+  browser,
+}) => {
+  await app.goto('/livestream-videos')
+  const card = app.getByTestId('secret-page-card')
+  await card.getByTestId('secret-page-create').click()
+  await expect(card.getByTestId('secret-page-url')).toContainText('/videos')
+  secretUrl = (await card.getByTestId('secret-page-url').textContent()) ?? ''
+  expect(new URL(secretUrl).origin).toBe(publicApp.url)
+  // The secret goes to no server: it is in the fragment.
+  expect(new URL(secretUrl).hash).toMatch(/^#t=[\w-]{32,}$/)
+  expect(new URL(secretUrl).search).not.toContain('t=')
+
+  secretPage = await visit(browser, secretUrl)
+  await expect(secretPage.getByTestId('secret-page')).toContainText(
+    /No videos yet|Încă niciun video|Niciun video/,
+    { timeout: 30_000 },
+  )
+  await secretPage.evaluate(() => {
+    ;(window as { isStillOpen?: boolean }).isStillOpen = true
+  })
+})
+
+test('a livestream gets a watch address, plays on it live and appears on the secret page by itself', async ({
+  browser,
+}) => {
+  await app.goto('/livestream')
+  const { folder, started } = await rig.startStream()
+  producer = startPlayableHls(rig.hlsDir(folder))
+  await started
+  await rig.presentVerse(VERSE)
+
+  const live = app.getByTestId('hls-live-status')
+  await expect(live.getByTestId('watch-url')).toContainText('/live/', {
+    timeout: 60_000,
+  })
+  watchUrl = (await live.getByTestId('watch-url').textContent()) ?? ''
+  await live.getByTestId('watch-url-copy').click()
+  expect(await copied(app)).toBe(watchUrl)
+
+  // Pushed to the open secret page: the same page, never reloaded.
+  const onSecretPage = secretPage.getByTestId(`video-${videoIdOf(watchUrl)}`)
+  await expect(onSecretPage).toBeVisible({ timeout: 30_000 })
+  await expect(onSecretPage.getByTestId('live-badge')).toBeVisible()
+  expect(
+    await secretPage.evaluate(
+      () => (window as { isStillOpen?: boolean }).isStillOpen,
+    ),
+  ).toBe(true)
+
+  const watch = await openPage(browser)
+  const refused = refusals(watch)
+  await watch.goto(watchUrl)
+  await expect(watch.getByTestId('video-title')).toContainText('Serviciu divin')
+  await expect(watch.getByTestId('live-badge').first()).toBeVisible()
+  await play(watch)
+  await expectPlaying(watch)
+  await expect(watch.getByTestId('player-captions-text')).toContainText(VERSE, {
+    timeout: 60_000,
+  })
+  expect(refused.filter((text) => /Content Security|CORS/.test(text))).toEqual(
+    [],
+  )
+
+  // Ends: the badge goes on both pages, by itself.
+  await rig.stopStream()
+  await producer.stop()
+  await rig.uploadDone()
+  await expect(watch.getByTestId('live-badge')).toHaveCount(0, {
+    timeout: 30_000,
+  })
+  await expect(onSecretPage.getByTestId('live-badge')).toHaveCount(0)
+})
+
+test('the recording plays from its start, on a phone too', async ({
+  browser,
+}) => {
+  const phone = await openPage(browser, {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  await phone.goto(watchUrl)
+  // Nothing of the video is downloaded before a press.
+  await expect(phone.getByTestId('player-start')).toBeVisible({
+    timeout: 30_000,
+  })
+  const segmentReads = () =>
+    rig.s3.reads.filter(({ path }) => path.endsWith('.ts')).length
+  const before = segmentReads()
+  await phone.waitForLoadState('networkidle')
+  expect(segmentReads()).toBe(before)
+  await play(phone)
+  await expectPlaying(phone)
+  expect((await videoState(phone)).time).toBeLessThan(15)
+  const overflow = await phone.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('another website shows the video with the copied code, and only the embed', async ({
+  browser,
+}) => {
+  const watch = await visit(browser, watchUrl)
+  await watch.getByTestId('video-embed').click()
+  await watch.getByTestId('embed-copy').click()
+  const code = await copied(watch)
+  expect(code).toContain(`/embed/${videoIdOf(watchUrl)}`)
+
+  let site: Server | undefined
+  try {
+    site = createServer((_, res) => {
+      res
+        .writeHead(200, { 'Content-Type': 'text/html' })
+        .end(
+          `<!doctype html><title>Site</title>${code}<iframe id="page" src="${watchUrl}"></iframe>`,
+        )
+    })
+    await new Promise<void>((resolve) => site?.listen(0, '127.0.0.1', resolve))
+    const { port } = site.address() as AddressInfo
+    // Another site than the hub's: localhost, not 127.0.0.1.
+    const page = await visit(browser, `http://localhost:${port}/`)
+    const embed = page.frameLocator('iframe:not(#page)')
+    await play(embed)
+    await expectPlaying(embed)
+    await expect(
+      page.frameLocator('#page').getByTestId('watch-page'),
+    ).toHaveCount(0)
+    await expect(embed.getByTestId('video-player')).toHaveCount(1)
+  } finally {
+    site?.closeAllConnections()
+    site?.close()
+  }
+})
+
+test('a video’s page gives away nothing else of the church', async ({
+  browser,
+}) => {
+  const id = videoIdOf(watchUrl)
+  const list = (await (await rig.api.get('/api/church-videos')).json()).data
+  const token = new URL(secretUrl).hash.slice('#t='.length)
+  const secrets = [
+    token,
+    'AKIAE2E',
+    'e2e-hls-secret',
+    'ana@example.com',
+    'secretAccessKey',
+  ]
+  expect(list.videos.map((video: { id: string }) => video.id)).toEqual([id])
+
+  const watch = await openPage(browser)
+  const answers: Promise<string>[] = []
+  watch.on('response', (response) => {
+    if (response.url().startsWith(service.url)) {
+      // A stream of events never ends: read what a poll gets instead.
+      if (!/events/.test(response.url())) answers.push(response.text())
+    }
+  })
+  await watch.goto(watchUrl)
+  await expect(watch.getByTestId('video-title')).toBeVisible({
+    timeout: 30_000,
+  })
+  answers.push(
+    fetch(`${service.url}/videos/${id}`).then((answer) => answer.text()),
+    watch.content(),
+  )
+  for (const text of await Promise.all(answers)) {
+    for (const secret of secrets) expect(text).not.toContain(secret)
+  }
+  // Exactly these: a field added later is a decision, not an accident.
+  const video = await (await fetch(`${service.url}/videos/${id}`)).json()
+  expect(Object.keys(video).sort()).toEqual([
+    'church',
+    'endedAt',
+    'hlsUrl',
+    'id',
+    'posterUrl',
+    'startedAt',
+    'title',
+  ])
+  // The church's list takes its secret, however it is asked for.
+  for (const path of ['/video-page', '/video-page/events']) {
+    const refused = await fetch(`${service.url}${path}`)
+    await refused.body?.cancel()
+    expect([401, 404]).toContain(refused.status)
+  }
+  // The hub holds no video: not a segment, not a playlist.
+  const stored = [...hubS3.objects.keys()]
+  expect(stored.filter((path) => /\.(ts|m3u8|mp4|vtt)$/.test(path))).toEqual([])
+  expect(
+    [...rig.s3.objects.keys()].filter(
+      (path) =>
+        path.startsWith(`/${BUCKET}/${PREFIX}/`) && path.endsWith('.ts'),
+    ).length,
+  ).toBeGreaterThan(0)
+})
+
+test('a replaced link closes the page it opened, and so does turning it off', async ({
+  browser,
+}) => {
+  await app.goto('/livestream-videos')
+  const card = app.getByTestId('secret-page-card')
+  await card.getByTestId('secret-page-replace').click()
+  await app
+    .getByTestId('secret-page-replace-confirm')
+    .getByRole('button', { name: /Replace|Înlocuiește/ })
+    .click()
+  await expect(card.getByTestId('secret-page-url')).not.toHaveText(secretUrl)
+  const newUrl = (await card.getByTestId('secret-page-url').textContent()) ?? ''
+
+  // Closed where it was open, at once, and for whoever opens it now.
+  await expect(secretPage.getByTestId('video-notice-linkGone')).toBeVisible({
+    timeout: 30_000,
+  })
+  const late = await visit(browser, secretUrl)
+  await expect(late.getByTestId('video-notice-linkGone')).toBeVisible({
+    timeout: 30_000,
+  })
+  const onNewLink = await visit(browser, newUrl)
+  await expect(
+    onNewLink.getByTestId(`video-${videoIdOf(watchUrl)}`),
+  ).toBeVisible({ timeout: 30_000 })
+
+  await card.getByTestId('secret-page-turn-off').click()
+  await app
+    .getByTestId('secret-page-turn-off-confirm')
+    .getByRole('button', { name: /Turn off|Oprește|Dezactivează/ })
+    .click()
+  await expect(card.getByTestId('secret-page-create')).toBeVisible()
+  await expect(onNewLink.getByTestId('video-notice-linkGone')).toBeVisible({
+    timeout: 30_000,
+  })
+})
+
+test('a removed video is gone from its page and its embeds; its files stay the church’s', async ({
+  browser,
+}) => {
+  const id = videoIdOf(watchUrl)
+  const watch = await visit(browser, watchUrl)
+  await expect(watch.getByTestId('video-title')).toBeVisible({
+    timeout: 30_000,
+  })
+  const files = rig.s3.objects.size
+
+  await app.goto('/livestream-videos')
+  const video = app.getByTestId(`video-${id}`)
+  await video.getByTestId('video-more').click()
+  await app.getByTestId('video-remove').click()
+  await app
+    .getByTestId('video-remove-confirm')
+    .getByRole('button', { name: /Remove|Scoate|Șterge|Elimină/ })
+    .click()
+  await expect(video).toHaveCount(0)
+
+  await expect(watch.getByTestId('video-notice-videoGone')).toBeVisible({
+    timeout: 30_000,
+  })
+  const embed = await visit(browser, watchUrl.replace('/live/', '/embed/'))
+  await expect(embed.getByTestId('embed-gone')).toBeVisible({ timeout: 30_000 })
+  expect(rig.s3.objects.size).toBe(files)
+})
