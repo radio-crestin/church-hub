@@ -5,10 +5,10 @@ import type { BackgroundMediaKind } from '../service'
 
 /**
  * How many files' stills are kept. Each is a file of some 100 KB (a video's in
- * the desktop app a canvas, under 1 MB): enough for a theme's nine slides and
- * the files on screen in the media picker.
+ * the desktop app a canvas, under 1 MB). Fewer than a church's media list and
+ * the slides beside it would capture the same files over and over.
  */
-export const MAX_MEDIA_STILLS = 40
+export const MAX_MEDIA_STILLS = 100
 
 /** Files loaded at once: a gallery of large ones must not hold up the page. */
 const CAPTURES_AT_ONCE = 2
@@ -19,7 +19,9 @@ export type MediaStillPicture = string | HTMLCanvasElement
 const CAPTURE = { image: captureImageStill, video: captureVideoStill }
 
 /** The latest-used last (ids are content-unique). */
-const stills = new Map<string, Promise<MediaStillPicture>>()
+const stills = new Map<string, MediaStillPicture>()
+/** Asked for and not there yet, so no file is ever captured twice at once. */
+const captures = new Map<string, Promise<MediaStillPicture>>()
 const queued = limitConcurrency(CAPTURES_AT_ONCE)
 
 /**
@@ -37,34 +39,39 @@ const queued = limitConcurrency(CAPTURES_AT_ONCE)
  * The least recently used still is dropped past MAX_MEDIA_STILLS. A failed
  * capture is forgotten, so a later thumbnail tries again.
  */
-export function getMediaStill(
+export async function getMediaStill(
   kind: BackgroundMediaKind,
   src: string,
 ): Promise<MediaStillPicture> {
-  const cached = stills.get(src)
-  if (cached) {
+  const kept = stills.get(src)
+  if (kept) {
     stills.delete(src)
-    stills.set(src, cached)
-    return cached
+    stills.set(src, kept)
+    return kept
   }
 
-  const still = queued(() => CAPTURE[kind](src))
-  stills.set(src, still)
-  still.catch(() => {
-    if (stills.get(src) === still) stills.delete(src)
-  })
-  while (stills.size > MAX_MEDIA_STILLS) {
-    const [oldSrc, old] = stills.entries().next().value as [
-      string,
-      Promise<MediaStillPicture>,
-    ]
-    stills.delete(oldSrc)
-    old.then((picture) => freeStill(oldSrc, picture)).catch(() => {})
+  const running = captures.get(src)
+  if (running) return running
+
+  const capture = queued(() => CAPTURE[kind](src))
+  captures.set(src, capture)
+  try {
+    const still = await capture
+    keepStill(src, still)
+    return still
+  } finally {
+    captures.delete(src)
   }
-  return still
 }
 
-/** Frees a still's file; one shown as it is (captureImageStill) isn't ours. */
-function freeStill(src: string, still: MediaStillPicture) {
-  if (typeof still === 'string' && still !== src) URL.revokeObjectURL(still)
+function keepStill(src: string, still: MediaStillPicture) {
+  stills.set(src, still)
+  if (stills.size <= MAX_MEDIA_STILLS) return
+  const [oldSrc, old] = stills.entries().next().value as [
+    string,
+    MediaStillPicture,
+  ]
+  stills.delete(oldSrc)
+  // One shown as it is (captureImageStill) isn't ours to free.
+  if (typeof old === 'string' && old !== oldSrc) URL.revokeObjectURL(old)
 }

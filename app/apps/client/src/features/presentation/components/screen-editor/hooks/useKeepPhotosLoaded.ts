@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { resolveMediaUrl } from '~/features/background-media/utils/resolveMediaUrl'
 import { isTunnelOpen } from '~/features/remote-access/tunnel/tunnelState'
@@ -24,16 +24,19 @@ export function useKeepPhotosLoaded(screen: ScreenWithConfigs | null) {
   // By value: every edit makes a new design, with the same photos.
   const key = JSON.stringify([...new Set(urls)].sort())
 
+  const photosRef = useRef(new Map<string, HTMLImageElement>())
+
   useEffect(() => {
     if (isTunnelOpen()) return
-    const photos = (JSON.parse(key) as string[]).map((url) => {
+    const photos = photosRef.current
+    const wanted = new Set(JSON.parse(key) as string[])
+    for (const url of photos.keys()) if (!wanted.has(url)) photos.delete(url)
+    for (const url of wanted) {
+      if (photos.has(url)) continue
       const photo = new Image()
       photo.fetchPriority = 'low'
       photo.src = resolveMediaUrl(url)
-      return photo
-    })
-    return () => {
-      for (const photo of photos) photo.removeAttribute('src')
+      photos.set(url, photo)
     }
   }, [key])
 }
