@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import {
   type APIRequestContext,
   expect,
@@ -5,7 +6,13 @@ import {
   test,
 } from '@playwright/test'
 
-import { label } from './helpers/background-media'
+import {
+  deleteUploadedMedia,
+  HEAVY_GIF,
+  label,
+  uploadMedia,
+  WEBM_FIXTURE,
+} from './helpers/background-media'
 
 /**
  * CH-184: slides are drawn with templates. Settings → Templates lists them as
@@ -57,7 +64,7 @@ async function redTemplate(request: APIRequestContext, name: string) {
     data: { layouts },
   })
   expect(saved.ok()).toBe(true)
-  return copy
+  return { ...copy, layouts }
 }
 
 function screenCard(page: Page, screenId: number) {
@@ -166,5 +173,87 @@ test.describe('Slide templates', () => {
       after.find((template) => template.id === classic.id)?.layouts,
     ).toEqual(classic.layouts)
     await request.delete(`/api/slide-templates/${copy.id}`)
+  })
+
+  // CH-370: every file of the media list was a video player of its own, and
+  // every slide of the strip a full-size photo: the editor froze.
+  test('the editor plays one video at most, keeps small pictures small, and its strip follows an edit', async ({
+    page,
+    request,
+  }) => {
+    const theme = await redTemplate(request, `E2E Tpl Light ${Date.now()}`)
+    try {
+      const webm = fs.readFileSync(WEBM_FIXTURE)
+      const video = await uploadMedia(request, webm, 'video/webm', 'a.webm')
+      await uploadMedia(request, webm, 'video/webm', 'b.webm')
+      // 1500 pixels wide: larger than any small picture may be.
+      const photo = await uploadMedia(request, HEAVY_GIF, 'image/gif', 'a.gif')
+      const saved = await request.put(`/api/slide-templates/${theme.id}`, {
+        data: {
+          layouts: {
+            ...theme.layouts,
+            song: {
+              ...theme.layouts.song,
+              background: { type: 'video', videoUrl: video.url, opacity: 1 },
+            },
+            bible: {
+              ...theme.layouts.bible,
+              background: { type: 'image', imageUrl: photo.url, opacity: 1 },
+            },
+          },
+        },
+      })
+      expect(saved.ok()).toBe(true)
+
+      await page.goto('/settings/themes')
+      await page
+        .locator(
+          `[data-testid="template-card"][data-template-id="${theme.id}"]`,
+        )
+        .getByRole('button', {
+          name: label('presentation', 'templates.actions.edit'),
+        })
+        .click()
+      await page.getByTestId('screen-editor-tab-slide').click()
+      const slide = (type: string) =>
+        page.getByTestId(`screen-editor-slide-${type}`)
+
+      // The media list shows a still of each video; only the slide plays one.
+      const files = page.getByTestId('background-media-item')
+      await expect(files.nth(1)).toBeVisible()
+      for (const file of [files.nth(0), files.nth(1)]) {
+        await expect(
+          file.getByTestId('background-media-still'),
+        ).toHaveAttribute('data-ready', 'true')
+      }
+      await expect(page.locator('video')).toHaveCount(1)
+
+      // A photo in the strip is a small copy of it.
+      const still = slide('bible').getByTestId('screen-background-image-still')
+      await expect(still).toHaveAttribute('data-ready', 'true')
+      expect(
+        await still.evaluate((el) => (el as HTMLCanvasElement).width),
+      ).toBeLessThanOrEqual(640)
+
+      // An edit shows on its own slide in the strip, and only there.
+      await slide('announcement').click()
+      const color = page
+        .getByTestId('background-editor')
+        .locator('input[type="color"]')
+      await color.fill('#00ff00')
+      const background = (type: string) =>
+        slide(type).getByTestId('screen-background')
+      await expect(background('announcement')).toHaveCSS(
+        'background-color',
+        'rgb(0, 255, 0)',
+      )
+      await expect(background('bible_passage')).toHaveCSS(
+        'background-color',
+        'rgb(255, 0, 0)',
+      )
+    } finally {
+      await request.delete(`/api/slide-templates/${theme.id}`)
+      await deleteUploadedMedia(request)
+    }
   })
 })
