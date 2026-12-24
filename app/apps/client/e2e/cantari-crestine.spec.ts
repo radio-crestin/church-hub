@@ -89,6 +89,8 @@ let out: string
 let s3: FakeS3
 let server: ExtraServer
 let api: APIRequestContext
+/** The library's song from the replaced book. */
+let linkedId: number
 
 /** Runs the archive script against the stand-in site; its exit code and output. */
 function buildArchive(minSongs = 1): Promise<{ code: number; log: string }> {
@@ -209,7 +211,8 @@ test('the archive holds the whole site, and an answer that is not whole changes 
 })
 
 test('its songs are offered by book, never added on their own, and known ones stay linked', async () => {
-  // Imported from Laudele Domnului before, by the site's own song id.
+  // Imported from Laudele Domnului before, by the site's own song id, with
+  // words the site has corrected since: only the id tells it is this song.
   const before = await api.post('/api/songs/batch', {
     data: {
       songs: [
@@ -218,7 +221,7 @@ test('its songs are offered by book, never added on their own, and known ones st
           sourceId: 'laudele-domnului',
           sourceSongId: known.id,
           slides: known.descriere.split('\n\n').map((line, sortOrder) => ({
-            content: `<p>${line}</p>`,
+            content: `<p>${line.replace('în veci', 'mereu')}</p>`,
             sortOrder,
           })),
         },
@@ -236,9 +239,14 @@ test('its songs are offered by book, never added on their own, and known ones st
   publish()
   // Syncing without approval is on, and still adds none of them.
   const check = await checkSource(api, SOURCE)
-  expect(check).toMatchObject({ imported: 0, updated: 0, newCount: 0 })
+  expect(check).toMatchObject({ imported: 0, updated: 1, newCount: 0 })
   expect(await songsTitled(carol.denumire)).toHaveLength(0)
-  expect(await songsTitled(`013 - ${known.denumire}`)).toHaveLength(1)
+  const { data: imported } = await before.json()
+  const { data: linked } = await (
+    await api.get(`/api/songs/${imported.songIds[0]}`)
+  ).json()
+  expect(linked.slides[0].content).toContain('în veci')
+  linkedId = imported.songIds[0]
 
   // The linked song is not offered; another book's song of the same title is.
   expect(await lackingSongs()).toEqual(
@@ -310,7 +318,10 @@ test('Song discovery filters them by book and theme, and imports the picked ones
   ).json()
   expect(song.tags.map((t: { name: string }) => t.name)).toEqual(['Colinde'])
   expect(song.theme).toBe('Colinde')
-  expect(await songsTitled(otherBook.denumire)).toHaveLength(0)
+  // Not the other book's song of that title: it was not picked.
+  expect((await songsTitled(otherBook.denumire)).map((s) => s.id)).toEqual([
+    linkedId,
+  ])
   const again = await checkSource(api, SOURCE)
   expect(again).toMatchObject({ imported: 0, changedCount: 0 })
   expect((await lackingSongs()).map((s) => s.title)).toEqual([
