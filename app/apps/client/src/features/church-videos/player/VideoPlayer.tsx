@@ -103,6 +103,9 @@ export function VideoPlayer({
         onKeyDown(event)
       }}
       onPointerMove={controls.show}
+      // A finger's tap moves nothing. They come with its click, its last
+      // event, so it never presses the button that appears under it.
+      onClick={controls.show}
       onPointerLeave={(event) => {
         if (event.pointerType === 'mouse') controls.hide()
       }}
@@ -116,7 +119,7 @@ export function VideoPlayer({
         preload="none"
         className="absolute inset-0 h-full w-full"
         onPointerUp={(event) => {
-          // A finger shows the controls; a mouse plays and pauses.
+          // A mouse plays and pauses; a finger only brings the controls.
           if (event.pointerType === 'mouse') actions.togglePlay()
         }}
       />
@@ -156,7 +159,10 @@ export function VideoPlayer({
         <div className="absolute inset-x-0 top-0">{overlay}</div>
       )}
       {showsBar && (
-        <div className="absolute inset-x-0 bottom-0">
+        <div
+          className="absolute inset-x-0 bottom-0"
+          onPointerDown={controls.hold}
+        >
           <PlayerControls
             playback={playback}
             isLive={isLive}

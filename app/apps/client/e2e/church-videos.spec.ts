@@ -9,6 +9,7 @@ import {
   test,
 } from '@playwright/test'
 
+import { dragFinger } from './helpers/drag-finger'
 import { FakeS3 } from './helpers/fake-s3'
 import { BUCKET, HlsRig, PREFIX } from './helpers/hls-stream'
 import { withDatabase } from './helpers/plain-secrets'
@@ -106,6 +107,9 @@ async function play(page: Watching): Promise<void> {
     })
   }).toPass({ timeout: 45_000 })
 }
+
+/** As long as the player shows its controls after the last touch. */
+const CONTROLS_HIDE_MS = 3_000
 
 const videoIdOf = (url: string) => new URL(url).pathname.split('/').pop() ?? ''
 
@@ -354,6 +358,35 @@ test('the recording plays from its start, on a phone too', async ({
   await play(phone)
   await expectPlaying(phone)
   expect((await videoState(phone)).time).toBeLessThan(15)
+
+  // The controls go while it plays. A tap brings them back, and a finger
+  // that rests on the seek bar keeps them; let go, the video goes there:
+  // back to its start, where playing on never takes it.
+  const seekBar = phone.getByTestId('player-seek')
+  await expect(seekBar).toHaveCount(0)
+  await phone.getByTestId('video-player').tap({ position: { x: 60, y: 40 } })
+  await expect(phone.getByTestId('video-player')).toHaveAttribute(
+    'data-playing',
+    'true',
+  )
+  const bar = await seekBar.boundingBox()
+  if (!bar) throw new Error('a tap brought no seek bar')
+  const y = bar.y + bar.height / 2
+  const { time: before } = await videoState(phone)
+  const finger = await dragFinger(
+    phone,
+    { x: bar.x + bar.width * 0.6, y },
+    { x: bar.x + 2, y },
+  )
+  await phone.waitForTimeout(CONTROLS_HIDE_MS + 500)
+  await expect(seekBar).toHaveValue('0')
+  expect((await videoState(phone)).time).toBeGreaterThan(before)
+  await finger.lift()
+  await expect
+    .poll(async () => (await videoState(phone)).time)
+    .toBeLessThan(before)
+  await expect(seekBar).toHaveCount(0)
+
   const overflow = await phone.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   )
