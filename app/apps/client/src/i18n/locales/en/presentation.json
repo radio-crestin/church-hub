@@ -120,6 +120,8 @@
       "bold": "Bold",
       "italic": "Italic",
       "underline": "Underline",
+      "underlineColor": "Underline color",
+      "underlineColorAuto": "Same as the text",
       "horizontalAlignment": "Horizontal alignment",
       "verticalAlignment": "Vertical alignment",
       "left": "Left",
@@ -456,6 +458,15 @@
     "highlight": "Highlight",
     "bold": "Bold",
     "underline": "Underline",
+    "underlineWith": "Underline in {{color}}",
+    "underlineCustomColor": "Choose another underline color",
+    "colors": {
+      "yellow": "yellow",
+      "orange": "orange",
+      "red": "red",
+      "green": "green",
+      "blue": "blue"
+    },
     "removeStyle": "Remove style",
     "highlightColor": "Highlight color"
   },

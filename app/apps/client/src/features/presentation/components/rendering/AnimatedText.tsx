@@ -101,6 +101,7 @@ function areStyleRangesEqual(
       range.bold === b[i].bold &&
       range.italic === b[i].italic &&
       range.underline === b[i].underline &&
+      range.underlineColor === b[i].underlineColor &&
       range.fontScale === b[i].fontScale,
   )
 }
@@ -140,6 +141,7 @@ function arePropsEqual(
     s1.bold !== s2.bold ||
     s1.italic !== s2.italic ||
     s1.underline !== s2.underline ||
+    s1.underlineColor !== s2.underlineColor ||
     s1.alignment !== s2.alignment ||
     s1.verticalAlignment !== s2.verticalAlignment ||
     s1.lineHeight !== s2.lineHeight ||
