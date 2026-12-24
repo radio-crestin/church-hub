@@ -4,11 +4,8 @@ import { readStoredPublicChurch } from '../churchProfile/publicChurch'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { serveEventStream } from '../utils/serveEventStream'
 import { followChannel } from './followChannel'
-import type { ChurchVideo, ListedVideo } from './types'
 import { readChurchVideos } from './updateChurchVideos'
-import { videoChannels } from './videoKeys'
-
-const listed = ({ hlsUrl: _hlsUrl, ...video }: ChurchVideo): ListedVideo => video
+import { hashOfToken, videoChannels } from './videoKeys'
 
 /**
  * The secret page's live stream: every video at once (`videos`), then each
@@ -33,14 +30,12 @@ export function streamVideoPage(
         readStoredPublicChurch(store, churchId),
       ])
       if (record.page?.token !== token) return end()
-      const videos = record.videos.map(listed)
-      await sink.send('videos', JSON.stringify({ church: church?.name ?? null, videos }))
+      await sink.send('videos', JSON.stringify({ church: church?.name ?? null, videos: record.videos }))
     }
-    return followChannel(hub, videoChannels.page(churchId), sink, sendAll, (message) => {
-      if (message.type === 'video') return sink.send('video', JSON.stringify(listed(message.video)))
-      if (message.type === 'removed') return sink.send('removed', JSON.stringify({ id: message.id }))
-      // A new link, or none: this page stays only if it was opened with the current one.
-      return sendAll()
+    return followChannel(hub, videoChannels.page(churchId), sink, sendAll, async (message) => {
+      if (message.type === 'listed') await sink.send('video', JSON.stringify(message.video))
+      if (message.type === 'removed') await sink.send('removed', JSON.stringify({ id: message.id }))
+      if (message.type === 'page-link' && message.opensWith !== (await hashOfToken(token))) await end()
     })
   })
 }

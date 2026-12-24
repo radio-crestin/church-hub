@@ -506,17 +506,21 @@ S3 storage. Code: `src/churchVideos/`, routes in
   changed (`PUT …/videos/:videoId`, 32 hex characters the PC makes); its
   devices list them, remove one, make or replace the secret page's link
   (`POST …/video-page`) and turn it off. A video removed never comes back
-  under its id; the list holds the newest 2000.
+  under its id; the list holds the newest 2000, or fewer when their titles
+  and addresses are long (768 KB in all).
 - **Anyone** with a video's id reads that one video, rate-limited per IP
   and never cached, without the church id. The secret page takes its token
   as `Authorization: Bearer vp_…`; a replaced one is refused at once and
-  the pages it opened are told to close.
+  the pages it opened are told to close. At most 500 are open at once: each
+  may hold the whole list unread.
 - **Storage requests** (`POST …/storage-request`): a church without S3
   storage asks for some. The admin panel lists the ones waiting; a new one
   is also emailed to `ADMIN_ALERT_EMAIL`, where email is set up.
-- **Where it is**: `church-videos/` in the private state bucket: each
-  church's record sealed, a pointer per video id, and one per page token,
-  under the token's SHA-256.
+- **Where it is**: `church-videos/` in the private state bucket, sealed:
+  each church's list, and each video on its own under its id, so a visitor
+  costs one small read however many videos the church has; plus a pointer
+  per page token, under the token's SHA-256. Open pages get each change
+  whole and read nothing again.
 
 ## Cloud backup (`/backup/*`)
 

@@ -1,7 +1,7 @@
 import { type Context, Hono } from 'hono'
 import { emailSettings, isEmailConfigured } from '../accounts/email/emailSettings'
 import { sendEmail } from '../accounts/email/sendEmail'
-import { MAX_WATCHERS, VIDEOS_PERMISSION } from '../churchVideos/constants'
+import { MAX_PAGE_WATCHERS, MAX_WATCHERS, VIDEOS_PERMISSION } from '../churchVideos/constants'
 import { keepVideo } from '../churchVideos/keepVideo'
 import { openVideoPage } from '../churchVideos/openVideoPage'
 import { parseVideo, readVideoId } from '../churchVideos/parseVideo'
@@ -50,6 +50,9 @@ for (const path of ['/videos/*', '/video-page/*', '/sync/churches/:churchId/vide
 
 /** A device of the church whose user runs its livestream (or the church PC). */
 async function videosCaller(c: VideosContext) {
+  if (await refuseOverLimit(c, `videos:${clientIp(c)}`)) {
+    throw new SyncError(429, 'rate_limited', 'Too many requests')
+  }
   const store = createSyncStore(c.env)
   const { who, church } = await syncCaller(c, store)
   requirePermission(church.state, who, VIDEOS_PERMISSION)
@@ -110,10 +113,14 @@ churchVideos.post('/sync/churches/:churchId/storage-request', async (c) => {
 })
 
 /** The hub's live channels, or 503 where there are none (the Worker). */
-async function openStream(c: VideosContext, channel: string): Promise<SharedScreenHub> {
+async function openStream(
+  c: VideosContext,
+  channel: string,
+  atMost: number
+): Promise<SharedScreenHub> {
   const hub = c.env.SHARED_SCREENS_HUB
   if (!hub) throw new SyncError(503, 'not_available', 'Live updates need the Node runtime')
-  if ((await hub.viewers(channel)) >= MAX_WATCHERS) {
+  if ((await hub.viewers(channel)) >= atMost) {
     c.header('Retry-After', '30')
     throw new SyncError(429, 'rate_limited', 'As many pages are open as it takes')
   }
@@ -133,7 +140,7 @@ churchVideos.get('/videos/:videoId/events', async (c) => {
   if (refused) return refused
   const store = createSyncStore(c.env)
   const { id } = await readPublicVideo(store, readVideoId(c.req.param('videoId')))
-  return streamVideo(c, store, await openStream(c, videoChannels.video(id)), id)
+  return streamVideo(c, store, await openStream(c, videoChannels.video(id), MAX_WATCHERS), id)
 })
 
 /** GET /video-page/events (`Authorization: Bearer vp_…`): the secret page, live (streamVideoPage). */
@@ -143,7 +150,7 @@ churchVideos.get('/video-page/events', async (c) => {
   const store = createSyncStore(c.env)
   const token = c.req.header('Authorization')?.match(/^Bearer\s+(\S+)$/)?.[1]
   const { churchId } = await openVideoPage(store, token)
-  const hub = await openStream(c, videoChannels.page(churchId))
+  const hub = await openStream(c, videoChannels.page(churchId), MAX_PAGE_WATCHERS)
   return streamVideoPage(c, store, hub, churchId, token as string)
 })
 

@@ -1,11 +1,11 @@
 import type { SharedScreenHub } from '../sharedScreens/types'
 import type { SyncStore } from '../sync/state/ChurchState'
-import { MAX_VIDEOS } from './constants'
-import { claimOwner } from './ownerPointer'
+import { newestThatFit } from './newestThatFit'
 import { publishVideoMessage } from './publishVideoMessage'
 import type { ChurchVideo } from './types'
 import { updateChurchVideos } from './updateChurchVideos'
 import { videoChannels, videoKeys } from './videoKeys'
+import { saveVideoRecord } from './videoRecord'
 
 /**
  * Keeps a video the church PC publishes, new or changed (it ended, it has
@@ -18,22 +18,17 @@ export async function keepVideo(
   churchId: string,
   video: ChurchVideo
 ): Promise<void> {
-  await claimOwner(store, videoKeys.byId(video.id), churchId)
-  const { before, after } = await updateChurchVideos(store, churchId, (record) => {
-    const current = record.videos.find(({ id }) => id === video.id)
-    if (JSON.stringify(current) === JSON.stringify(video)) return record
-    const videos = [video, ...record.videos.filter(({ id }) => id !== video.id)]
-      .sort((a, b) => b.startedAt - a.startedAt)
-      .slice(0, MAX_VIDEOS)
-    return { ...record, videos }
-  })
-  if (after === before) return
+  await saveVideoRecord(store, video.id, churchId, video)
+  const { hlsUrl, ...listed } = video
+  const { before, after } = await updateChurchVideos(store, churchId, (record) => ({
+    ...record,
+    videos: newestThatFit([listed, ...record.videos.filter(({ id }) => id !== video.id)]),
+  }))
   const kept = new Set(after.videos.map(({ id }) => id))
-  const dropped = before.videos.filter(({ id }) => !kept.has(id))
+  const dropped = [listed, ...before.videos].filter(({ id }) => !kept.has(id))
   await Promise.all(dropped.map(({ id }) => store.states.delete(videoKeys.byId(id))))
-  const message = { type: 'video', video } as const
   await Promise.all([
-    publishVideoMessage(hub, videoChannels.video(video.id), message),
-    publishVideoMessage(hub, videoChannels.page(churchId), message),
+    publishVideoMessage(hub, videoChannels.video(video.id), { type: 'watched', video }),
+    publishVideoMessage(hub, videoChannels.page(churchId), { type: 'listed', video: listed }),
   ])
 }

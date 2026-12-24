@@ -51,9 +51,10 @@ const caller = {
 const refused = {
   '401': error('Missing, invalid or revoked token (code unauthorized)'),
   '403': error('The token’s user lacks livestream.use (code forbidden)'),
+  '429': error('Too many requests from this address (code rate_limited)'),
 }
 const watching = {
-  '429': error('Too many requests from this address, or too many pages open (code rate_limited)'),
+  '429': error('Too many requests from this address, or as many pages are open as it takes (code rate_limited)'),
   '503': error('Live updates need the Node runtime (code not_available)'),
 }
 

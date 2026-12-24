@@ -1,5 +1,8 @@
 import { beforeEach, expect, test } from 'bun:test'
+import { MAX_LIST_LENGTH, MAX_PAGE_WATCHERS, MAX_VIDEOS } from '../src/churchVideos/constants'
 import { listStorageRequests, finishStorageRequest } from '../src/churchVideos/listStorageRequests'
+import { newestThatFit } from '../src/churchVideos/newestThatFit'
+import { videoChannels } from '../src/churchVideos/videoKeys'
 import { createMemoryHub } from '../src/sharedScreens/createMemoryHub'
 import { addDevice } from '../src/sync/addDevice'
 import { authenticate } from '../src/sync/authenticate'
@@ -95,11 +98,59 @@ test('only the church PC publishes, only who runs the livestream manages, and no
   expect((await call(`/videos/${id('a')}`)).status).toBe(200)
 })
 
+test('a visitor’s page costs one small read, however many videos the church has, and nothing more when it changes', async () => {
+  const { publish } = await streamingChurch()
+  await publish(id('a'), video())
+  await publish(id('b'), video({ title: 'Evening' }))
+
+  const reads: string[] = []
+  const answer = live.s3.handle.bind(live.s3)
+  live.s3.handle = (request) => {
+    const { pathname } = new URL(request.url)
+    if (request.method === 'GET' && pathname.includes('church-videos/')) reads.push(pathname.split('church-videos/')[1])
+    return answer(request)
+  }
+  const own = `by-id/${id('a')}.bin`
+  expect((await call(`/videos/${id('a')}`)).status).toBe(200)
+  expect(reads).toEqual([own])
+
+  const pages = await Promise.all([1, 2, 3].map(async () => readEvents(await call(`/videos/${id('a')}/events`))))
+  await Promise.all(pages.map((page) => page.next()))
+  expect(new Set(reads)).toEqual(new Set([own]))
+
+  reads.length = 0
+  await publish(id('a'), video({ title: 'Morning' }))
+  for (const page of pages) {
+    expect((await page.next()).data.title).toBe('Morning')
+    await page.cancel()
+  }
+  expect(reads.filter((read) => read === own)).toEqual([own])
+})
+
+test('a church’s list never outgrows its size: the oldest videos leave it', () => {
+  const listed = (at: number) => ({
+    id: at.toString(16).padStart(32, '0'),
+    title: '亂'.repeat(200),
+    startedAt: at,
+    endedAt: null,
+    posterUrl: `https://videos.church.test/${'x'.repeat(900)}`,
+  })
+  const kept = newestThatFit(Array.from({ length: 3000 }, (_, at) => listed(at + 1)))
+  expect(JSON.stringify(kept).length).toBeLessThan(MAX_LIST_LENGTH * 1.01)
+  expect(kept.length).toBeGreaterThan(400)
+  expect(kept.map(({ startedAt }) => startedAt)).toEqual(kept.map((_, index) => 3000 - index))
+  const usual = Array.from({ length: 3000 }, (_, at) => ({ ...listed(at + 1), title: 'Serviciu divin', posterUrl: `https://videos.church.test/${'x'.repeat(160)}` }))
+  expect(newestThatFit(usual).length).toBe(MAX_VIDEOS)
+})
+
 test('an address a browser must not load is refused', async () => {
   const { publish } = await streamingChurch()
   for (const hlsUrl of ['javascript:alert(1)', 'http://videos.church.test/x.m3u8', 'https://key:secret@x.test/a', '', 7]) {
     expect((await publish(id('a'), video({ hlsUrl }))).status).toBe(400)
   }
+  // Its length as it is kept: percent-encoded, nine times what is sent.
+  const wide = `https://videos.church.test/${'亂'.repeat(200)}`
+  expect((await publish(id('a'), video({ posterUrl: wide }))).status).toBe(400)
   expect((await publish('not-an-id', video())).status).toBe(404)
   expect((await publish(id('a'), video({ endedAt: 5 }))).status).toBe(400)
 })
@@ -149,6 +200,18 @@ test('a replaced or turned off link stops at once: its open pages end, and it op
 
   // The watch address is its own: turning the page off doesn't stop it.
   expect((await call(`/videos/${id('a')}`)).status).toBe(200)
+})
+
+test('the secret page opens only so many times at once, as each may hold the whole list', async () => {
+  const { churchId, base, streamer } = await streamingChurch()
+  const token = await newLink(base, streamer)
+  const hub = live.env.SHARED_SCREENS_HUB!
+  const open = Array.from({ length: MAX_PAGE_WATCHERS }, () => hub.subscribe(videoChannels.page(churchId), () => {}))
+  expect((await openPage(token)).status).toBe(429)
+  open[0]()
+  const page = await openPage(token)
+  expect(page.status).toBe(200)
+  await page.body?.cancel()
 })
 
 test('a request for storage reaches the admins with who asked, until they mark it done', async () => {

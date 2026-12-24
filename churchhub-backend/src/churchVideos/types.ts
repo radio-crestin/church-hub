@@ -26,8 +26,8 @@ export interface StorageRequest {
 
 /** What the hub keeps of a church's videos, sealed (updateChurchVideos). */
 export interface ChurchVideos {
-  /** Newest first. */
-  videos: ChurchVideo[]
+  /** Newest first; each whole one is on its own (videoRecord). */
+  videos: ListedVideo[]
   /** The secret page's link; null while it is off. Kept whole, so the church can copy it again. */
   page: { token: string; createdAt: number } | null
   storageRequest: StorageRequest | null
@@ -39,12 +39,13 @@ export interface PublicVideo extends ChurchVideo {
   church: string | null
 }
 
-/** A video on the secret page: its own watch address plays it. */
+/** A video on the church's list and its secret page: its own watch address plays it. */
 export type ListedVideo = Omit<ChurchVideo, 'hlsUrl'>
 
 /** What goes through the hub to the pages watching (streamVideo, streamVideoPage). */
 export type VideoMessage =
-  | { type: 'video'; video: ChurchVideo }
+  | { type: 'watched'; video: ChurchVideo }
+  | { type: 'listed'; video: ListedVideo }
   | { type: 'removed'; id: string }
-  /** The secret page's link changed: pages opened with the one before close. */
-  | { type: 'page-link' }
+  /** The secret page's link changed: only pages opened with the token of this hash stay (null: none). */
+  | { type: 'page-link'; opensWith: string | null }

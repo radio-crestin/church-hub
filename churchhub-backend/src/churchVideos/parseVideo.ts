@@ -14,9 +14,10 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /** An address a visitor's browser may load: https, or http on this very computer (tests). */
 function readUrl(value: unknown, field: string): string {
-  const url = typeof value === 'string' && value.length <= URL_MAX_LENGTH ? URL.parse(value) : null
+  const url = typeof value === 'string' ? URL.parse(value) : null
   const allowed = url?.protocol === 'https:' || (url?.protocol === 'http:' && LOOPBACK.has(url.hostname))
   if (!url || !allowed || url.username || url.password) throw refuse(`${field} must be an https URL`)
+  if (url.href.length > URL_MAX_LENGTH) throw refuse(`${field} is too long`)
   return url.href
 }
 

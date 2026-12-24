@@ -5,6 +5,7 @@ import { SyncError } from '../sync/SyncError'
 import { serveEventStream } from '../utils/serveEventStream'
 import { followChannel } from './followChannel'
 import { readPublicVideo } from './readPublicVideo'
+import type { PublicVideo } from './types'
 import { videoChannels } from './videoKeys'
 
 /**
@@ -18,15 +19,26 @@ export function streamVideo(
   id: string
 ): Response {
   return serveEventStream(c, (sink) => {
+    let church: string | null = null
+    const send = (video: PublicVideo) => sink.send('video', JSON.stringify(video))
+    const end = async () => {
+      await sink.send('end', '{}')
+      sink.close()
+    }
     const sendNow = async () => {
       try {
-        await sink.send('video', JSON.stringify(await readPublicVideo(store, id)))
+        const video = await readPublicVideo(store, id)
+        church = video.church
+        await send(video)
       } catch (error) {
         if (!(error instanceof SyncError && error.status === 404)) throw error
-        await sink.send('end', '{}')
-        sink.close()
+        await end()
       }
     }
-    return followChannel(hub, videoChannels.video(id), sink, sendNow, sendNow)
+    // Each change comes whole: thousands of open pages read nothing again.
+    return followChannel(hub, videoChannels.video(id), sink, sendNow, async (message) => {
+      if (message.type === 'watched') await send({ ...message.video, church })
+      if (message.type === 'removed') await end()
+    })
   })
 }
