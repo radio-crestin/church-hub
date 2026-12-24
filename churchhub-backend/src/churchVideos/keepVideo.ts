@@ -1,6 +1,5 @@
 import type { SharedScreenHub } from '../sharedScreens/types'
 import type { SyncStore } from '../sync/state/ChurchState'
-import { SyncError } from '../sync/SyncError'
 import { MAX_VIDEOS } from './constants'
 import { claimOwner } from './ownerPointer'
 import { publishVideoMessage } from './publishVideoMessage'
@@ -19,9 +18,7 @@ export async function keepVideo(
   churchId: string,
   video: ChurchVideo
 ): Promise<void> {
-  if (!(await claimOwner(store, videoKeys.byId(video.id), churchId))) {
-    throw new SyncError(409, 'video_id_taken', 'Another church has this video id')
-  }
+  await claimOwner(store, videoKeys.byId(video.id), churchId)
   const { before, after } = await updateChurchVideos(store, churchId, (record) => {
     const current = record.videos.find(({ id }) => id === video.id)
     if (JSON.stringify(current) === JSON.stringify(video)) return record

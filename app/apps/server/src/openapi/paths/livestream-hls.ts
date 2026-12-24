@@ -65,6 +65,12 @@ const hlsStatus = {
       example: '2026-12-13_10-00_ab12cd34',
     },
     hlsUrl: { type: 'string', format: 'uri', nullable: true },
+    watchUrl: {
+      type: 'string',
+      format: 'uri',
+      nullable: true,
+      description: 'Its watch page on the hub, once published there',
+    },
     eventsUrl: {
       type: 'string',
       format: 'uri',
@@ -151,6 +157,12 @@ export const livestreamHlsPaths = {
             type: 'object',
             properties: {
               success: { type: 'boolean' },
+              watchPage: {
+                type: 'string',
+                enum: ['ready', 'not_public', 'no_cors', 'lists_files'],
+                description:
+                  'Whether the hub’s watch pages can play from the bucket: ready; its public URL answers nobody; its CORS rules refuse the hub; or anyone can list its files',
+              },
               error: { type: 'string' },
             },
           }),

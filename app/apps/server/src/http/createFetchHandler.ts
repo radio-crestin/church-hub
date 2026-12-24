@@ -32,6 +32,7 @@ import { handleBibleTopicRoutes } from '../routes/bible-topics'
 import { handleChatRoutes } from '../routes/chat'
 import { handleChatGuestRoutes } from '../routes/chat-guest'
 import { handleChordVersionRoutes } from '../routes/chord-versions'
+import { handleChurchVideoRoutes } from '../routes/church-videos'
 import { handleCloudBackupRoutes } from '../routes/cloud-backup'
 import { CLOUD_BACKUP_PERMISSIONS } from '../routes/cloud-backup-permissions'
 import { handleCloudSyncRoutes } from '../routes/cloud-sync'
@@ -2350,6 +2351,14 @@ export function createFetchHandler(): (
       checkPermission,
     )
     if (songLinkResponse) return handleCors(req, songLinkResponse)
+
+    // The livestreams' videos on the hub (T-366)
+    const churchVideoResponse = await handleChurchVideoRoutes(
+      req,
+      url,
+      checkPermission,
+    )
+    if (churchVideoResponse) return handleCors(req, churchVideoResponse)
 
     // The church page: what it shows anyone
     const publicPageResponse = await handlePublicPageRoutes(

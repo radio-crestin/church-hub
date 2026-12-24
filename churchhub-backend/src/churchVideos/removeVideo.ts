@@ -1,6 +1,7 @@
 import type { SharedScreenHub } from '../sharedScreens/types'
 import type { SyncStore } from '../sync/state/ChurchState'
 import { SyncError } from '../sync/SyncError'
+import { markRemoved, readOwner } from './ownerPointer'
 import { publishVideoMessage } from './publishVideoMessage'
 import { updateChurchVideos } from './updateChurchVideos'
 import { videoChannels, videoKeys } from './videoKeys'
@@ -15,12 +16,14 @@ export async function removeVideo(
   churchId: string,
   id: string
 ): Promise<void> {
-  const { before, after } = await updateChurchVideos(store, churchId, (record) => {
-    const videos = record.videos.filter((video) => video.id !== id)
-    return videos.length === record.videos.length ? record : { ...record, videos }
-  })
-  if (after === before) throw new SyncError(404, 'not_found', 'No such video')
-  await store.states.delete(videoKeys.byId(id))
+  const key = videoKeys.byId(id)
+  if ((await readOwner(store, key)) !== churchId) throw new SyncError(404, 'not_found', 'No such video')
+  // Marked first: a change the church PC sends meanwhile is refused.
+  await markRemoved(store, key, churchId)
+  await updateChurchVideos(store, churchId, (record) => ({
+    ...record,
+    videos: record.videos.filter((video) => video.id !== id),
+  }))
   const message = { type: 'removed', id } as const
   await Promise.all([
     publishVideoMessage(hub, videoChannels.video(id), message),

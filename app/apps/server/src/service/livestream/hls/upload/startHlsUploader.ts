@@ -16,6 +16,7 @@ import {
 } from '../../stream-session'
 import { getHlsConfig } from '../config/getHlsConfig'
 import { hlsUrlOf } from '../config/hlsUrlOf'
+import { openStorageToHub } from '../config/openStorageToHub'
 import { upsertLastHlsUrl } from '../config/upsertLastHlsUrl'
 
 const logger = createLogger('hls-upload')
@@ -86,7 +87,9 @@ export function startHlsUploader(): () => void {
     run(upload)
     // Relay and camera streams have video from the start: the URL is on
     // the session before stream.started goes out to webhooks and the JSONL.
-    if (session.source !== 'obs-direct') announceHlsUrl(upload)
+    if (session.source === 'obs-direct') return
+    announceHlsUrl(upload)
+    void openStorageToHub(config)
   }
 
   const stopSessions = onStreamSession((change) =>

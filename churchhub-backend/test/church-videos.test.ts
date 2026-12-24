@@ -121,6 +121,10 @@ test('the secret page lists every video and hears of a new, a changed and a remo
   expect((await send(`${base}/videos/${id('a')}`, 'DELETE', streamer)).status).toBe(204)
   expect(await events.next()).toEqual({ event: 'removed', data: { id: id('a') } })
   expect((await call(`/videos/${id('a')}`)).status).toBe(404)
+  // Taken off while live: the PC publishing its end doesn't bring it back.
+  expect((await publish(id('a'), video({ endedAt: 1_766_000_007_000 }))).status).toBe(410)
+  expect((await call(`/videos/${id('a')}`)).status).toBe(404)
+  expect((await send(`${base}/videos/${id('a')}`, 'DELETE', streamer)).status).toBe(404)
   await events.cancel()
 })
 

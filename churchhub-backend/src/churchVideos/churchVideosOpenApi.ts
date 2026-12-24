@@ -90,6 +90,7 @@ export const churchVideosOpenApiPaths = {
         '400': error('A malformed field, or an address that is not https (code invalid_request)'),
         ...refused,
         '409': error('Another church has this id (code video_id_taken)'),
+        '410': error('The church took this video off the hub: it never comes back (code video_removed)'),
       },
     },
     delete: {

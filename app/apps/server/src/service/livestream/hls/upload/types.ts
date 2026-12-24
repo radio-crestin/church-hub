@@ -15,6 +15,8 @@ export interface HlsUploadStatus {
   /** The stream's folder in the bucket (and on this PC). */
   folder: string | null
   hlsUrl: string | null
+  /** Its watch page on the hub, once it is published there. */
+  watchUrl: string | null
   /** metadata/events.jsonl's public URL. */
   eventsUrl: string | null
   /** The stream has video here (its local playlist appeared). */
