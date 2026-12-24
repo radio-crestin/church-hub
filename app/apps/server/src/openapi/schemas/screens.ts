@@ -56,6 +56,11 @@ export const screenSchemas = {
       bold: { type: 'boolean' },
       italic: { type: 'boolean' },
       underline: { type: 'boolean' },
+      underlineColor: {
+        type: 'string',
+        description: "The line's hex colour; the text's when not given",
+        example: '#FF3B30',
+      },
       alignment: { type: 'string', enum: ['left', 'center', 'right'] },
       lineHeight: { type: 'number' },
       shadow: { type: 'boolean' },

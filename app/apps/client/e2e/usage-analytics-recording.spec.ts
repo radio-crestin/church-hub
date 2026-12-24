@@ -63,7 +63,7 @@ test('the screen recording keeps no name, email, address, link secret, request, 
   await page.evaluate(async ({ name, email, secret }) => {
     document.body.insertAdjacentHTML(
       'beforeend',
-      `<div class="rec-probe" title="${email}" aria-label="${name}" data-value="${name}">
+      `<div class="rec-probe" title="${email}" data-tooltip="${name}" aria-label="${name}" data-value="${name}">
           <img alt="${name}" src="/api/media/1?token=${secret}">
           <a href="/listen/${secret}" title="${name}">${name} ${email}</a>
           <a href="#t=${secret}&g=${secret}">join</a>

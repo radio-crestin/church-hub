@@ -120,6 +120,8 @@
       "bold": "Îngroșat",
       "italic": "Cursiv",
       "underline": "Subliniat",
+      "underlineColor": "Culoarea sublinierii",
+      "underlineColorAuto": "La fel ca textul",
       "horizontalAlignment": "Aliniere orizontală",
       "verticalAlignment": "Aliniere verticală",
       "left": "Stânga",
@@ -459,6 +461,15 @@
     "highlight": "Evidențiază",
     "bold": "Îngroașă",
     "underline": "Subliniază",
+    "underlineWith": "Subliniază cu {{color}}",
+    "underlineCustomColor": "Alege altă culoare pentru subliniere",
+    "colors": {
+      "yellow": "galben",
+      "orange": "portocaliu",
+      "red": "roșu",
+      "green": "verde",
+      "blue": "albastru"
+    },
     "removeStyle": "Șterge stilul",
     "highlightColor": "Culoarea evidențierii"
   },
@@ -471,6 +482,23 @@
     "change": "Schimbă ecranul din previzualizare: {{name}}",
     "changed": "În previzualizări apare acum {{name}}",
     "error": "Nu s-a putut schimba ecranul din previzualizare. Încearcă din nou."
+  },
+  "quickScreenEdit": {
+    "title": "Editează ecranul",
+    "edit": "Editează {{name}}",
+    "shared": "Tema aceasta este folosită și de: {{names}}. Ce schimbi aici se schimbă și acolo.",
+    "otherTypesStay": "Celelalte tipuri de slide rămân cum sunt.",
+    "notAllowed": "Nu ai dreptul să schimbi tema folosită de acest slide.",
+    "deckSlide": "Acest slide are un aspect propriu, făcut în prezentare. Tema ecranului nu îl schimbă.",
+    "loadError": "Ecranul nu s-a putut deschide. Închide fereastra și încearcă din nou.",
+    "saved": "Salvat",
+    "saveError": "Nu s-a putut salva. Modificările tale sunt încă aici. Încearcă din nou.",
+    "discard": {
+      "title": "Închizi fără să salvezi?",
+      "message": "Modificările se vor pierde.",
+      "confirm": "Renunță la modificări",
+      "cancel": "Continuă editarea"
+    }
   },
   "templates": {
     "bundled": {
@@ -626,6 +654,8 @@
     "label": "Deschide ce e pe ecran: {{item}}"
   },
   "livePreview": {
+    "ownChords": "Acordurile tale, nu cele de pe proiector",
+    "backgroundHidden": "Fundal ascuns doar aici",
     "noScreenAccess": "Contul tău nu are acces la ecrane, așa că nu există previzualizare.",
     "openControlRoom": "Deschide pagina Proiecție"
   },

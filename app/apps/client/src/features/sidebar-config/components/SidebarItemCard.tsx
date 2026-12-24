@@ -122,6 +122,7 @@ export function SidebarItemCard({
       <button
         type="button"
         className="p-1 touch:p-3.5 touch-none text-fg-hint hover:text-fg-label cursor-grab active:cursor-grabbing"
+        aria-label={t('common:buttons.reorder')}
         {...attributes}
         {...listeners}
       >
@@ -198,7 +199,7 @@ export function SidebarItemCard({
             type="button"
             onClick={onDelete}
             className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-danger hover:bg-hover rounded-lg transition-colors"
-            title={t('common:buttons.delete', { defaultValue: 'Delete' })}
+            aria-label={t('common:buttons.delete', { defaultValue: 'Delete' })}
           >
             <Trash2 size={16} strokeWidth={1.5} />
           </button>
@@ -212,7 +213,7 @@ export function SidebarItemCard({
             flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg transition-colors hover:bg-hover hover:text-fg
             ${item.isVisible ? 'text-fg-label' : 'text-fg-hint'}
           `}
-          title={
+          aria-label={
             item.isVisible
               ? t('settings:sections.sidebar.visible')
               : t('settings:sections.sidebar.hidden')
@@ -230,7 +231,7 @@ export function SidebarItemCard({
           type="button"
           onClick={onOpenSettings}
           className="flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center text-fg-label hover:text-fg hover:bg-hover rounded-lg transition-colors"
-          title={t('common:buttons.settings')}
+          aria-label={t('common:buttons.settings')}
         >
           <Settings size={16} strokeWidth={1.5} />
         </button>

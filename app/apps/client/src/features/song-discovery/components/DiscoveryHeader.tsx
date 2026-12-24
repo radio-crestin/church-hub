@@ -86,7 +86,6 @@ export function DiscoveryHeader({
             variant="secondary"
             onClick={onCheckAgain}
             disabled={isChecking}
-            title={t('source.checkAll')}
             aria-label={t('source.checkAll')}
             className="gap-2"
           >

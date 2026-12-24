@@ -22,7 +22,6 @@ export function PlayerQueue({ player }: { player: ServerAudioPlayer }) {
             type="button"
             onClick={player.clearQueue}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label transition-colors hover:bg-hover hover:text-fg"
-            title={t('player.clearQueue')}
             aria-label={t('player.clearQueue')}
             data-testid="music-clear-queue"
           >

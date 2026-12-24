@@ -14,6 +14,7 @@ import {
   getShare,
   getSongUpdatesState,
   type LibraryShareInput,
+  listLackingSongs,
   listPublications,
   listShares,
   listSongSources,
@@ -48,6 +49,9 @@ type HandleCors = (req: Request, res: Response) => Response
 
 const logger = createLogger('song-sources')
 
+/** Songs read in full by one request: an import reads its own a batch at a time. */
+const MAX_SONGS_READ = 500
+
 const SOURCE_SONGS_PATH = /^\/api\/song-sources\/([\w-]+)\/songs$/
 const SOURCE_ARCHIVE_PATH = /^\/api\/song-sources\/([\w-]+)\/archive$/
 const SOURCE_CHECKSUM_PATH = /^\/api\/song-sources\/([\w-]+)\/checksum$/
@@ -81,6 +85,7 @@ function bundleFileName(categoryName: string, format: string | null): string {
  * - GET    /api/song-sources/:id/archive         a song file source's .chsongs (songs.create)
  * - GET    /api/song-sources/:id/checksum        what changes when the source's songs do (songs.view)
  * - GET    /api/song-sources/:id/lacking         the songs its last check found the library lacks (songs.create)
+ * - POST   /api/song-sources/:id/lacking         some of them in full, with their lyrics `{ ids }` (songs.create)
  * - GET    /api/song-sources/:id/changed         library songs its last check found changed, both versions (songs.create)
  * - POST   /api/song-sources/:id/changed         update or keep some of them `{ songIds, action: 'update'|'keep' }` (songs.create)
  * - POST   /api/song-sources/:id/recount         count its waiting songs again, after an import (songs.create)
@@ -222,10 +227,21 @@ export async function handleSongSourceRoutes(
 
   const lackingId = pathname.match(SOURCE_LACKING_PATH)?.[1]
   if (req.method === 'GET' && lackingId) {
-    return (
-      deny('songs.create') ??
-      respond(200, { data: readLackingSongs(lackingId) })
-    )
+    const denied = deny('songs.create')
+    if (denied) return denied
+    const source = listSongSources().find((s) => s.id === lackingId)
+    if (!source) return respond(404, { error: 'Unknown song source' })
+    return respond(200, { data: listLackingSongs(source) })
+  }
+
+  if (req.method === 'POST' && lackingId) {
+    const denied = deny('songs.create')
+    if (denied) return denied
+    const { ids } = await readJson<{ ids: string[] }>()
+    if (!Array.isArray(ids) || ids.length > MAX_SONGS_READ) {
+      return respond(400, { error: `ids: up to ${MAX_SONGS_READ} song ids` })
+    }
+    return respond(200, { data: readLackingSongs(lackingId, ids.map(String)) })
   }
 
   const changedId = pathname.match(SOURCE_CHANGED_PATH)?.[1]

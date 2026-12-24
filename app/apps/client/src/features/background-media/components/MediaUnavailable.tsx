@@ -27,7 +27,7 @@ export function MediaUnavailable({
         data-media-kind={kind}
         role="img"
         aria-label={label}
-        title={t('screens.background.unavailable.hint')}
+        data-tooltip={t('screens.background.unavailable.hint')}
         className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-md bg-panel/90 px-2 py-1 text-xs text-fg-hint"
       >
         <Icon className="size-3.5 shrink-0" aria-hidden />

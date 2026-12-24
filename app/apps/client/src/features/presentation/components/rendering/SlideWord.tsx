@@ -1,6 +1,7 @@
 import { memo, useCallback } from 'react'
 
 import { type RevealOf, revealMarkup } from './utils/revealMarkup'
+import { UNDERLINE_LINE } from '../../utils/underlineStyle'
 
 interface SlideWordProps {
   /** The word (or the spaces after it), as text */
@@ -42,7 +43,7 @@ export const SlideWord = memo(function SlideWord({
   )
   const style: React.CSSProperties = {
     display: glides ? 'inline-block' : undefined,
-    textDecoration: glides && underline ? 'underline' : undefined,
+    ...(glides && underline ? UNDERLINE_LINE : undefined),
     visibility: hidden ? 'hidden' : undefined,
   }
   // Typing: the whole word laid out, its untyped part invisible

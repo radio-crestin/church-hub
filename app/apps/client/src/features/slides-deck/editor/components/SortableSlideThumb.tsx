@@ -72,7 +72,6 @@ export function SortableSlideThumb({
         <button
           type="button"
           data-testid="deck-editor-slide-duplicate"
-          title={t('deckEditor.duplicateSlide')}
           aria-label={t('deckEditor.duplicateSlide')}
           className="rounded-md bg-panel/90 p-1 text-fg-label ring-1 ring-line hover:bg-panel hover:text-fg"
           onPointerDown={(e) => e.stopPropagation()}
@@ -87,7 +86,6 @@ export function SortableSlideThumb({
           <button
             type="button"
             data-testid="deck-editor-slide-delete"
-            title={t('deckEditor.deleteSlide')}
             aria-label={t('deckEditor.deleteSlide')}
             className="rounded-md bg-panel/90 p-1 text-fg-label ring-1 ring-line hover:bg-panel hover:text-danger"
             onPointerDown={(e) => e.stopPropagation()}

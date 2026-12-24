@@ -43,6 +43,8 @@ export type {
 export { getSongUpdatesState } from './updates/getSongUpdatesState'
 export {
   type LackingSong,
+  type LackingSongSummary,
+  listLackingSongs,
   readLackingSongs,
 } from './updates/lackingSongsStore'
 export {

@@ -65,7 +65,7 @@ export function LoopBand({
   return (
     <div
       ref={ref}
-      title={t('recordings.player.loopBand')}
+      data-tooltip={t('recordings.player.loopBand')}
       aria-label={t('recordings.player.loopBand')}
       role="group"
       data-testid="mixing-recordings-loop-band"

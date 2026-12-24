@@ -68,6 +68,11 @@ export interface BatchImportInput {
      * still be found by the name anyone would search for.
      */
     alternateTitles?: string[]
+    /** The song source it comes from and its id there, when it is as the source has it. */
+    sourceId?: string
+    sourceSongId?: string
+    /** Tags a new song gets, by name; one the library lacks is created. */
+    tagNames?: string[]
     slides: Array<{
       content: string
       sortOrder: number

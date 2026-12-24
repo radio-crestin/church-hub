@@ -114,7 +114,6 @@ export function CloudBackupList({
                   disabled={busy}
                   onClick={() => setPending({ action: 'delete', backup })}
                   aria-label={t('sections.backup.cloud.list.delete')}
-                  title={t('sections.backup.cloud.list.delete')}
                   data-testid="cloud-backup-delete"
                 >
                   <Trash2 strokeWidth={1.5} className="h-4 w-4" />

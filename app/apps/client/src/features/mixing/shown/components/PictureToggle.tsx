@@ -22,7 +22,6 @@ export function PictureToggle({
       type="button"
       aria-expanded={isOpen}
       aria-label={t('shown.showLabel', { name })}
-      title={t('shown.showLabel', { name })}
       onClick={onToggle}
       data-testid={testId}
       className={`flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs transition-colors max-md:h-11 max-md:min-w-11 focus:outline-none focus-visible:ring-1 focus-visible:ring-focus ${

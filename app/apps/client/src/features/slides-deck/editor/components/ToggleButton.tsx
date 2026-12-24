@@ -20,7 +20,6 @@ export function ToggleButton({
     <button
       type="button"
       data-testid={testId}
-      title={label}
       aria-label={label}
       aria-pressed={active}
       // Keeps the text's selection while the box is being edited.

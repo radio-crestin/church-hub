@@ -60,7 +60,7 @@ test.describe('Mixing: mute groups, DCAs and Clear solo on an X Air', () => {
       page.getByTestId('mixing-control-bar').getByTestId('mixing-mute-groups'),
     ).toBeVisible()
     await expect(group).toHaveAccessibleDescription('1: Kick, Lead Vox')
-    await expect(group).toHaveAttribute('title', '1: Kick, Lead Vox')
+    await expect(group).toHaveAttribute('data-tooltip', '1: Kick, Lead Vox')
 
     await group.click()
     await expect(group).toHaveAttribute('aria-pressed', 'true')

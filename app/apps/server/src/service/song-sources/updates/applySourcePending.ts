@@ -1,7 +1,8 @@
 import { readChangedSongs, saveChangedSongs } from './changedSongsStore'
 import { importSourceSongs } from './importSourceSongs'
-import { readLackingSongs, saveLackingSongs } from './lackingSongsStore'
+import { dropLackingSongs, readLackingSongs } from './lackingSongsStore'
 import { toSongSet } from './songSyncNotifications'
+import { songsToAdd } from './songsToAdd'
 import type { SourceSongChanges } from './types'
 import { updateLibrarySongs } from './updateLibrarySongs'
 import type { SongSource } from '../types'
@@ -13,20 +14,14 @@ import type { SongSource } from '../types'
  * under another title stay for Song discovery.
  */
 export function applySourcePending(source: SongSource): SourceSongChanges {
-  const lacking = readLackingSongs(source.id)
-  const added = importSourceSongs(
-    source,
-    lacking.filter((song) => song.verdict === 'new'),
-  )
+  const waiting = songsToAdd(source).map((song) => song.id)
+  const added = importSourceSongs(source, readLackingSongs(source.id, waiting))
   const changed = readChangedSongs(source.id)
   const updated = updateLibrarySongs(
     source.id,
     changed.filter((song) => !song.edited),
   )
-  saveLackingSongs(
-    source.id,
-    lacking.filter((song) => song.verdict === 'similar'),
-  )
+  dropLackingSongs(source.id, waiting)
   saveChangedSongs(
     source.id,
     changed.filter((song) => song.edited),

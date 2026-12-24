@@ -18,7 +18,9 @@ export function SyncUpdateBadge({ changeKind }: SyncUpdateBadgeProps) {
 
   return (
     <span
-      title={t(isConflict ? 'sync.conflictTooltip' : 'sync.updatedTooltip')}
+      data-tooltip={t(
+        isConflict ? 'sync.conflictTooltip' : 'sync.updatedTooltip',
+      )}
       className={`inline-flex items-center gap-1 text-xs font-medium ${
         isConflict ? 'text-warning' : 'text-fg-hint'
       }`}

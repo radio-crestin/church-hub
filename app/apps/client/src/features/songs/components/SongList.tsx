@@ -951,7 +951,7 @@ export function SongList({
                   ? 'bg-selected text-fg border-transparent'
                   : 'bg-panel border-line text-fg-hint'
               } disabled:opacity-50 disabled:cursor-not-allowed`}
-              title={t('search.aiSearchTooltip')}
+              aria-label={t('search.aiSearchTooltip')}
             >
               <Sparkles className="w-4 h-4" />
             </button>
@@ -973,7 +973,7 @@ export function SongList({
                   ? 'bg-selected border-transparent text-fg'
                   : 'bg-panel border-line text-fg-hint'
               }`}
-              title={t('search.allCategories')}
+              aria-label={t('search.allCategories')}
             >
               <FolderOpen className="w-4 h-4" />
               {categoryIds.length > 0 && (
