@@ -22,7 +22,6 @@ export function parseFeedback(body: unknown): FeedbackSubmission {
     viewport: short('viewport'),
     osVersion: short('osVersion'),
     appVersion: short('appVersion'),
-    supportId: short('supportId'),
     picture: readPicture(raw.picture),
   }
   if (feedback.email && !EMAIL.test(feedback.email)) {

@@ -41,7 +41,6 @@ export const feedbackOpenApiPaths = {
                 viewport: short,
                 osVersion: short,
                 appVersion: short,
-                supportId: { ...short, description: 'The id the app’s logs are stored under' },
               },
             },
           },

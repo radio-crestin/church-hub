@@ -65,7 +65,7 @@ async function loadFeedback(next = false) {
 }
 
 const feedbackFacts = (f) => [
-  ['page', f.route], ['email', f.email], ['appVersion', f.appVersion], ['system', f.osVersion], ['window', f.viewport], ['supportId', f.supportId],
+  ['page', f.route], ['email', f.email], ['appVersion', f.appVersion], ['system', f.osVersion], ['window', f.viewport],
 ].filter(([, value]) => value).flatMap(([name, value]) => [el('dt', { textContent: t('feedback.facts.' + name) }), el('dd', {}, ...breakable(value))])
 
 async function openFeedback(id, reveal) {

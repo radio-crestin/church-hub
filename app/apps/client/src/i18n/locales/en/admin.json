@@ -200,8 +200,7 @@
       "email": "Email",
       "appVersion": "App version",
       "system": "System",
-      "window": "Window size",
-      "supportId": "Support ID"
+      "window": "Window size"
     },
     "delete": "Delete feedback",
     "deleteConfirm": "Delete this feedback and its picture? This can’t be undone.",

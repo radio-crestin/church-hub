@@ -204,8 +204,7 @@
       "email": "Email",
       "appVersion": "Versiunea aplicației",
       "system": "Sistem",
-      "window": "Dimensiunea ferestrei",
-      "supportId": "ID de asistență"
+      "window": "Dimensiunea ferestrei"
     },
     "delete": "Șterge mesajul",
     "deleteConfirm": "Ștergi acest mesaj și imaginea lui? Nu se poate anula.",

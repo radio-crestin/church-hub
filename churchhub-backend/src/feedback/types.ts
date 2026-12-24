@@ -11,8 +11,6 @@ export interface FeedbackMessage {
   viewport: string
   osVersion: string
   appVersion: string
-  /** The PostHog id the app's logs are stored under; empty when it sends none. */
-  supportId: string
 }
 
 export interface FeedbackSubmission extends FeedbackMessage {
