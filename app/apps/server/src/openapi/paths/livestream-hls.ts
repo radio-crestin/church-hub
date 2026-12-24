@@ -71,6 +71,13 @@ const hlsStatus = {
       nullable: true,
       description: 'Its watch page on the hub, once published there',
     },
+    watchProblem: {
+      type: 'string',
+      enum: ['lists_files'],
+      nullable: true,
+      description:
+        'What keeps it off the hub. lists_files: anyone can list the bucket, so its address would lead to every other video; checked again while the stream runs',
+    },
     eventsUrl: {
       type: 'string',
       format: 'uri',

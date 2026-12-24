@@ -232,6 +232,8 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   const othersRule =
     '<CORSRule><AllowedOrigin>https://biserica.example</AllowedOrigin><AllowedMethod>GET</AllowedMethod></CORSRule>'
   rig.s3.corsRules.set(BUCKET, othersRule)
+  // Its files are listed to anyone: one video would lead to all the others.
+  rig.s3.listsPublicly = true
 
   await app.goto('/livestream')
   const { folder, started } = await rig.startStream()
@@ -240,9 +242,17 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
   await rig.presentVerse(VERSE)
 
   const live = app.getByTestId('hls-live-status')
+  // Held off the hub, saying why, until the listing is off.
+  await expect(live.getByTestId('watch-listed-storage')).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(live.getByTestId('watch-url')).toHaveCount(0)
+  await expect(secretPage.getByTestId('live-badge')).toHaveCount(0)
+  rig.s3.listsPublicly = false
   await expect(live.getByTestId('watch-url')).toContainText('/live/', {
     timeout: 60_000,
   })
+  await expect(live.getByTestId('watch-listed-storage')).toHaveCount(0)
   watchUrl = (await live.getByTestId('watch-url').textContent()) ?? ''
   await live.getByTestId('watch-url-copy').click()
   expect(await copied(app)).toBe(watchUrl)

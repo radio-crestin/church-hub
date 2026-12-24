@@ -24,8 +24,7 @@ export async function testS3Storage(
     type: 'text/plain',
   })
   try {
-    const check = () =>
-      checkPublicReads(storage, bucket.publicUrl(path), openTo.origin)
+    const check = () => checkPublicReads(bucket.publicUrl(path), openTo.origin)
     let reads = await check()
     if (reads !== 'no_cors') return reads
     await openTo.allow()

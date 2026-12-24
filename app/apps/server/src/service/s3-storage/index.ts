@@ -6,6 +6,7 @@
 export { allowReadsFrom } from './allowReadsFrom'
 export type { PublicReads } from './checkPublicReads'
 export { joinKey } from './joinKey'
+export { listsFilesAbove } from './listsFilesAbove'
 export { type Bucket, openBucket } from './openBucket'
 export { resolveS3Storage } from './resolveS3Storage'
 export { testS3Storage } from './testS3Storage'

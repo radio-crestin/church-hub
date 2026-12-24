@@ -91,7 +91,9 @@
     "storageLink": "Add your S3 storage",
     "requestStorage": "Request storage from us",
     "source": "OBS sends its video straight to YouTube, so the watch page has nothing to show. Send it through Church Hub instead: it still goes to YouTube.",
-    "sourceLink": "Set up OBS"
+    "sourceLink": "Set up OBS",
+    "listed": "No watch page yet: anyone can list the files in your storage, so one video’s address would lead to all the others. Turn off public listing there and keep public reads. The address then appears here by itself.",
+    "listedLink": "Open the storage settings"
   },
   "storageRequest": {
     "title": "Request video storage",

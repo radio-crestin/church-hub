@@ -1,4 +1,4 @@
-import type { S3Storage } from './types'
+import { listsFilesAbove } from './listsFilesAbove'
 
 /**
  * How a page of another site reads the bucket's public address:
@@ -13,21 +13,16 @@ const TIMEOUT_MS = 10_000
 
 /** Reads `fileUrl`, a file just written, as a page of `origin` would. */
 export async function checkPublicReads(
-  storage: S3Storage,
   fileUrl: string,
   origin: string,
 ): Promise<PublicReads> {
-  const read = (url: string) =>
-    fetch(url, {
-      headers: { Origin: origin },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-  const file = await read(fileUrl).catch(() => null)
+  const file = await fetch(fileUrl, {
+    headers: { Origin: origin },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => null)
   await file?.body?.cancel()
   if (!file?.ok) return 'not_public'
   const allowed = file.headers.get('Access-Control-Allow-Origin')
   if (allowed !== '*' && allowed !== origin) return 'no_cors'
-  const root = await read(`${storage.publicBaseUrl}/`).catch(() => null)
-  const listing = root?.ok ? await root.text() : ''
-  return listing.includes('<ListBucketResult') ? 'lists_files' : 'ready'
+  return (await listsFilesAbove(fileUrl)) ? 'lists_files' : 'ready'
 }

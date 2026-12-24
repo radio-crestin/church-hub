@@ -7,7 +7,7 @@ import { formatClock } from '../utils/videoTimes'
 /** A video's picture, with its length, or "Live" while it runs. */
 export function VideoThumb({ video }: { video: ListedVideo }) {
   return (
-    <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-[10px] bg-field">
+    <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-[10px] bg-selected">
       {video.posterUrl ? (
         <img
           src={video.posterUrl}

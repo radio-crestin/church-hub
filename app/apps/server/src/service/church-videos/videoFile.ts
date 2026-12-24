@@ -10,6 +10,8 @@ export interface VideoFile {
   video: HubVideo
   /** The hub has the video as it is here. */
   isPublished: boolean
+  /** Checked before the hub first heard of it: its address leads to no other video. */
+  isAlone: boolean
 }
 
 export const videoFilePathOf = (localDir: string) => join(localDir, VIDEO_FILE)

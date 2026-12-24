@@ -17,6 +17,8 @@ export interface HlsUploadStatus {
   hlsUrl: string | null
   /** Its page on the hub, for anyone to watch; null while it has none. */
   watchUrl: string | null
+  /** Why it has none: anyone can list the bucket. */
+  watchProblem: 'lists_files' | null
   eventsUrl: string | null
   hasVideo: boolean
   segmentsUploaded: number

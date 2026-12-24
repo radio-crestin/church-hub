@@ -85,6 +85,7 @@ export function startStreamSession(input: {
     startedAt,
     hlsUrl: null,
     watchUrl: null,
+    watchProblem: null,
     posterUrl: null,
     localDir: join(streamsRoot(), folder),
   }
@@ -103,6 +104,7 @@ export function updateStreamSession(
       | 'broadcastId'
       | 'hlsUrl'
       | 'watchUrl'
+      | 'watchProblem'
       | 'posterUrl'
     >
   >,

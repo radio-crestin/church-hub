@@ -91,7 +91,9 @@
     "storageLink": "Adaugă spațiul tău S3",
     "requestStorage": "Cere spațiu de la noi",
     "source": "OBS trimite imaginea direct pe YouTube, așa că pagina de vizionare nu are ce arăta. Trimite-o prin Church Hub: va ajunge în continuare și pe YouTube.",
-    "sourceLink": "Configurează OBS"
+    "sourceLink": "Configurează OBS",
+    "listed": "Încă nu există pagină de vizionare: oricine poate vedea lista fișierelor din spațiul tău de stocare, așa că adresa unui video ar duce la toate celelalte. Oprește acolo listarea publică și păstrează citirea publică. Adresa apare apoi aici singură.",
+    "listedLink": "Deschide setările de stocare"
   },
   "storageRequest": {
     "title": "Cere spațiu pentru videouri",

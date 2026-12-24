@@ -52,6 +52,8 @@ export class FakeS3 {
    * every page read it.
    */
   readonly corsRules = new Map<string, string>()
+  /** Anyone may list a bucket at its root, as one with a careless policy. */
+  listsPublicly = false
   /** Each object's Cache-Control, as its PUT sent it. */
   readonly cacheControl = new Map<string, string>()
   /** Each object's Content-Type and Content-Disposition, as its PUT sent them. */
@@ -266,6 +268,22 @@ export class FakeS3 {
           'Access-Control-Max-Age': '600',
         })
         .end()
+      return
+    }
+    const isBucketRoot = path.split('/').filter(Boolean).length === 1
+    if (req.method === 'GET' && isBucketRoot && !req.headers.authorization) {
+      const keys = [...this.objects.keys()]
+        .filter((key) => key.startsWith(`/${bucket}/`))
+        .map((key) => `<Key>${key.slice(bucket.length + 2)}</Key>`)
+      res
+        .writeHead(this.listsPublicly ? 200 : 403, {
+          'Content-Type': 'application/xml',
+        })
+        .end(
+          this.listsPublicly
+            ? `<ListBucketResult>${keys.join('')}</ListBucketResult>`
+            : '<Error><Code>AccessDenied</Code></Error>',
+        )
       return
     }
     if (req.method === 'GET' && /(^|&)list-type=/.test(query)) {

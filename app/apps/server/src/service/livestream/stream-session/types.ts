@@ -35,6 +35,8 @@ export interface StreamSession {
   hlsUrl: string | null
   /** Where anyone watches it on the hub, once it is published there. */
   watchUrl: string | null
+  /** What keeps it off the hub: its bucket lists its files to anyone. */
+  watchProblem: 'lists_files' | null
   /** A picture from the video, next to it in the bucket; null until there is one. */
   posterUrl: string | null
   /** `<data>/streams/<folder>` (or CHURCH_HUB_STREAMS_DIR): its files here. */
