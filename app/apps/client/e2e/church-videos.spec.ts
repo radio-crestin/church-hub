@@ -107,6 +107,10 @@ async function play(page: Watching): Promise<void> {
 
 const videoIdOf = (url: string) => new URL(url).pathname.split('/').pop() ?? ''
 
+/** How many CORS rules the church's bucket has. */
+const corsRules = () =>
+  rig.s3.corsRules.get(BUCKET)?.match(/<CORSRule>/g)?.length ?? 0
+
 /** Every message the browser refused something with: its CSP and CORS ones. */
 function refusals(page: Page): string[] {
   const seen: string[] = []
@@ -183,8 +187,6 @@ test('testing its own storage lets the watch page read it, with one rule', async
     data: rig.hlsConfig(true),
   })
   expect(saved.ok(), await saved.text()).toBe(true)
-  const rules = () =>
-    rig.s3.corsRules.get(BUCKET)?.match(/<CORSRule>/g)?.length ?? 0
 
   await app.goto('/settings/livestream/hls')
   for (const _ of ['a new bucket', 'the same one again']) {
@@ -195,7 +197,7 @@ test('testing its own storage lets the watch page read it, with one rule', async
       'data-watch-page',
       'ready',
     )
-    expect(rules()).toBe(1)
+    expect(corsRules()).toBe(1)
     await app.reload()
   }
   expect(rig.s3.corsRules.get(BUCKET)).toContain(publicApp.url)
@@ -226,6 +228,11 @@ test('the secret page is made on the Videos page and opens by its link', async (
 test('a livestream gets a watch address, plays on it live and appears on the secret page by itself', async ({
   browser,
 }) => {
+  // Storage set up before there were watch pages: only another site is let in.
+  const othersRule =
+    '<CORSRule><AllowedOrigin>https://biserica.example</AllowedOrigin><AllowedMethod>GET</AllowedMethod></CORSRule>'
+  rig.s3.corsRules.set(BUCKET, othersRule)
+
   await app.goto('/livestream')
   const { folder, started } = await rig.startStream()
   producer = startPlayableHls(rig.hlsDir(folder))
@@ -264,6 +271,10 @@ test('a livestream gets a watch address, plays on it live and appears on the sec
     [],
   )
 
+  // The livestream let the watch page in, beside the site already there.
+  expect(rig.s3.corsRules.get(BUCKET)).toContain(othersRule)
+  expect(corsRules()).toBe(2)
+
   // Ends: the badge goes on both pages, by itself.
   await rig.stopStream()
   await producer.stop()
@@ -281,14 +292,18 @@ test('the recording plays from its start, on a phone too', async ({
     hasTouch: true,
   })
   const poster = phone.waitForResponse(/\/poster-\d+\.jpg$/)
+  const playlist = phone.waitForResponse(/\/index\.m3u8$/)
+  const segments: string[] = []
+  phone.on('request', (request) => {
+    if (request.url().endsWith('.ts')) segments.push(request.url())
+  })
   await phone.goto(watchUrl)
-  // Its picture is; nothing of the video is downloaded before a press.
   await expect(phone.getByTestId('player-start')).toBeVisible()
-  const segmentReads = () =>
-    rig.s3.reads.filter(({ path }) => path.endsWith('.ts')).length
-  const before = segmentReads()
+  // Its picture and playlist are read; none of its video before a press.
   expect((await poster).ok()).toBe(true)
-  expect(segmentReads()).toBe(before)
+  expect((await playlist).ok()).toBe(true)
+  await rig.s3.settled(2_000)
+  expect(segments).toEqual([])
   await play(phone)
   await expectPlaying(phone)
   expect((await videoState(phone)).time).toBeLessThan(15)
@@ -296,6 +311,12 @@ test('the recording plays from its start, on a phone too', async ({
     () => document.documentElement.scrollWidth - window.innerWidth,
   )
   expect(overflow).toBeLessThanOrEqual(0)
+
+  // Held sideways, the whole video, as large as the screen lets it be.
+  await phone.setViewportSize({ width: 844, height: 390 })
+  const box = await phone.getByTestId('video-player').boundingBox()
+  expect(box?.height).toBeGreaterThan(300)
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(390)
 })
 
 test('another website shows the video with the copied code, and only the embed', async ({

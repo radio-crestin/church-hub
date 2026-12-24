@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { useMinuteClock } from '~/features/mixing/hooks/useMinuteClock'
 import { formatRelativeTime } from '~/features/sync/utils/formatRelativeTime'
-import { useMinuteClock } from '~/hooks/useMinuteClock'
 import type { ListedVideo } from '../types'
 import { formatDay } from '../utils/videoTimes'
 

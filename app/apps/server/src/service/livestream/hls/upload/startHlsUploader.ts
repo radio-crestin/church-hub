@@ -47,11 +47,15 @@ export function startHlsUploader(): () => void {
   const uploads = new Map<string, HlsUpload>()
   let latest: string | null = null
 
-  /** Gives the running session its HLS URL, and remembers it. */
+  /**
+   * Gives the running session its HLS URL, remembers it, and lets the hub's
+   * watch page read the video there.
+   */
   const announceHlsUrl = (upload: HlsUpload) => {
     upsertLastHlsUrl(upload.hlsUrl)
     if (getStreamSession()?.id !== upload.session.id) return
     updateStreamSession({ hlsUrl: upload.hlsUrl })
+    void openStorageToHub(upload.storage)
   }
 
   const onPass = (upload: HlsUpload) => {
@@ -87,9 +91,7 @@ export function startHlsUploader(): () => void {
     run(upload)
     // Relay and camera streams have video from the start: the URL is on
     // the session before stream.started goes out to webhooks and the JSONL.
-    if (session.source === 'obs-direct') return
-    announceHlsUrl(upload)
-    void openStorageToHub(config)
+    if (session.source !== 'obs-direct') announceHlsUrl(upload)
   }
 
   const stopSessions = onStreamSession((change) =>

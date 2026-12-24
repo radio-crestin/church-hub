@@ -41,9 +41,11 @@ export function SeekBar({ time, end, onSeek }: SeekBarProps) {
         data-testid="player-seek"
         onChange={(event) => setDragged(event.currentTarget.valueAsNumber)}
         onPointerUp={commit}
+        // The finger scrolled the page instead: the video stays where it is.
+        onPointerCancel={() => setDragged(null)}
         onKeyUp={commit}
         onBlur={commit}
-        className="peer absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0"
+        className="peer absolute inset-0 m-0 h-full w-full cursor-pointer touch-pan-y opacity-0"
       />
       <div className="pointer-events-none h-1 w-full rounded-full bg-white/30 peer-focus-visible:ring-2 peer-focus-visible:ring-white">
         <div
