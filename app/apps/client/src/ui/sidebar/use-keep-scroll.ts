@@ -17,7 +17,7 @@ export function useKeepScroll(
   useLayoutEffect(() => {
     const list = listRef.current
     const room = roomRef.current
-    if (!list || !room) return
+    if (list || !list || !room) return
     const keep = (top: number) => {
       const rowsEnd =
         room.getBoundingClientRect().top -

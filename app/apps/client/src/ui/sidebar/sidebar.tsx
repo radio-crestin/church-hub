@@ -255,7 +255,7 @@ export function Sidebar({
           <div
             ref={listRef}
             data-testid="sidebar-pages"
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2 scrollbar-thin [scrollbar-gutter:stable]"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2 scrollbar-thin"
           >
             {groups.map((group, index) => (
               <section

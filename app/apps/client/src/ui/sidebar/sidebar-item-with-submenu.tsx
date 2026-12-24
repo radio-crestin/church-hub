@@ -26,7 +26,7 @@ export function SidebarItemWithSubmenu({
 }: SidebarItemWithSubmenuProps) {
   const showsCurrent = submenu.open && hasCurrentRow
   return (
-    <div className="relative">
+    <div className="relative" onMouseEnter={() => submenu.setOpen(true)}>
       <SidebarItem
         {...item}
         isActive={item.isActive && !showsCurrent}

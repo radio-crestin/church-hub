@@ -22,7 +22,6 @@ export function useSidebarSubmenu(pageId: string): SidebarSubmenuState {
     id: useId(),
     open,
     setOpen: (next) => {
-      localStorage.setItem(key, next ? 'open' : 'closed')
       setOpen(next)
     },
     toggleRef: useRef<HTMLButtonElement>(null),
