@@ -120,7 +120,16 @@ test.describe('The music row in the sidebar on a computer', () => {
 
 /** Amazing Grace plays; Burg waits after it in the queue. */
 async function playWithOneWaiting(page: Page) {
-  await playAmazingGrace(page)
+  // Another spec's queue may still be on this server.
+  await setAppLanguage(page, 'en')
+  await page.goto('/music')
+  await expect(trackRow(page)).toBeVisible({ timeout: 20_000 })
+  const clear = page.getByTestId('music-clear-queue')
+  if (await clear.isVisible()) await clear.click()
+  await expect(page.getByTestId('music-queue-item')).toHaveCount(0)
+
+  await trackRow(page).click()
+  await expect(page.getByTestId('music-queue-item')).toHaveCount(1)
   await page
     .getByTestId('music-track-row')
     .filter({ hasText: BURG })
@@ -163,8 +172,8 @@ test('previous and next change the track, as on the Music page, and are greyed o
   const previous = row.getByTestId('sidebar-music-previous')
   const next = row.getByTestId('sidebar-music-next')
 
-  await expect(previous).toHaveAccessibleName('Previous')
-  await expect(next).toHaveAccessibleName('Next')
+  await expect(previous).toHaveAccessibleName('Previous track')
+  await expect(next).toHaveAccessibleName('Next track')
   await expect(previous).toBeDisabled()
   await expect(page.getByTestId('music-previous')).toBeDisabled()
   await expect(next).toBeEnabled()

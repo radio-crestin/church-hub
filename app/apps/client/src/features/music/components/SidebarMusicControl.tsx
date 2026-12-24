@@ -8,7 +8,7 @@ import { MusicVolumePopover } from './MusicVolumePopover'
 import { SkipButton } from './SkipButton'
 import { useServerAudioPlayer } from '../hooks'
 
-const ICON_BUTTON = 'h-7 w-7 shrink-0 text-fg max-md:h-9 max-md:w-9'
+const ICON_BUTTON = 'h-7 w-14 shrink-0 text-fg max-md:h-9 max-md:w-16'
 
 /**
  * The track loaded on the church computer, playing or paused, as the
@@ -69,7 +69,7 @@ export function SidebarMusicControl({ isCollapsed }: { isCollapsed: boolean }) {
           <SkipButton
             to="next"
             onSkip={player.next}
-            disabled={!player.canPlayNext}
+            disabled={false}
             className={`${ICON_BUTTON} ${hiddenWhenCollapsed}`}
             testId="sidebar-music-next"
           />
