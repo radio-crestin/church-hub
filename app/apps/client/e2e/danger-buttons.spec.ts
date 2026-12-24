@@ -58,7 +58,7 @@ for (const theme of ['light', 'dark'] as const) {
 
       await test.step('a trash icon turns danger on hover', async () => {
         const row = page.getByTestId(`category-card-${categoryId}`)
-        const trash = row.getByTitle('Delete', { exact: true })
+        const trash = row.getByRole('button', { name: 'Delete', exact: true })
         await trash.hover()
         await expect.poll(() => style(trash, 'color')).toBe(danger)
         expect(contrastRatio(danger, hover)).toBeGreaterThanOrEqual(3)
@@ -67,7 +67,7 @@ for (const theme of ['light', 'dark'] as const) {
       await test.step('the confirm button is danger-fill with white text', async () => {
         await page
           .getByTestId(`category-card-${categoryId}`)
-          .getByTitle('Delete', { exact: true })
+          .getByRole('button', { name: 'Delete', exact: true })
           .click()
         const confirm = page
           .getByRole('dialog')

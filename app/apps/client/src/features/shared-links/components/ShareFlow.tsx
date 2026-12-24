@@ -83,7 +83,6 @@ export function ShareFlow({
             size="icon"
             onClick={() => setStep(back)}
             aria-label={t('sections.sharing.back')}
-            title={t('sections.sharing.back')}
             data-testid="share-back"
             className="-ml-2 shrink-0"
           >

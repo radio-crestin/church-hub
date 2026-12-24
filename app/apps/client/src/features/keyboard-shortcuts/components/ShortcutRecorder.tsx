@@ -189,7 +189,7 @@ export function ShortcutRecorder({
         type="button"
         onClick={onRemove}
         className="h-8 touch:h-11 touch:w-11 w-8 inline-flex items-center justify-center text-fg-label hover:text-danger hover:bg-hover rounded-lg transition-colors"
-        title={t(`${translationPrefix}.removeShortcut`)}
+        aria-label={t(`${translationPrefix}.removeShortcut`)}
       >
         <X size={16} strokeWidth={1.5} />
       </button>

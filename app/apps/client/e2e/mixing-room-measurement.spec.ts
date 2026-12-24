@@ -83,7 +83,6 @@ test.describe('Mixing: measuring a room', () => {
   test.afterAll(async ({ request }) => {
     await removeSetups(request)
     await tool(request, 'room_delete', { roomId: ROOM, confirm: true })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await resetPracticeMixer(request)
     await request.post('/api/mixing/disconnect')
   })

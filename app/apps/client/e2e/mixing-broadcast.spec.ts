@@ -154,7 +154,7 @@ test.describe('Mixing: the broadcast mix desk', () => {
       .filter({ hasText: 'Broadcast · Kick' })
       .first()
     await expect(row).toContainText('Fader', { timeout: 15_000 })
-    await expect(row).toContainText(' dB → ')
+    await expect(row).toContainText(/\d → .*\d dB/)
   })
 
   test('Undo and Redo name a change of the whole setup in words, never its JSON', async ({

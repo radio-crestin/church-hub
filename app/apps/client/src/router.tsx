@@ -68,6 +68,7 @@ import { routeTree } from './routeTree.gen'
 import DefaultCatchBoundary from './ui/DefaultCatchBoundary'
 import { ErrorBoundary } from './ui/error-boundary'
 import NotFound from './ui/NotFound'
+import { installTooltips } from './ui/tooltip'
 import { captureActivity } from './utils/activity-logger'
 import { getServerConfig, restartServer } from './utils/tauri-commands'
 import { timeJoinStep } from './utils/timeJoinStep'
@@ -230,6 +231,7 @@ function mountReact() {
   if (!rootElement || reactMounted || rootElement.innerHTML) return
   reactMounted = true
   logClientTiming('before_react_mount')
+  installTooltips()
   const root = ReactDOM.createRoot(rootElement)
   logClientTiming('react_root_created')
   root.render(<App />)

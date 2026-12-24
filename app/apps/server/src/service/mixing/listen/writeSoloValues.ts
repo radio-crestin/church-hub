@@ -6,7 +6,7 @@ import type { TrackedResult } from '../changes/types'
  * Writes solo switches and solo settings by OSC address as one change-log
  * group (applyTracked), so a listen and a clear solo are logged and undoable
  * like any change: as a person's (the phones, never the room's sound, so no
- * agent pace or lock holds it back, and nothing is locked from automation),
+ * agent pace holds it back),
  * the solo loop already checked by the caller (checkListenSafe).
  */
 export function writeSoloValues(
@@ -26,7 +26,6 @@ export function writeSoloValues(
     groupId,
     userId: by.userId,
     agent: by.agent,
-    lock: false,
     confirmSoloLoop: true,
   })
 }

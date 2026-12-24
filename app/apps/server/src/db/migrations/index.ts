@@ -74,6 +74,7 @@ import { allowDuplicateBookmarks } from './allow-duplicate-bookmarks'
 import { assignDefaultPageKeys } from './assign-default-page-keys'
 import { commaBelowBibleLetters } from './comma-below-bible-letters'
 import { convertBibleBookmarkStylesToMarkdown } from './convert-bible-bookmark-styles-to-markdown'
+import { dropMixingLocks } from './drop-mixing-locks'
 import { dropSongKeyColumn } from './drop-song-key-column'
 import { dropSongsTrigramIndex } from './drop-songs-trigram-index'
 import { EMBEDDED_MIGRATIONS } from './embedded'
@@ -569,7 +570,7 @@ export function runMigrations(rawDb: Database): MigrationResult {
     addSongSources(rawDb),
   )
 
-  // Mixing's change log and the operator's locks (Changes, Undo, Manual).
+  // Mixing's change log (Changes, Undo).
   runStep('add_mixing_changes', 'Running add mixing changes migration', () =>
     addMixingChanges(rawDb),
   )
@@ -910,6 +911,11 @@ export function runMigrations(rawDb: Database): MigrationResult {
     'add_mixing_change_session',
     'Adding the agent session to mixing changes',
     () => addMixingChangeSession(rawDb),
+  )
+
+  // Nothing is held by hand from automation any more (CH-380).
+  runStep('drop_mixing_locks', 'Dropping the mixing locks', () =>
+    dropMixingLocks(rawDb),
   )
 
   return { ftsRecreated: ftsCreated }

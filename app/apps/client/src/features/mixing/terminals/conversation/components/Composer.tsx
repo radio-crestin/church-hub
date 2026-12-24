@@ -86,7 +86,6 @@ export function Composer({
         <button
           type="button"
           aria-label={t('terminals.keys.attach')}
-          title={t('terminals.keys.attach')}
           disabled={!canInput}
           onClick={() => picker.current?.click()}
           className="flex size-9 shrink-0 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:opacity-50 max-md:size-11"
@@ -126,7 +125,6 @@ export function Composer({
           <button
             type="button"
             aria-label={t('terminals.conversation.stop')}
-            title={t('terminals.conversation.stop')}
             disabled={!canInput}
             onClick={onStop}
             data-testid="mixing-conversation-stop"
@@ -138,7 +136,6 @@ export function Composer({
           <button
             type="button"
             aria-label={t('terminals.conversation.send')}
-            title={t('terminals.conversation.send')}
             disabled={!canSend}
             onClick={send}
             data-testid="mixing-conversation-send"

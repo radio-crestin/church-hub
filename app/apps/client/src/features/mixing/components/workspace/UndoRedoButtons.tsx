@@ -21,7 +21,7 @@ export function UndoRedoButtons({ history }: UndoRedoButtonsProps) {
   const shortcut = (keys: string) => formatShortcutForDisplay(keys)
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="flex shrink-0 items-center gap-0.5 max-md:-order-1 max-md:ml-auto">
       <BarIconButton
         label={
           history.undo

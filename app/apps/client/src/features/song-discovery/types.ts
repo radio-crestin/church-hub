@@ -38,27 +38,34 @@ export interface CandidateDraft {
   metadata: SongMetadata
 }
 
-/**
- * A candidate the user lacks (verdict `similar` or `new`), enriched with its
- * library-match verdict and an editable draft. Exact-filename / exact-title
- * candidates are filtered out before staging — the user already has them.
- */
-export interface StagingItem {
-  tempId: string
-  /** The source the song comes from. */
-  sourceId: string
+/** A song the library lacks, in full: its lyrics, and the library's versions of it. */
+export interface LackingSong {
   candidate: DiscoveryCandidate
-  verdict: DiscoveryMatchVerdict
   similar: SongVersionSuggestion[]
-  draft: CandidateDraft
-  /** Picked for the next import. */
-  selected: boolean
 }
 
-/** A song of a source the library lacks: new, or a version of a library song. */
+/** A song of a source the library lacks, as the list shows it. */
 export interface LackingEntry {
+  /** Unique across the sources. */
+  tempId: string
   sourceId: string
-  candidate: DiscoveryCandidate
+  /** Its id in the source. */
+  songId: string
+  title: string
+  hymnNumber: string | null
+  /** The songbook the source has it in. */
+  book: string | null
+  theme: string | null
+  /** 'similar': a version of a library song. */
   verdict: 'new' | 'similar'
-  similar: SongVersionSuggestion[]
+  /** In full, when it is here already (an opened file's); else read when needed. */
+  song?: LackingSong
+}
+
+/** A song the library lacks, with what the user chose for it. */
+export interface StagingItem extends LackingEntry {
+  /** What the user changed in it before the import, if anything. */
+  draft: CandidateDraft | null
+  /** Picked for the next import. */
+  selected: boolean
 }

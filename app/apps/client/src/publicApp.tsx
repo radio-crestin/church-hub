@@ -29,6 +29,7 @@ import { followSystemTheme } from './features/public-app/utils/followSystemTheme
 import { isShortLink } from './features/public-app/utils/isShortLink'
 import { parseWatchUrl } from './features/shared-screens/viewer/parseWatchUrl'
 import { hideLoadingScreen } from './features/startup/loadingScreen'
+import { installTooltips } from './ui/tooltip'
 
 /**
  * Entry of the web app (`bun run build:public`), for any phone or browser:
@@ -72,6 +73,7 @@ async function renderPage(page: React.ReactNode) {
   hideLoadingScreen()
   const root = document.getElementById('app')
   if (!root) return
+  installTooltips()
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
       <FirstPaintMarks />

@@ -296,7 +296,7 @@ test.describe('Mixing: the Recordings view', () => {
       .getByTestId('mixing-recordings-dropped')
     await expect(warning).toHaveText('1.8 sec lost')
     await expect(warning).toHaveAttribute(
-      'title',
+      'data-tooltip',
       '1.8 sec of audio lost: the computer fell behind while recording',
     )
     // The `warning` token, not the hint grey.

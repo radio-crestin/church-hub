@@ -65,7 +65,7 @@ export function IconColorPicker({
             bg-field
             ${isDefaultSelected ? 'ring-2 ring-offset-2 ring-offset-panel ring-fg' : 'hover:ring-2 hover:ring-line'}
           `}
-          title={t('sections.sidebarItem.iconColor.default')}
+          data-tooltip={t('sections.sidebarItem.iconColor.default')}
         >
           <span className="text-xs font-bold text-fg-hint">A</span>
         </button>
@@ -87,7 +87,7 @@ export function IconColorPicker({
               ${isSelected ? 'ring-2 ring-offset-2 ring-offset-panel' : ''}
               ${isSelected ? 'ring-fg' : 'hover:ring-2 hover:ring-line'}
             `}
-            title={color}
+            aria-label={color}
           >
             <div
               className={`w-4 h-4 rounded-full ${colorClasses.text.replace('text-', 'bg-')}`}
@@ -110,7 +110,7 @@ export function IconColorPicker({
             style={
               hasCustomColor ? { backgroundColor: customColor } : undefined
             }
-            title={t('sections.sidebarItem.iconColor.custom')}
+            aria-label={t('sections.sidebarItem.iconColor.custom')}
           >
             {!hasCustomColor && <span className="text-lg text-fg-hint">+</span>}
           </button>

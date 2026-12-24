@@ -48,7 +48,7 @@ export function DiffRow({
         {entry.setup && (
           <span
             className="text-fg-hint"
-            title={t('scenes.setupRowHint')}
+            data-tooltip={t('scenes.setupRowHint')}
             data-testid="mixing-diff-setup"
           >
             {' · '}

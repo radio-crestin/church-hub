@@ -823,7 +823,7 @@ export function SchedulePresenter({
                 setAllExpanded((prev) => !prev)
               }}
               className="flex h-8 w-8 touch:h-11 touch:w-11 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={
+              aria-label={
                 allExpanded ? t('actions.collapseAll') : t('actions.expandAll')
               }
             >
@@ -839,6 +839,7 @@ export function SchedulePresenter({
                 <button
                   type="button"
                   onClick={() => setShowEditAsText(true)}
+                  aria-label={t('actions.editAsText')}
                   data-testid="schedule-edit-as-text"
                   className="flex h-8 touch:h-11 touch:min-w-11 justify-center items-center gap-2 rounded-lg bg-field px-2 text-sm font-medium text-fg transition-colors hover:bg-hover sm:px-3"
                 >
@@ -1128,7 +1129,6 @@ export function SchedulePresenter({
                 onClick={handleSaveTitle}
                 disabled={upsertSchedule.isPending}
                 aria-label={t('actions.save')}
-                title={t('actions.save')}
                 data-testid="schedule-title-save"
                 className="p-1.5 text-fg-label hover:bg-hover rounded-lg transition-colors"
               >
@@ -1142,7 +1142,6 @@ export function SchedulePresenter({
                 type="button"
                 onClick={handleCancelEditTitle}
                 aria-label={t('actions.cancel')}
-                title={t('actions.cancel')}
                 className="p-1.5 text-fg-hint hover:bg-hover rounded-lg transition-colors"
               >
                 <X size={18} />
@@ -1155,7 +1154,7 @@ export function SchedulePresenter({
               aria-label={t('actions.renameNamed', {
                 title: schedule.title,
               })}
-              title={t('actions.rename')}
+              data-tooltip={t('actions.rename')}
               data-testid="schedule-title-edit"
               className="flex h-11 max-w-full items-center gap-2 rounded-lg text-left hover:text-fg transition-colors md:h-10"
             >
@@ -1187,7 +1186,9 @@ export function SchedulePresenter({
               <button
                 type="button"
                 onClick={() => setThemeEditorOpen(true)}
-                title={t('presentation:templates.presentation.editDescription')}
+                data-tooltip={t(
+                  'presentation:templates.presentation.editDescription',
+                )}
                 data-testid="schedule-edit-theme"
                 className="flex h-8 items-center gap-1.5 rounded-lg bg-raised px-3 text-sm font-medium text-fg shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-hover"
               >
@@ -1200,7 +1201,7 @@ export function SchedulePresenter({
                 type="button"
                 onClick={() => setShowDeleteConfirm(true)}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-                title={t('actions.delete')}
+                aria-label={t('actions.delete')}
               >
                 <Trash2 className="w-4 h-4" strokeWidth={1.5} />
               </button>

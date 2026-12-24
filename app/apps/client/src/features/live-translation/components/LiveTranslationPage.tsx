@@ -477,7 +477,7 @@ export function LiveTranslationPage() {
                           type="button"
                           onClick={() => setPrimaryTarget(target.id)}
                           disabled={state.isActive}
-                          title={t('settings.primaryTargetTooltip')}
+                          data-tooltip={t('settings.primaryTargetTooltip')}
                           className={`flex-1 sm:flex-none px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors disabled:opacity-50 ${
                             settings.primaryTargetId === target.id
                               ? 'bg-selected text-fg'
@@ -493,7 +493,7 @@ export function LiveTranslationPage() {
                             type="button"
                             onClick={() => removeTarget(target.id)}
                             disabled={state.isActive}
-                            title={t('settings.removeTarget')}
+                            aria-label={t('settings.removeTarget')}
                             className="px-2.5 py-1.5 text-fg-label hover:bg-hover hover:text-fg rounded-lg transition-colors disabled:opacity-50"
                           >
                             <X className="w-4 h-4" strokeWidth={1.5} />
@@ -653,7 +653,7 @@ export function LiveTranslationPage() {
               type="button"
               onClick={clearTranscription}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg transition-colors"
-              title={t('controls.clear')}
+              aria-label={t('controls.clear')}
             >
               <Trash2 className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -665,7 +665,7 @@ export function LiveTranslationPage() {
             onClick={state.isActive ? stopTranslation : startTranslation}
             disabled={!canStart && !state.isActive}
             aria-describedby={problem ? PROBLEM_MESSAGE_ID : undefined}
-            title={
+            data-tooltip={
               problem && !state.isActive
                 ? t(problemMessageKey(problem.code, mayEditSettings), {
                     engine: engineInfo.provider,

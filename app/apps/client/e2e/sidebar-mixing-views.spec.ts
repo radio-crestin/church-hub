@@ -79,8 +79,8 @@ test.describe('Sidebar: Mixing views', () => {
     }
     // A section open in Settings still marks Settings.
     await rowOf(page, 'settings').click()
-    await page.getByTestId('mixing-setup-section-safety').click()
-    await expect(page).toHaveURL(/section=safety/)
+    await page.getByTestId('mixing-setup-section-console-setup').click()
+    await expect(page).toHaveURL(/section=console-setup/)
     await expect(rowOf(page, 'settings')).toHaveAttribute(
       'aria-current',
       'page',
@@ -208,7 +208,7 @@ test.describe('Sidebar: Mixing views', () => {
       await expect(rowOf(page, view).locator('svg')).toBeVisible()
     }
     const service = page.getByRole('link', { name: 'Service', exact: true })
-    await expect(service).toHaveAttribute('title', 'Service')
+    await expect(service).toHaveAttribute('data-tooltip', 'Service')
     await service.click()
     await expect(page).toHaveURL(/view=service/)
     await expect(service).toHaveAttribute('aria-current', 'page')

@@ -75,7 +75,6 @@ export function ScheduleAutomationSection({
             type="button"
             onClick={onClose}
             aria-label={t('automation.hide')}
-            title={t('automation.hide')}
             data-testid="schedule-automation-close"
             className="shrink-0 rounded p-1 text-fg-hint hover:bg-hover"
           >

@@ -102,7 +102,6 @@ export function ScheduleLiveItemPanel({
           disabled={clearTemporary.isPending}
           data-testid="schedule-live-item-stop"
           className="flex shrink-0 items-center justify-center rounded-md p-1 text-fg-hint transition-colors hover:bg-hover hover:text-fg-body disabled:opacity-50"
-          title={t('panel.stopLiveItem')}
           aria-label={t('panel.stopLiveItem')}
         >
           {clearTemporary.isPending ? (

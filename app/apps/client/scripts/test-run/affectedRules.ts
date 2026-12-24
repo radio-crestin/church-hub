@@ -80,6 +80,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
     specs: /case-collisions/,
   },
   {
+    files:
+      /^app\/scripts\/(check-button-tooltips|button-tooltips\/)|^app\/apps\/client\/src\/ui\/tooltip\//,
+    specs: /button-tooltips/,
+  },
+  {
     files: /^app\/apps\/client\/src\/i18n\//,
     specs: /i18n-keys-exist/,
   },
@@ -107,6 +112,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
     files: /^app\/packages\/song-formats\//,
     specs:
       /song-format|song-import|song-export|song-print|chords|slides-pptx|file-drop-import|song-editor\.spec/,
+  },
+  {
+    files:
+      /^app\/apps\/(server\/(scripts\/(build-)?cantari-crestine|src\/service\/song-sources\/)|client\/src\/features\/song-discovery\/)/,
+    specs: /^cantari-crestine/,
   },
   {
     files: /^app\/packages\/permissions\//,

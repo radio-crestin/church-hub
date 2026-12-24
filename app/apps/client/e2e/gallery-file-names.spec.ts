@@ -42,7 +42,7 @@ test('an upload keeps its name, after a reload and on another device; a name los
   const id = (await card.getAttribute('data-media-id')) as string
   try {
     await expect(card.getByTestId('gallery-item-name')).toHaveAttribute(
-      'title',
+      'data-tooltip',
       NAME,
     )
 

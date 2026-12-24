@@ -2,7 +2,11 @@ import { useCallback, useState } from 'react'
 
 import { usePersistedStore } from './usePersistedStore'
 import type { MixingPane, MixingView } from '../types'
-import { panesSetting, type ToggledPanes } from '../utils/mixingSettings'
+import {
+  panesSetting,
+  paneTabsSetting,
+  type ToggledPanes,
+} from '../utils/mixingSettings'
 
 export type PaneLayout = Record<MixingPane, boolean>
 
@@ -36,36 +40,52 @@ export function widePanes(toggled: ToggledPanes, view: MixingView): PaneLayout {
   return { ...DEFAULT_PANES[view], ...toggled[view] }
 }
 
+/** The panes that have a tab beside a view on a narrow screen: all, until one is hidden there. */
+function tabbedPanes(toggled: ToggledPanes, view: MixingView): PaneLayout {
+  return {
+    browser: true,
+    detail: true,
+    changes: true,
+    agent: true,
+    ...toggled[view],
+  }
+}
+
 /**
- * The panes open in a view. `isWide`: panes sit around the view, where the
- * workspace puts them (Edit layout), and which are open is remembered per
- * view on this device (Settings › Mixing › Layout shows them too). Narrower,
- * the view and the panes are tabs: a pane "open" is its tab chosen.
+ * The panes shown in a view, remembered per view on this device. `isWide`:
+ * they sit around the view, where the workspace puts them (Edit layout;
+ * Settings › Mixing › Layout shows them too). Narrower, the view and the
+ * panes are tabs, and a hidden pane has none.
  */
 export function usePaneLayout(view: MixingView, isWide: boolean) {
-  const [stored, setStored] = usePersistedStore(panesSetting)
-  const [tab, setTab] = useState<PaneTab>('view')
-  const layout: PaneLayout = isWide
-    ? widePanes(stored, view)
-    : {
-        browser: tab === 'browser',
-        detail: tab === 'detail',
-        changes: tab === 'changes',
-        agent: tab === 'agent',
-      }
+  const [open, setOpen] = usePersistedStore(panesSetting)
+  const [tabs, setTabs] = usePersistedStore(paneTabsSetting)
+  const [chosenTab, setTab] = useState<PaneTab>('view')
+  const layout = isWide ? widePanes(open, view) : tabbedPanes(tabs, view)
+  const tab = chosenTab === 'view' || layout[chosenTab] ? chosenTab : 'view'
 
+  /** Shows or hides a pane; on a narrow screen, showing one opens its tab, and without `open` it goes to its tab or back to the view. */
   const toggle = useCallback(
-    (pane: MixingPane, open?: boolean) => {
-      if (!isWide) {
-        setTab((current) => ((open ?? current !== pane) ? pane : 'view'))
+    (pane: MixingPane, show?: boolean) => {
+      if (isWide) {
+        const current = panesSetting.get()
+        setOpen(
+          withPane(
+            current,
+            view,
+            pane,
+            show ?? !widePanes(current, view)[pane],
+          ),
+        )
         return
       }
-      const current = panesSetting.get()
-      setStored(
-        withPane(current, view, pane, open ?? !widePanes(current, view)[pane]),
+      setTabs(withPane(paneTabsSetting.get(), view, pane, show !== false))
+      if (show === false) return
+      setTab((current) =>
+        show === undefined && current === pane ? 'view' : pane,
       )
     },
-    [view, isWide, setStored],
+    [view, isWide, setOpen, setTabs],
   )
 
   return { layout, toggle, tab, setTab }
