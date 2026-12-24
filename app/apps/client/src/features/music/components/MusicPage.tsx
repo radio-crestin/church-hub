@@ -24,6 +24,7 @@ import {
   useUpsertPlaylist,
 } from '../hooks'
 import type { LibraryTrack, LibraryView } from '../types'
+import { trackTitle } from '../utils'
 
 const WORKSPACE_ID = 'music-library'
 
@@ -223,7 +224,7 @@ export function MusicPage() {
         message={
           newPlaylist?.track
             ? t('playlist.newWithTrack', {
-                title: newPlaylist.track.title || newPlaylist.track.filename,
+                title: trackTitle(newPlaylist.track),
               })
             : t('playlist.newMessage')
         }

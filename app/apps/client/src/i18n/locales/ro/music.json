@@ -99,7 +99,8 @@
       "random": "Aleator",
       "most_played": "Cele mai des redate",
       "least_played": "Cele mai rar redate"
-    }
+    },
+    "preparing": "Se pregătește sunetul…"
   },
   "bar": {
     "openMusic": "{{title}}, deschide în Muzică"
@@ -140,5 +141,68 @@
   },
   "demo": {
     "playlist": "Înainte de slujbă"
+  },
+  "songs": {
+    "show": "Afișează cântarea",
+    "stop": "Nu mai afișa cântarea",
+    "followAgain": "Urmează din nou muzica",
+    "previous": "Anterior",
+    "next": "Următor",
+    "noSong": "Piesa nu are o cântare, așa că pe ecran nu e nimic.",
+    "showFailed": "Nu s-a putut schimba ce e pe ecran. Încearcă din nou.",
+    "suggestions_one": "{{count}} cântare sugerată",
+    "suggestions_few": "{{count}} cântări sugerate",
+    "suggestions_other": "{{count}} de cântări sugerate",
+    "confirmAll": "Confirmă-le pe toate",
+    "suggested": "Sugestie:",
+    "confirm": "Da, e „{{title}}”",
+    "reject": "Nu, nu e „{{title}}”",
+    "choose": "Alege cântarea",
+    "change": "Schimbă cântarea",
+    "open": "Deschide cântarea",
+    "unlink": "Scoate cântarea",
+    "times": "Timpii strofelor",
+    "linkFailed": "Cântarea nu s-a putut salva. Încearcă din nou.",
+    "panel": {
+      "title": "Muzică",
+      "close": "Închide",
+      "add": "Adaugă muzică",
+      "empty": "Cântarea nu are încă muzică.",
+      "loadError": "Muzica nu s-a putut încărca. Încearcă din nou.",
+      "possible": "Muzică posibilă",
+      "play": "Redă {{name}}",
+      "pause": "Pune pe pauză {{name}}",
+      "repeats_one": "se cântă o dată",
+      "repeats_few": "se cântă de {{count}} ori",
+      "repeats_other": "se cântă de {{count}} de ori",
+      "reason": {
+        "number": "Același număr",
+        "title": "Același titlu"
+      },
+      "confirm": "Da, e muzica acestei cântări",
+      "reject": "Nu, nu e muzica acestei cântări",
+      "unlink": "Scoate de la cântare",
+      "description": "Fișierele audio și MIDI ale cântării"
+    },
+    "picker": {
+      "title": "Adaugă muzică la cântare",
+      "search": "Caută în bibliotecă…",
+      "empty": "Nicio piesă găsită",
+      "emptyLibrary": "Adaugă mai întâi folderul cu muzică, din pagina Muzică.",
+      "linked": "E „{{title}}”",
+      "close": "Închide"
+    },
+    "timing": {
+      "repeats": "De câte ori se cântă melodia",
+      "fewer": "O dată mai puțin",
+      "more": "Încă o dată",
+      "found": "Timpii au fost găsiți din muzică. Corectează-i pe cei care nu se potrivesc.",
+      "ear": "Timpii au fost puși după ureche.",
+      "even": "Strofele sunt la intervale egale. Pune-le timpii după ureche.",
+      "reset": "Folosește timpii găsiți din muzică",
+      "resetEven": "Distribuie strofele uniform",
+      "unavailable": "Durata piesei nu poate fi citită, așa că strofele nu pot fi sincronizate.",
+      "failed": "Timpii strofelor nu s-au putut deschide. Încearcă din nou."
+    }
   }
 }

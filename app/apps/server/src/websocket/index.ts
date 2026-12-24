@@ -38,6 +38,7 @@ import {
   terminalSocketMessage,
 } from '../service/mixing/terminals'
 import type { MixingEvent } from '../service/mixing/types'
+import type { MusicPlayerState } from '../service/music-player/types'
 import {
   getPresentationState,
   setOnSongPresentedCallback,
@@ -53,6 +54,7 @@ import {
   openScreenShareSocket,
   screenShareSocketMessage,
 } from '../service/screen-share/sockets'
+import type { SongShowState } from '../service/song-show/types'
 import {
   getLibraryLoading,
   type LibraryLoading,
@@ -907,6 +909,25 @@ export function broadcastScheduleAutomation(state: ScheduleAutomationState) {
 }
 
 /**
+ * Broadcasts whether the player's song is on the screens, and at which slide
+ * (service/song-show).
+ */
+export function broadcastSongShow(state: SongShowState) {
+  const message = JSON.stringify({ type: 'song_show', payload: state })
+
+  wsLogger.debug(`Broadcasting song_show to ${clients.size} clients`)
+
+  for (const [clientId, conn] of clients) {
+    try {
+      sendToClient(conn.ws, message)
+    } catch (error) {
+      wsLogger.error(`Failed to send to ${clientId}: ${error}`)
+      clients.delete(clientId)
+    }
+  }
+}
+
+/**
  * Broadcasts the verse slideshow's timer each time it starts, changes speed
  * or stops (null).
  */
@@ -1524,35 +1545,7 @@ export function setMIDIMessageHandler(
 // Music Player message types
 export type MusicPlayerStateMessage = {
   type: 'music_state'
-  payload: {
-    isPlaying: boolean
-    currentTime: number
-    duration: number
-    volume: number
-    isMuted: boolean
-    queueOrder: 'in_order' | 'random' | 'most_played' | 'least_played'
-    currentIndex: number
-    queueLength: number
-    currentTrack: {
-      id: number
-      fileId: number
-      path: string
-      filename: string
-      title?: string
-      artist?: string
-      album?: string
-      duration?: number
-    } | null
-    queue: Array<{
-      id: number
-      fileId: number
-      filename: string
-      title?: string
-      artist?: string
-      duration?: number
-    }>
-    updatedAt: number
-  }
+  payload: MusicPlayerState
 }
 
 // Callback for handling Music Player WebSocket messages

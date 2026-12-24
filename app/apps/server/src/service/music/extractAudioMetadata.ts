@@ -1,6 +1,8 @@
 import { parseFile } from 'music-metadata'
 
+import type { AudioFormat } from './types'
 import { createLogger } from '../../utils/logger'
+import { readMidiDuration } from '../midi-audio/readMidiDuration'
 
 const logger = createLogger('music/metadata')
 
@@ -14,10 +16,25 @@ export interface AudioMetadata {
   trackNumber: number | null
 }
 
+const NO_METADATA: AudioMetadata = {
+  duration: null,
+  artist: null,
+  album: null,
+  title: null,
+  genre: null,
+  year: null,
+  trackNumber: null,
+}
+
 export async function extractAudioMetadata(
   filePath: string,
+  format: AudioFormat,
 ): Promise<AudioMetadata> {
   try {
+    // A MIDI file's track names say who sequenced it, not what it plays.
+    if (format === 'midi') {
+      return { ...NO_METADATA, duration: readMidiDuration(filePath) }
+    }
     const metadata = await parseFile(filePath, { duration: true })
 
     return {
@@ -31,14 +48,6 @@ export async function extractAudioMetadata(
     }
   } catch (error) {
     logger.debug(`Failed to extract metadata from ${filePath}: ${error}`)
-    return {
-      duration: null,
-      artist: null,
-      album: null,
-      title: null,
-      genre: null,
-      year: null,
-      trackNumber: null,
-    }
+    return NO_METADATA
   }
 }

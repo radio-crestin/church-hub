@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { verseFirstLine } from '../utils/verseFirstLine'
+
 export interface SyncVerse {
   label: string
   text: string
@@ -30,7 +32,7 @@ export function MidiSyncNowNext({ verses, current }: MidiSyncNowNextProps) {
       </p>
       <p className="mt-2 truncate text-sm text-fg-label">
         {next
-          ? `${t('midi.nextVerse')}: ${next.text.split('\n')[0]}`
+          ? `${t('midi.nextVerse')}: ${verseFirstLine(next.text)}`
           : t('midi.lastVerse')}
       </p>
     </div>
