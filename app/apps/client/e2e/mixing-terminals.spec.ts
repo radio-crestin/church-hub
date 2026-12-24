@@ -201,6 +201,7 @@ test.describe('Mixing › Agents', () => {
     await typesInTerminal()
     await page.keyboard.press(`${mod}+Shift+BracketLeft`)
     await shows(first)
+    await typesInTerminal()
 
     // On the tabs, the arrows go around and the tabs keep the keyboard.
     await tab(first).focus()
