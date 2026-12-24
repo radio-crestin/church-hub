@@ -1,7 +1,7 @@
 import type { ObsRequester } from '../obsRequester'
 
 /** One block of a source's sound in OBS is 20 ms at most: by now OBS has used the offset. */
-const TAKEN_MS = 150
+export const TAKEN_MS = 150
 
 /**
  * Sets an input's audio sync offset, in whole ms. OBS (libobs `source_output_audio_data`) leaves the sound where it

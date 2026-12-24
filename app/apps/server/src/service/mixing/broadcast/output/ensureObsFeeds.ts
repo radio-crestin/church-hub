@@ -1,14 +1,10 @@
+import { addToScenes } from './addToScenes'
 import { createObsFeed } from './createObsFeed'
 import { OBS_FEED, OBS_FEED_NAMES, OLD_BACKUP_FEED } from './obsFeedNames'
 import { obsFeedSettings } from './obsFeedSettings'
 import { readAudioState } from '../../obs/inventory/readAudioState'
 import type { ObsRequester } from '../../obs/obsRequester'
 import type { ObsFeedStatus } from '../types'
-
-interface SceneList {
-  currentProgramSceneName: string
-  scenes: { sceneName: string }[]
-}
 
 /** The feed's source reads this port, as a source of this version does: a settings change restarts it, so only then. */
 async function pointAtFeed(obs: ObsRequester, port: number): Promise<void> {
@@ -37,7 +33,7 @@ export async function ensureObsFeeds(
 ): Promise<ObsFeedStatus> {
   const [{ inputs }, scenes] = await Promise.all([
     obs.request<{ inputs: { inputName: string }[] }>('GetInputList'),
-    obs.request<SceneList>('GetSceneList'),
+    obs.request<{ currentProgramSceneName: string }>('GetSceneList'),
   ])
   const existing = new Set(inputs.map((input) => input.inputName))
   if (existing.has(OLD_BACKUP_FEED)) {
@@ -45,13 +41,7 @@ export async function ensureObsFeeds(
   }
   if (existing.has(OBS_FEED)) await pointAtFeed(obs, port)
   else await createObsFeed(obs, scenes.currentProgramSceneName, port)
-  for (const { sceneName } of scenes.scenes) {
-    const { sceneItems } = await obs.request<{
-      sceneItems: { sourceName: string }[]
-    }>('GetSceneItemList', { sceneName })
-    if (sceneItems.some((item) => item.sourceName === OBS_FEED)) continue
-    await obs.request('CreateSceneItem', { sceneName, sourceName: OBS_FEED })
-  }
+  await addToScenes(obs, OBS_FEED)
   const others = [...existing].filter((name) => !OBS_FEED_NAMES.has(name))
   const audio = await Promise.all(
     [OBS_FEED, ...others].map(async (name) => ({

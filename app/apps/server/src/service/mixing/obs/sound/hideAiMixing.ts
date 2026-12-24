@@ -1,4 +1,4 @@
-import { aiMixingSources } from './aiMixingSources'
+import { aiMixingNames } from './aiMixingNames'
 import { inObsTurn } from './inObsTurn'
 import { shownItems } from './shownItems'
 import { readObsSound } from './store/readObsSound'
@@ -13,10 +13,7 @@ import { obsRequester } from '../obsRequester'
 export function hideAiMixing(): Promise<void> {
   return inObsTurn(async () => {
     const obs = obsRequester()
-    const sources = await aiMixingSources(obs)
-    const names = new Set(
-      sources.flatMap(({ name, backup }) => (backup ? [name, backup] : [name])),
-    )
+    const names = await aiMixingNames(obs)
     if (names.size === 0) return
     for (const item of await shownItems(obs, names)) {
       // Remembered first: one hidden and then forgotten would stay silent for good.

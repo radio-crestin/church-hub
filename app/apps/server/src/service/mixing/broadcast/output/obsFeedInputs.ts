@@ -1,4 +1,5 @@
 import { ensureObsFeeds } from './ensureObsFeeds'
+import { keepStraight } from './keepStraight'
 import { mixIsHeard } from './mixIsHeard'
 import { setObsFeedStatus } from './obsFeedStatus'
 import { removeObsFeeds } from './removeObsFeeds'
@@ -41,6 +42,7 @@ async function bringInLine(): Promise<void> {
     } else {
       await mixLeavesObs()
       await removeObsFeeds(obs)
+      await keepStraight(obs)
       setObsFeedStatus(null)
     }
   } catch (error) {

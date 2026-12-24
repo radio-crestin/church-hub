@@ -343,24 +343,39 @@ export const mixingChangesPaths = {
       },
     },
   },
+  '/api/mixing/test/obs-sound-look': {
+    post: {
+      tags: ['Mixing'],
+      summary: "Look at OBS's sound now (test servers only)",
+      description:
+        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: what Church Hub does every 20 s while OBS is connected, as if a minute had gone by since the last service. Needs `mixing.setup`.',
+      security,
+      responses: {
+        '200': {
+          description: 'It looked',
+          content: json({
+            type: 'object',
+            properties: {
+              data: {
+                type: 'object',
+                properties: { looked: { type: 'boolean' } },
+              },
+            },
+          }),
+        },
+      },
+    },
+  },
   '/api/mixing/test/broadcast-feed-drop': {
     post: {
       tags: ['Mixing'],
-      summary: "End a broadcast mix feed's ffmpeg (test servers only)",
+      summary: 'Cut off what reads the broadcast mix (test servers only)',
       description:
-        "Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: the feed's ffmpeg ends as a crash would, so the e2e specs see OBS fail over to the backup and the audio process start the feed again. Needs `mixing.setup`.",
+        "Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: OBS's reading of the mix is cut off as a lost connection would, so the e2e specs see OBS read it again. Needs `mixing.setup`.",
       security,
-      requestBody: {
-        required: true,
-        content: json({
-          type: 'object',
-          properties: { feed: { type: 'string', enum: ['mix', 'backup'] } },
-          required: ['feed'],
-        }),
-      },
       responses: {
         '200': {
-          description: 'It ended',
+          description: 'It was cut off',
           content: json({
             type: 'object',
             properties: {

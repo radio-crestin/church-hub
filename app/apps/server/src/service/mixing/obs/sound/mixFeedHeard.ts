@@ -1,22 +1,26 @@
 import { hideAiMixing } from './hideAiMixing'
+import { muteOthers } from './muteOthers'
 import { readObsSound } from './store/readObsSound'
 import { upsertObsSound } from './store/upsertObsSound'
 import { obsConnection } from '../../../livestream/obs/websocket-client'
 import { mixingLogger } from '../../logger'
 
 /**
- * OBS started to read the broadcast mix, whoever sent it there (the choice, the mix's Output, a Redo): AI Mixing's
- * sound goes out of OBS, so the stream never carries both.
+ * OBS started to read the broadcast mix, whoever sent it there (the choice, the mix's Output, a Redo): the other
+ * sounds go out of OBS, so the stream never carries both.
  */
 export async function mixFeedHeard(): Promise<void> {
   if (!obsConnection.isConnected()) return
   try {
-    if (readObsSound().source !== 'church-hub') {
-      upsertObsSound({ source: 'church-hub' })
-    }
+    const { source, before } = readObsSound()
+    const switched = source !== 'church-hub'
+    if (switched) upsertObsSound({ source: 'church-hub' })
     await hideAiMixing()
+    // Only as it is switched to, and in an OBS whose sound the person let Church Hub set: later, what they unmute in
+    // OBS stays so.
+    if (switched && before) await muteOthers('church-hub')
   } catch (error) {
-    mixingLogger.error("OBS sound: AI Mixing's source could not be hidden", {
+    mixingLogger.error('OBS sound: the other sounds could not be hidden', {
       error: String(error),
     })
   }

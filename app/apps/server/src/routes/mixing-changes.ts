@@ -20,6 +20,8 @@ import {
 import { broadcastWriteForTest } from '../service/mixing/broadcast/test/broadcastWriteForTest'
 import { dropFeedForTest } from '../service/mixing/broadcast/test/dropFeedForTest'
 import { killEngineForTest } from '../service/mixing/hostfx/engine/killEngineForTest'
+import { look } from '../service/mixing/obs/hold/watchSounds'
+import { CALM_MS } from '../service/mixing/obs/sound/applyWaiting'
 
 const MAX_PAGE = 200
 const DEFAULT_PAGE = 50
@@ -160,6 +162,11 @@ export async function answerMixingChanges(
       if (!MIXING_TEST_HOOKS) return null
       await dropFeedForTest()
       return Response.json({ data: { dropped: true } })
+    }
+    case 'POST /api/mixing/test/obs-sound-look': {
+      if (!MIXING_TEST_HOOKS) return null
+      await look(Date.now() + CALM_MS)
+      return Response.json({ data: { looked: true } })
     }
     default:
       return null

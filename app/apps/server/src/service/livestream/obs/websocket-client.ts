@@ -82,6 +82,8 @@ const EVENT_SUBSCRIPTION = {
     (1 << 8) |
     (1 << 9) |
     (1 << 10),
+  /** 20 a second, so not in All: asked for only while someone listens. */
+  InputVolumeMeters: 1 << 16,
 }
 
 function generateAuthString(
@@ -236,6 +238,18 @@ export class OBSWebSocketClient {
     return () => this.eventListeners.delete(listener)
   }
 
+  /** OBS sends its inputs' levels (InputVolumeMeters) from now on, or no more. */
+  sendLevels(on: boolean): void {
+    this.send({
+      op: OP.Reidentify,
+      d: {
+        eventSubscriptions: on
+          ? EVENT_SUBSCRIPTION.All | EVENT_SUBSCRIPTION.InputVolumeMeters
+          : EVENT_SUBSCRIPTION.All,
+      },
+    })
+  }
+
   private notifyConnectionStatus() {
     if (this.connectionStatusCallback) {
       this.connectionStatusCallback(this.getConnectionStatus())
@@ -385,6 +399,8 @@ export class OBSWebSocketClient {
       }
 
       case OP.Identified: {
+        // The answer to a Reidentify: nothing new.
+        if (this.identified) break
         const data = message.d as IdentifiedData
         log('info', `Identified with RPC version ${data.negotiatedRpcVersion}`)
         this.connected = true
@@ -468,7 +484,7 @@ export class OBSWebSocketClient {
     const eventType = data.eventType as string
     const eventData = data.eventData as Record<string, unknown> | undefined
 
-    log('debug', `Event: ${eventType}`)
+    if (eventType !== 'InputVolumeMeters') log('debug', `Event: ${eventType}`)
     for (const listener of this.eventListeners) {
       try {
         listener(eventType, eventData ?? {})
