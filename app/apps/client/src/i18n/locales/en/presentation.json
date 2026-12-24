@@ -623,6 +623,8 @@
     "label": "Open what’s on screen: {{item}}"
   },
   "livePreview": {
+    "ownChords": "Your own chords, not the projector’s",
+    "backgroundHidden": "Background hidden only here",
     "noScreenAccess": "Your account can’t see the screens, so there’s no preview.",
     "openControlRoom": "Open the control room"
   },

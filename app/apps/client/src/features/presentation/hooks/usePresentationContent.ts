@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useChordVersions } from '~/features/chord-versions/hooks/useChordVersions'
+import { sameSlideChords } from '~/features/chord-versions/utils/sameSlideChords'
 import { withSlideChords } from '~/features/chord-versions/utils/withSlideChords'
 import { useTemplatedScreen } from '~/features/slide-templates/hooks/useTemplatedScreen'
 import type { DeckShownSlide } from '~/features/slides-deck/types'
@@ -83,8 +84,6 @@ interface UsePresentationContentOptions {
   screen: ScreenWithConfigs | null | undefined
   /** The live OBS scene: a screen may draw with another template for it. */
   obsSceneName?: string | null
-  /** Whether to build the next slide's data; left out, the template decides. */
-  includeNextSlide?: boolean
   /** Function to get next verse for bible passages */
   getNextVerse?: (verseId: number) => Promise<{
     bookName: string
@@ -92,8 +91,6 @@ interface UsePresentationContentOptions {
     verse: number
     text: string
   } | null>
-  /** Function to get localized book name */
-  getBookName?: (bookCode: string) => string | undefined
   /**
    * Local "preview" override. When provided, the hook renders this content
    * instead of the server presentation state, bypassing projection entirely.
@@ -141,6 +138,8 @@ interface UsePresentationContentResult {
    * over the content, which stays until the share's first frame is drawn.
    */
   share: ShareOnScreen | null
+  /** The song's chords here are the viewer's pick, not the projector's. */
+  showsOwnChords: boolean
   /**
    * Until it drew what the presentation state shows: the state still on
    * its way, or its content not drawn yet (an app's first page waits).
@@ -256,9 +255,7 @@ function getShownTemplateId(
 export function usePresentationContent({
   screen: ownScreen,
   obsSceneName = null,
-  includeNextSlide: includeNextSlideOption,
   getNextVerse,
-  getBookName,
   previewContent = null,
   ownChords = false,
 }: UsePresentationContentOptions): UsePresentationContentResult {
@@ -280,8 +277,15 @@ export function usePresentationContent({
     previewContent ?? presentationState?.temporaryContent,
   )
   const screen = useTemplatedScreen(ownScreen, obsSceneName, shownTemplateId)
-  const includeNextSlide =
-    includeNextSlideOption ?? screen?.nextSlideConfig?.enabled ?? false
+  // The projector's own song, drawn here with other chords than it has there
+  const liveSong =
+    !previewContent && shownContent?.type === 'song' ? shownContent.data : null
+  const showsOwnChords =
+    !!liveSong &&
+    !presentationState?.isHidden &&
+    !!screen?.showChords &&
+    !sameSlideChords(liveSong.slides, ownChordsFor(liveSong).slides)
+  const includeNextSlide = screen?.nextSlideConfig?.enabled ?? false
   const songUpdateTimestamp = useSongUpdateTimestamp()
   // The screen's live link as a QR code, shown over its content, hidden or not
   const shareQrUrl =
@@ -513,15 +517,10 @@ export function usePresentationContent({
             data.secondaryText && data.secondaryBookName,
           )
 
-          // Build reference using localized book name
           const chapterVerseMatch = data.reference.match(/(\d+:\d+)/)
           const chapterVerse = chapterVerseMatch?.[1] || ''
 
-          // Use localized book name if available
-          const localizedBookName =
-            getBookName?.(data.bookCode) || data.bookName
-
-          const referenceText = `${localizedBookName} ${chapterVerse}`
+          const referenceText = `${data.bookName} ${chapterVerse}`
 
           // Combine primary + secondary text with empty line
           let contentText = data.text
@@ -721,7 +720,6 @@ export function usePresentationContent({
     songUpdateTimestamp,
     includeNextSlide,
     getNextVerse,
-    getBookName,
     previewContent,
     // The viewer's own chord version pick, for their previews.
     pickedChords,
@@ -760,6 +758,7 @@ export function usePresentationContent({
     morphLines,
     isExitAnimating,
     share,
+    showsOwnChords,
     presentationState,
     isDrawing: stateLoading || (presentationState !== undefined && !stateDrawn),
   }

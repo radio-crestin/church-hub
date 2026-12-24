@@ -68,8 +68,7 @@ async function getPreviewScreen(
 
 /**
  * Serves the screen with a custom "Amin" label, without chords and without
- * the next-slide section (the projection would draw it, the preview never
- * does). The settings arrive after the presentation state — the order the
+ * the next-slide section, which would cover the lyrics. The settings arrive after the presentation state — the order the
  * previews always get them in, since they look the screen up in the screen
  * list first.
  */
@@ -230,8 +229,8 @@ function readTexts(page: Page, rootSelector: string): Promise<DrawnText[]> {
             text,
             lines,
             fontShare:
-              Math.round((fontSize / box.getBoundingClientRect().width) * 1e6) /
-              1e6,
+              // Both in the page's own pixels: the preview is shrunk whole
+              Math.round((fontSize / box.offsetWidth) * 1e6) / 1e6,
             hiddenWords: words.filter(
               (word) =>
                 word.left < area.left - 1 ||

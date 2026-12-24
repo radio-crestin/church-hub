@@ -8,12 +8,13 @@ import { backgroundTransition } from './rendering/utils/backgroundTransition'
 import type { ShownContent } from '../hooks/useContentTypeHandoff'
 import type { ShareOnScreen } from '../hooks/useShareOnScreen'
 import type {
-  ClockOverride,
   ContentType,
   ScreenBackgroundConfig,
+  ScreenSize,
   ScreenWithConfigs,
   TextStyleRange,
 } from '../types'
+import { previewLayout } from '../utils/previewLayout'
 
 /** What a preview draws instead of the background when it is hidden. */
 const HIDDEN_BACKGROUND: ScreenBackgroundConfig = {
@@ -24,11 +25,14 @@ const HIDDEN_BACKGROUND: ScreenBackgroundConfig = {
 
 interface ScreenPreviewProps {
   screen: ScreenWithConfigs
+  /** The size the screen is drawn at, when its window is open (useScreenSize) */
+  screenSize?: ScreenSize
   contentType: ContentType
   contentData: ContentData
   contentKey?: string
   /** Animate only the changed lines on a slide change (usePresentationContent) */
   morphLines?: boolean
+  nextSlideData?: NextSlideData
   isVisible?: boolean
   /** The previous content type's content, fading out (useContentTypeHandoff) */
   leaving?: ShownContent<ContentData, NextSlideData | undefined> | null
@@ -43,8 +47,6 @@ interface ScreenPreviewProps {
   onMainTextEdit?: (plainText: string) => void
   /** Bumped when the slide's text is rewritten from outside the editor. */
   textVersion?: number
-  /** Control Room: show this clock instead of the screen's (see ScreenContent) */
-  clockOverride?: ClockOverride
   /** false shows a still frame of a video background (e.g. slide thumbnails) */
   playVideo?: boolean
   /**
@@ -59,12 +61,18 @@ interface ScreenPreviewProps {
   crossfadeBackground?: boolean
 }
 
+/**
+ * A screen's picture, only smaller: laid out at the size the screen is drawn
+ * at, then shrunk to fit, so the text's size and line breaks are the screen's.
+ */
 export function ScreenPreview({
   screen,
+  screenSize = screen,
   contentType,
   contentData,
   contentKey,
   morphLines,
+  nextSlideData,
   isVisible = true,
   leaving,
   share,
@@ -73,7 +81,6 @@ export function ScreenPreview({
   editPlaceholder,
   onMainTextEdit,
   textVersion,
-  clockOverride,
   playVideo = true,
   hideBackground = false,
   crossfadeBackground = false,
@@ -112,35 +119,46 @@ export function ScreenPreview({
     ? { ...transition, background: HIDDEN_BACKGROUND, exit: null }
     : transition
 
+  const layout = previewLayout(displaySize, screenSize)
+
   return (
     <div ref={containerRef} className="absolute inset-0 overflow-hidden">
-      {/* First, so the (positioned) content paints above it */}
-      {crossfadeBackground ? (
-        <CrossfadeScreenBackground {...background} playVideo={playVideo} />
-      ) : (
-        <ScreenBackground
-          background={background.background}
-          playVideo={playVideo}
+      <div
+        className="absolute left-0 top-0 origin-top-left"
+        style={{
+          width: layout.width,
+          height: layout.height,
+          transform: `scale(${layout.scale})`,
+        }}
+      >
+        {/* First, so the (positioned) content paints above it */}
+        {crossfadeBackground ? (
+          <CrossfadeScreenBackground {...background} playVideo={playVideo} />
+        ) : (
+          <ScreenBackground
+            background={background.background}
+            playVideo={playVideo}
+          />
+        )}
+        <ScreenContentLayers
+          leaving={leaving}
+          share={share}
+          screen={screen}
+          contentType={contentType}
+          contentData={contentData}
+          contentKey={contentKey}
+          morphLines={morphLines}
+          nextSlideData={nextSlideData}
+          containerWidth={layout.width}
+          containerHeight={layout.height}
+          isVisible={isVisible}
+          styleRanges={styleRanges}
+          editableMainText={editableMainText}
+          editPlaceholder={editPlaceholder}
+          onMainTextEdit={onMainTextEdit}
+          textVersion={textVersion}
         />
-      )}
-      <ScreenContentLayers
-        leaving={leaving}
-        share={share}
-        screen={screen}
-        contentType={contentType}
-        contentData={contentData}
-        contentKey={contentKey}
-        morphLines={morphLines}
-        containerWidth={displaySize.width}
-        containerHeight={displaySize.height}
-        isVisible={isVisible}
-        styleRanges={styleRanges}
-        editableMainText={editableMainText}
-        editPlaceholder={editPlaceholder}
-        onMainTextEdit={onMainTextEdit}
-        textVersion={textVersion}
-        clockOverride={clockOverride}
-      />
+      </div>
     </div>
   )
 }
