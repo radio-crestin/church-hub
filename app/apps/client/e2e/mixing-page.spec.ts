@@ -622,7 +622,13 @@ test.describe('Mixing page', () => {
       .toBe(13)
     await openMixingView(page, 'mixer')
     await expect(page.getByTestId(`mixing-strip-${LEAD_VOX}`)).toBeVisible()
-    await expect(page.getByTestId('mixing-page')).not.toContainText(/preacher/i)
+    // Only a change it stopped, today or in an earlier run, names it: in Changes.
+    await expect(
+      page.getByTestId('mixing-view-panel-mixer'),
+    ).not.toContainText(/preacher/i)
+    await expect(
+      page.getByTestId('mixing-page').getByLabel(/preacher/i),
+    ).toHaveCount(0)
     // It still can't be turned down, and Changes says so where it happened.
     const { level: heard } = await leadVox(request)
     await request.post('/api/mixing/test/apply-tracked', {
