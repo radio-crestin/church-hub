@@ -69,6 +69,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /^app\/apps\/server\/(scripts\/(compile|fetch-ffmpeg|smoke|runWindowsPowerShell|windows)|src\/utils\/(port|process))/,
     specs: /sidecar|audify-prebuild|startup-kills-only-the-port-listener/,
   },
+  // The player's song on the screens and a MIDI file's audio.
+  {
+    files: /^app\/apps\/server\/src\/service\/(song-show|midi-audio)\//,
+    specs: /song-music|presentation-midi/,
+  },
   // Named by their path, never imported: a spec runs them in another process.
   {
     files:

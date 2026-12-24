@@ -1,0 +1,477 @@
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test'
+
+import { setAppLanguage } from './helpers/app-language'
+import { startFakeAudioServer } from './helpers/fake-audio'
+import { buildMidiFile } from './helpers/midi-file'
+import { stopMusic } from './helpers/stop-music'
+
+/**
+ * Music files and the songs they play (T-375): Church Hub suggests the pairs
+ * by number and title and a person confirms, changes or removes each, from
+ * the music and from the song; the player shows its song on the screens, the
+ * slides in time with the music, track after track; the times are corrected
+ * by ear; a presentation takes the song's own MIDI file.
+ */
+
+const SECONDS = 9
+/** Three songs, their files named by number, as the church's are. */
+const NUMBERS = [871, 872, 873] as const
+const titleOf = (number: number) => `${number} - Cântarea ${number}`
+const fileOf = (number: number) => `${number}cart.mid`
+const versesOf = (number: number) =>
+  ['întâi', 'a doua', 'a treia'].map((verse) => `Strofa ${verse} din ${number}`)
+
+interface MusicFile {
+  id: number
+  filename: string
+  song: { id: number; title: string } | null
+}
+
+const songIds = new Map<number, number>()
+let files: MusicFile[] = []
+let categoryId = 0
+let folderId = 0
+let playlistId = 0
+let directory = ''
+let stopFakeAudio: (() => void) | undefined
+
+async function api<T>(
+  request: APIRequestContext,
+  method: string,
+  path: string,
+  data?: unknown,
+): Promise<T> {
+  const response = await request.fetch(path, { method, data })
+  expect(response.ok(), `${method} ${path}: ${response.status()}`).toBe(true)
+  return (await response.json()).data as T
+}
+
+const fileId = (number: number) =>
+  files.find((file) => file.filename === fileOf(number))!.id
+
+/** Every file linked to its song, with its verses at these seconds. */
+async function linkAll(request: APIRequestContext, times: number[][]) {
+  await api(request, 'POST', '/api/music/song-links', {
+    links: NUMBERS.map((number) => ({
+      fileId: fileId(number),
+      songId: songIds.get(number),
+    })),
+  })
+  for (const [index, number] of NUMBERS.entries()) {
+    await api(request, 'PUT', `/api/music/files/${fileId(number)}/timing`, {
+      verseTimes: times[index],
+      repeats: 1,
+    })
+  }
+}
+
+test.beforeAll(async ({ request }) => {
+  stopFakeAudio = await startFakeAudioServer()
+  // Songs are numbered in their songbook, which is their category.
+  const songbook = await api<{ id: number }>(
+    request,
+    'POST',
+    '/api/categories',
+    { name: `E2E Songbook ${Date.now()}` },
+  )
+  categoryId = songbook.id
+  directory = realpathSync(mkdtempSync(join(tmpdir(), 'song-music-')))
+  for (const number of NUMBERS) {
+    writeFileSync(join(directory, fileOf(number)), buildMidiFile(SECONDS))
+    const song = await api<{ id: number }>(request, 'POST', '/api/songs', {
+      title: titleOf(number),
+      categoryId,
+      slides: versesOf(number).map((content, sortOrder) => ({
+        content,
+        sortOrder,
+        label: `V${sortOrder + 1}`,
+      })),
+    })
+    songIds.set(number, song.id)
+  }
+  const folder = await api<{ id: number }>(
+    request,
+    'POST',
+    '/api/music/folders',
+    { path: directory, name: 'E2E MIDI' },
+  )
+  folderId = folder.id
+  await api(request, 'POST', `/api/music/folders/${folderId}/sync`)
+  files = await api(request, 'GET', `/api/music/files?folderId=${folderId}`)
+  expect(files).toHaveLength(NUMBERS.length)
+
+  const playlist = await api<{ id: number }>(
+    request,
+    'POST',
+    '/api/music/playlists',
+    { name: 'E2E colinde' },
+  )
+  playlistId = playlist.id
+  for (const number of NUMBERS) {
+    await api(request, 'POST', `/api/music/playlists/${playlistId}/items`, {
+      fileId: fileId(number),
+    })
+  }
+})
+
+test.afterAll(async ({ request }) => {
+  // The library is the suite's: other specs count its tracks.
+  await request.delete(`/api/music/playlists/${playlistId}`)
+  await request.delete(`/api/music/folders/${folderId}`)
+  for (const id of songIds.values()) await request.delete(`/api/songs/${id}`)
+  await request.delete(`/api/categories/${categoryId}`)
+  rmSync(directory, { recursive: true, force: true })
+  stopFakeAudio?.()
+})
+
+test.beforeEach(({ page }) => setAppLanguage(page, 'en'))
+test.afterEach(async ({ page, request }) => {
+  await stopMusic(page)
+  await request.post('/api/music/song-show/stop')
+  await request.post('/api/presentation/clear-temporary')
+})
+
+const row = (page: Page, number: number) =>
+  page.getByTestId('music-track-row').filter({ hasText: fileOf(number) })
+
+async function openFolder(page: Page) {
+  await page.goto('/music')
+  await page.getByRole('button', { name: /E2E MIDI/ }).click()
+  await expect(page.getByTestId('music-track-row')).toHaveCount(NUMBERS.length)
+}
+
+/** Waits until the player's clock says this many seconds, or more. */
+const musicReaches = (page: Page, seconds: number) =>
+  expect
+    .poll(
+      async () => {
+        const clock = await page.getByTestId('music-current-time').innerText()
+        const [minutes, rest] = clock.split(':').map(Number)
+        return minutes * 60 + rest
+      },
+      { timeout: 15_000, intervals: [200] },
+    )
+    .toBeGreaterThanOrEqual(seconds)
+
+/** What the screens show: the song's title and slide, and whether it is hidden. */
+async function onScreens(request: APIRequestContext) {
+  const state = await api<{
+    isHidden: boolean
+    temporaryContent: {
+      type: string
+      data: { title: string; currentSlideIndex: number }
+    } | null
+  }>(request, 'GET', '/api/presentation/state')
+  if (!state.temporaryContent) return null
+  const { title, currentSlideIndex } = state.temporaryContent.data
+  return { title, slide: currentSlideIndex, hidden: state.isHidden }
+}
+
+test('suggested songs are confirmed or refused, from the music and from the song', async ({
+  page,
+}) => {
+  await openFolder(page)
+  const unlinked = (number: number) =>
+    page
+      .getByTestId('music-track-row')
+      .filter({ hasText: `Suggested: ${titleOf(number)}` })
+
+  await expect(page.getByTestId('song-suggestions')).toContainText(
+    '3 suggested songs',
+  )
+  await expect(unlinked(871)).toContainText('871cart')
+
+  await test.step('only a confirmed song can go on the screens', async () => {
+    await unlinked(871).click()
+    await expect(unlinked(871)).toHaveAttribute('data-current', 'true')
+    await expect(page.getByTestId('song-show-start')).toHaveCount(0)
+    const shown = await page.request.post('/api/music/song-show/show')
+    expect(shown.status()).toBe(409)
+  })
+
+  await test.step('one is refused, the others confirmed at once', async () => {
+    await unlinked(873).getByTestId('song-suggestion-reject').click()
+    await expect(page.getByTestId('song-suggestions')).toContainText(
+      '2 suggested songs',
+    )
+    await page.getByTestId('song-suggestions-confirm-all').click()
+    await expect(page.getByTestId('song-suggestions')).toHaveCount(0)
+    await expect(row(page, 871).getByTestId('music-track-title')).toHaveText(
+      titleOf(871),
+    )
+    // The player calls it by its song too, without another play.
+    await expect(page.getByTestId('music-now-playing')).toContainText(
+      titleOf(871),
+    )
+    await expect(page.getByTestId('song-show-start')).toBeVisible()
+  })
+
+  await test.step('the track opens its song, whose page lists the track', async () => {
+    await row(page, 871).getByTestId('music-track-menu').click()
+    await page.getByTestId('music-open-song').click()
+    await expect(page).toHaveURL(`/songs/${songIds.get(871)}`)
+    await expect(page.getByTestId('song-music-row')).toContainText(fileOf(871))
+  })
+
+  await test.step('the refused song gets its music from its own page', async () => {
+    await page.goto(`/songs/${songIds.get(873)}`)
+    const panel = page.getByTestId('song-music-panel')
+    await expect(panel).toContainText('No music for this song yet.')
+    await panel.getByTestId('song-music-add').click()
+    const picker = page.getByTestId('music-file-picker')
+    await picker.getByRole('textbox').fill('873')
+    await expect(picker.getByTestId('music-file-option')).toHaveCount(1)
+    await picker.getByTestId('music-file-option').click()
+    await expect(panel.getByTestId('song-music-row')).toContainText(fileOf(873))
+
+    // And removed again: it isn't suggested once more.
+    await panel.getByTestId('song-music-unlink').click()
+    await expect(panel).toContainText('No music for this song yet.')
+  })
+})
+
+test('a playlist plays to its end with each song on the screens, its slides on time', async ({
+  page,
+  request,
+}) => {
+  // Three whole tracks, played in real time.
+  test.setTimeout(90_000)
+  await linkAll(request, [
+    [0, 3, 6],
+    [0, 2, 6],
+    [0, 2, 4],
+  ])
+  await page.goto('/music')
+  await page.getByRole('button', { name: /E2E colinde/ }).click()
+  const queueAll = async () => {
+    await page.getByTestId('music-view-actions').click()
+    await page.getByTestId('music-view-queue-all').click()
+  }
+  // The queue is the server's: another spec may have left tracks in it.
+  await queueAll()
+  await page.getByTestId('music-clear-queue').click()
+  await expect(page.getByTestId('music-queue-item')).toHaveCount(0)
+  await queueAll()
+  await expect(page.getByTestId('music-queue-item')).toHaveCount(3)
+  await page.getByTestId('music-queue-item').first().click()
+  await page.getByTestId('song-show-start').click()
+
+  await test.step('the slides of the first song change with the music', async () => {
+    await expect(page.getByTestId('song-show-title')).toHaveText(titleOf(871))
+    const seen = new Map<number, number>()
+    await expect
+      .poll(
+        async () => {
+          const shown = await onScreens(request)
+          if (shown?.title === titleOf(871) && !seen.has(shown.slide)) {
+            seen.set(shown.slide, Date.now() / 1000)
+          }
+          return seen.size
+        },
+        { timeout: 20_000, intervals: [100] },
+      )
+      .toBe(3)
+    expect([...seen.keys()]).toEqual([0, 1, 2])
+    expect(seen.get(2)! - seen.get(1)!).toBeGreaterThan(2)
+    expect(seen.get(2)! - seen.get(1)!).toBeLessThan(4)
+  })
+
+  await test.step('the next song goes up by itself; a slide changed by hand stays', async () => {
+    await expect(page.getByTestId('song-show-title')).toHaveText(titleOf(872), {
+      timeout: 15_000,
+    })
+    await page.getByTestId('song-show-next').click()
+    await page.getByTestId('song-show-next').click()
+    await expect(page.getByTestId('song-show-position')).toHaveText('3 / 3')
+    // The music gets to the second verse; the third stays up.
+    await musicReaches(page, 3)
+    expect(await onScreens(request)).toMatchObject({ slide: 2 })
+    await page.getByTestId('song-show-follow').click()
+    await expect(page.getByTestId('song-show-position')).toHaveText('2 / 3')
+    await expect(page.getByTestId('song-show-follow')).toHaveCount(0)
+  })
+
+  await test.step('hidden, it stays hidden while the music goes on', async () => {
+    await expect
+      .poll(async () => (await onScreens(request))?.title, { timeout: 15_000 })
+      .toBe(titleOf(873))
+    await api(request, 'POST', '/api/presentation/clear')
+    await expect
+      .poll(async () => (await onScreens(request))?.slide, { timeout: 10_000 })
+      .toBe(2)
+    expect((await onScreens(request))?.hidden).toBe(true)
+  })
+
+  await test.step('the music ends and the screens are cleared', async () => {
+    await expect.poll(() => onScreens(request), { timeout: 15_000 }).toBeNull()
+    await expect(page.getByTestId('song-show')).toHaveCount(0)
+  })
+})
+
+test('stopping the song leaves the music, and something else on screen wins', async ({
+  page,
+  request,
+}) => {
+  await linkAll(request, [
+    [0, 1, 2],
+    [0, 1, 2],
+    [0, 1, 2],
+  ])
+  await openFolder(page)
+  await row(page, 871).click()
+  await page.getByTestId('song-show-start').click()
+  await expect
+    .poll(() => onScreens(request))
+    .toMatchObject({
+      title: titleOf(871),
+    })
+  await page.getByTestId('song-show-stop').click()
+  await expect.poll(() => onScreens(request)).toBeNull()
+  await expect(page.getByTestId('music-play-pause')).toHaveAttribute(
+    'title',
+    'Pause',
+  )
+
+  await page.getByTestId('song-show-start').click()
+  await expect(page.getByTestId('song-show')).toBeVisible()
+  await api(request, 'POST', '/api/presentation/temporary-announcement', {
+    content: '<p>Bun venit!</p>',
+  })
+  // The operator took over: the player lets go and never writes over it.
+  await expect(page.getByTestId('song-show')).toHaveCount(0)
+  await musicReaches(page, 6)
+  const state = await api<{ temporaryContent: { type: string } }>(
+    request,
+    'GET',
+    '/api/presentation/state',
+  )
+  expect(state.temporaryContent.type).toBe('announcement')
+})
+
+test('verse times are corrected by ear and a short tune plays more times', async ({
+  page,
+  request,
+}) => {
+  await linkAll(request, [
+    [0, 3, 6],
+    [0, 3, 6],
+    [0, 3, 6],
+  ])
+  const timing = async () =>
+    (
+      await api<{
+        timing: {
+          source: string
+          repeats: number
+          seconds: number
+          times: number[]
+        }
+      }>(request, 'GET', `/api/music/files/${fileId(871)}/timing`)
+    ).timing
+
+  await page.goto(`/songs/${songIds.get(871)}`)
+  const dialog = page.getByTestId('schedule-midi-sync-modal')
+  const times = dialog.getByTestId('schedule-midi-sync-time')
+  await page.getByTestId('song-music-times').click()
+  await expect(times).toHaveText(['0:00.0', '0:03.0', '0:06.0'])
+
+  await test.step('half a second later, twice', async () => {
+    const later = dialog.getByTestId('schedule-midi-sync-later')
+    await later.nth(1).click()
+    await later.nth(1).click()
+    await dialog.getByTestId('schedule-midi-sync-save').click()
+    await expect(dialog).toHaveCount(0)
+    expect(await timing()).toMatchObject({ source: 'ear', times: [0, 4, 6] })
+  })
+
+  await test.step('the tune played three times is three times as long', async () => {
+    await page.getByTestId('song-music-times').click()
+    await dialog.getByTestId('music-timing-more').click()
+    await dialog.getByTestId('music-timing-more').click()
+    await expect(dialog.getByTestId('music-timing-repeats')).toHaveText('3')
+    await dialog.getByTestId('schedule-midi-sync-save').click()
+    await expect(dialog).toHaveCount(0)
+    expect(await timing()).toMatchObject({ repeats: 3 })
+    expect((await timing()).seconds).toBeCloseTo(3 * SECONDS, 0)
+    await expect(page.getByTestId('song-music-row')).toContainText(
+      'played 3 times',
+    )
+
+    // And so the player plays it.
+    await page.getByTestId('song-music-play').click()
+    await page.goto('/music')
+    await expect
+      .poll(async () =>
+        Number(await page.getByTestId('music-progress').getAttribute('max')),
+      )
+      .toBeGreaterThanOrEqual(3 * SECONDS)
+  })
+})
+
+test('a presentation keeps its MIDI and verse times, and can take the song’s file', async ({
+  page,
+  request,
+}) => {
+  const songId = songIds.get(872)!
+  const schedule = await api<{ id: number }>(
+    request,
+    'POST',
+    '/api/schedules',
+    { title: `E2E song music ${Date.now()}` },
+  )
+  const item = await api<{ id: number }>(
+    request,
+    'POST',
+    `/api/schedules/${schedule.id}/items`,
+    { songId },
+  )
+  const midiUrl = `/api/schedules/${schedule.id}/items/${item.id}/midi`
+  const midiOf = async () =>
+    (
+      await api<{ items: { midi: Record<string, unknown> }[] }>(
+        request,
+        'GET',
+        `/api/schedules/${schedule.id}`,
+      )
+    ).items[0].midi
+
+  await request.put(`${midiUrl}?name=vechi.mid`, {
+    headers: { 'Content-Type': 'audio/midi' },
+    data: buildMidiFile(6),
+  })
+  await api(request, 'PUT', `${midiUrl}/verse-times`, {
+    verseTimes: [0, 1.5, 4.5],
+  })
+  const before = await midiOf()
+
+  // Linking the song, and timing its file, never touches the presentation.
+  await linkAll(request, [
+    [0, 3, 6],
+    [0, 2, 7],
+    [0, 3, 6],
+  ])
+  expect(await midiOf()).toEqual(before)
+
+  await page.goto(`/schedules/${schedule.id}`)
+  await page.getByTestId('schedule-item-midi').click()
+  await expect(page.getByTestId('schedule-item-midi-name')).toContainText(
+    'vechi.mid',
+  )
+  await page.getByTestId('schedule-item-song-music-use').click()
+  await expect(page.getByTestId('schedule-item-midi-name')).toContainText(
+    fileOf(872),
+  )
+  expect(await midiOf()).toMatchObject({
+    fileName: fileOf(872),
+    verseTimes: [0, 2, 7],
+  })
+  await request.delete(`/api/schedules/${schedule.id}`)
+})
