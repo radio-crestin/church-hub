@@ -126,7 +126,13 @@ const SLIDES = [
 /** What the operator marked on the verse. */
 const MARKS = [
   { id: 'mark-1', start: 5, end: 17, highlight: '#FFFF00' },
-  { id: 'mark-2', start: 20, end: 42, underline: true },
+  {
+    id: 'mark-2',
+    start: 20,
+    end: 42,
+    underline: true,
+    underlineColor: '#FF3B30',
+  },
 ]
 
 interface Box {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import { getFontFamilyStack } from '~/features/presentation/utils/getFontFamilyStack'
+import { UNDERLINE_CLASS } from '~/features/presentation/utils/underlineStyle'
 import type { DeckTextElement } from '../types'
 
 /** What a text box falls back to, like a white title on a dark slide. */
@@ -24,7 +25,7 @@ export function DeckTextBox({ element }: { element: DeckTextElement }) {
     <div
       data-deck-text={element.id}
       // Lists keep their bullets and numbers (the app's reset takes them off).
-      className="flex h-full w-full flex-col overflow-hidden break-words [&_ol]:list-decimal [&_ol]:pl-[1.2em] [&_ul]:list-disc [&_ul]:pl-[1.2em]"
+      className={`flex h-full w-full flex-col overflow-hidden break-words [&_ol]:list-decimal [&_ol]:pl-[1.2em] [&_ul]:list-disc [&_ul]:pl-[1.2em] ${UNDERLINE_CLASS}`}
       style={{
         justifyContent: JUSTIFY[element.verticalAlign ?? 'top'],
         padding: element.padding ?? 0,

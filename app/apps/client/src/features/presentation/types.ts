@@ -51,6 +51,8 @@ export interface TextStyleRange {
   bold?: boolean
   italic?: boolean
   underline?: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
   /** Multiplier applied to this run's font size (per-slide styling). */
   fontScale?: number
 }
@@ -64,6 +66,8 @@ export interface AddHighlightInput {
   highlight?: string
   bold?: boolean
   underline?: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
 }
 
 // ============================================================================
@@ -564,6 +568,8 @@ export interface TextStyle {
   bold: boolean
   italic: boolean
   underline: boolean
+  /** The line's colour, e.g. `#FF3B30`; unset, it has the text's */
+  underlineColor?: string
   alignment: 'left' | 'center' | 'right' | 'justify'
   verticalAlignment: 'top' | 'middle' | 'bottom'
   lineHeight: number

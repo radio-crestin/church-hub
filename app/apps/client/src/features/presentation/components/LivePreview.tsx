@@ -14,6 +14,7 @@ import { useScreenSize } from '../hooks/useScreenSize'
 import {
   useAddSlideHighlight,
   useRemoveSlideHighlight,
+  useSetSlideHighlights,
   useSlideHighlights,
 } from '../hooks/useSlideHighlights'
 import { useTextSelection } from '../hooks/useTextSelection'
@@ -87,6 +88,7 @@ export function LivePreview({
   const { data: slideHighlights } = useSlideHighlights()
   const addHighlight = useAddSlideHighlight()
   const removeHighlight = useRemoveSlideHighlight()
+  const setHighlights = useSetSlideHighlights()
 
   // Ref for text selection tracking
   const previewContainerRef = useRef<HTMLDivElement>(null)
@@ -172,17 +174,6 @@ export function LivePreview({
     clearSelection()
   }, [getSelectedRange, addHighlight, clearSelection])
 
-  const handleUnderline = useCallback(() => {
-    const selectedRange = getSelectedRange()
-    if (!selectedRange) return
-    addHighlight.mutate({
-      start: selectedRange.start,
-      end: selectedRange.end,
-      underline: true,
-    })
-    clearSelection()
-  }, [getSelectedRange, addHighlight, clearSelection])
-
   const handleRemoveStyle = useCallback(() => {
     if (contextMenu.clickedHighlightId) {
       removeHighlight.mutate(contextMenu.clickedHighlightId)
@@ -199,6 +190,43 @@ export function LivePreview({
       EMPTY_STYLE_RANGES
     )
   }, [slideHighlights, presentationState?.slideHighlights])
+
+  // The selected words, or the underlined ones clicked, which take the new
+  // colour (none: the text's own).
+  const handleUnderline = useCallback(
+    (underlineColor?: string) => {
+      const selectedRange = getSelectedRange()
+      if (selectedRange) {
+        addHighlight.mutate({
+          start: selectedRange.start,
+          end: selectedRange.end,
+          underline: true,
+          underlineColor,
+        })
+        clearSelection()
+        return
+      }
+      const clicked = styleRanges.find(
+        (range) => range.id === contextMenu.clickedHighlightId,
+      )
+      if (!clicked) return
+      setHighlights.mutate(
+        styleRanges.map((range) =>
+          range === clicked
+            ? { ...range, underline: true, underlineColor }
+            : range,
+        ),
+      )
+    },
+    [
+      getSelectedRange,
+      addHighlight,
+      clearSelection,
+      styleRanges,
+      contextMenu.clickedHighlightId,
+      setHighlights,
+    ],
+  )
 
   // Keep the preview in the projected screen's own proportions (16:9 until the
   // screen's size is known), so elements land where they do on the screen.

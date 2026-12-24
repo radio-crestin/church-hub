@@ -108,6 +108,8 @@ export type SlideTemplatePreviewMessage = {
   type: 'slide_template_preview'
   payload: {
     templateId: number
+    /** Only this screen draws it; without it, every screen on the template. */
+    screenId?: number
     design: Record<string, unknown> | null
     updatedAt: number
   }
@@ -524,11 +526,11 @@ function runCommand(
   // A template being edited: its screens elsewhere draw the unsaved design
   // (null: back to the saved one)
   if (data.type === 'slide_template_preview') {
-    const { templateId, design } =
+    const { templateId, screenId, design } =
       data.payload as SlideTemplatePreviewMessage['payload']
     const previewMessage = JSON.stringify({
       type: 'slide_template_preview',
-      payload: { templateId, design, updatedAt: Date.now() },
+      payload: { templateId, screenId, design, updatedAt: Date.now() },
     } satisfies SlideTemplatePreviewMessage)
 
     wsLogger.debug(

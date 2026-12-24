@@ -32,6 +32,7 @@ import type {
 } from '../types'
 import { resolveSlideChords } from '../utils/resolveSlideChords'
 import { type ShownSlide, sharesSlideLines } from '../utils/sharesSlideLines'
+import { shownTemplateId } from '../utils/shownTemplateId'
 import {
   resolveSongKey,
   resolveSongSlideBody,
@@ -228,21 +229,6 @@ function buildSongSlideContent(
 }
 
 /**
- * The template what is shown is drawn with: a verse list's entry may carry
- * its own (a Bible topic passage's) over the slide's.
- */
-function getShownTemplateId(
-  content: TemporaryContent | null | undefined,
-): number | null | undefined {
-  if (content?.type === 'versete_tineri') {
-    const entry = content.data.entries[content.data.currentEntryIndex]
-    return entry?.templateId ?? content.data.templateId
-  }
-  return (content?.data as { templateId?: number | null } | undefined)
-    ?.templateId
-}
-
-/**
  * Shared hook for managing presentation content display.
  * Used by both LivePreview and ScreenRenderer to ensure consistent behavior.
  *
@@ -273,10 +259,10 @@ export function usePresentationContent({
       : song
   // A presentation's (or its item's, or a topic passage's) template, carried
   // by what is shown
-  const shownTemplateId = getShownTemplateId(
+  const contentTemplateId = shownTemplateId(
     previewContent ?? presentationState?.temporaryContent,
   )
-  const screen = useTemplatedScreen(ownScreen, obsSceneName, shownTemplateId)
+  const screen = useTemplatedScreen(ownScreen, obsSceneName, contentTemplateId)
   // The projector's own song, drawn here with other chords than it has there
   const liveSong =
     !previewContent && shownContent?.type === 'song' ? shownContent.data : null
@@ -406,7 +392,7 @@ export function usePresentationContent({
       const shown = presentationBackground
         ? { ...data, presentationBackground }
         : data
-      const slide = { type, data: shown, template: shownTemplateId }
+      const slide = { type, data: shown, template: contentTemplateId }
       setMorphLines(sharesSlideLines(shownSlideRef.current, slide, screen))
       shownSlideRef.current = slide
       setContentType(type)
