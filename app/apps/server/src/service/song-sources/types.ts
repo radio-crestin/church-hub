@@ -2,8 +2,13 @@
  * How a source's catalog is laid out at its `url`:
  * - `song-bundle-file`: a `.chsongs` song bundle file (see bundle/types.ts).
  * - `song-bundle-folder`: a song bundle folder, by its manifest.json URL.
+ * - `song-shards`: a whole site's songs in files of about 500, by the URL of
+ *   their index (see shards/types.ts): only the files that changed are read.
  */
-export type SongSourceFormat = 'song-bundle-file' | 'song-bundle-folder'
+export type SongSourceFormat =
+  | 'song-bundle-file'
+  | 'song-bundle-folder'
+  | 'song-shards'
 
 /** One song source, as written in a config file under `built-in/`. */
 export interface SongSourceConfig {
@@ -21,9 +26,9 @@ export interface SongSourceConfig {
   /** What anyone may do with its songs, for the app to tell in its language. */
   terms?: 'free-no-selling'
   /**
-   * A whole site's songs, for the user to pick from by book and theme: its
-   * new songs are never added on their own, and a song the library has only
-   * the title of is offered next to the library's, never hidden.
+   * A whole site's songs, by book and theme, which the songs a sync adds are
+   * tagged with. A song the library has only the title of (another book's
+   * version, or another song) is offered next to the library's, never hidden.
    */
   catalogue?: boolean
   /** Sources it took the place of: their songs follow it, by the same ids. */
