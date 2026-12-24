@@ -7,6 +7,7 @@ import { isWebApp } from '~/config'
 import { useIsPhone } from '~/hooks/useIsPhone'
 import { ignoreSecondClick } from './ignore-second-click'
 import { SidebarAccountRow } from './sidebar-account-row'
+import { SidebarFeedbackButton } from './sidebar-feedback-button'
 import { SidebarHeader } from './sidebar-header'
 import { SidebarItem } from './sidebar-item'
 import { SidebarResizeHandle } from './sidebar-resize-handle'
@@ -21,6 +22,7 @@ import { useSidebarPageMenu } from './useSidebarPageMenu'
 import { InstallAppItem } from '../../features/app-install/components/InstallAppItem'
 import { BackendStatusIndicator } from '../../features/backend-status'
 import { useChatUnreadBadge } from '../../features/chat'
+import { FeedbackTool } from '../../features/feedback'
 import { useKioskSettings } from '../../features/kiosk'
 import { MixingSidebarItem } from '../../features/mixing/components/nav/MixingSidebarItem'
 import { AgentWaitingNotice } from '../../features/mixing/terminals/components/AgentWaitingNotice'
@@ -52,6 +54,7 @@ export function Sidebar({
   const { isCollapsed, setCollapsed, toggleCollapsed } = useSidebarCollapsed()
   const { width, setWidth, resetWidth } = useSidebarWidth()
   const [isResizing, setIsResizing] = useState(false)
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false)
   // Collapsed, hovering Mixing widens the list of pages for its views, over
   // the page on screen. The groups' titles stay out, so no row moves.
   const [isPeeking, setIsPeeking] = useState(false)
@@ -62,8 +65,8 @@ export function Sidebar({
   const location = useLocation()
   // Defensive: /screen/* renders fullscreen via app-layout and never
   // mounts the sidebar. If something ever does mount it here (HMR race,
-  // a future layout wrapper), this guard keeps the notifications bell off
-  // projector windows.
+  // a future layout wrapper), this guard keeps the notifications bell and
+  // the Feedback button off projector windows.
   const isScreenRoute = location.pathname.startsWith('/screen/')
   const { t } = useTranslation(['sidebar', 'common'])
   const { hasPermission } = usePermissions()
@@ -231,8 +234,12 @@ export function Sidebar({
           isCollapsed={isCollapsed}
           action={
             <>
-              {bell}
-              {settingsButton}
+              <div
+                className={`flex shrink-0 ${isCollapsed ? 'md:flex-col' : ''}`}
+              >
+                {bell}
+                {settingsButton}
+              </div>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -316,8 +323,8 @@ export function Sidebar({
             </section>
           ))}
 
-          {/* Rows that show only now and then (kiosk, sync, install,
-              admin), under the pages; gone with their divider when none do. */}
+          {/* Under the pages: rows that show only now and then (kiosk, sync,
+              install, admin), then Feedback. */}
           <div className="mt-auto space-y-0.5 border-t border-line pt-2 empty:hidden">
             {showKiosk && (
               <SidebarItem
@@ -344,6 +351,16 @@ export function Sidebar({
                 isCollapsed={showsIconsOnly}
                 isActive={location.pathname.startsWith('/admin')}
                 onClick={(e) => handleSidebarItemClick('/admin', e)}
+              />
+            )}
+            {!isScreenRoute && (
+              <SidebarFeedbackButton
+                isCollapsed={showsIconsOnly}
+                onClick={() => {
+                  // The picture is of the page, not of a phone's open menu.
+                  setIsMobileMenuOpen(false)
+                  setIsFeedbackOpen(true)
+                }}
               />
             )}
           </div>
@@ -410,6 +427,9 @@ export function Sidebar({
         />
       </aside>
       {pageMenu.element}
+      {isFeedbackOpen && (
+        <FeedbackTool onClose={() => setIsFeedbackOpen(false)} />
+      )}
     </>
   )
 }
