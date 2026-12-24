@@ -213,7 +213,7 @@ test.describe('Mixing: the Sunday playbooks', () => {
     // Anywhere else in the app, a notice says it waits; Answer opens its chat.
     await page.goto('/songs')
     const notice = page.getByTestId('mixing-agent-waiting')
-    await expect(notice).toContainText(/Claude Code \d+ is asking you/)
+    await expect(notice).toContainText(/Claude( \d+)? is asking you/)
     await expect(notice).toContainText('Is the console on and on the network?')
     await notice.getByTestId('mixing-agent-waiting-answer').click()
     await expect(page).toHaveURL(/view=agents/)

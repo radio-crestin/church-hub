@@ -2496,7 +2496,8 @@
   "terminals": {
     "locked": "Cereți cuiva care poate folosi terminalele să vă dea acces.",
     "empty": "Niciun terminal nu rulează.",
-    "sessions": "Sesiuni",
+    "emptyHint": "Apăsați + de sus ca să porniți unul.",
+    "sessions": "Terminale",
     "watching_one": "{{count}} urmărește",
     "watching_few": "{{count}} urmăresc",
     "watching_other": "{{count}} urmăresc",
@@ -2520,28 +2521,18 @@
       "failed": "{{label}} nu a putut porni: {{error}}"
     },
     "agents": {
-      "claude-code": "Claude Code",
+      "claude-code": "Claude",
       "codex": "Codex",
       "shell": "Shell"
     },
     "new": {
-      "title": "Sesiune nouă",
-      "description": "Un agent sau un shell pe acest calculator, deja conectat la pagina Mixer. Rulează și după ce plecați, iar îl puteți urmări și de pe alt ecran.",
-      "agent": "Ce rulează",
-      "missing": "Nu este instalat pe acest calculator. Îl instalați cu:",
-      "folder": "Dosarul de lucru",
-      "folders": {
-        "own": "Un dosar nou",
-        "choose": "Alegeți un dosar"
-      },
-      "ownFolder": "Un dosar nou, cu legătura la pagina Mixer și comenzile de mixaj. Dosarele nefolosite o săptămână se șterg.",
-      "folderPath": "Calea dosarului",
-      "folderPlaceholder": "~/Înregistrări",
-      "permissions": "Ce poate face fără să întrebe",
-      "modeOpen": "Se schimbă din Setări › Mixer › Agenți AI",
-      "start": "Pornește",
+      "start": "{{agent}} nou ({{shortcut}})",
+      "choose": "Alegeți ce porniți",
+      "withPlus": "Pornește cu +",
+      "notInstalled": "Nu este instalat",
+      "missing": "{{agent}} nu este instalat pe acest calculator. Îl instalați cu:",
       "failed": "Nu a pornit: {{error}}",
-      "cancel": "Renunță"
+      "dismiss": "Închide mesajul"
     },
     "keys": {
       "label": "Tastele terminalului",
@@ -2574,10 +2565,8 @@
       "off": "Terminalele de pe alte dispozitive sunt oprite. Un administrator le poate porni de la calculatorul bisericii, din Mixer › Agenți."
     },
     "info": {
-      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți.",
-      "sessionIn": "{{label}}: {{status}}, în {{folder}}. Apăsați ca să o vedeți.",
+      "session": "{{label}}: {{status}}. Apăsați ca să o vedeți sau schimbați cu {{previous}} și {{next}}.",
       "close": "Închide sesiunea. Dacă încă rulează, întâi vă întreabă.",
-      "new": "Pornește încă o sesiune.",
       "search": "Caută în terminal ({{shortcut}}).",
       "screen": "Scrieți în sesiune. {{find}} caută; {{zoom}} schimbă mărimea textului."
     },
