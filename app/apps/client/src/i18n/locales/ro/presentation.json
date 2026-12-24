@@ -272,6 +272,8 @@
     },
     "songOptions": {
       "title": "Setări cântare",
+      "showTitle": "Afișează titlul cântării",
+      "showTitleDescription": "Titlul apare pe fiecare slide al cântării.",
       "displayKeyLine": "Afișează gama",
       "displayKeyLineDescription": "Afișează gama cântării pe primul slide.",
       "chordScale": "Mărimea acordurilor",

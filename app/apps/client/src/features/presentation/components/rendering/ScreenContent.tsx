@@ -14,6 +14,7 @@ import { TextContent } from './TextContent'
 import type { ContentData, NextSlideData } from './types'
 import { getClockOverrideLayout } from './utils/getClockOverrideLayout'
 import { hasVisibleText } from './utils/hasVisibleText'
+import { keepClearOfTitle } from './utils/keepClearOfTitle'
 import { resolveSongElementConfig } from './utils/resolveSongElementConfig'
 import { scaleTextStyle } from './utils/scaleTextStyle'
 import {
@@ -186,6 +187,14 @@ export function ScreenContent({
     height: bounds.height * scaleY,
   })
 
+  // The song's title, on every slide of the song (renderSongTitle)
+  const titleConfig = songConfig?.songTitle
+  const titleText = formatSongTitle(
+    contentData?.songTitle,
+    contentData?.songTitleNumber,
+    titleConfig?.showNumber,
+  )
+
   // Render main text
   const renderMainText = () => {
     if (!hasElement(config, 'mainText')) {
@@ -208,11 +217,16 @@ export function ScreenContent({
     // applySlideStyleOverride.
     const slideFontScale = resolveSlideFontScale(contentData?.styleOverrides)
 
-    const bounds = calculatePixelBounds(
-      mt.constraints,
-      mt.size,
-      canvasWidth,
-      canvasHeight,
+    const bounds = keepClearOfTitle(
+      calculatePixelBounds(mt.constraints, mt.size, canvasWidth, canvasHeight),
+      titleConfig && !titleConfig.hidden && titleText
+        ? calculatePixelBounds(
+            titleConfig.constraints,
+            titleConfig.size,
+            canvasWidth,
+            canvasHeight,
+          )
+        : undefined,
     )
     const scaledBounds = scaleBounds(bounds)
     const elementVisible = isVisible && !!contentData?.mainText
@@ -466,19 +480,13 @@ export function ScreenContent({
   // The song's title, set on the `song` layout alone and shown on every slide
   // of the song. Keyed by the title, so it stays put from verse to verse and
   // only changes with the song.
-  const renderSongTitle = () => {
-    const title = formatSongTitle(
-      contentData?.songTitle,
-      contentData?.songTitleNumber,
-      songConfig?.songTitle?.showNumber,
-    )
-    return renderSongElement(
+  const renderSongTitle = () =>
+    renderSongElement(
       'songTitle',
-      songConfig?.songTitle,
-      `songTitle-${title}`,
-      title,
+      titleConfig,
+      `songTitle-${titleText}`,
+      titleText,
     )
-  }
 
   // Render person label
   const renderPersonLabel = () => {

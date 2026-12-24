@@ -19,6 +19,7 @@ import { formatSongTitle } from '../../utils/formatSongTitle'
 import { ChordedText } from '../rendering/ChordedText'
 import { ScreenBackground } from '../rendering/ScreenBackground'
 import { TextContent } from '../rendering/TextContent'
+import { keepClearOfTitle } from '../rendering/utils/keepClearOfTitle'
 import { scaleTextStyle } from '../rendering/utils/scaleTextStyle'
 import {
   calculatePixelBounds,
@@ -569,6 +570,20 @@ export function ScreenEditorCanvas({
       return els
     }
 
+    // The song's title is set on the `song` layout alone, and every slide of
+    // the song shows it.
+    const titleConfig = contentType.startsWith('song')
+      ? (screen.contentConfigs.song as SongContentConfig | undefined)?.songTitle
+      : undefined
+    const titleBounds =
+      titleConfig &&
+      calculatePixelBounds(
+        titleConfig.constraints,
+        titleConfig.size,
+        canvasWidth,
+        canvasHeight,
+      )
+
     // Main text / Content text
     if (config && 'mainText' in config) {
       const mt = config.mainText
@@ -578,6 +593,13 @@ export function ScreenEditorCanvas({
         canvasWidth,
         canvasHeight,
       )
+
+      // As on the screen: the words end where a title that shows begins
+      const words = keepClearOfTitle(
+        bounds,
+        titleConfig?.hidden ? undefined : titleBounds,
+      )
+      const wordsTop = (words.y - bounds.y) * scale
 
       els.push(
         <DraggableElement
@@ -605,22 +627,27 @@ export function ScreenEditorCanvas({
               content={sample.main ?? ''}
               chords={sampleChords(sample.main ?? '')}
               style={scaleTextStyle(mt.style, scale)}
-              width={bounds.width * scale}
-              height={bounds.height * scale}
+              width={words.width * scale}
+              height={words.height * scale}
               left={0}
-              top={0}
+              top={wordsTop}
               contentScale={1}
               chordScale={(config as SongContentConfig).chordScale}
               chordLook={(config as SongContentConfig).chordStyle}
             />
           ) : (
-            <TextContent
-              content={sample?.main ?? 'Main Content'}
-              style={{ ...mt.style, maxFontSize: mt.style.maxFontSize * scale }}
-              containerWidth={bounds.width * scale}
-              containerHeight={bounds.height * scale}
-              isHtml={true}
-            />
+            <div className="absolute inset-x-0" style={{ top: wordsTop }}>
+              <TextContent
+                content={sample?.main ?? 'Main Content'}
+                style={{
+                  ...mt.style,
+                  maxFontSize: mt.style.maxFontSize * scale,
+                }}
+                containerWidth={words.width * scale}
+                containerHeight={words.height * scale}
+                isHtml={true}
+              />
+            </div>
           )}
         </DraggableElement>,
       )
@@ -774,55 +801,69 @@ export function ScreenEditorCanvas({
       )
     }
 
-    // Song title — set on the "Cântec" layout alone; every slide of the song,
-    // first and last too, reads it from there.
-    if (
-      config &&
-      'songTitle' in config &&
-      config.songTitle &&
-      contentType === 'song'
-    ) {
-      const st = config.songTitle
-      const bounds = calculatePixelBounds(
-        st.constraints,
-        st.size,
-        canvasWidth,
-        canvasHeight,
+    // Song title: moved and styled on the `song` slide; the first and last
+    // slides draw it where that puts it.
+    if (titleConfig && titleBounds) {
+      const box = {
+        x: titleBounds.x * scale,
+        y: titleBounds.y * scale,
+        width: titleBounds.width * scale,
+        height: titleBounds.height * scale,
+      }
+      const title = (
+        <TextContent
+          content={formatSongTitle(
+            sample?.songTitle,
+            sample?.songTitleNumber,
+            titleConfig.showNumber,
+          )}
+          style={{
+            ...titleConfig.style,
+            maxFontSize: titleConfig.style.maxFontSize * scale,
+          }}
+          containerWidth={box.width}
+          containerHeight={box.height}
+        />
       )
-
-      els.push(
-        <DraggableElement
-          key="songTitle"
-          elementType="songTitle"
-          isLocked={st.locked}
-          x={bounds.x * scale}
-          y={bounds.y * scale}
-          width={bounds.width * scale}
-          height={bounds.height * scale}
-          constraints={st.constraints}
-          size={st.size}
-          isSelected={selectedElement?.type === 'songTitle'}
-          isHidden={st.hidden}
-          onClick={() => onSelectElement({ type: 'songTitle' })}
-          onConstraintChange={handleConstraintChange('songTitle')}
-          onSizeChange={handleSizeChange('songTitle')}
-          canvasWidth={displaySize.width}
-          screenWidth={canvasWidth}
-          screenHeight={canvasHeight}
-          canvasRef={canvasRef}
-        >
-          <TextContent
-            content={formatSongTitle(
-              sample?.songTitle,
-              sample?.songTitleNumber,
-              st.showNumber,
-            )}
-            style={{ ...st.style, maxFontSize: st.style.maxFontSize * scale }}
-            containerWidth={bounds.width * scale}
-            containerHeight={bounds.height * scale}
-          />
-        </DraggableElement>,
-      )
+      if (contentType === 'song') {
+        els.push(
+          <DraggableElement
+            key="songTitle"
+            elementType="songTitle"
+            isLocked={titleConfig.locked}
+            {...box}
+            constraints={titleConfig.constraints}
+            size={titleConfig.size}
+            isSelected={selectedElement?.type === 'songTitle'}
+            isHidden={titleConfig.hidden}
+            onClick={() => onSelectElement({ type: 'songTitle' })}
+            onConstraintChange={handleConstraintChange('songTitle')}
+            onSizeChange={handleSizeChange('songTitle')}
+            canvasWidth={displaySize.width}
+            screenWidth={canvasWidth}
+            screenHeight={canvasHeight}
+            canvasRef={canvasRef}
+          >
+            {title}
+          </DraggableElement>,
+        )
+      } else if (!titleConfig.hidden) {
+        els.push(
+          <div
+            key="songTitle"
+            data-testid="screen-editor-canvas-songTitle"
+            className="absolute pointer-events-none"
+            style={{
+              left: box.x,
+              top: box.y,
+              width: box.width,
+              height: box.height,
+            }}
+          >
+            {title}
+          </div>,
+        )
+      }
     }
 
     // Amin — only configurable in the "Cântec - Ultimul Slide" (last slide) layout. The

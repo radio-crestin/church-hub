@@ -164,7 +164,8 @@ export function ElementSettings({
         </div>
       )}
 
-      {element.type === 'songTitle' && (
+      {/* Only while the title shows: ticked on a hidden one, it changed nothing */}
+      {element.type === 'songTitle' && !elementConfig.hidden && (
         <div className="px-4 py-3 border-b border-line">
           <Checkbox
             checked={elementConfig.showNumber ?? false}

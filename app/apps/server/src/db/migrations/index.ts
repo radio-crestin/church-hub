@@ -109,6 +109,7 @@ import { seedAppSettings } from './seed-settings'
 import { seedSongCategories } from './seed-song-categories'
 import { seedSongs } from './seed-songs'
 import { smoothFactorySlideDissolve } from './smooth-factory-slide-dissolve'
+import { songTitleKeyInReferenceColor } from './song-title-key-in-reference-color'
 import { stripSongFormattingTags } from './strip-song-formatting-tags'
 import { trackSeededDefaults } from './track-seeded-defaults'
 import { upgradeFactoryTransitions } from './upgrade-factory-transitions'
@@ -849,6 +850,14 @@ export function runMigrations(rawDb: Database): MigrationResult {
   // moves there, its last slide's lyrics ending above it.
   runStep('move_amen_bottom_right', 'Moving "Amin" to the bottom right', () =>
     moveAmenBottomRight(rawDb),
+  )
+
+  // The song's title and key in the Bible reference's colour, the stage's
+  // title at the bottom, on the templates still holding the old defaults.
+  runStep(
+    'song_title_key_in_reference_color',
+    "Giving the song title and key the reference's colour",
+    () => songTitleKeyInReferenceColor(rawDb),
   )
 
   // Song typos are found through the songs_fts vocabulary now (T-128).
