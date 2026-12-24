@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import process from 'node:process'
+import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { FetchServer } from './fetchServer'
 import { setRequestActor } from '../db/actingUser'
@@ -5233,7 +5234,12 @@ export function createFetchHandler(): (
 
         const importStart = performance.now()
         const result = batchImportSongs(
-          body.songs,
+          // As a source's own sync adds them.
+          body.songs.map((song) =>
+            song.sourceId
+              ? fixSongLetters({ ...song, slides: song.slides ?? [] })
+              : song,
+          ),
           body.categoryId,
           body.overwriteDuplicates,
           body.skipManuallyEdited,

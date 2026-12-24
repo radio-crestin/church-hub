@@ -30,6 +30,10 @@ function fileName(url: string | null): string | null {
   return decodeURIComponent(url.split('/').pop() ?? '').trim() || null
 }
 
+/** The site marks a song's versions "…_v2" or "…_2": "… (v2)" reads as a title. */
+const songTitle = (name: string) =>
+  name.trim().replace(/_(v?\d+)$/i, ' ($1)')
+
 /**
  * A song of the site as a file of the archive, by the site's own id (songs
  * imported from its two books carry it), with its book or theme and its
@@ -38,7 +42,7 @@ function fileName(url: string | null): string | null {
 export function siteSongToBundleSong(song: SiteSong): BundleSongInput | null {
   const slides = lyricsToSlides(song.descriere ?? '')
   if (slides.length === 0) return null
-  const title = song.denumire.trim()
+  const title = songTitle(song.denumire)
   const collection = collectionOf(song)
   const { verses, presentation } = slidesToOpenSongVerses(slides)
   return {

@@ -18,6 +18,8 @@ export interface SongSourceConfig {
   url: string
   homepage?: string
   license?: string
+  /** What anyone may do with its songs, for the app to tell in its language. */
+  terms?: 'free-no-selling'
   /**
    * A whole site's songs, for the user to pick from by book and theme: its
    * new songs are never added on their own, and a song the library has only

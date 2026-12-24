@@ -18,6 +18,11 @@ export const songSourceSchemas = {
       url: { type: 'string', format: 'uri' },
       homepage: { type: 'string', format: 'uri' },
       license: { type: 'string' },
+      terms: {
+        type: 'string',
+        enum: ['free-no-selling'],
+        description: 'What anyone may do with its songs',
+      },
       catalogue: {
         type: 'boolean',
         description:

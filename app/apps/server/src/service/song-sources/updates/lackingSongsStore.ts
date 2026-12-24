@@ -1,6 +1,6 @@
 import type { SourceSong } from '@church-hub/song-formats'
 
-import { openLackingSongsFile } from './lackingSongsFile'
+import { hasLackingSongsFile, openLackingSongsFile } from './lackingSongsFile'
 import type { Database } from 'bun:sqlite'
 import { keepNotInLibrary, type SongVersionSuggestion } from '../../songs'
 import type { SongSource } from '../types'
@@ -35,19 +35,28 @@ function withFile<T>(sourceId: string, use: (db: Database) => T): T {
 /**
  * Keeps the songs a check found the library lacks, so Song discovery shows
  * them at once instead of downloading and comparing the source again.
+ * They come a batch at a time (a whole site's at once took 850 MB) and take
+ * the last check's place together, once all are read. Returns how many.
  */
-export function saveLackingSongs(sourceId: string, songs: LackingSong[]): void {
-  withFile(sourceId, (db) => {
+export async function saveLackingSongs(
+  sourceId: string,
+  batches: AsyncIterable<LackingSong[]>,
+): Promise<number> {
+  const db = openLackingSongsFile(sourceId)
+  try {
+    db.run('CREATE TEMP TABLE found AS SELECT * FROM lacking_songs LIMIT 0')
     const insert = db.query(
-      `INSERT INTO lacking_songs
-         (id, title, source_filename, hymn_number, book, theme, verdict, song)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO found
+         (position, id, title, source_filename, hymn_number, book, theme,
+          verdict, song)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    db.transaction(() => {
-      db.run('DELETE FROM lacking_songs')
+    let count = 0
+    const insertAll = db.transaction((songs: LackingSong[]) => {
       for (const song of songs) {
         const { title, metadata } = song.parsed
         insert.run(
+          ++count,
           song.id,
           title,
           song.sourceFilename,
@@ -58,8 +67,16 @@ export function saveLackingSongs(sourceId: string, songs: LackingSong[]): void {
           JSON.stringify(song),
         )
       }
+    })
+    for await (const songs of batches) insertAll(songs)
+    db.transaction(() => {
+      db.run('DELETE FROM lacking_songs')
+      db.run('INSERT INTO lacking_songs SELECT * FROM found')
     }).immediate()
-  })
+    return count
+  } finally {
+    db.close()
+  }
 }
 
 /**
@@ -67,6 +84,7 @@ export function saveLackingSongs(sourceId: string, songs: LackingSong[]): void {
  * since the check (by an import in Song discovery, say) are left out.
  */
 export function listLackingSongs(source: SongSource): LackingSongSummary[] {
+  if (!hasLackingSongsFile(source.id)) return []
   const songs = withFile(
     source.id,
     (db) =>
@@ -89,6 +107,7 @@ export function readLackingSongs(
   sourceId: string,
   ids: readonly string[],
 ): LackingSong[] {
+  if (!hasLackingSongsFile(sourceId)) return []
   return withFile(sourceId, (db) => {
     const byId = db.query('SELECT song FROM lacking_songs WHERE id = ?')
     return ids.flatMap((id) => {
