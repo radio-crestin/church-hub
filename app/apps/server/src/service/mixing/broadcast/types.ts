@@ -172,6 +172,8 @@ export interface OutputStatus {
   missedBlocks: number
   /** The card's clock against this computer's, in parts per million; null before it is known. */
   cardPpm: number | null
+  /** How far the card's own count ran ahead of this computer's clock since the feed began, in ms. */
+  cardAheadMs: number | null
   feeds: FeedStatus[]
   latencyMs: {
     mixMs: number

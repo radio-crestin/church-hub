@@ -21,6 +21,8 @@ struct Sound {
     frames: Vec<[f32; 2]>,
     /// Frames made so far; the first `HOLD_FRAMES` are silence, so a caller has its hold from the start.
     made: u64,
+    /// Seconds of the card's sound given to the feed, by the card's own count.
+    card_s: f64,
 }
 
 /// Where a caller starts, and when the sound there reached the feed (epoch ms).
@@ -44,6 +46,7 @@ impl Line {
                 clock: ClockLock::new(),
                 frames: vec![[0.0; 2]; KEPT as usize],
                 made: HOLD_FRAMES,
+                card_s: 0.0,
             }),
             more: Condvar::new(),
         }
@@ -57,8 +60,18 @@ impl Line {
         self.sound.lock().expect("feed line").clock.card_ppm()
     }
 
-    pub fn append(&self, stereo: &[f32]) {
+    /// How far the card's own count of its sound has run ahead of this computer's clock since the feed began, in ms.
+    /// Whoever plays the card without a correction (OBS's own input) is that far off by now.
+    pub fn card_ahead_ms(&self) -> f64 {
+        let sound = self.sound.lock().expect("feed line");
+        let made_s = (sound.made - HOLD_FRAMES) as f64 / FEED_RATE;
+        (sound.card_s - made_s) * 1_000.0
+    }
+
+    /// The next frames of the feed, made of `card_s` seconds of the card's sound.
+    pub fn append(&self, stereo: &[f32], card_s: f64) {
         let mut sound = self.sound.lock().expect("feed line");
+        sound.card_s += card_s;
         for frame in stereo.as_chunks::<2>().0 {
             sound.put(*frame);
         }
@@ -70,6 +83,8 @@ impl Line {
                 off / 48
             );
         }
+        // Sound that got lost here is no drift of the card's clock.
+        sound.card_s += off as f64 / FEED_RATE;
         for _ in 0..off {
             sound.put([0.0; 2]);
         }

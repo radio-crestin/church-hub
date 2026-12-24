@@ -27,6 +27,13 @@ impl Control {
         }
     }
 
+    pub fn card_ahead_ms(&self) -> Option<f64> {
+        match self {
+            Control::Wav(_, line) => Some(line.card_ahead_ms()),
+            Control::Srt(..) => None,
+        }
+    }
+
     pub fn stop(&self) {
         match self {
             Control::Wav(shared, _) => wav::stop(shared),

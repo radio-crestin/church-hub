@@ -389,6 +389,10 @@ fn feeds_obs_and_the_relay_and_switches_to_the_backup_by_hand() {
     let before = status(&mut server, &lines)["output"].clone();
     assert!(before["feed"]["firstSoundAtMs"].is_f64(), "{before}");
     assert!(before["cardPpm"].is_f64(), "{before}");
+    assert!(
+        before["cardAheadMs"].as_f64().unwrap().abs() < 30.0,
+        "{before}"
+    );
 
     let held = request(
         &mut server,

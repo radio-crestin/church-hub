@@ -25,6 +25,7 @@ pub const PATH: &str = "/mix.wav";
 pub struct WavFeed {
     pub shared: Arc<FeedShared>,
     pub line: Arc<Line>,
+    rate: f64,
     resampler: SincResampler,
     made: Vec<f32>,
 }
@@ -34,7 +35,8 @@ impl WavFeed {
         self.made.clear();
         self.resampler
             .push(block, self.line.stretch(), &mut self.made);
-        self.line.append(&self.made);
+        let card_s = block.len() as f64 / 2.0 / self.rate;
+        self.line.append(&self.made, card_s);
     }
 }
 
@@ -57,6 +59,7 @@ pub fn spawn(port: u16, rate: u32, out: Out) -> Result<WavFeed, String> {
     Ok(WavFeed {
         shared,
         line,
+        rate: f64::from(rate),
         resampler: SincResampler::new(f64::from(rate), FEED_RATE),
         made: Vec::with_capacity(4_096),
     })

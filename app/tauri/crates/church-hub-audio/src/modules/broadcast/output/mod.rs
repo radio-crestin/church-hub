@@ -180,6 +180,7 @@ impl Output {
             "missedBlocks": s.missed_blocks.load(Ordering::Relaxed),
             "feed": self.feed.shared().status(),
             "cardPpm": self.feed.card_ppm(),
+            "cardAheadMs": self.feed.card_ahead_ms(),
             "latencyMs": {
                 "mixMs": mix_ms,
                 "queueMs": queue_ms,
