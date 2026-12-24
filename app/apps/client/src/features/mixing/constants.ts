@@ -9,8 +9,6 @@ export const MIX_STATE_QUERY_KEY = ['mixing', 'state'] as const
 
 export const MIX_CHANGES_QUERY_KEY = ['mixing', 'changes'] as const
 
-export const MIX_LOCKS_QUERY_KEY = ['mixing', 'locks'] as const
-
 /** Changes read per page of the Changes drawer. */
 export const CHANGES_PAGE_SIZE = 50
 

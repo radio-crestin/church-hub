@@ -160,8 +160,6 @@ export const MIXING_PERMISSIONS: RoutePermission[] = [
   { method: 'GET', path: `${MX}/watch`, permission: 'mixing.view' },
   { method: 'GET', path: `${MX}/routing/users`, permission: 'mixing.view' },
   { method: 'POST', path: `${MX}/watch`, permission: 'mixing.view' },
-  { method: 'GET', path: `${MX}/locks`, permission: 'mixing.view' },
-  { method: 'POST', path: `${MX}/locks/resume`, permission: 'mixing.control' },
   { method: 'GET', path: `${MX}/safety`, permission: 'mixing.view' },
   // Meters and the analyser are read-only: watching them needs only `mixing.view`.
   { method: 'POST', path: `${MX}/meters/ticket`, permission: 'mixing.view' },

@@ -22,6 +22,8 @@ import { getDefaultBackground } from '../../utils/defaultConfigs'
 interface ScreenEditorSidebarProps {
   screen: ScreenWithConfigs
   contentType: ContentType
+  /** Leaves out what every slide type shares. */
+  onlyThisSlide?: boolean
   selectedElement: SelectedElement
   previewTexts?: PreviewTexts
   onSetPreviewText?: (key: PreviewTextKey, text: string) => void
@@ -43,6 +45,7 @@ interface ScreenEditorSidebarProps {
 export function ScreenEditorSidebar({
   screen,
   contentType,
+  onlyThisSlide = false,
   selectedElement,
   previewTexts,
   onSetPreviewText,
@@ -112,15 +115,18 @@ export function ScreenEditorSidebar({
             screen={screen}
             contentType={contentType}
             config={config}
+            onlyThisSlide={onlyThisSlide}
             onUpdateContentConfig={onUpdateContentConfig}
             onSelectElement={onSelectElement}
           />
-          <WholeScreenSettings
-            screen={screen}
-            onUpdateNextSlideConfig={onUpdateNextSlideConfig}
-            onUpdateGlobalSettings={onUpdateGlobalSettings}
-            onUpdateScreenDimensions={onUpdateScreenDimensions}
-          />
+          {!onlyThisSlide && (
+            <WholeScreenSettings
+              screen={screen}
+              onUpdateNextSlideConfig={onUpdateNextSlideConfig}
+              onUpdateGlobalSettings={onUpdateGlobalSettings}
+              onUpdateScreenDimensions={onUpdateScreenDimensions}
+            />
+          )}
         </>
       )}
     </div>

@@ -109,6 +109,6 @@ export interface RoutingWrite {
   address: string
   value: string | number
   verified: boolean
-  /** Why it isn't verified: the console's error, or why the write was skipped (`locked`, `rate_limited`). */
+  /** Why it isn't verified: the console's error, or why the write was skipped (`rate_limited`). */
   error?: string
 }

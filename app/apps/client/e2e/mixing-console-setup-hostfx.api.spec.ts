@@ -77,13 +77,11 @@ test.describe('Mixing: a console setup around Host FX on the practice mixer (X32
   test.beforeEach(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)
   })
 
   test.afterAll(async ({ request }) => {
     await removeAll(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -153,13 +151,11 @@ test.describe('Mixing: a console setup around Host FX on an X Air (XR18 emulator
       data: { kind: 'xair', host: '127.0.0.1', port: emulator.port },
     })
     expect(res.status()).toBe(200)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await removeAll(request)
   })
 
   test.afterAll(async ({ request }) => {
     await removeAll(request)
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
     await emulator.close()
   })

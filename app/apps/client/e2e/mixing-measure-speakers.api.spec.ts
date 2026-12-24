@@ -149,7 +149,6 @@ test.describe('Mixing: measuring speakers on the practice mixer', () => {
   test.afterAll(async ({ request }) => {
     await tool(request, 'room_delete', { roomId, confirm: true })
     await tool(request, 'capture_remove_setup', { setupId })
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     // The practice mixer's demo band again for the next spec.
     await resetPracticeMixer(request)
   })

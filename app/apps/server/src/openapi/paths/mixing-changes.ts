@@ -5,24 +5,8 @@ import {
   mixChange,
   mixValue,
   security,
-  target,
   trackedResult,
 } from './mixing-schemas'
-
-const lock = {
-  type: 'object',
-  properties: {
-    key: {
-      type: 'string',
-      example: 'channel:3:level',
-      description:
-        'The parameter: `channel:3:level`, `send:1:5:on`, `main:on`.',
-    },
-    target,
-    param: { type: 'string', enum: ['on', 'level'] },
-    since: { type: 'integer', description: 'Unix time in ms.' },
-  },
-}
 
 const undoResult = {
   type: 'object',
@@ -202,69 +186,6 @@ export const mixingChangesPaths = {
       responses: undoResponses('Group'),
     },
   },
-  '/api/mixing/locks': {
-    get: {
-      tags: ['Mixing'],
-      summary: 'Manual parameters',
-      description:
-        'The parameters the operator moved, on the console, in another app or in Church Hub: automation and the assistant leave them alone (their writes are skipped as `locked`) until resumed. Disconnecting the mixer resumes them all. When they change, pages receive `mixing_changed` (`what: locks`). Needs `mixing.view`.',
-      security,
-      responses: {
-        '200': {
-          description: 'The locks, oldest first',
-          content: json({
-            type: 'object',
-            properties: { data: { type: 'array', items: lock } },
-          }),
-        },
-      },
-    },
-  },
-  '/api/mixing/locks/resume': {
-    post: {
-      tags: ['Mixing'],
-      summary: 'Resume automation',
-      description:
-        'Gives these parameters (or all) back to automation. Needs `mixing.control`.',
-      security,
-      requestBody: {
-        required: true,
-        content: json({
-          oneOf: [
-            {
-              type: 'object',
-              properties: { all: { const: true } },
-              required: ['all'],
-            },
-            {
-              type: 'object',
-              properties: {
-                keys: { type: 'array', items: { type: 'string' }, minItems: 1 },
-              },
-              required: ['keys'],
-            },
-          ],
-        }),
-      },
-      responses: {
-        '200': {
-          description: 'The keys that were locked',
-          content: json({
-            type: 'object',
-            properties: {
-              data: {
-                type: 'object',
-                properties: {
-                  resumed: { type: 'array', items: { type: 'string' } },
-                },
-              },
-            },
-          }),
-        },
-        '400': { description: 'Neither `all` nor `keys`', content: errorBody },
-      },
-    },
-  },
   '/api/mixing/safety': {
     get: {
       tags: ['Mixing'],
@@ -309,7 +230,7 @@ export const mixingChangesPaths = {
       tags: ['Mixing'],
       summary: 'Write as automation (test servers only)',
       description:
-        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: lets the e2e specs write through applyTracked as `automation` or `ai`, with the locks and safety limits those get. Needs `mixing.control`.',
+        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: lets the e2e specs write through applyTracked as `automation` or `ai`, with the safety limits those get. Needs `mixing.control`.',
       security,
       requestBody: {
         required: true,
@@ -375,7 +296,7 @@ export const mixingChangesPaths = {
       summary:
         'Write to the broadcast mix as automation or the assistant (test servers only)',
       description:
-        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: lets the e2e specs write to the broadcast mix as `automation` or `ai`, with the guards those get while it is on air (locks, protected speech and master, 10 dB steps, the rate limit). Each change names its node by name (`at`; none: the whole mix) and, for an insert, its id. Needs `mixing.control`.',
+        'Only on a test server (CHURCH_HUB_TEST_MIXING_HOOKS=true), 404 elsewhere: lets the e2e specs write to the broadcast mix as `automation` or `ai`, with the guards those get while it is on air (protected speech and master, 10 dB steps, the rate limit). Each change names its node by name (`at`; none: the whole mix) and, for an insert, its id. Needs `mixing.control`.',
       security,
       requestBody: {
         required: true,
