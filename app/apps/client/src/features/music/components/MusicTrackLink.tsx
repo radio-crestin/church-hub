@@ -36,7 +36,7 @@ export function MusicTrackLink({
     <Link
       to="/music"
       aria-label={t('bar.openMusic', { title })}
-      title={title}
+      data-tooltip={title}
       data-testid={testId}
       className={`flex min-w-0 items-center gap-3 rounded-lg [-webkit-touch-callout:none] hover:bg-hover active:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${compact ? 'px-2' : 'py-1 pr-2'} ${className}`}
     >

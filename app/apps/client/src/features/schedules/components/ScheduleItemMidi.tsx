@@ -82,7 +82,7 @@ export function ScheduleItemMidi({ scheduleId, item }: ScheduleItemMidiProps) {
           else open()
         }}
         onDoubleClick={(e) => e.stopPropagation()}
-        title={t('midi.title')}
+        data-tooltip={t('midi.title')}
         data-testid="schedule-item-midi"
         data-attached={midi ? 'true' : undefined}
         className={`flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs tabular-nums ${

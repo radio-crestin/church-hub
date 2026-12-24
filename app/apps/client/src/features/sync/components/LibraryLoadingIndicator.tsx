@@ -33,7 +33,7 @@ export function LibraryLoadingIndicator({
     <div
       role="status"
       data-testid="library-loading-indicator"
-      title={isCollapsed ? label : undefined}
+      data-tooltip={isCollapsed ? label : undefined}
       className={`flex w-full h-9 max-md:h-11 items-center gap-3 rounded-lg px-3 md:px-2.5 text-sm text-fg-label ${isCollapsed ? 'md:justify-center' : ''}`}
     >
       <Loader2

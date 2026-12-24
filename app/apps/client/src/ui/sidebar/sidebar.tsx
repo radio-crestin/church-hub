@@ -214,6 +214,8 @@ export function Sidebar({
         data-collapsed={isCollapsed}
         data-open={isMobileMenuOpen}
         data-resizing={isResizing || undefined}
+        // Below an icon of the rail, a tooltip would cover the next one.
+        data-tooltip-side={isCollapsed ? 'right' : undefined}
         style={
           width && !isCollapsed
             ? ({ '--sidebar-width': `${width}px` } as React.CSSProperties)
@@ -385,7 +387,7 @@ export function Sidebar({
             className={`flex w-full h-9 items-center gap-3 px-2.5 rounded-lg
               text-fg-label hover:bg-hover hover:text-fg
               transition-colors ${isCollapsed ? 'justify-center' : ''}`}
-            title={
+            aria-label={
               isCollapsed
                 ? t('sidebar:actions.expand')
                 : t('sidebar:actions.collapseSidebar')

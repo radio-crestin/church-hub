@@ -107,6 +107,9 @@ export function handleServerMessage(
       // key covers each screen's own query as well.
       void reloadQueries(queryClient, screensQueryKey)
       break
+    case 'screen_sizes':
+      updateSocketInfo({ screenSizes: data.payload })
+      break
     case 'slide_template_updated':
       void reloadQueries(queryClient, slideTemplatesQueryKey)
       break

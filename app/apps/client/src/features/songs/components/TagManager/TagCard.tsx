@@ -28,7 +28,7 @@ export function TagCard({ tag, onEdit, onDelete }: TagCardProps) {
           type="button"
           onClick={onEdit}
           className="p-2 text-fg-hint hover:text-fg transition-colors"
-          title={t('sections.tags.actions.edit')}
+          aria-label={t('sections.tags.actions.edit')}
         >
           <Pencil size={16} />
         </button>
@@ -36,7 +36,7 @@ export function TagCard({ tag, onEdit, onDelete }: TagCardProps) {
           type="button"
           onClick={onDelete}
           className="p-2 text-fg-hint hover:text-danger transition-colors"
-          title={t('sections.tags.actions.delete')}
+          aria-label={t('sections.tags.actions.delete')}
         >
           <Trash2 size={16} />
         </button>

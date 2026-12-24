@@ -51,9 +51,6 @@ export function SongMusicRow({
           isCurrent ? player.togglePlayPause() : player.playFile(file.fileId)
         }
         disabled={isPreparing}
-        title={t(isPlaying ? 'songs.panel.pause' : 'songs.panel.play', {
-          name,
-        })}
         aria-label={t(isPlaying ? 'songs.panel.pause' : 'songs.panel.play', {
           name,
         })}
@@ -96,7 +93,6 @@ export function SongMusicRow({
             type="button"
             onClick={onUnlink}
             disabled={isBusy}
-            title={t('songs.panel.unlink')}
             aria-label={t('songs.panel.unlink')}
             data-testid="song-music-unlink"
             className={iconButton}

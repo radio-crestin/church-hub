@@ -137,7 +137,6 @@ test.describe('A song on a phone', () => {
       await expect(page.getByTestId('song-phone-live-thumbnail')).toBeVisible()
       const content = page.getByTestId('song-phone-content')
       await expect(content).toHaveAccessibleName(/E2E Song on a phone/)
-      await expect(content).toHaveAttribute('title', /E2E Song on a phone/)
       const order = ['content', 'hide', 'prev', 'next']
       const boxes = []
       for (const name of order) {

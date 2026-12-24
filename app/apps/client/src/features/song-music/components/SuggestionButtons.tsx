@@ -28,7 +28,6 @@ export function SuggestionButtons({
         type="button"
         onClick={onConfirm}
         disabled={isBusy}
-        title={confirmLabel}
         aria-label={confirmLabel}
         data-testid="song-suggestion-confirm"
         className={button}
@@ -39,7 +38,6 @@ export function SuggestionButtons({
         type="button"
         onClick={onReject}
         disabled={isBusy}
-        title={rejectLabel}
         aria-label={rejectLabel}
         data-testid="song-suggestion-reject"
         className={button}

@@ -255,7 +255,7 @@ export function BackupManager() {
                 type="button"
                 onClick={handleShowLink}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 touch:min-h-11 text-xs text-fg-label hover:text-fg"
-                title={t('sections.backup.copyLinkHint')}
+                data-tooltip={t('sections.backup.copyLinkHint')}
               >
                 <Copy strokeWidth={1.75} className="h-3.5 w-3.5" />
                 {t('sections.backup.copyLink')}
@@ -431,6 +431,9 @@ export function BackupManager() {
                 </div>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={backup.autoBackupEnabled}
+                  aria-label={t('sections.backup.auto.title')}
                   onClick={handleToggleAuto}
                   disabled={backup.isUpdatingConfig}
                   className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
@@ -532,7 +535,7 @@ export function BackupManager() {
                   backup.isAwaitingBackup ||
                   backup.isBackingUp
                 }
-                title={t('sections.backup.list.refresh')}
+                aria-label={t('sections.backup.list.refresh')}
                 className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg disabled:opacity-50"
               >
                 <RefreshCw
@@ -578,7 +581,7 @@ export function BackupManager() {
                       <button
                         type="button"
                         onClick={() => setInspecting(file)}
-                        title={t('sections.backup.list.inspect')}
+                        aria-label={t('sections.backup.list.inspect')}
                         className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-fg"
                       >
                         <Eye strokeWidth={1.5} className="h-4 w-4" />
@@ -596,7 +599,7 @@ export function BackupManager() {
                         type="button"
                         onClick={() => setPendingDelete(file)}
                         disabled={backup.isDeleting}
-                        title={t('sections.backup.list.delete')}
+                        aria-label={t('sections.backup.list.delete')}
                         className="inline-flex h-8 touch:h-11 touch:w-11 w-8 items-center justify-center rounded-lg text-fg-label hover:bg-hover hover:text-live disabled:opacity-50"
                       >
                         <Trash2 strokeWidth={1.5} className="h-4 w-4" />

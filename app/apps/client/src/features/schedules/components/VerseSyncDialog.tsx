@@ -175,7 +175,6 @@ export function VerseSyncDialog({
             type="button"
             onClick={session.undo}
             disabled={!session.canUndo}
-            title={t('midi.undo')}
             aria-label={t('midi.undo')}
             data-testid="schedule-midi-sync-undo"
             className="flex w-14 items-center justify-center rounded-lg text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover disabled:opacity-40"
@@ -188,7 +187,6 @@ export function VerseSyncDialog({
               session.playing ? session.pause : () => void session.start()
             }
             disabled={session.starting}
-            title={session.playing ? t('midi.pause') : t('midi.syncStart')}
             aria-label={session.playing ? t('midi.pause') : t('midi.syncStart')}
             data-testid="schedule-midi-sync-start"
             data-playing={session.playing ? 'true' : undefined}

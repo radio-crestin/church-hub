@@ -179,7 +179,7 @@ export function TrackRow({
           e.stopPropagation()
           onAddToQueue(track)
         }}
-        title={t('files.addToQueue')}
+        aria-label={t('files.addToQueue')}
         data-testid="music-track-queue"
         className="flex items-center justify-center justify-self-end gap-1 rounded-lg px-2 py-1 touch:min-h-11 touch:min-w-11 text-xs font-medium text-fg-label hover:bg-hover hover:text-fg"
       >

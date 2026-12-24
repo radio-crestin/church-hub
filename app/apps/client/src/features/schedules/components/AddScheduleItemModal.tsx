@@ -22,7 +22,6 @@ import { SongSearchPicker } from '~/features/songs/components/SongSearchPicker'
 import { useSong } from '~/features/songs/hooks/useSong'
 import { stripHtmlTags } from '~/features/songs/utils/stripHtmlTags'
 import { BackButton } from '~/ui/button'
-import { Tooltip } from '~/ui/tooltip/Tooltip'
 import type { MediaItemType } from '../media-items/types'
 import type { SlideTemplate } from '../types'
 
@@ -288,17 +287,15 @@ export function AddScheduleItemModal({
   return (
     <>
       {showTrigger && (
-        <Tooltip content={t('addMenu.button')} position="bottom">
-          <button
-            type="button"
-            onClick={() => onOpenChange(true)}
-            data-testid="schedule-add-item"
-            aria-label={t('addMenu.button')}
-            className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
-          >
-            <Plus size={16} strokeWidth={1.5} />
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          onClick={() => onOpenChange(true)}
+          data-testid="schedule-add-item"
+          aria-label={t('addMenu.button')}
+          className="flex items-center justify-center p-2 touch:min-h-11 touch:min-w-11 text-white bg-primary hover:bg-primary/90 rounded-lg transition-colors"
+        >
+          <Plus size={16} strokeWidth={1.5} />
+        </button>
       )}
 
       <dialog
@@ -343,6 +340,7 @@ export function AddScheduleItemModal({
               </h2>
             </div>
             <button
+              aria-label={t('common:buttons.close')}
               type="button"
               onClick={handleClose}
               className="p-1 rounded hover:bg-hover"

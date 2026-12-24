@@ -145,6 +145,8 @@
     "current": "Activă"
   },
   "insertSlide": {
+    "largeHeading": "Titlu mare",
+    "smallHeading": "Titlu mic",
     "title": "Adaugă slide",
     "editTitle": "Editează slide-ul",
     "selectTemplate": "Alege șablonul",

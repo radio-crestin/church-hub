@@ -1,9 +1,8 @@
-import { Lock, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Fader } from './Fader'
-import { HeldMark } from './HeldMark'
 import { ListenButton } from './ListenButton'
 import { MuteButton } from './MuteButton'
 import { PanKnob } from './PanKnob'
@@ -25,8 +24,6 @@ interface ChannelStripProps {
   strip: MixStrip
   size: StripSize
   selected: boolean
-  /** The preacher's channel: automation never mutes or lowers it. */
-  isPreacher?: boolean
   /** Faders and mutes are frozen: no control permission, or the mixer isn't answering. */
   disabled?: boolean
   onSelect: (target: StripTarget) => void
@@ -49,7 +46,6 @@ export const ChannelStrip = memo(function ChannelStrip({
   strip,
   size,
   selected,
-  isPreacher,
   disabled,
   onSelect,
   onWrite,
@@ -84,21 +80,11 @@ export const ChannelStrip = memo(function ChannelStrip({
         data-testid={`mixing-strip-${strip.id}-select`}
         className="-m-0.5 min-w-0 rounded-md p-0.5 text-left pointer-coarse:min-h-11 hover:bg-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-focus"
       >
-        <span className="flex items-center gap-1">
-          <span
-            className="min-w-0 flex-1 truncate text-xs font-semibold text-fg"
-            title={name}
-          >
-            {name}
-          </span>
-          {isPreacher && (
-            <Lock
-              role="img"
-              aria-label={t('strip.preacher')}
-              strokeWidth={1.75}
-              className="h-3.5 w-3.5 shrink-0 text-fg-label"
-            />
-          )}
+        <span
+          className="block truncate text-xs font-semibold text-fg"
+          data-tooltip={name}
+        >
+          {name}
         </span>
         <span className="flex items-center gap-1">
           <span className="min-w-0 flex-1 truncate text-[11px] text-fg-hint">
@@ -111,7 +97,6 @@ export const ChannelStrip = memo(function ChannelStrip({
         <button
           type="button"
           aria-label={t('mixer.dca.edit', { name })}
-          title={t('mixer.dca.edit', { name })}
           disabled={disabled}
           onClick={() => onEdit(strip)}
           data-testid={`mixing-strip-${strip.id}-edit`}
@@ -157,7 +142,6 @@ export const ChannelStrip = memo(function ChannelStrip({
       >
         {formatDb(strip.level)} dB
       </p>
-      <HeldMark strip={strip} name={name} canResume={!disabled} />
       <div
         className={`flex flex-1 justify-center gap-1.5 ${size === 'tall' ? 'min-h-72' : 'min-h-0'}`}
       >

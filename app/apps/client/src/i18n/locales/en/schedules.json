@@ -136,6 +136,8 @@
     "current": "Active"
   },
   "insertSlide": {
+    "largeHeading": "Large heading",
+    "smallHeading": "Small heading",
     "title": "Add slide",
     "editTitle": "Edit slide",
     "selectTemplate": "Choose template",

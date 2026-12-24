@@ -24,6 +24,7 @@ export function KioskScreenDimOverlay({
       onClick={handleInteraction}
       onTouchStart={handleInteraction}
       aria-label={t('displayControls.dim')}
+      data-tooltip=""
       role="button"
       tabIndex={0}
     />

@@ -29,7 +29,6 @@ export function RepeatsStepper({
         type="button"
         onClick={() => onChange(repeats - 1)}
         disabled={isBusy || repeats <= 1}
-        title={t('songs.timing.fewer')}
         aria-label={t('songs.timing.fewer')}
         data-testid="music-timing-fewer"
         className={button}
@@ -47,7 +46,6 @@ export function RepeatsStepper({
         type="button"
         onClick={() => onChange(repeats + 1)}
         disabled={isBusy || repeats >= MAX_REPEATS}
-        title={t('songs.timing.more')}
         aria-label={t('songs.timing.more')}
         data-testid="music-timing-more"
         className={button}

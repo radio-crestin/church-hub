@@ -42,7 +42,7 @@ Then the high-risk lines of the diff (marked `!` with why: a channel outside the
 **User:** Review the proposal and say what to change.
 
 ### 4. Approve and apply
-**Agent:** Adjust until the user is happy, then `console_setup_apply` with the setupId: nothing is written, the setup waits for them in Mixing › Settings › Console setup. Tell them it is there, with its change count. They read the changes strip by strip and press Apply; `console_setup_get` then says `applied`, how many parameters were written and what was skipped (a parameter the operator holds stays as it is). Report it and how to undo (`console_setup_undo`, or Undo beside the setup).
+**Agent:** Adjust until the user is happy, then `console_setup_apply` with the setupId: nothing is written, the setup waits for them in Mixing › Settings › Console setup. Tell them it is there, with its change count. They read the changes strip by strip and press Apply; `console_setup_get` then says `applied`, how many parameters were written and what was skipped. Report it and how to undo (`console_setup_undo`, or Undo beside the setup).
 **User:** Review the setup in Mixing › Settings › Console setup and apply it.
 
 ### 5. Gain and phantom: the line check

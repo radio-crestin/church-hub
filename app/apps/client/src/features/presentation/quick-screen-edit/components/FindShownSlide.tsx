@@ -25,7 +25,6 @@ export function FindShownSlide({
     screen,
     obsSceneName,
     previewContent,
-    includeNextSlide: false,
   })
   const shown = share?.shown ? 'screen_share' : contentType
 

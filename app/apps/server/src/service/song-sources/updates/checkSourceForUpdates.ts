@@ -1,15 +1,18 @@
 import type { SourceSong } from '@church-hub/song-formats'
 
+import { adoptReplacedSources } from './adoptReplacedSources'
 import { applySourcePending } from './applySourcePending'
 import { readChangedSongs, saveChangedSongs } from './changedSongsStore'
 import { findChangedSongs, type SourceSongFacts } from './findChangedSongs'
 import { keptLyricsBySong } from './keptSongsStore'
+import { hasLackingSongsFile } from './lackingSongsFile'
 import { type LackingSong, saveLackingSongs } from './lackingSongsStore'
 import {
   openSourceSongs,
   type SourceSongReader,
   sourceSongBatches,
 } from './openSourceSongs'
+import { songsToAdd } from './songsToAdd'
 import { sourceLyricsHash } from './sourceLyricsHash'
 import { sourceSongFacts } from './sourceSongFacts'
 import type { SongUpdatesRun, SourceSongChanges, SourceUpdate } from './types'
@@ -73,12 +76,12 @@ interface SourceVerdicts {
  * source titles, and keeps each song's verdict and facts, never the songs.
  */
 async function judgeSourceSongs(
-  sourceId: string,
+  { id: sourceId, catalogue }: SongSource,
   reader: SourceSongReader,
 ): Promise<SourceVerdicts> {
   // The server's built index, borrowed before the first comparison.
   await prepareLibraryVersionIndex()
-  const match = createLibraryMatcher()
+  const match = createLibraryMatcher({ nameIsEnough: !catalogue })
   const kept = keptLyricsBySong(sourceId)
   const verdicts: DiscoveryMatchResult[] = []
   const facts: SourceSongFacts[] = []
@@ -94,17 +97,27 @@ async function judgeSourceSongs(
   return { verdicts, facts }
 }
 
-/** The songs the library lacks, each with its verdict and similar versions. */
-function findLacking(
+/**
+ * The songs the library lacks, read again in full, a batch at a time, each
+ * with its verdict and similar versions.
+ */
+async function* lackingSongBatches(
+  reader: SourceSongReader,
   verdicts: DiscoveryMatchResult[],
-  songs: Map<string, SourceSong>,
-): LackingSong[] {
-  return verdicts.flatMap((match) => {
-    const song = songs.get(match.tempId)
-    if (!song || (match.verdict !== 'new' && match.verdict !== 'similar'))
-      return []
-    return [{ ...song, verdict: match.verdict, similar: match.similar }]
-  })
+): AsyncGenerator<LackingSong[]> {
+  const lacking = new Map(
+    verdicts.flatMap(({ tempId, verdict, similar }) =>
+      verdict === 'new' || verdict === 'similar'
+        ? [[tempId, { verdict, similar }] as const]
+        : [],
+    ),
+  )
+  for await (const songs of sourceSongBatches(reader, [...lacking.keys()])) {
+    yield songs.flatMap((song) => {
+      const found = lacking.get(song.id)
+      return found ? [{ ...song, ...found }] : []
+    })
+  }
 }
 
 /** What a check found and kept for later (see lackingSongsStore, changedSongsStore). */
@@ -123,32 +136,27 @@ interface FoundUpdates {
  */
 async function findSourceUpdates(source: SongSource): Promise<FoundUpdates> {
   const reader = await openSourceSongs(source)
-  const { verdicts, facts } = await judgeSourceSongs(source.id, reader)
+  const { verdicts, facts } = await judgeSourceSongs(source, reader)
   const found = findChangedSongs(source.id, facts, verdicts)
   linkSourceSongs(source.id, found.links)
-  // Only the songs kept for later are read again, in full
-  const lackingIds = verdicts
-    .filter((v) => v.verdict === 'new' || v.verdict === 'similar')
-    .map((v) => v.tempId)
-  const songs = new Map(
-    (
-      await reader.read([
-        ...lackingIds,
-        ...found.changed.map((c) => c.sourceSongId),
-      ])
-    ).map((song) => [song.id, song]),
+  const lackingCount = await saveLackingSongs(
+    source.id,
+    lackingSongBatches(reader, verdicts),
   )
-  const lacking = findLacking(verdicts, songs)
+  const changedSongs = new Map(
+    (await reader.read(found.changed.map((c) => c.sourceSongId))).map(
+      (song) => [song.id, song],
+    ),
+  )
   const changed = found.changed.flatMap(({ songId, sourceSongId, edited }) => {
-    const song = songs.get(sourceSongId)
+    const song = changedSongs.get(sourceSongId)
     return song ? [{ songId, song, edited }] : []
   })
-  saveLackingSongs(source.id, lacking)
   saveChangedSongs(source.id, changed)
-  const newCount = lacking.filter((song) => song.verdict === 'new').length
+  const newCount = songsToAdd(source).length
   return {
     newCount,
-    similarCount: lacking.length - newCount,
+    similarCount: lackingCount - newCount,
     changedCount: changed.length,
     editedCount: changed.filter((song) => song.edited).length,
   }
@@ -173,9 +181,14 @@ export async function checkSourceForUpdates(
   previous: SourceUpdate | undefined,
   run: SongUpdatesRun,
 ): Promise<SourceCheck> {
+  adoptReplacedSources(source)
   const checksum = await readSourceChecksum(source.id)
   const now = Date.now()
-  if (!run.force && previous && checksum && checksum === previous.checksum) {
+  const unchanged =
+    checksum !== '' &&
+    checksum === previous?.checksum &&
+    hasLackingSongsFile(source.id)
+  if (!run.force && unchanged) {
     const waiting =
       previous.newCount > 0 ||
       readChangedSongs(source.id).some((song) => !song.edited)

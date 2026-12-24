@@ -49,7 +49,7 @@ export function PlayerControls({
         className={`${playSize} rounded-full`}
         onClick={onPlayPause}
         disabled={isPreparing}
-        title={
+        aria-label={
           isPreparing
             ? t('player.preparing')
             : isPlaying
@@ -82,7 +82,6 @@ export function PlayerControls({
           onClick={loop.onToggle}
           aria-pressed={loop.isOn}
           aria-label={t('player.loop')}
-          title={t('player.loop')}
           data-testid="music-loop"
         >
           <Repeat className="h-4 w-4" strokeWidth={1.5} />

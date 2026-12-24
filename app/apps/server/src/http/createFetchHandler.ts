@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import process from 'node:process'
+import { fixSongLetters } from '@church-hub/song-formats'
 
 import type { FetchServer } from './fetchServer'
 import { setRequestActor } from '../db/actingUser'
@@ -340,6 +341,7 @@ import {
   type SongFilters,
   searchSongs,
   setPrimarySong,
+  stampSourceHashes,
   type UpsertCategoryInput,
   type UpsertSongInput,
   type UpsertSongSlideInput,
@@ -5233,11 +5235,20 @@ export function createFetchHandler(): (
 
         const importStart = performance.now()
         const result = batchImportSongs(
-          body.songs,
+          // As a source's own sync adds them.
+          body.songs.map((song) =>
+            song.sourceId
+              ? fixSongLetters({ ...song, slides: song.slides ?? [] })
+              : song,
+          ),
           body.categoryId,
           body.overwriteDuplicates,
           body.skipManuallyEdited,
         )
+        const sourceIds = new Set(
+          body.songs.flatMap((song) => song.sourceId ?? []),
+        )
+        for (const sourceId of sourceIds) stampSourceHashes(sourceId)
         const importTime = performance.now() - importStart
 
         // Update search index for all imported songs in a single batch operation

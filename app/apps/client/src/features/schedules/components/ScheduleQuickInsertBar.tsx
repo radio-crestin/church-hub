@@ -1,8 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Tooltip } from '~/ui/tooltip/Tooltip'
-
 interface ScheduleQuickInsertBarProps {
   /** The entry above the bar: what is inserted lands right after it. */
   afterTitle: string
@@ -28,18 +26,18 @@ export function ScheduleQuickInsertBar({
     >
       <div className="absolute inset-x-2 top-1/2 h-px bg-line-strong opacity-0 transition-opacity group-hover/insert:opacity-100 group-focus-within/insert:opacity-100" />
       <div className="relative z-10 opacity-0 transition-opacity group-hover/insert:opacity-100 group-focus-within/insert:opacity-100 [@media(hover:none)]:opacity-100">
-        <Tooltip content={tooltip} position="top">
-          <button
-            type="button"
-            onClick={onInsert}
-            aria-label={tooltip}
-            data-testid="schedule-quick-insert"
-            className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors text-fg bg-field shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover"
-          >
-            <Plus size={12} strokeWidth={2} />
-            {t('quickInsert.button')}
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          onClick={onInsert}
+          aria-label={tooltip}
+          data-tooltip={tooltip}
+          data-tooltip-side="top"
+          data-testid="schedule-quick-insert"
+          className="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors text-fg bg-field shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-hover"
+        >
+          <Plus size={12} strokeWidth={2} />
+          {t('quickInsert.button')}
+        </button>
       </div>
     </div>
   )

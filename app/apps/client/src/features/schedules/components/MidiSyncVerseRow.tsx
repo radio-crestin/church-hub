@@ -47,7 +47,6 @@ export function MidiSyncVerseRow({
       <button
         type="button"
         onClick={onPlay}
-        title={t('midi.playFromHere')}
         aria-label={t('midi.playFromHere')}
         data-testid="schedule-midi-sync-play-verse"
         className={iconButton}
@@ -64,7 +63,6 @@ export function MidiSyncVerseRow({
         type="button"
         onClick={() => onNudge(-NUDGE_SECONDS)}
         disabled={fixed}
-        title={t('midi.earlier')}
         aria-label={t('midi.earlier')}
         data-testid="schedule-midi-sync-earlier"
         className={iconButton}
@@ -81,7 +79,6 @@ export function MidiSyncVerseRow({
         type="button"
         onClick={() => onNudge(NUDGE_SECONDS)}
         disabled={fixed}
-        title={t('midi.later')}
         aria-label={t('midi.later')}
         data-testid="schedule-midi-sync-later"
         className={iconButton}
