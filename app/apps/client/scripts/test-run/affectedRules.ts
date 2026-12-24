@@ -94,6 +94,11 @@ export const AFFECTED_RULES: AffectedRule[] = [
       /preview-matches-projection|preview-screen-choice|quick-screen-edit|screen-editor|live-presentation-sync|multi-screen|screen-late-socket|slide-line-morph|calm-transitions|background-crossfade|marcaje-styles-on-screens/,
   },
   {
+    files:
+      /^app\/apps\/client\/src\/features\/livestream\/components\/obs-settings\//,
+    specs: /mixing-obs-/,
+  },
+  {
     files: /^app\/apps\/client\/src\/features\/browser-server\//,
     specs: /web-app-|instant-pages/,
   },

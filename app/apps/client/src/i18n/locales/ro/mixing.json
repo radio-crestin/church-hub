@@ -243,7 +243,7 @@
       "restoreUnnamed": "Restaurat un instantaneu",
       "moment": "Înapoi la {{time}}",
       "configuration": "Trecut pe {{name}}",
-      "aiMixing": "Importat din AI Mixing"
+      "aiMixing": "Copiat din AI Mixing"
     },
     "loadFailed": "Nu s-au putut citi modificările.",
     "otherMixer": "Nu s-a anulat: a fost făcută pe altă consolă. Conectează mai întâi consola aceea.",
@@ -2463,35 +2463,33 @@
       "main": "mixul principal"
     },
     "aiMixing": {
-      "unreadable": "„{{file}}” nu poate fi citit: nu e un fișier din AI Mixing sau e deteriorat.",
-      "notAiMixing": "„{{file}}” nu e unul dintre cele două fișiere: alege broadcast.json și audio-engine.json.",
-      "noMix": "Lipsește broadcast.json: în el e mixerul.",
-      "empty": "Mixerul virtual din AI Mixing nu are canale, deci nu e nimic de importat.",
-      "changedSince": "AI Mixing tocmai și-a salvat din nou configurația. Uită-te peste ce se aduce, apoi importă.",
-      "blocked": {
-        "live": "O slujbă e în direct. Poți importa după ce se termină.",
-        "onAir": "Mixajul transmisiunii e în emisie. Oprește-l, apoi importă."
-      },
       "left": {
         "plugin": "Un plug-in {{format}} instalat, de pe {{at}} (efectul {{place}} din lanț). Mixajul transmisiunii folosește doar efectele Church Hub.",
         "effect": "Efectul „{{effect}}” de pe {{at}}. Church Hub nu îl are.",
-        "preset": "Presetarea „{{preset}}” a efectului {{effect}} de pe {{at}}. Celelalte valori ale lui se aduc.",
+        "preset": "Presetarea „{{preset}}” a efectului {{effect}} de pe {{at}}. Celelalte valori ale lui s-au copiat.",
         "params": "Aceste valori ale efectului {{effect}} de pe {{at}}: {{params}}.",
-        "busKey": "Pe {{at}}, {{effect}} era setat să asculte {{group}}, dar AI Mixing face asta doar pe canale. Se aduce cum suna: ascultă chiar {{at}}.",
+        "busKey": "Pe {{at}}, {{effect}} era setat să asculte {{group}}, dar AI Mixing face asta doar pe canale. S-a copiat cum suna: ascultă chiar {{at}}.",
         "tooMany": "Ultimele {{count}} efecte de pe {{at}}. Un lanț ține 8.",
-        "renamed": "„{{from}}” devine „{{to}}”, pentru că fiecare canal are nevoie de numele lui.",
+        "renamed": "„{{from}}” se numește acum „{{to}}”, pentru că fiecare canal are nevoie de numele lui.",
         "profileDelay": "În profilul „{{profile}}”, o valoare de pe {{at}} care ar decala sunetul.",
-        "noConsole": "Placa de sunet „{{card}}”. Conectează consola, apoi importă din nou ca să o aduci.",
         "card": "Placa de sunet „{{card}}” nu e pe acest calculator. Se folosește placa USB a consolei.",
-        "noCardFile": "Setările plăcii de sunet. Ca să le aduci, alege și audio-engine.json.",
+        "noCardFile": "Setările plăcii de sunet. AI Mixing nu salvase niciuna, așa că se folosește placa USB a consolei.",
         "hostFx_one": "{{count}} lanț Host FX pentru consolă. Nu face parte din mixerul virtual.",
         "hostFx_few": "{{count}} lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
         "hostFx_other": "{{count}} de lanțuri Host FX pentru consolă. Nu fac parte din mixerul virtual.",
         "isolator": "Izolatorul de voce are nevoie de fișierele lui aici. Descarcă-le din Host FX; până atunci sunetul trece prin el neschimbat.",
         "quietLevels": "Nivelurile sălii învățate de AI Mixing. Church Hub le învață din nou singur.",
-        "output": "Unde merge mixajul. AI Mixing îl trimitea prin plug-inul lui pentru OBS; aici alegi din Ieșire.",
         "limiter": "Church Hub ține mereu vârfurile cele mai tari la −1 dB, ca transmisiunea să nu distorsioneze."
       }
+    },
+    "obsSound": {
+      "live": "O slujbă e în direct. Poți schimba după ce se termină.",
+      "switching": "Sunetul se schimbă deja. Așteaptă o clipă.",
+      "notConnected": "OBS nu e conectat. Conectează-l, apoi încearcă din nou.",
+      "emptyMix": "Mixajul transmisiunii din Church Hub nu are încă niciun canal, deci în OBS ar fi liniște.",
+      "noMixer": "Mixerul nu e conectat, deci Church Hub nu are ce sunet să trimită. Conectează-l, apoi încearcă din nou.",
+      "notHeard": "Mixajul din Church Hub nu a ajuns în OBS, așa că OBS păstrează sunetul de până acum. Dacă AI Mixing e deschis, poate că ține ocupată placa de sunet. Închide-l, apoi încearcă din nou.",
+      "noAiMixing": "Sursa AI Mixing nu apare în nicio scenă din OBS, deci în OBS ar fi liniște. Adaugă-o întâi în OBS."
     }
   },
   "terminals": {
@@ -4211,51 +4209,6 @@
         "bufferFrames": "Buffer"
       },
       "cardAuto": "automat"
-    },
-    "import": {
-      "open": "Importă din AI Mixing",
-      "title": "Importă din AI Mixing",
-      "description": "Aduce aici mixerul lui virtual. Fișierele din AI Mixing sunt doar citite.",
-      "looking": "Se caută AI Mixing pe acest calculator…",
-      "notFound": "AI Mixing nu e pe acest calculator.",
-      "bringFiles": "Pe calculatorul unde este, copiază aceste două fișiere, apoi alege-le aici:",
-      "folders": "Se află în acest dosar:",
-      "chooseFiles": "Alege fișierele",
-      "otherFiles": "Folosește alte fișiere",
-      "foundIn": "Găsit în {{folder}}, salvat {{when}}",
-      "fromFiles": "Din {{files}}",
-      "brings": "Ce se aduce",
-      "channels_one": "{{count}} canal",
-      "channels_few": "{{count}} canale",
-      "channels_other": "{{count}} de canale",
-      "usb": "USB {{n}}",
-      "noEffects": "fără efecte",
-      "groups": "Grupuri",
-      "fx": "Magistrale de efecte",
-      "master": "Master",
-      "profiles": "Profiluri",
-      "rules": "Regulile profilurilor",
-      "rulesCount_one": "{{count}} regulă",
-      "rulesCount_few": "{{count}} reguli",
-      "rulesCount_other": "{{count}} de reguli",
-      "loudness": "Volum",
-      "card": "Placă de sunet",
-      "cardRate": "{{card}}, {{khz}} kHz",
-      "buffer": "Buffer",
-      "samples": "{{count}} eșantioane",
-      "withEffects_one": "{{name}} ({{count}} efect)",
-      "withEffects_few": "{{name}} ({{count}} efecte)",
-      "withEffects_other": "{{name}} ({{count}} de efecte)",
-      "left": "Ce nu se aduce sau merge altfel",
-      "replaces_one": "Ia locul configurației de acum ({{count}} canal). Un singur Anulează o aduce înapoi.",
-      "replaces_few": "Ia locul configurației de acum ({{count}} canale). Un singur Anulează o aduce înapoi.",
-      "replaces_other": "Ia locul configurației de acum ({{count}} de canale). Un singur Anulează o aduce înapoi.",
-      "same": "Toate acestea sunt deja aici: nu e nimic de importat.",
-      "apply": "Importă",
-      "cancel": "Renunță",
-      "done_one": "S-a importat {{count}} canal din AI Mixing.",
-      "done_few": "S-au importat {{count}} canale din AI Mixing.",
-      "done_other": "S-au importat {{count}} de canale din AI Mixing."
     }
   },
   "shown": {

@@ -40,7 +40,7 @@ function valueText(param: string, value: MixParamValue | null, t: TFunction) {
 }
 
 /** The parameters whose values are a whole part of the setup (JSON): said by name only. */
-const WHOLE = new Set([
+export const WHOLE_PARAMS: ReadonlySet<string> = new Set([
   'config',
   'inserts',
   'profiles',
@@ -60,7 +60,7 @@ export function broadcastChangeText(
   t: TFunction,
 ): BroadcastChangeText {
   const name = broadcastParamName(param, t)
-  if (WHOLE.has(param)) {
+  if (WHOLE_PARAMS.has(param)) {
     return {
       param: name,
       before: t('mixing:broadcast.changes.earlier'),
