@@ -34,9 +34,8 @@ async function closeAll(request: APIRequestContext) {
 
 async function startAgent(page: Page, agent: 'claude-code' | 'codex') {
   await page.goto('/mixing?view=agents')
-  await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
-  await page.getByTestId(`mixing-terminal-agent-${agent}`).click()
-  await page.getByTestId('mixing-terminal-start').click()
+  await page.getByTestId('mixing-terminal-new-menu').click()
+  await page.getByTestId(`mixing-terminal-new-${agent}`).click()
   const conversation = page.getByTestId('mixing-conversation')
   await expect(conversation).toHaveAttribute('data-connected', 'true')
   await expect(conversation).toHaveAttribute('data-can-input', 'true')
@@ -110,7 +109,7 @@ test.describe('Mixing › Agents: a conversation', () => {
     })
     expect((await connect.json()).data.state).toBe('connected')
     await startAgent(page, 'claude-code')
-    await expect(page.getByText('Write to Claude Code 1')).toBeVisible()
+    await expect(page.getByText('Write to Claude')).toBeVisible()
 
     // Enter sends; the reply is Markdown, drawn as such.
     await page.getByTestId('mixing-conversation-input').fill('hello hub')

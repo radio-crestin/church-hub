@@ -5,9 +5,14 @@ import {
   test,
 } from '@playwright/test'
 
+import { installFakeAgent, removeFakeAgents } from './helpers/fake-agents'
+import { startShell as startShellByApi } from './helpers/terminal-shell'
+
 /**
- * Mixing › Agents (CH-282): a view of its own in the top bar. Start a
- * shell, type in it, leave and come back to the same session, close it;
+ * Mixing › Agents (CH-282): a view of its own in the top bar, its terminals
+ * as tabs there (CH-379). + starts the kind used last at once, the arrow
+ * beside it offers Claude, Codex and Shell; nothing asks for a folder. Start
+ * a shell, type in it, leave and come back to the same session, close it;
  * drop a file on it; on a phone, the key bar types what a phone's keyboard
  * can't. The socket itself is covered by
  * mixing-terminals.api.spec.ts.
@@ -66,12 +71,8 @@ function typedBy(page: Page): () => string {
 
 async function startShell(page: Page): Promise<string> {
   await page.goto('/mixing?view=agents')
-  const card = page.getByTestId('mixing-terminal-new-card')
-  await expect(card).toBeVisible()
-  await page.getByTestId('mixing-terminal-agent-shell').click()
-  // A shell has no permission mode.
-  await expect(page.getByTestId('mixing-terminal-mode')).toHaveCount(0)
-  await page.getByTestId('mixing-terminal-start').click()
+  await page.getByTestId('mixing-terminal-new-menu').click()
+  await page.getByTestId('mixing-terminal-new-shell').click()
   const terminal = page.getByTestId('mixing-terminal')
   await expect(terminal).toHaveAttribute('data-connected', 'true')
   await expect(terminal).toHaveAttribute('data-can-input', 'true')
@@ -109,7 +110,7 @@ test.describe('Mixing › Agents', () => {
       .toContain('church-42-hub')
     await expect(page).toHaveURL(/view=agents/)
 
-    // Find opens from the status bar and closes with Escape.
+    // Find opens from the control bar and closes with Escape.
     await page.getByTestId('mixing-terminal-search-open').click()
     await expect(page.getByTestId('mixing-terminal-search')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -130,7 +131,94 @@ test.describe('Mixing › Agents', () => {
       .getByRole('button', { name: /^(Close|Închide)$/ })
       .click()
     await expect(page.getByTestId(`mixing-terminal-tab-${id}`)).toHaveCount(0)
-    await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
+    await expect(page.getByTestId('mixing-terminals-empty')).toBeVisible()
+  })
+
+  test('+ starts the kind used last at once, Claude the first time, and says how to install one that is missing', async ({
+    page,
+  }) => {
+    removeFakeAgents()
+    try {
+      await page.goto('/mixing?view=agents')
+      const add = page.getByTestId('mixing-terminal-new')
+      const tabs = page.getByTestId('mixing-terminal-sessions').getByRole('tab')
+      await add.click()
+      const problem = page.getByTestId('mixing-terminal-problem')
+      await expect(problem).toContainText('@anthropic-ai/claude-code')
+      await expect(tabs).toHaveCount(0)
+
+      // Installed since: the same press starts it, and the notice goes.
+      installFakeAgent('claude')
+      await add.click()
+      await expect(tabs).toHaveText([/^Claude/])
+      await expect(problem).toHaveCount(0)
+      await expect(page.getByTestId('mixing-conversation-input')).toBeFocused()
+
+      // The menu has the three kinds, nothing else.
+      const menu = page.getByTestId('mixing-terminal-new-menu')
+      await menu.click()
+      await expect(page.getByRole('menuitem')).toHaveText([
+        /^Claude/,
+        /^Codex/,
+        /^Shell/,
+      ])
+      await page.getByTestId('mixing-terminal-new-shell').click()
+      await expect(tabs).toHaveCount(2)
+      await add.click()
+      await expect(tabs).toHaveText([/^Claude/, /^Shell/, /^Shell 2/])
+      await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true')
+    } finally {
+      removeFakeAgents()
+    }
+  })
+
+  test('the tabs switch with one press and from the keyboard, even out of a terminal, and the one beside takes over on close', async ({
+    page,
+    request,
+  }) => {
+    const ids: string[] = []
+    for (let n = 0; n < 3; n++) ids.push(await startShellByApi(request))
+    const [first, second, third] = ids
+    await page.goto('/mixing?view=agents')
+    const tab = (id: string) => page.getByTestId(`mixing-terminal-tab-${id}`)
+    const terminal = page.getByTestId('mixing-terminal')
+    const shows = async (id: string) => {
+      await expect(terminal).toHaveAttribute('data-terminal-id', id)
+      await expect(tab(id)).toHaveAttribute('aria-selected', 'true')
+    }
+    const typesInTerminal = () =>
+      expect(terminal.locator('.xterm-helper-textarea')).toBeFocused()
+
+    await tab(first).click()
+    await shows(first)
+    await typesInTerminal()
+
+    // Out of the terminal, which takes every other key.
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+    await page.keyboard.press(`${mod}+Shift+BracketRight`)
+    await shows(second)
+    await typesInTerminal()
+    await page.keyboard.press(`${mod}+Shift+BracketLeft`)
+    await shows(first)
+
+    // On the tabs, the arrows go around and the tabs keep the keyboard.
+    await tab(first).focus()
+    await page.keyboard.press('ArrowLeft')
+    await shows(third)
+    await expect(tab(third)).toBeFocused()
+    await page.keyboard.press('Home')
+    await shows(first)
+
+    await page.keyboard.press('Delete')
+    await page
+      .getByTestId('mixing-terminal-confirm-close')
+      .getByRole('button', { name: /^(Close|Închide)$/ })
+      .click()
+    await expect(tab(first)).toHaveCount(0)
+    await shows(second)
+    // The others still run.
+    await expect(tab(second)).toHaveAttribute('data-running', 'true')
+    await expect(tab(third)).toHaveAttribute('data-running', 'true')
   })
 
   test('Agents sits in the top bar, and Settings no longer lists terminals', async ({
@@ -140,7 +228,9 @@ test.describe('Mixing › Agents', () => {
     await page.getByTestId('sidebar-mixing-view-agents').click()
     await expect(page).toHaveURL(/view=agents/)
     await expect(page.getByTestId('mixing-view-panel-agents')).toBeVisible()
-    await expect(page.getByTestId('mixing-terminal-new-card')).toBeVisible()
+    await expect(
+      page.getByTestId('mixing-control-bar').getByTestId('mixing-terminal-new'),
+    ).toBeVisible()
     await page.getByTestId('sidebar-mixing-view-settings').click()
     await expect(page.getByTestId('mixing-setup-section-devices')).toBeVisible()
     await expect(
@@ -319,6 +409,35 @@ test.describe('Mixing › Agents', () => {
       await expect(
         page.getByTestId('mixing-terminal-screen').locator('.xterm-rows'),
       ).toContainText('phone-42')
+    })
+
+    test('with more tabs than fit, the one shown is in view and + stays beside them', async ({
+      page,
+      request,
+    }) => {
+      const ids: string[] = []
+      for (let n = 0; n < 8; n++) ids.push(await startShellByApi(request))
+      await page.goto('/mixing?view=agents')
+      const tab = (id: string) => page.getByTestId(`mixing-terminal-tab-${id}`)
+      await expect(tab(ids[7])).toBeInViewport({ ratio: 1 })
+      await expect(tab(ids[0])).not.toBeInViewport()
+      for (const id of [
+        'mixing-terminal-new',
+        'mixing-terminal-new-menu',
+        `mixing-terminal-close-${ids[7]}`,
+      ]) {
+        const target = page.getByTestId(id)
+        await expect(target).toBeInViewport({ ratio: 1 })
+        const box = await target.boundingBox()
+        expect(box?.height).toBeGreaterThanOrEqual(44)
+        expect(box?.width).toBeGreaterThanOrEqual(44)
+      }
+      // The page itself never scrolls sideways.
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0)
     })
   })
 })

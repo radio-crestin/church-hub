@@ -56,8 +56,8 @@ async function applyChanges(request: APIRequestContext) {
 
 async function startClaude(page: Page) {
   await page.goto('/mixing?view=agents')
-  await page.getByTestId('mixing-terminal-agent-claude-code').click()
-  await page.getByTestId('mixing-terminal-start').click()
+  await page.getByTestId('mixing-terminal-new-menu').click()
+  await page.getByTestId('mixing-terminal-new-claude-code').click()
   const conversation = page.getByTestId('mixing-conversation')
   await expect(conversation).toHaveAttribute('data-can-input', 'true')
   return conversation
