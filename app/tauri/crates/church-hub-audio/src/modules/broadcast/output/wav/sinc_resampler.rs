@@ -47,7 +47,7 @@ impl SincResampler {
             let from = whole + 1 - self.half;
             let around = &self.pending[2 * from..2 * (from + taps)];
             let (mut left, mut right) = (0.0f32, 0.0f32);
-            for ((frame, a), b) in around.chunks_exact(2).zip(near).zip(next) {
+            for ((frame, a), b) in around.as_chunks::<2>().0.iter().zip(near).zip(next) {
                 let tap = a + (b - a) * part;
                 left += frame[0] * tap;
                 right += frame[1] * tap;

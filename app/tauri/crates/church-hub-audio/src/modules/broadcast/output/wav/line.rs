@@ -59,8 +59,8 @@ impl Line {
 
     pub fn append(&self, stereo: &[f32]) {
         let mut sound = self.sound.lock().expect("feed line");
-        for frame in stereo.chunks_exact(2) {
-            sound.put([frame[0], frame[1]]);
+        for frame in stereo.as_chunks::<2>().0 {
+            sound.put(*frame);
         }
         let made = sound.made - HOLD_FRAMES;
         let off = sound.clock.block(Instant::now(), made);
