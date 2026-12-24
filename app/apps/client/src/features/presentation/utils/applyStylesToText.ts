@@ -1,13 +1,5 @@
+import { BOLD_RUN_CSS, UNDERLINE_CSS } from './underlineStyle'
 import type { TextStyleRange } from '../types'
-
-/**
- * Underline drawn the same on every screen: thickness and offset scale with
- * the font, so the 300 px projector text and the small preview look alike,
- * and the line runs straight through descenders and cedillas (ş, ţ) instead
- * of breaking around them.
- */
-const UNDERLINE_STYLE =
-  'text-decoration-line: underline; text-decoration-thickness: 0.07em; text-underline-offset: 0.14em; text-decoration-skip-ink: none;'
 
 /**
  * Apply text style ranges to plain text, returning HTML with styling tags.
@@ -82,13 +74,13 @@ function wrapPiece(html: string, covering: TextStyleRange[]): string {
 
   let wrapped = html
   if (underline) {
-    wrapped = `<u data-highlight-id="${escapeHtml(underline.id)}" style="${UNDERLINE_STYLE}">${wrapped}</u>`
+    wrapped = `<u data-highlight-id="${escapeHtml(underline.id)}" style="${UNDERLINE_CSS}">${wrapped}</u>`
   }
   if (italic) {
     wrapped = `<em data-highlight-id="${escapeHtml(italic.id)}">${wrapped}</em>`
   }
   if (bold) {
-    wrapped = `<strong data-highlight-id="${escapeHtml(bold.id)}">${wrapped}</strong>`
+    wrapped = `<strong data-highlight-id="${escapeHtml(bold.id)}" style="${BOLD_RUN_CSS}">${wrapped}</strong>`
   }
   if (scaled.length > 0) {
     wrapped = `<span data-highlight-id="${escapeHtml(scaled[scaled.length - 1].id)}" style="font-size: ${fontScale}em;">${wrapped}</span>`
