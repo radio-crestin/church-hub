@@ -77,7 +77,11 @@ interface Recording {
 
 interface List {
   recordings: Recording[]
-  aiMixingImport: { recordings: number; done: number; waiting: Said | null } | null
+  aiMixingImport: {
+    recordings: number
+    done: number
+    waiting: Said | null
+  } | null
 }
 
 async function tool<T>(
