@@ -11,7 +11,7 @@ interface ColorSwatchesProps {
 export function ColorSwatches({ color, onChange }: ColorSwatchesProps) {
   const { t } = useTranslation()
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2.5">
       {MARKUP_COLORS.map(({ value, nameKey }) => (
         <button
           key={value}

@@ -2345,7 +2345,7 @@ export function createFetchHandler(): (
     if (songLibraryResponse) return handleCors(req, songLibraryResponse)
 
     // What people send with the sidebar's Feedback button
-    const feedbackResponse = await handleFeedbackRoutes(req, url)
+    const feedbackResponse = await handleFeedbackRoutes(req, url, _context)
     if (feedbackResponse) return handleCors(req, feedbackResponse)
 
     // Songs shared by a link: their public page (T-177)

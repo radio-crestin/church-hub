@@ -115,7 +115,7 @@ export function FeedbackDialog({
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col gap-4 px-4 sm:px-6 pb-4 sm:pb-6"
+          className="flex flex-col gap-4 px-4 sm:px-6"
         >
           <ScreenshotMarkup
             screenshot={screenshot}
@@ -137,9 +137,6 @@ export function FeedbackDialog({
             onChange={(email) => onValuesChange({ ...values, email })}
             disabled={isSending}
           />
-          <p className="text-xs text-fg-label">
-            {t('common:feedback.privateNotice')}
-          </p>
           {errorKey && (
             <p
               data-testid="feedback-error"
@@ -150,15 +147,14 @@ export function FeedbackDialog({
             </p>
           )}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-            {missingKey && (
-              <span
-                data-testid="feedback-missing-hint"
-                className="text-center text-xs text-fg-label sm:text-right"
-              >
-                {t(missingKey)}
-              </span>
-            )}
+          {/* Always in reach, however tall the picture is. */}
+          <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-line bg-panel px-4 py-3 sm:-mx-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p
+              data-testid={missingKey ? 'feedback-missing-hint' : undefined}
+              className="text-xs text-fg-label"
+            >
+              {t(missingKey ?? 'common:feedback.privateNotice')}
+            </p>
             <Button
               type="submit"
               data-testid="feedback-submit"

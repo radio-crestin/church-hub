@@ -299,6 +299,13 @@ test.describe
       await expect(page.getByRole('alertdialog')).toHaveCount(0)
       await page.close()
 
+      // Feedback can't leave: the app says so, and keeps what was typed.
+      const feedback = await api.post('/api/feedback', {
+        data: { message: 'e2e feedback' },
+      })
+      expect(feedback.status()).toBe(503)
+      expect((await feedback.json()).code).toBe('service_unreachable')
+
       // The relay is down too: phones on the church Wi-Fi come in directly.
       await expect
         .poll(async () => (await backendStatus()).relay.unreachableSince)

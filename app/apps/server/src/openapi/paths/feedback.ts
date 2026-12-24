@@ -51,6 +51,7 @@ export const feedbackPaths = {
         '201': { description: 'Received' },
         '400': error('Nothing to send, or an invalid field (invalid_request)'),
         '401': error('Not signed in'),
+        '403': error('A projector window or a screen link, not a person'),
         '413': error('The picture is too large (too_large)'),
         '429': error('Too much feedback from this network (rate_limited)'),
         '503': error('The backend does not answer (service_unreachable)'),
