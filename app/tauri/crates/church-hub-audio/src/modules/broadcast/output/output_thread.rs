@@ -1,6 +1,5 @@
 //! The output thread: paced by the card (a tap of the backup inputs, read like the mix's), it takes each finished
-//! mix block from a short queue, makes the backup leg, switches between them (tier 1) and hands the result to the
-//! feeds. A mix block that isn't there in time is a miss: the backup goes on air, so the stream never stops.
+//! mix block from a short queue, makes the backup leg, switches between them and hands the result to the feed. A mix block that isn't there in time is a miss: the backup goes on air, so the stream never stops.
 
 use super::backup_leg::BackupLeg;
 use super::feed::Feed;
@@ -26,8 +25,7 @@ pub struct OutputThread {
     pub mix: rtrb::Consumer<f32>,
     pub leg: BackupLeg,
     pub switch: Switch,
-    pub mix_feed: Option<Feed>,
-    pub backup_feed: Option<Feed>,
+    pub feed: Feed,
     pub shared: Arc<OutputShared>,
     pub latency: Arc<std::sync::atomic::AtomicUsize>,
     pub out: Out,
@@ -99,12 +97,7 @@ fn run(mut t: OutputThread) {
             if let Some(change) = change {
                 announce(&t.shared, &t.out, t.switch.leg, change);
             }
-            if let Some(feed) = t.mix_feed.as_mut() {
-                feed.push(&out_block);
-            }
-            if let Some(feed) = t.backup_feed.as_mut() {
-                feed.push(backup);
-            }
+            t.feed.push(&out_block);
         }
         pending.drain(..whole * BLOCK * width);
     }
