@@ -4,19 +4,22 @@ import { limitConcurrency } from './limitConcurrency'
 import type { BackgroundMediaKind } from '../service'
 
 /**
- * How many files' stills are kept. Each is a canvas at most STILL_MAX_WIDTH
- * wide (under 1 MB), so this bounds them at some 40 MB: enough for a theme's
- * nine slides and the files on screen in the media picker.
+ * How many files' stills are kept. Each is a file of some 100 KB (a video's in
+ * the desktop app a canvas, under 1 MB): enough for a theme's nine slides and
+ * the files on screen in the media picker.
  */
 export const MAX_MEDIA_STILLS = 40
 
 /** Files loaded at once: a gallery of large ones must not hold up the page. */
 const CAPTURES_AT_ONCE = 2
 
+/** A small picture: its URL, or a canvas to copy when it can't be a file. */
+export type MediaStillPicture = string | HTMLCanvasElement
+
 const CAPTURE = { image: captureImageStill, video: captureVideoStill }
 
 /** The latest-used last (ids are content-unique). */
-const stills = new Map<string, Promise<HTMLCanvasElement>>()
+const stills = new Map<string, Promise<MediaStillPicture>>()
 const queued = limitConcurrency(CAPTURES_AT_ONCE)
 
 /**
@@ -37,7 +40,7 @@ const queued = limitConcurrency(CAPTURES_AT_ONCE)
 export function getMediaStill(
   kind: BackgroundMediaKind,
   src: string,
-): Promise<HTMLCanvasElement> {
+): Promise<MediaStillPicture> {
   const cached = stills.get(src)
   if (cached) {
     stills.delete(src)
@@ -51,7 +54,17 @@ export function getMediaStill(
     if (stills.get(src) === still) stills.delete(src)
   })
   while (stills.size > MAX_MEDIA_STILLS) {
-    stills.delete(stills.keys().next().value as string)
+    const [oldSrc, old] = stills.entries().next().value as [
+      string,
+      Promise<MediaStillPicture>,
+    ]
+    stills.delete(oldSrc)
+    old.then((picture) => freeStill(oldSrc, picture)).catch(() => {})
   }
   return still
+}
+
+/** Frees a still's file; one shown as it is (captureImageStill) isn't ours. */
+function freeStill(src: string, still: MediaStillPicture) {
+  if (typeof still === 'string' && still !== src) URL.revokeObjectURL(still)
 }

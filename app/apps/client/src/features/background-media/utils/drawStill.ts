@@ -1,17 +1,20 @@
-/** Widest still kept: thumbnails are far smaller, and a frame costs w×h×4 bytes. */
-export const STILL_MAX_WIDTH = 640
+/** Widest still kept: thumbnails are far smaller. */
+const STILL_MAX_WIDTH = 640
 
-/** A loaded image or video frame as a canvas at most STILL_MAX_WIDTH wide. */
-export function drawStill(
-  source: HTMLImageElement | HTMLVideoElement | ImageBitmap,
+/** Draws an image or a video frame on a canvas, at most STILL_MAX_WIDTH wide. */
+export function drawStill<T extends HTMLCanvasElement | OffscreenCanvas>(
+  canvas: T,
+  source: HTMLVideoElement | ImageBitmap,
   width: number,
   height: number,
-): HTMLCanvasElement {
+): T {
   const scale = Math.min(1, STILL_MAX_WIDTH / (width || 1))
-  const canvas = document.createElement('canvas')
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
-  const context = canvas.getContext('2d')
+  const context = canvas.getContext('2d') as
+    | CanvasRenderingContext2D
+    | OffscreenCanvasRenderingContext2D
+    | null
   if (context) {
     context.imageSmoothingQuality = 'high'
     context.drawImage(source, 0, 0, canvas.width, canvas.height)

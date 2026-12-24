@@ -232,7 +232,7 @@ test.describe('Slide templates', () => {
       const still = slide('bible').getByTestId('screen-background-image-still')
       await expect(still).toHaveAttribute('data-ready', 'true')
       expect(
-        await still.evaluate((el) => (el as HTMLCanvasElement).width),
+        await still.evaluate((el) => (el as HTMLImageElement).naturalWidth),
       ).toBeLessThanOrEqual(640)
 
       // An edit shows on its own slide in the strip, and only there.
