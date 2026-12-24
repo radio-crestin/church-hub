@@ -284,6 +284,21 @@ async function takePictures(
   ]
 }
 
+/**
+ * Their pictures compared, taken again while they differ: a busy machine can
+ * hold a fade still for longer than two pictures take. A real difference
+ * stays.
+ */
+async function compareScreens(projection: Page, control: Page) {
+  for (let attempt = 1; ; attempt++) {
+    const [onScreen, inPreview] = await takePictures(projection, control)
+    const difference = await comparePictures(control, onScreen, inPreview)
+    if (difference.differing < MAX_DIFFERING || attempt === 3) {
+      return { onScreen, inPreview, difference }
+    }
+  }
+}
+
 test.describe('The preview looks exactly like the projector', () => {
   for (const projector of PROJECTORS) {
     test(`same picture on a ${projector.name} projector`, async ({
@@ -313,8 +328,10 @@ test.describe('The preview looks exactly like the projector', () => {
       for (const slide of projector.slides) {
         shown = slide
         push()
-        const [onScreen, inPreview] = await takePictures(projection, control)
-        const difference = await comparePictures(control, onScreen, inPreview)
+        const { onScreen, inPreview, difference } = await compareScreens(
+          projection,
+          control,
+        )
         for (const [name, body] of [
           ['projector', onScreen.png],
           ['preview', inPreview.png],

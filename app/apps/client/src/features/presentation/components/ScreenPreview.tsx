@@ -124,7 +124,9 @@ export function ScreenPreview({
   return (
     <div ref={containerRef} className="absolute inset-0 overflow-hidden">
       <div
-        className="absolute left-0 top-0 origin-top-left"
+        // A highlight is drawn word by word; shrunk, hairlines showed between
+        // the words, so each reaches a pixel under the next. No text moves.
+        className="absolute left-0 top-0 origin-top-left [&_mark]:-mr-px [&_mark]:pr-px"
         style={{
           width: layout.width,
           height: layout.height,
