@@ -35,9 +35,9 @@ interface Element {
 }
 type Layouts = Record<string, Record<string, Element | undefined> | undefined>
 
-function log(message: string) {
+function log(message: string, level: 'info' | 'warning' = 'info') {
   // biome-ignore lint/suspicious/noConsole: migration logging
-  console.log(`[song-title-key-in-reference-color:info] ${message}`)
+  console.log(`[song-title-key-in-reference-color:${level}] ${message}`)
 }
 
 function sitsIn(element: Element, box: Box): boolean {
@@ -93,6 +93,27 @@ function updateLayouts(layouts: Layouts, onStage: boolean): boolean {
 }
 
 /**
+ * The template's layouts updated, or null when there is nothing to update. The
+ * API saves layouts as they come, so one may hold anything (a number for a
+ * colour, null): it stays as it is, for it must never keep the app from starting.
+ */
+function updatedLayouts(template: {
+  id: number
+  layouts: string
+  stage: number
+}): string | null {
+  try {
+    const layouts = JSON.parse(template.layouts) as Layouts
+    return updateLayouts(layouts, template.stage === 1)
+      ? JSON.stringify(layouts)
+      : null
+  } catch (error) {
+    log(`Template ${template.id} left as it is: ${error}`, 'warning')
+    return null
+  }
+}
+
+/**
  * The song's title and key take the Bible reference's colour, and the stage's
  * title sits at the bottom like on the other screens. Each value changes only
  * where a template still holds the old default: a colour or place the church
@@ -113,11 +134,11 @@ export function songTitleKeyInReferenceColor(db: Database): void {
   db.transaction(() => {
     let updated = 0
     for (const template of templates) {
-      const layouts = JSON.parse(template.layouts) as Layouts
-      if (!updateLayouts(layouts, template.stage === 1)) continue
+      const layouts = updatedLayouts(template)
+      if (!layouts) continue
       db.run(
         'UPDATE slide_templates SET layouts = ?, updated_at = unixepoch() WHERE id = ?',
-        [JSON.stringify(layouts), template.id],
+        [layouts, template.id],
       )
       updated++
     }

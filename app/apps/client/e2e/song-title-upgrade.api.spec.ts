@@ -201,4 +201,39 @@ test.describe('the upgrade of saved screens', () => {
     // The projector's own title has that place by design
     expect(placeOf(saved().get('Main')!.layouts.song.songTitle).top).toBe(91.5)
   })
+
+  test('starts whatever a saved design holds, and still updates the others', async () => {
+    const broken = [
+      '{"song":{"songTitle":{"style":{"color":1}}}}',
+      '{"bible":{"referenceText":{"style":{"color":{}}}},"song":{"songTitle":{"style":{"color":"#cbd3de"}}}}',
+      '{"song":{"songTitle":{"style":"red"},"songKey":{"style":7}}}',
+      'null',
+      'not json',
+    ]
+    const ids: number[] = []
+    await restartAfter((db) => {
+      const { id, layouts } = templates(db).get('Main')!
+      layouts.song.songTitle.style.color = OLD_TITLE_COLOR
+      db.prepare('UPDATE slide_templates SET layouts = ? WHERE id = ?').run(
+        JSON.stringify(layouts),
+        id,
+      )
+      for (const [i, text] of broken.entries()) {
+        const added = db
+          .prepare('INSERT INTO slide_templates (name, layouts) VALUES (?, ?)')
+          .run(`Broken ${i}`, text)
+        ids.push(Number(added.lastInsertRowid))
+      }
+      db.prepare('DELETE FROM app_settings WHERE key = ?').run(MIGRATION_KEY)
+    })
+    // It answers again (restartAfter waits for that), with the good one updated
+    const db = new DatabaseSync(server.databasePath, { readOnly: true })
+    const layoutsOf = (id: number) =>
+      db.prepare('SELECT layouts FROM slide_templates WHERE id = ?').get(id)
+        ?.layouts
+    expect(ids.map(layoutsOf)).toEqual(broken)
+    const { layouts } = templates(db).get('Main')!
+    expect(layouts.song.songTitle.style.color).toBe('#ffe100')
+    db.close()
+  })
 })
