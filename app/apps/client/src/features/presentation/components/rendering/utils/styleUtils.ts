@@ -7,6 +7,7 @@ import type {
   TextStyle,
 } from '../../../types'
 import { getFontFamilyStack } from '../../../utils/getFontFamilyStack'
+import { underlineStyle } from '../../../utils/underlineStyle'
 
 interface ScreenDimensions {
   width: number
@@ -80,7 +81,7 @@ export function getTextStyleCSS(style: TextStyle): React.CSSProperties {
     color: style.color,
     fontWeight: style.bold ? 'bold' : 'normal',
     fontStyle: style.italic ? 'italic' : 'normal',
-    textDecoration: style.underline ? 'underline' : 'none',
+    ...underlineStyle(style),
     textAlign: style.alignment,
     lineHeight: style.lineHeight,
     textShadow: style.shadow ? '2px 2px 4px rgba(0,0,0,0.5)' : 'none',

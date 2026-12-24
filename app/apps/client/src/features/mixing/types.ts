@@ -190,7 +190,6 @@ export type MixingPane = 'browser' | 'detail' | 'changes' | 'agent'
 export type ChangeSource = 'operator' | 'automation' | 'undo' | 'ai' | 'console'
 
 export type SkipReason =
-  | 'locked'
   | 'protected'
   | 'step_too_large'
   | 'rate_limited'
@@ -237,14 +236,6 @@ export interface ChangePage {
   changes: MixChange[]
   /** Pass as `before` for the older page; null on the last one. */
   nextBefore: number | null
-}
-
-/** A parameter the operator moved: automation leaves it alone until resumed. */
-export interface MixLock {
-  key: string
-  target: MixTarget
-  param: string
-  since: number
 }
 
 export interface UndoRefusal {
@@ -399,17 +390,6 @@ export interface MixLocator {
   id: number
   name: string
   at: number
-}
-
-/** Which changes the Changes view shows: by who, which strip, since when. */
-export interface ChangeFilter {
-  sources?: ChangeSource[]
-  /** Strip keys: `channel:3`. */
-  targets?: string[]
-  since?: number
-  until?: number
-  /** The mixers they went to, by id (a saved console's, `virtual`). */
-  mixers?: string[]
 }
 
 /** A text in a plan: a message key under the `plan.` keys of the mixing namespace, and its params (said by utils/planText): a Host FX or monitor routing plan's purposes, notes and warnings. */

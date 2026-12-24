@@ -85,11 +85,9 @@ test.describe('Mixing: the console and the virtual mixer, with configurations', 
       connectFreshPracticeMixer(request),
     )
     expect(status.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 

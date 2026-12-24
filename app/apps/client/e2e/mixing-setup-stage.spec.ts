@@ -241,7 +241,7 @@ test.describe('Mixing setup: stage', () => {
       const description = header.locator('p')
       await expect(header.getByTestId(button)).toBeVisible()
       const text = await description.innerText()
-      await expect(description).toHaveAttribute('title', text)
+      await expect(description).toHaveAttribute('data-tooltip', text)
       const line = await description.boundingBox()
       const add = await header.getByTestId(button).boundingBox()
       if (!line || !add) throw new Error(`${section}: nothing drawn`)
@@ -260,7 +260,7 @@ test.describe('Mixing setup: stage', () => {
         .getByTestId('mixing-setup-devices')
         .getByTestId('page-header')
         .locator('p'),
-    ).not.toHaveAttribute('title', /./)
+    ).not.toHaveAttribute('data-tooltip', /./)
   })
 
   test('on a phone the description sits above the buttons and every item opens', async ({

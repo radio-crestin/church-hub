@@ -42,7 +42,7 @@ export function ScreenTabs({ screens, selectedId, onSelect }: ScreenTabsProps) {
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${
                 screen.isActive ? 'bg-ok' : 'bg-fg-hint'
               }`}
-              title={
+              data-tooltip={
                 screen.isActive
                   ? t('settings:sections.screens.status.open')
                   : t('settings:sections.screens.status.closed')

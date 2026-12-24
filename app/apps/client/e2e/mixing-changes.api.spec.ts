@@ -8,10 +8,10 @@ import { TEST_DB_PATH } from '../playwright.config'
 
 /**
  * Changes, Undo and the safety guard on the practice mixer: every write is
- * logged and can be undone; a move made on the console (another app writing
- * the practice mixer's scene) locks that parameter from automation until it
- * is resumed; automation never mutes or lowers the main or the preacher's
- * channel, nor moves a level too far or too often.
+ * logged and can be undone, and so is a move made on the console (another app
+ * writing the practice mixer's scene); nothing is held after a move by hand;
+ * automation never mutes or lowers the main or the preacher's channel, nor
+ * moves a level too far or too often.
  */
 
 interface Strip {
@@ -79,12 +79,6 @@ async function changes(request: APIRequestContext): Promise<Change[]> {
   return (await res.json()).data.changes
 }
 
-async function lockKeys(request: APIRequestContext): Promise<string[]> {
-  const res = await request.get('/api/mixing/locks')
-  expect(res.status()).toBe(200)
-  return ((await res.json()).data as { key: string }[]).map((l) => l.key)
-}
-
 /** Someone moving a fader on the console: another app writing the practice mixer. */
 async function moveOnConsole(address: string, value: number): Promise<void> {
   const desk = new MockDriver(
@@ -101,7 +95,6 @@ test.describe('Mixing: changes, undo and the operator', () => {
   test.beforeAll(async ({ request }) => {
     const res = await connectFreshPracticeMixer(request)
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.put('/api/mixing/safety', {
       data: { preacherChannel: null },
     })
@@ -199,22 +192,14 @@ test.describe('Mixing: changes, undo and the operator', () => {
     })
     expect(forced.status()).toBe(200)
     expect((await strip(request, 11)).level).toBeCloseTo(was.level, 0)
-    // The person's own change held the parameter: give it back.
-    expect(await lockKeys(request)).toContain('channel:11:level')
-    await request.post('/api/mixing/locks/resume', {
-      data: { keys: ['channel:11:level'] },
-    })
   })
 
-  test('a move on the console locks the parameter, and automation skips it', async ({
+  test('a move on the console is logged, and holds nothing from automation', async ({
     request,
   }) => {
     // The practice mixer keeps its values between runs: a move that changes it.
     const desk = (await strip(request, 12)).level > -15.5 ? -16 : -15
     await moveOnConsole('/ch/12/mix/fader', desk)
-    await expect
-      .poll(() => lockKeys(request), { timeout: 5000 })
-      .toContain('channel:12:level')
     // Logged as the operator's, on the console.
     await expect
       .poll(
@@ -229,33 +214,18 @@ test.describe('Mixing: changes, undo and the operator', () => {
       )
       .toBeCloseTo(desk, 0)
 
-    const skipped = await automation(request, [level(12, -12)])
-    expect(skipped.applied).toEqual([])
-    expect(skipped.skipped[0]).toMatchObject({
-      status: 'skipped',
-      skipReason: 'locked',
+    const auto = await automation(request, [level(12, -12)])
+    expect(auto.skipped).toEqual([])
+    expect(auto.applied).toHaveLength(1)
+    // A person's move in Church Hub holds nothing either.
+    const moved = await request.post('/api/mixing/apply', {
+      data: { changes: [level(12, -14)] },
     })
-    expect((await strip(request, 12)).level).toBeCloseTo(desk, 0)
-    // Only that parameter: its mute switch still follows automation.
-    const was = await strip(request, 12)
-    const mute = await automation(request, [
-      { target: channel(12), param: 'on', value: !was.on },
-    ])
-    expect(mute.applied).toHaveLength(1)
-    await automation(request, [
-      { target: channel(12), param: 'on', value: was.on },
-    ])
-  })
-
-  test('resume gives the parameter back to automation', async ({ request }) => {
-    const res = await request.post('/api/mixing/locks/resume', {
-      data: { keys: ['channel:12:level'] },
-    })
-    expect((await res.json()).data.resumed).toEqual(['channel:12:level'])
-    expect(await lockKeys(request)).not.toContain('channel:12:level')
-    const applied = await automation(request, [level(12, -12)])
-    expect(applied.applied).toHaveLength(1)
-    expect((await strip(request, 12)).level).toBeCloseTo(-12, 0)
+    expect(moved.status()).toBe(200)
+    const again = await automation(request, [level(12, -11)])
+    expect(again.skipped).toEqual([])
+    expect((await strip(request, 12)).level).toBeCloseTo(-11, 0)
+    expect((await request.get('/api/mixing/locks')).status()).toBe(404)
   })
 
   test('safety sees through raw names: mix/on, mix/fader and console addresses', async ({
@@ -289,23 +259,6 @@ test.describe('Mixing: changes, undo and the operator', () => {
     expect(step.skipped[0]).toMatchObject({
       skipReason: 'step_too_large',
       change: { param: 'level' },
-    })
-
-    // The operator's lock holds the parameter by any of its names.
-    // Somewhere the fader isn't (the practice mixer keeps its scene between runs).
-    const moved =
-      Math.abs((await strip(request, 18)).level + 25) < 1 ? -30 : -25
-    await moveOnConsole('/ch/18/mix/fader', moved)
-    await expect
-      .poll(() => lockKeys(request), { timeout: 5000 })
-      .toContain('channel:18:level')
-    const held = await automation(request, [
-      { target: { kind: 'console' }, param: '/ch/18/mix/fader', value: -24 },
-    ])
-    expect(held.skipped[0]?.skipReason).toBe('locked')
-    expect((await strip(request, 18)).level).toBeCloseTo(moved, 0)
-    await request.post('/api/mixing/locks/resume', {
-      data: { keys: ['channel:18:level'] },
     })
   })
 
@@ -387,6 +340,11 @@ test.describe('Mixing: changes, undo and the operator', () => {
     const lastAi = ai.find((change) => change.status === 'applied')?.at ?? 0
     const settle = lastAi + limits.minAiSetIntervalMs - Date.now()
     if (settle > 0) await new Promise((resolve) => setTimeout(resolve, settle))
+    // A person's move just before holds nothing from the agent.
+    const { on } = await strip(request, 3)
+    await request.post('/api/mixing/apply', {
+      data: { changes: [{ target: channel(3), param: 'on', value: !on }] },
+    })
     const hat = await strip(request, 3)
     const first = await automation(
       request,
@@ -401,16 +359,10 @@ test.describe('Mixing: changes, undo and the operator', () => {
     )
     expect(tooSoon.skipped[0]?.skipReason).toBe('rate_limited')
     await request.post(`/api/mixing/changes/groups/${first.groupId}/undo`)
-    await request.post('/api/mixing/locks/resume', {
-      data: { keys: ['channel:3:on'] },
-    })
     expect((await strip(request, 3)).on).toBe(hat.on)
   })
 
-  test('undoing and resuming need mixing.control', async ({
-    request,
-    baseURL,
-  }) => {
+  test('undoing needs mixing.control', async ({ request, baseURL }) => {
     const created = await request.post('/api/users', {
       data: {
         name: `E2E mixing viewer ${Date.now()}`,
@@ -431,7 +383,6 @@ test.describe('Mixing: changes, undo and the operator', () => {
           body: body === undefined ? undefined : JSON.stringify(body),
         })
       expect((await call('GET', '/api/mixing/changes')).status).toBe(200)
-      expect((await call('GET', '/api/mixing/locks')).status).toBe(200)
       expect(
         (await call('POST', `/api/mixing/changes/${latest?.id}/undo`)).status,
       ).toBe(403)
@@ -442,9 +393,6 @@ test.describe('Mixing: changes, undo and the operator', () => {
             `/api/mixing/changes/groups/${latest?.groupId}/undo`,
           )
         ).status,
-      ).toBe(403)
-      expect(
-        (await call('POST', '/api/mixing/locks/resume', { all: true })).status,
       ).toBe(403)
     } finally {
       await request.delete(`/api/users/${user.id}`)
@@ -484,14 +432,12 @@ test.describe('Mixing: the log keeps only real changes', () => {
       data: { kind: 'practice' },
     })
     expect((await res.json()).data.state).toBe('connected')
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.put('/api/mixing/safety', {
       data: { preacherChannel: null },
     })
   })
 
   test.afterAll(async ({ request }) => {
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
     await request.post('/api/mixing/disconnect')
   })
 
@@ -516,8 +462,7 @@ test.describe('Mixing: the log keeps only real changes', () => {
   test('a group keeps only its real changes, and one with none logs nothing', async ({
     request,
   }) => {
-    // Strips no other test here writes, free of the operator's locks.
-    await request.post('/api/mixing/locks/resume', { data: { all: true } })
+    // Strips no other test here writes.
     // Strip 3 asked for the value it has, strip 4 for a new one.
     const kept = (await strip(request, 3)).level
     const was = (await strip(request, 4)).level

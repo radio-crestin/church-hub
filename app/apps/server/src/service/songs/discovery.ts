@@ -85,8 +85,8 @@ function buildLibraryExactIndex(): LibraryExactIndex {
   return { bySourceSong, byContentHash, byFilename, byNormalizedTitle }
 }
 
-/** Whether the candidate exactly matches a library song by filename or title (no source, no lyrics: the caller has neither). */
-function isExactLibraryMatch(
+/** Whether the candidate exactly matches a library song by filename or title (no lyrics: the caller has none). */
+function hasExactName(
   index: LibraryExactIndex,
   candidate: { title: string; sourceFilename: string | null },
 ): boolean {
@@ -128,22 +128,32 @@ export function matchCandidatesAgainstLibrary(
 /**
  * Matches batch after batch against the library as it was at the first:
  * its exact indexes built once (a song source's check matches thousands of
- * songs a batch at a time, so they are never all in memory).
+ * songs a batch at a time, so they are never all in memory). Without
+ * `nameIsEnough`, a song of which the library has only the file name or the
+ * title (another book's version, or another song) is 'similar' to that one
+ * instead of being it.
  */
-export function createLibraryMatcher(): (
+export function createLibraryMatcher({
+  nameIsEnough = true,
+} = {}): (
   candidates: readonly DiscoveryCandidateInput[],
 ) => DiscoveryMatchResult[] {
   let index: LibraryExactIndex | null = null
   return (candidates) =>
-    matchAgainst(() => {
-      index ??= buildLibraryExactIndex()
-      return index
-    }, candidates)
+    matchAgainst(
+      () => {
+        index ??= buildLibraryExactIndex()
+        return index
+      },
+      candidates,
+      nameIsEnough,
+    )
 }
 
 function matchAgainst(
   exactIndex: () => LibraryExactIndex,
   candidates: readonly DiscoveryCandidateInput[],
+  nameIsEnough: boolean,
 ): DiscoveryMatchResult[] {
   if (candidates.length === 0) return []
 
@@ -174,7 +184,7 @@ function matchAgainst(
       }
 
       // Exact filename.
-      if (candidate.sourceFilename) {
+      if (nameIsEnough && candidate.sourceFilename) {
         const hit = byFilename.get(candidate.sourceFilename)
         if (hit != null) {
           return {
@@ -187,7 +197,7 @@ function matchAgainst(
       }
 
       // Exact normalized title (case-insensitive, like the importer).
-      const normTitle = normalizeTitleKey(candidate.title)
+      const normTitle = nameIsEnough ? normalizeTitleKey(candidate.title) : ''
       if (normTitle) {
         const hit = byNormalizedTitle.get(normTitle)
         if (hit != null) {
@@ -227,15 +237,21 @@ function matchAgainst(
 }
 
 /**
- * The candidates the library has under neither their file name nor their
- * title: cheap (one pass over the library, then lookups), no similarity.
+ * The source's songs the library has under neither their id there, their
+ * file name nor their title (without `nameIsEnough`, only their id): cheap
+ * (one pass over the library, then lookups), no similarity.
  */
 export function keepNotInLibrary<
-  T extends { title: string; sourceFilename: string | null },
->(candidates: readonly T[]): T[] {
+  T extends { id: string; title: string; sourceFilename: string | null },
+>(
+  candidates: readonly T[],
+  { sourceId, nameIsEnough }: { sourceId: string; nameIsEnough: boolean },
+): T[] {
   if (candidates.length === 0) return []
   const index = buildLibraryExactIndex()
   return candidates.filter(
-    (candidate) => !isExactLibraryMatch(index, candidate),
+    (candidate) =>
+      !index.bySourceSong.has(sourceSongKey(sourceId, candidate.id)) &&
+      !(nameIsEnough && hasExactName(index, candidate)),
   )
 }

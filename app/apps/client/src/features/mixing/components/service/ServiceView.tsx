@@ -1,13 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '~/ui/button'
-import { useMixingConsole } from '../../hooks/useMixingConsole'
-import { useMixingSafety } from '../../hooks/useMixingSafety'
 import { useMixWriter } from '../../hooks/useMixWriter'
 import type { LayerRef, SetupSection } from '../../types'
 import { serviceStrips } from '../../utils/serviceStrips'
 import { ConsoleGate } from '../ConsoleGate'
-import { MixingNotice } from '../MixingNotice'
 import { MixingStateBar } from '../MixingStateBar'
 import { MixEditor } from '../mixes/MixEditor'
 import { StripDesk } from '../strip/StripDesk'
@@ -28,9 +24,6 @@ export function ServiceView({
 }: ServiceViewProps) {
   const { t } = useTranslation('mixing')
   const write = useMixWriter()
-  const { canSetup } = useMixingConsole()
-  const { data: safety } = useMixingSafety()
-  const needsPreacher = safety !== undefined && safety.preacherChannel === null
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto scrollbar-thin">
@@ -41,25 +34,6 @@ export function ServiceView({
       <ConsoleGate onOpenSetup={() => onOpenSetup()}>
         {(mix, frozen) => (
           <>
-            {needsPreacher && (
-              <MixingNotice
-                testId="mixing-no-preacher"
-                action={
-                  canSetup && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onOpenSetup('safety')}
-                      className="pointer-coarse:h-11"
-                    >
-                      {t('notice.choosePreacher')}
-                    </Button>
-                  )
-                }
-              >
-                {t('notice.noPreacher')}
-              </MixingNotice>
-            )}
             <StripDesk
               main={mix.main}
               size="compact"

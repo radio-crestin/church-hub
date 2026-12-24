@@ -72,6 +72,7 @@ export function ScheduleExportFormatModal({
             </h2>
           </div>
           <button
+            aria-label={t('common:buttons.close')}
             type="button"
             onClick={onCancel}
             className="p-1 text-fg-hint hover:text-fg-label rounded transition-colors"

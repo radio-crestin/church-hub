@@ -56,6 +56,8 @@ interface SlideTypeSettingsProps {
   screen: ScreenWithConfigs
   contentType: ContentType
   config: ContentTypeConfig
+  /** No other slide type can be picked. */
+  onlyThisSlide?: boolean
   onUpdateContentConfig: (
     contentType: ContentType,
     config: ContentTypeConfig,
@@ -71,6 +73,7 @@ export function SlideTypeSettings({
   screen,
   contentType,
   config,
+  onlyThisSlide = false,
   onUpdateContentConfig,
   onSelectElement,
 }: SlideTypeSettingsProps) {
@@ -110,7 +113,11 @@ export function SlideTypeSettings({
         title={t('screens.editor.forSlideType', {
           type: t(`screens.contentTypes.${contentType}`),
         })}
-        description={t('screens.editor.forSlideTypeDescription')}
+        description={t(
+          onlyThisSlide
+            ? 'quickScreenEdit.otherTypesStay'
+            : 'screens.editor.forSlideTypeDescription',
+        )}
       />
 
       {elements.length > 0 && (

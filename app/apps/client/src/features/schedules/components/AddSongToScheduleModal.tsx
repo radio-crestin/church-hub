@@ -272,7 +272,7 @@ export function AddSongToScheduleModal({
             type="button"
             onClick={handleClose}
             disabled={isSaving}
-            title={t('modal.cancel')}
+            aria-label={t('modal.cancel')}
             data-testid="add-song-to-schedule-close"
             className="p-1 rounded hover:bg-hover disabled:opacity-50"
           >
@@ -309,7 +309,7 @@ export function AddSongToScheduleModal({
             type="button"
             onClick={handleAddDraft}
             disabled={isSaving}
-            title={t('modal.createNew')}
+            aria-label={t('modal.createNew')}
             data-testid="add-song-to-schedule-new"
             className="shrink-0 p-2 rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
@@ -361,7 +361,7 @@ export function AddSongToScheduleModal({
                 <button
                   type="button"
                   onClick={() => removeDraft(draft.key)}
-                  title={t('modal.cancel')}
+                  aria-label={t('modal.cancel')}
                   className="shrink-0 p-1 text-fg-hint hover:text-danger rounded transition-colors"
                 >
                   <X size={14} strokeWidth={1.75} />
